@@ -13,6 +13,7 @@ import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
 import { listBoard, loadBoard, loadBtcPulse } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
+import { loadEconomy, loadPolitics } from "@/lib/odds.functions";
 import { metricsAt, SCREENS, SCREEN_HORIZON, type ScreenId } from "@/lib/screens";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
@@ -95,6 +96,24 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const hoursLeft = Math.round((Date.parse(row.closes) - Date.now()) / 3600000);
       if (hoursLeft < 0) continue;
       rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft })]);
+    }
+  }
+  // Economic and political contracts, when they settle soon enough to be worth a daily row.
+  const soon = (closes: string | null) => closes != null && Date.parse(closes) > Date.now() && Date.parse(closes) - Date.now() < 45 * 86400000;
+  const dueOf = (closes: string) => new Date(Date.parse(closes) + 2 * 3600 * 1000).toISOString();
+  const hoursTo = (closes: string) => Math.round((Date.parse(closes) - Date.now()) / 3600000);
+  for (const event of await loadEconomy().catch(() => [])) {
+    for (const row of event.rows) {
+      if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: null, hoursLeft: hoursTo(row.closes!) })]);
+    }
+  }
+  const politics = await loadPolitics().catch(() => null);
+  for (const field of politics?.kalshi ?? []) {
+    if (!soon(field.closes)) continue;
+    for (const outcome of field.outcomes) {
+      if (!outcome.ticker || !(outcome.p > 0 && outcome.p < 1)) continue;
+      rows.push(["crowd", outcome.ticker, day, dueOf(field.closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: null, hoursLeft: hoursTo(field.closes!) })]);
     }
   }
   await writeEstimates(sql, rows);

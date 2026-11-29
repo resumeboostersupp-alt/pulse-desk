@@ -12,6 +12,7 @@ import { entryResults } from "@/lib/entry-results";
 import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
+import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
 import { SCREENS } from "@/lib/screens";
 import { screenResults } from "@/lib/screen-results";
 import { loadScreener, searchUniverse, type Found, type ScreenerResult } from "@/lib/screener.functions";
@@ -23,7 +24,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "nfl" | "record" | "report" | "markets" | "events";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "econ" | "politics" | "nfl" | "record" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -40,6 +41,10 @@ export function Desk() {
   const fetchNfl = useServerFn(loadNfl);
   const fetchRecord = useServerFn(loadRecord);
   const fetchScreener = useServerFn(loadScreener);
+  const fetchEconomy = useServerFn(loadEconomy);
+  const fetchPolitics = useServerFn(loadPolitics);
+  const [economy, setEconomy] = useState<EconEvent[] | null>(null);
+  const [politics, setPolitics] = useState<Politics | null>(null);
   const [screener, setScreener] = useState<ScreenerResult | null>(null);
   const [record, setRecord] = useState<RecordResult | null>(null);
   const [nfl, setNfl] = useState<NflBoard | null>(null);
@@ -155,6 +160,20 @@ export function Desk() {
           note("NFL failed");
         }
       })(),
+      fetchEconomy().then((rows) => {
+        setEconomy(rows);
+        note(`Economy ${rows.length}`);
+      }).catch(() => {
+        setEconomy([]);
+        note("Economy failed");
+      }),
+      fetchPolitics().then((data) => {
+        setPolitics(data);
+        note(`Politics ${data.kalshi.length + data.poly.length}`);
+      }).catch(() => {
+        setPolitics({ kalshi: [], poly: [], matches: [] });
+        note("Politics failed");
+      }),
       fetchMacro().then((readings) => {
         setMacro(readings);
         note(`Macro ${readings.length}`);
@@ -515,7 +534,7 @@ export function Desk() {
         <div className="hidden border-t border-border px-4 py-3 lg:block">
           <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex w-full items-center justify-between text-xs text-muted hover:text-fg">
             <span>
-              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 12 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 12`}
+              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 14 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 14`}
             </span>
             <span className="font-mono text-[11px]">{showFeeds ? "hide" : "show"}</span>
           </button>
@@ -597,6 +616,10 @@ export function Desk() {
           <Macro readings={macro} />
         ) : tab === "nfl" ? (
           <Nfl board={nfl} error={nflError} />
+        ) : tab === "econ" ? (
+          <Economy events={economy} />
+        ) : tab === "politics" ? (
+          <PoliticsPage data={politics} />
         ) : tab === "screener" ? (
           <Screener
             result={screener}
@@ -800,7 +823,7 @@ const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = 
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
-  { label: "Events", items: [{ id: "macro", label: "Macro" }, { id: "nfl", label: "NFL" }, { id: "events", label: "News" }] },
+  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "nfl", label: "NFL" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }] },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
@@ -2542,6 +2565,157 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
       <p className="text-xs text-muted">
         {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
       </p>
+    </div>
+  );
+}
+
+function OddsBar({ label, p, note }: { label: string; p: number; note?: string }) {
+  return (
+    <li className="flex items-center gap-3">
+      <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
+      <span className="h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-border">
+        <span className="block h-full rounded-full bg-up/70" style={{ width: `${Math.round(p * 100)}%` }} />
+      </span>
+      <span className="w-10 shrink-0 text-right font-mono text-sm text-up">{crowdPct(p)}</span>
+      {note ? <span className="w-20 shrink-0 text-right font-mono text-[11px] text-muted">{note}</span> : null}
+    </li>
+  );
+}
+
+function Economy({ events }: { events: EconEvent[] | null }) {
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time not posted");
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Economy</p>
+          <Badge tone="pending">Being graded</Badge>
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold">What is coming out, when, and what the crowd expects</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Each card is the next release of one number, in the order they arrive, with the prices people are paying on it. For a ladder of "above X" contracts the crowd's middle is the value it puts even money on. This desk makes no forecast of its own here. On weather contracts the same crowd was well calibrated; these prices are being written down so the same check can be made on economic releases.
+        </p>
+      </section>
+      {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
+      {events && !events.length && <p className="text-sm text-down">No economic contracts loaded.</p>}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {(events ?? []).map((event) => (
+          <section key={event.id} className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">{event.title}</h2>
+              <p className="mt-0.5 font-mono text-[11px] text-muted" suppressHydrationWarning>{when(event.when)}</p>
+            </div>
+            <div className="px-4 py-3">
+              {event.middle != null && (
+                <p className="mb-3 text-sm">
+                  Crowd's middle: <span className="font-mono text-lg text-primary">{event.middle.toLocaleString(undefined, { maximumFractionDigits: Math.abs(event.middle) >= 1000 ? 0 : 2 })}</span>
+                  <span className="ml-2 text-xs text-muted">as likely to come in above as below</span>
+                </p>
+              )}
+              {event.favorite && (
+                <p className="mb-3 text-sm">
+                  Crowd's favorite: <span className="font-medium text-primary">{event.favorite}</span>
+                </p>
+              )}
+              <ul className="space-y-2">
+                {event.rows.map((row) => (
+                  <OddsBar key={row.ticker} label={row.label} p={row.crowd} />
+                ))}
+              </ul>
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FieldCard({ field }: { field: Field }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h3 className="text-sm font-medium">{field.title}</h3>
+        <p className="mt-0.5 font-mono text-[11px] text-muted" suppressHydrationWarning>
+          {field.venue}
+          {field.closes ? ` · closes ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}
+        </p>
+      </div>
+      <ul className="space-y-2 px-4 py-3">
+        {field.outcomes.map((outcome) => (
+          <OddsBar key={outcome.name} label={outcome.name} p={outcome.p} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function PoliticsPage({ data }: { data: Politics | null }) {
+  if (!data) return <p className="text-sm text-muted">Loading political markets from two venues…</p>;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Politics</p>
+          <Badge tone="pending">Being graded</Badge>
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold">What two markets are paying on the same contests</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          The busiest political markets on Kalshi and Polymarket. Where both list at least three of the same names under titles that share words, the prices are set side by side. This desk has no forecast of its own for politics: the numbers are what people are paying.
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-primary/40 bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Same names on both venues</h2>
+          <p className="text-xs text-muted">Paired by the names they list and the words in their titles, not by reading the rules. The two questions are worded differently and can settle differently, so a gap is a prompt to read both, not free money.</p>
+        </div>
+        {!data.matches.length && <p className="px-4 py-6 text-sm text-muted">No pair of events shares three names right now.</p>}
+        <div className="grid gap-x-8 lg:grid-cols-2">
+          {data.matches.map((match) => (
+            <div key={`${match.kalshi.id}-${match.poly.id}`} className="border-b border-border px-4 py-3">
+              <p className="text-sm font-medium">{match.kalshi.title}</p>
+              <p className="text-xs text-muted">Polymarket: {match.poly.title}</p>
+              <table className="mt-2 w-full text-left text-sm">
+                <thead className="text-[11px] uppercase tracking-wider text-muted">
+                  <tr>
+                    <th className="py-1 pr-3 font-medium">Name</th>
+                    <th className="py-1 pr-3 text-right font-medium">Kalshi</th>
+                    <th className="py-1 pr-3 text-right font-medium">Polymarket</th>
+                    <th className="py-1 text-right font-medium">Gap</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {match.shared.map((row) => (
+                    <tr key={row.name} className="border-t border-border">
+                      <td className="py-1.5 pr-3 font-sans">{row.name}</td>
+                      <td className="py-1.5 pr-3 text-right">{crowdPct(row.kalshi)}</td>
+                      <td className="py-1.5 pr-3 text-right">{crowdPct(row.poly)}</td>
+                      <td className={`py-1.5 text-right ${Math.abs(row.gap) >= 0.05 ? "text-primary" : "text-muted"}`}>{row.gap >= 0 ? "+" : "−"}{Math.abs(row.gap * 100).toFixed(0)} pts</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-3">
+          <h2 className="text-xs uppercase tracking-wider text-muted">Kalshi, busiest today</h2>
+          {!data.kalshi.length && <p className="text-sm text-down">Nothing loaded from Kalshi.</p>}
+          {data.kalshi.map((field) => (
+            <FieldCard key={field.id} field={field} />
+          ))}
+        </div>
+        <div className="space-y-3">
+          <h2 className="text-xs uppercase tracking-wider text-muted">Polymarket, busiest today</h2>
+          {!data.poly.length && <p className="text-sm text-down">Nothing loaded from Polymarket.</p>}
+          {data.poly.map((field) => (
+            <FieldCard key={field.id} field={field} />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

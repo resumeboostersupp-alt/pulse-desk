@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { impliedMiddle, matchFields, nameKey, type Field } from "./odds.ts";
+
+test("the middle of a ladder is where the price crosses 50%", () => {
+  const middle = impliedMiddle([{ strike: 2.8, p: 0.95 }, { strike: 3.0, p: 0.7 }, { strike: 3.2, p: 0.3 }, { strike: 3.4, p: 0.05 }])!;
+  assert.ok(Math.abs(middle - 3.1) < 1e-9, String(middle));
+  assert.equal(impliedMiddle([{ strike: 1, p: 0.9 }, { strike: 2, p: 0.8 }]), null);
+  // Order in does not matter.
+  assert.ok(Math.abs(impliedMiddle([{ strike: 3.2, p: 0.3 }, { strike: 3.0, p: 0.7 }])! - 3.1) < 1e-9);
+});
+
+test("names match across accents, case and titles", () => {
+  assert.equal(nameKey("Pedro Sánchez"), nameKey("pedro sanchez"));
+  assert.equal(nameKey("Gov. Gavin Newsom"), nameKey("Gavin Newsom"));
+  assert.notEqual(nameKey("Gavin Newsom"), nameKey("Gavin Newsome"));
+});
+
+const field = (venue: Field["venue"], id: string, names: Array<[string, number]>, title = "Next Prime Minister of Atlantis"): Field => ({ venue, id, title, volume: 0, closes: null, outcomes: names.map(([name, p]) => ({ name, p })) });
+
+test("two events are paired only when they share at least three names", () => {
+  const k = [field("Kalshi", "k1", [["Ann Lee", 0.4], ["Bo Cruz", 0.3], ["Cy Diaz", 0.2], ["Other", 0.1]])];
+  const p = [
+    field("Polymarket", "p1", [["Ann Lee", 0.5], ["Bo Cruz", 0.25], ["Di Park", 0.1], ["Other", 0.1]]),
+    field("Polymarket", "p2", [["ann lee", 0.45], ["Bo Cruz", 0.28], ["Cý Díaz", 0.2]]),
+  ];
+  const matches = matchFields(k, p);
+  assert.equal(matches.length, 1);
+  assert.equal(matches[0].poly.id, "p2");
+  assert.deepEqual(matches[0].shared.map((s) => s.name), ["ann lee", "Bo Cruz", "Cý Díaz"]);
+  assert.ok(Math.abs(matches[0].shared[0].gap - (0.4 - 0.45)) < 1e-9);
+});
+
+test("yes, no and catch-all rows never count as a shared name", () => {
+  const k = [field("Kalshi", "k1", [["Yes", 0.5], ["No", 0.5], ["Other", 0.1]])];
+  const p = [field("Polymarket", "p1", [["Yes", 0.4], ["No", 0.6], ["Other", 0.2]])];
+  assert.equal(matchFields(k, p).length, 0);
+});
+
+test("the same names under different contests are not paired", () => {
+  const names: Array<[string, number]> = [["Ann Lee", 0.4], ["Bo Cruz", 0.3], ["Cy Diaz", 0.2]];
+  const chair = [field("Kalshi", "k1", names, "Who will be the next DNC Chair?")];
+  const nominee = [field("Polymarket", "p1", names, "Democratic Presidential Nominee 2028")];
+  assert.equal(matchFields(chair, nominee).length, 0);
+  const leader = [field("Polymarket", "p2", names, "DNC leadership vote")];
+  assert.equal(matchFields(chair, leader).length, 0, "one shared word is not enough");
+  assert.equal(matchFields(chair, [field("Polymarket", "p4", names, "DNC Chair election winner")]).length, 1, "the same contest in other words is paired");
+  assert.equal(matchFields([field("Kalshi", "k3", names, "Who will succeed Netanyahu as Prime Minister of Israel?")], [field("Polymarket", "p3", names, "Prime Minister of Israel after the next election?")]).length, 1);
+});
+
+test("an event is used in one pairing only", () => {
+  const names: Array<[string, number]> = [["Ann Lee", 0.4], ["Bo Cruz", 0.3], ["Cy Diaz", 0.2]];
+  const matches = matchFields([field("Kalshi", "k1", names), field("Kalshi", "k2", names)], [field("Polymarket", "p1", names)]);
+  assert.equal(matches.length, 1);
+});

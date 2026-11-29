@@ -1,0 +1,87 @@
+// Arithmetic for reading event markets: where a ladder of "above X" contracts
+// puts the middle of the crowd's view, and whether two venues are pricing the
+// same field of names.
+
+export type Rung = { strike: number; p: number };
+
+/**
+ * The value the crowd thinks is as likely to be beaten as not, from a ladder
+ * of "above X" prices. Read off where the price crosses 50%, between the two
+ * rungs either side. null when the ladder never crosses.
+ */
+export function impliedMiddle(rungs: Rung[]): number | null {
+  const sorted = [...rungs].filter((r) => Number.isFinite(r.strike) && r.p >= 0 && r.p <= 1).sort((a, b) => a.strike - b.strike);
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const a = sorted[i];
+    const b = sorted[i + 1];
+    if (a.p >= 0.5 && b.p < 0.5) {
+      const span = a.p - b.p;
+      return span > 0 ? a.strike + ((a.p - 0.5) / span) * (b.strike - a.strike) : (a.strike + b.strike) / 2;
+    }
+  }
+  return null;
+}
+
+export type Outcome = { name: string; p: number; ticker?: string };
+export type Field = { venue: "Kalshi" | "Polymarket"; id: string; title: string; volume: number; closes: string | null; outcomes: Outcome[] };
+
+/** A name reduced to what two venues would agree on: no accents, case, titles or punctuation. */
+export function nameKey(name: string): string {
+  return name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\b(mr|mrs|ms|dr|sen|rep|gov|president|jr|sr|ii|iii)\b\.?/g, " ")
+    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export type SharedName = { name: string; kalshi: number; poly: number; gap: number };
+export type FieldMatch = { kalshi: Field; poly: Field; shared: SharedName[] };
+
+const GENERIC = new Set(["yes", "no", "other", "none", "another person", "someone else", "democratic", "republican", "democrat", "democrats", "republicans", "field"]);
+
+const FILLER = new Set(["who", "will", "be", "the", "next", "of", "as", "after", "a", "an", "to", "in", "for", "by", "on", "at", "and", "or", "is", "which", "what", "win", "winner", "wins", "named", "become", "election", "elections", "before", "this", "these"]);
+
+/** The words of a title that say what it is about. */
+export function topicWords(title: string): Set<string> {
+  return new Set(nameKey(title).split(" ").filter((word) => word.length > 2 && !FILLER.has(word)));
+}
+
+/**
+ * Pairs of events on two venues that list at least three of the same names
+ * and whose titles share at least two topic words. Names alone are not enough:
+ * the same politicians are listed for a party chair and for a presidential
+ * nomination. Even a pair that passes can settle differently, because the
+ * wording and the rules differ. Each event is used once, with the partner it
+ * shares the most names with.
+ */
+export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): FieldMatch[] {
+  const found: FieldMatch[] = [];
+  for (const k of kalshi) {
+    const kNames = new Map(k.outcomes.map((o) => [nameKey(o.name), o]));
+    const kTopic = topicWords(k.title);
+    for (const p of poly) {
+      let common = 0;
+      for (const word of topicWords(p.title)) if (kTopic.has(word)) common += 1;
+      if (common < 2) continue;
+      const shared: SharedName[] = [];
+      for (const o of p.outcomes) {
+        const key = nameKey(o.name);
+        const twin = key && !GENERIC.has(key) ? kNames.get(key) : undefined;
+        if (twin) shared.push({ name: o.name, kalshi: twin.p, poly: o.p, gap: twin.p - o.p });
+      }
+      if (shared.length >= minShared) found.push({ kalshi: k, poly: p, shared: shared.sort((a, b) => Math.max(b.kalshi, b.poly) - Math.max(a.kalshi, a.poly)) });
+    }
+  }
+  found.sort((a, b) => b.shared.length - a.shared.length);
+  const usedK = new Set<string>();
+  const usedP = new Set<string>();
+  return found.filter((match) => {
+    if (usedK.has(match.kalshi.id) || usedP.has(match.poly.id)) return false;
+    usedK.add(match.kalshi.id);
+    usedP.add(match.poly.id);
+    return true;
+  });
+}
