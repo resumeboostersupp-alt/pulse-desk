@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, Newspaper, RefreshCw } from "lucide-react";
+import { Activity, Newspaper, RefreshCw, Search, Star } from "lucide-react";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadGrowth, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type GrowthHit, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
@@ -21,7 +21,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "nfl" | "record" | "report" | "markets" | "events";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "nfl" | "record" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -45,7 +45,9 @@ export function Desk() {
   const [macro, setMacro] = useState<MacroReading[] | null>(null);
   const [catalysts, setCatalysts] = useState<Catalyst[] | null>(null);
 
-  const [tab, setTab] = useState<Tab>("equity");
+  const [tab, setTab] = useState<Tab>("today");
+  const [watch, setWatch] = useState<WatchItem[]>([]);
+  const [showFeeds, setShowFeeds] = useState(false);
   const [setups, setSetups] = useState<Setup[] | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [board, setBoard] = useState<Quote[] | null>(null);
@@ -219,6 +221,58 @@ export function Desk() {
     }
     setHealth(notes);
   }
+
+  // The address bar carries the open tab and market, so a page can be linked to and Back works.
+  const linked = useRef(false);
+  useEffect(() => {
+    const read = () => {
+      const params = new URLSearchParams(window.location.search);
+      const wanted = params.get("tab");
+      setTab(wanted && (TAB_IDS as string[]).includes(wanted) ? (wanted as Tab) : "today");
+      const id = params.get("s");
+      const kind = params.get("k");
+      if (id) {
+        setSelected((cur) => (cur?.id === id ? cur : { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: kind === "crypto" || kind === "fx" || kind === "futures" ? kind : "equity", price: 0, change: 0 }));
+      }
+    };
+    read();
+    window.addEventListener("popstate", read);
+    return () => window.removeEventListener("popstate", read);
+  }, []);
+  useEffect(() => {
+    if (!linked.current) {
+      linked.current = true;
+      return;
+    }
+    const params = new URLSearchParams();
+    if (tab !== "today") params.set("tab", tab);
+    if (tab === "markets" && selected) {
+      params.set("s", selected.id);
+      params.set("k", selected.kind);
+      if (selected.symbol !== selected.id) params.set("sym", selected.symbol);
+      if (selected.name !== selected.id) params.set("n", selected.name);
+    }
+    const query = params.toString();
+    const next = `${window.location.pathname}${query ? `?${query}` : ""}`;
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.pushState(null, "", next);
+  }, [tab, selected]);
+
+  useEffect(() => {
+    setWatch(loadWatch());
+  }, []);
+  const toggleWatch = (quote: Quote) => {
+    setWatch((cur) => {
+      const next = cur.some((item) => item.id === quote.id) ? cur.filter((item) => item.id !== quote.id) : [...cur, { id: quote.id, symbol: quote.symbol, name: quote.name, kind: quote.kind }];
+      try {
+        window.localStorage.setItem("pulse-desk-watch", JSON.stringify(next));
+      } catch { /* a private window cannot store it; the list still works until the page closes */ }
+      return next;
+    });
+  };
+  const openMarket = (quote: Quote) => {
+    setSelected(board?.find((row) => row.id === quote.id) ?? quote);
+    setTab("markets");
+  };
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
@@ -441,41 +495,43 @@ export function Desk() {
   ];
 
   return (
-    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[220px_1fr]">
-      <aside className="border-b border-border bg-surface lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
-        <div className="flex items-center gap-3 px-4 py-5">
-          <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-ink">
+    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[232px_1fr]">
+      <aside className="border-b border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
+        <button type="button" onClick={() => setTab("today")} className="flex w-full items-center gap-3 px-4 py-4 text-left">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-ink">
             <Activity size={18} />
           </span>
-          <div>
-            <p className="text-base font-semibold tracking-tight">Pulse Desk</p>
-            <p className="font-mono text-[11px] text-muted">
-              {liveIds.length ? `${liveIds.length} markets streaming now` : tape === "live" ? "Tape connected · markets closed" : "No live tape"}
-            </p>
-          </div>
-        </div>
-        <nav className="flex gap-1 overflow-auto px-3 pb-4 lg:flex-col">
-          <TabButton active={tab === "equity"} onClick={() => setTab("equity")} label="Stocks" />
-          <TabButton active={tab === "futures"} onClick={() => setTab("futures")} label="Futures" />
-          <TabButton active={tab === "crypto"} onClick={() => setTab("crypto")} label="Crypto" />
-          <TabButton active={tab === "fx"} onClick={() => setTab("fx")} label="FX" />
-          <p className="mt-2 hidden px-3 pt-2 text-[10px] uppercase tracking-wider text-muted lg:block">Desk</p>
-          <TabButton active={tab === "setups"} onClick={() => setTab("setups")} label="Scan" />
-          <TabButton active={tab === "screener"} onClick={() => setTab("screener")} label="Screener" />
-          <TabButton active={tab === "macro"} onClick={() => setTab("macro")} label="Macro" />
-          <TabButton active={tab === "nfl"} onClick={() => setTab("nfl")} label="NFL" />
-          <TabButton active={tab === "record"} onClick={() => setTab("record")} label="Record" />
-          <TabButton active={tab === "report"} onClick={() => setTab("report")} label="Tests" />
-          <TabButton active={tab === "markets"} onClick={() => setTab("markets")} label="Chart" />
-          <TabButton active={tab === "events"} onClick={() => setTab("events")} label="News" />
+          <span>
+            <span className="block text-base font-semibold tracking-tight">Pulse Desk</span>
+            <span className="block font-mono text-[11px] text-muted">
+              {liveIds.length ? `${liveIds.length} markets streaming` : tape === "live" ? "Connected · markets closed" : "No live tape"}
+            </span>
+          </span>
+        </button>
+        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto">
+          {NAV.map((group) => (
+            <Fragment key={group.label || "home"}>
+              {group.label && <p className="hidden px-3 pb-1 pt-4 text-[10px] uppercase tracking-wider text-muted lg:block">{group.label}</p>}
+              {group.items.map((item) => (
+                <TabButton
+                  key={item.id}
+                  active={tab === item.id}
+                  onClick={() => setTab(item.id)}
+                  label={item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                />
+              ))}
+            </Fragment>
+          ))}
         </nav>
-        <div className="hidden px-4 pb-5 lg:block">
-          <button type="button" onClick={() => void refresh()} className="flex items-center gap-2 text-xs text-muted">
-            <RefreshCw size={14} className={busy ? "animate-spin" : ""} />
-            Refresh feeds
+        <div className="hidden border-t border-border px-4 py-3 lg:block">
+          <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex w-full items-center justify-between text-xs text-muted hover:text-fg">
+            <span>
+              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length ? `${health.length} feeds loaded` : "Loading feeds…"}
+            </span>
+            <span className="font-mono text-[11px]">{showFeeds ? "hide" : "show"}</span>
           </button>
-          {health.length > 0 && (
-            <ul className="mt-3 space-y-1">
+          {showFeeds && (
+            <ul className="mt-2 space-y-1">
               {health.map((line) => (
                 <li key={line} className={`font-mono text-[11px] ${line.endsWith("failed") ? "text-down" : "text-muted"}`}>{line}</li>
               ))}
@@ -483,8 +539,36 @@ export function Desk() {
           )}
         </div>
       </aside>
-      <main className="px-4 py-5 lg:px-8">
-        <ContextStrip cards={context} />
+      <div className="min-w-0">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-bg/90 px-4 py-3 backdrop-blur lg:px-8">
+          <div className="min-w-0 max-w-xl flex-1">
+            <MarketSearch board={board ?? []} onPick={openMarket} />
+          </div>
+          <span className="hidden items-center gap-2 font-mono text-[11px] text-muted sm:flex">
+            <span className={`h-2 w-2 rounded-full ${liveIds.length ? "bg-up" : "bg-muted"}`} />
+            {liveIds.length ? "Live" : "Closed"}
+          </span>
+          <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="rounded-md border border-border p-2 text-muted hover:text-fg">
+            <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
+          </button>
+        </header>
+        <main className="px-4 py-5 lg:px-8">
+        {tab === "today" && (
+          <Today
+            board={board}
+            record={record}
+            screener={screener}
+            nfl={nfl}
+            macro={macro}
+            catalysts={catalysts}
+            pulse={pulse}
+            context={context}
+            now={now}
+            watch={watch}
+            onGo={setTab}
+            onOpen={openMarket}
+          />
+        )}
         {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} now={now} />}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
@@ -612,6 +696,16 @@ export function Desk() {
                       <h1 className="text-2xl font-semibold tracking-tight">
                         {selected.symbol}
                         <span className="ml-2 text-base font-normal text-muted">{selected.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => toggleWatch(selected)}
+                          aria-pressed={watch.some((item) => item.id === selected.id)}
+                          aria-label={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
+                          title={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
+                          className="ml-3 inline-flex align-middle text-muted hover:text-primary"
+                        >
+                          <Star size={18} className={watch.some((item) => item.id === selected.id) ? "fill-primary text-primary" : ""} />
+                        </button>
                       </h1>
                     </div>
                     <p className="font-mono text-2xl">
@@ -695,7 +789,252 @@ export function Desk() {
             </section>
           </div>
         )}
-      </main>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+type WatchItem = { id: string; symbol: string; name: string; kind: Quote["kind"] };
+
+function loadWatch(): WatchItem[] {
+  try {
+    const raw = window.localStorage.getItem("pulse-desk-watch");
+    const parsed = raw ? (JSON.parse(raw) as WatchItem[]) : [];
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.id === "string" && typeof item.symbol === "string").slice(0, 60) : [];
+  } catch {
+    return [];
+  }
+}
+
+const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
+  { label: "", items: [{ id: "today", label: "Today" }] },
+  { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
+  { label: "Find", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
+  { label: "Events", items: [{ id: "macro", label: "Macro" }, { id: "nfl", label: "NFL" }, { id: "events", label: "News" }] },
+  { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }] },
+];
+const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
+
+/** How much a figure has earned: scored on unseen history, scored and found empty, or still waiting. */
+function Badge({ tone, children }: { tone: "scored" | "none" | "pending"; children: ReactNode }) {
+  const look = tone === "scored" ? "border-up/40 text-up" : tone === "pending" ? "border-primary/40 text-primary" : "border-border text-muted";
+  return <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${look}`}>{children}</span>;
+}
+
+function Card({ title, badge, action, onAction, children }: { title: string; badge?: ReactNode; action?: string; onAction?: () => void; children: ReactNode }) {
+  return (
+    <section className="flex flex-col rounded-xl border border-border bg-surface">
+      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">{title}</h2>
+        {badge}
+      </div>
+      <div className="flex-1 px-4 py-3">{children}</div>
+      {action && onAction && (
+        <button type="button" onClick={onAction} className="border-t border-border px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
+          {action} →
+        </button>
+      )}
+    </section>
+  );
+}
+
+function QuoteRow({ symbol, name, price, change, onClick }: { symbol: string; name: string; price: number | null; change: number | null; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" onClick={onClick} className="flex w-full items-baseline justify-between gap-3 py-1.5 text-left hover:text-primary">
+        <span className="min-w-0 truncate">
+          <span className="font-mono text-sm">{symbol}</span>
+          <span className="ml-2 text-xs text-muted">{name}</span>
+        </span>
+        <span className="shrink-0 text-right font-mono text-xs">
+          {price ? fmt(price, price < 20 ? 4 : 2) : ""}
+          {change != null && price ? <span className={`ml-2 ${change >= 0 ? "text-up" : "text-down"}`}>{pct(change)}</span> : null}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Today({
+  board,
+  record,
+  screener,
+  nfl,
+  macro,
+  catalysts,
+  pulse,
+  context,
+  now,
+  watch,
+  onGo,
+  onOpen,
+}: {
+  board: Quote[] | null;
+  record: RecordResult | null;
+  screener: ScreenerResult | null;
+  nfl: NflBoard | null;
+  macro: MacroReading[] | null;
+  catalysts: Catalyst[] | null;
+  pulse: BtcPulse | null;
+  context: ContextCard[] | null;
+  now: number;
+  watch: WatchItem[];
+  onGo: (tab: Tab) => void;
+  onOpen: (quote: Quote) => void;
+}) {
+  const rec = record?.record ?? null;
+  const levels = rec ? [...rec.entry, ...rec.exit] : [];
+  const graded = rec ? levels.reduce((sum, row) => sum + row.graded, 0) + rec.btc.graded + rec.nfl.reduce((sum, row) => sum + row.graded, 0) : 0;
+  const waiting = rec ? levels.reduce((sum, row) => sum + row.pending, 0) + rec.btc.pending + rec.nfl.reduce((sum, row) => sum + row.pending, 0) : 0;
+  const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(0)}%` : "—");
+
+  const movers = [...(board ?? [])].filter((quote) => quote.price && Number.isFinite(quote.change)).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 6);
+  const btcLive = board?.find((quote) => quote.id === "BTC-USD")?.price ?? pulse?.last ?? null;
+  const left = pulse ? Math.round((Date.parse(pulse.settle) - now) / 1000) : null;
+  const est = pulse?.model && btcLive != null && left != null && left > 0 ? estimateBtc(pulse.model, pulse.line, btcLive, left) : null;
+
+  const scan = screener?.board ?? null;
+  const surges = scan ? scan.rows.filter((row) => row.surge || row.plunge).sort((a, b) => Math.abs(b.z ?? 0) - Math.abs(a.z ?? 0)).slice(0, 5) : [];
+  const games = (nfl?.games ?? []).filter((game) => game.state === "pre").slice(0, 3);
+  const statesOn = (macro ?? []).flatMap((reading) => reading.states.filter((state) => state.on).map((state) => state.label));
+  const soon = (catalysts ?? []).slice(0, 5);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          What is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on. Grey means it was scored and showed nothing.
+        </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
+          {!record && <p className="text-sm text-muted">Loading…</p>}
+          {record && !rec && <p className="text-sm text-down">No database is attached, so nothing is being recorded.</p>}
+          {rec && (
+            <>
+              <p className="font-mono text-3xl tracking-tight text-primary">{graded.toLocaleString()}</p>
+              <p className="text-sm">estimates graded, {waiting.toLocaleString()} waiting on their outcome.</p>
+              <ul className="mt-3 space-y-1 font-mono text-xs text-muted">
+                <li>Bitcoin side called right: {share(rec.btc.hits, rec.btc.graded)} of {rec.btc.graded}</li>
+                <li>Bitcoin 80% range held: {share(rec.btc.inRange, rec.btc.graded)}</li>
+                <li>{rec.prices.points.toLocaleString()} price points stored</li>
+              </ul>
+            </>
+          )}
+        </Card>
+
+        <Card title="Bitcoin, this 15 minutes" badge={<Badge tone="scored">Range scored</Badge>} action="Open crypto" onAction={() => onGo("crypto")}>
+          {!est && <p className="text-sm text-muted">{btcLive ? "Waiting for the next window." : "Waiting for the live print."}</p>}
+          {est && left != null && (
+            <>
+              <p className="font-mono text-3xl tracking-tight">{fmt(est.mid)}</p>
+              <p className="text-sm">estimated close in {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}.</p>
+              <ul className="mt-3 space-y-1 font-mono text-xs text-muted">
+                <li>80% range {fmt(est.low)} to {fmt(est.high)}</li>
+                <li>
+                  Closes above its open: <span className={est.pAbove >= 0.5 ? "text-up" : "text-down"}>{Math.round(est.pAbove * 100)}%</span>
+                </li>
+              </ul>
+            </>
+          )}
+        </Card>
+
+        <Card title="Your watchlist" action={watch.length ? undefined : "Find a market"} onAction={() => onGo("screener")}>
+          {!watch.length && <p className="text-sm text-muted">Nothing starred yet. Open any market's chart and press the star to keep it here.</p>}
+          <ul className="divide-y divide-border">
+            {watch.map((item) => {
+              const live = board?.find((quote) => quote.id === item.id);
+              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? 0 })} />;
+            })}
+          </ul>
+        </Card>
+
+        <Card title="Biggest moves on the board" action="All stocks" onAction={() => onGo("equity")}>
+          {!board && <p className="text-sm text-muted">Loading prices…</p>}
+          <ul className="divide-y divide-border">
+            {movers.map((quote) => (
+              <QuoteRow key={quote.id} symbol={quote.symbol} name={quote.name} price={quote.price} change={quote.change} onClick={() => onOpen(quote)} />
+            ))}
+          </ul>
+        </Card>
+
+        <Card
+          title={scan?.day ? `Unusual days, ${scan.day}` : "Unusual days"}
+          badge={<Badge tone="none">No edge on history</Badge>}
+          action={scan ? `All ${scan.scanned.toLocaleString()} stocks scanned` : "Open the screener"}
+          onAction={() => onGo("screener")}
+        >
+          {!screener && <p className="text-sm text-muted">Loading the scan…</p>}
+          {screener && !scan?.day && <p className="text-sm text-muted">No scan stored yet.</p>}
+          <ul className="divide-y divide-border">
+            {surges.map((row) => {
+              const market = screener?.names[row.symbol];
+              return (
+                <li key={row.symbol}>
+                  <button type="button" onClick={() => onOpen({ id: row.symbol, symbol: row.symbol, name: market?.n ?? row.symbol, kind: "equity", price: row.close, change: row.ret1 })} className="flex w-full items-baseline justify-between gap-3 py-1.5 text-left hover:text-primary">
+                    <span className="min-w-0 truncate">
+                      <span className="font-mono text-sm">{row.symbol}</span>
+                      <span className="ml-2 text-xs text-muted">{market?.n ?? ""}</span>
+                    </span>
+                    <span className="shrink-0 font-mono text-xs">
+                      <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{pct(row.ret1)}</span>
+                      <span className="ml-2 text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}×` : ""}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+
+        <Card title="Next games" badge={<Badge tone="scored">Picks scored</Badge>} action="All games" onAction={() => onGo("nfl")}>
+          {!nfl && <p className="text-sm text-muted">Loading games…</p>}
+          {nfl && !games.length && <p className="text-sm text-muted">No games left to kick off this week.</p>}
+          <ul className="space-y-3">
+            {games.map((game) => (
+              <li key={game.id}>
+                <p className="text-sm font-medium">
+                  {game.away} at {game.home}
+                  <span className="ml-2 font-mono text-[11px] font-normal text-muted" suppressHydrationWarning>
+                    {new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {(["RB", "WR", "TE"] as const).map((position) => (game.picks[position][0] ? `${position} ${game.picks[position][0].name}` : null)).filter(Boolean).join(" · ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card title="Macro states on now" badge={<Badge tone="none">No edge on history</Badge>} action="Open macro" onAction={() => onGo("macro")}>
+          {!macro && <p className="text-sm text-muted">Loading readings…</p>}
+          {macro && !statesOn.length && <p className="text-sm text-muted">None of the thirteen states is on.</p>}
+          <ul className="space-y-1.5 text-sm">
+            {statesOn.map((label) => (
+              <li key={label}>{label}</li>
+            ))}
+          </ul>
+        </Card>
+
+        <Card title="Coming up" action="Earnings and the Fed" onAction={() => onGo("equity")}>
+          {!catalysts && <p className="text-sm text-muted">Loading the calendar…</p>}
+          {catalysts && !soon.length && <p className="text-sm text-muted">Nothing scheduled for the names on this desk in the next eight sessions.</p>}
+          <ul className="space-y-2">
+            {soon.map((row) => (
+              <li key={`${row.when}-${row.name}`} className="flex items-baseline justify-between gap-3 text-sm">
+                <span>{row.name}</span>
+                <span className="shrink-0 font-mono text-[11px] text-muted">{row.when}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      </div>
+
+      <ContextStrip cards={context} />
     </div>
   );
 }
@@ -716,7 +1055,8 @@ function TabButton({ active, onClick, label }: { active: boolean; onClick: () =>
     <button
       type="button"
       onClick={onClick}
-      className={`w-full rounded-lg px-3 py-2.5 text-left text-sm ${active ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
+      aria-current={active ? "page" : undefined}
+      className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm lg:w-full ${active ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
     >
       {label}
     </button>
@@ -760,7 +1100,7 @@ function EntryLevels({ levels, scored }: { levels: EntryLevel[]; scored: EntryCl
     <div className="mt-4 rounded-xl border border-primary/40 bg-surface-2 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold uppercase tracking-wider text-primary">Entry levels, next {entryResults.horizon} sessions</p>
-        <p className="font-mono text-xs text-muted">where a resting buy order would sit</p>
+        <Badge tone="scored">Fill odds scored</Badge>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {levels.map((level) => {
@@ -801,7 +1141,10 @@ function TrendNote({ bars, kind }: { bars: Series["bars"]; kind: string }) {
   const pc = (x: number) => `${(x * 100).toFixed(0)}%`;
   return (
     <div className="mt-4 rounded-xl border border-border bg-surface-2 p-4">
-      <p className="text-sm font-semibold uppercase tracking-wider text-primary">Trend</p>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold uppercase tracking-wider text-primary">Trend</p>
+        <Badge tone="none">No edge on direction</Badge>
+      </div>
       <div className="mt-2 flex flex-wrap gap-2">
         {readings.map(({ rule, up }) => (
           <span key={rule.id} className={`rounded-md border border-border bg-bg px-2 py-1 font-mono text-[11px] ${up ? "text-up" : "text-down"}`}>
@@ -877,7 +1220,7 @@ function ExitLevels({ exits, plans, scored }: { exits: EntryLevel[]; plans: Plan
     <div className="mt-4 rounded-xl border border-border bg-surface-2 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold uppercase tracking-wider text-primary">Exit levels, next {entryResults.horizon} sessions</p>
-        <p className="font-mono text-xs text-muted">where a resting sell order would sit</p>
+        <Badge tone="scored">Odds scored</Badge>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {exits.map((level) => {
@@ -1994,10 +2337,22 @@ function BtcCard({ price, pulse, now }: { price: number | null; pulse: BtcPulse 
   );
 }
 
-function MarketSearch({ onOpen }: { onOpen: (market: Found, price: number, change: number) => void }) {
+function MarketSearch({ board, onPick }: { board: Quote[]; onPick: (quote: Quote) => void }) {
   const search = useServerFn(searchUniverse);
   const [q, setQ] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
+  const box = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    // Ctrl or Command with K jumps to the search box from anywhere.
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        box.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   useEffect(() => {
     const text = q.trim();
     if (!text) {
@@ -2019,30 +2374,51 @@ function MarketSearch({ onOpen }: { onOpen: (market: Found, price: number, chang
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
+  const text = q.trim().toLowerCase();
+  // Coins, currencies and futures live on the board, not in the stock list.
+  const others = text ? board.filter((quote) => quote.kind !== "equity" && (quote.symbol.toLowerCase().startsWith(text) || quote.name.toLowerCase().includes(text))).slice(0, 4) : [];
+  const stocks: Quote[] = (found ?? []).map((market) => board.find((quote) => quote.id === market.s) ?? { id: market.s, symbol: market.s, name: market.n, kind: "equity" as const, price: 0, change: 0 });
+  const results = [...others, ...stocks.filter((quote) => !others.some((other) => other.id === quote.id))];
+  const sectors = new Map((found ?? []).map((market) => [market.s, market.sec]));
+  const pick = (quote: Quote) => {
+    setQ("");
+    setFound(null);
+    box.current?.blur();
+    onPick(quote);
+  };
   return (
-    <div>
+    <div className="relative">
+      <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
       <input
+        ref={box}
         value={q}
         onChange={(event) => setQ(event.target.value)}
-        placeholder="Search any stock by symbol or company name"
-        aria-label="Search any stock by symbol or company name"
-        className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm outline-none"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setQ("");
+          if (event.key === "Enter" && results[0]) pick(results[0]);
+        }}
+        placeholder="Search any stock, coin, currency or future"
+        aria-label="Search any stock, coin, currency or future"
+        className="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-sm outline-none focus:border-primary"
       />
-      {found && !found.length && <p className="mt-2 text-xs text-muted">Nothing in the universe matches. It holds US stocks worth $1 billion or more.</p>}
-      {found && found.length > 0 && (
-        <ul className="mt-2 divide-y divide-border rounded-md border border-border">
-          {found.map((market) => (
-            <li key={market.s}>
-              <button type="button" onClick={() => onOpen(market, 0, 0)} className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2">
-                <span className="min-w-0">
-                  <span className="font-mono text-sm">{market.s}</span>
-                  <span className="ml-2 text-sm">{market.n}</span>
-                </span>
-                <span className="shrink-0 text-xs text-muted">{market.sec}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {text && (
+        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-96 overflow-auto rounded-md border border-border bg-surface shadow-xl">
+          {found == null && !others.length && <p className="px-3 py-2 text-xs text-muted">Searching…</p>}
+          {found != null && !results.length && <p className="px-3 py-2 text-xs text-muted">No match. Stocks worth under $1 billion are not tracked.</p>}
+          <ul className="divide-y divide-border">
+            {results.map((quote) => (
+              <li key={quote.id}>
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => pick(quote)} className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2">
+                  <span className="min-w-0 truncate">
+                    <span className="font-mono text-sm">{quote.symbol}</span>
+                    <span className="ml-2 text-sm">{quote.name}</span>
+                  </span>
+                  <span className="shrink-0 text-xs text-muted">{quote.kind === "equity" ? sectors.get(quote.id) ?? "Stock" : KIND_NAME[quote.kind] ?? quote.kind}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
@@ -2062,12 +2438,9 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
           {board?.day ? `${board.scanned.toLocaleString()} stocks scanned for ${board.day}` : "No scan stored yet"}
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString()} of the {result.universe.listed.toLocaleString()} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began.
+          Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString()} of the {result.universe.listed.toLocaleString()} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
         </p>
         {result.unavailable && <p className="mt-3 text-sm text-down">No database is attached, so scans cannot be stored. {result.unavailable}</p>}
-        <div className="mt-4 max-w-xl">
-          <MarketSearch onOpen={onOpen} />
-        </div>
       </section>
 
       {board && board.day && (
@@ -2085,7 +2458,10 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                 <div className="border-b border-border px-4 py-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <h2 className="text-sm font-medium">{screen.label}</h2>
-                    <p className="font-mono text-xs text-primary">{rows.length} today</p>
+                    <span className="flex items-center gap-2">
+                      {past && <Badge tone={past.verdict.includes("both halves") ? "scored" : "none"}>{past.verdict.includes("both halves") ? "Held up" : "No edge"}</Badge>}
+                      <span className="font-mono text-xs text-primary">{rows.length} today</span>
+                    </span>
                   </div>
                   <p className="mt-1 text-xs text-muted">{screen.blurb}</p>
                   {past && (
