@@ -290,7 +290,7 @@ export type TrackRecord = {
 
 export async function trackRecord(): Promise<TrackRecord> {
   const sql = await getSql();
-  const [prices] = await sql<{ points: number; markets: number; first: string | null; last: string | null }>`select count(*) as points, count(distinct symbol) as markets, min(at)::text as first, max(at)::text as last from price_points`;
+  const [prices] = await sql<{ points: number; markets: number; first: string | null; last: string | null }>`select count(*) as points, count(distinct symbol) as markets, to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as first, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as last from price_points`;
   const entry = await sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
     select detail->>'kind' as kind, quoted,
       count(*) filter (where hit is not null) as graded,
@@ -310,7 +310,7 @@ export async function trackRecord(): Promise<TrackRecord> {
       count(*) filter (where hit) as hits,
       count(*) filter (where graded_at is null) as pending
     from estimates where kind = 'nfl-top' group by 1 order by 1`;
-  const runs = await sql<{ at: string; ok: boolean; ms: number; note: string }>`select at::text as at, ok, ms, note from collector_runs order by id desc limit 6`;
+  const runs = await sql<{ at: string; ok: boolean; ms: number; note: string }>`select to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs order by id desc limit 6`;
   return {
     persistent: dbSource === "neon",
     prices: prices ?? { points: 0, markets: 0, first: null, last: null },
