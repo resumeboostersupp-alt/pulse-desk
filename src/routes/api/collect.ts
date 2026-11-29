@@ -13,9 +13,14 @@ export const Route = createFileRoute("/api/collect")({
         if (secret ? sent !== `Bearer ${secret}` : process.env.NODE_ENV === "production") {
           return new Response("Not allowed", { status: 401 });
         }
-        const { runCollector } = await import("@/lib/ledger.server");
-        const report = await runCollector({ forceEntries: new URL(request.url).searchParams.get("entries") === "now" });
-        return Response.json(report, { status: report.ok ? 200 : 207 });
+        try {
+          const { runCollector } = await import("@/lib/ledger.server");
+          const report = await runCollector({ forceEntries: new URL(request.url).searchParams.get("entries") === "now" });
+          return Response.json(report, { status: report.ok ? 200 : 207 });
+        } catch (error) {
+          // Only an authorized caller reaches this, so the reason is safe to return.
+          return Response.json({ ok: false, error: error instanceof Error ? `${error.name}: ${error.message}` : String(error) }, { status: 500 });
+        }
       },
     },
   },
