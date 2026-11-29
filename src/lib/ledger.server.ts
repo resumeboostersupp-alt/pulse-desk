@@ -9,7 +9,8 @@ import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { dailyVol, entryLevels, exitLevels, ENTRY_HORIZON } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
-import { listBoard, loadBtcPulse } from "@/lib/market.functions";
+import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
+import { listBoard, loadBoard, loadBtcPulse } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
 import { metricsAt, SCREENS, SCREEN_HORIZON, type ScreenId } from "@/lib/screens";
@@ -70,9 +71,34 @@ async function collectNfl(sql: Sql): Promise<string> {
       const due = new Date(Date.parse(game.when) + 4.5 * 3600 * 1000).toISOString();
       rows.push(["nfl-top", game.id, position, due, null, JSON.stringify({ pid: pick.pid, name: pick.name, team: pick.team, proj: pick.proj, game: `${game.away} at ${game.home}`, week: board.week, method: board.variant })]);
     }
+    if (game.homeWin != null) {
+      // The betting line's favorite and the chance it implies.
+      const side = game.homeWin >= 0.5 ? "home" : "away";
+      const due = new Date(Date.parse(game.when) + 4.5 * 3600 * 1000).toISOString();
+      rows.push(["game", game.id, "line", due, Math.max(game.homeWin, 1 - game.homeWin), JSON.stringify({ side, team: side === "home" ? game.home : game.away, game: `${game.away} at ${game.home}`, homeWin: game.homeWin })]);
+    }
   }
   await writeEstimates(sql, rows);
   return `nfl ${rows.length}`;
+}
+
+/** Once a day per contract: the crowd's price for every event contract on the board, and ours beside it. */
+async function collectCrowd(sql: Sql): Promise<string> {
+  const cards = await loadBoard();
+  const day = new Date().toISOString().slice(0, 10);
+  const rows: EstimateRow[] = [];
+  for (const card of cards) {
+    for (const row of card.rows) {
+      if (!row.ticker || !row.closes || !(row.crowd > 0 && row.crowd < 1)) continue;
+      // Settlement follows the close by an hour or two.
+      const due = new Date(Date.parse(row.closes) + 2 * 3600 * 1000).toISOString();
+      const hoursLeft = Math.round((Date.parse(row.closes) - Date.now()) / 3600000);
+      if (hoursLeft < 0) continue;
+      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft })]);
+    }
+  }
+  await writeEstimates(sql, rows);
+  return `crowd ${rows.length}`;
 }
 
 /** Daily closes for many symbols in a few requests. */
@@ -212,7 +238,8 @@ async function gradeBtc(sql: Sql): Promise<string> {
   return `btc graded ${done}`;
 }
 
-type Box = { boxscore?: { players?: Array<{ team?: { abbreviation?: string }; statistics?: Array<{ name?: string; keys?: string[]; athletes?: Array<{ athlete?: { id?: string; displayName?: string }; stats?: string[] }> }> }> }; header?: { competitions?: Array<{ status?: { type?: { completed?: boolean } } }> } };
+type Side = { homeAway?: string; winner?: boolean; score?: string };
+type Box = { boxscore?: { players?: Array<{ team?: { abbreviation?: string }; statistics?: Array<{ name?: string; keys?: string[]; athletes?: Array<{ athlete?: { id?: string; displayName?: string }; stats?: string[] }> }> }> }; header?: { competitions?: Array<{ status?: { type?: { completed?: boolean } }; competitors?: Side[] }> } };
 
 function boxLines(summary: Box): Line[] {
   const lines = new Map<string, Line>();
@@ -243,8 +270,31 @@ function boxLines(summary: Box): Line[] {
   return [...lines.values()];
 }
 
+/** Reads each closed contract's result from the exchange. Slowly: it allows only a modest request rate. */
+async function gradeCrowd(sql: Sql): Promise<string> {
+  const open = await openOf(sql, "crowd", 400);
+  if (!open.length) return "crowd graded 0";
+  let done = 0;
+  const tickers = [...new Set(open.map((row) => row.subject))].slice(0, 60);
+  for (const ticker of tickers) {
+    let market: { result?: string; status?: string; expiration_value?: string } | undefined;
+    try {
+      market = ((await getJson(`https://api.elections.kalshi.com/trade-api/v2/markets/${encodeURIComponent(ticker)}`)) as { market?: typeof market }).market;
+    } catch {
+      continue;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    if (market?.result !== "yes" && market?.result !== "no") continue;
+    for (const row of open.filter((r) => r.subject === ticker)) {
+      await settle(sql, row.id, market.result === "yes", { result: market.result, value: market.expiration_value ?? null });
+      done += 1;
+    }
+  }
+  return `crowd graded ${done}`;
+}
+
 async function gradeNfl(sql: Sql): Promise<string> {
-  const open = await openOf(sql, "nfl-top", 120);
+  const open = [...(await openOf(sql, "nfl-top", 120)), ...(await openOf(sql, "game", 60))];
   if (!open.length) return "nfl graded 0";
   const { nflSeason } = await import("@/lib/nfl-season");
   let done = 0;
@@ -257,8 +307,16 @@ async function gradeNfl(sql: Sql): Promise<string> {
     }
     if (!summary.header?.competitions?.[0]?.status?.type?.completed) continue;
     const lines = boxLines(summary);
+    const sides = summary.header?.competitions?.[0]?.competitors ?? [];
     for (const row of open.filter((r) => r.subject === gameId)) {
       const detail = asDetail(row.detail);
+      if (row.slot === "line") {
+        const won = sides.find((side) => side.winner)?.homeAway ?? null;
+        // A tie has no winner, so the favorite did not win.
+        await settle(sql, row.id, won === detail.side, { winner: won, score: sides.map((side) => `${side.homeAway} ${side.score}`).join(", ") });
+        done += 1;
+        continue;
+      }
       const field = lines.filter((l) => nflSeason.pos[l.pid] === (row.slot as Pos)).sort((a, b) => points(b) - points(a));
       const rank = field.findIndex((l) => l.pid === detail.pid);
       // A pick who never touched the ball is a miss, not a void.
@@ -330,7 +388,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("btc", () => collectBtc(sql));
   await step("nfl", () => collectNfl(sql));
   await step("entries", () => collectEntries(sql, options.forceEntries === true));
+  await step("crowd", () => collectCrowd(sql));
   await step("scan", () => collectScreen(sql, options.forceScan === true));
+  await step("grade crowd", () => gradeCrowd(sql));
   await step("grade btc", () => gradeBtc(sql));
   await step("grade nfl", () => gradeNfl(sql));
   await step("grade entries", () => gradeEntries(sql));
@@ -350,6 +410,15 @@ export type TrackRecord = {
   exit: RecordRow[];
   btc: { graded: number; hits: number; quoted: number | null; inRange: number; pending: number };
   nfl: RecordRow[];
+  /** The betting line's favorite: how often it won against the chance the line implied. */
+  games: { graded: number; hits: number; quoted: number | null; pending: number };
+  /** Crowd prices on event contracts, by how high the price was, and ours on the same contracts. */
+  crowd: {
+    graded: number;
+    pending: number;
+    bands: Array<{ band: number; n: number; yes: number; price: number | null }>;
+    weather: { n: number; crowd: number | null; ours: number | null };
+  };
   runs: Array<{ at: string; ok: boolean; ms: number; note: string }>;
 };
 
@@ -423,6 +492,30 @@ export async function trackRecord(): Promise<TrackRecord> {
       count(*) filter (where hit) as hits,
       count(*) filter (where graded_at is null) as pending
     from estimates where kind = 'nfl-top' group by 1 order by 1`;
+  const [games] = await sql<{ graded: number; hits: number; quoted: number | null; pending: number }>`
+    select count(*) filter (where hit is not null) as graded,
+      count(*) filter (where hit) as hits,
+      avg(quoted) filter (where hit is not null) as quoted,
+      count(*) filter (where graded_at is null) as pending
+    from estimates where kind = 'game'`;
+  const settled = await sql<{ quoted: number; hit: boolean; ours: number | null }>`
+    select quoted, hit, (detail->>'ours')::float8 as ours from estimates where kind = 'crowd' and hit is not null order by graded_at desc limit 5000`;
+  const [{ n: crowdPending }] = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'crowd' and graded_at is null`;
+  const bands = PRICE_BANDS.map((_, band) => ({ band, n: 0, yes: 0, sum: 0 }));
+  const paired = { n: 0, crowd: 0, ours: 0 };
+  for (const row of settled) {
+    const band = bands[bandOf(row.quoted)];
+    if (band) {
+      band.n += 1;
+      band.sum += row.quoted;
+      if (row.hit) band.yes += 1;
+    }
+    if (row.ours != null) {
+      paired.n += 1;
+      paired.crowd += brier(row.quoted, row.hit);
+      paired.ours += brier(row.ours, row.hit);
+    }
+  }
   const runs = await sql<{ at: string; ok: boolean; ms: number; note: string }>`select to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs order by id desc limit 6`;
   return {
     persistent: dbSource === "neon",
@@ -430,6 +523,13 @@ export async function trackRecord(): Promise<TrackRecord> {
     entry: entry.map((row) => ({ group: row.kind, label: `${Math.round(row.quoted * 100)}% level`, quoted: row.quoted, graded: row.graded, hits: row.hits, pending: row.pending })),
     exit: exit.map((row) => ({ group: row.kind, label: `${Math.round(row.quoted * 100)}% level`, quoted: row.quoted, graded: row.graded, hits: row.hits, pending: row.pending })),
     btc: { graded: btc?.graded ?? 0, hits: btc?.hits ?? 0, quoted: btc?.quoted ?? null, inRange: btc?.in_range ?? 0, pending: btc?.pending ?? 0 },
+    games: { graded: games?.graded ?? 0, hits: games?.hits ?? 0, quoted: games?.quoted ?? null, pending: games?.pending ?? 0 },
+    crowd: {
+      graded: settled.length,
+      pending: crowdPending,
+      bands: bands.map((b) => ({ band: b.band, n: b.n, yes: b.yes, price: b.n ? b.sum / b.n : null })),
+      weather: { n: paired.n, crowd: paired.n ? paired.crowd / paired.n : null, ours: paired.n ? paired.ours / paired.n : null },
+    },
     nfl: nfl.map((row) => ({ group: "nfl", label: row.slot, quoted: null, graded: row.graded, hits: row.hits, pending: row.pending })),
     runs,
   };

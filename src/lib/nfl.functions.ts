@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { fairHomeChance } from "@/lib/events";
 import { buildIndex, impliedPoints, project, POSITIONS, type NflScores, type Pos, type Variant } from "@/lib/nfl-model";
 
 export type NflPick = {
@@ -31,6 +32,8 @@ export type NflGame = {
   awayImplied: number | null;
   weather: string | null;
   indoor: boolean;
+  /** Home team's chance to win from the betting line, with the bookmaker's margin removed. */
+  homeWin: number | null;
   picks: Record<Pos, NflPick[]>;
   /** Projected players left out because they are listed as out or doubtful. */
   missing: string[];
@@ -68,7 +71,7 @@ type Event = {
   weather?: { displayValue?: string; temperature?: number };
   competitions?: Array<{
     venue?: { indoor?: boolean };
-    odds?: Array<{ details?: string; overUnder?: number; spread?: number }>;
+    odds?: Array<{ details?: string; overUnder?: number; spread?: number; moneyline?: { home?: { close?: { odds?: string } }; away?: { close?: { odds?: string } } } }>;
     competitors?: Array<{ homeAway?: string; team?: { abbreviation?: string } }>;
   }>;
 };
@@ -153,6 +156,7 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
         awayImplied: impliedPoints(total, homeSpread, false),
         weather: event.weather?.displayValue ? `${event.weather.displayValue}${event.weather.temperature != null ? `, ${event.weather.temperature}°F` : ""}` : null,
         indoor: comp?.venue?.indoor === true,
+        homeWin: fairHomeChance(odds?.moneyline?.home?.close?.odds, odds?.moneyline?.away?.close?.odds),
         picks,
         missing,
         notes,

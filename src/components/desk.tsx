@@ -7,7 +7,9 @@ import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { dailyVol, entryLevels, entryVerdict, exitLevels, planLevels, type EntryClass, type EntryLevel, type PlanLevel } from "@/lib/entry";
+import { crowdResults } from "@/lib/crowd-results";
 import { entryResults } from "@/lib/entry-results";
+import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { SCREENS } from "@/lib/screens";
@@ -1265,6 +1267,48 @@ function ExitLevels({ exits, plans, scored }: { exits: EntryLevel[]; plans: Plan
   );
 }
 
+function CrowdTests() {
+  const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${(x * 100).toFixed(digits)}%`);
+  const h = crowdResults.headToHead;
+  return (
+    <section className="rounded-xl border border-border bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-xs uppercase tracking-wider text-muted">The crowd on weather contracts, scored</p>
+        <Badge tone="scored">Crowd is calibrated</Badge>
+      </div>
+      <p className="mt-2 text-sm">
+        {crowdResults.contracts.toLocaleString()} settled daily-high contracts in {crowdResults.cities.join(", ")}, {crowdResults.from} to {crowdResults.to}. Each price was read about {crowdResults.leadHours} hours before the contract closed. If the crowd is honest, a contract priced near 20% should happen about one time in five.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Priced</th>
+              <th className="py-1 pr-3 font-medium">Average price</th>
+              <th className="py-1 pr-3 font-medium">Happened</th>
+              <th className="py-1 font-medium">Contracts</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-xs">
+            {crowdResults.bands.map((band) => (
+              <tr key={band.band} className="border-t border-border">
+                <td className="py-2 pr-3">{bandLabel(band.band)}</td>
+                <td className="py-2 pr-3">{pc(band.price)}</td>
+                <td className="py-2 pr-3 text-primary">{band.n ? pc(band.yes / band.n) : "—"}</td>
+                <td className="py-2">{band.n.toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-sm text-muted">
+        Against a forecast: on the same {h.contracts.toLocaleString()} contracts the crowd's miss score was {h.crowd?.toFixed(3)} and a day-ahead forecast blurred by {h.spread}°F scored {h.ours?.toFixed(3)} (lower is better; always saying 50% scores 0.250). The forecast was worse by {h.gap?.toFixed(3)}, give or take {h.gapSe?.toFixed(3)}. Where a forecast and the crowd disagree, the crowd has usually been right, so a disagreement is not an opening by itself.
+      </p>
+      <p className="mt-2 text-xs text-muted">Re-run with <span className="font-mono">npm run backtest:crowd</span>.</p>
+    </section>
+  );
+}
+
 function EntryTests() {
   const pc = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
   return (
@@ -1734,6 +1778,11 @@ function CallBoard({ cards }: { cards: BoardCard[] | null }) {
                           <span className={`block h-full rounded-full ${row.forecast ? "bg-primary" : "bg-up/70"}`} style={{ width: `${Math.round(row.crowd * 100)}%` }} />
                         </span>
                         <span className="w-12 text-right font-mono text-sm text-up">{crowdPct(row.crowd)}</span>
+                        {row.ours != null && (
+                          <span className="w-16 text-right font-mono text-[11px] text-muted" title="What 81 ensemble forecasts say">
+                            ours {crowdPct(row.ours)}
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -1843,6 +1892,7 @@ function Report({ setups, error, growth }: { setups: Setup[] | null; error: stri
   return (
     <div className="space-y-4">
       <EntryTests />
+      <CrowdTests />
       <TrendTests />
       <StatsContext />
       <section className="rounded-xl border border-down/40 bg-surface px-5 py-4">
@@ -2605,6 +2655,52 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Event contracts: the crowd's price against what happened</h2>
+          <p className="text-xs text-muted">Every event contract on the board is written down once a day with its price, and read back when it settles. {record.crowd.pending.toLocaleString()} waiting.</p>
+        </div>
+        {record.crowd.graded ? (
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Priced</th>
+                <th className="px-4 py-2 font-medium">Average price</th>
+                <th className="px-4 py-2 font-medium">Happened</th>
+                <th className="px-4 py-2 font-medium">Contracts</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {record.crowd.bands.filter((band) => band.n).map((band) => (
+                <tr key={band.band} className="border-t border-border">
+                  <td className="px-4 py-2">{bandLabel(band.band)}</td>
+                  <td className="px-4 py-2 text-muted">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "—"}</td>
+                  <td className="px-4 py-2 text-primary">{share(band.yes, band.n)}</td>
+                  <td className="px-4 py-2">{band.n.toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="px-4 py-6 text-sm text-muted">None settled yet. Daily weather contracts settle the next morning.</p>
+        )}
+        {record.crowd.weather.n > 0 && (
+          <p className="border-t border-border px-4 py-3 text-xs text-muted">
+            Weather buckets where the site also gave its own odds ({record.crowd.weather.n.toLocaleString()} settled): crowd miss score {record.crowd.weather.crowd?.toFixed(3)}, ours {record.crowd.weather.ours?.toFixed(3)}. Lower is better.
+          </p>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface px-4 py-3">
+        <h2 className="text-sm font-medium">Games: the betting line's favorite</h2>
+        <p className="mt-1 text-sm">
+          {record.games.graded
+            ? `The favorite won ${share(record.games.hits, record.games.graded)} of ${record.games.graded} games. The line gave it ${record.games.quoted != null ? `${(record.games.quoted * 100).toFixed(1)}%` : "—"} on average.`
+            : "No game graded yet."}{" "}
+          <span className="text-muted">{record.games.pending} waiting.</span>
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Collector</h2>
           <p className="text-xs text-muted">{lastRun ? `Last ran ${lastRun.at.slice(0, 16)} UTC and took ${(lastRun.ms / 1000).toFixed(1)} seconds.` : "It has not run yet."}</p>
         </div>
@@ -2735,6 +2831,12 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                 {game.homeImplied != null && game.awayImplied != null ? ` · implied ${game.away} ${game.awayImplied.toFixed(1)}, ${game.home} ${game.homeImplied.toFixed(1)}` : ""}
                 {" · "}{game.indoor ? "Indoors" : game.weather ?? "Outdoors, no forecast posted"}
               </p>
+              {game.homeWin != null && (
+                <p className="mt-1 text-xs">
+                  The line makes {game.homeWin >= 0.5 ? game.home : game.away} the favorite at{" "}
+                  <span className="font-mono text-primary">{Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%</span> to win.
+                </p>
+              )}
               {game.state !== "pre" && <p className="mt-1 text-xs text-muted">Projections are from before kickoff and do not change during the game.</p>}
             </div>
             <div className="grid gap-x-6 px-4 py-2 sm:grid-cols-3">

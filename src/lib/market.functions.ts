@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { analyze, type Bar, type Pattern } from "@/lib/signals";
 import { fitBtc, type Bar5, type BtcModel } from "@/lib/btc-estimate";
+import { crowdResults } from "@/lib/crowd-results";
+import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
 
@@ -58,7 +60,17 @@ export type Setup = {
   why: string;
 };
 
-export type BoardRow = { label: string; crowd: number; volume: number; forecast?: boolean };
+export type BoardRow = {
+  label: string;
+  crowd: number;
+  volume: number;
+  forecast?: boolean;
+  /** The contract's exchange ticker and closing time, so its price can be graded later. */
+  ticker?: string;
+  closes?: string;
+  /** The site's own probability for this contract, when it has one. */
+  ours?: number | null;
+};
 export type BoardCard = {
   id: string;
   group: string;
@@ -186,6 +198,9 @@ type KalshiMarket = {
   last_price_dollars?: string;
   volume_fp?: string;
   close_time?: string;
+  floor_strike?: number | null;
+  cap_strike?: number | null;
+  strike_type?: string | null;
 };
 
 async function getJson(url: string, ms = 12000): Promise<unknown> {
@@ -580,7 +595,7 @@ function cardFromMarkets(id: string, group: string, markets: KalshiMarket[], our
   for (const m of markets) {
     const crowd = midPrice(m);
     if (crowd == null) continue;
-    rows.push({ label: (m.yes_sub_title || m.title || "Contract").replace(/\*\*/g, ""), crowd, volume: Number(m.volume_fp) || 0, forecast: false });
+    rows.push({ label: (m.yes_sub_title || m.title || "Contract").replace(/\*\*/g, ""), crowd, volume: Number(m.volume_fp) || 0, forecast: false, ticker: m.ticker, closes: m.close_time });
   }
   if (!rows.length) return null;
   const when = markets.find((m) => m.close_time)?.close_time?.slice(0, 16).replace("T", " ") ?? "";
@@ -696,18 +711,39 @@ async function dayAheadSkill(lat: number, lon: number, station: string, kind: "h
   }
 }
 
-function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number, skill: string | null, place: string): BoardCard {
+/** Every member of two forecast ensembles for one day's high or low, in °F. */
+async function ensembleTemps(lat: number, lon: number, day: string | null, kind: "high" | "low"): Promise<number[]> {
+  if (!day) return [];
+  try {
+    const field = kind === "high" ? "temperature_2m_max" : "temperature_2m_min";
+    const data = (await getJson(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&daily=${field}&models=gfs_seamless,ecmwf_ifs025&temperature_unit=fahrenheit&timezone=auto&forecast_days=4`)) as { daily?: Record<string, Array<number | string | null>> };
+    const at = (data.daily?.time ?? []).indexOf(day);
+    if (at < 0) return [];
+    const out: number[] = [];
+    for (const [key, values] of Object.entries(data.daily ?? {})) {
+      const value = values[at];
+      if (key.startsWith(field) && typeof value === "number" && Number.isFinite(value)) out.push(value);
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number, skill: string | null, place: string, members: number[] = []): BoardCard {
   const all: BoardRow[] = [];
   for (const market of markets) {
     const crowd = midPrice(market);
     if (crowd == null) continue;
     const label = (market.yes_sub_title || market.title || "Contract").replace(/\*\*/g, "");
-    all.push({ label, crowd, volume: Number(market.volume_fp) || 0, forecast: lineHoldsTemp(label, temp) });
+    const ours = members.length >= 20 ? bucketChance({ type: market.strike_type, floor: market.floor_strike, cap: market.cap_strike }, members, ENSEMBLE_SPREAD) : null;
+    all.push({ label, crowd, volume: Number(market.volume_fp) || 0, forecast: lineHoldsTemp(label, temp), ticker: market.ticker, closes: market.close_time, ours });
   }
   const forecast = all.find((row) => row.forecast);
   const have = new Set(card.rows.map((row) => row.label));
-  const rows = card.rows.map((row) => ({ ...row, forecast: lineHoldsTemp(row.label, temp) }));
-  if (forecast && !have.has(forecast.label)) rows.push({ ...forecast, forecast: true });
+  const oursOf = new Map(all.map((row) => [row.label, row.ours ?? null]));
+  const rows = card.rows.map((row) => ({ ...row, forecast: lineHoldsTemp(row.label, temp), ours: oursOf.get(row.label) ?? null }));
+  if (forecast && !have.has(forecast.label)) rows.push({ ...forecast, forecast: true, ours: forecast.ours ?? null });
   rows.sort((a, b) => {
     const na = Number((a.label.match(/-?\d+(?:\.\d+)?/) ?? [])[0]);
     const nb = Number((b.label.match(/-?\d+(?:\.\d+)?/) ?? [])[0]);
@@ -718,6 +754,14 @@ function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number
   card.rows = rows;
   card.forecastF = temp;
   card.ours = `${place}. Weather Service ${temp}°F lands on “${line}.”${fav && fav.label !== line ? ` The crowd’s top price is “${fav.label}” at ${Math.round(fav.crowd * 100)}%.` : " That is also the crowd’s top price."} ${skill ?? "No recent forecast-error sample for this station."}`;
+  const top = [...all].filter((row) => row.ours != null).sort((a, b) => (b.ours ?? 0) - (a.ours ?? 0))[0];
+  if (top?.ours != null) {
+    card.ours += ` ${members.length} ensemble forecasts put ${Math.round(top.ours * 100)}% on “${top.label}”; the crowd prices that at ${Math.round(top.crowd * 100)}%.`;
+  }
+  const h = crowdResults.headToHead;
+  if (h.crowd != null && h.ours != null) {
+    card.ours += ` On ${h.contracts.toLocaleString()} settled contracts the crowd's miss score was ${h.crowd.toFixed(3)} against ${h.ours.toFixed(3)} for a day-ahead forecast, so where the two disagree the crowd has usually been right.`;
+  }
   return card;
 }
 
@@ -784,15 +828,16 @@ async function climateCards(): Promise<BoardCard[]> {
     try {
       const eventId = await soonTempEvent(series);
       if (!eventId) return;
-      const [markets, tempsF, skill] = await Promise.all([
+      const [markets, tempsF, skill, members] = await Promise.all([
         kalshiMarkets(`event_ticker=${eventId}`),
         gridTemps(lat, lon, eventDay(eventId)),
         dayAheadSkill(lat, lon, station, kind),
+        ensembleTemps(lat, lon, eventDay(eventId), kind),
       ]);
       const reading = kind === "high" ? tempsF.high : tempsF.low;
       const card = cardFromMarkets(eventId, "Climate", markets, null);
       if (!card || reading == null) return;
-      out.push(withForecastLine(card, markets, reading, skill, place));
+      out.push(withForecastLine(card, markets, reading, skill, place, members));
     } catch { /* skip */ }
   }));
   const rains: Array<[string, string, number, number, string]> = [
