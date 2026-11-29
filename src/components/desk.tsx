@@ -105,121 +105,108 @@ export function Desk() {
     setBusy(true);
     setBoardError(null);
     const notes: string[] = [];
+    // Each feed reports as it lands, so the list in the sidebar fills in live.
+    const note = (line: string) => {
+      notes.push(line);
+      setHealth([...notes]);
+    };
+    setHealth([]);
+    // Prices come first: every other screen opens faster once the board is in.
     try {
       const rows = await fetchBoard();
       takeBoard(rows);
       setSelected((cur) => cur ?? rows.find((r) => r.symbol === "SPY") ?? rows[0] ?? null);
-      notes.push(`Prices ${rows.length}`);
+      note(`Prices ${rows.length}`);
     } catch (err) {
       setBoardError(err instanceof Error ? err.message : "Could not load markets");
-      notes.push("Prices failed");
+      note("Prices failed");
     } finally {
       setBusy(false);
     }
-    try {
-      const spy = await fetchSeries({
-        data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" },
-      });
-      setSpyBars(spy.bars);
-    } catch {
-      setSpyBars(null);
-    }
-    try {
-      const btc = await fetchSeries({
-        data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" },
-      });
-      setBtcBars(btc.bars);
-    } catch {
-      setBtcBars(null);
-    }
-    try {
-      const headlines = await fetchEvents();
-      setEvents(headlines);
-      notes.push(`News ${headlines.length}`);
-    } catch {
-      setEvents([]);
-      notes.push("News failed");
-    }
-    try {
-      const strip = await fetchContext();
-      setContext(strip);
-      notes.push(`Context ${strip.length}`);
-    } catch {
-      setContext([]);
-      notes.push("Context failed");
-    }
-    try {
-      const readings = await fetchMacro();
-      setMacro(readings);
-      notes.push(`Macro ${readings.length}`);
-    } catch {
-      setMacro([]);
-      notes.push("Macro failed");
-    }
-    try {
-      const found = await fetchScreener();
-      setScreener(found);
-      notes.push(found.board ? `Screener ${found.board.scanned}` : "Screener: no database");
-    } catch {
-      notes.push("Screener failed");
-    }
-    try {
-      const result = await fetchRecord();
-      setRecord(result);
-      notes.push(result.record ? "Record" : "Record: no database");
-    } catch {
-      notes.push("Record failed");
-    }
-    try {
-      setNflError(null);
-      const slate = await fetchNfl();
-      setNfl(slate);
-      notes.push(`NFL ${slate.games.length}`);
-    } catch (err) {
-      setNflError(err instanceof Error ? err.message : "NFL feed unavailable");
-      notes.push("NFL failed");
-    }
-    try {
-      const boardCards = await fetchBoardCards();
-      setCalls(boardCards);
-      notes.push(`Forecasts ${boardCards.length}`);
-    } catch {
-      setCalls([]);
-      notes.push("Forecasts failed");
-    }
-    try {
-      const filings = await fetchGrowth();
-      setGrowth(filings);
-      notes.push(`Filings ${filings.length}`);
-    } catch {
-      setGrowth([]);
-      notes.push("Filings failed");
-    }
-    try {
-      setPulse(await fetchPulse());
-      notes.push("Bitcoin 15m");
-    } catch {
-      setPulse(null);
-      notes.push("Bitcoin 15m failed");
-    }
-    try {
-      const upcoming = await fetchCatalysts();
-      setCatalysts(upcoming);
-      notes.push(`Catalysts ${upcoming.length}`);
-    } catch {
-      setCatalysts([]);
-      notes.push("Catalysts failed");
-    }
-    try {
-      setSetupError(null);
-      const scanned = await fetchSetups();
-      setSetups(scanned);
-      notes.push(`Scan ${scanned.length}`);
-    } catch (err) {
-      setSetupError(err instanceof Error ? err.message : "Scan failed");
-      notes.push("Scan failed");
-    }
-    setHealth(notes);
+    // The rest do not depend on each other, so they load side by side.
+    await Promise.all([
+      fetchSeries({ data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" } }).then((spy) => setSpyBars(spy.bars)).catch(() => setSpyBars(null)),
+      fetchSeries({ data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" } }).then((btc) => setBtcBars(btc.bars)).catch(() => setBtcBars(null)),
+      fetchRecord().then((result) => {
+        setRecord(result);
+        note(result.record ? "Record" : "Record: no database");
+      }).catch(() => note("Record failed")),
+      fetchPulse().then((row) => {
+        setPulse(row);
+        note("Bitcoin 15m");
+      }).catch(() => {
+        setPulse(null);
+        note("Bitcoin 15m failed");
+      }),
+      fetchScreener().then((found) => {
+        setScreener(found);
+        note(found.board ? `Screener ${found.board.scanned}` : "Screener: no database");
+      }).catch(() => note("Screener failed")),
+      (async () => {
+        try {
+          setNflError(null);
+          const slate = await fetchNfl();
+          setNfl(slate);
+          note(`NFL ${slate.games.length}`);
+        } catch (err) {
+          setNflError(err instanceof Error ? err.message : "NFL feed unavailable");
+          note("NFL failed");
+        }
+      })(),
+      fetchMacro().then((readings) => {
+        setMacro(readings);
+        note(`Macro ${readings.length}`);
+      }).catch(() => {
+        setMacro([]);
+        note("Macro failed");
+      }),
+      fetchCatalysts().then((upcoming) => {
+        setCatalysts(upcoming);
+        note(`Catalysts ${upcoming.length}`);
+      }).catch(() => {
+        setCatalysts([]);
+        note("Catalysts failed");
+      }),
+      fetchContext().then((strip) => {
+        setContext(strip);
+        note(`Context ${strip.length}`);
+      }).catch(() => {
+        setContext([]);
+        note("Context failed");
+      }),
+      fetchEvents().then((headlines) => {
+        setEvents(headlines);
+        note(`News ${headlines.length}`);
+      }).catch(() => {
+        setEvents([]);
+        note("News failed");
+      }),
+      fetchBoardCards().then((boardCards) => {
+        setCalls(boardCards);
+        note(`Forecasts ${boardCards.length}`);
+      }).catch(() => {
+        setCalls([]);
+        note("Forecasts failed");
+      }),
+      fetchGrowth().then((filings) => {
+        setGrowth(filings);
+        note(`Filings ${filings.length}`);
+      }).catch(() => {
+        setGrowth([]);
+        note("Filings failed");
+      }),
+      (async () => {
+        try {
+          setSetupError(null);
+          const scanned = await fetchSetups();
+          setSetups(scanned);
+          note(`Scan ${scanned.length}`);
+        } catch (err) {
+          setSetupError(err instanceof Error ? err.message : "Scan failed");
+          note("Scan failed");
+        }
+      })(),
+    ]);
   }
 
   // The address bar carries the open tab and market, so a page can be linked to and Back works.
@@ -526,7 +513,7 @@ export function Desk() {
         <div className="hidden border-t border-border px-4 py-3 lg:block">
           <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex w-full items-center justify-between text-xs text-muted hover:text-fg">
             <span>
-              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length ? `${health.length} feeds loaded` : "Loading feeds…"}
+              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 12 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 12`}
             </span>
             <span className="font-mono text-[11px]">{showFeeds ? "hide" : "show"}</span>
           </button>
