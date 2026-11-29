@@ -25,6 +25,8 @@ export type Line = {
 
 export type GameRec = {
   id: string;
+  /** Kickoff date in UTC, YYYY-MM-DD. */
+  date?: string;
   week: number;
   home: string;
   away: string;

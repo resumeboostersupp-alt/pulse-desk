@@ -44,7 +44,10 @@ function eventDay(eventTicker) {
   return m ? `20${m[1]}-${String(MONTHS.indexOf(m[2]) + 1).padStart(2, "0")}-${m[3]}` : null;
 }
 
+const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 const cases = [];
+/** Official reading minus the day-ahead forecast, per city and day. */
+const misses = new Map();
 for (const [series, lat, lon, city] of CITIES) {
   // The forecast made the day before, for each of the last weeks.
   const runs = await get(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&temperature_unit=fahrenheit&timezone=auto&past_days=35&forecast_days=1`);
@@ -63,6 +66,11 @@ for (const [series, lat, lon, city] of CITIES) {
     cursor = data.cursor ?? "";
     if (!cursor) break;
   }
+  for (const m of markets) {
+    const day = eventDay(m.event_ticker);
+    const value = Number(m.expiration_value);
+    if (day && Number.isFinite(value) && forecast.has(day)) misses.set(`${city}|${day}`, value - forecast.get(day));
+  }
   // The newest four weeks: recent enough for the price history to be served quickly.
   const cutoff = Date.now() - 28 * 86400000;
   markets = markets.filter((m) => (m.result === "yes" || m.result === "no") && Date.parse(m.close_time) > cutoff);
@@ -79,7 +87,7 @@ for (const [series, lat, lon, city] of CITIES) {
         const day = eventDay(m.event_ticker);
         const f = day ? forecast.get(day) : undefined;
         const ours = f == null ? null : bucketChance({ type: m.strike_type, floor: m.floor_strike, cap: m.cap_strike }, [f], DAY_AHEAD_SPREAD);
-        cases.push({ city, day, crowd: (bid + ask) / 2, ours, yes: m.result === "yes" });
+        cases.push({ city, day, crowd: (bid + ask) / 2, ours, yes: m.result === "yes", f, strike: { type: m.strike_type, floor: m.floor_strike, cap: m.cap_strike } });
       } catch (error) {
         if (String(error.message).includes("Refused")) throw error;
       }
@@ -97,11 +105,32 @@ for (const c of cases) {
   if (c.yes) band.yes += 1;
 }
 const both = cases.filter((c) => c.ours != null);
-const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 // A contract-by-contract comparison: positive means the forecast missed by more than the crowd.
 const gaps = both.map((c) => brier(c.ours, c.yes) - brier(c.crowd, c.yes));
 const gap = mean(gaps);
 const gapSe = gaps.length > 1 ? Math.sqrt(gaps.reduce((a, b) => a + (b - gap) ** 2, 0) / (gaps.length - 1) / gaps.length) : null;
+// The same forecast, corrected with what the station's own recent misses say:
+// shifted by their average and blurred by their spread. Only earlier days are
+// used for each case, so nothing is learned from the day being judged.
+for (const c of cases) {
+  c.fixed = null;
+  if (c.f == null) continue;
+  const earlier = [];
+  for (let back = 1; back <= 21; back++) {
+    const day = new Date(Date.parse(`${c.day}T00:00:00Z`) - back * 86400000).toISOString().slice(0, 10);
+    const miss = misses.get(`${c.city}|${day}`);
+    if (miss != null) earlier.push(miss);
+  }
+  if (earlier.length < 7) continue;
+  const shift = mean(earlier);
+  const spreadOf = Math.sqrt(earlier.reduce((a, b) => a + (b - shift) ** 2, 0) / (earlier.length - 1));
+  c.fixed = bucketChance(c.strike, [c.f + shift], Math.max(1, spreadOf));
+}
+const fixedCases = cases.filter((c) => c.fixed != null);
+const fixedGaps = fixedCases.map((c) => brier(c.fixed, c.yes) - brier(c.crowd, c.yes));
+const fixedGap = mean(fixedGaps);
+const fixedSe = fixedGaps.length > 1 ? Math.sqrt(fixedGaps.reduce((a, b) => a + (b - fixedGap) ** 2, 0) / (fixedGaps.length - 1) / fixedGaps.length) : null;
+const corrected = { contracts: fixedCases.length, crowd: mean(fixedCases.map((c) => brier(c.crowd, c.yes))), plain: mean(fixedCases.map((c) => brier(c.ours, c.yes))), ours: mean(fixedCases.map((c) => brier(c.fixed, c.yes))), gap: fixedGap, gapSe: fixedSe };
 const days = [...new Set(cases.map((c) => c.day))].sort();
 const results = {
   generatedAt: new Date().toISOString(),
@@ -112,6 +141,7 @@ const results = {
   leadHours: 30,
   bands: bands.map((b, i) => ({ band: i, n: b.n, yes: b.yes, price: b.n ? b.price / b.n : null })),
   crowdBrier: mean(cases.map((c) => brier(c.crowd, c.yes))),
+  corrected,
   headToHead: { contracts: both.length, crowd: mean(both.map((c) => brier(c.crowd, c.yes))), ours: mean(both.map((c) => brier(c.ours, c.yes))), gap, gapSe, spread: DAY_AHEAD_SPREAD },
 };
 
@@ -126,6 +156,8 @@ export type CrowdResults = {
   bands: Array<{ band: number; n: number; yes: number; price: number | null }>;
   crowdBrier: number | null;
   headToHead: { contracts: number; crowd: number | null; ours: number | null; gap: number | null; gapSe: number | null; spread: number };
+  /** The forecast after correcting each station's recent bias, on the contracts with enough earlier days. */
+  corrected: { contracts: number; crowd: number | null; plain: number | null; ours: number | null; gap: number | null; gapSe: number | null };
 };
 
 export const crowdResults: CrowdResults = `;
@@ -137,4 +169,5 @@ results.bands.forEach((b, i) => console.log(`  priced ${String(Math.round(PRICE_
 console.log(`\nMiss score (lower is better; 0.25 is always saying 50%):`);
 console.log(`  crowd, all contracts: ${results.crowdBrier?.toFixed(4)}`);
 console.log(`  same ${both.length} contracts: crowd ${results.headToHead.crowd?.toFixed(4)}  day-ahead forecast ${results.headToHead.ours?.toFixed(4)}  gap ${gap?.toFixed(4)} ± ${gapSe?.toFixed(4)}`);
+console.log(`  with station bias corrected, ${corrected.contracts} contracts: crowd ${corrected.crowd?.toFixed(4)}  plain forecast ${corrected.plain?.toFixed(4)}  corrected ${corrected.ours?.toFixed(4)}  gap to crowd ${corrected.gap?.toFixed(4)} ± ${corrected.gapSe?.toFixed(4)}`);
 console.log(`\nWrote ${target}`);

@@ -14,6 +14,8 @@ import { listBoard, loadBoard, loadBtcPulse } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
 import { loadEconomy, loadPolitics } from "@/lib/odds.functions";
+import { loadProps } from "@/lib/props.functions";
+import { loadWeather } from "@/lib/weather.functions";
 import { metricsAt, SCREENS, SCREEN_HORIZON, type ScreenId } from "@/lib/screens";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
@@ -89,6 +91,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
   const day = new Date().toISOString().slice(0, 10);
   const rows: EstimateRow[] = [];
   for (const card of cards) {
+    // Weather contracts are written from the weather reader below, with the model's odds beside them.
+    if (card.group === "Climate") continue;
     for (const row of card.rows) {
       if (!row.ticker || !row.closes || !(row.crowd > 0 && row.crowd < 1)) continue;
       // Settlement follows the close by an hour or two.
@@ -106,6 +110,24 @@ async function collectCrowd(sql: Sql): Promise<string> {
     for (const row of event.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
       rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: null, hoursLeft: hoursTo(row.closes!) })]);
+    }
+  }
+  for (const city of await loadWeather().catch(() => [])) {
+    for (const forecast of city.days) {
+      // A day already under way is not a forecast any more: the crowd is reading
+      // the thermometer. Only days that have not started are written down.
+      if (forecast.settled || forecast.day < day) continue;
+      for (const row of forecast.rows) {
+        if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, hoursLeft: hoursTo(row.closes!) })]);
+      }
+    }
+  }
+  const props = await loadProps().catch(() => null);
+  for (const game of props?.games ?? []) {
+    for (const row of game.rows) {
+      if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!) })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
@@ -457,7 +479,8 @@ export type TrackRecord = {
     graded: number;
     pending: number;
     bands: Array<{ band: number; n: number; yes: number; price: number | null }>;
-    weather: { n: number; crowd: number | null; ours: number | null };
+    /** Contracts where the site gave its own odds too: both miss scores, by kind of contract. */
+    paired: Array<{ group: string; n: number; crowd: number; ours: number }>;
   };
   runs: Array<{ at: string; ok: boolean; ms: number; note: string }>;
 };
@@ -538,11 +561,11 @@ export async function trackRecord(): Promise<TrackRecord> {
       avg(quoted) filter (where hit is not null) as quoted,
       count(*) filter (where graded_at is null) as pending
     from estimates where kind = 'game'`;
-  const settled = await sql<{ quoted: number; hit: boolean; ours: number | null }>`
-    select quoted, hit, (detail->>'ours')::float8 as ours from estimates where kind = 'crowd' and hit is not null order by graded_at desc limit 5000`;
+  const settled = await sql<{ quoted: number; hit: boolean; ours: number | null; grp: string | null }>`
+    select quoted, hit, (detail->>'ours')::float8 as ours, detail->>'group' as grp from estimates where kind = 'crowd' and hit is not null order by graded_at desc limit 8000`;
   const [{ n: crowdPending }] = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'crowd' and graded_at is null`;
   const bands = PRICE_BANDS.map((_, band) => ({ band, n: 0, yes: 0, sum: 0 }));
-  const paired = { n: 0, crowd: 0, ours: 0 };
+  const paired = new Map<string, { n: number; crowd: number; ours: number }>();
   for (const row of settled) {
     const band = bands[bandOf(row.quoted)];
     if (band) {
@@ -551,9 +574,12 @@ export async function trackRecord(): Promise<TrackRecord> {
       if (row.hit) band.yes += 1;
     }
     if (row.ours != null) {
-      paired.n += 1;
-      paired.crowd += brier(row.quoted, row.hit);
-      paired.ours += brier(row.ours, row.hit);
+      const group = row.grp === "Climate" ? "Weather" : row.grp ?? "Other";
+      const cell = paired.get(group) ?? { n: 0, crowd: 0, ours: 0 };
+      cell.n += 1;
+      cell.crowd += brier(row.quoted, row.hit);
+      cell.ours += brier(row.ours, row.hit);
+      paired.set(group, cell);
     }
   }
   const runs = await sql<{ at: string; ok: boolean; ms: number; note: string }>`select to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs order by id desc limit 6`;
@@ -568,7 +594,7 @@ export async function trackRecord(): Promise<TrackRecord> {
       graded: settled.length,
       pending: crowdPending,
       bands: bands.map((b) => ({ band: b.band, n: b.n, yes: b.yes, price: b.n ? b.sum / b.n : null })),
-      weather: { n: paired.n, crowd: paired.n ? paired.crowd / paired.n : null, ours: paired.n ? paired.ours / paired.n : null },
+      paired: [...paired.entries()].map(([group, cell]) => ({ group, n: cell.n, crowd: cell.crowd / cell.n, ours: cell.ours / cell.n })),
     },
     nfl: nfl.map((row) => ({ group: "nfl", label: row.slot, quoted: null, graded: row.graded, hits: row.hits, pending: row.pending })),
     runs,

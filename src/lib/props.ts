@@ -1,0 +1,101 @@
+// NFL player props: the chance a player reaches a yardage or catch total,
+// worked out from his own earlier games. Pure arithmetic, shared by the
+// scoring script and the live page.
+import { phi } from "./events.ts";
+import type { Line } from "./nfl-model.ts";
+
+export type PropStat = "rush" | "recyds" | "rec";
+export const PROP_STATS: PropStat[] = ["rush", "recyds", "rec"];
+
+export const PROP_INFO: Record<PropStat, { series: string; label: string; unit: string; cv: number }> = {
+  // cv is how far a typical player's games stray from his own average, as a
+  // share of that average. Written down before scoring.
+  rush: { series: "KXNFLRSHYDS", label: "Rushing yards", unit: "yds", cv: 0.6 },
+  recyds: { series: "KXNFLRECYDS", label: "Receiving yards", unit: "yds", cv: 0.75 },
+  rec: { series: "KXNFLREC", label: "Receptions", unit: "catches", cv: 0.6 },
+};
+
+export const statOf = (line: Line, stat: PropStat) => (stat === "rush" ? line.ry : stat === "recyds" ? line.recy : line.rec);
+
+/** Reads "Jonathan Taylor: 155+" into a name and the total he must reach. */
+export function parseProp(text: string | null | undefined): { name: string; threshold: number } | null {
+  const match = String(text ?? "").match(/^(.+?):\s*(\d+(?:\.\d+)?)\+/);
+  if (!match) return null;
+  const threshold = Number(match[2]);
+  return Number.isFinite(threshold) && threshold > 0 ? { name: match[1].trim(), threshold } : null;
+}
+
+/** The date in an event ticker such as KXNFLRSHYDS-26NOV29NYGIND, and the two teams run together. */
+export function parsePropEvent(ticker: string | null | undefined): { day: string; teams: string } | null {
+  const match = String(ticker ?? "").match(/-(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})([A-Z]+)$/);
+  if (!match) return null;
+  const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].indexOf(match[2]) + 1;
+  return { day: `20${match[1]}-${String(month).padStart(2, "0")}-${match[3]}`, teams: match[4] };
+}
+
+/**
+ * Chance of reaching at least `threshold`, from a player's earlier games.
+ * Two readings are mixed. One is simply how often he has done it, which is
+ * honest but jumpy with few games. The other fits a bell curve to his average
+ * and spread, which is smooth but assumes a shape. The more games he has, the
+ * more the plain count is trusted. Needs three games.
+ */
+export function propChance(history: number[], threshold: number, cv: number): number | null {
+  const n = history.length;
+  if (n < 3) return null;
+  const mean = history.reduce((a, b) => a + b, 0) / n;
+  const variance = history.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
+  const counted = (history.filter((x) => x >= threshold).length + 1) / (n + 2);
+  // His own spread is believed in proportion to his games; the rest is the typical spread for his average.
+  const sigma = Math.sqrt((n * variance + 4 * (cv * mean) ** 2) / (n + 4));
+  const curve = sigma > 0 ? 1 - phi((threshold - 0.5 - mean) / sigma) : mean >= threshold ? 1 : 0;
+  const p = (n * counted + 8 * curve) / (n + 8);
+  return Math.min(0.99, Math.max(0.01, p));
+}
+
+/** A straight-line correction on the log-odds scale, learned from settled contracts. */
+export type Calibration = { a: number; b: number };
+
+const logit = (p: number) => Math.log(p / (1 - p));
+
+/** Applies a correction to a raw chance. With a = 0 and b = 1 it changes nothing. */
+export function recalibrate(p: number, cal: Calibration): number {
+  const x = cal.a + cal.b * logit(Math.min(0.999, Math.max(0.001, p)));
+  return Math.min(0.99, Math.max(0.01, 1 / (1 + Math.exp(-x))));
+}
+
+/**
+ * Finds the correction that would have made raw chances match what happened:
+ * the usual logistic fit, by Newton's method. Needs both outcomes present.
+ */
+export function fitCalibration(cases: Array<{ p: number; yes: boolean }>): Calibration {
+  let a = 0;
+  let b = 1;
+  if (cases.length < 50) return { a, b };
+  const xs = cases.map((c) => logit(Math.min(0.999, Math.max(0.001, c.p))));
+  for (let step = 0; step < 25; step++) {
+    let ga = 0;
+    let gb = 0;
+    let haa = 0;
+    let hab = 0;
+    let hbb = 0;
+    for (let i = 0; i < cases.length; i++) {
+      const q = 1 / (1 + Math.exp(-(a + b * xs[i])));
+      const err = q - (cases[i].yes ? 1 : 0);
+      const w = q * (1 - q);
+      ga += err;
+      gb += err * xs[i];
+      haa += w;
+      hab += w * xs[i];
+      hbb += w * xs[i] * xs[i];
+    }
+    const det = haa * hbb - hab * hab;
+    if (!(Math.abs(det) > 1e-12)) break;
+    const da = (hbb * ga - hab * gb) / det;
+    const db = (haa * gb - hab * ga) / det;
+    a -= da;
+    b -= db;
+    if (Math.abs(da) + Math.abs(db) < 1e-9) break;
+  }
+  return Number.isFinite(a) && Number.isFinite(b) ? { a, b } : { a: 0, b: 1 };
+}

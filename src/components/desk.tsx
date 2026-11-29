@@ -13,6 +13,10 @@ import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
+import { PROP_INFO } from "@/lib/props";
+import { loadProps, type PropBoard } from "@/lib/props.functions";
+import { propsResults } from "@/lib/props-results";
+import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { SCREENS } from "@/lib/screens";
 import { screenResults } from "@/lib/screen-results";
 import { loadScreener, searchUniverse, type Found, type ScreenerResult } from "@/lib/screener.functions";
@@ -24,7 +28,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "econ" | "politics" | "nfl" | "record" | "report" | "markets" | "events";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -43,6 +47,10 @@ export function Desk() {
   const fetchScreener = useServerFn(loadScreener);
   const fetchEconomy = useServerFn(loadEconomy);
   const fetchPolitics = useServerFn(loadPolitics);
+  const fetchWeather = useServerFn(loadWeather);
+  const fetchProps = useServerFn(loadProps);
+  const [weather, setWeather] = useState<WeatherCity[] | null>(null);
+  const [props, setProps] = useState<PropBoard | null>(null);
   const [economy, setEconomy] = useState<EconEvent[] | null>(null);
   const [politics, setPolitics] = useState<Politics | null>(null);
   const [screener, setScreener] = useState<ScreenerResult | null>(null);
@@ -202,12 +210,19 @@ export function Desk() {
         setEvents([]);
         note("News failed");
       }),
-      fetchBoardCards().then((boardCards) => {
-        setCalls(boardCards);
-        note(`Forecasts ${boardCards.length}`);
+      fetchWeather().then((cities) => {
+        setWeather(cities);
+        note(`Weather ${cities.filter((city) => city.days.length).length}`);
       }).catch(() => {
-        setCalls([]);
-        note("Forecasts failed");
+        setWeather([]);
+        note("Weather failed");
+      }),
+      fetchProps().then((board) => {
+        setProps(board);
+        note(`Props ${board.contracts}`);
+      }).catch(() => {
+        setProps({ games: [], contracts: 0, throughWeek: 0 });
+        note("Props failed");
       }),
       fetchGrowth().then((filings) => {
         setGrowth(filings);
@@ -534,7 +549,7 @@ export function Desk() {
         <div className="hidden border-t border-border px-4 py-3 lg:block">
           <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex w-full items-center justify-between text-xs text-muted hover:text-fg">
             <span>
-              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 14 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 14`}
+              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 15 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 15`}
             </span>
             <span className="font-mono text-[11px]">{showFeeds ? "hide" : "show"}</span>
           </button>
@@ -604,9 +619,7 @@ export function Desk() {
             />
             {tab === "equity" && (
               <>
-                <Conviction />
                 <CatalystList rows={catalysts} />
-                <CallBoard cards={calls} />
               </>
             )}
           </>
@@ -616,6 +629,10 @@ export function Desk() {
           <Macro readings={macro} />
         ) : tab === "nfl" ? (
           <Nfl board={nfl} error={nflError} />
+        ) : tab === "weather" ? (
+          <WeatherPage cities={weather} />
+        ) : tab === "props" ? (
+          <PropsPage board={props} />
         ) : tab === "econ" ? (
           <Economy events={economy} />
         ) : tab === "politics" ? (
@@ -645,7 +662,7 @@ export function Desk() {
             }}
           />
         ) : tab === "report" ? (
-          <Report setups={setups} error={setupError} growth={growth} />
+          <Report record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
         ) : (
           <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
             <aside className="rounded-xl border border-border bg-surface">
@@ -823,7 +840,7 @@ const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = 
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
-  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "nfl", label: "NFL" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
+  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }] },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
@@ -1377,6 +1394,11 @@ function EntryTests() {
         {entryResults.notes.map((note) => (
           <li key={note}>{note}</li>
         ))}
+        <li>
+          Calm and wild stretches: the 50% level filled{" "}
+          {entryResults.classes.map((cls) => `${KIND_NAME[cls.kind] ?? cls.kind} ${pc(cls.regimes.calm.hits / Math.max(1, cls.regimes.calm.n), 0)} / ${pc(cls.regimes.middle.hits / Math.max(1, cls.regimes.middle.n), 0)} / ${pc(cls.regimes.wild.hits / Math.max(1, cls.regimes.wild.n), 0)}`).join(" · ")}{" "}
+          in each market's calmest, middle and wildest thirds. All three should be near 50%.
+        </li>
         <li>Re-run with <span className="font-mono">npm run backtest:entry</span>.</li>
       </ul>
       <p className="mt-4 text-xs uppercase tracking-wider text-muted">Exit levels and plans</p>
@@ -1911,378 +1933,104 @@ function StatsContext() {
   );
 }
 
-function Report({ setups, error, growth }: { setups: Setup[] | null; error: string | null; growth: GrowthHit[] | null }) {
+function PropsTests() {
+  const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${(x * 100).toFixed(digits)}%`);
+  const r = propsResults;
+  const agree = r.boxScoreAgreement;
   return (
-    <div className="space-y-4">
-      <EntryTests />
-      <CrowdTests />
-      <TrendTests />
-      <StatsContext />
-      <section className="rounded-xl border border-down/40 bg-surface px-5 py-4">
-        <p className="text-xs uppercase tracking-wider text-down">Not reproduced</p>
-        <p className="mt-2 text-sm">
-          Everything below this box was typed in during earlier sessions. No code in this project produces those numbers, so they cannot be re-run or checked. Read them as notes until each one has a test in the script that fills the table above.
-        </p>
-      </section>
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">What the tests kept</h2>
-          <p className="text-xs text-muted">A rule is kept only if the later sample still beat its own base rate after each bet was counted once. None of these did. The model was not given a new entry.</p>
-        </div>
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-              <th className="px-4 py-2 font-medium">Test</th>
-              <th className="px-4 py-2 font-medium">Later result</th>
-              <th className="px-4 py-2 font-medium">Kept</th>
+    <section className="rounded-xl border border-border bg-surface px-5 py-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-xs uppercase tracking-wider text-muted">NFL props, scored</p>
+        <Badge tone="none">Crowd is ahead</Badge>
+      </div>
+      <p className="mt-2 text-sm">
+        {r.all.n.toLocaleString()} settled rushing-yard, receiving-yard and reception contracts from weeks {r.weeks[0]} to {r.weeks[1]}. For each one the model's chance came from the player's games before that one. Before correction its miss score was {r.all.brier?.toFixed(3)}, against {r.all.flat?.toFixed(3)} for quoting the same rate on everything.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Raw model said</th>
+              <th className="py-1 pr-3 font-medium">On average</th>
+              <th className="py-1 pr-3 font-medium">Happened</th>
+              <th className="py-1 font-medium">Contracts</th>
             </tr>
           </thead>
-          <tbody>
-            {[
-              ["Pullback on fresh stocks", "41.8%, floor 33%", "No"],
-              ["Down 5%, counted once", "49% on the names where it had looked best", "No"],
-              ["Two-sigma drop", "Floor 39% to 45%", "No"],
-              ["Sector leader next month", "52%, ahead by 0.45 points", "No"],
-              ["Next day after a down day", "Same as any day", "No"],
-              ["Bonds after a down month", "Did not repeat", "No"],
-              ["Buy after a +5% earnings day", "Floor 51%, under the 54% base rate", "No"],
-              ["High days-to-cover", "Lost money in 2024, gained in 2025", "No"],
-            ].map(([test, later, kept]) => (
-              <tr key={test} className="border-b border-border last:border-0">
-                <td className="px-4 py-2">{test}</td>
-                <td className="px-4 py-2 text-muted">{later}</td>
-                <td className="px-4 py-2 font-mono text-down">{kept}</td>
+          <tbody className="font-mono text-xs">
+            {r.all.bands.map((band) => (
+              <tr key={band.band} className="border-t border-border">
+                <td className="py-2 pr-3">{bandLabel(band.band)}</td>
+                <td className="py-2 pr-3">{pc(band.said)}</td>
+                <td className="py-2 pr-3 text-primary">{band.n ? pc(band.yes / band.n) : "—"}</td>
+                <td className="py-2">{band.n.toLocaleString()}</td>
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+      <p className="mt-3 text-sm text-muted">
+        The raw model is too sure of itself above about 30%, so a correction is applied. Learned on weeks {r.calibrationTest.learnedOn.join("–")} and judged on weeks {r.calibrationTest.testedOn.join("–")}, it moved the miss score from {r.calibrationTest.before?.toFixed(3)} to {r.calibrationTest.after?.toFixed(3)}. Against the crowd on {r.headToHead.n} recent contracts priced before kickoff: crowd {r.headToHead.crowd?.toFixed(3)}, corrected model {r.headToHead.ours?.toFixed(3)}. The crowd is still better by {r.headToHead.gap?.toFixed(3)}, give or take {r.headToHead.gapSe?.toFixed(3)}.
+      </p>
+      <p className="mt-2 text-xs text-muted">
+        Data check: this project's box scores settle {agree.checked - agree.disagree} of {agree.checked.toLocaleString()} contracts the same way the exchange did. Re-run with <span className="font-mono">npm run backtest:props</span>.
+      </p>
+    </section>
+  );
+}
+
+function DataChecks({ record, screener, nfl, checkedAt }: { record: RecordResult | null; screener: ScreenerResult | null; nfl: NflBoard | null; checkedAt: number | null }) {
+  const age = (iso: string | null | undefined) => (iso ? (Date.now() - Date.parse(iso)) / 86400000 : null);
+  const days = (n: number | null) => (n == null ? "unknown" : n < 1 ? "today" : `${Math.round(n)} day${Math.round(n) === 1 ? "" : "s"} ago`);
+  const lastRun = record?.record?.runs[0]?.at;
+  const runAge = lastRun ? (Date.now() - Date.parse(`${lastRun.replace(" ", "T")}:00Z`)) / 3600000 : null;
+  const checks: Array<{ what: string; state: string; ok: boolean }> = [
+    { what: "Prices", state: checkedAt ? `checked ${Math.max(0, Math.round((Date.now() - checkedAt) / 1000))} seconds ago` : "not loaded", ok: checkedAt != null && Date.now() - checkedAt < 120000 },
+    { what: "Collector", state: runAge == null ? "no run recorded" : `last ran ${runAge < 1 ? `${Math.round(runAge * 60)} minutes` : `${runAge.toFixed(1)} hours`} ago`, ok: runAge != null && runAge < 2 },
+    { what: "Database", state: record?.record ? (record.record.persistent ? "attached and permanent" : "in memory only") : "not attached", ok: !!record?.record?.persistent },
+    { what: "NFL box scores", state: nfl ? `through week ${nfl.throughWeek}, this is week ${nfl.week}` : "not loaded", ok: !!nfl && !nfl.stale },
+    { what: "NFL box scores against the exchange", state: `${propsResults.boxScoreAgreement.checked - propsResults.boxScoreAgreement.disagree} of ${propsResults.boxScoreAgreement.checked.toLocaleString()} settlements agree`, ok: propsResults.boxScoreAgreement.disagree === 0 },
+    { what: "Stock list", state: `built ${days(age(screener?.universe.builtAt))}`, ok: (age(screener?.universe.builtAt) ?? 99) < 45 },
+    { what: "Stock scan", state: screener?.board?.day ? `latest session ${screener.board.day}, ${screener.board.scanned.toLocaleString()} stocks` : "none stored", ok: (age(screener?.board?.day) ?? 99) < 5 },
+    { what: "Entry and exit scoring", state: `run ${days(age(entryResults.generatedAt))}`, ok: (age(entryResults.generatedAt) ?? 99) < 45 },
+    { what: "Weather crowd scoring", state: `run ${days(age(crowdResults.generatedAt))}`, ok: (age(crowdResults.generatedAt) ?? 99) < 45 },
+    { what: "Props scoring", state: `run ${days(age(propsResults.generatedAt))}, through week ${propsResults.throughWeek}`, ok: (age(propsResults.generatedAt) ?? 99) < 10 },
+    { what: "Trend and pattern scoring", state: `run ${days(age(trendResults.generatedAt))}`, ok: (age(trendResults.generatedAt) ?? 99) < 45 },
+  ];
+  const stale = checks.filter((check) => !check.ok).length;
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">Is the data current?</h2>
+        <Badge tone={stale ? "pending" : "scored"}>{stale ? `${stale} need attention` : "All current"}</Badge>
+      </div>
+      <ul className="divide-y divide-border">
+        {checks.map((check) => (
+          <li key={check.what} className="flex items-baseline justify-between gap-3 px-4 py-2 text-sm">
+            <span>{check.what}</span>
+            <span className={`text-right font-mono text-xs ${check.ok ? "text-muted" : "text-down"}`}>{check.state}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | null; screener: ScreenerResult | null; nfl: NflBoard | null; checkedAt: number | null }) {
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">Tests</p>
+        <h1 className="mt-1 text-2xl font-semibold">What each method did on past data</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Every table here is written by a script in this project and can be run again. Nothing on this page was typed in by hand. The Record tab shows what the same methods have done since they went live.
+        </p>
       </section>
-      {!setups && !error && <p className="text-sm text-muted">Waiting for the scan to finish. The table above does not depend on it.</p>}
-      {error && <p className="text-sm text-down">{error}</p>}
-      {setups && (
-        <>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Moving-average comparison</h2>
-              <p className="text-xs text-muted">Later 40% of five years, nine markets (S&P, Nasdaq, Russell, developed markets, gold, long Treasuries, Apple, Microsoft, Exxon). A hit is a higher close 20 sessions later. Days overlap, so the counts are not separate bets.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Rule</th>
-                  <th className="px-4 py-2 font-medium">Up 20 days later</th>
-                  <th className="px-4 py-2 font-medium">Average change</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  ["Any day", "57.8%", "1.11%"],
-                  ["Close above the 20-day", "57.5%", "0.98%"],
-                  ["Close above the 50-day", "60.1%", "1.02%"],
-                  ["Close above the 200-day", "59.8%", "1.00%"],
-                  ["20-day above the 50-day", "60.1%", "0.98%"],
-                  ["50-day above the 200-day", "57.2%", "0.81%"],
-                ].map(([rule, hit, avg]) => (
-                  <tr key={rule} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2">{rule}</td>
-                    <td className="px-4 py-2 font-mono">{hit}</td>
-                    <td className="px-4 py-2 font-mono">{avg}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">Above the 50-day was up a bit more often than any day, and the average change was smaller, not larger. The 50-day crossing above the 200-day was the worst of the set. None of these replaces the failed pullback, and none is a buy.</p>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Risk-adjusted, same nine markets</h2>
-              <p className="text-xs text-muted">Equal weight of those nine, last 501 sessions. In cash the day after a rule says out, and cash earns nothing here, not a Treasury bill. Sharpe is annualized return divided by the annualized daily swing, with no bill rate subtracted.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Rule</th>
-                  <th className="px-4 py-2 font-medium">Per year</th>
-                  <th className="px-4 py-2 font-medium">Swing</th>
-                  <th className="px-4 py-2 font-medium">Sharpe</th>
-                  <th className="px-4 py-2 font-medium">Worst drop</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[
-                  ["Always invested", "14.1%", "13.8%", "0.95", "−14.9%"],
-                  ["Above the 20-day", "5.4%", "6.8%", "0.78", "−5.6%"],
-                  ["Above the 50-day", "8.3%", "7.2%", "1.11", "−5.6%"],
-                  ["Above the 200-day", "9.9%", "8.3%", "1.14", "−5.7%"],
-                  ["20-day above the 50-day", "6.8%", "7.8%", "0.83", "−6.6%"],
-                  ["50-day above the 200-day", "7.2%", "9.9%", "0.70", "−11.5%"],
-                ].map(([rule, ret, vol, sharpe, dd]) => (
-                  <tr key={rule} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2">{rule}</td>
-                    <td className="px-4 py-2 font-mono">{ret}</td>
-                    <td className="px-4 py-2 font-mono">{vol}</td>
-                    <td className="px-4 py-2 font-mono">{sharpe}</td>
-                    <td className="px-4 py-2 font-mono">{dd}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">Staying invested made the most money and took the deepest drop. Sitting out below the 200-day had the best return per unit of swing and about a third of the drop, and it also made less money. That is a smoother path, not a new buy list.</p>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Latest five-day test</h2>
-              <p className="text-xs text-muted">A day counts if the close was higher five sessions later, on the later 40% of five years. The first pass counted every day inside the same drop, so one selloff became several hits. The retest keeps one day out of every five.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Rule</th>
-                  <th className="px-4 py-2 font-medium">First 15, one day in five</th>
-                  <th className="px-4 py-2 font-medium">Next 15, one day in five</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Any day</td>
-                  <td className="px-4 py-2 font-mono">54.4% · n=1500</td>
-                  <td className="px-4 py-2 font-mono">51.3% · n=1500</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Down 5% over five sessions</td>
-                  <td className="px-4 py-2 font-mono">49.0% · n=51 · floor 36%</td>
-                  <td className="px-4 py-2 font-mono">51.0% · n=147 · floor 43%</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2">Two-sigma drop, that name's own volatility</td>
-                  <td className="px-4 py-2 font-mono">65.2% · n=23 · floor 45%</td>
-                  <td className="px-4 py-2 font-mono">57.1% · n=28 · floor 39%</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">The old 63.7% used every day of the same drop. Counted once, it is 49% on the first 15, worse than any day. A 5% drop is a shock for a calm stock and noise for a wild one, so the retest used a two-standard-deviation drop in that name's own 20-day volatility. The point estimate is higher, and the floor is 39% to 45% because there are only 23 and 28 bets. It does not clear the base rate. No rule was added.</p>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Weak spot: one shock counted many times</h2>
-              <p className="text-xs text-muted">A drop in one stock is not a drop in the market. Scored once every five sessions. A market shock is the S&P down at least 1.5 standard deviations on its own 20-day volatility. A lone drop is the stock down 1.5 of its own, while the S&P is not.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">What happened</th>
-                  <th className="px-4 py-2 font-medium">First 15 names</th>
-                  <th className="px-4 py-2 font-medium">Next 15 names</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Any week</td>
-                  <td className="px-4 py-2 font-mono">54.4%</td>
-                  <td className="px-4 py-2 font-mono">51.3%</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Market down, stock higher 5 sessions later</td>
-                  <td className="px-4 py-2 font-mono">74% of 42 rows</td>
-                  <td className="px-4 py-2 font-mono">63% of 60 rows</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2">That stock alone was down</td>
-                  <td className="px-4 py-2 font-mono">42.5% · floor 29%</td>
-                  <td className="px-4 py-2 font-mono">53.7% · floor 41%</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">The 42 and 60 rows are not 42 and 60 events. They are 5 weeks in the first slice and 5 weeks in the next, repeated because the names move together. The S&P itself was higher five sessions later in 4 of those 5 weeks, both times. Ten weeks is not a model. A stock falling on its own did not bounce. No rule was added.</p>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Sector rotation</h2>
-              <p className="text-xs text-muted">Eleven sector funds, one month at a time, from November 2021 through November 2026. A month is 20 sessions and the next month does not overlap it.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Question</th>
-                  <th className="px-4 py-2 font-medium">First 36 months</th>
-                  <th className="px-4 py-2 font-medium">Later 25 months</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Last month's leader beat the S&P next month</td>
-                  <td className="px-4 py-2 font-mono">53% · +0.20 pts</td>
-                  <td className="px-4 py-2 font-mono">52% · +0.45 pts</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Last month's laggard beat the S&P next month</td>
-                  <td className="px-4 py-2 font-mono">53% · +0.11 pts</td>
-                  <td className="px-4 py-2 font-mono">56% · +0.50 pts</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2">S&P when leadership changed, versus when it did not</td>
-                  <td className="px-4 py-2 font-mono">+0.91% vs +1.47%</td>
-                  <td className="px-4 py-2 font-mono">+0.43% vs +2.12%</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">Buying the sector that just led, or the one that just lagged, did not beat the S&P often enough to matter. The S&P was stronger in the 7 months leadership stayed put than in the months it changed. Seven months is not a sample. No rotation rule was added.</p>
-            <div className="border-t border-border px-4 py-3">
-              <p className="text-xs uppercase tracking-wider text-muted">Last 20 closes, Oct 29 to Nov 27</p>
-              <p className="mt-1 text-sm">The S&P was −5.3%. Communication +6.2% and staples +5.1% led. Technology −15.1% and energy −10.2% lagged. That is the recent ranking, not a prediction for the next month.</p>
-            </div>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Mean reversion</h2>
-              <p className="text-xs text-muted">Ten years of the S&P and of developed markets, one series at a time so the same week is not counted twice. A month is 20 sessions and does not overlap the next one.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Test</th>
-                  <th className="px-4 py-2 font-medium">S&P, later 40%</th>
-                  <th className="px-4 py-2 font-medium">Developed markets, later 40%</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Any next day up</td>
-                  <td className="px-4 py-2 font-mono">54.8%</td>
-                  <td className="px-4 py-2 font-mono">52.8%</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Next day, after a down day</td>
-                  <td className="px-4 py-2 font-mono">54.3% · floor 50%</td>
-                  <td className="px-4 py-2 font-mono">56.0% · floor 51%</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Next day, after a −1.5 sigma day</td>
-                  <td className="px-4 py-2 font-mono">54.2% · floor 43%</td>
-                  <td className="px-4 py-2 font-mono">48.1% · floor 37%</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Any next month up</td>
-                  <td className="px-4 py-2 font-mono">72% · floor 58%</td>
-                  <td className="px-4 py-2 font-mono">62% · floor 48%</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2">Next month, after a down month</td>
-                  <td className="px-4 py-2 font-mono">77% of 13 · floor 50%</td>
-                  <td className="px-4 py-2 font-mono">79% of 19 · floor 57%</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">A down day does not make the next day more likely to be up. A very down day does not either. After a down month, developed markets were up the next month in both halves of the ten years (79% of 19 later months, floor 57%, against a 62% base rate). The S&P went the same way and its floor did not beat the fact that most months are up anyway. Nineteen months is the whole sample. It is not a stock pick and it was not added as a buy.</p>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Mean reversion in bonds</h2>
-              <p className="text-xs text-muted">Ten years of long Treasuries (TLT) and intermediate Treasuries (IEF). Same rules as the stock test: one fund at a time, and a month is 20 sessions that do not overlap.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Test</th>
-                  <th className="px-4 py-2 font-medium">Long bonds, later 40%</th>
-                  <th className="px-4 py-2 font-medium">Intermediate, later 40%</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Any next day up</td>
-                  <td className="px-4 py-2 font-mono">49.6%</td>
-                  <td className="px-4 py-2 font-mono">49.6%</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Next day, after a down day</td>
-                  <td className="px-4 py-2 font-mono">51.0% · floor 47%</td>
-                  <td className="px-4 py-2 font-mono">50.5% · floor 46%</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Any next month up</td>
-                  <td className="px-4 py-2 font-mono">46% · floor 33%</td>
-                  <td className="px-4 py-2 font-mono">50% · floor 37%</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2">Next month, after a down month</td>
-                  <td className="px-4 py-2 font-mono">54% of 28 · floor 36%</td>
-                  <td className="px-4 py-2 font-mono">48% of 25 · floor 30%</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">A down day in bonds does not make the next day more likely to rise. The floor sits on the base rate. After a down month, long bonds rose 54% of the time in the later half and the average gain was +0.52%. In the first half that average was −0.75%, so the bounce did not repeat. Intermediate bonds were no higher after a down month than after any month. No bond rule was added.</p>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">News that moves a stock</h2>
-              <p className="text-xs text-muted">Yahoo headlines have no history, and the news archive returned a rate limit. The dated record is the earnings 8-K (item 2.02) for 20 large stocks, 517 filings. The move is measured on the session that can actually trade the release.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">What happened</th>
-                  <th className="px-4 py-2 font-medium">Earlier filings</th>
-                  <th className="px-4 py-2 font-medium">Filings after Mar 2024</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">Earnings session moved 5% or more</td>
-                  <td className="px-4 py-2 font-mono">31% of 310</td>
-                  <td className="px-4 py-2 font-mono">42% of 207</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2">After a +5% earnings day, higher five sessions later</td>
-                  <td className="px-4 py-2 font-mono">70% of 54 · floor 57%</td>
-                  <td className="px-4 py-2 font-mono">69% of 32 · floor 51%</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">About 3% of ordinary days move 5%. An earnings session does it 31% to 42% of the time, so the filing and the explosion are the same day. That is a reaction, not a warning. Only 18% of all 5% days were one of these filings. The other large days have no headline history here. Buying the day after a +5% earnings move was higher five sessions later about 70% of the time, and on the later filings the floor is 51%, under the 54% base rate. It was not added as a buy.</p>
-          </section>
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Short interest</h2>
-              <p className="text-xs text-muted">A squeeze is shorts buying shares back while the price is already rising. FINRA publishes the shares still short about a week after the settlement date. Days to cover is that share count divided by typical daily volume. The return below starts ten days after settlement, for the next 20 sessions. Thirty names with volume of at least 500,000 shares.</p>
-            </div>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Print</th>
-                  <th className="px-4 py-2 font-medium">Days to cover 10 or more</th>
-                  <th className="px-4 py-2 font-medium">Days to cover 2 or less</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-2">November 2024</td>
-                  <td className="px-4 py-2 font-mono">24% up · avg −3.0% · 2 of 25 rose 20%</td>
-                  <td className="px-4 py-2 font-mono">36% up · avg +2.2%</td>
-                </tr>
-                <tr>
-                  <td className="px-4 py-2">November 2025</td>
-                  <td className="px-4 py-2 font-mono">62% up · avg +7.9% · 5 of 29 rose 20%</td>
-                  <td className="px-4 py-2 font-mono">23% up · avg −17.4%</td>
-                </tr>
-              </tbody>
-            </table>
-            <p className="px-4 py-3 text-xs text-muted">High days-to-cover lost money after the 2024 print and made money after the 2025 print. The same names move together, so 29 rows are not 29 separate squeezes. Most of them never rose 20%. The daily short-sale tape is a different number, the share of that day's selling that was short, and it is not the shares still borrowed. No squeeze list was added.</p>
-          </section>
-          {growth && growth.length > 0 && (
-            <section className="rounded-xl border border-border bg-surface px-4 py-3">
-              <h2 className="text-sm font-medium">Filings where revenue jumped and price lagged</h2>
-              <ul className="mt-2 space-y-1">
-                {growth.map((row) => (
-                  <li key={row.symbol} className="font-mono text-xs">
-                    {row.symbol} revenue {(row.qoq * 100).toFixed(0)}% · 63 sessions {(row.priceChange * 100).toFixed(0)}%
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </>
-      )}
+      <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
+      <EntryTests />
+      <CrowdTests />
+      <PropsTests />
+      <TrendTests />
+      <StatsContext />
     </div>
   );
 }
@@ -2565,6 +2313,147 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
       <p className="text-xs text-muted">
         {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
       </p>
+    </div>
+  );
+}
+
+function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
+  const c = crowdResults.corrected;
+  const temp = (x: number | null) => (x == null ? "—" : `${x.toFixed(1)}°F`);
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Weather</p>
+          <Badge tone="none">Crowd is ahead</Badge>
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold">Tomorrow's highs and lows: the crowd's odds and ours</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model takes the average of {cities?.find((city) => city.days[0]?.members)?.days[0].members ?? 82} ensemble forecasts, moves it by how far that station's official reading has been from a day-ahead forecast lately, and spreads it by how much those misses varied.
+        </p>
+        <p className="mt-2 max-w-3xl text-sm">
+          Scored on {c.contracts.toLocaleString()} settled contracts: the crowd's miss score was <span className="font-mono text-primary">{c.crowd?.toFixed(3)}</span>, a plain day-ahead forecast {c.plain?.toFixed(3)}, and the same forecast with the station correction {c.ours?.toFixed(3)}. The correction helps, and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
+        </p>
+      </section>
+      {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {(cities ?? []).map((city) => (
+          <section key={city.series} className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">{city.place}, daily {city.kind}</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                {city.shift != null && city.spread != null
+                  ? `Over the last ${city.sample} days the official ${city.station} reading ran ${Math.abs(city.shift).toFixed(1)}°F ${city.shift >= 0 ? "above" : "below"} the day-ahead forecast on average, and was within 2°F on ${city.within2} of them.`
+                  : `Too few recent days to correct for ${city.station}; the raw ensemble is used.`}
+              </p>
+            </div>
+            {!city.days.length && <p className="px-4 py-6 text-sm text-muted">No open contracts with a tight quote right now.</p>}
+            {city.days.map((forecast) => {
+              const crowdTop = [...forecast.rows].sort((a, b) => b.crowd - a.crowd)[0];
+              const oursTop = [...forecast.rows].filter((row) => row.ours != null).sort((a, b) => (b.ours ?? 0) - (a.ours ?? 0))[0];
+              return (
+                <div key={forecast.eventId} className="border-b border-border px-4 py-3 last:border-0">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <p className="text-sm font-medium">{forecast.day}</p>
+                    <p className="font-mono text-xs text-muted">
+                      ours {temp(forecast.center)}
+                      {forecast.nws != null ? ` · Weather Service ${forecast.nws}°F` : ""}
+                      {forecast.ensemble != null && city.shift != null ? ` · ensemble ${temp(forecast.ensemble)}` : ""}
+                    </p>
+                  </div>
+                  <table className="mt-2 w-full text-left text-sm">
+                    <thead className="text-[11px] uppercase tracking-wider text-muted">
+                      <tr>
+                        <th className="py-1 pr-3 font-medium">Range</th>
+                        <th className="py-1 pr-3 text-right font-medium">Crowd</th>
+                        <th className="py-1 text-right font-medium">Ours</th>
+                      </tr>
+                    </thead>
+                    <tbody className="font-mono text-xs">
+                      {forecast.rows.map((row) => (
+                        <tr key={row.ticker} className="border-t border-border">
+                          <td className="py-1.5 pr-3 font-sans">{row.label}</td>
+                          <td className={`py-1.5 pr-3 text-right ${row === crowdTop ? "text-primary" : ""}`}>{crowdPct(row.crowd)}</td>
+                          <td className={`py-1.5 text-right ${row === oursTop ? "text-fg" : "text-muted"}`}>{row.ours == null ? "—" : crowdPct(row.ours)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {forecast.settled && (
+                    <p className="mt-2 text-xs text-down">This day is all but over. The crowd can see the thermometer and the model cannot, so its column here is an old forecast, not a view.</p>
+                  )}
+                  {!forecast.settled && crowdTop && oursTop && crowdTop !== oursTop && (
+                    <p className="mt-2 text-xs text-muted">The crowd favors “{crowdTop.label}” and the model favors “{oursTop.label}”. On settled contracts that kind of disagreement has usually gone the crowd's way.</p>
+                  )}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PropsPage({ board }: { board: PropBoard | null }) {
+  const r = propsResults;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-xs uppercase tracking-wider text-muted">NFL props</p>
+          <Badge tone="none">Crowd is ahead</Badge>
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold">Player lines: the crowd's odds and ours</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Only games that have not kicked off are listed. For each player the page shows the contract priced nearest to even money, which is his line, with what people are paying and what this site's model gives it. The model works from the player's own earlier games this season and is then corrected for being too sure of itself. It does not know about injuries, weather or the opponent.
+        </p>
+        <p className="mt-2 max-w-3xl text-sm">
+          Scored on {r.all.n.toLocaleString()} settled contracts. Against the crowd on {r.headToHead.n} recent ones: crowd miss score <span className="font-mono text-primary">{r.headToHead.crowd?.toFixed(3)}</span>, this model {r.headToHead.ours?.toFixed(3)}. The crowd is better, so a gap between the two columns is not an opening by itself.
+        </p>
+        {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString()} contracts with a tight quote are open.</p>}
+      </section>
+      {!board && <p className="text-sm text-muted">Loading open prop contracts…</p>}
+      {board && !board.games.length && <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {(board?.games ?? []).map((game) => (
+          <section key={game.key} className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">{game.label}</h2>
+              <p className="font-mono text-[11px] text-muted" suppressHydrationWarning>
+                {game.when ? `Kicks off ${new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : game.day}
+              </p>
+            </div>
+            <div className="max-h-[30rem] overflow-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="sticky top-0 bg-surface text-[11px] uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Player</th>
+                    <th className="px-2 py-2 font-medium">Line</th>
+                    <th className="px-2 py-2 text-right font-medium">Crowd</th>
+                    <th className="px-2 py-2 text-right font-medium">Ours</th>
+                    <th className="px-4 py-2 text-right font-medium">Season avg</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {game.rows.map((row) => (
+                    <tr key={row.ticker} className="border-t border-border">
+                      <td className="px-4 py-2 font-sans">
+                        {row.player}
+                        {row.team ? <span className="ml-2 font-mono text-[11px] text-muted">{row.team}</span> : null}
+                      </td>
+                      <td className="px-2 py-2">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-[11px] text-muted">{PROP_INFO[row.stat].label}</span></td>
+                      <td className="px-2 py-2 text-right text-primary">{crowdPct(row.crowd)}</td>
+                      <td className="px-2 py-2 text-right">{row.ours == null ? <span className="text-muted">too few games</span> : crowdPct(row.ours)}</td>
+                      <td className="px-4 py-2 text-right text-muted">{row.average == null ? "—" : `${row.average.toFixed(1)} in ${row.games}`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }
@@ -2856,9 +2745,10 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         ) : (
           <p className="px-4 py-6 text-sm text-muted">None settled yet. Daily weather contracts settle the next morning.</p>
         )}
-        {record.crowd.weather.n > 0 && (
+        {record.crowd.paired.length > 0 && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted">
-            Weather buckets where the site also gave its own odds ({record.crowd.weather.n.toLocaleString()} settled): crowd miss score {record.crowd.weather.crowd?.toFixed(3)}, ours {record.crowd.weather.ours?.toFixed(3)}. Lower is better.
+            Where the site gave its own odds too (lower miss score is better):{" "}
+            {record.crowd.paired.map((row) => `${row.group}, ${row.n.toLocaleString()} settled: crowd ${row.crowd.toFixed(3)}, ours ${row.ours.toFixed(3)}`).join(" · ")}.
           </p>
         )}
       </section>

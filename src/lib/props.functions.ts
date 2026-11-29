@@ -1,0 +1,120 @@
+import { createServerFn } from "@tanstack/react-start";
+import { loadNfl } from "@/lib/nfl.functions";
+import { kalshi } from "@/lib/odds.functions";
+import { nameKey } from "@/lib/odds";
+import { PROP_INFO, PROP_STATS, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PropStat } from "@/lib/props";
+import { propsResults } from "@/lib/props-results";
+
+export type PropRow = {
+  player: string;
+  team: string;
+  stat: PropStat;
+  /** The total he must reach: this is the contract nearest to even money for him. */
+  threshold: number;
+  crowd: number;
+  /** The model's chance, from his earlier games. null when he has fewer than three. */
+  ours: number | null;
+  games: number;
+  average: number | null;
+  ticker: string;
+  closes: string | null;
+};
+export type PropGame = { key: string; day: string; label: string; when: string | null; rows: PropRow[] };
+
+// The exchange and the scoreboard spell a few teams differently.
+const SPELLINGS: Record<string, string[]> = { JAX: ["JAC", "JAX"], WSH: ["WAS", "WSH"], LAR: ["LA", "LAR"], LV: ["LV", "LVR"] };
+const spellings = (abbr: string) => SPELLINGS[abbr] ?? [abbr];
+export type PropBoard = { games: PropGame[]; contracts: number; throughWeek: number };
+
+type KMarket = { ticker?: string; event_ticker?: string; title?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; close_time?: string };
+
+let cache: { at: number; board: PropBoard } | null = null;
+
+export const loadProps = createServerFn({ method: "GET" }).handler(async (): Promise<PropBoard> => {
+  if (cache && Date.now() - cache.at < 10 * 60 * 1000) return cache.board;
+  const { nflSeason } = await import("@/lib/nfl-season");
+  // Every player's earlier games, by name. Only finished games are in the season file.
+  const logs = new Map<string, Array<{ team: string; rush: number; recyds: number; rec: number }>>();
+  for (const game of [...nflSeason.games].sort((a, b) => a.week - b.week)) {
+    for (const line of game.lines) {
+      const key = nameKey(line.name);
+      const list = logs.get(key) ?? [];
+      list.push({ team: line.team, rush: statOf(line, "rush"), recyds: statOf(line, "recyds"), rec: statOf(line, "rec") });
+      logs.set(key, list);
+    }
+  }
+  // Only games that have not kicked off are shown. Once a game starts, the
+  // crowd's price follows the score and the model's does not, so comparing
+  // them would be meaningless.
+  const upcoming = new Map<string, { label: string; when: string }>();
+  try {
+    for (const game of (await loadNfl()).games) {
+      if (game.state !== "pre") continue;
+      for (const away of spellings(game.away)) for (const home of spellings(game.home)) upcoming.set(`${away}${home}`, { label: `${game.away} at ${game.home}`, when: game.when });
+    }
+  } catch { /* with no schedule nothing can be shown as upcoming */ }
+  const games = new Map<string, PropGame>();
+  let contracts = 0;
+  for (const stat of PROP_STATS) {
+    const markets: KMarket[] = [];
+    let cursor = "";
+    for (let page = 0; page < 3; page++) {
+      try {
+        const data = (await kalshi(`/markets?series_ticker=${PROP_INFO[stat].series}&status=open&limit=200${cursor ? `&cursor=${cursor}` : ""}`)) as { markets?: KMarket[]; cursor?: string };
+        markets.push(...(data.markets ?? []));
+        cursor = data.cursor ?? "";
+        if (!cursor) break;
+      } catch {
+        break;
+      }
+    }
+    // For each player, keep the one contract priced nearest to even money: his line.
+    const lines = new Map<string, PropRow & { key: string; day: string; teams: string }>();
+    for (const m of markets) {
+      const bid = Number(m.yes_bid_dollars);
+      const ask = Number(m.yes_ask_dollars);
+      // A wide quote is not a price anyone agreed on.
+      if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || ask <= 0 || ask - bid > 0.1) continue;
+      const prop = parseProp(m.yes_sub_title ?? m.title);
+      const event = parsePropEvent(m.event_ticker);
+      if (!prop || !event || !m.ticker || !upcoming.has(event.teams)) continue;
+      contracts += 1;
+      const crowd = (bid + ask) / 2;
+      const id = `${event.day}|${event.teams}|${nameKey(prop.name)}`;
+      const seen = lines.get(id);
+      if (seen && Math.abs(seen.crowd - 0.5) <= Math.abs(crowd - 0.5)) continue;
+      const log = logs.get(nameKey(prop.name)) ?? [];
+      const history = log.map((g) => g[stat]);
+      lines.set(id, {
+        key: `${event.day}|${event.teams}`,
+        day: event.day,
+        teams: event.teams,
+        player: prop.name,
+        team: log.at(-1)?.team ?? "",
+        stat,
+        threshold: prop.threshold,
+        crowd,
+        // The raw chance is too sure of itself; this is the correction scored on later weeks.
+        ours: ((raw) => (raw == null ? null : recalibrate(raw, propsResults.calibration)))(propChance(history, prop.threshold, PROP_INFO[stat].cv)),
+        games: history.length,
+        average: history.length ? history.reduce((a, b) => a + b, 0) / history.length : null,
+        ticker: m.ticker,
+        closes: m.close_time ?? null,
+      });
+    }
+    for (const row of lines.values()) {
+      const fixture = upcoming.get(row.teams);
+      const game = games.get(row.key) ?? { key: row.key, day: row.day, label: fixture?.label ?? row.teams, when: fixture?.when ?? null, rows: [] };
+      const { key: _key, day: _day, teams: _teams, ...rest } = row;
+      game.rows.push(rest);
+      games.set(row.key, game);
+    }
+  }
+  const board: PropBoard = {
+    games: [...games.values()].map((game) => ({ ...game, rows: game.rows.sort((a, b) => a.player.localeCompare(b.player) || a.stat.localeCompare(b.stat)) })).sort((a, b) => (a.when ?? a.day).localeCompare(b.when ?? b.day) || a.label.localeCompare(b.label)),
+    contracts,
+    throughWeek: nflSeason.throughWeek,
+  };
+  if (board.games.length) cache = { at: Date.now(), board };
+  return board;
+});

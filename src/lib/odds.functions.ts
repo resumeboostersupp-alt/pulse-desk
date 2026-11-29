@@ -26,7 +26,7 @@ const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** One request at a time, with a pause. The exchange answers 429 above a modest rate. */
-async function kalshi(path: string): Promise<unknown> {
+export async function kalshi(path: string): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(`${KALSHI}${path}`, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15000) });
     if (res.status === 429 && attempt < 2) {

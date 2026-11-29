@@ -617,7 +617,7 @@ function lineHoldsTemp(label: string, temp: number): boolean {
   return false;
 }
 
-function eventDay(eventId: string): string | null {
+export function eventDay(eventId: string): string | null {
   const match = eventId.match(/(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})/i);
   if (!match) return null;
   const month = MONTHS.indexOf(match[2].toUpperCase()) + 1;
@@ -629,7 +629,7 @@ function eventMonth(eventId: string): { year: number; month: number } | null {
   return match ? { year: 2000 + Number(match[1]), month: MONTHS.indexOf(match[2].toUpperCase()) + 1 } : null;
 }
 
-async function gridTemps(lat: number, lon: number, day: string | null): Promise<{ high: number | null; low: number | null }> {
+export async function gridTemps(lat: number, lon: number, day: string | null): Promise<{ high: number | null; low: number | null }> {
   const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
   const empty = { high: null, low: null };
   try {
@@ -657,7 +657,7 @@ async function gridTemps(lat: number, lon: number, day: string | null): Promise<
 }
 
 /** Official daily highs and lows for a station, from the Weather Service climate report. */
-async function stationDays(station: string): Promise<Map<string, { high: number; low: number }>> {
+export async function stationDays(station: string): Promise<Map<string, { high: number; low: number }>> {
   const out = new Map<string, { high: number; low: number }>();
   const year = new Date().getUTCFullYear();
   for (const y of new Date().getUTCMonth() === 0 ? [year - 1, year] : [year]) {

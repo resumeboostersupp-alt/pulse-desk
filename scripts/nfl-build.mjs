@@ -111,7 +111,7 @@ async function redZone(eventId) {
 }
 
 // Bump when a game record gains a field, so older cached games are fetched again.
-const SCHEMA = 2;
+const SCHEMA = 3;
 
 const board = await get("/scoreboard");
 const year = board.season.year;
@@ -139,6 +139,7 @@ for (let week = 1; week <= thisWeek; week++) {
     cache.games.push({
       v: SCHEMA,
       id: event.id,
+      date: String(event.date ?? "").slice(0, 10),
       week,
       home: home.team.abbreviation,
       away: away.team.abbreviation,
