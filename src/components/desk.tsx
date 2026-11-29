@@ -8,6 +8,7 @@ import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { dailyVol, entryLevels, entryVerdict, type EntryClass, type EntryLevel } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
+import { loadRecord, type RecordRow, type TrackRecord } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
@@ -17,7 +18,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "macro" | "nfl" | "report" | "markets" | "events";
+type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "macro" | "nfl" | "record" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -32,6 +33,8 @@ export function Desk() {
   const fetchCatalysts = useServerFn(loadCatalysts);
   const fetchMacro = useServerFn(loadMacro);
   const fetchNfl = useServerFn(loadNfl);
+  const fetchRecord = useServerFn(loadRecord);
+  const [record, setRecord] = useState<TrackRecord | null>(null);
   const [nfl, setNfl] = useState<NflBoard | null>(null);
   const [nflError, setNflError] = useState<string | null>(null);
   const [macro, setMacro] = useState<MacroReading[] | null>(null);
@@ -145,6 +148,12 @@ export function Desk() {
     } catch {
       setMacro([]);
       notes.push("Macro failed");
+    }
+    try {
+      setRecord(await fetchRecord());
+      notes.push("Record");
+    } catch {
+      notes.push("Record failed");
     }
     try {
       setNflError(null);
@@ -440,6 +449,7 @@ export function Desk() {
           <TabButton active={tab === "setups"} onClick={() => setTab("setups")} label="Scan" />
           <TabButton active={tab === "macro"} onClick={() => setTab("macro")} label="Macro" />
           <TabButton active={tab === "nfl"} onClick={() => setTab("nfl")} label="NFL" />
+          <TabButton active={tab === "record"} onClick={() => setTab("record")} label="Record" />
           <TabButton active={tab === "report"} onClick={() => setTab("report")} label="Tests" />
           <TabButton active={tab === "markets"} onClick={() => setTab("markets")} label="Chart" />
           <TabButton active={tab === "events"} onClick={() => setTab("events")} label="News" />
@@ -499,6 +509,8 @@ export function Desk() {
           <Macro readings={macro} />
         ) : tab === "nfl" ? (
           <Nfl board={nfl} error={nflError} />
+        ) : tab === "record" ? (
+          <RecordPage record={record} />
         ) : tab === "setups" ? (
           <Setups
             setups={setups}
@@ -1859,6 +1871,109 @@ function BtcCard({ price, pulse, now }: { price: number | null; pulse: BtcPulse 
         </>
       )}
     </section>
+  );
+}
+
+function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: string }) {
+  const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
+  return (
+    <table className="w-full text-left text-sm">
+      <thead className="text-[11px] uppercase tracking-wider text-muted">
+        <tr className="border-b border-border">
+          <th className="px-4 py-2 font-medium">What</th>
+          <th className="px-4 py-2 font-medium">{quotedHead}</th>
+          <th className="px-4 py-2 font-medium">Happened</th>
+          <th className="px-4 py-2 font-medium">Graded</th>
+          <th className="px-4 py-2 font-medium">Waiting</th>
+        </tr>
+      </thead>
+      <tbody className="font-mono text-xs">
+        {rows.map((row) => (
+          <tr key={`${row.group}-${row.label}`} className="border-t border-border">
+            <td className="px-4 py-2 font-sans">{row.group === "nfl" ? POSITION_NAME[row.label as Pos] ?? row.label : `${KIND_NAME[row.group] ?? row.group}, ${row.label}`}</td>
+            <td className="px-4 py-2 text-muted">{row.quoted != null ? `${Math.round(row.quoted * 100)}%` : "best in game"}</td>
+            <td className="px-4 py-2 text-primary">{share(row.hits, row.graded)}</td>
+            <td className="px-4 py-2">{row.graded.toLocaleString()}</td>
+            <td className="px-4 py-2 text-muted">{row.pending.toLocaleString()}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function RecordPage({ record }: { record: TrackRecord | null }) {
+  if (!record) return <p className="text-sm text-muted">Loading the record…</p>;
+  const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
+  const graded = record.entry.reduce((sum, row) => sum + row.graded, 0) + record.btc.graded + record.nfl.reduce((sum, row) => sum + row.graded, 0);
+  const waiting = record.entry.reduce((sum, row) => sum + row.pending, 0) + record.btc.pending + record.nfl.reduce((sum, row) => sum + row.pending, 0);
+  const lastRun = record.runs[0];
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">Record</p>
+        <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString()} estimates graded, {waiting.toLocaleString()} waiting on their outcome</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Every estimate this site shows is written down before its outcome exists and graded afterwards. Nothing here is a backtest: a row only fills in as time passes. The Tests tab is what the methods did on past data; this is what they have done since.
+        </p>
+        {!record.persistent && (
+          <p className="mt-3 text-sm text-down">
+            No database is attached, so this record lives in memory and is lost whenever the server restarts. Attach one and it becomes permanent.
+          </p>
+        )}
+      </section>
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        <Metric
+          label="Price points stored"
+          value={record.prices.points.toLocaleString()}
+          detail={`${record.prices.markets.toLocaleString()} markets.`}
+          note={record.prices.first && record.prices.last ? `From ${record.prices.first.slice(0, 16)} to ${record.prices.last.slice(0, 16)} UTC.` : "Nothing collected yet."}
+        />
+        <Metric
+          label="Bitcoin, side called"
+          value={share(record.btc.hits, record.btc.graded)}
+          detail={`${record.btc.hits.toLocaleString()} of ${record.btc.graded.toLocaleString()} windows closed on the side the estimate favored.`}
+          note={record.btc.quoted != null ? `It quoted ${(record.btc.quoted * 100).toFixed(1)}% on average, so that is the number to match. ${record.btc.pending} waiting.` : `${record.btc.pending} waiting.`}
+        />
+        <Metric
+          label="Bitcoin, 80% range"
+          value={share(record.btc.inRange, record.btc.graded)}
+          detail={`${record.btc.inRange.toLocaleString()} of ${record.btc.graded.toLocaleString()} closes landed inside the range.`}
+          note="A range quoted at 80% should hold about four closes in five."
+        />
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Entry levels</h2>
+          <p className="text-xs text-muted">Written once a day after the US close for every market on the board, graded five sessions later against each session's low. "Happened" should match "Quoted".</p>
+        </div>
+        {record.entry.length ? <RecordTable rows={record.entry} quotedHead="Quoted" /> : <p className="px-4 py-6 text-sm text-muted">None written yet.</p>}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">NFL top picks</h2>
+          <p className="text-xs text-muted">The projected best player at each position, written before kickoff and graded from the box score.</p>
+        </div>
+        {record.nfl.length ? <RecordTable rows={record.nfl} quotedHead="Claim" /> : <p className="px-4 py-6 text-sm text-muted">None written yet.</p>}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Collector</h2>
+          <p className="text-xs text-muted">{lastRun ? `Last ran ${lastRun.at.slice(0, 16)} UTC and took ${(lastRun.ms / 1000).toFixed(1)} seconds.` : "It has not run yet."}</p>
+        </div>
+        <ul className="divide-y divide-border">
+          {record.runs.map((run) => (
+            <li key={run.at} className="px-4 py-2 font-mono text-[11px]">
+              <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · {run.note}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 

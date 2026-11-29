@@ -1,0 +1,29 @@
+name: Collect
+
+# Asks the live site to store prices, write down its current estimates and
+# grade the ones whose outcome is known. Twice an hour is the budget: a private
+# repo gets 2,000 free minutes a month and each run is billed as one.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Run the collector
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o report.json -w "%{http_code}" --max-time 240 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://pulse-desk-kappa-two.vercel.app/api/collect)
+          cat report.json; echo
+          # 207 means one step failed and the rest ran; the report says which.
+          test "$code" = "200" -o "$code" = "207"

@@ -58,7 +58,10 @@ test("non-.sql entries are dropped (readdir also yields the auth/ directory)", (
 
 test("the auth schema ships outside the globbed directory", () => {
   const migrationsDir = join(projectRoot(), "migrations");
-  assert.deepEqual(pendingMigrations(readdirSync(migrationsDir), []), []);
+  // The app now has tables of its own at the top level; the point of this
+  // check is that the sign-in schema is not among them.
+  const topLevel = pendingMigrations(readdirSync(migrationsDir), []).map((m) => m.name);
+  assert.ok(!topLevel.some((name) => /auth/i.test(name)), topLevel.join(", "));
   assert.ok(readdirSync(join(migrationsDir, "auth")).includes("0001_auth.sql"));
 });
 

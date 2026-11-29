@@ -1,0 +1,22 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+// The collector's trigger. A scheduler calls this; it is not a page.
+// With CRON_SECRET set, the caller must send it as a bearer token. Vercel's
+// own cron does that automatically. Without the secret the endpoint only runs
+// in development, so a deployed site can never be driven by a stranger.
+export const Route = createFileRoute("/api/collect")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const secret = process.env.CRON_SECRET;
+        const sent = request.headers.get("authorization");
+        if (secret ? sent !== `Bearer ${secret}` : process.env.NODE_ENV === "production") {
+          return new Response("Not allowed", { status: 401 });
+        }
+        const { runCollector } = await import("@/lib/ledger.server");
+        const report = await runCollector({ forceEntries: new URL(request.url).searchParams.get("entries") === "now" });
+        return Response.json(report, { status: report.ok ? 200 : 207 });
+      },
+    },
+  },
+});
