@@ -12,6 +12,7 @@ import { entryResults } from "@/lib/entry-results";
 import { listBoard, loadBtcPulse } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
+import { metricsAt, SCREENS, SCREEN_HORIZON, type ScreenId } from "@/lib/screens";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 
@@ -119,6 +120,57 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   }
   await writeEstimates(sql, rows);
   return `entries ${rows.length}`;
+}
+
+/** Daily closes and the date of the newest one, for many symbols at once. */
+async function recentBars(symbols: string[]): Promise<Map<string, { closes: number[]; day: string }>> {
+  const out = new Map<string, { closes: number[]; day: string }>();
+  const chunks: string[][] = [];
+  for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
+  // A few requests at a time: enough to finish in seconds, few enough to stay polite.
+  for (let i = 0; i < chunks.length; i += 5) {
+    await Promise.all(chunks.slice(i, i + 5).map(async (chunk) => {
+      try {
+        const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=6mo&interval=1d`;
+        const data = (await getJson(url, 20000)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } };
+        for (const row of data.spark?.result ?? []) {
+          const stamps = row.response?.[0]?.timestamp ?? [];
+          const raw = row.response?.[0]?.indicators?.quote?.[0]?.close ?? [];
+          const closes: number[] = [];
+          let last = 0;
+          raw.forEach((c, k) => {
+            if (c != null && Number.isFinite(c) && c > 0) {
+              closes.push(c);
+              last = stamps[k] ?? last;
+            }
+          });
+          if (row.symbol && closes.length > 70 && last) out.set(row.symbol, { closes, day: new Date(last * 1000).toISOString().slice(0, 10) });
+        }
+      } catch { /* one batch can fail */ }
+    }));
+  }
+  return out;
+}
+
+/** Once a day, after the US close: every market in the universe, measured and flagged. */
+async function collectScreen(sql: Sql, force: boolean): Promise<string> {
+  if (!force) {
+    if (new Date().getUTCHours() < 21) return "scan waits for the close";
+    // On a weekend the newest session is already stored, so the run log is the guard.
+    const recent = await sql<{ n: number }>`select count(*) as n from collector_runs where note like '%scan stored%' and at > now() - interval '20 hours'`;
+    if (recent[0]?.n) return "scan done today";
+  }
+  const { universe } = await import("@/lib/universe-data");
+  const bars = await recentBars(universe.markets.map((m) => m.s));
+  const rows: unknown[][] = [];
+  for (const [symbol, { closes, day }] of bars) {
+    const m = metricsAt(closes, closes.length - 1);
+    if (!m) continue;
+    const flags = Object.fromEntries(SCREENS.map((screen) => [screen.id, screen.flag(m)])) as Record<ScreenId, boolean>;
+    rows.push([symbol, day, m.close, m.ret1, m.ret5, m.ret20, m.z, flags.surge, flags.plunge, flags.high, flags.low]);
+  }
+  await insertMany(sql, "insert into screen_days (symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63)", "on conflict do nothing", 11, rows, ["", "::date", "::float8", "::float8", "::float8", "::float8", "::float8", "::boolean", "::boolean", "::boolean", "::boolean"]);
+  return `scan stored ${rows.length} of ${universe.markets.length}`;
 }
 
 // ------------------------------------------------------------------- grading
@@ -261,7 +313,7 @@ async function gradeEntries(sql: Sql): Promise<string> {
 export type RunReport = { ok: boolean; ms: number; notes: string[]; persistent: boolean };
 
 /** One pass: store, write down, grade. Each step fails alone. */
-export async function runCollector(options: { forceEntries?: boolean } = {}): Promise<RunReport> {
+export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean } = {}): Promise<RunReport> {
   const started = Date.now();
   const sql = await getSql();
   const notes: string[] = [];
@@ -278,6 +330,7 @@ export async function runCollector(options: { forceEntries?: boolean } = {}): Pr
   await step("btc", () => collectBtc(sql));
   await step("nfl", () => collectNfl(sql));
   await step("entries", () => collectEntries(sql, options.forceEntries === true));
+  await step("scan", () => collectScreen(sql, options.forceScan === true));
   await step("grade btc", () => gradeBtc(sql));
   await step("grade nfl", () => gradeNfl(sql));
   await step("grade entries", () => gradeEntries(sql));
@@ -299,6 +352,48 @@ export type TrackRecord = {
   nfl: RecordRow[];
   runs: Array<{ at: string; ok: boolean; ms: number; note: string }>;
 };
+
+export type ScreenRow = { symbol: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; surge: boolean; plunge: boolean; high63: boolean; low63: boolean };
+export type ScreenTally = { id: ScreenId; flagged: number; up: number; avg: number | null };
+export type ScreenBoard = {
+  day: string | null;
+  days: number;
+  scanned: number;
+  rows: ScreenRow[];
+  /** Graded forward: flags whose close five sessions later is now known. */
+  record: ScreenTally[];
+  base: { n: number; up: number; avg: number | null };
+};
+
+/** The newest scan's flagged markets, and what past flags went on to do. */
+export async function screenBoard(): Promise<ScreenBoard> {
+  const sql = await getSql();
+  const [meta] = await sql<{ day: string | null; days: number }>`select max(day)::text as day, count(distinct day) as days from screen_days`;
+  if (!meta?.day) return { day: null, days: 0, scanned: 0, rows: [], record: [], base: { n: 0, up: 0, avg: null } };
+  const [{ n: scanned }] = await sql<{ n: number }>`select count(*) as n from screen_days where day = ${meta.day}::date`;
+  const rows = await sql<ScreenRow>`select symbol, close, ret1, ret5, ret20, z, surge, plunge, high63, low63 from screen_days where day = ${meta.day}::date and (surge or plunge or high63 or low63)`;
+  const graded = await sql<Record<string, number | null>>`
+    with later as (
+      select surge, plunge, high63, low63, close, lead(close, ${SCREEN_HORIZON}) over (partition by symbol order by day) as then_close from screen_days
+    )
+    select count(*) as n, count(*) filter (where then_close > close) as up, avg(then_close / close - 1) as avg,
+      count(*) filter (where surge) as surge_n, count(*) filter (where surge and then_close > close) as surge_up, avg(then_close / close - 1) filter (where surge) as surge_avg,
+      count(*) filter (where plunge) as plunge_n, count(*) filter (where plunge and then_close > close) as plunge_up, avg(then_close / close - 1) filter (where plunge) as plunge_avg,
+      count(*) filter (where high63) as high_n, count(*) filter (where high63 and then_close > close) as high_up, avg(then_close / close - 1) filter (where high63) as high_avg,
+      count(*) filter (where low63) as low_n, count(*) filter (where low63 and then_close > close) as low_up, avg(then_close / close - 1) filter (where low63) as low_avg
+    from later where then_close is not null`;
+  const g = graded[0] ?? {};
+  const num = (key: string) => Number(g[key] ?? 0);
+  const avg = (key: string) => (g[key] == null ? null : Number(g[key]));
+  return {
+    day: meta.day,
+    days: meta.days,
+    scanned,
+    rows,
+    record: SCREENS.map((screen) => ({ id: screen.id, flagged: num(`${screen.id}_n`), up: num(`${screen.id}_up`), avg: avg(`${screen.id}_avg`) })),
+    base: { n: num("n"), up: num("up"), avg: avg("avg") },
+  };
+}
 
 export async function trackRecord(): Promise<TrackRecord> {
   const sql = await getSql();

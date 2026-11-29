@@ -10,6 +10,9 @@ import { dailyVol, entryLevels, entryVerdict, exitLevels, planLevels, type Entry
 import { entryResults } from "@/lib/entry-results";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
+import { SCREENS } from "@/lib/screens";
+import { screenResults } from "@/lib/screen-results";
+import { loadScreener, searchUniverse, type Found, type ScreenerResult } from "@/lib/screener.functions";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
@@ -18,7 +21,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "macro" | "nfl" | "record" | "report" | "markets" | "events";
+type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "nfl" | "record" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -34,6 +37,8 @@ export function Desk() {
   const fetchMacro = useServerFn(loadMacro);
   const fetchNfl = useServerFn(loadNfl);
   const fetchRecord = useServerFn(loadRecord);
+  const fetchScreener = useServerFn(loadScreener);
+  const [screener, setScreener] = useState<ScreenerResult | null>(null);
   const [record, setRecord] = useState<RecordResult | null>(null);
   const [nfl, setNfl] = useState<NflBoard | null>(null);
   const [nflError, setNflError] = useState<string | null>(null);
@@ -148,6 +153,13 @@ export function Desk() {
     } catch {
       setMacro([]);
       notes.push("Macro failed");
+    }
+    try {
+      const found = await fetchScreener();
+      setScreener(found);
+      notes.push(found.board ? `Screener ${found.board.scanned}` : "Screener: no database");
+    } catch {
+      notes.push("Screener failed");
     }
     try {
       const result = await fetchRecord();
@@ -449,6 +461,7 @@ export function Desk() {
           <TabButton active={tab === "fx"} onClick={() => setTab("fx")} label="FX" />
           <p className="mt-2 hidden px-3 pt-2 text-[10px] uppercase tracking-wider text-muted lg:block">Desk</p>
           <TabButton active={tab === "setups"} onClick={() => setTab("setups")} label="Scan" />
+          <TabButton active={tab === "screener"} onClick={() => setTab("screener")} label="Screener" />
           <TabButton active={tab === "macro"} onClick={() => setTab("macro")} label="Macro" />
           <TabButton active={tab === "nfl"} onClick={() => setTab("nfl")} label="NFL" />
           <TabButton active={tab === "record"} onClick={() => setTab("record")} label="Record" />
@@ -511,6 +524,14 @@ export function Desk() {
           <Macro readings={macro} />
         ) : tab === "nfl" ? (
           <Nfl board={nfl} error={nflError} />
+        ) : tab === "screener" ? (
+          <Screener
+            result={screener}
+            onOpen={(market, price, change) => {
+              setSelected({ id: market.s, symbol: market.s, name: market.n, kind: "equity", price, change });
+              setTab("markets");
+            }}
+          />
         ) : tab === "record" ? (
           <RecordPage record={record} />
         ) : tab === "setups" ? (
@@ -1970,6 +1991,145 @@ function BtcCard({ price, pulse, now }: { price: number | null; pulse: BtcPulse 
         </>
       )}
     </section>
+  );
+}
+
+function MarketSearch({ onOpen }: { onOpen: (market: Found, price: number, change: number) => void }) {
+  const search = useServerFn(searchUniverse);
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState<Found[] | null>(null);
+  useEffect(() => {
+    const text = q.trim();
+    if (!text) {
+      setFound(null);
+      return;
+    }
+    let stale = false;
+    // Wait for a pause in typing before asking.
+    const timer = window.setTimeout(() => {
+      void search({ data: { q: text } }).then((rows) => {
+        if (!stale) setFound(rows);
+      }).catch(() => {
+        if (!stale) setFound([]);
+      });
+    }, 250);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  return (
+    <div>
+      <input
+        value={q}
+        onChange={(event) => setQ(event.target.value)}
+        placeholder="Search any stock by symbol or company name"
+        aria-label="Search any stock by symbol or company name"
+        className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm outline-none"
+      />
+      {found && !found.length && <p className="mt-2 text-xs text-muted">Nothing in the universe matches. It holds US stocks worth $1 billion or more.</p>}
+      {found && found.length > 0 && (
+        <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+          {found.map((market) => (
+            <li key={market.s}>
+              <button type="button" onClick={() => onOpen(market, 0, 0)} className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2">
+                <span className="min-w-0">
+                  <span className="font-mono text-sm">{market.s}</span>
+                  <span className="ml-2 text-sm">{market.n}</span>
+                </span>
+                <span className="shrink-0 text-xs text-muted">{market.sec}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void }) {
+  if (!result) return <p className="text-sm text-muted">Loading the latest scan…</p>;
+  const board = result.board;
+  const pc = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
+  const signed = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+  const column: Record<string, "surge" | "plunge" | "high63" | "low63"> = { surge: "surge", plunge: "plunge", high: "high63", low: "low63" };
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">Screener</p>
+        <h1 className="mt-1 text-2xl font-semibold">
+          {board?.day ? `${board.scanned.toLocaleString()} stocks scanned for ${board.day}` : "No scan stored yet"}
+        </h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString()} of the {result.universe.listed.toLocaleString()} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began.
+        </p>
+        {result.unavailable && <p className="mt-3 text-sm text-down">No database is attached, so scans cannot be stored. {result.unavailable}</p>}
+        <div className="mt-4 max-w-xl">
+          <MarketSearch onOpen={onOpen} />
+        </div>
+      </section>
+
+      {board && board.day && (
+        <div className="grid gap-4 xl:grid-cols-2">
+          {SCREENS.map((screen) => {
+            const rows = board.rows
+              .filter((row) => row[column[screen.id]])
+              .sort((a, b) => (result.names[b.symbol]?.cap ?? 0) - (result.names[a.symbol]?.cap ?? 0));
+            const past = screenResults.rows.find((row) => row.id === screen.id);
+            const live = board.record.find((row) => row.id === screen.id);
+            const pastN = past ? past.first.n + past.second.n : 0;
+            const pastBaseN = past ? past.first.baseN + past.second.baseN : 0;
+            return (
+              <section key={screen.id} className="rounded-xl border border-border bg-surface">
+                <div className="border-b border-border px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="text-sm font-medium">{screen.label}</h2>
+                    <p className="font-mono text-xs text-primary">{rows.length} today</p>
+                  </div>
+                  <p className="mt-1 text-xs text-muted">{screen.blurb}</p>
+                  {past && (
+                    <p className="mt-2 text-xs text-muted">
+                      On ten years of {screenResults.names} large markets: higher {screenResults.horizon} sessions later {pc(past.first.hits + past.second.hits, pastN)} of {pastN.toLocaleString()} times, against {pc(past.first.baseHits + past.second.baseHits, pastBaseN)} on any day. Verdict: {past.verdict}.
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs text-muted">
+                    {live && live.flagged
+                      ? `Since this scan began: higher ${pc(live.up, live.flagged)} of ${live.flagged.toLocaleString()} flags, against ${pc(board.base.up, board.base.n)} for every stock scanned.`
+                      : `Since this scan began: nothing graded yet. A flag is graded ${screenResults.horizon} sessions after it is raised.`}
+                  </p>
+                </div>
+                {!rows.length && <p className="px-4 py-6 text-sm text-muted">None today.</p>}
+                <ul className="max-h-[26rem] divide-y divide-border overflow-auto">
+                  {rows.slice(0, 60).map((row) => {
+                    const market = result.names[row.symbol] ?? { s: row.symbol, n: row.symbol, sec: "", ind: "", cap: 0 };
+                    return (
+                      <li key={row.symbol}>
+                        <button type="button" onClick={() => onOpen(market, row.close, row.ret1)} className="grid w-full grid-cols-[1fr_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2">
+                          <span className="min-w-0">
+                            <span className="font-mono text-sm">{row.symbol}</span>
+                            <span className="ml-2 truncate text-xs text-muted">{market.n}</span>
+                            <span className="block text-[11px] text-muted">{market.sec}{market.cap ? ` · $${market.cap >= 1000 ? `${(market.cap / 1000).toFixed(0)}B` : `${market.cap}M`}` : ""}</span>
+                          </span>
+                          <span className="text-right font-mono text-xs">
+                            <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{signed(row.ret1)}</span>
+                            <span className="block text-[11px] text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}× usual` : ""} · 20d {signed(row.ret20, 0)}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {rows.length > 60 && <p className="border-t border-border px-4 py-2 text-xs text-muted">Showing the 60 largest of {rows.length}.</p>}
+              </section>
+            );
+          })}
+        </div>
+      )}
+      <p className="text-xs text-muted">
+        {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
+      </p>
+    </div>
   );
 }
 
