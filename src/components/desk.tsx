@@ -6,6 +6,8 @@ import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loa
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
+import { dailyVol, entryLevels, entryVerdict, type EntryClass, type EntryLevel } from "@/lib/entry";
+import { entryResults } from "@/lib/entry-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { macroResults, type MacroRow } from "@/lib/macro-results";
@@ -315,6 +317,15 @@ export function Desk() {
     [series, spyBars, btcBars],
   );
 
+  const entry = useMemo(() => {
+    if (!series) return null;
+    const scored = entryResults.classes.find((cls) => cls.kind === series.kind);
+    const closes = series.bars.map((bar) => bar.c).filter((c) => Number.isFinite(c) && c > 0);
+    const vol = dailyVol(closes, closes.length - 1, 20);
+    if (!scored || !vol) return null;
+    return { scored, levels: entryLevels(scored.grid, closes[closes.length - 1], vol) };
+  }, [series]);
+
   const chartData = useMemo(() => {
     const bars = series?.bars ?? [];
     const closes = bars.map((b) => b.c);
@@ -558,6 +569,9 @@ export function Desk() {
                           {showLevels && signal?.target != null && (
                             <ReferenceLine y={signal.target} stroke="#3cbe78" strokeDasharray="4 4" />
                           )}
+                          {showLevels && entry?.levels.map((level) => (
+                            <ReferenceLine key={level.odds} y={level.price} stroke="#d6f25c" strokeOpacity={0.55} strokeDasharray="2 6" />
+                          ))}
                           {show50 && <Line type="monotone" dataKey="sma50" stroke="#8d988f" dot={false} strokeWidth={1} />}
                           {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
                           {show20 && <Line type="monotone" dataKey="sma20" stroke="#d6f25c" dot={false} strokeWidth={1.5} />}
@@ -566,8 +580,9 @@ export function Desk() {
                       </ResponsiveContainer>
                     )}
                   </div>
-                  <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
+                  <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted lime entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
 
+                  {entry && <EntryLevels levels={entry.levels} scored={entry.scored} />}
                   {signal && <Plan signal={signal} />}
                   {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
                   {selected.kind === "fx" && (
@@ -633,6 +648,98 @@ function NewsLean({ news, change20 }: { news: CompanyNews; change20: number | nu
       </ul>
       {!news.headlines.length && <p className="mt-2 text-sm text-muted">No headlines returned.</p>}
     </div>
+  );
+}
+
+const KIND_NAME: Record<string, string> = { equity: "stocks and funds", crypto: "coins", fx: "currencies", futures: "futures" };
+
+function EntryLevels({ levels, scored }: { levels: EntryLevel[]; scored: EntryClass }) {
+  const mid = scored.rows.find((row) => row.odds === 0.5) ?? scored.rows[0];
+  const verdict = mid ? entryVerdict(mid) : "no difference";
+  const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+  return (
+    <div className="mt-4 rounded-xl border border-primary/40 bg-surface-2 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold uppercase tracking-wider text-primary">Entry levels, next {entryResults.horizon} sessions</p>
+        <p className="font-mono text-xs text-muted">where a resting buy order would sit</p>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {levels.map((level) => {
+          const row = scored.rows.find((r) => r.odds === level.odds);
+          return (
+            <div key={level.odds} className="rounded-xl border border-border bg-bg px-3 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to fill</p>
+              <p className="mt-1 font-mono text-lg">{fmt(level.price, level.price < 20 ? 4 : 2)}</p>
+              <p className="font-mono text-[11px] text-muted">
+                {level.below < 0.0005 ? "at the market" : `${(level.below * 100).toFixed(2)}% below`}
+                {row ? ` · filled ${((100 * row.fills.hits) / Math.max(1, row.fills.n)).toFixed(0)}% when scored` : ""}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      {mid && (
+        <p className="mt-3 text-sm text-muted">
+          Scored on {scored.cases.toLocaleString()} cases across {scored.names} {KIND_NAME[scored.kind] ?? scored.kind} that the levels were not built on ({scored.from} to {scored.to}). These say how likely a price is to trade, not which way the market goes next.{" "}
+          {verdict === "costs"
+            ? `In ${KIND_NAME[scored.kind] ?? scored.kind}, waiting at the 50% level instead of buying at once made the average entry worse by ${signed(mid.improvement).slice(1)}: when the order did not fill, the market had usually moved up without it.`
+            : verdict === "pays"
+              ? `In ${KIND_NAME[scored.kind] ?? scored.kind}, waiting at the 50% level instead of buying at once improved the average entry by ${signed(mid.improvement).slice(1)} (give or take ${(mid.improvementSe * 100).toFixed(2)}%). That is one stretch of history and the margin is thin.`
+              : `In ${KIND_NAME[scored.kind] ?? scored.kind}, waiting at the 50% level instead of buying at once made no measurable difference to the average entry (${signed(mid.improvement)}, give or take ${(mid.improvementSe * 100).toFixed(2)}%).`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function EntryTests() {
+  const pc = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+  return (
+    <section className="rounded-xl border border-border bg-surface px-5 py-4">
+      <p className="text-xs uppercase tracking-wider text-muted">Entry levels, scored</p>
+      <p className="mt-2 text-sm">
+        A level is quoted with a chance of trading in the next {entryResults.horizon} sessions. The first two columns should match. The last column is the average entry price against buying at once, when an order that never fills is bought at the final close instead. Run on {entryResults.generatedAt.slice(0, 10)}.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Class</th>
+              <th className="py-1 pr-3 font-medium">Quoted</th>
+              <th className="py-1 pr-3 font-medium">Filled</th>
+              <th className="py-1 pr-3 font-medium">Cases</th>
+              <th className="py-1 pr-3 font-medium">Discount when filled</th>
+              <th className="py-1 pr-3 font-medium">Waiting vs buying at once</th>
+              <th className="py-1 font-medium">Verdict</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-xs">
+            {entryResults.classes.flatMap((cls) =>
+              cls.rows.map((row) => {
+                const verdict = entryVerdict(row);
+                return (
+                  <tr key={`${cls.kind}-${row.odds}`} className="border-t border-border">
+                    <td className="py-2 pr-3 font-sans">{KIND_NAME[cls.kind] ?? cls.kind} ({cls.names})</td>
+                    <td className="py-2 pr-3">{pc(row.odds, 0)}</td>
+                    <td className="py-2 pr-3 text-primary">{pc(row.fills.hits / Math.max(1, row.fills.n))}</td>
+                    <td className="py-2 pr-3">{row.fills.n.toLocaleString()}</td>
+                    <td className="py-2 pr-3">{pc(row.discount, 2)}</td>
+                    <td className="py-2 pr-3">{row.improvement >= 0 ? "+" : "−"}{pc(Math.abs(row.improvement), 2)} ± {pc(row.improvementSe, 2)}</td>
+                    <td className={`py-2 font-sans ${verdict === "pays" ? "text-up" : verdict === "costs" ? "text-down" : "text-muted"}`}>waiting {verdict === "no difference" ? "made no difference" : verdict}</td>
+                  </tr>
+                );
+              }),
+            )}
+          </tbody>
+        </table>
+      </div>
+      <ul className="mt-3 space-y-1 text-xs text-muted">
+        {entryResults.notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+        <li>Re-run with <span className="font-mono">npm run backtest:entry</span>.</li>
+      </ul>
+    </section>
   );
 }
 
@@ -1126,6 +1233,7 @@ function StatsContext() {
 function Report({ setups, error, growth }: { setups: Setup[] | null; error: string | null; growth: GrowthHit[] | null }) {
   return (
     <div className="space-y-4">
+      <EntryTests />
       <StatsContext />
       <section className="rounded-xl border border-down/40 bg-surface px-5 py-4">
         <p className="text-xs uppercase tracking-wider text-down">Not reproduced</p>
