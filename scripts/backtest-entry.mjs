@@ -12,7 +12,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const entryPath = new URL("../src/lib/entry.ts", import.meta.url).href;
-const { ENTRY_HORIZON, ENTRY_ODDS, PLANS, dailyVol, dipFor, riseFor, planOutcome } = await import(entryPath);
+const { ENTRY_HORIZON, ENTRY_ODDS, PLANS, entryVol, dipFor, riseFor, planOutcome } = await import(entryPath);
 
 const CLASSES = {
   equity: "SPY QQQ IWM DIA GLD TLT XLF XLE XLK XLV SMH HYG AAPL MSFT NVDA AMZN META GOOGL AVGO TSLA AMD JPM LLY JNJ XOM UNH COST WMT ABBV PEP MA ORCL CAT HD GS BAC NFLX CRM DIS BA NKE MU KO MCD HON UNP LOW AMAT QCOM INTU BKNG NEE PG MRK CVX WFC AXP SBUX LIN CSCO".split(" "),
@@ -47,8 +47,8 @@ async function bars(symbol) {
 function casesFor(series) {
   const closes = series.map((bar) => bar.c);
   const out = [];
-  for (let i = 60; i + ENTRY_HORIZON < series.length; i += ENTRY_HORIZON) {
-    const vol = dailyVol(closes, i, 20);
+  for (let i = 80; i + ENTRY_HORIZON < series.length; i += ENTRY_HORIZON) {
+    const vol = entryVol(series, i);
     if (!vol) continue;
     const spread = vol * Math.sqrt(ENTRY_HORIZON);
     let low = Infinity;
@@ -59,7 +59,7 @@ function casesFor(series) {
       high = Math.max(high, series[i + k].h);
       path.push({ lo: Math.log(series[i + k].l / closes[i]) / spread, hi: Math.log(series[i + k].h / closes[i]) / spread });
     }
-    out.push({ day: series[i].d, spread, dip: Math.log(low / closes[i]) / spread, rise: Math.log(high / closes[i]) / spread, path, end: Math.log(closes[i + ENTRY_HORIZON] / closes[i]) });
+    out.push({ day: series[i].d, vol, spread, dip: Math.log(low / closes[i]) / spread, rise: Math.log(high / closes[i]) / spread, path, end: Math.log(closes[i + ENTRY_HORIZON] / closes[i]) });
   }
   return out;
 }
@@ -77,7 +77,11 @@ for (const [kind, symbols] of Object.entries(CLASSES)) {
       if (cases.length < 100) continue;
       const cut = Math.floor(cases.length * 0.6);
       learn.push(...cases.slice(0, cut));
-      score.push(...cases.slice(cut));
+      // Calm or wild is judged against this market's own later history.
+      const later = cases.slice(cut);
+      const ranked = [...later].sort((a, b) => a.vol - b.vol);
+      later.forEach((c) => (c.regime = Math.min(2, Math.floor((3 * ranked.indexOf(c)) / ranked.length))));
+      score.push(...later);
       names += 1;
       process.stdout.write(".");
     } catch (error) {
@@ -153,7 +157,10 @@ for (const [kind, symbols] of Object.entries(CLASSES)) {
   });
   const days = score.map((c) => c.day).sort();
   const hold = score.reduce((sum, c) => sum + c.end, 0) / score.length;
-  classes.push({ kind, names, cases: score.length, from: days[0], to: days.at(-1), grid, rows, riseGrid, exits, plans, hold });
+  const half = dipFor(grid, 0.5);
+  const regime = (k) => ({ hits: score.filter((c) => c.regime === k && c.dip <= half).length, n: score.filter((c) => c.regime === k).length });
+  const regimes = { calm: regime(0), middle: regime(1), wild: regime(2) };
+  classes.push({ kind, names, cases: score.length, from: days[0], to: days.at(-1), grid, rows, riseGrid, exits, plans, hold, regimes });
 }
 
 const results = {
@@ -161,6 +168,7 @@ const results = {
   horizon: ENTRY_HORIZON,
   notes: [
     "Each market's older 60% of cases teach the shape and its newer 40% score it.",
+    "Volatility is measured from each day's high and low, weighted toward recent days. That measure scored best of four in every class.",
     "A level counts as filled only if a session's low reached it. A gap through the level would fill at a better price, which is not counted.",
     "Markets in a class move together, so the plus-or-minus on each average is narrower than it should be.",
     "No fee or spread is charged. A resting order usually pays less of both than a market order, which is not counted either.",

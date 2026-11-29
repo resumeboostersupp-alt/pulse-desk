@@ -67,6 +67,8 @@ export type EntryClass = {
   plans: PlanRow[];
   /** Average move over the horizon from simply holding, the yardstick for every plan. */
   hold: number;
+  /** How often the 50% level filled in each market's calm, middling and wild thirds. All three should be near half. */
+  regimes: { calm: Tally; middle: Tally; wild: Tally };
 };
 
 /** Standard deviation of the last `n` daily log returns ending at `end`. */
@@ -81,6 +83,73 @@ export function dailyVol(closes: number[], end: number, n = 20): number | null {
   }
   const variance = sumSq / n - (sum / n) ** 2;
   return variance > 0 ? Math.sqrt(variance) : null;
+}
+
+/** Ways of measuring how much a market moves in a day. Compared by scripts/compare-vol.mjs. */
+export const VOL_METHODS = ["flat20", "ewma", "range", "blend"] as const;
+export type VolMethod = (typeof VOL_METHODS)[number];
+export type DayBar = { c: number; h?: number; l?: number };
+
+/**
+ * A market's daily volatility at bar `end`.
+ *  flat20  every one of the last 20 closes counts the same.
+ *  ewma    recent days count more: each day back counts 6% less.
+ *  range   uses each day's high and low, which see moves the close hides.
+ *  blend   the average of ewma and range.
+ */
+export function volBy(method: VolMethod, bars: DayBar[], end: number): number | null {
+  if (end < 60) return null;
+  const closeVol = () => {
+    let sum = 0;
+    let sumSq = 0;
+    for (let i = end - 19; i <= end; i++) {
+      const r = Math.log(bars[i].c / bars[i - 1].c);
+      sum += r;
+      sumSq += r * r;
+    }
+    const variance = sumSq / 20 - (sum / 20) ** 2;
+    return variance > 0 ? Math.sqrt(variance) : null;
+  };
+  const ewma = () => {
+    let variance = 0;
+    let weight = 0;
+    for (let i = end - 59; i <= end; i++) {
+      const r = Math.log(bars[i].c / bars[i - 1].c);
+      const w = 0.94 ** (end - i);
+      variance += w * r * r;
+      weight += w;
+    }
+    return variance > 0 ? Math.sqrt(variance / weight) : null;
+  };
+  const range = () => {
+    // Parkinson's estimate from the day's range, weighted toward recent days.
+    let total = 0;
+    let weight = 0;
+    for (let i = end - 59; i <= end; i++) {
+      const h = bars[i].h;
+      const l = bars[i].l;
+      if (!h || !l || h <= 0 || l <= 0) return null;
+      const span = Math.log(h / l);
+      const w = 0.94 ** (end - i);
+      total += (w * span * span) / (4 * Math.LN2);
+      weight += w;
+    }
+    return total > 0 ? Math.sqrt(total / weight) : null;
+  };
+  if (method === "flat20") return closeVol();
+  if (method === "ewma") return ewma();
+  if (method === "range") return range();
+  const a = ewma();
+  const b = range();
+  return a && b ? (a + b) / 2 : (a ?? b);
+}
+
+/** The measure the levels use. It scored best in every asset class; see scripts/compare-vol.mjs. */
+export const ENTRY_VOL: VolMethod = "range";
+
+/** Volatility for the levels: the chosen measure, or the close-only one when a feed has no highs and lows. */
+export function entryVol(bars: DayBar[], end: number): number | null {
+  return volBy(ENTRY_VOL, bars, end) ?? volBy("ewma", bars, end);
 }
 
 export const gridAt = (grid: number[], p: number) => grid[Math.round(p * (grid.length - 1))];

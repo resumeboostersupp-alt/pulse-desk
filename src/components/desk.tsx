@@ -6,7 +6,7 @@ import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loa
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { dailyVol, entryLevels, entryVerdict, exitLevels, planLevels, type EntryClass, type EntryLevel, type PlanLevel } from "@/lib/entry";
+import { entryLevels, entryVerdict, entryVol, exitLevels, planLevels, type EntryClass, type EntryLevel, type PlanLevel } from "@/lib/entry";
 import { crowdResults } from "@/lib/crowd-results";
 import { entryResults } from "@/lib/entry-results";
 import { bandLabel } from "@/lib/events";
@@ -465,10 +465,10 @@ export function Desk() {
   const entry = useMemo(() => {
     if (!series) return null;
     const scored = entryResults.classes.find((cls) => cls.kind === series.kind);
-    const closes = series.bars.map((bar) => bar.c).filter((c) => Number.isFinite(c) && c > 0);
-    const vol = dailyVol(closes, closes.length - 1, 20);
+    const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
+    const vol = entryVol(bars, bars.length - 1);
     if (!scored || !vol) return null;
-    const last = closes[closes.length - 1];
+    const last = bars[bars.length - 1].c;
     return { scored, levels: entryLevels(scored.grid, last, vol), exits: exitLevels(scored.riseGrid, last, vol), plans: planLevels(last, vol) };
   }, [series]);
 

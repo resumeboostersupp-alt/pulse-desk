@@ -213,15 +213,20 @@ async function getJson(url: string, ms = 12000): Promise<unknown> {
 }
 
 function yahooBars(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[] } | null {
-  const chart = (raw as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> } }).chart;
+  const chart = (raw as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null> }> } }> } }).chart;
   const result = chart?.result?.[0];
-  const closes = result?.indicators?.quote?.[0]?.close ?? [];
+  const quote = result?.indicators?.quote?.[0];
+  const closes = quote?.close ?? [];
   const stamps = result?.timestamp ?? [];
   const bars: Bar[] = [];
   for (let i = 0; i < stamps.length; i++) {
     const c = closes[i];
     if (c == null || !Number.isFinite(c)) continue;
-    bars.push({ t: stamps[i] * 1000, c });
+    const h = quote?.high?.[i];
+    const l = quote?.low?.[i];
+    // A high under the close or a low over it is a bad print; the close bounds both.
+    if (h != null && l != null && h > 0 && l > 0) bars.push({ t: stamps[i] * 1000, c, h: Math.max(h, c), l: Math.min(l, c) });
+    else bars.push({ t: stamps[i] * 1000, c });
   }
   if (bars.length < 2) return null;
   const last = bars[bars.length - 1].c;

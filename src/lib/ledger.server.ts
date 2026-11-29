@@ -7,7 +7,7 @@
 // test, not a backtest.
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { dailyVol, entryLevels, exitLevels, ENTRY_HORIZON } from "@/lib/entry";
+import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
 import { listBoard, loadBoard, loadBtcPulse } from "@/lib/market.functions";
@@ -120,8 +120,29 @@ async function collectCrowd(sql: Sql): Promise<string> {
   return `crowd ${rows.length}`;
 }
 
+/** Six months of daily highs, lows and closes per market. One request each, a few at a time. */
+async function recentRanges(symbols: string[]): Promise<Map<string, DayBar[]>> {
+  const out = new Map<string, DayBar[]>();
+  for (let i = 0; i < symbols.length; i += 8) {
+    await Promise.all(symbols.slice(i, i + 8).map(async (symbol) => {
+      try {
+        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=6mo`)) as { chart?: { result?: Array<{ indicators?: { quote?: Array<{ close?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null> }> } }> } }).chart?.result?.[0];
+        const quote = result?.indicators?.quote?.[0];
+        const bars: DayBar[] = [];
+        (quote?.close ?? []).forEach((c, k) => {
+          const h = quote?.high?.[k];
+          const l = quote?.low?.[k];
+          if (c != null && Number.isFinite(c) && c > 0) bars.push(h != null && l != null && h > 0 && l > 0 ? { c, h: Math.max(h, c), l: Math.min(l, c) } : { c });
+        });
+        if (bars.length > 70) out.set(symbol, bars);
+      } catch { /* one market can fail */ }
+    }));
+  }
+  return out;
+}
+
 /** Daily closes for many symbols in a few requests. */
-async function recentCloses(symbols: string[]): Promise<Map<string, number[]>> {
+export async function recentCloses(symbols: string[]): Promise<Map<string, number[]>> {
   const out = new Map<string, number[]>();
   for (let i = 0; i < symbols.length; i += 20) {
     try {
@@ -144,18 +165,18 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const seen = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'exit' and slot like ${`${day}|%`}`;
   if (seen[0]?.n) return "entries done today";
   const quotes = (await listBoard()).filter((q) => q.feed);
-  const closes = await recentCloses(quotes.map((q) => q.feed!));
+  const history = await recentRanges(quotes.map((q) => q.feed!));
   // Five sessions can span a weekend and a holiday.
   const due = new Date(now.getTime() + 8 * 86400000).toISOString();
   const rows: EstimateRow[] = [];
   for (const quote of quotes) {
-    const series = closes.get(quote.feed!);
+    const series = history.get(quote.feed!);
     const scored = entryResults.classes.find((cls) => cls.kind === quote.kind);
     const grid = scored?.grid;
     if (!series || !scored || !grid) continue;
-    const vol = dailyVol(series, series.length - 1, 20);
+    const vol = entryVol(series, series.length - 1);
     if (!vol) continue;
-    const last = series[series.length - 1];
+    const last = series[series.length - 1].c;
     for (const level of entryLevels(grid, last, vol)) {
       rows.push(["entry", quote.feed!, `${day}|${level.odds}`, due, level.odds, JSON.stringify({ kind: quote.kind, level: level.price, last, day })]);
     }

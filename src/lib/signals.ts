@@ -3,7 +3,8 @@
 // scripts/backtest.mjs scores every state this file can report.
 export type Stance = "enter" | "exit" | "wait";
 
-export type Bar = { t: number; c: number };
+/** A daily bar. The high and low are present when the feed supplied them. */
+export type Bar = { t: number; c: number; h?: number; l?: number };
 
 export type Pattern = "pullback" | "other-entry" | "trend-break" | "stretched" | "none";
 
