@@ -8,7 +8,7 @@ import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { dailyVol, entryLevels, entryVerdict, type EntryClass, type EntryLevel } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
-import { loadRecord, type RecordRow, type TrackRecord } from "@/lib/ledger.functions";
+import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
@@ -34,7 +34,7 @@ export function Desk() {
   const fetchMacro = useServerFn(loadMacro);
   const fetchNfl = useServerFn(loadNfl);
   const fetchRecord = useServerFn(loadRecord);
-  const [record, setRecord] = useState<TrackRecord | null>(null);
+  const [record, setRecord] = useState<RecordResult | null>(null);
   const [nfl, setNfl] = useState<NflBoard | null>(null);
   const [nflError, setNflError] = useState<string | null>(null);
   const [macro, setMacro] = useState<MacroReading[] | null>(null);
@@ -150,8 +150,9 @@ export function Desk() {
       notes.push("Macro failed");
     }
     try {
-      setRecord(await fetchRecord());
-      notes.push("Record");
+      const result = await fetchRecord();
+      setRecord(result);
+      notes.push(result.record ? "Record" : "Record: no database");
     } catch {
       notes.push("Record failed");
     }
@@ -1902,8 +1903,21 @@ function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: stri
   );
 }
 
-function RecordPage({ record }: { record: TrackRecord | null }) {
-  if (!record) return <p className="text-sm text-muted">Loading the record…</p>;
+function RecordPage({ record: result }: { record: RecordResult | null }) {
+  if (!result) return <p className="text-sm text-muted">Loading the record…</p>;
+  if (!result.record) {
+    return (
+      <section className="rounded-xl border border-down/40 bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-down">Record</p>
+        <h1 className="mt-1 text-2xl font-semibold">No database is attached, so nothing is being recorded.</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          The collector is built and scheduled, but this host has nowhere to keep what it collects. Attach a Postgres database to the project (it must provide DATABASE_URL) and redeploy. From then on every price and every estimate is stored and graded here.
+        </p>
+        <p className="mt-2 font-mono text-[11px] text-muted">{result.unavailable}</p>
+      </section>
+    );
+  }
+  const record = result.record;
   const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
   const graded = record.entry.reduce((sum, row) => sum + row.graded, 0) + record.btc.graded + record.nfl.reduce((sum, row) => sum + row.graded, 0);
   const waiting = record.entry.reduce((sum, row) => sum + row.pending, 0) + record.btc.pending + record.nfl.reduce((sum, row) => sum + row.pending, 0);
