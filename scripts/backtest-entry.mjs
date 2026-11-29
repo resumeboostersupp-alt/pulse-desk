@@ -12,7 +12,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const entryPath = new URL("../src/lib/entry.ts", import.meta.url).href;
-const { ENTRY_HORIZON, ENTRY_ODDS, dailyVol, dipFor } = await import(entryPath);
+const { ENTRY_HORIZON, ENTRY_ODDS, PLANS, dailyVol, dipFor, riseFor, planOutcome } = await import(entryPath);
 
 const CLASSES = {
   equity: "SPY QQQ IWM DIA GLD TLT XLF XLE XLK XLV SMH HYG AAPL MSFT NVDA AMZN META GOOGL AVGO TSLA AMD JPM LLY JNJ XOM UNH COST WMT ABBV PEP MA ORCL CAT HD GS BAC NFLX CRM DIS BA NKE MU KO MCD HON UNP LOW AMAT QCOM INTU BKNG NEE PG MRK CVX WFC AXP SBUX LIN CSCO".split(" "),
@@ -34,9 +34,10 @@ async function bars(symbol) {
   (result?.timestamp ?? []).forEach((stamp, i) => {
     const c = quote.close?.[i];
     const l = quote.low?.[i];
-    if (c == null || l == null || !(c > 0) || !(l > 0)) return;
-    // A low above the close is a bad print; the close is the most the low can be.
-    out.push({ d: new Date(stamp * 1000).toISOString().slice(0, 10), c, l: Math.min(l, c) });
+    const h = quote.high?.[i];
+    if (c == null || l == null || h == null || !(c > 0) || !(l > 0) || !(h > 0)) return;
+    // A low above the close, or a high below it, is a bad print; the close bounds both.
+    out.push({ d: new Date(stamp * 1000).toISOString().slice(0, 10), c, l: Math.min(l, c), h: Math.max(h, c) });
   });
   // The newest bar can be a session that is still open.
   return out.slice(0, -1);
@@ -51,8 +52,14 @@ function casesFor(series) {
     if (!vol) continue;
     const spread = vol * Math.sqrt(ENTRY_HORIZON);
     let low = Infinity;
-    for (let k = 1; k <= ENTRY_HORIZON; k++) low = Math.min(low, series[i + k].l);
-    out.push({ day: series[i].d, spread, dip: Math.log(low / closes[i]) / spread, end: Math.log(closes[i + ENTRY_HORIZON] / closes[i]) });
+    let high = 0;
+    const path = [];
+    for (let k = 1; k <= ENTRY_HORIZON; k++) {
+      low = Math.min(low, series[i + k].l);
+      high = Math.max(high, series[i + k].h);
+      path.push({ lo: Math.log(series[i + k].l / closes[i]) / spread, hi: Math.log(series[i + k].h / closes[i]) / spread });
+    }
+    out.push({ day: series[i].d, spread, dip: Math.log(low / closes[i]) / spread, rise: Math.log(high / closes[i]) / spread, path, end: Math.log(closes[i + ENTRY_HORIZON] / closes[i]) });
   }
   return out;
 }
@@ -102,8 +109,51 @@ for (const [kind, symbols] of Object.entries(CLASSES)) {
     const variance = gains.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, gains.length - 1);
     return { odds, fills: { hits, n: score.length }, discount: hits ? discount / hits : 0, improvement: mean, improvementSe: Math.sqrt(variance / gains.length) };
   });
+  // Exits: the mirror image, measured on each session's high.
+  const rises = learn.map((c) => c.rise).sort((a, b) => a - b);
+  const riseGrid = [];
+  for (let q = 0; q <= 100; q++) riseGrid.push(Number(rises[Math.min(rises.length - 1, Math.round((q / 100) * (rises.length - 1)))].toFixed(4)));
+  const exits = ENTRY_ODDS.map((odds) => {
+    const height = riseFor(riseGrid, odds);
+    let hits = 0;
+    let premium = 0;
+    for (const c of score) {
+      if (c.rise >= height) {
+        hits += 1;
+        premium += height * c.spread;
+      }
+    }
+    return { odds, fills: { hits, n: score.length }, discount: hits ? premium / hits : 0, improvement: 0, improvementSe: 0 };
+  });
+  // Plans: a stop and a target, and which is touched first.
+  const plans = PLANS.map((plan) => {
+    const tally = (cases) => {
+      let target = 0;
+      let stop = 0;
+      const results = [];
+      for (const c of cases) {
+        const outcome = planOutcome(c.path, plan);
+        if (outcome === "target") {
+          target += 1;
+          results.push(plan.target * c.spread);
+        } else if (outcome === "stop") {
+          stop += 1;
+          results.push(-plan.stop * c.spread);
+        } else {
+          results.push(c.end);
+        }
+      }
+      const mean = results.reduce((a, b) => a + b, 0) / results.length;
+      const variance = results.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, results.length - 1);
+      return { target, stop, n: cases.length, mean, se: Math.sqrt(variance / results.length) };
+    };
+    const seen = tally(learn);
+    const fresh = tally(score);
+    return { id: plan.id, learned: { target: seen.target / seen.n, stop: seen.stop / seen.n }, target: { hits: fresh.target, n: fresh.n }, stop: { hits: fresh.stop, n: fresh.n }, average: fresh.mean, averageSe: fresh.se };
+  });
   const days = score.map((c) => c.day).sort();
-  classes.push({ kind, names, cases: score.length, from: days[0], to: days.at(-1), grid, rows });
+  const hold = score.reduce((sum, c) => sum + c.end, 0) / score.length;
+  classes.push({ kind, names, cases: score.length, from: days[0], to: days.at(-1), grid, rows, riseGrid, exits, plans, hold });
 }
 
 const results = {
@@ -130,6 +180,8 @@ writeFileSync(target, `${header}${JSON.stringify(results)};\n`);
 console.log("\n");
 for (const cls of classes) {
   console.log(`${cls.kind} (${cls.names} markets, ${cls.cases} scored cases, ${cls.from} to ${cls.to})`);
+  for (const row of cls.exits) console.log(`  exit quoted ${(row.odds * 100).toFixed(0)}%  traded ${((100 * row.fills.hits) / row.fills.n).toFixed(1)}%  premium ${(100 * row.discount).toFixed(2)}%`);
+  for (const plan of cls.plans) console.log(`  plan ${plan.id.padEnd(6)} target first ${((100 * plan.target.hits) / plan.target.n).toFixed(1)}% (learned ${(100 * plan.learned.target).toFixed(1)}%)  stop first ${((100 * plan.stop.hits) / plan.stop.n).toFixed(1)}% (learned ${(100 * plan.learned.stop).toFixed(1)}%)  average ${(100 * plan.average).toFixed(3)}% ± ${(100 * plan.averageSe).toFixed(3)}%`);
   for (const row of cls.rows) {
     console.log(`  quoted ${(row.odds * 100).toFixed(0)}%  filled ${((100 * row.fills.hits) / row.fills.n).toFixed(1)}%  discount when filled ${(100 * row.discount).toFixed(2)}%  waiting vs buying at once ${(100 * row.improvement).toFixed(3)}% ± ${(100 * row.improvementSe).toFixed(3)}%`);
   }

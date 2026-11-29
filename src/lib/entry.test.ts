@@ -37,3 +37,22 @@ test("a result inside two standard errors is called no difference", () => {
   assert.equal(entryVerdict({ ...row, improvement: -0.003 }), "costs");
   assert.equal(entryVerdict({ ...row, improvement: 0.003 }), "pays");
 });
+
+test("exit levels sit above the market and mirror the entry odds", async () => {
+  const { exitLevels, riseFor } = await import("./entry.ts");
+  const riseGrid = Array.from({ length: 101 }, (_, i) => -0.2 + (i / 100) * 3.2);
+  const levels = exitLevels(riseGrid, 100, 0.01);
+  assert.ok(levels[0].price < levels[1].price && levels[1].price < levels[2].price, "a higher level is less likely to trade");
+  for (const level of levels) assert.ok(level.price >= 100);
+  assert.equal(riseFor(riseGrid, 0.99), 0);
+});
+
+test("a plan reads sessions in order and gives a two-way session to the stop", async () => {
+  const { planOutcome, planLevels } = await import("./entry.ts");
+  const plan = { id: "t", label: "t", stop: 0.5, target: 1 };
+  assert.equal(planOutcome([{ lo: -0.1, hi: 0.4 }, { lo: -0.2, hi: 1.2 }], plan), "target");
+  assert.equal(planOutcome([{ lo: -0.6, hi: 0.2 }, { lo: 0, hi: 2 }], plan), "stop");
+  assert.equal(planOutcome([{ lo: -0.7, hi: 1.5 }], plan), "stop");
+  assert.equal(planOutcome([{ lo: -0.1, hi: 0.3 }], plan), "none");
+  for (const level of planLevels(100, 0.01)) assert.ok(level.stopPrice < 100 && level.targetPrice > 100);
+});

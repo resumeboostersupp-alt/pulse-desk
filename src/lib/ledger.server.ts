@@ -7,7 +7,7 @@
 // test, not a backtest.
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { dailyVol, entryLevels, ENTRY_HORIZON } from "@/lib/entry";
+import { dailyVol, entryLevels, exitLevels, ENTRY_HORIZON } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { listBoard, loadBtcPulse } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
@@ -95,7 +95,7 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const now = new Date();
   if (!force && now.getUTCHours() < 21) return "entries wait for the close";
   const day = now.toISOString().slice(0, 10);
-  const seen = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'entry' and slot like ${`${day}|%`}`;
+  const seen = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'exit' and slot like ${`${day}|%`}`;
   if (seen[0]?.n) return "entries done today";
   const quotes = (await listBoard()).filter((q) => q.feed);
   const closes = await recentCloses(quotes.map((q) => q.feed!));
@@ -104,13 +104,17 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const rows: EstimateRow[] = [];
   for (const quote of quotes) {
     const series = closes.get(quote.feed!);
-    const grid = entryResults.classes.find((cls) => cls.kind === quote.kind)?.grid;
-    if (!series || !grid) continue;
+    const scored = entryResults.classes.find((cls) => cls.kind === quote.kind);
+    const grid = scored?.grid;
+    if (!series || !scored || !grid) continue;
     const vol = dailyVol(series, series.length - 1, 20);
     if (!vol) continue;
     const last = series[series.length - 1];
     for (const level of entryLevels(grid, last, vol)) {
       rows.push(["entry", quote.feed!, `${day}|${level.odds}`, due, level.odds, JSON.stringify({ kind: quote.kind, level: level.price, last, day })]);
+    }
+    for (const level of exitLevels(scored.riseGrid, last, vol)) {
+      rows.push(["exit", quote.feed!, `${day}|${level.odds}`, due, level.odds, JSON.stringify({ kind: quote.kind, level: level.price, last, day })]);
     }
   }
   await writeEstimates(sql, rows);
@@ -214,18 +218,22 @@ async function gradeNfl(sql: Sql): Promise<string> {
 }
 
 async function gradeEntries(sql: Sql): Promise<string> {
-  const open = await openOf(sql, "entry", 600);
+  const open = [...(await openOf(sql, "entry", 600)).map((row) => ({ ...row, side: "entry" as const })), ...(await openOf(sql, "exit", 600)).map((row) => ({ ...row, side: "exit" as const }))];
   if (!open.length) return "entries graded 0";
   let done = 0;
   // A bounded number of markets per run keeps a backlog from timing the run out.
   const symbols = [...new Set(open.map((row) => row.subject))].slice(0, 60);
   for (let i = 0; i < symbols.length; i += 8) {
     await Promise.all(symbols.slice(i, i + 8).map(async (symbol) => {
-      let bars: Array<{ day: string; low: number }> = [];
+      let bars: Array<{ day: string; low: number; high: number }> = [];
       try {
-        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1mo`)) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ low?: Array<number | null>; close?: Array<number | null> }> } }> } }).chart?.result?.[0];
+        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1mo`)) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ low?: Array<number | null>; high?: Array<number | null>; close?: Array<number | null> }> } }> } }).chart?.result?.[0];
         const quote = result?.indicators?.quote?.[0];
-        bars = (result?.timestamp ?? []).map((stamp, k) => ({ day: new Date(stamp * 1000).toISOString().slice(0, 10), low: Math.min(quote?.low?.[k] ?? Infinity, quote?.close?.[k] ?? Infinity) })).filter((bar) => Number.isFinite(bar.low));
+        bars = (result?.timestamp ?? []).map((stamp, k) => ({
+          day: new Date(stamp * 1000).toISOString().slice(0, 10),
+          low: Math.min(quote?.low?.[k] ?? Infinity, quote?.close?.[k] ?? Infinity),
+          high: Math.max(quote?.high?.[k] ?? -Infinity, quote?.close?.[k] ?? -Infinity),
+        })).filter((bar) => Number.isFinite(bar.low) && Number.isFinite(bar.high));
       } catch {
         return;
       }
@@ -237,12 +245,15 @@ async function gradeEntries(sql: Sql): Promise<string> {
           continue;
         }
         const low = Math.min(...after.map((bar) => bar.low));
-        await settle(sql, row.id, low <= Number(detail.level), { low, through: after[after.length - 1].day });
+        const high = Math.max(...after.map((bar) => bar.high));
+        // A buy level trades when the low reaches down to it; a sell level when the high reaches up.
+        const traded = row.side === "entry" ? low <= Number(detail.level) : high >= Number(detail.level);
+        await settle(sql, row.id, traded, { low, high, through: after[after.length - 1].day });
         done += 1;
       }
     }));
   }
-  return `entries graded ${done}`;
+  return `levels graded ${done}`;
 }
 
 // ----------------------------------------------------------------- the run
@@ -283,6 +294,7 @@ export type TrackRecord = {
   persistent: boolean;
   prices: { points: number; markets: number; first: string | null; last: string | null };
   entry: RecordRow[];
+  exit: RecordRow[];
   btc: { graded: number; hits: number; quoted: number | null; inRange: number; pending: number };
   nfl: RecordRow[];
   runs: Array<{ at: string; ok: boolean; ms: number; note: string }>;
@@ -297,6 +309,12 @@ export async function trackRecord(): Promise<TrackRecord> {
       count(*) filter (where hit) as hits,
       count(*) filter (where graded_at is null) as pending
     from estimates where kind = 'entry' group by 1, 2 order by 1, 2 desc`;
+  const exit = await sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
+    select detail->>'kind' as kind, quoted,
+      count(*) filter (where hit is not null) as graded,
+      count(*) filter (where hit) as hits,
+      count(*) filter (where graded_at is null) as pending
+    from estimates where kind = 'exit' group by 1, 2 order by 1, 2 desc`;
   const [btc] = await sql<{ graded: number; hits: number; quoted: number | null; in_range: number; pending: number }>`
     select count(*) filter (where hit is not null) as graded,
       count(*) filter (where hit) as hits,
@@ -315,6 +333,7 @@ export async function trackRecord(): Promise<TrackRecord> {
     persistent: dbSource === "neon",
     prices: prices ?? { points: 0, markets: 0, first: null, last: null },
     entry: entry.map((row) => ({ group: row.kind, label: `${Math.round(row.quoted * 100)}% level`, quoted: row.quoted, graded: row.graded, hits: row.hits, pending: row.pending })),
+    exit: exit.map((row) => ({ group: row.kind, label: `${Math.round(row.quoted * 100)}% level`, quoted: row.quoted, graded: row.graded, hits: row.hits, pending: row.pending })),
     btc: { graded: btc?.graded ?? 0, hits: btc?.hits ?? 0, quoted: btc?.quoted ?? null, inRange: btc?.in_range ?? 0, pending: btc?.pending ?? 0 },
     nfl: nfl.map((row) => ({ group: "nfl", label: row.slot, quoted: null, graded: row.graded, hits: row.hits, pending: row.pending })),
     runs,

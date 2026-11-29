@@ -6,7 +6,7 @@ import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loa
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { dailyVol, entryLevels, entryVerdict, type EntryClass, type EntryLevel } from "@/lib/entry";
+import { dailyVol, entryLevels, entryVerdict, exitLevels, planLevels, type EntryClass, type EntryLevel, type PlanLevel } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
@@ -394,7 +394,8 @@ export function Desk() {
     const closes = series.bars.map((bar) => bar.c).filter((c) => Number.isFinite(c) && c > 0);
     const vol = dailyVol(closes, closes.length - 1, 20);
     if (!scored || !vol) return null;
-    return { scored, levels: entryLevels(scored.grid, closes[closes.length - 1], vol) };
+    const last = closes[closes.length - 1];
+    return { scored, levels: entryLevels(scored.grid, last, vol), exits: exitLevels(scored.riseGrid, last, vol), plans: planLevels(last, vol) };
   }, [series]);
 
   const chartData = useMemo(() => {
@@ -658,6 +659,7 @@ export function Desk() {
                   <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted lime entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
 
                   {entry && <EntryLevels levels={entry.levels} scored={entry.scored} />}
+                  {entry && <ExitLevels exits={entry.exits} plans={entry.plans} scored={entry.scored} />}
                   {series && <TrendNote bars={series.bars} kind={series.kind} />}
                   {signal && <Plan signal={signal} />}
                   {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
@@ -846,6 +848,72 @@ function TrendTests() {
   );
 }
 
+function ExitLevels({ exits, plans, scored }: { exits: EntryLevel[]; plans: PlanLevel[]; scored: EntryClass }) {
+  const digits = (price: number) => (price < 20 ? 4 : 2);
+  const pc = (hits: number, n: number) => `${Math.round((100 * hits) / Math.max(1, n))}%`;
+  const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+  return (
+    <div className="mt-4 rounded-xl border border-border bg-surface-2 p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-sm font-semibold uppercase tracking-wider text-primary">Exit levels, next {entryResults.horizon} sessions</p>
+        <p className="font-mono text-xs text-muted">where a resting sell order would sit</p>
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {exits.map((level) => {
+          const row = scored.exits.find((r) => r.odds === level.odds);
+          return (
+            <div key={level.odds} className="rounded-xl border border-border bg-bg px-3 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to trade</p>
+              <p className="mt-1 font-mono text-lg">{fmt(level.price, digits(level.price))}</p>
+              <p className="font-mono text-[11px] text-muted">
+                {level.below > -0.0005 ? "at the market" : `${(-level.below * 100).toFixed(2)}% above`}
+                {row ? ` · traded ${pc(row.fills.hits, row.fills.n)} when scored` : ""}
+              </p>
+            </div>
+          );
+        })}
+      </div>
+      <p className="mt-4 text-sm font-semibold uppercase tracking-wider text-primary">Stop and target, bought at this price</p>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Plan</th>
+              <th className="py-1 pr-3 font-medium">Stop</th>
+              <th className="py-1 pr-3 font-medium">Target</th>
+              <th className="py-1 pr-3 font-medium">Target first</th>
+              <th className="py-1 pr-3 font-medium">Stop first</th>
+              <th className="py-1 pr-3 font-medium">Neither</th>
+              <th className="py-1 font-medium">Average result</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-xs">
+            {plans.map((plan) => {
+              const row = scored.plans.find((r) => r.id === plan.id);
+              if (!row) return null;
+              const none = row.target.n - row.target.hits - row.stop.hits;
+              return (
+                <tr key={plan.id} className="border-t border-border">
+                  <td className="py-2 pr-3 font-sans">{plan.label}</td>
+                  <td className="py-2 pr-3 text-down">{fmt(plan.stopPrice, digits(plan.stopPrice))}</td>
+                  <td className="py-2 pr-3 text-up">{fmt(plan.targetPrice, digits(plan.targetPrice))}</td>
+                  <td className="py-2 pr-3">{pc(row.target.hits, row.target.n)}</td>
+                  <td className="py-2 pr-3">{pc(row.stop.hits, row.stop.n)}</td>
+                  <td className="py-2 pr-3 text-muted">{pc(none, row.target.n)}</td>
+                  <td className="py-2">{signed(row.average)} ± {(row.averageSe * 100).toFixed(2)}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-sm text-muted">
+        The odds are what happened on {scored.cases.toLocaleString()} cases the levels were not built on. A session that touched both stop and target is counted as the stop. Simply holding {KIND_NAME[scored.kind] ?? scored.kind} for the same {entryResults.horizon} sessions averaged {signed(scored.hold)}, so a plan's average result only means something next to that: none of these plans picks a direction, they only cut the range of outcomes.
+      </p>
+    </div>
+  );
+}
+
 function EntryTests() {
   const pc = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
   return (
@@ -893,6 +961,36 @@ function EntryTests() {
         ))}
         <li>Re-run with <span className="font-mono">npm run backtest:entry</span>.</li>
       </ul>
+      <p className="mt-4 text-xs uppercase tracking-wider text-muted">Exit levels and plans</p>
+      <div className="mt-2 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Class</th>
+              <th className="py-1 pr-3 font-medium">Exit 75 / 50 / 25 traded</th>
+              <th className="py-1 pr-3 font-medium">Tight: target / stop first</th>
+              <th className="py-1 pr-3 font-medium">Reach</th>
+              <th className="py-1 pr-3 font-medium">Wide</th>
+              <th className="py-1 font-medium">Holding averaged</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-xs">
+            {entryResults.classes.map((cls) => (
+              <tr key={cls.kind} className="border-t border-border">
+                <td className="py-2 pr-3 font-sans">{KIND_NAME[cls.kind] ?? cls.kind}</td>
+                <td className="py-2 pr-3 text-primary">{cls.exits.map((row) => pc(row.fills.hits / Math.max(1, row.fills.n))).join(" / ")}</td>
+                {cls.plans.map((plan) => (
+                  <td key={plan.id} className="py-2 pr-3">
+                    {pc(plan.target.hits / Math.max(1, plan.target.n), 0)} / {pc(plan.stop.hits / Math.max(1, plan.stop.n), 0)}
+                    <span className="text-muted"> (learned {pc(plan.learned.target, 0)} / {pc(plan.learned.stop, 0)})</span>
+                  </td>
+                ))}
+                <td className="py-2">{cls.hold >= 0 ? "+" : "−"}{pc(Math.abs(cls.hold), 2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -1919,8 +2017,8 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
   }
   const record = result.record;
   const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
-  const graded = record.entry.reduce((sum, row) => sum + row.graded, 0) + record.btc.graded + record.nfl.reduce((sum, row) => sum + row.graded, 0);
-  const waiting = record.entry.reduce((sum, row) => sum + row.pending, 0) + record.btc.pending + record.nfl.reduce((sum, row) => sum + row.pending, 0);
+  const graded = [...record.entry, ...record.exit].reduce((sum, row) => sum + row.graded, 0) + record.btc.graded + record.nfl.reduce((sum, row) => sum + row.graded, 0);
+  const waiting = [...record.entry, ...record.exit].reduce((sum, row) => sum + row.pending, 0) + record.btc.pending + record.nfl.reduce((sum, row) => sum + row.pending, 0);
   const lastRun = record.runs[0];
   return (
     <div className="space-y-4">
@@ -1964,6 +2062,14 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
           <p className="text-xs text-muted">Written once a day after the US close for every market on the board, graded five sessions later against each session's low. "Happened" should match "Quoted".</p>
         </div>
         {record.entry.length ? <RecordTable rows={record.entry} quotedHead="Quoted" /> : <p className="px-4 py-6 text-sm text-muted">None written yet.</p>}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Exit levels</h2>
+          <p className="text-xs text-muted">The sell-side mirror, graded five sessions later against each session's high.</p>
+        </div>
+        {record.exit.length ? <RecordTable rows={record.exit} quotedHead="Quoted" /> : <p className="px-4 py-6 text-sm text-muted">None written yet.</p>}
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
