@@ -1,0 +1,916 @@
+import { createServerFn } from "@tanstack/react-start";
+import { analyze, type Bar } from "@/lib/signals";
+
+export type Quote = {
+  id: string;
+  symbol: string;
+  name: string;
+  kind: "equity" | "crypto" | "fx" | "futures";
+  price: number;
+  change: number;
+  asOf?: number;
+};
+
+export type Series = Quote & { bars: Bar[] };
+
+export type Headline = { title: string; url: string; source: string; date: string };
+
+export type ContextCard = { label: string; value: string; detail: string };
+
+export type GrowthHit = {
+  symbol: string;
+  name: string;
+  form: string;
+  period: string;
+  qoq: number;
+  priceChange: number;
+};
+
+export type CompanyNews = {
+  symbol: string;
+  lean: "positive" | "negative" | "mixed" | "unclear";
+  headlines: Array<{ title: string; url: string }>;
+};
+
+export type Setup = {
+  id: string;
+  symbol: string;
+  name: string;
+  kind: Quote["kind"];
+  stance: "enter" | "exit" | "wait";
+  title: string;
+  score: number;
+  last: number;
+  stop: number | null;
+  target: number | null;
+  hitRate: number | null;
+  samples: number;
+  entryWins: number;
+  exitHitRate: number | null;
+  exitSamples: number;
+  exitRight: number;
+  upOdds: number | null;
+  bySetup: Record<string, { wins: number; n: number }>;
+  why: string;
+};
+
+export type BoardRow = { label: string; crowd: number; volume: number; forecast?: boolean };
+export type BoardCard = {
+  id: string;
+  group: string;
+  title: string;
+  when: string;
+  rows: BoardRow[];
+  ours: string | null;
+  players: string | null;
+  forecastF?: number | null;
+};
+
+export type BtcPulse = { last: number; line: number; settle: string };
+
+const NAMES: Array<[string, string]> = [
+  ["SPY", "S&P 500"], ["QQQ", "Nasdaq 100"], ["IWM", "Russell 2000"], ["DIA", "Dow"],
+  ["GLD", "Gold"], ["SLV", "Silver"], ["USO", "Oil"], ["TLT", "Long Treasuries"],
+  ["XLF", "Financials"], ["XLE", "Energy"], ["XLK", "Technology"], ["XLV", "Health care"],
+  ["SMH", "Semiconductors"], ["HYG", "High yield"], ["LQD", "Investment grade"], ["UNG", "Natural gas fund"],
+  ["AAPL", "Apple"], ["MSFT", "Microsoft"], ["NVDA", "NVIDIA"], ["AMZN", "Amazon"],
+  ["META", "Meta"], ["GOOGL", "Alphabet"], ["AVGO", "Broadcom"], ["TSLA", "Tesla"],
+  ["AMD", "AMD"], ["JPM", "JPMorgan"], ["LLY", "Eli Lilly"], ["JNJ", "Johnson & Johnson"],
+  ["XOM", "Exxon"], ["UNH", "UnitedHealth"], ["COST", "Costco"], ["WMT", "Walmart"],
+  ["ABBV", "AbbVie"], ["ZTS", "Zoetis"], ["ITW", "Illinois Tool"], ["PEP", "Pepsi"],
+  ["MA", "Mastercard"], ["TMUS", "T-Mobile"], ["ORCL", "Oracle"], ["PLTR", "Palantir"],
+  ["CAT", "Caterpillar"], ["HD", "Home Depot"], ["GS", "Goldman Sachs"], ["BAC", "Bank of America"],
+  ["NFLX", "Netflix"], ["CRM", "Salesforce"], ["DIS", "Disney"], ["BA", "Boeing"],
+  ["NKE", "Nike"], ["MU", "Micron"], ["PANW", "Palo Alto"], ["TSM", "TSMC"],
+  ["ASML", "ASML"], ["LMT", "Lockheed"], ["GE", "GE Aerospace"], ["COP", "ConocoPhillips"],
+  ["VLO", "Valero"], ["KO", "Coca-Cola"], ["MCD", "McDonald's"], ["HON", "Honeywell"],
+  ["UNP", "Union Pacific"], ["LOW", "Lowe's"], ["AMAT", "Applied Materials"], ["QCOM", "Qualcomm"],
+  ["INTU", "Intuit"], ["BKNG", "Booking"], ["NEE", "NextEra"], ["IBIT", "Bitcoin ETF"],
+  ["EEM", "Emerging markets"], ["FXI", "China"], ["DBC", "Commodities"], ["FCX", "Freeport"],
+];
+
+const MORE: Array<[string, string]> = [
+  ["VTI", "Total market"], ["EFA", "Developed markets"], ["EWJ", "Japan"], ["EWZ", "Brazil"],
+  ["VNQ", "Real estate"], ["XBI", "Biotech"], ["XOP", "Oil producers"], ["KRE", "Regional banks"],
+  ["GDX", "Gold miners"], ["BITO", "Bitcoin futures"], ["ETHA", "Ether ETF"], ["UUP", "US dollar"],
+  ["XLY", "Discretionary"], ["XLP", "Staples"], ["XLU", "Utilities"], ["XLB", "Materials"],
+  ["PG", "Procter & Gamble"], ["MRK", "Merck"], ["CVX", "Chevron"], ["WFC", "Wells Fargo"],
+  ["AXP", "American Express"], ["SBUX", "Starbucks"], ["LIN", "Linde"], ["ACN", "Accenture"],
+  ["BLK", "BlackRock"], ["NOW", "ServiceNow"], ["ADBE", "Adobe"], ["CSCO", "Cisco"],
+  ["IBM", "IBM"], ["INTC", "Intel"], ["PFE", "Pfizer"], ["ABT", "Abbott"],
+];
+
+const MORE2: Array<[string, string]> = [
+  ["BRK-B", "Berkshire"], ["V", "Visa"], ["PYPL", "PayPal"], ["UBER", "Uber"], ["ABNB", "Airbnb"],
+  ["CRWD", "CrowdStrike"], ["DDOG", "Datadog"], ["SNOW", "Snowflake"], ["NET", "Cloudflare"], ["ANET", "Arista"],
+  ["TXN", "Texas Instruments"], ["KLAC", "KLA"], ["LRCX", "Lam Research"], ["SNPS", "Synopsys"], ["CDNS", "Cadence"],
+  ["AMGN", "Amgen"], ["GILD", "Gilead"], ["REGN", "Regeneron"], ["VRTX", "Vertex"], ["TMO", "Thermo Fisher"],
+  ["DHR", "Danaher"], ["ISRG", "Intuitive Surgical"], ["SYK", "Stryker"], ["CVS", "CVS"], ["CI", "Cigna"],
+  ["DE", "Deere"], ["ETN", "Eaton"], ["UPS", "UPS"], ["FDX", "FedEx"], ["NUE", "Nucor"],
+  ["SHW", "Sherwin-Williams"], ["APD", "Air Products"], ["EOG", "EOG"], ["SLB", "SLB"], ["MPC", "Marathon Petroleum"],
+  ["NEM", "Newmont"], ["SO", "Southern"], ["DUK", "Duke Energy"], ["PLD", "Prologis"], ["AMT", "American Tower"],
+  ["EQIX", "Equinix"], ["SPG", "Simon"], ["MS", "Morgan Stanley"], ["C", "Citigroup"], ["SCHW", "Schwab"],
+  ["SPGI", "S&P Global"], ["CME", "CME"], ["CB", "Chubb"], ["PGR", "Progressive"], ["PM", "Philip Morris"],
+  ["MO", "Altria"], ["CL", "Colgate"], ["MDLZ", "Mondelez"], ["TGT", "Target"], ["TJX", "TJX"],
+  ["CMG", "Chipotle"], ["MAR", "Marriott"], ["DAL", "Delta"], ["LULU", "Lululemon"], ["BMY", "Bristol-Myers"],
+  ["MDT", "Medtronic"], ["SOXX", "Semiconductor ETF"], ["IGV", "Software ETF"], ["XLC", "Communication"],
+  ["XLRE", "Real estate sector"], ["KWEB", "China internet"], ["ARKK", "ARK Innovation"], ["SCHD", "Dividend ETF"],
+  ["VEA", "Developed ex-US"], ["VWO", "Emerging ETF"], ["IEF", "7-10y Treasuries"], ["SHY", "Short Treasuries"],
+  ["TIP", "Inflation bonds"], ["EMB", "EM bonds"], ["DBA", "Agriculture"], ["CPER", "Copper"],
+  ["WEAT", "Wheat"], ["CORN", "Corn"], ["PPLT", "Platinum"], ["TAN", "Solar"], ["OIH", "Oil services"],
+  ["JETS", "Airlines"], ["XRT", "Retail"], ["XHB", "Homebuilders"], ["IEMG", "Core emerging"],
+  ["BABA", "Alibaba"], ["TM", "Toyota"], ["SHEL", "Shell"], ["BP", "BP"],
+  ["RIO", "Rio Tinto"], ["BHP", "BHP"], ["AZN", "AstraZeneca"], ["NVS", "Novartis"],
+  ["SAP", "SAP"], ["MELI", "Mercado Libre"], ["SHOP", "Shopify"], ["ARM", "Arm"],
+  ["FTNT", "Fortinet"], ["ZS", "Zscaler"], ["ITB", "Home construction"], ["XLI", "Industrials"],
+  ["XME", "Metals miners"], ["VIG", "Dividend growth"], ["SONY", "Sony"],
+];
+
+const COINS = [
+  { symbol: "BTC-USD", label: "BTC", name: "Bitcoin" },
+  { symbol: "ETH-USD", label: "ETH", name: "Ethereum" },
+  { symbol: "SOL-USD", label: "SOL", name: "Solana" },
+  { symbol: "XRP-USD", label: "XRP", name: "XRP" },
+  { symbol: "BNB-USD", label: "BNB", name: "BNB" },
+  { symbol: "DOGE-USD", label: "DOGE", name: "Dogecoin" },
+  { symbol: "LINK-USD", label: "LINK", name: "Chainlink" },
+  { symbol: "ADA-USD", label: "ADA", name: "Cardano" },
+  { symbol: "AVAX-USD", label: "AVAX", name: "Avalanche" },
+  { symbol: "DOT-USD", label: "DOT", name: "Polkadot" },
+  { symbol: "LTC-USD", label: "LTC", name: "Litecoin" },
+  { symbol: "BCH-USD", label: "BCH", name: "Bitcoin Cash" },
+  { symbol: "UNI-USD", label: "UNI", name: "Uniswap" },
+  { symbol: "ATOM-USD", label: "ATOM", name: "Cosmos" },
+  { symbol: "NEAR-USD", label: "NEAR", name: "NEAR" },
+  { symbol: "APT-USD", label: "APT", name: "Aptos" },
+  { symbol: "SUI-USD", label: "SUI", name: "Sui" },
+  { symbol: "TON-USD", label: "TON", name: "Toncoin" },
+];
+
+const FX = [
+  { id: "EURUSD", symbol: "EUR", name: "Euro", yahoo: "EURUSD=X" },
+  { id: "USDJPY", symbol: "JPY", name: "Yen", yahoo: "JPY=X" },
+  { id: "GBPUSD", symbol: "GBP", name: "Pound", yahoo: "GBPUSD=X" },
+  { id: "AUDUSD", symbol: "AUD", name: "Aussie", yahoo: "AUDUSD=X" },
+  { id: "USDCHF", symbol: "CHF", name: "Swiss franc", yahoo: "USDCHF=X" },
+  { id: "USDCAD", symbol: "CAD", name: "Canadian dollar", yahoo: "USDCAD=X" },
+  { id: "NZDUSD", symbol: "NZD", name: "New Zealand dollar", yahoo: "NZDUSD=X" },
+];
+
+const FUTURES: Array<[string, string]> = [
+  ["GC=F", "Gold futures"], ["SI=F", "Silver futures"], ["CL=F", "Crude oil"], ["NG=F", "Natural gas"],
+  ["HG=F", "Copper"], ["ZC=F", "Corn futures"], ["ZW=F", "Wheat futures"], ["ZS=F", "Soybean futures"],
+  ["ES=F", "S&P futures"], ["NQ=F", "Nasdaq futures"],
+  ["RB=F", "Gasoline futures"], ["HO=F", "Heating oil"], ["ZN=F", "10-year note"], ["ZB=F", "Treasury bond"],
+];
+
+type KalshiMarket = {
+  ticker?: string;
+  event_ticker?: string;
+  title?: string;
+  yes_sub_title?: string;
+  yes_bid_dollars?: string;
+  yes_ask_dollars?: string;
+  last_price_dollars?: string;
+  volume_fp?: string;
+  close_time?: string;
+};
+
+async function getJson(url: string, ms = 12000): Promise<unknown> {
+  const res = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
+    signal: AbortSignal.timeout(ms),
+  });
+  if (!res.ok) throw new Error(`Upstream ${res.status}`);
+  return res.json();
+}
+
+function yahooBars(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[] } | null {
+  const chart = (raw as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> } }).chart;
+  const result = chart?.result?.[0];
+  const closes = result?.indicators?.quote?.[0]?.close ?? [];
+  const stamps = result?.timestamp ?? [];
+  const bars: Bar[] = [];
+  for (let i = 0; i < stamps.length; i++) {
+    const c = closes[i];
+    if (c == null || !Number.isFinite(c)) continue;
+    bars.push({ t: stamps[i] * 1000, c });
+  }
+  if (bars.length < 2) return null;
+  const last = bars[bars.length - 1].c;
+  const prev = bars[bars.length - 2].c;
+  return { price: last, change: prev ? last / prev - 1 : 0, asOf: bars[bars.length - 1].t, bars };
+}
+
+async function quoteOf(yahoo: string): Promise<{ price: number; change: number; asOf: number } | null> {
+  try {
+    const raw = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1m&range=1d`);
+    const meta = (raw as { chart?: { result?: Array<{ meta?: { regularMarketPrice?: number; chartPreviousClose?: number; previousClose?: number; regularMarketTime?: number } }> } }).chart?.result?.[0]?.meta;
+    const price = meta?.regularMarketPrice;
+    const prev = meta?.chartPreviousClose ?? meta?.previousClose;
+    if (price != null && Number.isFinite(price) && prev) {
+      return { price, change: price / prev - 1, asOf: (meta?.regularMarketTime ?? 0) * 1000 };
+    }
+    const parsed = yahooBars(raw);
+    return parsed ? { price: parsed.price, change: parsed.change, asOf: parsed.asOf } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function sparkMap(symbols: string[]): Promise<Map<string, { price: number; change: number; asOf: number }>> {
+  const out = new Map<string, { price: number; change: number; asOf: number }>();
+  const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${symbols.map((symbol) => encodeURIComponent(symbol)).join(",")}&range=1d&interval=1m`;
+  const data = (await getJson(url)) as {
+    spark?: { result?: Array<{ symbol?: string; response?: Array<{ meta?: { regularMarketPrice?: number; chartPreviousClose?: number; previousClose?: number; regularMarketTime?: number } }> }> };
+  };
+  for (const row of data.spark?.result ?? []) {
+    const meta = row.response?.[0]?.meta;
+    const price = meta?.regularMarketPrice;
+    const prev = meta?.chartPreviousClose ?? meta?.previousClose;
+    if (!row.symbol || price == null || !Number.isFinite(price) || !prev) continue;
+    out.set(row.symbol, { price, change: price / prev - 1, asOf: (meta?.regularMarketTime ?? 0) * 1000 });
+  }
+  return out;
+}
+
+export const listBoard = createServerFn({ method: "GET" }).handler(async (): Promise<Quote[]> => {
+  const items: Array<{ id: string; symbol: string; name: string; kind: Quote["kind"]; yahoo: string }> = [
+    ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+    ...MORE.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+    ...MORE2.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+    ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: c.symbol })),
+    ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo })),
+    ...FUTURES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol })),
+  ];
+  const rows: Quote[] = [];
+  const chunks: typeof items[] = [];
+  for (let i = 0; i < items.length; i += 20) chunks.push(items.slice(i, i + 20));
+  const maps = await Promise.all(chunks.map(async (chunk) => {
+    try {
+      return await sparkMap(chunk.map((item) => item.yahoo));
+    } catch {
+      return new Map<string, { price: number; change: number; asOf: number }>();
+    }
+  }));
+  const latest = new Map<string, { price: number; change: number; asOf: number }>();
+  for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
+  const part = await Promise.all(items.map(async (item) => {
+    const q = latest.get(item.yahoo) ?? (await quoteOf(item.yahoo));
+    return q ? { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf } : null;
+  }));
+  rows.push(...part.filter((row): row is NonNullable<(typeof part)[number]> => row != null));
+  rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
+  return rows;
+});
+
+const SCAN = [
+  ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: c.symbol })),
+];
+
+export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Promise<Setup[]> => {
+  let spyBars: Bar[] | undefined;
+  let btcBars: Bar[] | undefined;
+  try {
+    spyBars = yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/SPY?interval=1d&range=10y"))?.bars;
+  } catch { spyBars = undefined; }
+  try {
+    btcBars = yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=1d&range=10y"))?.bars;
+  } catch { btcBars = undefined; }
+  const rows: Setup[] = [];
+  for (let i = 0; i < SCAN.length; i += 8) {
+    await Promise.all(SCAN.slice(i, i + 8).map(async (item) => {
+      try {
+        const parsed = yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(item.yahoo)}?interval=1d&range=10y`));
+        if (!parsed) return;
+        const crypto = item.kind === "crypto";
+        const market = crypto ? (item.yahoo === "BTC-USD" ? undefined : btcBars) : item.yahoo === "SPY" ? undefined : spyBars;
+        const signal = analyze(parsed.bars, market, crypto ? "Bitcoin" : "the S&P");
+        if (!signal) return;
+        rows.push({
+          id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, stance: signal.stance, title: signal.title,
+          score: signal.score, last: signal.last, stop: signal.stop, target: signal.target, hitRate: signal.hitRate,
+          samples: signal.samples, entryWins: signal.entryWins, exitHitRate: signal.exitHitRate, exitSamples: signal.exitSamples,
+          exitRight: signal.exitRight, upOdds: signal.upOdds, bySetup: signal.bySetup, why: signal.why,
+        });
+      } catch { /* one name can fail */ }
+    }));
+  }
+  const rank = { enter: 0, exit: 1, wait: 2 };
+  rows.sort((a, b) => rank[a.stance] - rank[b.stance] || b.score - a.score);
+  return rows;
+});
+
+export const loadSeries = createServerFn({ method: "POST" })
+  .validator((input: { id: string; kind: Quote["kind"]; symbol: string; name: string }) => input)
+  .handler(async ({ data }): Promise<Series> => {
+    const yahoo = data.kind === "crypto" ? data.id : data.kind === "fx" ? `${data.id}=X` : data.id;
+    const parsed = yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y`));
+    if (!parsed) throw new Error("No price history");
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, bars: parsed.bars };
+  });
+
+export const loadEvents = createServerFn({ method: "GET" }).handler(async (): Promise<Headline[]> => {
+  const res = await fetch("https://feeds.bbci.co.uk/news/business/rss.xml", {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return [];
+  const xml = await res.text();
+  const headlines: Headline[] = [];
+  for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 12)) {
+    const block = match[1];
+    const title = (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
+      .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+    const url = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "";
+    const date = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]?.trim() ?? "";
+    if (title && url) headlines.push({ title, url, source: "BBC", date });
+  }
+  return headlines;
+});
+
+const UP_WORDS = ["beat", "beats", "surge", "upgrade", "record", "raises", "bullish", "soar", "jump", "buyback", "approval"];
+const DOWN_WORDS = ["miss", "downgrade", "lawsuit", "probe", "layoff", "warning", "plunge", "fraud", "recall", "bankruptcy", "slump"];
+
+function wordHits(title: string, words: string[]): number {
+  const text = ` ${title.toLowerCase().replace(/[^a-z0-9]+/g, " ")} `;
+  return words.reduce((n, word) => n + (text.includes(` ${word} `) ? 1 : 0), 0);
+}
+
+export const loadCompanyNews = createServerFn({ method: "POST" })
+  .validator((input: { symbol: string }) => input)
+  .handler(async ({ data }): Promise<CompanyNews> => {
+    const symbol = data.symbol.replace(/[^A-Z0-9.=^-]/gi, "");
+    const empty: CompanyNews = { symbol, lean: "unclear", headlines: [] };
+    if (!symbol || symbol.includes("-USD")) return empty;
+    try {
+      const res = await fetch(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(symbol)}&region=US&lang=en-US`, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return empty;
+      const xml = await res.text();
+      const headlines: CompanyNews["headlines"] = [];
+      let up = 0;
+      let down = 0;
+      for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 6)) {
+        const block = match[1];
+        const title = (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
+          .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+        const url = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "";
+        if (!title || !url) continue;
+        headlines.push({ title, url });
+        up += wordHits(title, UP_WORDS);
+        down += wordHits(title, DOWN_WORDS);
+      }
+      const lean = up === 0 && down === 0 ? "unclear" : up > down ? "positive" : down > up ? "negative" : "mixed";
+      return { symbol, lean, headlines };
+    } catch {
+      return empty;
+    }
+  });
+
+export const loadBtcPulse = createServerFn({ method: "GET" }).handler(async (): Promise<BtcPulse | null> => {
+  const raw = await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=15m&range=5d");
+  const result = (raw as { chart?: { result?: Array<{ timestamp?: number[]; meta?: { regularMarketPrice?: number }; indicators?: { quote?: Array<{ open?: Array<number | null>; close?: Array<number | null> }> } }> } }).chart?.result?.[0];
+  const stamps = result?.timestamp ?? [];
+  const opens = result?.indicators?.quote?.[0]?.open ?? [];
+  const closes = result?.indicators?.quote?.[0]?.close ?? [];
+  let line: number | null = null;
+  for (let i = stamps.length - 1; i >= 0; i--) {
+    const open = opens[i];
+    if (open != null && Number.isFinite(open)) {
+      line = open;
+      break;
+    }
+  }
+  const last = result?.meta?.regularMarketPrice ?? closes.filter((c): c is number => c != null && Number.isFinite(c)).at(-1);
+  if (last == null || !Number.isFinite(last)) return null;
+  const start = stamps.at(-1);
+  const open = line ?? last;
+  const settle = start ? new Date((start + 15 * 60) * 1000).toISOString() : new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  return { last, line: open, settle };
+});
+
+async function fredLatest(id: string): Promise<{ date: string; value: number } | null> {
+  const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, {
+    headers: { "User-Agent": "PulseDesk/1.0 (research)" },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return null;
+  const points = (await res.text()).trim().split(/\r?\n/).slice(1).map((line) => line.split(",")).filter(([, v]) => v && v !== ".");
+  const last = points.at(-1);
+  if (!last) return null;
+  const value = Number(last[1]);
+  return Number.isFinite(value) ? { date: last[0], value } : null;
+}
+
+export const loadContext = createServerFn({ method: "GET" }).handler(async (): Promise<ContextCard[]> => {
+  const cards: ContextCard[] = [];
+  try {
+    const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
+    const point = (await (await fetch("https://api.weather.gov/points/40.71,-74.01", { headers, signal: AbortSignal.timeout(10000) })).json()) as { properties?: { forecast?: string } };
+    if (point.properties?.forecast) {
+      const forecast = (await (await fetch(point.properties.forecast, { headers, signal: AbortSignal.timeout(10000) })).json()) as { properties?: { periods?: Array<{ name?: string; temperature?: number; shortForecast?: string }> } };
+      const period = forecast.properties?.periods?.[0];
+      if (period?.temperature != null) {
+        cards.push({ label: "New York City", value: `${period.temperature}°F`, detail: `${period.name ?? "Today"} · ${period.shortForecast ?? "forecast"}. Weather Service grid, 40.71°N 74.01°W, lower Manhattan.` });
+      }
+    }
+  } catch { /* skip */ }
+  try {
+    const gas = await fredLatest("GASREGW");
+    if (gas) cards.push({ label: "US pump gasoline", value: `$${gas.value.toFixed(2)}`, detail: `Weekly EIA average through ${gas.date}` });
+  } catch { /* skip */ }
+  try {
+    const cpi = await fredLatest("CPIAUCSL");
+    if (cpi) cards.push({ label: "CPI index", value: cpi.value.toFixed(1), detail: `FRED through ${cpi.date.slice(0, 7)}` });
+  } catch { /* skip */ }
+  try {
+    const unrate = await fredLatest("UNRATE");
+    if (unrate) cards.push({ label: "Unemployment", value: `${unrate.value.toFixed(1)}%`, detail: `Latest official print ${unrate.date.slice(0, 7)}` });
+  } catch { /* skip */ }
+  try {
+    const parsed = yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&range=1y"));
+    if (parsed && parsed.bars.length > 50) {
+      const level = parsed.price;
+      const pctile = Math.round((100 * parsed.bars.filter((bar) => bar.c <= level).length) / parsed.bars.length);
+      cards.push({
+        label: "VIX sentiment",
+        value: level.toFixed(1),
+        detail: `${pctile}th percentile of the past year. At 25 or higher the S&P was higher five days later on 39 later days, and the floor was 46%, under a coin flip. Not an entry.`,
+      });
+    }
+  } catch { /* skip */ }
+  return cards;
+});
+
+const FILINGS: Array<[string, string, string]> = [
+  ["NVDA", "NVIDIA", "0001045810"],
+  ["AAPL", "Apple", "0000320193"],
+  ["MSFT", "Microsoft", "0000789019"],
+  ["AMZN", "Amazon", "0001018724"],
+  ["META", "Meta", "0001326801"],
+  ["GOOGL", "Alphabet", "0001652044"],
+  ["LLY", "Eli Lilly", "0000059478"],
+  ["AVGO", "Broadcom", "0001730168"],
+];
+
+export const loadGrowth = createServerFn({ method: "GET" }).handler(async (): Promise<GrowthHit[]> => {
+  const hits: GrowthHit[] = [];
+  await Promise.all(FILINGS.map(async ([symbol, name, cik]) => {
+    try {
+      const res = await fetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, {
+        headers: { "User-Agent": "PulseDesk research pulse-desk@example.com", Accept: "application/json" },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (!res.ok) return;
+      const facts = (await res.json()) as { facts?: { "us-gaap"?: Record<string, { units?: { USD?: Array<{ end?: string; val?: number; form?: string; fp?: string }> } }> } };
+      const gaap = facts.facts?.["us-gaap"] ?? {};
+      const concept = gaap.Revenues ?? gaap.RevenueFromContractWithCustomerExcludingAssessedTax ?? gaap.SalesRevenueNet;
+      const points = (concept?.units?.USD ?? [])
+        .filter((row) => (row.form === "10-Q" || row.form === "10-K") && row.fp && row.fp !== "FY" && row.val != null && row.end)
+        .sort((a, b) => (a.end ?? "").localeCompare(b.end ?? ""));
+      const last = points.at(-1);
+      const prev = points.at(-2);
+      if (!last?.val || !prev?.val || !last.end || !last.form) return;
+      const qoq = last.val / prev.val - 1;
+      const history = yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=6mo`));
+      const bars = history?.bars ?? [];
+      const recent = bars.at(-1)?.c;
+      const prior = bars.length > 63 ? bars[bars.length - 64].c : undefined;
+      if (!recent || !prior) return;
+      const priceChange = recent / prior - 1;
+      if (qoq >= 0.1 && priceChange < qoq) hits.push({ symbol, name, form: last.form, period: last.end, qoq, priceChange });
+    } catch { /* skip */ }
+  }));
+  hits.sort((a, b) => b.qoq - a.qoq);
+  return hits;
+});
+
+function midPrice(m: KalshiMarket): number | null {
+  const bid = Number(m.yes_bid_dollars);
+  const ask = Number(m.yes_ask_dollars);
+  if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || ask <= 0) return null;
+  if (ask - bid > 0.1) return null;
+  return (bid + ask) / 2;
+}
+
+async function kalshiMarkets(query: string): Promise<KalshiMarket[]> {
+  try {
+    const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/markets?limit=200&status=open&${query}`)) as { markets?: KalshiMarket[] };
+    return data.markets ?? [];
+  } catch {
+    return [];
+  }
+}
+
+function cardFromMarkets(id: string, group: string, markets: KalshiMarket[], ours: string | null): BoardCard | null {
+  const rows: BoardRow[] = [];
+  for (const m of markets) {
+    const crowd = midPrice(m);
+    if (crowd == null) continue;
+    rows.push({ label: (m.yes_sub_title || m.title || "Contract").replace(/\*\*/g, ""), crowd, volume: Number(m.volume_fp) || 0, forecast: false });
+  }
+  if (!rows.length) return null;
+  const numbered = rows
+    .map((row) => ({ row, strike: Number((row.label.match(/-?\d+(?:\.\d+)?/) ?? [])[0]) }))
+    .filter((item) => Number.isFinite(item.strike))
+    .sort((a, b) => a.strike - b.strike);
+  let chosen = rows;
+  if (numbered.length >= 2) {
+    let flip = numbered.findIndex((item) => item.row.crowd < 0.5);
+    if (flip < 0) flip = numbered.length - 1;
+    const start = Math.max(0, flip - 2);
+    chosen = numbered.slice(start, Math.min(numbered.length, start + 4)).map((item) => item.row);
+  } else {
+    chosen = [...rows].sort((a, b) => Math.abs(a.crowd - 0.5) - Math.abs(b.crowd - 0.5)).slice(0, 4);
+  }
+  const when = markets.find((m) => m.close_time)?.close_time?.slice(0, 16).replace("T", " ") ?? "";
+  const title = (markets[0]?.title || id).replace(/\*\*/g, "");
+  return { id, group, title, when, rows: chosen, ours, players: null, forecastF: null };
+}
+
+function lineHoldsTemp(label: string, temp: number): boolean {
+  const nums = [...label.matchAll(/\d+/g)].map((match) => Number(match[0]));
+  if (!nums.length) return false;
+  if (/or above|or higher/i.test(label)) return temp >= nums[0];
+  if (/or below|or lower/i.test(label)) return temp <= nums[0];
+  if (nums.length >= 2) return temp >= Math.min(nums[0], nums[1]) && temp <= Math.max(nums[0], nums[1]);
+  return false;
+}
+
+function eventDay(eventId: string): string | null {
+  const match = eventId.match(/(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})/i);
+  if (!match) return null;
+  const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].indexOf(match[2].toUpperCase()) + 1;
+  return `20${match[1]}-${String(month).padStart(2, "0")}-${match[3]}`;
+}
+
+async function gridTemps(lat: number, lon: number, day: string | null): Promise<{ high: number | null; low: number | null }> {
+  const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
+  const empty = { high: null, low: null };
+  try {
+    const pointRes = await fetch(`https://api.weather.gov/points/${lat},${lon}`, { headers, signal: AbortSignal.timeout(12000) });
+    if (!pointRes.ok) return empty;
+    const point = (await pointRes.json()) as { properties?: { forecastGridData?: string } };
+    if (!point.properties?.forecastGridData) return empty;
+    const gridRes = await fetch(point.properties.forecastGridData, { headers, signal: AbortSignal.timeout(12000) });
+    if (!gridRes.ok) return empty;
+    const grid = (await gridRes.json()) as {
+      properties?: {
+        maxTemperature?: { values?: Array<{ validTime?: string; value?: number | null }> };
+        minTemperature?: { values?: Array<{ validTime?: string; value?: number | null }> };
+      };
+    };
+    const toF = (c: number | null | undefined) => (c == null ? null : Math.round((c * 9) / 5 + 32));
+    const pick = (slots: Array<{ validTime?: string; value?: number | null }> | undefined) => {
+      const hit = day ? slots?.find((slot) => slot.validTime?.startsWith(day)) : slots?.[0];
+      return toF((hit ?? slots?.[0])?.value);
+    };
+    return { high: pick(grid.properties?.maxTemperature?.values), low: pick(grid.properties?.minTemperature?.values) };
+  } catch {
+    return empty;
+  }
+}
+
+async function dayAheadSkill(lat: number, lon: number): Promise<string | null> {
+  try {
+    const url = `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,temperature_2m_previous_day1&timezone=auto&past_days=14&forecast_days=1`;
+    const res = await fetch(url, { headers: { "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(12000) });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { hourly?: { time?: string[]; temperature_2m?: Array<number | null>; temperature_2m_previous_day1?: Array<number | null> } };
+    const hours = data.hourly;
+    if (!hours?.time) return null;
+    const highs = new Map<string, { actual: number | null; prior: number | null }>();
+    hours.time.forEach((stamp, i) => {
+      const day = stamp.slice(0, 10);
+      const cell = highs.get(day) ?? { actual: null, prior: null };
+      const actual = hours.temperature_2m?.[i];
+      const prior = hours.temperature_2m_previous_day1?.[i];
+      if (actual != null) cell.actual = cell.actual == null ? actual : Math.max(cell.actual, actual);
+      if (prior != null) cell.prior = cell.prior == null ? prior : Math.max(cell.prior, prior);
+      highs.set(day, cell);
+    });
+    let hit = 0;
+    let n = 0;
+    for (const cell of highs.values()) {
+      if (cell.actual == null || cell.prior == null) continue;
+      n += 1;
+      if (Math.abs(cell.actual - cell.prior) * 1.8 <= 2) hit += 1;
+    }
+    if (n < 8) return null;
+    return `Open-Meteo day-ahead high was within 2°F on ${hit} of the last ${n} days. A 2°F contract is about that wide, so this is not a promise of the exact line.`;
+  } catch {
+    return null;
+  }
+}
+
+function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number, skill: string | null, place: string): BoardCard {
+  const all: BoardRow[] = [];
+  for (const market of markets) {
+    const crowd = midPrice(market);
+    if (crowd == null) continue;
+    const label = (market.yes_sub_title || market.title || "Contract").replace(/\*\*/g, "");
+    all.push({ label, crowd, volume: Number(market.volume_fp) || 0, forecast: lineHoldsTemp(label, temp) });
+  }
+  const forecast = all.find((row) => row.forecast);
+  const have = new Set(card.rows.map((row) => row.label));
+  const rows = card.rows.map((row) => ({ ...row, forecast: lineHoldsTemp(row.label, temp) }));
+  if (forecast && !have.has(forecast.label)) rows.push({ ...forecast, forecast: true });
+  rows.sort((a, b) => {
+    const na = Number((a.label.match(/-?\d+(?:\.\d+)?/) ?? [])[0]);
+    const nb = Number((b.label.match(/-?\d+(?:\.\d+)?/) ?? [])[0]);
+    return Number.isFinite(na) && Number.isFinite(nb) ? na - nb : b.crowd - a.crowd;
+  });
+  const line = rows.find((row) => row.forecast)?.label ?? `${temp}°F`;
+  const fav = [...rows].sort((a, b) => b.crowd - a.crowd)[0];
+  card.rows = rows;
+  card.forecastF = temp;
+  card.ours = `${place}. Weather Service ${temp}°F lands on “${line}.”${fav && fav.label !== line ? ` The crowd’s top price is “${fav.label}” at ${Math.round(fav.crowd * 100)}%.` : " That is also the crowd’s top price."} ${skill ?? "No recent forecast-error sample for this station."}`;
+  return card;
+}
+
+async function monthInches(station: string): Promise<{ inches: number; through: string } | null> {
+  try {
+    const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=2026&month=11`)) as { results?: Array<{ valid?: string; precip_month?: number | string }> };
+    const november = (data.results ?? []).filter((row) => row.valid?.startsWith("2026-11"));
+    const last = november.at(-1);
+    const inches = Number(last?.precip_month);
+    if (!last?.valid || !Number.isFinite(inches)) return null;
+    return { inches, through: last.valid };
+  } catch {
+    return null;
+  }
+}
+
+async function remainingInches(lat: number, lon: number): Promise<number | null> {
+  const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
+  try {
+    const pointRes = await fetch(`https://api.weather.gov/points/${lat},${lon}`, { headers, signal: AbortSignal.timeout(12000) });
+    if (!pointRes.ok) return null;
+    const point = (await pointRes.json()) as { properties?: { forecastGridData?: string } };
+    if (!point.properties?.forecastGridData) return null;
+    const gridRes = await fetch(point.properties.forecastGridData, { headers, signal: AbortSignal.timeout(12000) });
+    if (!gridRes.ok) return null;
+    const grid = (await gridRes.json()) as { properties?: { quantitativePrecipitation?: { values?: Array<{ validTime?: string; value?: number | null }> } } };
+    let mm = 0;
+    for (const slot of grid.properties?.quantitativePrecipitation?.values ?? []) {
+      const start = slot.validTime?.slice(0, 10) ?? "";
+      if (start && start < "2026-12-01") mm += slot.value ?? 0;
+    }
+    return mm / 25.4;
+  } catch {
+    return null;
+  }
+}
+
+async function soonTempEvent(series: string): Promise<string | null> {
+  try {
+    const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/events?status=open&series_ticker=${series}&limit=6`)) as { events?: Array<{ event_ticker?: string }> };
+    const ids = (data.events ?? []).map((event) => event.event_ticker).filter((id): id is string => !!id).sort();
+    for (const id of ids) {
+      const markets = await kalshiMarkets(`event_ticker=${id}`);
+      const mids = markets.map(midPrice).filter((n): n is number => n != null);
+      const top = mids.length ? Math.max(...mids) : 1;
+      if (top < 0.9) return id;
+    }
+    return ids.at(-1) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function climateCards(): Promise<BoardCard[]> {
+  const out: BoardCard[] = [];
+  const temps: Array<[string, number, number, "high" | "low", string]> = [
+    ["KXHIGHCHI", 41.98, -87.9, "high", "Chicago O'Hare Airport (ORD), 41.98°N 87.90°W"],
+    ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International Airport (MIA), 25.80°N 80.29°W"],
+    ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom Airport (AUS), 30.19°N 97.67°W"],
+    ["KXHIGHTBOS", 42.37, -71.01, "high", "Boston Logan Airport (BOS), 42.37°N 71.01°W"],
+    ["KXHIGHTDC", 38.85, -77.04, "high", "Washington National Airport (DCA), 38.85°N 77.04°W"],
+    ["KXHIGHLAX", 33.94, -118.41, "high", "Los Angeles International Airport (LAX), 33.94°N 118.41°W"],
+    ["KXLOWTNYC", 40.78, -73.97, "low", "New York Central Park, 40.78°N 73.97°W"],
+  ];
+  await Promise.all(temps.map(async ([series, lat, lon, kind, place]) => {
+    try {
+      const eventId = await soonTempEvent(series);
+      if (!eventId) return;
+      const [markets, tempsF, skill] = await Promise.all([
+        kalshiMarkets(`event_ticker=${eventId}`),
+        gridTemps(lat, lon, eventDay(eventId)),
+        dayAheadSkill(lat, lon),
+      ]);
+      const reading = kind === "high" ? tempsF.high : tempsF.low;
+      const card = cardFromMarkets(eventId, "Climate", markets, null);
+      if (!card || reading == null) return;
+      out.push(withForecastLine(card, markets, reading, skill, place));
+    } catch { /* skip */ }
+  }));
+  const rains: Array<[string, string, number, number, string]> = [
+    ["event_ticker=KXRAINLAXM-26NOV", "Los Angeles International Airport (KLAX), 33.94°N 118.41°W", 33.94, -118.41, "KLAX"],
+    ["event_ticker=KXRAINPVDM-26NOV", "Providence, T.F. Green Airport (KPVD), 41.72°N 71.43°W", 41.72, -71.43, "KPVD"],
+  ];
+  for (const [query, place, lat, lon, station] of rains) {
+    try {
+      const [markets, soFar, extra] = await Promise.all([kalshiMarkets(query), monthInches(station), remainingInches(lat, lon)]);
+      const card = cardFromMarkets(query, "Climate", markets, null);
+      if (!card || !soFar || extra == null) continue;
+      card.ours = `${place}: ${soFar.inches.toFixed(2)} inches through ${soFar.through}. Forecast adds about ${extra.toFixed(2)} inches by November 30, leaving the month near ${(soFar.inches + extra).toFixed(2)} inches if that rain falls.`;
+      out.push(card);
+    } catch { /* skip */ }
+  }
+  try {
+    const card = cardFromMarkets("hot-year", "Climate", await kalshiMarkets("event_ticker=KXGTEMP-26"), "No finished 2026 global temperature is wired in. The percent is only the crowd.");
+    if (card) out.push(card);
+  } catch { /* skip */ }
+  return out;
+}
+
+async function predictItCards(): Promise<BoardCard[]> {
+  const res = await fetch("https://www.predictit.org/api/marketdata/all/", {
+    headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0 (research)" },
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!res.ok) return [];
+  const data = (await res.json()) as {
+    markets?: Array<{
+      id: number;
+      shortName?: string;
+      name?: string;
+      contracts?: Array<{ status?: string; shortName?: string; name?: string; bestBuyYesCost?: number | null; bestSellYesCost?: number | null }>;
+    }>;
+  };
+  const cards: BoardCard[] = [];
+  for (const market of data.markets ?? []) {
+    const rows: BoardRow[] = [];
+    for (const contract of market.contracts ?? []) {
+      if (contract.status !== "Open") continue;
+      const buy = contract.bestBuyYesCost;
+      const sell = contract.bestSellYesCost;
+      if (typeof buy !== "number" || typeof sell !== "number") continue;
+      if (buy < sell || buy - sell > 0.1 || sell < 0) continue;
+      const label = contract.shortName || contract.name || "Contract";
+      rows.push({
+        label: `${label} · ${Math.round(sell * 100)}–${Math.round(buy * 100)}¢`,
+        crowd: (buy + sell) / 2,
+        volume: 0,
+      });
+    }
+    if (!rows.length) continue;
+    rows.sort((a, b) => b.crowd - a.crowd);
+    const top = rows[0].crowd;
+    cards.push({
+      id: `pi-${market.id}`,
+      group: "PredictIt",
+      title: market.shortName || market.name || "PredictIt",
+      when: "",
+      rows: rows.slice(0, 3),
+      ours: top > 0.9 ? "Tight quote, already lopsided. Contracts with a spread wider than 10 cents are hidden." : "The percent is the middle of the yes sell and yes buy. Contracts with a spread wider than 10 cents are hidden.",
+      players: null,
+      forecastF: null,
+    });
+  }
+  cards.sort((a, b) => Math.abs(a.rows[0].crowd - 0.5) - Math.abs(b.rows[0].crowd - 0.5));
+  return cards.slice(0, 8);
+}
+
+async function espnGames(path: string): Promise<Array<{ home: string[]; away: string[]; players: string }>> {
+  try {
+    const data = (await getJson(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`)) as {
+      events?: Array<{ competitions?: Array<{ competitors?: Array<{ homeAway?: string; team?: { displayName?: string; abbreviation?: string }; records?: Array<{ summary?: string }> }> }> }>;
+    };
+    return (data.events ?? []).slice(0, 8).map((event) => {
+      const comps = event.competitions?.[0]?.competitors ?? [];
+      const names = (side: string) => {
+        const team = comps.find((c) => c.homeAway === side);
+        return [team?.team?.displayName, team?.team?.abbreviation].filter((n): n is string => !!n);
+      };
+      return { home: names("home"), away: names("away"), players: "" };
+    });
+  } catch {
+    return [];
+  }
+}
+
+export type Catalyst = { when: string; name: string; detail: string };
+
+const WATCH = new Set([...NAMES, ...MORE, ...MORE2].map(([symbol]) => symbol));
+
+function nyDate(offsetDays: number): { iso: string; weekday: string } {
+  const now = new Date(Date.now() + offsetDays * 86400000);
+  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short" }).format(now);
+  return { iso, weekday };
+}
+
+async function earningsOn(iso: string): Promise<Catalyst[]> {
+  const res = await fetch(`https://finance.yahoo.com/calendar/earnings?day=${iso}`, {
+    headers: { "User-Agent": "Mozilla/5.0", Accept: "text/html" },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return [];
+  const html = await res.text();
+  const body = html.split("<tbody>")[1]?.split("</tbody>")[0] ?? "";
+  const out: Catalyst[] = [];
+  for (const row of body.match(/<tr[\s\S]*?<\/tr>/g) ?? []) {
+    const cells = [...row.matchAll(/<td[\s\S]*?>([\s\S]*?)<\/td>/g)].map((cell) =>
+      cell[1].replace(/<[^>]+>/g, "").replace(/&/g, "&").replace(/\s+/g, " ").trim(),
+    );
+    const symbol = cells[0];
+    if (!symbol || !WATCH.has(symbol)) continue;
+    const when = cells[3] === "BMO" ? "before the open" : cells[3] === "AMC" ? "after the close" : cells[3] || "time not listed";
+    const estimate = cells[4] && cells[4] !== "-" ? `Published EPS estimate ${cells[4]}.` : "No published EPS estimate on this page.";
+    out.push({
+      when: iso,
+      name: `${symbol} earnings`,
+      detail: `${cells[1] || symbol}, ${when}. ${estimate} No beat or miss call. This page does not include the old surprises needed to test one.`,
+    });
+  }
+  return out;
+}
+
+async function nextFomc(): Promise<Catalyst | null> {
+  const res = await fetch("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", {
+    headers: { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)" },
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) return null;
+  const text = (await res.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const year = text.split("2026 FOMC Meetings")[1]?.split("2025 FOMC")[0] ?? "";
+  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const today = nyDate(0).iso;
+  for (const match of year.matchAll(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:-(\d{1,2}))?/g)) {
+    const month = months.indexOf(match[1]) + 1;
+    const day = match[3] ?? match[2];
+    const iso = `2026-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
+    if (iso < today) continue;
+    const projections = year.slice(match.index ?? 0, (match.index ?? 0) + 80).includes("*");
+    return {
+      when: iso,
+      name: "FOMC decision",
+      detail: `${match[1]} ${match[2]}${match[3] ? `-${match[3]}` : ""}, 2026${projections ? ", with projections" : ""}. The crowd price is on the Rates card. This desk does not predict the decision.`,
+    };
+  }
+  return null;
+}
+
+export const loadCatalysts = createServerFn({ method: "GET" }).handler(async (): Promise<Catalyst[]> => {
+  const days: string[] = [];
+  for (let i = 0; i < 16 && days.length < 8; i++) {
+    const { iso, weekday } = nyDate(i);
+    if (weekday !== "Sat" && weekday !== "Sun") days.push(iso);
+  }
+  const rows: Catalyst[] = [];
+  const fomc = await nextFomc().catch(() => null);
+  if (fomc) rows.push(fomc);
+  for (let i = 0; i < days.length; i += 4) {
+    const chunk = await Promise.all(days.slice(i, i + 4).map((iso) => earningsOn(iso).catch(() => [])));
+    rows.push(...chunk.flat());
+  }
+  return rows;
+});
+
+export const loadBoard = createServerFn({ method: "GET" }).handler(async (): Promise<BoardCard[]> => {
+  const cards: BoardCard[] = [...(await climateCards()), ...(await predictItCards().catch(() => []))];
+  const macro: Array<[string, string, string | null]> = [
+    ["event_ticker=KXFEDDECISION-26DEC", "Rates", "Crowd price for the December decision. Not a rate path we fit."],
+    ["event_ticker=KXCPIYOY-26NOV", "Inflation", null],
+    ["event_ticker=KXU3-26NOV", "Jobs", "Crowd price for the next unemployment print."],
+    ["event_ticker=KXAAAGASW-26NOV30", "Fuel", "Crowd price for the next weekly pump average."],
+  ];
+  await Promise.all(macro.map(async ([query, group, ours]) => {
+    const card = cardFromMarkets(query, group, await kalshiMarkets(query), ours);
+    if (card) cards.push(card);
+  }));
+  const [nba, nfl, nbaM, nflM] = await Promise.all([
+    espnGames("basketball/nba"),
+    espnGames("football/nfl"),
+    kalshiMarkets("series_ticker=KXNBAGAME"),
+    kalshiMarkets("series_ticker=KXNFLGAME"),
+  ]);
+  function sport(group: string, markets: KalshiMarket[], games: Array<{ home: string[]; away: string[] }>) {
+    const by = new Map<string, KalshiMarket[]>();
+    const soon = Date.now() + 1000 * 60 * 60 * 24 * 12;
+    for (const m of markets) {
+      const close = m.close_time ? Date.parse(m.close_time) : 0;
+      if (!m.event_ticker || !close || close > soon) continue;
+      by.set(m.event_ticker, [...(by.get(m.event_ticker) ?? []), m]);
+    }
+    const built: BoardCard[] = [];
+    for (const [id, list] of by) {
+      const card = cardFromMarkets(id, group, list, null);
+      if (!card) continue;
+      card.rows.sort((a, b) => b.crowd - a.crowd);
+      const fav = card.rows[0];
+      const hit = fav ? games.find((g) => [...g.home, ...g.away].some((name) => fav.label.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(fav.label.toLowerCase()))) : undefined;
+      if (hit && fav) card.ours = `Season record is on the scoreboard feed. Crowd favorite is ${fav.label}. This is not a tested win model.`;
+      card.title = card.rows.slice(0, 2).map((r) => r.label).join(" vs ");
+      built.push(card);
+    }
+    return built.slice(0, 4);
+  }
+  cards.push(...sport("NFL", nflM, nfl), ...sport("NBA", nbaM, nba));
+  return cards;
+});

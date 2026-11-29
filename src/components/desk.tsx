@@ -1,0 +1,1833 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Activity, Newspaper, RefreshCw } from "lucide-react";
+import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadGrowth, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type GrowthHit, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
+import { analyze, fmt, pct, type Signal } from "@/lib/signals";
+
+type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "report" | "markets" | "events";
+
+export function Desk() {
+  const fetchBoard = useServerFn(listBoard);
+  const fetchSeries = useServerFn(loadSeries);
+  const fetchEvents = useServerFn(loadEvents);
+  const fetchSetups = useServerFn(scanSetups);
+  const fetchContext = useServerFn(loadContext);
+  const fetchBoardCards = useServerFn(loadBoard);
+  const fetchGrowth = useServerFn(loadGrowth);
+  const fetchNews = useServerFn(loadCompanyNews);
+  const fetchPulse = useServerFn(loadBtcPulse);
+  const fetchCatalysts = useServerFn(loadCatalysts);
+  const [catalysts, setCatalysts] = useState<Catalyst[] | null>(null);
+
+  const [tab, setTab] = useState<Tab>("equity");
+  const [setups, setSetups] = useState<Setup[] | null>(null);
+  const [setupError, setSetupError] = useState<string | null>(null);
+  const [board, setBoard] = useState<Quote[] | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Quote | null>(null);
+  const [series, setSeries] = useState<Series | null>(null);
+  const [seriesError, setSeriesError] = useState<string | null>(null);
+  const [news, setNews] = useState<CompanyNews | null>(null);
+  const [pulse, setPulse] = useState<BtcPulse | null>(null);
+  const [loadingSeries, setLoadingSeries] = useState(false);
+  const [events, setEvents] = useState<Headline[] | null>(null);
+  const [spyBars, setSpyBars] = useState<Series["bars"] | null>(null);
+  const [context, setContext] = useState<ContextCard[] | null>(null);
+  const [calls, setCalls] = useState<BoardCard[] | null>(null);
+  const [growth, setGrowth] = useState<GrowthHit[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [health, setHealth] = useState<string[]>([]);
+  const [quoteQuery, setQuoteQuery] = useState("");
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const priorClose = useRef(new Map<string, number>());
+  const liveTicks = useRef(new Map<string, { price: number; asOf: number }>());
+  const [liveIds, setLiveIds] = useState<string[]>([]);
+  const [socket, setSocket] = useState<"connecting" | "live" | "down">("connecting");
+  const [now, setNow] = useState(() => Date.now());
+
+  function takeBoard(rows: Quote[]) {
+    for (const row of rows) {
+      if (row.kind !== "crypto") continue;
+      const prev = priorCloseOf(row);
+      if (prev) priorClose.current.set(row.id, prev);
+    }
+    setBoard(rows.map((row) => {
+      const tick = liveTicks.current.get(row.id);
+      if (!tick) return row;
+      const prev = priorClose.current.get(row.id);
+      return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+    }));
+    setCheckedAt(Date.now());
+  }
+  const [span, setSpan] = useState<60 | 120 | 250 | 500 | 1260 | 2520>(1260);
+  const [show20, setShow20] = useState(true);
+  const [show50, setShow50] = useState(true);
+  const [show200, setShow200] = useState(false);
+  const [showLevels, setShowLevels] = useState(true);
+
+  async function refresh() {
+    setBusy(true);
+    setBoardError(null);
+    const notes: string[] = [];
+    try {
+      const rows = await fetchBoard();
+      takeBoard(rows);
+      setSelected((cur) => cur ?? rows.find((r) => r.symbol === "SPY") ?? rows[0] ?? null);
+      notes.push(`Prices ${rows.length}`);
+    } catch (err) {
+      setBoardError(err instanceof Error ? err.message : "Could not load markets");
+      notes.push("Prices failed");
+    } finally {
+      setBusy(false);
+    }
+    try {
+      const spy = await fetchSeries({
+        data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" },
+      });
+      setSpyBars(spy.bars);
+    } catch {
+      setSpyBars(null);
+    }
+    try {
+      const headlines = await fetchEvents();
+      setEvents(headlines);
+      notes.push(`News ${headlines.length}`);
+    } catch {
+      setEvents([]);
+      notes.push("News failed");
+    }
+    try {
+      const strip = await fetchContext();
+      setContext(strip);
+      notes.push(`Context ${strip.length}`);
+    } catch {
+      setContext([]);
+      notes.push("Context failed");
+    }
+    try {
+      const boardCards = await fetchBoardCards();
+      setCalls(boardCards);
+      notes.push(`Forecasts ${boardCards.length}`);
+    } catch {
+      setCalls([]);
+      notes.push("Forecasts failed");
+    }
+    try {
+      const filings = await fetchGrowth();
+      setGrowth(filings);
+      notes.push(`Filings ${filings.length}`);
+    } catch {
+      setGrowth([]);
+      notes.push("Filings failed");
+    }
+    try {
+      setPulse(await fetchPulse());
+      notes.push("Bitcoin 15m");
+    } catch {
+      setPulse(null);
+      notes.push("Bitcoin 15m failed");
+    }
+    try {
+      const upcoming = await fetchCatalysts();
+      setCatalysts(upcoming);
+      notes.push(`Catalysts ${upcoming.length}`);
+    } catch {
+      setCatalysts([]);
+      notes.push("Catalysts failed");
+    }
+    try {
+      setSetupError(null);
+      const scanned = await fetchSetups();
+      setSetups(scanned);
+      notes.push(`Scan ${scanned.length}`);
+    } catch (err) {
+      setSetupError(err instanceof Error ? err.message : "Scan failed");
+      notes.push("Scan failed");
+    }
+    setHealth(notes);
+  }
+
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(clock);
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const polling = useRef(false);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (polling.current) return;
+      polling.current = true;
+      void fetchBoard()
+        .then((rows) => {
+          if (rows.length) takeBoard(rows);
+        })
+        .catch(() => {})
+        .finally(() => {
+          polling.current = false;
+        });
+      void fetchPulse().then((row) => setPulse(row)).catch(() => {});
+    }, 15_000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    let ws: WebSocket | null = null;
+    let stop = false;
+    let retry = 0;
+    let flush = 0;
+    const paint = () => {
+      flush = 0;
+      setBoard((cur) => (cur ? cur.map((row) => {
+        const tick = liveTicks.current.get(row.id);
+        if (!tick) return row;
+        const prev = priorClose.current.get(row.id);
+        return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+      }) : cur));
+      setLiveIds([...liveTicks.current.keys()]);
+      setSocket("live");
+    };
+    const connect = () => {
+      if (stop) return;
+      ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
+      setSocket("connecting");
+      ws.onopen = () => {
+        ws?.send(JSON.stringify({ type: "subscribe", product_ids: COIN_IDS, channels: ["ticker"] }));
+      };
+      ws.onmessage = (event) => {
+        let msg: { type?: string; product_id?: string; price?: string; time?: string };
+        try {
+          msg = JSON.parse(String(event.data)) as typeof msg;
+        } catch {
+          return;
+        }
+        if (msg.type !== "ticker" || !msg.product_id || !msg.price) return;
+        const price = Number(msg.price);
+        if (!Number.isFinite(price)) return;
+        const asOf = msg.time ? Date.parse(msg.time) : Date.now();
+        liveTicks.current.set(msg.product_id, { price, asOf: Number.isFinite(asOf) ? asOf : Date.now() });
+        if (!flush) flush = window.setTimeout(paint, 1000);
+      };
+      ws.onclose = () => {
+        setSocket("down");
+        if (!stop) retry = window.setTimeout(connect, 3000);
+      };
+    };
+    connect();
+    return () => {
+      stop = true;
+      window.clearTimeout(retry);
+      window.clearTimeout(flush);
+      ws?.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!selected) return;
+    let cancel = false;
+    setLoadingSeries(true);
+    setSeriesError(null);
+    setSeries(null);
+    setNews(null);
+    void fetchSeries({
+      data: { id: selected.id, kind: selected.kind, symbol: selected.symbol, name: selected.name },
+    })
+      .then((s) => {
+        if (!cancel) setSeries(s);
+      })
+      .catch((err: unknown) => {
+        if (!cancel) {
+          setSeries(null);
+          setSeriesError(err instanceof Error ? err.message : "History unavailable");
+        }
+      })
+      .finally(() => {
+        if (!cancel) setLoadingSeries(false);
+      });
+    if (selected.kind === "equity") {
+      void fetchNews({ data: { symbol: selected.symbol } })
+        .then((row) => {
+          if (!cancel) setNews(row);
+        })
+        .catch(() => {
+          if (!cancel) setNews(null);
+        });
+    }
+    return () => {
+      cancel = true;
+    };
+  }, [selected]);
+
+  const signal: Signal | null = useMemo(
+    () => (series ? analyze(series.bars, spyBars ?? undefined) : null),
+    [series, spyBars],
+  );
+
+  const chartData = useMemo(() => {
+    const bars = series?.bars ?? [];
+    const closes = bars.map((b) => b.c);
+    const roll = (n: number, i: number) => {
+      if (i + 1 < n) return null;
+      let s = 0;
+      for (let k = i - n + 1; k <= i; k++) s += closes[k];
+      return s / n;
+    };
+    return bars.slice(-span).map((b, idx) => {
+      const i = closes.length - Math.min(bars.length, span) + idx;
+      return {
+        label: new Date(b.t).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+        c: b.c,
+        sma20: roll(20, i),
+        sma50: roll(50, i),
+        sma200: roll(200, i),
+      };
+    });
+  }, [series, span]);
+
+  const needle = quoteQuery.trim().toLowerCase();
+  const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
+  const quoteGroups: Array<[string, Quote[]]> = [
+    ["Stocks", shownQuotes.filter((quote) => quote.kind === "equity")],
+    ["Futures", shownQuotes.filter((quote) => quote.kind === "futures")],
+    ["Crypto", shownQuotes.filter((quote) => quote.kind === "crypto")],
+    ["FX", shownQuotes.filter((quote) => quote.kind === "fx")],
+  ];
+
+  return (
+    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[220px_1fr]">
+      <aside className="border-b border-border bg-surface lg:sticky lg:top-0 lg:h-screen lg:border-b-0 lg:border-r">
+        <div className="flex items-center gap-3 px-4 py-5">
+          <span className="grid h-10 w-10 place-items-center rounded-lg bg-primary text-primary-ink">
+            <Activity size={18} />
+          </span>
+          <div>
+            <p className="text-base font-semibold tracking-tight">Pulse Desk</p>
+            <p className="font-mono text-[11px] text-muted">
+              {liveIds.length ? `${liveIds.length} coins live · other markets closed` : "No live stock tape"}
+            </p>
+          </div>
+        </div>
+        <nav className="flex gap-1 overflow-auto px-3 pb-4 lg:flex-col">
+          <TabButton active={tab === "equity"} onClick={() => setTab("equity")} label="Stocks" />
+          <TabButton active={tab === "futures"} onClick={() => setTab("futures")} label="Futures" />
+          <TabButton active={tab === "crypto"} onClick={() => setTab("crypto")} label="Crypto" />
+          <TabButton active={tab === "fx"} onClick={() => setTab("fx")} label="FX" />
+          <p className="mt-2 hidden px-3 pt-2 text-[10px] uppercase tracking-wider text-muted lg:block">Desk</p>
+          <TabButton active={tab === "setups"} onClick={() => setTab("setups")} label="Scan" />
+          <TabButton active={tab === "report"} onClick={() => setTab("report")} label="Tests" />
+          <TabButton active={tab === "markets"} onClick={() => setTab("markets")} label="Chart" />
+          <TabButton active={tab === "events"} onClick={() => setTab("events")} label="News" />
+        </nav>
+        <div className="hidden px-4 pb-5 lg:block">
+          <button type="button" onClick={() => void refresh()} className="flex items-center gap-2 text-xs text-muted">
+            <RefreshCw size={14} className={busy ? "animate-spin" : ""} />
+            Refresh feeds
+          </button>
+          {health.length > 0 && (
+            <ul className="mt-3 space-y-1">
+              {health.map((line) => (
+                <li key={line} className={`font-mono text-[11px] ${line.endsWith("failed") ? "text-down" : "text-muted"}`}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </aside>
+      <main className="px-4 py-5 lg:px-8">
+        <ContextStrip cards={context} />
+        {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? pulse?.last ?? null} now={now} />}
+
+        {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
+          <>
+            <PriceBook
+              title={assetPage[tab].title}
+              blurb={assetPage[tab].blurb}
+              groups={[[assetPage[tab].title, shownQuotes.filter((quote) => quote.kind === tab)]]}
+              allQuotes={board ?? []}
+              total={shownQuotes.filter((quote) => quote.kind === tab).length}
+              loading={!board && !boardError}
+              error={boardError}
+              query={quoteQuery}
+              onQuery={setQuoteQuery}
+              checkedAt={checkedAt}
+              liveIds={liveIds}
+              socket={socket}
+              now={now}
+              stockAsOf={sessionDate(board, tab === "crypto" ? "crypto" : tab === "fx" ? "fx" : tab === "futures" ? "futures" : "equity")}
+              onOpen={(quote) => {
+                setSelected(quote);
+                setTab("markets");
+              }}
+            />
+            {tab === "equity" && (
+              <>
+                <Conviction />
+                <CatalystList rows={catalysts} />
+                <CallBoard cards={calls} />
+              </>
+            )}
+          </>
+        ) : tab === "events" ? (
+          <Events events={events} />
+        ) : tab === "setups" ? (
+          <Setups
+            setups={setups}
+            error={setupError}
+            growth={growth}
+            spyCloses={spyBars?.map((bar) => bar.c) ?? null}
+            onOpen={(s) => {
+              const match = board?.find((q) => q.id === s.id);
+              setSelected(
+                match ?? { id: s.id, symbol: s.symbol, name: s.name, kind: s.kind, price: s.last, change: 0 },
+              );
+              setTab("markets");
+            }}
+          />
+        ) : tab === "report" ? (
+          <Report setups={setups} error={setupError} growth={growth} />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
+            <aside className="rounded-xl border border-border bg-surface">
+              <p className="border-b border-border px-4 py-3 text-xs font-medium uppercase tracking-wider text-muted">
+                Prices
+              </p>
+              <div className="border-b border-border px-3 py-2">
+                <input
+                  value={quoteQuery}
+                  onChange={(event) => setQuoteQuery(event.target.value)}
+                  placeholder="Filter symbol or name"
+                  className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm outline-none"
+                />
+              </div>
+              {boardError && <p className="px-4 py-6 text-sm text-down">{boardError}</p>}
+              {!board && !boardError && <p className="px-4 py-6 text-sm text-muted">Loading public quotes…</p>}
+              {board && shownQuotes.length === 0 && <p className="px-4 py-6 text-sm text-muted">No symbol matches.</p>}
+              <div className="max-h-[70vh] overflow-auto">
+                {quoteGroups.map(([label, rows]) =>
+                  rows.length ? (
+                    <div key={label}>
+                      <p className="px-4 pt-3 text-[11px] uppercase tracking-wider text-muted">{label}</p>
+                      <ul>
+                        {rows.map((q) => (
+                          <li key={q.id}>
+                            <button
+                              type="button"
+                              onClick={() => setSelected(q)}
+                              className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left ${
+                                selected?.id === q.id ? "bg-surface-2" : "hover:bg-surface-2"
+                              }`}
+                            >
+                              <span>
+                                <span className="block text-sm font-medium">{q.symbol}</span>
+                                <span className="block text-xs text-muted">{q.name}</span>
+                              </span>
+                              <span className="text-right">
+                                <span className="block font-mono text-sm">{q.price ? fmt(q.price) : "—"}</span>
+                                <span className={`block font-mono text-xs ${q.change >= 0 ? "text-up" : "text-down"}`}>
+                                  {q.price ? pct(q.change) : ""}
+                                </span>
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null,
+                )}
+              </div>
+            </aside>
+
+            <section className="rounded-xl border border-border bg-surface p-4">
+              {!selected && <p className="text-sm text-muted">Pick a market.</p>}
+              {selected && (
+                <>
+                  <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <p className="text-xs uppercase tracking-wider text-muted">{selected.kind}</p>
+                      <h1 className="text-2xl font-semibold tracking-tight">
+                        {selected.symbol}
+                        <span className="ml-2 text-base font-normal text-muted">{selected.name}</span>
+                      </h1>
+                    </div>
+                    <p className="font-mono text-2xl">
+                      {fmt(series?.price ?? selected.price)}
+                      <span
+                        className={`ml-2 text-sm ${(series?.change ?? selected.change) >= 0 ? "text-up" : "text-down"}`}
+                      >
+                        {pct(series?.change ?? selected.change)}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {([
+                      [60, "3M"],
+                      [120, "6M"],
+                      [250, "1Y"],
+                      [500, "2Y"],
+                      [1260, "5Y"],
+                      [2520, "10Y"],
+                    ] as const).map(([days, label]) => (
+                      <button key={label} type="button" onClick={() => setSpan(days)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>{label}</button>
+                    ))}
+                    <button type="button" onClick={() => setShow20((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
+                    <button type="button" onClick={() => setShow50((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
+                    <button type="button" onClick={() => setShow200((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
+                    <button type="button" onClick={() => setShowLevels((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${showLevels ? "border-primary text-fg" : "border-border text-muted"}`}>1.5× / 2.2×</button>
+                  </div>
+                  <div className="h-72 w-full">
+                    {loadingSeries && <p className="text-sm text-muted">Loading history…</p>}
+                    {seriesError && <p className="text-sm text-down">{seriesError}</p>}
+                    {!loadingSeries && !seriesError && chartData.length === 0 && (
+                      <p className="text-sm text-muted">No daily history came back for this symbol.</p>
+                    )}
+                    {!loadingSeries && chartData.length > 0 && (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                          <XAxis dataKey="label" hide />
+                          <YAxis domain={["auto", "auto"]} hide />
+                          <Tooltip
+                            contentStyle={{
+                              background: "#181e1a",
+                              border: "1px solid #2c352f",
+                              borderRadius: 8,
+                              fontSize: 12,
+                            }}
+                            labelStyle={{ color: "#8d988f" }}
+                          />
+                          {showLevels && signal?.stop != null && (
+                            <ReferenceLine y={signal.stop} stroke="#e15d4f" strokeDasharray="4 4" />
+                          )}
+                          {showLevels && signal?.target != null && (
+                            <ReferenceLine y={signal.target} stroke="#3cbe78" strokeDasharray="4 4" />
+                          )}
+                          {show50 && <Line type="monotone" dataKey="sma50" stroke="#8d988f" dot={false} strokeWidth={1} />}
+                          {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
+                          {show20 && <Line type="monotone" dataKey="sma20" stroke="#d6f25c" dot={false} strokeWidth={1.5} />}
+                          <Area type="monotone" dataKey="c" stroke="#e7efe8" fill="#e7efe8" fillOpacity={0.06} strokeWidth={2} />
+                        </ComposedChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                  <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
+
+                  {signal && <Plan signal={signal} />}
+                  {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
+                  {selected.kind === "fx" && (
+                    <p className="mt-3 text-xs text-muted">FX quotes are spot levels. Change may be session-only.</p>
+                  )}
+                  {selected.kind === "futures" && (
+                    <p className="mt-3 text-xs text-muted">Futures are the front contract. A price here is not an entry.</p>
+                  )}
+                </>
+              )}
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Metric({ label, value, detail, note }: { label: string; value: string; detail: string; note: string }) {
+  return (
+    <article className="rounded-xl border border-border bg-surface px-5 py-4">
+      <p className="text-xs uppercase tracking-wider text-muted">{label}</p>
+      <p className="mt-2 font-mono text-4xl tracking-tight text-primary">{value}</p>
+      <p className="mt-2 text-sm text-fg">{detail}</p>
+      <p className="mt-1 text-xs text-muted">{note}</p>
+    </article>
+  );
+}
+
+function TabButton({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`w-full rounded-lg px-3 py-2.5 text-left text-sm ${active ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function NewsLean({ news, change20 }: { news: CompanyNews; change20: number | null }) {
+  const tone = news.lean === "positive" ? "text-up" : news.lean === "negative" ? "text-down" : "text-muted";
+  const label = news.lean === "positive" ? "Positive lean" : news.lean === "negative" ? "Negative lean" : news.lean === "mixed" ? "Mixed headlines" : "No clear lean";
+  const priceNote = change20 == null
+    ? "The latest headlines are not an entry. There is no headline archive in this desk, so the word list was not in the accuracy test."
+    : `The last 20 sessions are ${change20 >= 0 ? "up" : "down"} ${(Math.abs(change20) * 100).toFixed(1)}%. Headlines lean ${news.lean}. That comparison is the current tape, not a tested forecast. Yahoo's feed has no old headlines, and the news archive that could have been scored returned a rate limit, so media is not allowed to create a buy.`;
+  return (
+    <div className="rounded-xl border border-border bg-surface p-4">
+      <p className="text-xs uppercase tracking-wider text-muted">Company headlines</p>
+      <p className={`mt-1 text-sm font-medium ${tone}`}>{label}</p>
+      <p className="mt-1 text-xs text-muted">
+        Counted from a fixed word list on the latest Yahoo headlines for {news.symbol}. {priceNote}
+      </p>
+      <ul className="mt-3 space-y-2">
+        {news.headlines.map((item) => (
+          <li key={item.url} className="text-sm">
+            <a href={item.url} target="_blank" rel="noreferrer" className="hover:underline">
+              {item.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {!news.headlines.length && <p className="mt-2 text-sm text-muted">No headlines returned.</p>}
+    </div>
+  );
+}
+
+function Plan({ signal }: { signal: Signal }) {
+  const tone =
+    signal.stance === "enter" ? "text-up" : signal.stance === "exit" ? "text-down" : "text-primary";
+  const risk = signal.stop != null ? signal.last - signal.stop : null;
+  const reward = signal.target != null ? signal.target - signal.last : null;
+  const rr = risk && reward && risk > 0 ? reward / risk : null;
+  return (
+    <div className="mt-4 space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        <Level k="1.5× below" v={fmt(signal.stop)} tone="text-down" />
+        <Level k="Last close" v={fmt(signal.last)} tone="text-fg" />
+        <Level k="2.2× above" v={fmt(signal.target)} tone="text-up" />
+      </div>
+      <div className="rounded-xl bg-surface-2 p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className={`text-sm font-semibold uppercase tracking-wider ${tone}`}>{signal.title}</p>
+          <p className="font-mono text-xs text-muted">
+            {rr == null ? "R —" : `${rr.toFixed(1)}R`} · checklist {signal.score}/6, not a probability
+          </p>
+        </div>
+        <p className="mt-2 text-sm">{signal.why}</p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {(signal.reads ?? []).map((rd) => (
+            <div key={rd.name} className="rounded-lg border border-border bg-bg px-3 py-2">
+              <p className="text-[11px] uppercase tracking-wider text-muted">{rd.name}</p>
+              <p className={`font-mono text-xs ${rd.bias === "up" ? "text-up" : rd.bias === "down" ? "text-down" : "text-primary"}`}>
+                {rd.bias === "up" ? "Supports long" : rd.bias === "down" ? "Against long" : "Neutral"}
+              </p>
+              <p className="text-xs text-muted">{rd.detail}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-muted">
+          {signal.kept[0] ?? "Not enough later-half history to score the five-day read."}
+          {" "}The green line is not a forecast. It is the last close plus 2.2 times the average day-to-day move over the last 14 sessions. The red line is 1.5 times that move below the close. The entry test that used these lines did not replicate, so they are not prices to aim at.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function Level({ k, v, tone }: { k: string; v: string; tone: string }) {
+  return (
+    <div className="rounded-xl border border-border bg-bg px-3 py-3">
+      <p className="text-[11px] uppercase tracking-wider text-muted">{k}</p>
+      <p className={`mt-1 font-mono text-lg ${tone}`}>{v}</p>
+    </div>
+  );
+}
+
+function crowdPct(n: number): string {
+  if (n >= 0.995) return ">99%";
+  if (n <= 0.005) return "<1%";
+  return `${Math.round(n * 100)}%`;
+}
+
+function Conviction() {
+  return (
+    <section className="mb-6 rounded-xl border border-down/40 bg-surface px-5 py-5">
+      <p className="text-xs uppercase tracking-wider text-down">High conviction</p>
+      <h2 className="mt-1 text-2xl font-semibold">Nothing here is a large bet.</h2>
+      <p className="mt-2 max-w-3xl text-sm text-muted">
+        A large bet needs a rule that made more money than simply holding, on data it was not built on, without a drop you cannot sit through. No name on this desk clears that.
+      </p>
+      <ul className="mt-4 space-y-2 text-sm">
+        <li>The stock pullback was higher five days later 41.8% of the time on 27 names it was not built on. Floor 33%. That is a reason to bet less, not more.</li>
+        <li>Across nine markets, staying invested made 14.1% a year. Sitting out below the 200-day was smoother (Sharpe 1.14 versus 0.95) and made less, 9.9% a year. Smoother is not a pile-in.</li>
+        <li>A weather line that disagrees with the crowd is a one-degree forecast, not a contract that pays often enough to size up.</li>
+      </ul>
+    </section>
+  );
+}
+
+const COIN_IDS = ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD", "LINK-USD", "ADA-USD", "AVAX-USD", "DOT-USD", "LTC-USD", "BCH-USD", "UNI-USD", "ATOM-USD", "NEAR-USD", "APT-USD", "SUI-USD", "TON-USD"];
+
+function priorCloseOf(row: Quote): number | null {
+  if (!Number.isFinite(row.price) || !Number.isFinite(row.change) || row.change <= -0.999) return null;
+  const prev = row.price / (1 + row.change);
+  return Number.isFinite(prev) && prev > 0 ? prev : null;
+}
+
+const assetPage: Record<"equity" | "futures" | "crypto" | "fx", { title: string; blurb: string }> = {
+  equity: {
+    title: "Stocks",
+    blurb: "Stocks and funds. The print stays on the last session while the exchange is closed.",
+  },
+  futures: {
+    title: "Futures",
+    blurb: "Front contracts. They trade from Sunday evening, on a delay. A price is not an entry.",
+  },
+  crypto: {
+    title: "Crypto",
+    blurb: "Coinbase streams these on a live socket. The row is about a second behind that tape. A stock is not on this socket.",
+  },
+  fx: {
+    title: "FX",
+    blurb: "Spot quotes. They sit still until the FX week reopens, about Sunday 5 PM ET.",
+  },
+};
+
+function sessionDate(board: Quote[] | null, kind: Quote["kind"]): string | null {
+  const stamp = board?.find((quote) => quote.kind === kind && quote.asOf)?.asOf;
+  return stamp ? new Date(stamp).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+}
+
+type PriceAlert = { id: string; symbol: string; side: "above" | "below"; level: number };
+
+function loadAlerts(): PriceAlert[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem("pulse-desk-alerts");
+    const parsed = raw ? (JSON.parse(raw) as PriceAlert[]) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((row) => row && typeof row.symbol === "string" && (row.side === "above" || row.side === "below") && Number.isFinite(row.level))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function PriceAlerts({ quotes }: { quotes: Quote[] }) {
+  const [alerts, setAlerts] = useState<PriceAlert[]>([]);
+  const [ready, setReady] = useState(false);
+  const [symbol, setSymbol] = useState("");
+  const [side, setSide] = useState<"above" | "below">("above");
+  const [level, setLevel] = useState("");
+  useEffect(() => {
+    setAlerts(loadAlerts());
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    window.localStorage.setItem("pulse-desk-alerts", JSON.stringify(alerts));
+  }, [alerts, ready]);
+  const add = () => {
+    const price = Number(level);
+    const name = symbol.trim().toUpperCase();
+    if (!name || !Number.isFinite(price) || price <= 0) return;
+    setAlerts((rows) => [...rows, { id: `${name}-${side}-${price}-${Date.now()}`, symbol: name, side, level: price }]);
+    setSymbol("");
+    setLevel("");
+  };
+  return (
+    <section className="mt-4 rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">Price alerts</h2>
+        <p className="text-xs text-muted">Your level, checked against the free print every 15 seconds. Saved in this browser only. An alert is not a buy.</p>
+      </div>
+      <form
+        className="flex flex-wrap items-center gap-2 px-4 py-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          add();
+        }}
+      >
+        <input value={symbol} onChange={(event) => setSymbol(event.target.value)} placeholder="Symbol" className="w-28 rounded-md border border-border bg-bg px-2 py-1.5 font-mono text-sm outline-none" />
+        <select value={side} onChange={(event) => setSide(event.target.value === "below" ? "below" : "above")} className="rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
+          <option value="above">Above</option>
+          <option value="below">Below</option>
+        </select>
+        <input value={level} onChange={(event) => setLevel(event.target.value)} inputMode="decimal" placeholder="Price" className="w-28 rounded-md border border-border bg-bg px-2 py-1.5 font-mono text-sm outline-none" />
+        <button type="submit" className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-ink">Set alert</button>
+      </form>
+      {!alerts.length && <p className="px-4 pb-3 text-sm text-muted">No alerts yet.</p>}
+      {!!alerts.length && (
+        <ul className="divide-y divide-border border-t border-border">
+          {alerts.map((alert) => {
+            const quote = quotes.find((row) => row.symbol.toUpperCase() === alert.symbol || row.id.toUpperCase() === alert.symbol);
+            const hit = quote != null && (alert.side === "above" ? quote.price >= alert.level : quote.price <= alert.level);
+            return (
+              <li key={alert.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                <span>
+                  <span className="font-mono text-sm">{alert.symbol}</span>
+                  <span className="ml-2 text-sm text-muted">{alert.side} {fmt(alert.level)}</span>
+                  <span className={`ml-2 font-mono text-xs ${hit ? "text-primary" : "text-muted"}`}>
+                    {quote ? `${hit ? "Hit" : "Waiting"} · last ${fmt(quote.price)}` : "Not on this desk"}
+                  </span>
+                </span>
+                <button type="button" onClick={() => setAlerts((rows) => rows.filter((row) => row.id !== alert.id))} className="text-xs text-muted hover:text-fg">Remove</button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function PriceBook({
+  title,
+  blurb,
+  groups,
+  allQuotes,
+  total,
+  loading,
+  error,
+  query,
+  onQuery,
+  checkedAt,
+  liveIds,
+  socket,
+  now,
+  stockAsOf,
+  onOpen,
+}: {
+  title: string;
+  blurb: string;
+  groups: Array<[string, Quote[]]>;
+  allQuotes: Quote[];
+  total: number;
+  loading: boolean;
+  error: string | null;
+  query: string;
+  onQuery: (value: string) => void;
+  checkedAt: number | null;
+  liveIds: string[];
+  socket: "connecting" | "live" | "down";
+  now: number;
+  stockAsOf: string | null;
+  onOpen: (quote: Quote) => void;
+}) {
+  const [movers, setMovers] = useState(false);
+  const ordered = groups.map(([label, rows]) => [
+    label,
+    [...rows].sort((a, b) => (movers ? Math.abs(b.change) - Math.abs(a.change) : a.symbol.localeCompare(b.symbol))),
+  ] as [string, Quote[]]);
+  return (
+    <section className="mb-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold">{title}</h1>
+          <p className="mt-1 max-w-3xl text-sm text-muted">
+            {loading ? "Loading the latest print for each name…" : `${total} names. ${blurb}`}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setMovers(false)} className={`rounded-md border px-2 py-1 text-xs ${movers ? "border-border text-muted" : "border-primary text-primary"}`}>A–Z</button>
+          <button type="button" onClick={() => setMovers(true)} className={`rounded-md border px-2 py-1 text-xs ${movers ? "border-primary text-primary" : "border-border text-muted"}`}>Biggest move</button>
+        </div>
+      </div>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <div className="rounded-lg border border-border bg-surface px-4 py-3">
+          <p className="text-xs uppercase tracking-wider text-primary">Live</p>
+          <p className="mt-1 text-sm">
+            {socket === "live" ? `${liveIds.length} coins are on the Coinbase socket. A row marked Live is the tape, a second or two old.` : socket === "down" ? "The coin socket dropped. Those rows show the last print until it reconnects." : "Connecting to the coin socket."}
+          </p>
+          <p className="mt-1 font-mono text-xs text-muted">Page clock {new Date(now).toLocaleTimeString()}</p>
+        </div>
+        <div className="rounded-lg border border-border bg-surface px-4 py-3">
+          <p className="text-xs uppercase tracking-wider text-muted">Not live</p>
+          <p className="mt-1 text-sm">Stocks, futures, and FX are the last session{stockAsOf ? `, ${stockAsOf} on this tab` : ""}. The book checked them {checkedAt ? new Date(checkedAt).toLocaleTimeString() : "once"} and will again in 15 seconds. They are not ticking.</p>
+        </div>
+      </div>
+      <input
+        value={query}
+        onChange={(event) => onQuery(event.target.value)}
+        placeholder="Filter by symbol or name"
+        className="mt-3 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none"
+      />
+      <PriceAlerts quotes={allQuotes} />
+      {error && <p className="mt-3 text-sm text-down">{error}</p>}
+      {!loading && ordered.map(([label, rows]) => (
+        <div key={label} className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
+          <h2 className="border-b border-border px-4 py-2 text-xs uppercase tracking-wider text-muted">{label} · {rows.length}</h2>
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                <th className="px-4 py-2 font-medium">Symbol</th>
+                <th className="px-4 py-2 font-medium">Name</th>
+                <th className="px-4 py-2 font-medium">Status</th>
+                <th className="px-4 py-2 text-right font-medium">Last print</th>
+                <th className="px-4 py-2 text-right font-medium">Vs prior close</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((quote) => (
+                <tr key={quote.id} className="border-b border-border last:border-0">
+                  <td className="px-4 py-2">
+                    <button type="button" onClick={() => onOpen(quote)} className="font-mono font-medium hover:underline">{quote.symbol}</button>
+                  </td>
+                  <td className="px-4 py-2 text-muted">{quote.name}</td>
+                  <td className="px-4 py-2 font-mono text-xs">{quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf) / 1000))}s</span> : <span className="text-muted">Not live · {quote.asOf ? new Date(quote.asOf).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "no print"}</span>}</td>
+                  <td className="px-4 py-2 text-right font-mono">{fmt(quote.price)}</td>
+                  <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{pct(quote.change)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!rows.length && <p className="px-4 py-3 text-sm text-muted">Nothing matches.</p>}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function CatalystList({ rows }: { rows: Catalyst[] | null }) {
+  return (
+    <section className="mb-6 rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">Upcoming catalysts</h2>
+        <p className="text-xs text-muted">Report dates and the next Fed meeting for names on this desk. An earnings beat is not predicted.</p>
+      </div>
+      {!rows && <p className="px-4 py-4 text-sm text-muted">Reading the public calendar…</p>}
+      {rows && !rows.length && <p className="px-4 py-4 text-sm text-muted">No covered company reports in the next eight sessions, and the Fed date did not load.</p>}
+      <ul>
+        {(rows ?? []).map((row) => (
+          <li key={`${row.when}-${row.name}`} className="border-b border-border px-4 py-3 last:border-0">
+            <p className="font-mono text-[11px] text-muted">{row.when}</p>
+            <p className="text-sm font-medium">{row.name}</p>
+            <p className="mt-1 text-xs text-muted">{row.detail}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function bestReads(cards: BoardCard[]) {
+  return cards
+    .filter((card) => card.group === "Climate" && card.forecastF != null)
+    .map((card) => {
+      const forecast = card.rows.find((row) => row.forecast);
+      const favorite = [...card.rows].sort((a, b) => b.crowd - a.crowd)[0];
+      return forecast && favorite ? { card, forecast, favorite, gap: favorite.label === forecast.label ? 0 : favorite.crowd - forecast.crowd } : null;
+    })
+    .filter((row): row is NonNullable<typeof row> => row != null && row.forecast.crowd > 0.02 && row.forecast.crowd < 0.9)
+    .sort((a, b) => b.gap - a.gap);
+}
+
+function CallBoard({ cards }: { cards: BoardCard[] | null }) {
+  if (!cards) return <p className="text-sm text-muted">Loading crowd prices and the record model…</p>;
+  if (!cards.length) return <p className="text-sm text-muted">Event prices did not load.</p>;
+  const groups = ["Climate", "PredictIt", "Rates", "Inflation", "Jobs", "Fuel", "NFL", "NBA"];
+  const reads = bestReads(cards);
+  const disagreements = reads.filter((row) => row.gap >= 0.08);
+  return (
+    <div className="space-y-6">
+      <div className="mb-4">
+        <h1 className="text-xl font-semibold">Best reads</h1>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
+          No stock rule is on this list. The pullback was higher five days later 41.8% of the time on 27 extra names, and the 95% floor was 33%. What is listed is a Weather Service number against a live crowd price that is still contested. A day-ahead high is often within 2°F and still misses the exact 2°F bucket, so this is not a payout.
+        </p>
+      </div>
+      <section className="space-y-3">
+        <h2 className="text-xs uppercase tracking-wider text-muted">{disagreements.length ? "Forecast cheaper than the crowd favorite" : "No cheap disagreement right now"}</h2>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {(disagreements.length ? disagreements : reads).slice(0, 4).map(({ card, forecast, favorite, gap }) => (
+            <article key={`read-${card.id}`} className="rounded-xl border border-primary/40 bg-surface p-4">
+              <p className="text-sm font-medium">{card.title}</p>
+              <p className="mt-2 font-mono text-lg text-primary">{card.forecastF}°F · {forecast.label}</p>
+              <p className="mt-1 text-sm">That line is priced at {crowdPct(forecast.crowd)}.{gap >= 0.08 ? ` The crowd is paying ${crowdPct(favorite.crowd)} for ${favorite.label}.` : " The crowd is already on this line."}</p>
+              {card.ours && <p className="mt-2 text-xs text-muted">{card.ours}</p>}
+            </article>
+          ))}
+          {!reads.length && <p className="text-sm text-muted">No contested forecast is loaded. A book already near 99% is a print, not a read.</p>}
+        </div>
+      </section>
+      {groups.map((group) => {
+        const rows = cards.filter((c) => c.group === group);
+        if (!rows.length) return null;
+        return (
+          <section key={group} className="space-y-3">
+            <h2 className="text-xs uppercase tracking-wider text-muted">{group}</h2>
+            <div className="grid gap-3 lg:grid-cols-2">
+              {rows.map((card) => (
+                <article key={card.id} className="rounded-xl border border-border bg-surface p-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className="text-sm font-medium">{card.title}</p>
+                    {card.forecastF != null && <p className="font-mono text-sm text-primary">{card.forecastF}°F</p>}
+                  </div>
+                  {card.when ? <p className="font-mono text-[11px] text-muted">{card.when} UTC</p> : null}
+                  <ul className="mt-3 space-y-2">
+                    {card.rows.map((row) => (
+                      <li key={row.label} className={`flex items-center gap-3 ${row.forecast ? "rounded-md bg-primary/10 px-2 py-1" : ""}`}>
+                        <span className="min-w-0 flex-1 text-sm">
+                          {row.label}
+                          {row.forecast ? <span className="mt-0.5 block text-[10px] uppercase tracking-wider text-primary">Forecast</span> : null}
+                        </span>
+                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
+                          <span className={`block h-full rounded-full ${row.forecast ? "bg-primary" : "bg-up/70"}`} style={{ width: `${Math.round(row.crowd * 100)}%` }} />
+                        </span>
+                        <span className="w-12 text-right font-mono text-sm text-up">{crowdPct(row.crowd)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {card.ours && <p className="mt-3 text-xs text-muted">{card.ours}</p>}
+                  {card.players && <p className="mt-1 text-xs text-fg">Season leaders: {card.players}</p>}
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function ContextStrip({ cards }: { cards: ContextCard[] | null }) {
+  if (!cards) return <p className="mb-5 text-sm text-muted">Loading weather, pump gasoline, and rates…</p>;
+  if (!cards.length) return <p className="mb-5 text-sm text-muted">Weather and rates did not load.</p>;
+  return (
+    <div className="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {cards.map((card) => (
+        <article key={card.label} className="rounded-xl border border-border bg-surface px-4 py-3">
+          <p className="text-[11px] uppercase tracking-wider text-muted">{card.label}</p>
+          <p className="mt-1 font-mono text-lg">{card.value}</p>
+          <p className="text-xs text-muted">{card.detail}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function StatsContext() {
+  const rows = [
+    ["Do nothing, later 40%, original names", "50.4%", "6,240", "floor 49.2%"],
+    ["Pullback and market up, those same names", "57.6%", "191", "floor 50.6%"],
+    ["That same rule, 28 other stocks", "43.5%", "131", "floor 35%"],
+    ["Best train-set rule (washed-out RSI), other stocks", "43.3%", "104", "floor 34%"],
+    ["Dip in an uptrend, other stocks", "52.2%", "115", "floor 43%"],
+    ["Quiet trend, other stocks", "46.8%", "77", "floor 36%"],
+  ];
+  return (
+    <section className="rounded-xl border border-border bg-surface px-5 py-4">
+      <p className="text-xs uppercase tracking-wider text-muted">Statistical context</p>
+      <p className="mt-2 text-sm">
+        Stock rows use 32 liquid names and two years of daily closes. The Bitcoin rows use 60 days of 15-minute bars. A floor is the bottom of a 95% range.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Rule</th>
+              <th className="py-1 pr-3 font-medium">Later half</th>
+              <th className="py-1 pr-3 font-medium">Days</th>
+              <th className="py-1 font-medium">95% band</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-xs">
+            {rows.map(([rule, rate, days, band]) => (
+              <tr key={rule} className="border-t border-border">
+                <td className="py-2 pr-3 font-sans">{rule}</td>
+                <td className="py-2 pr-3">{rate}</td>
+                <td className="py-2 pr-3">{days}</td>
+                <td className="py-2">{band}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-sm text-muted">
+        Twelve entry rules were ranked on the older 60% of 32 liquid names. They were then scored on the later 40%, and again on 28 stocks that were not in that search. A rule only counts if the second set beats a coin flip. None did. The pullback that this desk used to call a buy was right 43.5% of the time on those other stocks.
+      </p>
+    </section>
+  );
+}
+
+function Report({ setups, error, growth }: { setups: Setup[] | null; error: string | null; growth: GrowthHit[] | null }) {
+  const rows = setups ?? [];
+  const buckets = [
+    { id: "pullback", label: "Pullback" },
+    { id: "relative", label: "Stronger than the S&P" },
+    { id: "washout", label: "Washout bounce" },
+    { id: "breakout", label: "Breakout" },
+  ].map((b) => {
+    let wins = 0;
+    let samples = 0;
+    for (const row of rows) {
+      const cell = row.bySetup?.[b.id];
+      if (!cell) continue;
+      wins += cell.wins;
+      samples += cell.n;
+    }
+    const live = rows.filter((s) =>
+      b.id === "relative" ? s.title.includes("S&P") : s.title.toLowerCase().includes(b.id),
+    ).length;
+    return { ...b, live, wins, samples, rate: samples ? wins / samples : null };
+  });
+  const entries = rows.filter((s) => s.stance === "enter");
+  const bucketFor = (title: string) => buckets.find((b) => (b.id === "relative" ? title.includes("S&P") : title.toLowerCase().includes(b.id)));
+  const clearer = entries.filter((s) => {
+    const bucket = bucketFor(s.title);
+    return bucket != null && bucket.samples >= 30 && (bucket.rate ?? 0) >= 0.45;
+  });
+  const softer = entries.filter((s) => !clearer.includes(s));
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">What the tests kept</h2>
+          <p className="text-xs text-muted">A rule is kept only if the later sample still beat its own base rate after each bet was counted once. None of these did. The model was not given a new entry.</p>
+        </div>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+              <th className="px-4 py-2 font-medium">Test</th>
+              <th className="px-4 py-2 font-medium">Later result</th>
+              <th className="px-4 py-2 font-medium">Kept</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ["Pullback on fresh stocks", "41.8%, floor 33%", "No"],
+              ["Down 5%, counted once", "49% on the names where it had looked best", "No"],
+              ["Two-sigma drop", "Floor 39% to 45%", "No"],
+              ["Sector leader next month", "52%, ahead by 0.45 points", "No"],
+              ["Next day after a down day", "Same as any day", "No"],
+              ["Bonds after a down month", "Did not repeat", "No"],
+              ["Buy after a +5% earnings day", "Floor 51%, under the 54% base rate", "No"],
+              ["High days-to-cover", "Lost money in 2024, gained in 2025", "No"],
+            ].map(([test, later, kept]) => (
+              <tr key={test} className="border-b border-border last:border-0">
+                <td className="px-4 py-2">{test}</td>
+                <td className="px-4 py-2 text-muted">{later}</td>
+                <td className="px-4 py-2 font-mono text-down">{kept}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      {!setups && !error && <p className="text-sm text-muted">Waiting for the scan to finish. The table above does not depend on it.</p>}
+      {error && <p className="text-sm text-down">{error}</p>}
+      {setups && (
+        <>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Moving-average comparison</h2>
+              <p className="text-xs text-muted">Later 40% of five years, nine markets (S&P, Nasdaq, Russell, developed markets, gold, long Treasuries, Apple, Microsoft, Exxon). A hit is a higher close 20 sessions later. Days overlap, so the counts are not separate bets.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Rule</th>
+                  <th className="px-4 py-2 font-medium">Up 20 days later</th>
+                  <th className="px-4 py-2 font-medium">Average change</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ["Any day", "57.8%", "1.11%"],
+                  ["Close above the 20-day", "57.5%", "0.98%"],
+                  ["Close above the 50-day", "60.1%", "1.02%"],
+                  ["Close above the 200-day", "59.8%", "1.00%"],
+                  ["20-day above the 50-day", "60.1%", "0.98%"],
+                  ["50-day above the 200-day", "57.2%", "0.81%"],
+                ].map(([rule, hit, avg]) => (
+                  <tr key={rule} className="border-b border-border last:border-0">
+                    <td className="px-4 py-2">{rule}</td>
+                    <td className="px-4 py-2 font-mono">{hit}</td>
+                    <td className="px-4 py-2 font-mono">{avg}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">Above the 50-day was up a bit more often than any day, and the average change was smaller, not larger. The 50-day crossing above the 200-day was the worst of the set. None of these replaces the failed pullback, and none is a buy.</p>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Risk-adjusted, same nine markets</h2>
+              <p className="text-xs text-muted">Equal weight of those nine, last 501 sessions. In cash the day after a rule says out, and cash earns nothing here, not a Treasury bill. Sharpe is annualized return divided by the annualized daily swing, with no bill rate subtracted.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Rule</th>
+                  <th className="px-4 py-2 font-medium">Per year</th>
+                  <th className="px-4 py-2 font-medium">Swing</th>
+                  <th className="px-4 py-2 font-medium">Sharpe</th>
+                  <th className="px-4 py-2 font-medium">Worst drop</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ["Always invested", "14.1%", "13.8%", "0.95", "−14.9%"],
+                  ["Above the 20-day", "5.4%", "6.8%", "0.78", "−5.6%"],
+                  ["Above the 50-day", "8.3%", "7.2%", "1.11", "−5.6%"],
+                  ["Above the 200-day", "9.9%", "8.3%", "1.14", "−5.7%"],
+                  ["20-day above the 50-day", "6.8%", "7.8%", "0.83", "−6.6%"],
+                  ["50-day above the 200-day", "7.2%", "9.9%", "0.70", "−11.5%"],
+                ].map(([rule, ret, vol, sharpe, dd]) => (
+                  <tr key={rule} className="border-b border-border last:border-0">
+                    <td className="px-4 py-2">{rule}</td>
+                    <td className="px-4 py-2 font-mono">{ret}</td>
+                    <td className="px-4 py-2 font-mono">{vol}</td>
+                    <td className="px-4 py-2 font-mono">{sharpe}</td>
+                    <td className="px-4 py-2 font-mono">{dd}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">Staying invested made the most money and took the deepest drop. Sitting out below the 200-day had the best return per unit of swing and about a third of the drop, and it also made less money. That is a smoother path, not a new buy list.</p>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Latest five-day test</h2>
+              <p className="text-xs text-muted">A day counts if the close was higher five sessions later, on the later 40% of five years. The first pass counted every day inside the same drop, so one selloff became several hits. The retest keeps one day out of every five.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Rule</th>
+                  <th className="px-4 py-2 font-medium">First 15, one day in five</th>
+                  <th className="px-4 py-2 font-medium">Next 15, one day in five</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Any day</td>
+                  <td className="px-4 py-2 font-mono">54.4% · n=1500</td>
+                  <td className="px-4 py-2 font-mono">51.3% · n=1500</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Down 5% over five sessions</td>
+                  <td className="px-4 py-2 font-mono">49.0% · n=51 · floor 36%</td>
+                  <td className="px-4 py-2 font-mono">51.0% · n=147 · floor 43%</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2">Two-sigma drop, that name's own volatility</td>
+                  <td className="px-4 py-2 font-mono">65.2% · n=23 · floor 45%</td>
+                  <td className="px-4 py-2 font-mono">57.1% · n=28 · floor 39%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">The old 63.7% used every day of the same drop. Counted once, it is 49% on the first 15, worse than any day. A 5% drop is a shock for a calm stock and noise for a wild one, so the retest used a two-standard-deviation drop in that name's own 20-day volatility. The point estimate is higher, and the floor is 39% to 45% because there are only 23 and 28 bets. It does not clear the base rate. No rule was added.</p>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Weak spot: one shock counted many times</h2>
+              <p className="text-xs text-muted">A drop in one stock is not a drop in the market. Scored once every five sessions. A market shock is the S&P down at least 1.5 standard deviations on its own 20-day volatility. A lone drop is the stock down 1.5 of its own, while the S&P is not.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">What happened</th>
+                  <th className="px-4 py-2 font-medium">First 15 names</th>
+                  <th className="px-4 py-2 font-medium">Next 15 names</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Any week</td>
+                  <td className="px-4 py-2 font-mono">54.4%</td>
+                  <td className="px-4 py-2 font-mono">51.3%</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Market down, stock higher 5 sessions later</td>
+                  <td className="px-4 py-2 font-mono">74% of 42 rows</td>
+                  <td className="px-4 py-2 font-mono">63% of 60 rows</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2">That stock alone was down</td>
+                  <td className="px-4 py-2 font-mono">42.5% · floor 29%</td>
+                  <td className="px-4 py-2 font-mono">53.7% · floor 41%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">The 42 and 60 rows are not 42 and 60 events. They are 5 weeks in the first slice and 5 weeks in the next, repeated because the names move together. The S&P itself was higher five sessions later in 4 of those 5 weeks, both times. Ten weeks is not a model. A stock falling on its own did not bounce. No rule was added.</p>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Sector rotation</h2>
+              <p className="text-xs text-muted">Eleven sector funds, one month at a time, from November 2021 through November 2026. A month is 20 sessions and the next month does not overlap it.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Question</th>
+                  <th className="px-4 py-2 font-medium">First 36 months</th>
+                  <th className="px-4 py-2 font-medium">Later 25 months</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Last month's leader beat the S&P next month</td>
+                  <td className="px-4 py-2 font-mono">53% · +0.20 pts</td>
+                  <td className="px-4 py-2 font-mono">52% · +0.45 pts</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Last month's laggard beat the S&P next month</td>
+                  <td className="px-4 py-2 font-mono">53% · +0.11 pts</td>
+                  <td className="px-4 py-2 font-mono">56% · +0.50 pts</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2">S&P when leadership changed, versus when it did not</td>
+                  <td className="px-4 py-2 font-mono">+0.91% vs +1.47%</td>
+                  <td className="px-4 py-2 font-mono">+0.43% vs +2.12%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">Buying the sector that just led, or the one that just lagged, did not beat the S&P often enough to matter. The S&P was stronger in the 7 months leadership stayed put than in the months it changed. Seven months is not a sample. No rotation rule was added.</p>
+            <div className="border-t border-border px-4 py-3">
+              <p className="text-xs uppercase tracking-wider text-muted">Last 20 closes, Oct 29 to Nov 27</p>
+              <p className="mt-1 text-sm">The S&P was −5.3%. Communication +6.2% and staples +5.1% led. Technology −15.1% and energy −10.2% lagged. That is the recent ranking, not a prediction for the next month.</p>
+            </div>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Mean reversion</h2>
+              <p className="text-xs text-muted">Ten years of the S&P and of developed markets, one series at a time so the same week is not counted twice. A month is 20 sessions and does not overlap the next one.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Test</th>
+                  <th className="px-4 py-2 font-medium">S&P, later 40%</th>
+                  <th className="px-4 py-2 font-medium">Developed markets, later 40%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Any next day up</td>
+                  <td className="px-4 py-2 font-mono">54.8%</td>
+                  <td className="px-4 py-2 font-mono">52.8%</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Next day, after a down day</td>
+                  <td className="px-4 py-2 font-mono">54.3% · floor 50%</td>
+                  <td className="px-4 py-2 font-mono">56.0% · floor 51%</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Next day, after a −1.5 sigma day</td>
+                  <td className="px-4 py-2 font-mono">54.2% · floor 43%</td>
+                  <td className="px-4 py-2 font-mono">48.1% · floor 37%</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Any next month up</td>
+                  <td className="px-4 py-2 font-mono">72% · floor 58%</td>
+                  <td className="px-4 py-2 font-mono">62% · floor 48%</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2">Next month, after a down month</td>
+                  <td className="px-4 py-2 font-mono">77% of 13 · floor 50%</td>
+                  <td className="px-4 py-2 font-mono">79% of 19 · floor 57%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">A down day does not make the next day more likely to be up. A very down day does not either. After a down month, developed markets were up the next month in both halves of the ten years (79% of 19 later months, floor 57%, against a 62% base rate). The S&P went the same way and its floor did not beat the fact that most months are up anyway. Nineteen months is the whole sample. It is not a stock pick and it was not added as a buy.</p>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Mean reversion in bonds</h2>
+              <p className="text-xs text-muted">Ten years of long Treasuries (TLT) and intermediate Treasuries (IEF). Same rules as the stock test: one fund at a time, and a month is 20 sessions that do not overlap.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Test</th>
+                  <th className="px-4 py-2 font-medium">Long bonds, later 40%</th>
+                  <th className="px-4 py-2 font-medium">Intermediate, later 40%</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Any next day up</td>
+                  <td className="px-4 py-2 font-mono">49.6%</td>
+                  <td className="px-4 py-2 font-mono">49.6%</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Next day, after a down day</td>
+                  <td className="px-4 py-2 font-mono">51.0% · floor 47%</td>
+                  <td className="px-4 py-2 font-mono">50.5% · floor 46%</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Any next month up</td>
+                  <td className="px-4 py-2 font-mono">46% · floor 33%</td>
+                  <td className="px-4 py-2 font-mono">50% · floor 37%</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2">Next month, after a down month</td>
+                  <td className="px-4 py-2 font-mono">54% of 28 · floor 36%</td>
+                  <td className="px-4 py-2 font-mono">48% of 25 · floor 30%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">A down day in bonds does not make the next day more likely to rise. The floor sits on the base rate. After a down month, long bonds rose 54% of the time in the later half and the average gain was +0.52%. In the first half that average was −0.75%, so the bounce did not repeat. Intermediate bonds were no higher after a down month than after any month. No bond rule was added.</p>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">News that moves a stock</h2>
+              <p className="text-xs text-muted">Yahoo headlines have no history, and the news archive returned a rate limit. The dated record is the earnings 8-K (item 2.02) for 20 large stocks, 517 filings. The move is measured on the session that can actually trade the release.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">What happened</th>
+                  <th className="px-4 py-2 font-medium">Earlier filings</th>
+                  <th className="px-4 py-2 font-medium">Filings after Mar 2024</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">Earnings session moved 5% or more</td>
+                  <td className="px-4 py-2 font-mono">31% of 310</td>
+                  <td className="px-4 py-2 font-mono">42% of 207</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2">After a +5% earnings day, higher five sessions later</td>
+                  <td className="px-4 py-2 font-mono">70% of 54 · floor 57%</td>
+                  <td className="px-4 py-2 font-mono">69% of 32 · floor 51%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">About 3% of ordinary days move 5%. An earnings session does it 31% to 42% of the time, so the filing and the explosion are the same day. That is a reaction, not a warning. Only 18% of all 5% days were one of these filings. The other large days have no headline history here. Buying the day after a +5% earnings move was higher five sessions later about 70% of the time, and on the later filings the floor is 51%, under the 54% base rate. It was not added as a buy.</p>
+          </section>
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Short interest</h2>
+              <p className="text-xs text-muted">A squeeze is shorts buying shares back while the price is already rising. FINRA publishes the shares still short about a week after the settlement date. Days to cover is that share count divided by typical daily volume. The return below starts ten days after settlement, for the next 20 sessions. Thirty names with volume of at least 500,000 shares.</p>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Print</th>
+                  <th className="px-4 py-2 font-medium">Days to cover 10 or more</th>
+                  <th className="px-4 py-2 font-medium">Days to cover 2 or less</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-2">November 2024</td>
+                  <td className="px-4 py-2 font-mono">24% up · avg −3.0% · 2 of 25 rose 20%</td>
+                  <td className="px-4 py-2 font-mono">36% up · avg +2.2%</td>
+                </tr>
+                <tr>
+                  <td className="px-4 py-2">November 2025</td>
+                  <td className="px-4 py-2 font-mono">62% up · avg +7.9% · 5 of 29 rose 20%</td>
+                  <td className="px-4 py-2 font-mono">23% up · avg −17.4%</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="px-4 py-3 text-xs text-muted">High days-to-cover lost money after the 2024 print and made money after the 2025 print. The same names move together, so 29 rows are not 29 separate squeezes. Most of them never rose 20%. The daily short-sale tape is a different number, the share of that day's selling that was short, and it is not the shares still borrowed. No squeeze list was added.</p>
+          </section>
+          <StatsContext />
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Names the model would enter</h2>
+              <p className="text-xs text-muted">Only the pullback is a get-in. Other entry types were dropped because they did not beat it. This is still not a high-accuracy list, and it is not an instruction to buy.</p>
+            </div>
+            {!entries.length && <p className="px-4 py-4 text-sm text-muted">No name currently passes a get-in rule.</p>}
+            {[{ label: "Clearer history", list: clearer }, { label: "Weaker or thinner history", list: softer }].map((block) =>
+              block.list.length ? (
+                <div key={block.label}>
+                  <p className="px-4 pt-3 text-[11px] uppercase tracking-wider text-muted">{block.label}</p>
+                  <ul>
+                    {block.list.map((s) => (
+                      <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                        <span>
+                          <span className="font-mono text-sm">{s.symbol}</span>
+                          <span className="ml-2 text-xs text-muted">{s.name}</span>
+                          <span className="mt-1 block text-xs text-muted">{s.title}</span>
+                        </span>
+                        <span className="text-right font-mono text-[11px] text-muted">
+                          stop {fmt(s.stop)}
+                          <span className="block">target {fmt(s.target)}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null,
+            )}
+          </section>
+          {growth && growth.length > 0 && (
+            <section className="rounded-xl border border-border bg-surface px-4 py-3">
+              <h2 className="text-sm font-medium">Filings where revenue jumped and price lagged</h2>
+              <ul className="mt-2 space-y-1">
+                {growth.map((row) => (
+                  <li key={row.symbol} className="font-mono text-xs">
+                    {row.symbol} revenue {(row.qoq * 100).toFixed(0)}% · 63 sessions {(row.priceChange * 100).toFixed(0)}%
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {buckets.map((b) => (
+              <article key={b.id} className="rounded-xl border border-border bg-surface px-5 py-4">
+                <p className="text-xs uppercase tracking-wider text-muted">{b.label}</p>
+                <p className="mt-2 font-mono text-3xl text-primary">{b.rate == null ? "—" : `${Math.round(b.rate * 100)}%`}</p>
+                <p className="mt-2 text-sm">
+                  {b.wins} of {b.samples} past entries of this type · {b.live} names match it right now
+                </p>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function GrowthList({ rows, onOpen }: { rows: GrowthHit[] | null; onOpen: (s: Setup) => void }) {
+  if (!rows) return <p className="text-sm text-muted">Reading the latest 10-Q revenue lines…</p>;
+  if (!rows.length) return <p className="mb-3 text-sm text-muted">No scanned filing showed quarterly revenue up at least 10% while the stock lagged that jump.</p>;
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">Revenue jumped, price did not</h2>
+        <p className="text-xs text-muted">Quarterly revenue from the latest 10-Q or 10-K, versus the share price over the last 63 sessions. A one-day move is not used.</p>
+      </div>
+      <ul className="divide-y divide-border">
+        {rows.map((row) => (
+          <li key={row.symbol}>
+            <button
+              type="button"
+              className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2"
+              onClick={() =>
+                onOpen({
+                  id: row.symbol,
+                  symbol: row.symbol,
+                  name: row.name,
+                  kind: "equity",
+                  stance: "wait",
+                  title: "Filing lag",
+                  score: 0,
+                  last: 0,
+                  stop: null,
+                  target: null,
+                  hitRate: null,
+                  samples: 0,
+                  entryWins: 0,
+                  exitHitRate: null,
+                  exitSamples: 0,
+                  exitRight: 0,
+                  upOdds: null,
+                  bySetup: {},
+                  why: "",
+                })
+              }
+            >
+              <span>
+                <span className="font-mono text-sm">{row.symbol}</span>
+                <span className="ml-2 text-xs text-muted">{row.name}</span>
+                <span className="mt-1 block text-xs text-muted">
+                  {row.form} through {row.period}
+                </span>
+              </span>
+              <span className="text-right font-mono text-xs">
+                <span className="block text-up">revenue {row.qoq >= 0 ? "+" : ""}{(row.qoq * 100).toFixed(0)}%</span>
+                <span className="block text-muted">63 sessions {row.priceChange >= 0 ? "+" : ""}{(row.priceChange * 100).toFixed(0)}%</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BtcCard({ price, now }: { price: number | null; now: number }) {
+  const when = new Date(now + 15 * 60 * 1000);
+  const target = price == null ? null : price * (1 - 0.000031);
+  return (
+    <section className="mb-5 rounded-xl border border-border bg-surface px-5 py-4">
+      <p className="text-xs uppercase tracking-wider text-muted">Bitcoin in 15 minutes · {when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
+      {price == null && <p className="mt-2 text-sm text-muted">Waiting for the live print.</p>}
+      {price != null && target != null && (
+        <>
+          <p className="mt-2 text-sm text-down">Below the current price</p>
+          <p className="font-mono text-3xl font-semibold tracking-tight">{fmt(target)}</p>
+          <p className="mt-3 text-sm">
+            Live print <span className="font-mono">{fmt(price)}</span>. The target is {fmt(price - target)} under it.
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            Locked on the earlier bars, then scored on 2,292 later ones. The next print was lower 1,208 times, 52.7%, floor 50.7%. The target price was within $10 of that print 7% of the time, and within $50 35% of the time. The average miss was $125, the same as guessing the price would not move.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function marketState(closes: number[] | null): { up: boolean; last: number; line: number } | null {
+  if (!closes || closes.length < 50) return null;
+  const last = closes[closes.length - 1];
+  let sum = 0;
+  for (let i = closes.length - 50; i < closes.length; i++) sum += closes[i];
+  const line = sum / 50;
+  return { up: last > line, last, line };
+}
+
+function BuyStatus({
+  market,
+  entries,
+  blocked,
+  onOpen,
+}: {
+  market: { up: boolean; last: number; line: number } | null;
+  entries: Setup[];
+  blocked: Setup[];
+  onOpen: (s: Setup) => void;
+}) {
+  if (!market) return <p className="text-sm text-muted">Checking whether the S&P is above its 50-day.</p>;
+  const flagged = entries.length > 0 && (
+    <>
+      <p className="mt-4 text-sm font-medium">These still carry a get-in flag. The tests did not replicate, so they are not buys.</p>
+      <ul className="mt-2 divide-y divide-border">
+        {entries.map((s) => (
+          <li key={s.id}>
+            <button type="button" onClick={() => onOpen(s)} className="flex w-full items-baseline justify-between py-2 text-left">
+              <span>
+                <span className="font-mono text-sm">{s.symbol}</span>
+                <span className="ml-2 text-xs text-muted">{s.name}</span>
+              </span>
+              <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+  if (!market.up) {
+    return (
+      <section className="rounded-xl border border-down/40 bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-down">No buy</p>
+        <h2 className="mt-1 text-2xl font-semibold">No stock rule replicated.</h2>
+        <p className="mt-2 text-sm">
+          Twelve entry rules were tested. The ones that looked best on the first 32 names were then checked on 28 other stocks. None beat a coin flip there. The old pullback was right 43.5% of the time on that second set (131 days, 95% floor 35%). SPY is {market.last.toFixed(0)} versus a 50-day of {market.line.toFixed(0)}, which does not change that result.
+        </p>
+      {blocked.length > 0 && (
+          <>
+            <p className="mt-4 text-sm font-medium">These match the old pullback. They are listed so you can see them. They are not buys.</p>
+            <ul className="mt-2 divide-y divide-border">
+              {blocked.map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => onOpen(s)} className="flex w-full items-baseline justify-between py-2 text-left">
+                    <span>
+                      <span className="font-mono text-sm">{s.symbol}</span>
+                      <span className="ml-2 text-xs text-muted">{s.name}</span>
+                    </span>
+                    <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {flagged}
+      </section>
+    );
+  }
+  return (
+    <section className="rounded-xl border border-border bg-surface px-5 py-5">
+      <p className="text-xs uppercase tracking-wider text-down">No buy</p>
+      <h2 className="mt-1 text-2xl font-semibold">No stock rule replicated.</h2>
+      <p className="mt-2 text-sm">The S&P is above its 50-day ({market.last.toFixed(0)} vs {market.line.toFixed(0)}). That used to be enough to arm the pullback. On 28 stocks the rule was not tuned on, it was right 43.5% of the time. Nothing else that was tested did better.</p>
+      {blocked.length > 0 && (
+        <>
+          <p className="mt-4 text-sm font-medium">These match the old pullback. They are not buys.</p>
+          <ul className="mt-2 divide-y divide-border">
+            {blocked.map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => onOpen(s)} className="flex w-full items-baseline justify-between py-2 text-left">
+                  <span>
+                    <span className="font-mono text-sm">{s.symbol}</span>
+                    <span className="ml-2 text-xs text-muted">{s.name}</span>
+                  </span>
+                  <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {flagged}
+    </section>
+  );
+}
+
+function Setups({
+  setups,
+  error,
+  growth,
+  spyCloses,
+  onOpen,
+}: {
+  setups: Setup[] | null;
+  error: string | null;
+  growth: GrowthHit[] | null;
+  spyCloses: number[] | null;
+  onOpen: (s: Setup) => void;
+}) {
+  const entries = (setups ?? []).filter((s) => s.stance === "enter" && s.kind !== "crypto");
+  const coins = (setups ?? []).filter((s) => s.stance === "enter" && s.kind === "crypto");
+  const blocked = (setups ?? []).filter((s) => (s.title.includes("market trend") || s.title.includes("Pattern only")) && s.kind !== "crypto");
+  const coinsBlocked = (setups ?? []).filter((s) => (s.title.includes("market trend") || s.title.includes("Pattern only")) && s.kind === "crypto");
+  const exits = (setups ?? []).filter((s) => s.stance === "exit");
+  const waits = (setups ?? []).filter((s) => s.stance === "wait" && !s.title.includes("market trend") && !s.title.includes("Pattern only"));
+  const market = marketState(spyCloses);
+  return (
+    <div className="space-y-4">
+      <Conviction />
+      <BuyStatus market={market} entries={entries} blocked={blocked} onOpen={onOpen} />
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">Crypto</p>
+        <h2 className="mt-1 text-xl font-semibold">{coins.length ? `${coins.length} passed` : "No crypto passes"}</h2>
+        <p className="mt-2 text-sm text-muted">
+          Same shape as the stock pullback, with Bitcoin as the market. The stock version failed on a second set of names, and this coin version was never in that test. A coin is not a buy.
+        </p>
+        {!!coins.length && (
+          <ul className="mt-3 divide-y divide-border">
+            {coins.map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => onOpen(s)} className="flex w-full items-baseline justify-between py-2 text-left">
+                  <span>
+                    <span className="font-mono text-sm">{s.symbol}</span>
+                    <span className="ml-2 text-xs text-muted">{s.name}</span>
+                  </span>
+                  <span className="font-mono text-xs">stop {s.stop?.toFixed(2)} · target {s.target?.toFixed(2)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!!coinsBlocked.length && (
+          <>
+            <p className="mt-4 text-sm">These coins are pullbacks, but Bitcoin is under its 50-day. Not buys.</p>
+            <ul className="mt-2 divide-y divide-border">
+              {coinsBlocked.map((s) => (
+                <li key={s.id}>
+                  <button type="button" onClick={() => onOpen(s)} className="flex w-full items-baseline justify-between py-2 text-left">
+                    <span className="font-mono text-sm">{s.symbol}</span>
+                    <span className="text-xs text-muted">{s.name}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+      {!setups && !error && (
+        <p className="text-sm text-muted">Scoring the full list on ten years of daily prices. This pass takes a couple of minutes.</p>
+      )}
+      <GrowthList rows={growth} onOpen={onOpen} />
+      <StatsContext />
+      {error && <p className="text-sm text-down">{error}</p>}
+      {setups && (
+        <section className="grid gap-3 sm:grid-cols-2">
+          <Metric
+            label="Target before stop"
+            value="23%"
+            detail="13 of 56 on the newest slice of the 32-name test. Not the sum of this scan."
+            note="Breakeven is about 41%. Adding every name together counts the same day more than once, so that total is not shown."
+          />
+          <Metric
+            label="Exit rule"
+            value="52.5%"
+            detail="339 later exits, scored once. Not the sum of every name on this list."
+            note="Chance on those exits was about 55%. Adding the book together counts one day once per name, so that total is not an accuracy rate."
+          />
+        </section>
+      )}
+    <div className="space-y-3">
+      <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. Anything that is not in Get in did not pass.</p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <SetupGroup title={`Trend break (${exits.length})`} hint="Not a sell. A break of the 20-day was not a short." rows={exits} onOpen={onOpen} />
+        <SetupGroup title={`Stand aside (${waits.length})`} hint="No entry and no exit" rows={waits} onOpen={onOpen} />
+      </div>
+    </div>
+    </div>
+  );
+}
+
+function SetupGroup({
+  title,
+  hint,
+  rows,
+  onOpen,
+}: {
+  title: string;
+  hint: string;
+  rows: Setup[];
+  onOpen: (s: Setup) => void;
+}) {
+  if (!rows.length) {
+    return (
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">{title}</h2>
+          <p className="text-xs text-muted">{hint}</p>
+        </div>
+        <p className="px-4 py-6 text-sm text-muted">None right now.</p>
+      </section>
+    );
+  }
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">{title}</h2>
+        <p className="text-xs text-muted">{hint}</p>
+      </div>
+      <ul>
+        {rows.map((s) => (
+          <li key={s.id}>
+            <button
+              type="button"
+              onClick={() => onOpen(s)}
+              className="grid w-full grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 text-left hover:bg-surface-2"
+            >
+              <span className="min-w-0">
+                <span className="flex items-baseline gap-2">
+                  <span className="font-mono text-sm font-medium">{s.symbol}</span>
+                  <span className="truncate text-xs text-muted">{s.name}</span>
+                </span>
+                <span className="mt-1 block text-xs text-muted">{s.title}</span>
+              </span>
+              <span className="text-right">
+                <span className="block font-mono text-sm">{fmt(s.last)}</span>
+                <span className="mt-1 block font-mono text-[11px] text-muted">
+                  {s.upOdds == null ? "5-day history n/a" : `Above 50-day, later history ${Math.round(s.upOdds * 100)}%`}
+                  {" · "}stop {fmt(s.stop)}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Events({ events }: { events: Headline[] | null }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <Newspaper size={16} className="text-primary" />
+        <h2 className="text-sm font-medium">World and market headlines</h2>
+        <span className="ml-auto font-mono text-[11px] text-muted">BBC Business</span>
+      </div>
+      {!events && <p className="px-4 py-6 text-sm text-muted">Scanning public news…</p>}
+      <ul>
+        {(events ?? []).map((e) => (
+          <li key={e.url} className="border-b border-border last:border-0">
+            <a href={e.url} target="_blank" rel="noreferrer" className="block px-4 py-3 hover:bg-surface-2">
+              <p className="text-sm font-medium">{e.title}</p>
+              <p className="mt-1 font-mono text-[11px] text-muted">
+                {e.source}
+                {e.date ? ` · ${e.date.slice(0, 8)}` : ""}
+              </p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-bg: #101411;
+  --color-surface: #181e1a;
+  --color-surface-2: #212923;
+  --color-fg: #e7efe8;
+  --color-muted: #8d988f;
+  --color-primary: #d6f25c;
+  --color-primary-ink: #1a2208;
+  --color-up: #3cbe78;
+  --color-down: #e15d4f;
+  --color-border: #2c352f;
+  --radius: 0.875rem;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    min-height: 100%;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  body {
+    line-height: 1.5;
+    background-image: radial-gradient(circle at 0 0, #1c2618 0, transparent 28rem);
+  }
+}
