@@ -9,8 +9,10 @@ import { estimateBtc } from "@/lib/btc-estimate";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { macroResults, type MacroRow } from "@/lib/macro-results";
+import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
+import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "macro" | "report" | "markets" | "events";
+type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "macro" | "nfl" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -24,6 +26,9 @@ export function Desk() {
   const fetchPulse = useServerFn(loadBtcPulse);
   const fetchCatalysts = useServerFn(loadCatalysts);
   const fetchMacro = useServerFn(loadMacro);
+  const fetchNfl = useServerFn(loadNfl);
+  const [nfl, setNfl] = useState<NflBoard | null>(null);
+  const [nflError, setNflError] = useState<string | null>(null);
   const [macro, setMacro] = useState<MacroReading[] | null>(null);
   const [catalysts, setCatalysts] = useState<Catalyst[] | null>(null);
 
@@ -128,6 +133,15 @@ export function Desk() {
     } catch {
       setMacro([]);
       notes.push("Macro failed");
+    }
+    try {
+      setNflError(null);
+      const slate = await fetchNfl();
+      setNfl(slate);
+      notes.push(`NFL ${slate.games.length}`);
+    } catch (err) {
+      setNflError(err instanceof Error ? err.message : "NFL feed unavailable");
+      notes.push("NFL failed");
     }
     try {
       const boardCards = await fetchBoardCards();
@@ -353,6 +367,7 @@ export function Desk() {
           <p className="mt-2 hidden px-3 pt-2 text-[10px] uppercase tracking-wider text-muted lg:block">Desk</p>
           <TabButton active={tab === "setups"} onClick={() => setTab("setups")} label="Scan" />
           <TabButton active={tab === "macro"} onClick={() => setTab("macro")} label="Macro" />
+          <TabButton active={tab === "nfl"} onClick={() => setTab("nfl")} label="NFL" />
           <TabButton active={tab === "report"} onClick={() => setTab("report")} label="Tests" />
           <TabButton active={tab === "markets"} onClick={() => setTab("markets")} label="Chart" />
           <TabButton active={tab === "events"} onClick={() => setTab("events")} label="News" />
@@ -409,6 +424,8 @@ export function Desk() {
           <Events events={events} />
         ) : tab === "macro" ? (
           <Macro readings={macro} />
+        ) : tab === "nfl" ? (
+          <Nfl board={nfl} error={nflError} />
         ) : tab === "setups" ? (
           <Setups
             setups={setups}
@@ -1586,6 +1603,141 @@ function BtcCard({ price, pulse, now }: { price: number | null; pulse: BtcPulse 
         </>
       )}
     </section>
+  );
+}
+
+const POSITION_NAME: Record<Pos, string> = { RB: "Running backs", WR: "Wide receivers", TE: "Tight ends" };
+const VARIANT_NAME: Record<string, string> = {
+  "season-average": "each player's season average",
+  "recent-form": "recent form (newer games count more)",
+  "recent+defense": "recent form adjusted for the opposing defense",
+  "recent+game-total": "recent form adjusted for the betting total",
+  "recent+defense+game-total": "recent form adjusted for the defense and the betting total",
+};
+
+function NflPlayer({ pick, rank }: { pick: NflPick; rank: number }) {
+  const tilt = (x: number) => `${x >= 1 ? "+" : "−"}${Math.abs(Math.round((x - 1) * 100))}%`;
+  return (
+    <li className="flex items-baseline justify-between gap-3 py-2">
+      <span className="min-w-0">
+        <span className={`text-sm ${rank === 0 ? "font-semibold" : ""}`}>{pick.name}</span>
+        <span className="ml-2 font-mono text-[11px] text-muted">{pick.team}</span>
+        {pick.status && <span className="ml-2 text-[11px] text-down">{pick.status}</span>}
+        <span className="mt-0.5 block font-mono text-[11px] text-muted">
+          {pick.touches.toFixed(1)} looks a game · {pick.games} games · defense {tilt(pick.defense)} · game {tilt(pick.gameTotal)}
+        </span>
+      </span>
+      <span className={`font-mono text-sm ${rank === 0 ? "text-primary" : ""}`}>{pick.proj.toFixed(1)}</span>
+    </li>
+  );
+}
+
+function Nfl({ board, error }: { board: NflBoard | null; error: string | null }) {
+  if (error) return <p className="text-sm text-down">{error}</p>;
+  if (!board) return <p className="text-sm text-muted">Loading this week's games, lines and injury reports…</p>;
+  const scores = board.scores;
+  const used = scores?.variants.find((v) => v.variant === board.variant) ?? null;
+  const share = (t: { hits: number; n: number }) => (t.n ? `${Math.round((100 * t.hits) / t.n)}%` : "—");
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">NFL · {board.year} week {board.week}</p>
+        <h1 className="mt-1 text-2xl font-semibold">Likely best back, receiver and tight end in each game</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          A player's number is a tenth of a point per yard, six per touchdown and half a point per catch. Five ways of projecting it were scored week by week, each week from earlier weeks only. The ranking uses the one that missed by the least: {VARIANT_NAME[board.variant] ?? board.variant}.
+        </p>
+        {board.stale && (
+          <p className="mt-3 text-sm text-down">
+            The box scores stop at week {board.throughWeek}. Run <span className="font-mono">npm run nfl:update</span> to bring in the weeks since.
+          </p>
+        )}
+      </section>
+
+      {scores && used && (
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-medium">How often the top pick was right</h2>
+            <p className="text-xs text-muted">
+              Weeks {scores.fromWeek} to {scores.toWeek}. In each game the projected best player at a position was compared with who really was best, among players who took the field.
+            </p>
+          </div>
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Position</th>
+                <th className="px-4 py-2 font-medium">Was the best</th>
+                <th className="px-4 py-2 font-medium">In the top two</th>
+                <th className="px-4 py-2 font-medium">Picking at random</th>
+                <th className="px-4 py-2 font-medium">Games</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {POSITIONS.map((p) => (
+                <tr key={p} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">{POSITION_NAME[p]}</td>
+                  <td className="px-4 py-2 text-primary">{share(used.top1[p])}</td>
+                  <td className="px-4 py-2">{share(used.top2[p])}</td>
+                  <td className="px-4 py-2 text-muted">{Math.round(scores.random1[p] * 100)}% / {Math.round(scores.random2[p] * 100)}%</td>
+                  <td className="px-4 py-2 text-muted">{used.top1[p].n}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="border-t border-border px-4 py-3">
+            <p className="text-xs text-muted">Average miss per player, by method (lower is better):</p>
+            <ul className="mt-1 grid gap-x-6 font-mono text-xs sm:grid-cols-2">
+              {scores.variants.map((v) => (
+                <li key={v.variant} className={v.variant === board.variant ? "text-primary" : "text-muted"}>
+                  {v.miss.toFixed(2)} · {VARIANT_NAME[v.variant] ?? v.variant}{v.variant === board.variant ? " (used)" : ""}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-xs text-muted">
+              The defense and betting-total figures beside each player are shown for context. They move the ranking only when the method in use includes them, which it does when that method has the smallest miss. A scratch announced after the injury report, or a role change this week, is not in any of this.
+            </p>
+          </div>
+        </section>
+      )}
+
+      {!board.games.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {board.games.map((game) => (
+          <section key={game.id} className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-base font-semibold">{game.away} at {game.home}</h2>
+                <p className="font-mono text-[11px] text-muted" suppressHydrationWarning>
+                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
+                </p>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                {game.line ? `${game.line}, total ${game.total ?? "—"}` : "No betting line posted"}
+                {game.homeImplied != null && game.awayImplied != null ? ` · implied ${game.away} ${game.awayImplied.toFixed(1)}, ${game.home} ${game.homeImplied.toFixed(1)}` : ""}
+                {" · "}{game.indoor ? "Indoors" : game.weather ?? "Outdoors, no forecast posted"}
+              </p>
+              {game.state !== "pre" && <p className="mt-1 text-xs text-muted">Projections are from before kickoff and do not change during the game.</p>}
+            </div>
+            <div className="grid gap-x-6 px-4 py-2 sm:grid-cols-3">
+              {POSITIONS.map((p) => (
+                <div key={p}>
+                  <p className="pt-2 text-[11px] uppercase tracking-wider text-muted">{POSITION_NAME[p]}</p>
+                  {game.picks[p].length ? (
+                    <ul className="divide-y divide-border">
+                      {game.picks[p].map((pick, i) => (
+                        <NflPlayer key={pick.pid} pick={pick} rank={i} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="py-2 text-xs text-muted">No one with two games played.</p>
+                  )}
+                </div>
+              ))}
+            </div>
+            {game.missing.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-muted">Left out: {game.missing.join(", ")}.</p>}
+          </section>
+        ))}
+      </div>
+    </div>
   );
 }
 
