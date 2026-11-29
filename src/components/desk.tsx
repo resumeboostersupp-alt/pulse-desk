@@ -8,6 +8,7 @@ import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { dailyVol, entryLevels, entryVerdict, type EntryClass, type EntryLevel } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
+import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
@@ -61,6 +62,12 @@ export function Desk() {
   const liveTicks = useRef(new Map<string, { price: number; asOf: number }>());
   const [liveIds, setLiveIds] = useState<string[]>([]);
   const [socket, setSocket] = useState<"connecting" | "live" | "down">("connecting");
+  const [tape, setTape] = useState<"connecting" | "live" | "down">("connecting");
+  // A market counts as streaming only while its last tick is under 90 seconds old.
+  const freshIds = () => {
+    const cut = Date.now() - 90_000;
+    return [...liveTicks.current.entries()].filter(([, tick]) => tick.asOf >= cut).map(([id]) => id);
+  };
   const [now, setNow] = useState(() => Date.now());
 
   function takeBoard(rows: Quote[]) {
@@ -71,11 +78,12 @@ export function Desk() {
     }
     setBoard(rows.map((row) => {
       const tick = liveTicks.current.get(row.id);
-      if (!tick) return row;
+      if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
       const prev = priorClose.current.get(row.id);
       return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
     }));
     setCheckedAt(Date.now());
+    setLiveIds(freshIds());
   }
   const [span, setSpan] = useState<60 | 120 | 250 | 500 | 1260 | 2520>(1260);
   const [show20, setShow20] = useState(true);
@@ -228,11 +236,11 @@ export function Desk() {
       flush = 0;
       setBoard((cur) => (cur ? cur.map((row) => {
         const tick = liveTicks.current.get(row.id);
-        if (!tick) return row;
+        if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
         const prev = priorClose.current.get(row.id);
         return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
       }) : cur));
-      setLiveIds([...liveTicks.current.keys()]);
+      setLiveIds(freshIds());
       setSocket("live");
     };
     const connect = () => {
@@ -270,6 +278,57 @@ export function Desk() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Stocks, funds, futures and currencies: one socket for every row on the board.
+  const feedKey = (board ?? []).filter((quote) => quote.kind !== "crypto" && quote.feed).map((quote) => `${quote.feed}>${quote.id}`).join(",");
+  useEffect(() => {
+    if (!feedKey) return;
+    const byFeed = new Map(feedKey.split(",").map((pair) => pair.split(">") as [string, string]));
+    let ws: WebSocket | null = null;
+    let stop = false;
+    let retry = 0;
+    let flush = 0;
+    const paint = () => {
+      flush = 0;
+      setBoard((cur) => (cur ? cur.map((row) => {
+        const tick = liveTicks.current.get(row.id);
+        if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
+        const prev = priorClose.current.get(row.id);
+        return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+      }) : cur));
+      setLiveIds(freshIds());
+    };
+    const connect = () => {
+      if (stop) return;
+      ws = new WebSocket(LIVE_FEED_URL);
+      setTape("connecting");
+      ws.onopen = () => {
+        setTape("live");
+        ws?.send(JSON.stringify({ subscribe: [...byFeed.keys()] }));
+      };
+      ws.onmessage = (event) => {
+        const tick = readFrame(String(event.data));
+        const id = tick ? byFeed.get(tick.id) : undefined;
+        if (!tick || !id) return;
+        liveTicks.current.set(id, { price: tick.price, asOf: tick.time });
+        const prev = previousClose(tick);
+        if (prev) priorClose.current.set(id, prev);
+        if (!flush) flush = window.setTimeout(paint, 1000);
+      };
+      ws.onclose = () => {
+        setTape("down");
+        if (!stop) retry = window.setTimeout(connect, 5000);
+      };
+    };
+    connect();
+    return () => {
+      stop = true;
+      window.clearTimeout(retry);
+      window.clearTimeout(flush);
+      ws?.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedKey]);
 
   useEffect(() => {
     if (!selected) return;
@@ -368,7 +427,7 @@ export function Desk() {
           <div>
             <p className="text-base font-semibold tracking-tight">Pulse Desk</p>
             <p className="font-mono text-[11px] text-muted">
-              {liveIds.length ? `${liveIds.length} coins live · other markets closed` : "No live stock tape"}
+              {liveIds.length ? `${liveIds.length} markets streaming now` : tape === "live" ? "Tape connected · markets closed" : "No live tape"}
             </p>
           </div>
         </div>
@@ -418,6 +477,7 @@ export function Desk() {
               checkedAt={checkedAt}
               liveIds={liveIds}
               socket={socket}
+              tape={tape}
               now={now}
               stockAsOf={sessionDate(board, tab === "crypto" ? "crypto" : tab === "fx" ? "fx" : tab === "futures" ? "futures" : "equity")}
               onOpen={(quote) => {
@@ -908,7 +968,7 @@ function priorCloseOf(row: Quote): number | null {
 const assetPage: Record<"equity" | "futures" | "crypto" | "fx", { title: string; blurb: string }> = {
   equity: {
     title: "Stocks",
-    blurb: "Stocks and funds. The print stays on the last session while the exchange is closed.",
+    blurb: "Stocks and funds. Prices stream while the exchange is open. Outside those hours a row holds its last print.",
   },
   futures: {
     title: "Futures",
@@ -916,7 +976,7 @@ const assetPage: Record<"equity" | "futures" | "crypto" | "fx", { title: string;
   },
   crypto: {
     title: "Crypto",
-    blurb: "Coinbase streams these on a live socket. The row is about a second behind that tape. A stock is not on this socket.",
+    blurb: "Coinbase streams these on a live socket. The row is about a second behind that tape.",
   },
   fx: {
     title: "FX",
@@ -1025,6 +1085,7 @@ function PriceBook({
   checkedAt,
   liveIds,
   socket,
+  tape,
   now,
   stockAsOf,
   onOpen,
@@ -1041,6 +1102,7 @@ function PriceBook({
   checkedAt: number | null;
   liveIds: string[];
   socket: "connecting" | "live" | "down";
+  tape: "connecting" | "live" | "down";
   now: number;
   stockAsOf: string | null;
   onOpen: (quote: Quote) => void;
@@ -1068,13 +1130,17 @@ function PriceBook({
         <div className="rounded-lg border border-border bg-surface px-4 py-3">
           <p className="text-xs uppercase tracking-wider text-primary">Live</p>
           <p className="mt-1 text-sm">
-            {socket === "live" ? `${liveIds.length} coins are on the Coinbase socket. A row marked Live is the tape, a second or two old.` : socket === "down" ? "The coin socket dropped. Those rows show the last print until it reconnects." : "Connecting to the coin socket."}
+            {socket === "live" ? `${allQuotes.filter((quote) => quote.kind === "crypto" && liveIds.includes(quote.id)).length} coins are on the Coinbase socket. A row marked Live is the tape, a second or two old.` : socket === "down" ? "The coin socket dropped. Those rows show the last print until it reconnects." : "Connecting to the coin socket."}
           </p>
           <p className="mt-1 font-mono text-xs text-muted" suppressHydrationWarning>Page clock {new Date(now).toLocaleTimeString()}</p>
         </div>
         <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-xs uppercase tracking-wider text-muted">Not live</p>
-          <p className="mt-1 text-sm">Stocks, futures, and FX are the last session{stockAsOf ? `, ${stockAsOf} on this tab` : ""}. The book checked them {checkedAt ? new Date(checkedAt).toLocaleTimeString() : "once"} and will again in 15 seconds. They are not ticking.</p>
+          <p className="text-xs uppercase tracking-wider text-muted">Streaming when open</p>
+          <p className="mt-1 text-sm">
+            Stocks, futures and currencies stream on a second socket while their markets trade{stockAsOf ? `. The last print on this tab is ${stockAsOf}` : ""}.{" "}
+            {tape === "live" ? "It is connected, and a row ticks only when that market trades." : tape === "down" ? "It dropped and is reconnecting. Rows show the 15-second check until it is back." : "It is connecting."}{" "}
+            Every row is also checked every 15 seconds{checkedAt ? `, last at ${new Date(checkedAt).toLocaleTimeString()}` : ""}.
+          </p>
         </div>
       </div>
       <input
@@ -1105,7 +1171,7 @@ function PriceBook({
                     <button type="button" onClick={() => onOpen(quote)} className="font-mono font-medium hover:underline">{quote.symbol}</button>
                   </td>
                   <td className="px-4 py-2 text-muted">{quote.name}</td>
-                  <td className="px-4 py-2 font-mono text-xs">{quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf) / 1000))}s</span> : <span className="text-muted">Not live · {quote.asOf ? new Date(quote.asOf).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "no print"}</span>}</td>
+                  <td className="px-4 py-2 font-mono text-xs">{quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf) / 1000))}s</span> : <span className="text-muted">Last print · {quote.asOf ? new Date(quote.asOf).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "no print"}</span>}</td>
                   <td className="px-4 py-2 text-right font-mono">{fmt(quote.price)}</td>
                   <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{pct(quote.change)}</td>
                 </tr>

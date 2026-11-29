@@ -11,6 +11,8 @@ export type Quote = {
   price: number;
   change: number;
   asOf?: number;
+  /** The symbol this market goes by on the streaming feed. */
+  feed?: string;
 };
 
 export type Series = Quote & { bars: Bar[] };
@@ -266,7 +268,7 @@ export const listBoard = createServerFn({ method: "GET" }).handler(async (): Pro
   for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
   const part = await Promise.all(items.map(async (item) => {
     const q = latest.get(item.yahoo) ?? (await quoteOf(item.yahoo));
-    return q ? { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf } : null;
+    return q ? { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: item.yahoo } : null;
   }));
   rows.push(...part.filter((row): row is NonNullable<(typeof part)[number]> => row != null));
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
