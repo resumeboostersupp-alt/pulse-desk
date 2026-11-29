@@ -1,0 +1,143 @@
+// A live estimate of where Bitcoin closes the 15-minute window that is running.
+//
+// It is built from 5-minute bars. The shape of the spread is learned on the
+// older 60% of windows and every claim it makes is scored on the newer 40%.
+// It is an estimate of a range and a probability, not an entry: most of what
+// it knows is where price already sits against the window's open.
+
+export type Tally = { hits: number; n: number };
+
+export type BtcModel = {
+  /** Standard deviation of a 5-minute log return over the last day. */
+  vol5: number;
+  /** 101 sorted quantiles (0%..100%) of the standardized move left in a window. */
+  grid: number[];
+  /** How often the 80% range held the close, on windows the shape never saw. */
+  cover80: Tally;
+  /** When the estimate said 70% or more for one side, how often that side won. */
+  conf70: Tally;
+  /** Mean squared error of the probability, and of always saying 50%. Lower is better. */
+  brier: number;
+  brierFlat: number;
+  windows: number;
+  testWindows: number;
+};
+
+export type Bar5 = { t: number; o: number; c: number };
+
+const WINDOW = 900;
+const STEP = 300;
+const DAY_BARS = 288;
+
+/** Share of the learned moves at or below `x`, kept away from 0 and 1. */
+export function cdf(grid: number[], x: number): number {
+  const last = grid.length - 1;
+  if (last < 1) return 0.5;
+  if (x <= grid[0]) return 0.005;
+  if (x >= grid[last]) return 0.995;
+  let lo = 0;
+  let hi = last;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (grid[mid] <= x) lo = mid;
+    else hi = mid;
+  }
+  const span = grid[hi] - grid[lo];
+  const p = (lo + (span > 0 ? (x - grid[lo]) / span : 0)) / last;
+  return Math.min(0.995, Math.max(0.005, p));
+}
+
+const quantile = (grid: number[], p: number) => grid[Math.round(p * (grid.length - 1))];
+
+/** Fits the spread and scores it. `bars` are finished 5-minute bars, oldest first. */
+export function fitBtc(bars: Bar5[]): BtcModel | null {
+  if (bars.length < DAY_BARS * 4) return null;
+  const ret: number[] = [0];
+  for (let i = 1; i < bars.length; i++) ret.push(Math.log(bars[i].c / bars[i - 1].c));
+  // vol[i] is the spread of the day of returns ending at bar i.
+  const vol: Array<number | null> = new Array(bars.length).fill(null);
+  let sum = 0;
+  let sumSq = 0;
+  for (let i = 1; i < bars.length; i++) {
+    sum += ret[i];
+    sumSq += ret[i] * ret[i];
+    if (i > DAY_BARS) {
+      sum -= ret[i - DAY_BARS];
+      sumSq -= ret[i - DAY_BARS] * ret[i - DAY_BARS];
+    }
+    if (i >= DAY_BARS) {
+      const mean = sum / DAY_BARS;
+      const variance = sumSq / DAY_BARS - mean * mean;
+      vol[i] = variance > 0 ? Math.sqrt(variance) : null;
+    }
+  }
+
+  type Win = { open: number; close: number; after: number[]; vol: number };
+  const wins: Win[] = [];
+  for (let i = DAY_BARS + 1; i + 2 < bars.length; i++) {
+    if (bars[i].t % WINDOW !== 0) continue;
+    if (bars[i + 1].t !== bars[i].t + STEP || bars[i + 2].t !== bars[i].t + 2 * STEP) continue;
+    const v = vol[i - 1];
+    if (v == null) continue;
+    // Price after 0, 1 and 2 of the window's three bars.
+    wins.push({ open: bars[i].o, close: bars[i + 2].c, after: [bars[i].o, bars[i].c, bars[i + 1].c], vol: v });
+  }
+  if (wins.length < 400) return null;
+
+  const cut = Math.floor(wins.length * 0.6);
+  const learned: number[] = [];
+  for (const w of wins.slice(0, cut)) {
+    for (let k = 0; k < 3; k++) learned.push(Math.log(w.close / w.after[k]) / (w.vol * Math.sqrt(3 - k)));
+  }
+  learned.sort((a, b) => a - b);
+  const grid: number[] = [];
+  for (let q = 0; q <= 100; q++) grid.push(learned[Math.min(learned.length - 1, Math.round((q / 100) * (learned.length - 1)))]);
+
+  const cover80: Tally = { hits: 0, n: 0 };
+  const conf70: Tally = { hits: 0, n: 0 };
+  let brier = 0;
+  let brierN = 0;
+  const q10 = quantile(grid, 0.1);
+  const q90 = quantile(grid, 0.9);
+  const test = wins.slice(cut);
+  for (const w of test) {
+    const above = w.close > w.open;
+    for (let k = 0; k < 3; k++) {
+      const s = w.vol * Math.sqrt(3 - k);
+      const left = Math.log(w.close / w.after[k]);
+      cover80.n += 1;
+      if (left >= q10 * s && left <= q90 * s) cover80.hits += 1;
+      if (k === 0) continue;
+      const p = 1 - cdf(grid, -Math.log(w.after[k] / w.open) / s);
+      brier += (p - (above ? 1 : 0)) ** 2;
+      brierN += 1;
+      if (p >= 0.7 || p <= 0.3) {
+        conf70.n += 1;
+        if (p >= 0.7 === above) conf70.hits += 1;
+      }
+    }
+  }
+  const liveVol = vol[bars.length - 1];
+  if (liveVol == null || !brierN) return null;
+  return { vol5: liveVol, grid, cover80, conf70, brier: brier / brierN, brierFlat: 0.25, windows: wins.length, testWindows: test.length };
+}
+
+export type BtcEstimate = {
+  /** Chance the window closes above where it opened. */
+  pAbove: number;
+  mid: number;
+  low: number;
+  high: number;
+};
+
+/** The estimate for a window that opened at `open`, with `price` now and `secondsLeft` to run. */
+export function estimateBtc(model: BtcModel, open: number, price: number, secondsLeft: number): BtcEstimate {
+  const spread = model.vol5 * Math.sqrt(Math.max(secondsLeft, 1) / STEP);
+  const pAbove = 1 - cdf(model.grid, -Math.log(price / open) / spread);
+  return {
+    pAbove,
+    mid: price * Math.exp(quantile(model.grid, 0.5) * spread),
+    low: price * Math.exp(quantile(model.grid, 0.1) * spread),
+    high: price * Math.exp(quantile(model.grid, 0.9) * spread),
+  };
+}

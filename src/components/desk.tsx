@@ -5,8 +5,12 @@ import { Activity, Newspaper, RefreshCw } from "lucide-react";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadGrowth, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type GrowthHit, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
+import { estimateBtc } from "@/lib/btc-estimate";
+import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
+import { loadMacro, type MacroReading } from "@/lib/macro.functions";
+import { macroResults, type MacroRow } from "@/lib/macro-results";
 
-type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "report" | "markets" | "events";
+type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "macro" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -19,6 +23,8 @@ export function Desk() {
   const fetchNews = useServerFn(loadCompanyNews);
   const fetchPulse = useServerFn(loadBtcPulse);
   const fetchCatalysts = useServerFn(loadCatalysts);
+  const fetchMacro = useServerFn(loadMacro);
+  const [macro, setMacro] = useState<MacroReading[] | null>(null);
   const [catalysts, setCatalysts] = useState<Catalyst[] | null>(null);
 
   const [tab, setTab] = useState<Tab>("equity");
@@ -114,6 +120,14 @@ export function Desk() {
     } catch {
       setContext([]);
       notes.push("Context failed");
+    }
+    try {
+      const readings = await fetchMacro();
+      setMacro(readings);
+      notes.push(`Macro ${readings.length}`);
+    } catch {
+      setMacro([]);
+      notes.push("Macro failed");
     }
     try {
       const boardCards = await fetchBoardCards();
@@ -338,6 +352,7 @@ export function Desk() {
           <TabButton active={tab === "fx"} onClick={() => setTab("fx")} label="FX" />
           <p className="mt-2 hidden px-3 pt-2 text-[10px] uppercase tracking-wider text-muted lg:block">Desk</p>
           <TabButton active={tab === "setups"} onClick={() => setTab("setups")} label="Scan" />
+          <TabButton active={tab === "macro"} onClick={() => setTab("macro")} label="Macro" />
           <TabButton active={tab === "report"} onClick={() => setTab("report")} label="Tests" />
           <TabButton active={tab === "markets"} onClick={() => setTab("markets")} label="Chart" />
           <TabButton active={tab === "events"} onClick={() => setTab("events")} label="News" />
@@ -358,7 +373,7 @@ export function Desk() {
       </aside>
       <main className="px-4 py-5 lg:px-8">
         <ContextStrip cards={context} />
-        {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />}
+        {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} now={now} />}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
@@ -392,6 +407,8 @@ export function Desk() {
           </>
         ) : tab === "events" ? (
           <Events events={events} />
+        ) : tab === "macro" ? (
+          <Macro readings={macro} />
         ) : tab === "setups" ? (
           <Setups
             setups={setups}
@@ -1519,38 +1536,175 @@ function GrowthList({ rows, onOpen }: { rows: GrowthHit[] | null; onOpen: (s: Se
   );
 }
 
-function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | null }) {
+function BtcCard({ price, pulse, now }: { price: number | null; pulse: BtcPulse | null; now: number }) {
   const live = price ?? pulse?.last ?? null;
-  const settle = pulse ? new Date(pulse.settle) : null;
-  const gap = live != null && pulse ? live - pulse.line : null;
-  const share = pulse && pulse.bars ? pulse.lower / pulse.bars : null;
-  const lean = pulse && pulse.bars >= 200 ? (pulse.lowerLow > 0.5 ? "lower" : pulse.lowerHigh < 0.5 ? "higher" : null) : null;
+  const settle = pulse ? Date.parse(pulse.settle) : null;
+  const left = settle == null ? null : Math.round((settle - now) / 1000);
+  const model = pulse?.model ?? null;
+  const running = live != null && pulse != null && left != null && left > 0;
+  const est = running && model ? estimateBtc(model, pulse.line, live, left) : null;
+  const share = (t: { hits: number; n: number }) => (t.n ? `${((100 * t.hits) / t.n).toFixed(1)}%` : "—");
   return (
     <section className="mb-5 rounded-xl border border-border bg-surface px-5 py-4">
       <p className="text-xs uppercase tracking-wider text-muted">
-        Bitcoin, this 15-minute window{settle ? ` · closes ${settle.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}
+        Bitcoin, this 15-minute window
+        {settle != null ? ` · closes ${new Date(settle).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}
+        {running ? ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : ""}
       </p>
-      {(live == null || !pulse || gap == null) && <p className="mt-2 text-sm text-muted">Waiting for the live print.</p>}
-      {live != null && pulse && gap != null && (
+      {(live == null || !pulse) && <p className="mt-2 text-sm text-muted">Waiting for the live print.</p>}
+      {live != null && pulse && !running && <p className="mt-2 text-sm text-muted">This window has closed. The next one loads within 15 seconds.</p>}
+      {running && !est && (
+        <p className="mt-2 text-sm">
+          Live <span className="font-mono">{fmt(live)}</span>, opened at <span className="font-mono">{fmt(pulse.line)}</span>. Too little 5-minute history came back to fit and score an estimate, so none is shown.
+        </p>
+      )}
+      {running && est && model && (
         <>
-          <p className={`mt-2 text-sm ${gap >= 0 ? "text-up" : "text-down"}`}>{gap >= 0 ? "Above" : "Below"} where this window opened</p>
-          <p className="font-mono text-3xl font-semibold tracking-tight">{fmt(live)}</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-muted">Estimated close</p>
+              <p className="font-mono text-3xl font-semibold tracking-tight">{fmt(est.mid)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-muted">80% range</p>
+              <p className="font-mono text-lg">{fmt(est.low)} to {fmt(est.high)}</p>
+            </div>
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-muted">Closes above its open</p>
+              <p className={`font-mono text-lg ${est.pAbove >= 0.5 ? "text-up" : "text-down"}`}>{Math.round(est.pAbove * 100)}%</p>
+            </div>
+          </div>
           <p className="mt-3 text-sm">
-            The window opened at <span className="font-mono">{fmt(pulse.line)}</span>. Price is {fmt(Math.abs(gap))} {gap >= 0 ? "above" : "below"} it.
-            {pulse.typicalMove != null ? ` A typical move between two 15-minute closes is ${fmt(pulse.typicalMove)}.` : ""}
+            Live <span className="font-mono">{fmt(live)}</span>. The window opened at <span className="font-mono">{fmt(pulse.line)}</span>, so price is {fmt(Math.abs(live - pulse.line))} {live >= pulse.line ? "above" : "below"} it. The estimate moves with every print and the range narrows as the window runs out.
           </p>
           <p className="mt-2 text-xs text-muted">
-            {share == null
-              ? "No scored history is loaded."
-              : `Over the last ${pulse.days} days, ${pulse.lower.toLocaleString()} of ${pulse.bars.toLocaleString()} 15-minute bars closed lower than the bar before: ${pct1(share)}, 95% range ${pct1(pulse.lowerLow)} to ${pct1(pulse.lowerHigh)}. ${
-                  lean
-                    ? `That range sits on the ${lean} side of a coin flip. It is the drift of one ${pulse.days}-day stretch, it is smaller than a trading spread, and it is not a price target.`
-                    : "That range includes a coin flip, so no direction is called."
-                }`}
+            Fitted on the older 60% of {model.windows.toLocaleString()} windows from the last {pulse.days} days, then scored on the {model.testWindows.toLocaleString()} it had not seen. The 80% range held the close {share(model.cover80)} of the time ({model.cover80.hits.toLocaleString()} of {model.cover80.n.toLocaleString()}). When it gave one side 70% or more, that side won {share(model.conf70)} of {model.conf70.n.toLocaleString()} times. Its error score is {model.brier.toFixed(3)} against {model.brierFlat.toFixed(3)} for always saying 50%.
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Nearly all of that comes from where price already sits against the open, which anyone trading this window can also see. It is a best estimate of the close, not an entry.
           </p>
         </>
       )}
     </section>
+  );
+}
+
+function Macro({ readings }: { readings: MacroReading[] | null }) {
+  const byKey = new Map<string, MacroRow>(macroResults.rows.map((row) => [`${row.state}|${row.target}`, row]));
+  const kept = macroResults.rows.filter((row) => row.verdict.includes("both halves"));
+  const onNow = new Set((readings ?? []).flatMap((reading) => reading.states.filter((state) => state.on).map((state) => state.id)));
+  const points = (row: MacroRow | undefined) => {
+    if (!row || row.verdict === "too few") return null;
+    const n = row.first.n + row.second.n;
+    const baseN = row.first.baseN + row.second.baseN;
+    if (!n || !baseN) return null;
+    return 100 * ((row.first.hits + row.second.hits) / n - (row.first.baseHits + row.second.baseHits) / baseN);
+  };
+  const tooFew = macroResults.tests - macroResults.scored;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">Macro</p>
+        <h1 className="mt-1 text-2xl font-semibold">
+          {kept.length ? `${kept.length} macro ${kept.length === 1 ? "state" : "states"} held up` : "No macro state has earned an entry."}
+        </h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          {MACRO_STATES.length} states were written down first, then each was scored on {MACRO_TARGETS.length} markets: was the market higher {macroResults.horizon} sessions later more often than on any day? That is {macroResults.tests} tests. {macroResults.scored} had enough cases to judge and {tooFew} did not. A row counts only if it shows in both halves of history, because with this many tests one lucky half is expected. Chance alone would pass about {macroResults.expectedByChance}. Scored {macroResults.generatedAt.slice(0, 10)}.
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Where each indicator is now</h2>
+          <p className="text-xs text-muted">The newest reading that is already public, using the same publication delay the scoring used.</p>
+        </div>
+        {!readings && <p className="px-4 py-6 text-sm text-muted">Loading the latest readings…</p>}
+        {readings && !readings.length && <p className="px-4 py-6 text-sm text-down">No macro series loaded.</p>}
+        <ul className="divide-y divide-border">
+          {(readings ?? []).map((reading) => {
+            const active = reading.states.filter((state) => state.on);
+            return (
+              <li key={reading.id} className="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-baseline">
+                <span>
+                  <span className="text-sm font-medium">{reading.name}</span>
+                  <span className="mt-1 block text-xs text-muted">
+                    {active.length ? active.map((state) => state.label).join(" · ") : "None of its states is on."} {reading.note}
+                  </span>
+                </span>
+                <span className="text-right font-mono text-sm">
+                  {reading.unit === "$" ? "$" : ""}{reading.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}{reading.unit && reading.unit !== "$" ? ` ${reading.unit}` : ""}
+                  <span className="block text-[11px] text-muted">{reading.date}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      {kept.length > 0 && (
+        <section className="rounded-xl border border-primary/40 bg-surface">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-medium">Held in both halves</h2>
+            <p className="text-xs text-muted">Each is still a tendency over {macroResults.horizon} sessions, not a price target.</p>
+          </div>
+          <ul className="divide-y divide-border">
+            {kept.map((row) => (
+              <li key={`${row.state}-${row.target}`} className="px-4 py-3 text-sm">
+                <span className="font-medium">{MACRO_STATES.find((state) => state.id === row.state)?.label}</span> → {row.targetName} ({row.target}) {row.verdict}
+                {onNow.has(row.state) ? <span className="ml-2 text-xs text-primary">on now</span> : null}
+                <span className="mt-1 block font-mono text-xs text-muted">
+                  first half {row.first.hits} of {row.first.n} vs {row.first.baseHits} of {row.first.baseN} on any day · second half {row.second.hits} of {row.second.n} vs {row.second.baseHits} of {row.second.baseN}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Every state against every market</h2>
+          <p className="text-xs text-muted">
+            Each cell is how many points more (or fewer) often the market was higher {macroResults.horizon} sessions later while the state was on, against any day. A dot means too few cases. Grey numbers did not repeat in both halves, so they are noise until they do.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr>
+                <th className="px-4 py-2 font-medium">State</th>
+                {MACRO_TARGETS.map(([symbol]) => (
+                  <th key={symbol} className="px-2 py-2 text-right font-medium">{symbol}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="font-mono">
+              {MACRO_STATES.map((state) => (
+                <tr key={state.id} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">
+                    {state.label}
+                    {onNow.has(state.id) ? <span className="ml-2 text-primary">on now</span> : null}
+                  </td>
+                  {MACRO_TARGETS.map(([symbol]) => {
+                    const row = byKey.get(`${state.id}|${symbol}`);
+                    const gap = points(row);
+                    const held = row?.verdict.includes("both halves");
+                    return (
+                      <td key={symbol} className={`px-2 py-2 text-right ${held ? (row?.verdict.startsWith("higher") ? "font-semibold text-up" : "font-semibold text-down") : "text-muted"}`}>
+                        {gap == null ? "·" : `${gap >= 0 ? "+" : ""}${gap.toFixed(0)}`}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="px-4 py-3 text-xs text-muted">
+          Blocks are {macroResults.horizon} sessions apart so no two cases share a day. Sectors move together, so one macro state is closer to one bet than to {MACRO_TARGETS.length}. Re-run with <span className="font-mono">npm run backtest:macro</span>. To try an idea, add a state to <span className="font-mono">src/lib/macro.ts</span> and score it before it is shown.
+        </p>
+      </section>
+    </div>
   );
 }
 

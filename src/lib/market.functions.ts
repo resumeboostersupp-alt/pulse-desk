@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { analyze, wilson, type Bar, type Pattern } from "@/lib/signals";
+import { analyze, type Bar, type Pattern } from "@/lib/signals";
+import { fitBtc, type Bar5, type BtcModel } from "@/lib/btc-estimate";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
 
 export type Quote = {
@@ -71,13 +72,8 @@ export type BtcPulse = {
   /** Open of the 15-minute window that is running now. */
   line: number;
   settle: string;
-  /** Scored 15-minute bars, and how many closed below the bar before. */
-  bars: number;
-  lower: number;
-  lowerLow: number;
-  lowerHigh: number;
-  /** Median absolute move between two 15-minute closes, in dollars. */
-  typicalMove: number | null;
+  /** null when there was too little history to fit and score an estimate. */
+  model: BtcModel | null;
   days: number;
 };
 
@@ -386,50 +382,69 @@ export const loadCompanyNews = createServerFn({ method: "POST" })
 
 type IntradayResult = { timestamp?: number[]; meta?: { regularMarketPrice?: number }; indicators?: { quote?: Array<{ open?: Array<number | null>; close?: Array<number | null> }> } };
 
-export const loadBtcPulse = createServerFn({ method: "GET" }).handler(async (): Promise<BtcPulse | null> => {
-  let result: IntradayResult | undefined;
-  let days = 60;
-  try {
-    result = ((await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=15m&range=60d")) as { chart?: { result?: IntradayResult[] } }).chart?.result?.[0];
-  } catch {
-    result = undefined;
-  }
-  if (!result?.timestamp?.length) {
-    days = 5;
-    result = ((await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=15m&range=5d")) as { chart?: { result?: IntradayResult[] } }).chart?.result?.[0];
-  }
+async function btcFive(range: string): Promise<IntradayResult | undefined> {
+  return ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=5m&range=${range}`, 20000)) as { chart?: { result?: IntradayResult[] } }).chart?.result?.[0];
+}
+
+/** Finished 5-minute bars, oldest first. The feed's newest row is a live print, not a bar. */
+function finishedBars(result: IntradayResult | undefined): Bar5[] {
   const stamps = result?.timestamp ?? [];
   const opens = result?.indicators?.quote?.[0]?.open ?? [];
-  const raw = result?.indicators?.quote?.[0]?.close ?? [];
-  // The feed's newest row is stamped with the time of the last trade, not the
-  // start of its bar, so the running window is found by rounding down.
-  const newest = stamps.at(-1);
-  const windowStart = newest ? Math.floor(newest / 900) * 900 : Math.floor(Date.now() / 900000) * 900;
-  let line: number | null = null;
-  const done: number[] = [];
+  const closes = result?.indicators?.quote?.[0]?.close ?? [];
+  const newest = stamps.at(-1) ?? 0;
+  const running = Math.floor(newest / 300) * 300;
+  const out: Bar5[] = [];
   for (let i = 0; i < stamps.length; i++) {
-    const open = opens[i];
-    const close = raw[i];
-    if (stamps[i] >= windowStart) {
-      if (line == null && open != null && Number.isFinite(open)) line = open;
-    } else if (close != null && Number.isFinite(close)) {
-      // Only finished bars are scored.
-      done.push(close);
+    const o = opens[i];
+    const c = closes[i];
+    if (stamps[i] % 300 !== 0 || stamps[i] >= running) continue;
+    if (o == null || c == null || !Number.isFinite(o) || !Number.isFinite(c) || o <= 0 || c <= 0) continue;
+    out.push({ t: stamps[i], o, c });
+  }
+  return out;
+}
+
+// Fitting reads sixty days of bars. The shape moves slowly, so it is refitted
+// every five minutes and the window's open is read from a one-day request.
+let btcFit: { at: number; model: BtcModel | null; days: number } | null = null;
+
+export const loadBtcPulse = createServerFn({ method: "GET" }).handler(async (): Promise<BtcPulse | null> => {
+  if (!btcFit || Date.now() - btcFit.at > 5 * 60 * 1000) {
+    let days = 60;
+    let history: IntradayResult | undefined;
+    try {
+      history = await btcFive("60d");
+    } catch {
+      history = undefined;
+    }
+    if (!history?.timestamp?.length) {
+      days = 5;
+      history = await btcFive("5d").catch(() => undefined);
+    }
+    const model = fitBtc(finishedBars(history));
+    if (model || !btcFit) btcFit = { at: Date.now(), model, days };
+  }
+  const today = await btcFive("1d");
+  const stamps = today?.timestamp ?? [];
+  const opens = today?.indicators?.quote?.[0]?.open ?? [];
+  const closes = today?.indicators?.quote?.[0]?.close ?? [];
+  // The newest row is stamped with the last trade, so the running window is found by rounding down.
+  const newest = stamps.at(-1) ?? Math.floor(Date.now() / 1000);
+  const windowStart = Math.floor(newest / 900) * 900;
+  let line: number | null = null;
+  let before: number | null = null;
+  for (let i = 0; i < stamps.length; i++) {
+    const o = opens[i];
+    const c = closes[i];
+    if (stamps[i] < windowStart) {
+      if (c != null && Number.isFinite(c)) before = c;
+    } else if (line == null && o != null && Number.isFinite(o)) {
+      line = o;
     }
   }
-  const last = result?.meta?.regularMarketPrice ?? done.at(-1);
+  const last = today?.meta?.regularMarketPrice ?? before;
   if (last == null || !Number.isFinite(last)) return null;
-  let lower = 0;
-  const moves: number[] = [];
-  for (let i = 1; i < done.length; i++) {
-    if (done[i] < done[i - 1]) lower += 1;
-    moves.push(Math.abs(done[i] - done[i - 1]));
-  }
-  const bars = Math.max(0, done.length - 1);
-  const [lowerLow, lowerHigh] = wilson(lower, bars);
-  moves.sort((a, b) => a - b);
-  const settle = new Date((windowStart + 900) * 1000).toISOString();
-  return { last, line: line ?? last, settle, bars, lower, lowerLow, lowerHigh, typicalMove: moves.length ? moves[Math.floor(moves.length / 2)] : null, days };
+  return { last, line: line ?? before ?? last, settle: new Date((windowStart + 900) * 1000).toISOString(), model: btcFit.model, days: btcFit.days };
 });
 
 async function fredLatest(id: string): Promise<{ date: string; value: number } | null> {
