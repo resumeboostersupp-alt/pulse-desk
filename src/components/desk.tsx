@@ -8,6 +8,8 @@ import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { dailyVol, entryLevels, entryVerdict, type EntryClass, type EntryLevel } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
+import { TREND_RULES, monthEnds } from "@/lib/trend";
+import { trendResults } from "@/lib/trend-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { macroResults, type MacroRow } from "@/lib/macro-results";
@@ -583,6 +585,7 @@ export function Desk() {
                   <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted lime entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
 
                   {entry && <EntryLevels levels={entry.levels} scored={entry.scored} />}
+                  {series && <TrendNote bars={series.bars} kind={series.kind} />}
                   {signal && <Plan signal={signal} />}
                   {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
                   {selected.kind === "fx" && (
@@ -689,6 +692,84 @@ function EntryLevels({ levels, scored }: { levels: EntryLevel[]; scored: EntryCl
         </p>
       )}
     </div>
+  );
+}
+
+function TrendNote({ bars, kind }: { bars: Series["bars"]; kind: string }) {
+  const months = monthEnds(bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0).map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), c: bar.c })));
+  const closes = months.map((month) => month.c);
+  const readings = TREND_RULES.map((rule) => ({ rule, up: rule.up(closes, closes.length - 1) })).filter((row) => row.up != null);
+  if (!readings.length) return null;
+  const scored = trendResults.rows.find((row) => row.kind === kind && row.rule === "mom12");
+  const held = trendResults.rows.filter((row) => row.kind === kind && row.verdict === "holds in both halves").length;
+  const pc = (x: number) => `${(x * 100).toFixed(0)}%`;
+  return (
+    <div className="mt-4 rounded-xl border border-border bg-surface-2 p-4">
+      <p className="text-sm font-semibold uppercase tracking-wider text-primary">Trend</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {readings.map(({ rule, up }) => (
+          <span key={rule.id} className={`rounded-md border border-border bg-bg px-2 py-1 font-mono text-[11px] ${up ? "text-up" : "text-down"}`}>
+            {rule.label}: {up ? "yes" : "no"}
+          </span>
+        ))}
+      </div>
+      {scored && (
+        <p className="mt-3 text-sm text-muted">
+          {held
+            ? `${held} of these rules separated up months from down months in both halves of history for ${KIND_NAME[kind] ?? kind}.`
+            : `None of these rules told the next month's direction in ${KIND_NAME[kind] ?? kind}: months after an up reading were not reliably better than months after a down one.`}{" "}
+          Holding {KIND_NAME[kind] ?? kind} only while higher than 12 months ago returned {pc(scored.trend.yearly)} a year with a worst fall of {pc(Math.abs(scored.trend.worstFall))}, against {pc(scored.always.yearly)} and {pc(Math.abs(scored.always.worstFall))} for always holding ({scored.from} to {scored.to}).
+        </p>
+      )}
+    </div>
+  );
+}
+
+function TrendTests() {
+  const pc = (x: number, digits = 1) => `${x >= 0 ? "" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+  const label = (id: string) => TREND_RULES.find((rule) => rule.id === id)?.label ?? id;
+  const held = trendResults.rows.filter((row) => row.verdict === "holds in both halves").length;
+  return (
+    <section className="rounded-xl border border-border bg-surface px-5 py-4">
+      <p className="text-xs uppercase tracking-wider text-muted">Trend-following, scored</p>
+      <p className="mt-2 text-sm">
+        {held ? `${held} of ${trendResults.rows.length} rule-and-class pairs separated up months from down months in both halves of history.` : `No trend rule told the next month's direction in any asset class.`} The gap columns are the average next-month return after an up reading minus after a down reading; a rule needs a gap two standard errors above zero in both halves. The last columns compare always holding with holding only while the trend is up. Run on {trendResults.generatedAt.slice(0, 10)}.
+      </p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium">Class</th>
+              <th className="py-1 pr-3 font-medium">Rule</th>
+              <th className="py-1 pr-3 font-medium">Gap, first half</th>
+              <th className="py-1 pr-3 font-medium">Gap, second half</th>
+              <th className="py-1 pr-3 font-medium">Always: a year / worst fall</th>
+              <th className="py-1 pr-3 font-medium">Trend: a year / worst fall</th>
+              <th className="py-1 font-medium">Verdict</th>
+            </tr>
+          </thead>
+          <tbody className="font-mono text-xs">
+            {trendResults.rows.map((row) => (
+              <tr key={`${row.kind}-${row.rule}`} className="border-t border-border">
+                <td className="py-2 pr-3 font-sans">{KIND_NAME[row.kind] ?? row.kind} ({row.names})</td>
+                <td className="py-2 pr-3 font-sans text-muted">{label(row.rule)}</td>
+                <td className="py-2 pr-3">{pc(row.first.gap)} ({row.first.t.toFixed(1)} se)</td>
+                <td className="py-2 pr-3">{pc(row.second.gap)} ({row.second.t.toFixed(1)} se)</td>
+                <td className="py-2 pr-3">{pc(row.always.yearly, 0)} / {pc(row.always.worstFall, 0)}</td>
+                <td className="py-2 pr-3">{pc(row.trend.yearly, 0)} / {pc(row.trend.worstFall, 0)}</td>
+                <td className={`py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="mt-3 space-y-1 text-xs text-muted">
+        {trendResults.notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+        <li>Re-run with <span className="font-mono">npm run backtest:trend</span>.</li>
+      </ul>
+    </section>
   );
 }
 
@@ -1234,6 +1315,7 @@ function Report({ setups, error, growth }: { setups: Setup[] | null; error: stri
   return (
     <div className="space-y-4">
       <EntryTests />
+      <TrendTests />
       <StatsContext />
       <section className="rounded-xl border border-down/40 bg-surface px-5 py-4">
         <p className="text-xs uppercase tracking-wider text-down">Not reproduced</p>
