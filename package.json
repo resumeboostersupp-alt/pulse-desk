@@ -24,7 +24,8 @@
     "backtest:macro": "node --experimental-strip-types scripts/backtest-macro.mjs",
     "nfl:update": "node --experimental-strip-types scripts/nfl-build.mjs",
     "backtest:entry": "node --experimental-strip-types scripts/backtest-entry.mjs",
-    "backtest:trend": "node --experimental-strip-types scripts/backtest-trend.mjs"
+    "backtest:trend": "node --experimental-strip-types scripts/backtest-trend.mjs",
+    "macro:update": "node --experimental-strip-types scripts/macro-snapshot.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",

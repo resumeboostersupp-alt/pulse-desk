@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { analyze, type Bar, type Pattern } from "@/lib/signals";
 import { fitBtc, type Bar5, type BtcModel } from "@/lib/btc-estimate";
+import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
 
 export type Quote = {
@@ -450,16 +451,12 @@ export const loadBtcPulse = createServerFn({ method: "GET" }).handler(async (): 
 });
 
 async function fredLatest(id: string): Promise<{ date: string; value: number } | null> {
-  const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, {
-    headers: { "User-Agent": "PulseDesk/1.0 (research)" },
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!res.ok) return null;
-  const points = (await res.text()).trim().split(/\r?\n/).slice(1).map((line) => line.split(",")).filter(([, v]) => v && v !== ".");
-  const last = points.at(-1);
-  if (!last) return null;
-  const value = Number(last[1]);
-  return Number.isFinite(value) ? { date: last[0], value } : null;
+  try {
+    const last = (await fredSeries(id)).points.at(-1);
+    return last ? { date: last.d, value: last.v } : null;
+  } catch {
+    return null;
+  }
 }
 
 export const loadContext = createServerFn({ method: "GET" }).handler(async (): Promise<ContextCard[]> => {

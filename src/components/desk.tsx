@@ -2037,6 +2037,11 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
         </div>
         {!readings && <p className="px-4 py-6 text-sm text-muted">Loading the latest readings…</p>}
         {readings && !readings.length && <p className="px-4 py-6 text-sm text-down">No macro series loaded.</p>}
+        {readings?.some((reading) => reading.snapshotAt) && (
+          <p className="border-b border-border px-4 py-2 text-xs text-down">
+            The live source refused this server, so some readings come from a copy saved on {readings.find((reading) => reading.snapshotAt)?.snapshotAt?.slice(0, 10)}. Each row shows the date of its reading.
+          </p>
+        )}
         <ul className="divide-y divide-border">
           {(readings ?? []).map((reading) => {
             const active = reading.states.filter((state) => state.on);
