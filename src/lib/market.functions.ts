@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { analyze, type Bar } from "@/lib/signals";
+import { analyze, wilson, type Bar, type Pattern } from "@/lib/signals";
+import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
 
 export type Quote = {
   id: string;
@@ -38,19 +39,18 @@ export type Setup = {
   name: string;
   kind: Quote["kind"];
   stance: "enter" | "exit" | "wait";
+  pattern: Pattern;
   title: string;
   score: number;
   last: number;
+  above50: boolean;
   stop: number | null;
   target: number | null;
-  hitRate: number | null;
-  samples: number;
-  entryWins: number;
   exitHitRate: number | null;
   exitSamples: number;
   exitRight: number;
+  exitBaseRate: number | null;
   upOdds: number | null;
-  bySetup: Record<string, { wins: number; n: number }>;
   why: string;
 };
 
@@ -66,7 +66,20 @@ export type BoardCard = {
   forecastF?: number | null;
 };
 
-export type BtcPulse = { last: number; line: number; settle: string };
+export type BtcPulse = {
+  last: number;
+  /** Open of the 15-minute window that is running now. */
+  line: number;
+  settle: string;
+  /** Scored 15-minute bars, and how many closed below the bar before. */
+  bars: number;
+  lower: number;
+  lowerLow: number;
+  lowerHigh: number;
+  /** Median absolute move between two 15-minute closes, in dollars. */
+  typicalMove: number | null;
+  days: number;
+};
 
 const NAMES: Array<[string, string]> = [
   ["SPY", "S&P 500"], ["QQQ", "Nasdaq 100"], ["IWM", "Russell 2000"], ["DIA", "Dow"],
@@ -289,10 +302,10 @@ export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Pr
         const signal = analyze(parsed.bars, market, crypto ? "Bitcoin" : "the S&P");
         if (!signal) return;
         rows.push({
-          id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, stance: signal.stance, title: signal.title,
-          score: signal.score, last: signal.last, stop: signal.stop, target: signal.target, hitRate: signal.hitRate,
-          samples: signal.samples, entryWins: signal.entryWins, exitHitRate: signal.exitHitRate, exitSamples: signal.exitSamples,
-          exitRight: signal.exitRight, upOdds: signal.upOdds, bySetup: signal.bySetup, why: signal.why,
+          id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, stance: signal.stance, pattern: signal.pattern,
+          title: signal.title, score: signal.score, last: signal.last, above50: signal.above50, stop: signal.stop, target: signal.target,
+          exitHitRate: signal.exitHitRate, exitSamples: signal.exitSamples, exitRight: signal.exitRight,
+          exitBaseRate: signal.exitBaseRate, upOdds: signal.upOdds, why: signal.why,
         });
       } catch { /* one name can fail */ }
     }));
@@ -322,7 +335,7 @@ export const loadEvents = createServerFn({ method: "GET" }).handler(async (): Pr
   for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 12)) {
     const block = match[1];
     const title = (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
-      .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+      .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
     const url = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "";
     const date = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]?.trim() ?? "";
     if (title && url) headlines.push({ title, url, source: "BBC", date });
@@ -357,7 +370,7 @@ export const loadCompanyNews = createServerFn({ method: "POST" })
       for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 6)) {
         const block = match[1];
         const title = (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
-          .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
+          .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
         const url = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "";
         if (!title || !url) continue;
         headlines.push({ title, url });
@@ -371,26 +384,52 @@ export const loadCompanyNews = createServerFn({ method: "POST" })
     }
   });
 
+type IntradayResult = { timestamp?: number[]; meta?: { regularMarketPrice?: number }; indicators?: { quote?: Array<{ open?: Array<number | null>; close?: Array<number | null> }> } };
+
 export const loadBtcPulse = createServerFn({ method: "GET" }).handler(async (): Promise<BtcPulse | null> => {
-  const raw = await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=15m&range=5d");
-  const result = (raw as { chart?: { result?: Array<{ timestamp?: number[]; meta?: { regularMarketPrice?: number }; indicators?: { quote?: Array<{ open?: Array<number | null>; close?: Array<number | null> }> } }> } }).chart?.result?.[0];
+  let result: IntradayResult | undefined;
+  let days = 60;
+  try {
+    result = ((await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=15m&range=60d")) as { chart?: { result?: IntradayResult[] } }).chart?.result?.[0];
+  } catch {
+    result = undefined;
+  }
+  if (!result?.timestamp?.length) {
+    days = 5;
+    result = ((await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=15m&range=5d")) as { chart?: { result?: IntradayResult[] } }).chart?.result?.[0];
+  }
   const stamps = result?.timestamp ?? [];
   const opens = result?.indicators?.quote?.[0]?.open ?? [];
-  const closes = result?.indicators?.quote?.[0]?.close ?? [];
+  const raw = result?.indicators?.quote?.[0]?.close ?? [];
+  // The feed's newest row is stamped with the time of the last trade, not the
+  // start of its bar, so the running window is found by rounding down.
+  const newest = stamps.at(-1);
+  const windowStart = newest ? Math.floor(newest / 900) * 900 : Math.floor(Date.now() / 900000) * 900;
   let line: number | null = null;
-  for (let i = stamps.length - 1; i >= 0; i--) {
+  const done: number[] = [];
+  for (let i = 0; i < stamps.length; i++) {
     const open = opens[i];
-    if (open != null && Number.isFinite(open)) {
-      line = open;
-      break;
+    const close = raw[i];
+    if (stamps[i] >= windowStart) {
+      if (line == null && open != null && Number.isFinite(open)) line = open;
+    } else if (close != null && Number.isFinite(close)) {
+      // Only finished bars are scored.
+      done.push(close);
     }
   }
-  const last = result?.meta?.regularMarketPrice ?? closes.filter((c): c is number => c != null && Number.isFinite(c)).at(-1);
+  const last = result?.meta?.regularMarketPrice ?? done.at(-1);
   if (last == null || !Number.isFinite(last)) return null;
-  const start = stamps.at(-1);
-  const open = line ?? last;
-  const settle = start ? new Date((start + 15 * 60) * 1000).toISOString() : new Date(Date.now() + 15 * 60 * 1000).toISOString();
-  return { last, line: open, settle };
+  let lower = 0;
+  const moves: number[] = [];
+  for (let i = 1; i < done.length; i++) {
+    if (done[i] < done[i - 1]) lower += 1;
+    moves.push(Math.abs(done[i] - done[i - 1]));
+  }
+  const bars = Math.max(0, done.length - 1);
+  const [lowerLow, lowerHigh] = wilson(lower, bars);
+  moves.sort((a, b) => a - b);
+  const settle = new Date((windowStart + 900) * 1000).toISOString();
+  return { last, line: line ?? last, settle, bars, lower, lowerLow, lowerHigh, typicalMove: moves.length ? moves[Math.floor(moves.length / 2)] : null, days };
 });
 
 async function fredLatest(id: string): Promise<{ date: string; value: number } | null> {
@@ -439,7 +478,7 @@ export const loadContext = createServerFn({ method: "GET" }).handler(async (): P
       cards.push({
         label: "VIX sentiment",
         value: level.toFixed(1),
-        detail: `${pctile}th percentile of the past year. At 25 or higher the S&P was higher five days later on 39 later days, and the floor was 46%, under a coin flip. Not an entry.`,
+        detail: `${pctile}th percentile of the past year. The Tests tab scores what the S&P did after a reading of 25 or more. A level is not an entry.`,
       });
     }
   } catch { /* skip */ }
@@ -466,15 +505,21 @@ export const loadGrowth = createServerFn({ method: "GET" }).handler(async (): Pr
         signal: AbortSignal.timeout(12000),
       });
       if (!res.ok) return;
-      const facts = (await res.json()) as { facts?: { "us-gaap"?: Record<string, { units?: { USD?: Array<{ end?: string; val?: number; form?: string; fp?: string }> } }> } };
+      const facts = (await res.json()) as { facts?: { "us-gaap"?: Record<string, { units?: { USD?: Fact[] } }> } };
       const gaap = facts.facts?.["us-gaap"] ?? {};
-      const concept = gaap.Revenues ?? gaap.RevenueFromContractWithCustomerExcludingAssessedTax ?? gaap.SalesRevenueNet;
-      const points = (concept?.units?.USD ?? [])
-        .filter((row) => (row.form === "10-Q" || row.form === "10-K") && row.fp && row.fp !== "FY" && row.val != null && row.end)
-        .sort((a, b) => (a.end ?? "").localeCompare(b.end ?? ""));
+      // A company can leave an old tag behind when it changes how it reports,
+      // so the tag with the most recent quarter wins.
+      let points: Quarter[] = [];
+      for (const tag of REVENUE_TAGS) {
+        const found = quarterlyRevenue(gaap[tag]?.units?.USD ?? []);
+        if (found.length && (!points.length || found.at(-1)!.end > points.at(-1)!.end)) points = found;
+      }
       const last = points.at(-1);
       const prev = points.at(-2);
-      if (!last?.val || !prev?.val || !last.end || !last.form) return;
+      if (!last || !prev || prev.val <= 0) return;
+      const gap = daysBetween(prev.end, last.end);
+      if (gap < 80 || gap > 100) return;
+      if (daysBetween(last.end, new Date().toISOString().slice(0, 10)) > 200) return;
       const qoq = last.val / prev.val - 1;
       const history = yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=6mo`));
       const bars = history?.bars ?? [];
@@ -506,6 +551,16 @@ async function kalshiMarkets(query: string): Promise<KalshiMarket[]> {
   }
 }
 
+/** Open events in a series, soonest first. */
+async function openEvents(series: string): Promise<string[]> {
+  try {
+    const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/events?status=open&series_ticker=${series}&limit=20`)) as { events?: Array<{ event_ticker?: string }> };
+    return (data.events ?? []).map((event) => event.event_ticker).filter((id): id is string => !!id).sort((a, b) => eventKey(a) - eventKey(b));
+  } catch {
+    return [];
+  }
+}
+
 function cardFromMarkets(id: string, group: string, markets: KalshiMarket[], ours: string | null): BoardCard | null {
   const rows: BoardRow[] = [];
   for (const m of markets) {
@@ -514,22 +569,9 @@ function cardFromMarkets(id: string, group: string, markets: KalshiMarket[], our
     rows.push({ label: (m.yes_sub_title || m.title || "Contract").replace(/\*\*/g, ""), crowd, volume: Number(m.volume_fp) || 0, forecast: false });
   }
   if (!rows.length) return null;
-  const numbered = rows
-    .map((row) => ({ row, strike: Number((row.label.match(/-?\d+(?:\.\d+)?/) ?? [])[0]) }))
-    .filter((item) => Number.isFinite(item.strike))
-    .sort((a, b) => a.strike - b.strike);
-  let chosen = rows;
-  if (numbered.length >= 2) {
-    let flip = numbered.findIndex((item) => item.row.crowd < 0.5);
-    if (flip < 0) flip = numbered.length - 1;
-    const start = Math.max(0, flip - 2);
-    chosen = numbered.slice(start, Math.min(numbered.length, start + 4)).map((item) => item.row);
-  } else {
-    chosen = [...rows].sort((a, b) => Math.abs(a.crowd - 0.5) - Math.abs(b.crowd - 0.5)).slice(0, 4);
-  }
   const when = markets.find((m) => m.close_time)?.close_time?.slice(0, 16).replace("T", " ") ?? "";
   const title = (markets[0]?.title || id).replace(/\*\*/g, "");
-  return { id, group, title, when, rows: chosen, ours, players: null, forecastF: null };
+  return { id, group, title, when, rows: pickRows(rows), ours, players: null, forecastF: null };
 }
 
 function lineHoldsTemp(label: string, temp: number): boolean {
@@ -544,8 +586,13 @@ function lineHoldsTemp(label: string, temp: number): boolean {
 function eventDay(eventId: string): string | null {
   const match = eventId.match(/(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})/i);
   if (!match) return null;
-  const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].indexOf(match[2].toUpperCase()) + 1;
+  const month = MONTHS.indexOf(match[2].toUpperCase()) + 1;
   return `20${match[1]}-${String(month).padStart(2, "0")}-${match[3]}`;
+}
+
+function eventMonth(eventId: string): { year: number; month: number } | null {
+  const match = eventId.match(/-(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)/i);
+  return match ? { year: 2000 + Number(match[1]), month: MONTHS.indexOf(match[2].toUpperCase()) + 1 } : null;
 }
 
 async function gridTemps(lat: number, lon: number, day: string | null): Promise<{ high: number | null; low: number | null }> {
@@ -567,7 +614,7 @@ async function gridTemps(lat: number, lon: number, day: string | null): Promise<
     const toF = (c: number | null | undefined) => (c == null ? null : Math.round((c * 9) / 5 + 32));
     const pick = (slots: Array<{ validTime?: string; value?: number | null }> | undefined) => {
       const hit = day ? slots?.find((slot) => slot.validTime?.startsWith(day)) : slots?.[0];
-      return toF((hit ?? slots?.[0])?.value);
+      return toF(hit?.value);
     };
     return { high: pick(grid.properties?.maxTemperature?.values), low: pick(grid.properties?.minTemperature?.values) };
   } catch {
@@ -575,33 +622,61 @@ async function gridTemps(lat: number, lon: number, day: string | null): Promise<
   }
 }
 
-async function dayAheadSkill(lat: number, lon: number): Promise<string | null> {
+/** Official daily highs and lows for a station, from the Weather Service climate report. */
+async function stationDays(station: string): Promise<Map<string, { high: number; low: number }>> {
+  const out = new Map<string, { high: number; low: number }>();
+  const year = new Date().getUTCFullYear();
+  for (const y of new Date().getUTCMonth() === 0 ? [year - 1, year] : [year]) {
+    const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=${y}`)) as { results?: Array<{ valid?: string; high?: number | string; low?: number | string }> };
+    for (const row of data.results ?? []) {
+      const high = Number(row.high);
+      const low = Number(row.low);
+      if (row.valid && Number.isFinite(high) && Number.isFinite(low)) out.set(row.valid, { high, low });
+    }
+  }
+  return out;
+}
+
+/**
+ * How close a day-ahead forecast came to the reading the contract settles on.
+ * The forecast is Open-Meteo's run from the day before. The reading is the
+ * station's official climate report, not a model's own later estimate.
+ */
+async function dayAheadSkill(lat: number, lon: number, station: string, kind: "high" | "low"): Promise<string | null> {
   try {
-    const url = `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,temperature_2m_previous_day1&timezone=auto&past_days=14&forecast_days=1`;
-    const res = await fetch(url, { headers: { "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(12000) });
+    const url = `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&timezone=auto&past_days=21&forecast_days=1`;
+    const [res, official] = await Promise.all([
+      fetch(url, { headers: { "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(12000) }),
+      stationDays(station),
+    ]);
     if (!res.ok) return null;
-    const data = (await res.json()) as { hourly?: { time?: string[]; temperature_2m?: Array<number | null>; temperature_2m_previous_day1?: Array<number | null> } };
+    const data = (await res.json()) as { hourly?: { time?: string[]; temperature_2m_previous_day1?: Array<number | null> } };
     const hours = data.hourly;
     if (!hours?.time) return null;
-    const highs = new Map<string, { actual: number | null; prior: number | null }>();
+    const forecast = new Map<string, { high: number; low: number; n: number }>();
     hours.time.forEach((stamp, i) => {
-      const day = stamp.slice(0, 10);
-      const cell = highs.get(day) ?? { actual: null, prior: null };
-      const actual = hours.temperature_2m?.[i];
       const prior = hours.temperature_2m_previous_day1?.[i];
-      if (actual != null) cell.actual = cell.actual == null ? actual : Math.max(cell.actual, actual);
-      if (prior != null) cell.prior = cell.prior == null ? prior : Math.max(cell.prior, prior);
-      highs.set(day, cell);
+      if (prior == null) return;
+      const day = stamp.slice(0, 10);
+      const cell = forecast.get(day) ?? { high: prior, low: prior, n: 0 };
+      cell.high = Math.max(cell.high, prior);
+      cell.low = Math.min(cell.low, prior);
+      cell.n += 1;
+      forecast.set(day, cell);
     });
     let hit = 0;
     let n = 0;
-    for (const cell of highs.values()) {
-      if (cell.actual == null || cell.prior == null) continue;
+    let miss = 0;
+    for (const [day, cell] of forecast) {
+      const seen = official.get(day);
+      if (!seen || cell.n < 24) continue;
+      const gap = Math.abs((cell[kind] * 9) / 5 + 32 - seen[kind]);
       n += 1;
-      if (Math.abs(cell.actual - cell.prior) * 1.8 <= 2) hit += 1;
+      miss += gap;
+      if (gap <= 2) hit += 1;
     }
     if (n < 8) return null;
-    return `Open-Meteo day-ahead high was within 2°F on ${hit} of the last ${n} days. A 2°F contract is about that wide, so this is not a promise of the exact line.`;
+    return `Open-Meteo's day-ahead ${kind} was within 2°F of the official ${station} reading on ${hit} of the last ${n} days, with an average miss of ${(miss / n).toFixed(1)}°F. That is a different model from the Weather Service number here, and a contract is only 2°F wide.`;
   } catch {
     return null;
   }
@@ -625,18 +700,19 @@ function withForecastLine(card: BoardCard, markets: KalshiMarket[], temp: number
     return Number.isFinite(na) && Number.isFinite(nb) ? na - nb : b.crowd - a.crowd;
   });
   const line = rows.find((row) => row.forecast)?.label ?? `${temp}°F`;
-  const fav = [...rows].sort((a, b) => b.crowd - a.crowd)[0];
+  const fav = [...all].sort((a, b) => b.crowd - a.crowd)[0];
   card.rows = rows;
   card.forecastF = temp;
   card.ours = `${place}. Weather Service ${temp}°F lands on “${line}.”${fav && fav.label !== line ? ` The crowd’s top price is “${fav.label}” at ${Math.round(fav.crowd * 100)}%.` : " That is also the crowd’s top price."} ${skill ?? "No recent forecast-error sample for this station."}`;
   return card;
 }
 
-async function monthInches(station: string): Promise<{ inches: number; through: string } | null> {
+async function monthInches(station: string, year: number, month: number): Promise<{ inches: number; through: string } | null> {
   try {
-    const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=2026&month=11`)) as { results?: Array<{ valid?: string; precip_month?: number | string }> };
-    const november = (data.results ?? []).filter((row) => row.valid?.startsWith("2026-11"));
-    const last = november.at(-1);
+    const prefix = `${year}-${String(month).padStart(2, "0")}`;
+    const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=${year}&month=${month}`)) as { results?: Array<{ valid?: string; precip_month?: number | string }> };
+    const inMonth = (data.results ?? []).filter((row) => row.valid?.startsWith(prefix)).sort((a, b) => (a.valid ?? "").localeCompare(b.valid ?? ""));
+    const last = inMonth.at(-1);
     const inches = Number(last?.precip_month);
     if (!last?.valid || !Number.isFinite(inches)) return null;
     return { inches, through: last.valid };
@@ -645,7 +721,8 @@ async function monthInches(station: string): Promise<{ inches: number; through: 
   }
 }
 
-async function remainingInches(lat: number, lon: number): Promise<number | null> {
+/** Forecast rain, in inches, that falls before `cutoff` (an ISO date, not included). */
+async function remainingInches(lat: number, lon: number, cutoff: string): Promise<number | null> {
   const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
   try {
     const pointRes = await fetch(`https://api.weather.gov/points/${lat},${lon}`, { headers, signal: AbortSignal.timeout(12000) });
@@ -658,7 +735,7 @@ async function remainingInches(lat: number, lon: number): Promise<number | null>
     let mm = 0;
     for (const slot of grid.properties?.quantitativePrecipitation?.values ?? []) {
       const start = slot.validTime?.slice(0, 10) ?? "";
-      if (start && start < "2026-12-01") mm += slot.value ?? 0;
+      if (start && start < cutoff) mm += slot.value ?? 0;
     }
     return mm / 25.4;
   } catch {
@@ -666,41 +743,37 @@ async function remainingInches(lat: number, lon: number): Promise<number | null>
   }
 }
 
+/** The soonest open event whose book is not already settled in all but name. */
 async function soonTempEvent(series: string): Promise<string | null> {
-  try {
-    const data = (await getJson(`https://api.elections.kalshi.com/trade-api/v2/events?status=open&series_ticker=${series}&limit=6`)) as { events?: Array<{ event_ticker?: string }> };
-    const ids = (data.events ?? []).map((event) => event.event_ticker).filter((id): id is string => !!id).sort();
-    for (const id of ids) {
-      const markets = await kalshiMarkets(`event_ticker=${id}`);
-      const mids = markets.map(midPrice).filter((n): n is number => n != null);
-      const top = mids.length ? Math.max(...mids) : 1;
-      if (top < 0.9) return id;
-    }
-    return ids.at(-1) ?? null;
-  } catch {
-    return null;
+  const ids = await openEvents(series);
+  for (const id of ids) {
+    const markets = await kalshiMarkets(`event_ticker=${id}`);
+    const mids = markets.map(midPrice).filter((n): n is number => n != null);
+    const top = mids.length ? Math.max(...mids) : 1;
+    if (top < 0.9) return id;
   }
+  return ids.at(-1) ?? null;
 }
 
 async function climateCards(): Promise<BoardCard[]> {
   const out: BoardCard[] = [];
-  const temps: Array<[string, number, number, "high" | "low", string]> = [
-    ["KXHIGHCHI", 41.98, -87.9, "high", "Chicago O'Hare Airport (ORD), 41.98°N 87.90°W"],
-    ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International Airport (MIA), 25.80°N 80.29°W"],
-    ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom Airport (AUS), 30.19°N 97.67°W"],
-    ["KXHIGHTBOS", 42.37, -71.01, "high", "Boston Logan Airport (BOS), 42.37°N 71.01°W"],
-    ["KXHIGHTDC", 38.85, -77.04, "high", "Washington National Airport (DCA), 38.85°N 77.04°W"],
-    ["KXHIGHLAX", 33.94, -118.41, "high", "Los Angeles International Airport (LAX), 33.94°N 118.41°W"],
-    ["KXLOWTNYC", 40.78, -73.97, "low", "New York Central Park, 40.78°N 73.97°W"],
+  const temps: Array<[string, number, number, "high" | "low", string, string]> = [
+    ["KXHIGHCHI", 41.98, -87.9, "high", "Chicago O'Hare Airport (ORD), 41.98°N 87.90°W", "KORD"],
+    ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International Airport (MIA), 25.80°N 80.29°W", "KMIA"],
+    ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom Airport (AUS), 30.19°N 97.67°W", "KAUS"],
+    ["KXHIGHTBOS", 42.37, -71.01, "high", "Boston Logan Airport (BOS), 42.37°N 71.01°W", "KBOS"],
+    ["KXHIGHTDC", 38.85, -77.04, "high", "Washington National Airport (DCA), 38.85°N 77.04°W", "KDCA"],
+    ["KXHIGHLAX", 33.94, -118.41, "high", "Los Angeles International Airport (LAX), 33.94°N 118.41°W", "KLAX"],
+    ["KXLOWTNYC", 40.78, -73.97, "low", "New York Central Park, 40.78°N 73.97°W", "KNYC"],
   ];
-  await Promise.all(temps.map(async ([series, lat, lon, kind, place]) => {
+  await Promise.all(temps.map(async ([series, lat, lon, kind, place, station]) => {
     try {
       const eventId = await soonTempEvent(series);
       if (!eventId) return;
       const [markets, tempsF, skill] = await Promise.all([
         kalshiMarkets(`event_ticker=${eventId}`),
         gridTemps(lat, lon, eventDay(eventId)),
-        dayAheadSkill(lat, lon),
+        dayAheadSkill(lat, lon, station, kind),
       ]);
       const reading = kind === "high" ? tempsF.high : tempsF.low;
       const card = cardFromMarkets(eventId, "Climate", markets, null);
@@ -709,20 +782,32 @@ async function climateCards(): Promise<BoardCard[]> {
     } catch { /* skip */ }
   }));
   const rains: Array<[string, string, number, number, string]> = [
-    ["event_ticker=KXRAINLAXM-26NOV", "Los Angeles International Airport (KLAX), 33.94°N 118.41°W", 33.94, -118.41, "KLAX"],
-    ["event_ticker=KXRAINPVDM-26NOV", "Providence, T.F. Green Airport (KPVD), 41.72°N 71.43°W", 41.72, -71.43, "KPVD"],
+    ["KXRAINLAXM", "Los Angeles International Airport (KLAX), 33.94°N 118.41°W", 33.94, -118.41, "KLAX"],
+    ["KXRAINPVDM", "Providence, T.F. Green Airport (KPVD), 41.72°N 71.43°W", 41.72, -71.43, "KPVD"],
   ];
-  for (const [query, place, lat, lon, station] of rains) {
+  for (const [series, place, lat, lon, station] of rains) {
     try {
-      const [markets, soFar, extra] = await Promise.all([kalshiMarkets(query), monthInches(station), remainingInches(lat, lon)]);
-      const card = cardFromMarkets(query, "Climate", markets, null);
-      if (!card || !soFar || extra == null) continue;
-      card.ours = `${place}: ${soFar.inches.toFixed(2)} inches through ${soFar.through}. Forecast adds about ${extra.toFixed(2)} inches by November 30, leaving the month near ${(soFar.inches + extra).toFixed(2)} inches if that rain falls.`;
+      const eventId = (await openEvents(series))[0];
+      const span = eventId ? eventMonth(eventId) : null;
+      if (!eventId || !span) continue;
+      const next = span.month === 12 ? `${span.year + 1}-01-01` : `${span.year}-${String(span.month + 1).padStart(2, "0")}-01`;
+      const [markets, soFar, extra] = await Promise.all([
+        kalshiMarkets(`event_ticker=${eventId}`),
+        monthInches(station, span.year, span.month),
+        remainingInches(lat, lon, next),
+      ]);
+      const card = cardFromMarkets(eventId, "Climate", markets, null);
+      if (!card || extra == null) continue;
+      const month = MONTH_NAMES[span.month - 1];
+      const fallen = soFar?.inches ?? 0;
+      // The forecast grid reaches about a week ahead, so early in a month it does not cover the rest of it.
+      card.ours = `${place}: ${soFar ? `${fallen.toFixed(2)} inches through ${soFar.through}` : `no ${month} climate report yet`}. The Weather Service grid adds about ${extra.toFixed(2)} inches over the next week or to the end of ${month}, whichever comes first, which would put the month near ${(fallen + extra).toFixed(2)} inches.`;
       out.push(card);
     } catch { /* skip */ }
   }
   try {
-    const card = cardFromMarkets("hot-year", "Climate", await kalshiMarkets("event_ticker=KXGTEMP-26"), "No finished 2026 global temperature is wired in. The percent is only the crowd.");
+    const eventId = (await openEvents("KXGTEMP"))[0];
+    const card = eventId ? cardFromMarkets(eventId, "Climate", await kalshiMarkets(`event_ticker=${eventId}`), "No finished global temperature for this year is wired in. The percent is only the crowd.") : null;
     if (card) out.push(card);
   } catch { /* skip */ }
   return out;
@@ -816,7 +901,7 @@ async function earningsOn(iso: string): Promise<Catalyst[]> {
   const out: Catalyst[] = [];
   for (const row of body.match(/<tr[\s\S]*?<\/tr>/g) ?? []) {
     const cells = [...row.matchAll(/<td[\s\S]*?>([\s\S]*?)<\/td>/g)].map((cell) =>
-      cell[1].replace(/<[^>]+>/g, "").replace(/&/g, "&").replace(/\s+/g, " ").trim(),
+      cell[1].replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim(),
     );
     const symbol = cells[0];
     if (!symbol || !WATCH.has(symbol)) continue;
@@ -838,20 +923,22 @@ async function nextFomc(): Promise<Catalyst | null> {
   });
   if (!res.ok) return null;
   const text = (await res.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-  const year = text.split("2026 FOMC Meetings")[1]?.split("2025 FOMC")[0] ?? "";
-  const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   const today = nyDate(0).iso;
-  for (const match of year.matchAll(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:-(\d{1,2}))?/g)) {
-    const month = months.indexOf(match[1]) + 1;
-    const day = match[3] ?? match[2];
-    const iso = `2026-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
-    if (iso < today) continue;
-    const projections = year.slice(match.index ?? 0, (match.index ?? 0) + 80).includes("*");
-    return {
-      when: iso,
-      name: "FOMC decision",
-      detail: `${match[1]} ${match[2]}${match[3] ? `-${match[3]}` : ""}, 2026${projections ? ", with projections" : ""}. The crowd price is on the Rates card. This desk does not predict the decision.`,
-    };
+  const thisYear = Number(today.slice(0, 4));
+  for (const y of [thisYear, thisYear + 1]) {
+    const section = text.split(`${y} FOMC Meetings`)[1]?.split(/\d{4} FOMC Meetings/)[0] ?? "";
+    for (const match of section.matchAll(/(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2})(?:-(\d{1,2}))?/g)) {
+      const month = MONTH_NAMES.indexOf(match[1]) + 1;
+      const day = match[3] ?? match[2];
+      const iso = `${y}-${String(month).padStart(2, "0")}-${day.padStart(2, "0")}`;
+      if (iso < today) continue;
+      const projections = section.slice(match.index ?? 0, (match.index ?? 0) + 80).includes("*");
+      return {
+        when: iso,
+        name: "FOMC decision",
+        detail: `${match[1]} ${match[2]}${match[3] ? `-${match[3]}` : ""}, ${y}${projections ? ", with projections" : ""}. The crowd price is on the Rates card. This desk does not predict the decision.`,
+      };
+    }
   }
   return null;
 }
@@ -875,13 +962,15 @@ export const loadCatalysts = createServerFn({ method: "GET" }).handler(async ():
 export const loadBoard = createServerFn({ method: "GET" }).handler(async (): Promise<BoardCard[]> => {
   const cards: BoardCard[] = [...(await climateCards()), ...(await predictItCards().catch(() => []))];
   const macro: Array<[string, string, string | null]> = [
-    ["event_ticker=KXFEDDECISION-26DEC", "Rates", "Crowd price for the December decision. Not a rate path we fit."],
-    ["event_ticker=KXCPIYOY-26NOV", "Inflation", null],
-    ["event_ticker=KXU3-26NOV", "Jobs", "Crowd price for the next unemployment print."],
-    ["event_ticker=KXAAAGASW-26NOV30", "Fuel", "Crowd price for the next weekly pump average."],
+    ["KXFEDDECISION", "Rates", "Crowd price for the next decision. Not a rate path we fit."],
+    ["KXCPIYOY", "Inflation", null],
+    ["KXU3", "Jobs", "Crowd price for the next unemployment print."],
+    ["KXAAAGASW", "Fuel", "Crowd price for the next weekly pump average."],
   ];
-  await Promise.all(macro.map(async ([query, group, ours]) => {
-    const card = cardFromMarkets(query, group, await kalshiMarkets(query), ours);
+  await Promise.all(macro.map(async ([series, group, ours]) => {
+    const eventId = (await openEvents(series))[0];
+    if (!eventId) return;
+    const card = cardFromMarkets(eventId, group, await kalshiMarkets(`event_ticker=${eventId}`), ours);
     if (card) cards.push(card);
   }));
   const [nba, nfl, nbaM, nflM] = await Promise.all([

@@ -4,6 +4,7 @@ import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip,
 import { Activity, Newspaper, RefreshCw } from "lucide-react";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadGrowth, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type GrowthHit, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
+import { backtest, type TestRow } from "@/lib/backtest-results";
 
 type Tab = "equity" | "futures" | "crypto" | "fx" | "setups" | "report" | "markets" | "events";
 
@@ -33,6 +34,7 @@ export function Desk() {
   const [loadingSeries, setLoadingSeries] = useState(false);
   const [events, setEvents] = useState<Headline[] | null>(null);
   const [spyBars, setSpyBars] = useState<Series["bars"] | null>(null);
+  const [btcBars, setBtcBars] = useState<Series["bars"] | null>(null);
   const [context, setContext] = useState<ContextCard[] | null>(null);
   const [calls, setCalls] = useState<BoardCard[] | null>(null);
   const [growth, setGrowth] = useState<GrowthHit[] | null>(null);
@@ -88,6 +90,14 @@ export function Desk() {
       setSpyBars(spy.bars);
     } catch {
       setSpyBars(null);
+    }
+    try {
+      const btc = await fetchSeries({
+        data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" },
+      });
+      setBtcBars(btc.bars);
+    } catch {
+      setBtcBars(null);
     }
     try {
       const headlines = await fetchEvents();
@@ -266,8 +276,15 @@ export function Desk() {
   }, [selected]);
 
   const signal: Signal | null = useMemo(
-    () => (series ? analyze(series.bars, spyBars ?? undefined) : null),
-    [series, spyBars],
+    () => {
+      if (!series) return null;
+      // A coin is read against Bitcoin and a stock against the S&P, the same as the scan.
+      // Futures and currencies have no benchmark here, so none is claimed.
+      if (series.kind === "crypto") return analyze(series.bars, series.id === "BTC-USD" ? undefined : btcBars ?? undefined, "Bitcoin");
+      if (series.kind === "equity") return analyze(series.bars, series.id === "SPY" ? undefined : spyBars ?? undefined);
+      return analyze(series.bars);
+    },
+    [series, spyBars, btcBars],
   );
 
   const chartData = useMemo(() => {
@@ -341,7 +358,7 @@ export function Desk() {
       </aside>
       <main className="px-4 py-5 lg:px-8">
         <ContextStrip cards={context} />
-        {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? pulse?.last ?? null} now={now} />}
+        {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
@@ -587,7 +604,7 @@ function NewsLean({ news, change20 }: { news: CompanyNews; change20: number | nu
 
 function Plan({ signal }: { signal: Signal }) {
   const tone =
-    signal.stance === "enter" ? "text-up" : signal.stance === "exit" ? "text-down" : "text-primary";
+    signal.stance === "enter" ? "text-up" : "text-primary";
   const risk = signal.stop != null ? signal.last - signal.stop : null;
   const reward = signal.target != null ? signal.target - signal.last : null;
   const rr = risk && reward && risk > 0 ? reward / risk : null;
@@ -650,8 +667,8 @@ function Conviction() {
         A large bet needs a rule that made more money than simply holding, on data it was not built on, without a drop you cannot sit through. No name on this desk clears that.
       </p>
       <ul className="mt-4 space-y-2 text-sm">
-        <li>The stock pullback was higher five days later 41.8% of the time on 27 names it was not built on. Floor 33%. That is a reason to bet less, not more.</li>
-        <li>Across nine markets, staying invested made 14.1% a year. Sitting out below the 200-day was smoother (Sharpe 1.14 versus 0.95) and made less, 9.9% a year. Smoother is not a pile-in.</li>
+        <li>{stateLine("pull5", "B")}</li>
+        <li>{stateLine("above200", "B")}</li>
         <li>A weather line that disagrees with the crowd is a one-degree forecast, not a contract that pays often enough to size up.</li>
       </ul>
     </section>
@@ -831,7 +848,7 @@ function PriceBook({
           <p className="mt-1 text-sm">
             {socket === "live" ? `${liveIds.length} coins are on the Coinbase socket. A row marked Live is the tape, a second or two old.` : socket === "down" ? "The coin socket dropped. Those rows show the last print until it reconnects." : "Connecting to the coin socket."}
           </p>
-          <p className="mt-1 font-mono text-xs text-muted">Page clock {new Date(now).toLocaleTimeString()}</p>
+          <p className="mt-1 font-mono text-xs text-muted" suppressHydrationWarning>Page clock {new Date(now).toLocaleTimeString()}</p>
         </div>
         <div className="rounded-lg border border-border bg-surface px-4 py-3">
           <p className="text-xs uppercase tracking-wider text-muted">Not live</p>
@@ -925,7 +942,7 @@ function CallBoard({ cards }: { cards: BoardCard[] | null }) {
       <div className="mb-4">
         <h1 className="text-xl font-semibold">Best reads</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          No stock rule is on this list. The pullback was higher five days later 41.8% of the time on 27 extra names, and the 95% floor was 33%. What is listed is a Weather Service number against a live crowd price that is still contested. A day-ahead high is often within 2°F and still misses the exact 2°F bucket, so this is not a payout.
+          No stock rule is on this list. What is listed is a Weather Service number against a live crowd price that is still contested. A day-ahead high is often within 2°F and still misses the exact 2°F bucket, so this is not a payout.
         </p>
       </div>
       <section className="space-y-3">
@@ -998,80 +1015,90 @@ function ContextStrip({ cards }: { cards: ContextCard[] | null }) {
   );
 }
 
+const pct1 = (n: number | null) => (n == null ? "—" : `${(n * 100).toFixed(1)}%`);
+
+function testRow(id: string, group: string): TestRow | undefined {
+  return backtest.rows.find((row) => row.id === id && row.group === group);
+}
+
+/** One sentence for a scored state, read from the generated results. */
+function stateLine(id: string, group: string): string {
+  const row = testRow(id, group);
+  if (!row || row.rate == null) return "This state has no scored result yet. Run the tests.";
+  const names = backtest.groups[group]?.length ?? 0;
+  return `${row.label}: ${row.question.toLowerCase()} ${pct1(row.rate)} of the time on ${names} names (${row.n.toLocaleString()} cases, 95% range ${pct1(row.low)} to ${pct1(row.high)}). Any day did the same ${pct1(row.baseRate)}. Verdict: ${row.verdict}.`;
+}
+
+function TestMetric({ id, label }: { id: string; label: string }) {
+  const row = testRow(id, "B");
+  if (!row) return null;
+  return (
+    <Metric
+      label={label}
+      value={pct1(row.rate)}
+      detail={`${row.hits.toLocaleString()} of ${row.n.toLocaleString()} cases on ${backtest.groups.B?.length ?? 0} names, each counted once.`}
+      note={`Any day did the same ${pct1(row.baseRate)} of the time. Verdict: ${row.verdict}.`}
+    />
+  );
+}
+
 function StatsContext() {
-  const rows = [
-    ["Do nothing, later 40%, original names", "50.4%", "6,240", "floor 49.2%"],
-    ["Pullback and market up, those same names", "57.6%", "191", "floor 50.6%"],
-    ["That same rule, 28 other stocks", "43.5%", "131", "floor 35%"],
-    ["Best train-set rule (washed-out RSI), other stocks", "43.3%", "104", "floor 34%"],
-    ["Dip in an uptrend, other stocks", "52.2%", "115", "floor 43%"],
-    ["Quiet trend, other stocks", "46.8%", "77", "floor 36%"],
-  ];
   return (
     <section className="rounded-xl border border-border bg-surface px-5 py-4">
-      <p className="text-xs uppercase tracking-wider text-muted">Statistical context</p>
+      <p className="text-xs uppercase tracking-wider text-muted">Scored by this code</p>
       <p className="mt-2 text-sm">
-        Stock rows use 32 liquid names and two years of daily closes. The Bitcoin rows use 60 days of 15-minute bars. A floor is the bottom of a 95% range.
+        Run on {backtest.generatedAt.slice(0, 10)}, scoring {backtest.window.from} to {backtest.window.to}. Group A is {backtest.groups.A?.length ?? 0} names and group B is {backtest.groups.B?.length ?? 0} other names. {backtest.source}.
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="text-[11px] uppercase tracking-wider text-muted">
             <tr>
-              <th className="py-1 pr-3 font-medium">Rule</th>
-              <th className="py-1 pr-3 font-medium">Later half</th>
-              <th className="py-1 pr-3 font-medium">Days</th>
-              <th className="py-1 font-medium">95% band</th>
+              <th className="py-1 pr-3 font-medium">Group</th>
+              <th className="py-1 pr-3 font-medium">State</th>
+              <th className="py-1 pr-3 font-medium">Question</th>
+              <th className="py-1 pr-3 font-medium">Result</th>
+              <th className="py-1 pr-3 font-medium">Cases</th>
+              <th className="py-1 pr-3 font-medium">95% range</th>
+              <th className="py-1 pr-3 font-medium">Any day</th>
+              <th className="py-1 font-medium">Verdict</th>
             </tr>
           </thead>
           <tbody className="font-mono text-xs">
-            {rows.map(([rule, rate, days, band]) => (
-              <tr key={rule} className="border-t border-border">
-                <td className="py-2 pr-3 font-sans">{rule}</td>
-                <td className="py-2 pr-3">{rate}</td>
-                <td className="py-2 pr-3">{days}</td>
-                <td className="py-2">{band}</td>
+            {backtest.rows.map((row) => (
+              <tr key={`${row.group}-${row.id}`} className="border-t border-border">
+                <td className="py-2 pr-3">{row.group}</td>
+                <td className="py-2 pr-3 font-sans">{row.label}</td>
+                <td className="py-2 pr-3 font-sans text-muted">{row.question}</td>
+                <td className="py-2 pr-3">{pct1(row.rate)}</td>
+                <td className="py-2 pr-3">{row.n.toLocaleString()}</td>
+                <td className="py-2 pr-3">{pct1(row.low)} to {pct1(row.high)}</td>
+                <td className="py-2 pr-3">{pct1(row.baseRate)}</td>
+                <td className={`py-2 font-sans ${row.verdict.startsWith("beats") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-sm text-muted">
-        Twelve entry rules were ranked on the older 60% of 32 liquid names. They were then scored on the later 40%, and again on 28 stocks that were not in that search. A rule only counts if the second set beats a coin flip. None did. The pullback that this desk used to call a buy was right 43.5% of the time on those other stocks.
-      </p>
+      <ul className="mt-3 space-y-1 text-xs text-muted">
+        {backtest.notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+        <li>Re-run with <span className="font-mono">npm run backtest</span>. A state counts only if the bottom of its range clears the any-day rate.</li>
+      </ul>
     </section>
   );
 }
 
 function Report({ setups, error, growth }: { setups: Setup[] | null; error: string | null; growth: GrowthHit[] | null }) {
-  const rows = setups ?? [];
-  const buckets = [
-    { id: "pullback", label: "Pullback" },
-    { id: "relative", label: "Stronger than the S&P" },
-    { id: "washout", label: "Washout bounce" },
-    { id: "breakout", label: "Breakout" },
-  ].map((b) => {
-    let wins = 0;
-    let samples = 0;
-    for (const row of rows) {
-      const cell = row.bySetup?.[b.id];
-      if (!cell) continue;
-      wins += cell.wins;
-      samples += cell.n;
-    }
-    const live = rows.filter((s) =>
-      b.id === "relative" ? s.title.includes("S&P") : s.title.toLowerCase().includes(b.id),
-    ).length;
-    return { ...b, live, wins, samples, rate: samples ? wins / samples : null };
-  });
-  const entries = rows.filter((s) => s.stance === "enter");
-  const bucketFor = (title: string) => buckets.find((b) => (b.id === "relative" ? title.includes("S&P") : title.toLowerCase().includes(b.id)));
-  const clearer = entries.filter((s) => {
-    const bucket = bucketFor(s.title);
-    return bucket != null && bucket.samples >= 30 && (bucket.rate ?? 0) >= 0.45;
-  });
-  const softer = entries.filter((s) => !clearer.includes(s));
   return (
     <div className="space-y-4">
+      <StatsContext />
+      <section className="rounded-xl border border-down/40 bg-surface px-5 py-4">
+        <p className="text-xs uppercase tracking-wider text-down">Not reproduced</p>
+        <p className="mt-2 text-sm">
+          Everything below this box was typed in during earlier sessions. No code in this project produces those numbers, so they cannot be re-run or checked. Read them as notes until each one has a test in the script that fills the table above.
+        </p>
+      </section>
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What the tests kept</h2>
@@ -1417,36 +1444,6 @@ function Report({ setups, error, growth }: { setups: Setup[] | null; error: stri
             </table>
             <p className="px-4 py-3 text-xs text-muted">High days-to-cover lost money after the 2024 print and made money after the 2025 print. The same names move together, so 29 rows are not 29 separate squeezes. Most of them never rose 20%. The daily short-sale tape is a different number, the share of that day's selling that was short, and it is not the shares still borrowed. No squeeze list was added.</p>
           </section>
-          <StatsContext />
-          <section className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">Names the model would enter</h2>
-              <p className="text-xs text-muted">Only the pullback is a get-in. Other entry types were dropped because they did not beat it. This is still not a high-accuracy list, and it is not an instruction to buy.</p>
-            </div>
-            {!entries.length && <p className="px-4 py-4 text-sm text-muted">No name currently passes a get-in rule.</p>}
-            {[{ label: "Clearer history", list: clearer }, { label: "Weaker or thinner history", list: softer }].map((block) =>
-              block.list.length ? (
-                <div key={block.label}>
-                  <p className="px-4 pt-3 text-[11px] uppercase tracking-wider text-muted">{block.label}</p>
-                  <ul>
-                    {block.list.map((s) => (
-                      <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-2">
-                        <span>
-                          <span className="font-mono text-sm">{s.symbol}</span>
-                          <span className="ml-2 text-xs text-muted">{s.name}</span>
-                          <span className="mt-1 block text-xs text-muted">{s.title}</span>
-                        </span>
-                        <span className="text-right font-mono text-[11px] text-muted">
-                          stop {fmt(s.stop)}
-                          <span className="block">target {fmt(s.target)}</span>
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null,
-            )}
-          </section>
           {growth && growth.length > 0 && (
             <section className="rounded-xl border border-border bg-surface px-4 py-3">
               <h2 className="text-sm font-medium">Filings where revenue jumped and price lagged</h2>
@@ -1459,17 +1456,6 @@ function Report({ setups, error, growth }: { setups: Setup[] | null; error: stri
               </ul>
             </section>
           )}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {buckets.map((b) => (
-              <article key={b.id} className="rounded-xl border border-border bg-surface px-5 py-4">
-                <p className="text-xs uppercase tracking-wider text-muted">{b.label}</p>
-                <p className="mt-2 font-mono text-3xl text-primary">{b.rate == null ? "—" : `${Math.round(b.rate * 100)}%`}</p>
-                <p className="mt-2 text-sm">
-                  {b.wins} of {b.samples} past entries of this type · {b.live} names match it right now
-                </p>
-              </article>
-            ))}
-          </div>
         </>
       )}
     </div>
@@ -1498,19 +1484,18 @@ function GrowthList({ rows, onOpen }: { rows: GrowthHit[] | null; onOpen: (s: Se
                   name: row.name,
                   kind: "equity",
                   stance: "wait",
+                  pattern: "none",
                   title: "Filing lag",
                   score: 0,
                   last: 0,
+                  above50: false,
                   stop: null,
                   target: null,
-                  hitRate: null,
-                  samples: 0,
-                  entryWins: 0,
                   exitHitRate: null,
                   exitSamples: 0,
                   exitRight: 0,
+                  exitBaseRate: null,
                   upOdds: null,
-                  bySetup: {},
                   why: "",
                 })
               }
@@ -1534,22 +1519,34 @@ function GrowthList({ rows, onOpen }: { rows: GrowthHit[] | null; onOpen: (s: Se
   );
 }
 
-function BtcCard({ price, now }: { price: number | null; now: number }) {
-  const when = new Date(now + 15 * 60 * 1000);
-  const target = price == null ? null : price * (1 - 0.000031);
+function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | null }) {
+  const live = price ?? pulse?.last ?? null;
+  const settle = pulse ? new Date(pulse.settle) : null;
+  const gap = live != null && pulse ? live - pulse.line : null;
+  const share = pulse && pulse.bars ? pulse.lower / pulse.bars : null;
+  const lean = pulse && pulse.bars >= 200 ? (pulse.lowerLow > 0.5 ? "lower" : pulse.lowerHigh < 0.5 ? "higher" : null) : null;
   return (
     <section className="mb-5 rounded-xl border border-border bg-surface px-5 py-4">
-      <p className="text-xs uppercase tracking-wider text-muted">Bitcoin in 15 minutes · {when.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</p>
-      {price == null && <p className="mt-2 text-sm text-muted">Waiting for the live print.</p>}
-      {price != null && target != null && (
+      <p className="text-xs uppercase tracking-wider text-muted">
+        Bitcoin, this 15-minute window{settle ? ` · closes ${settle.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}
+      </p>
+      {(live == null || !pulse || gap == null) && <p className="mt-2 text-sm text-muted">Waiting for the live print.</p>}
+      {live != null && pulse && gap != null && (
         <>
-          <p className="mt-2 text-sm text-down">Below the current price</p>
-          <p className="font-mono text-3xl font-semibold tracking-tight">{fmt(target)}</p>
+          <p className={`mt-2 text-sm ${gap >= 0 ? "text-up" : "text-down"}`}>{gap >= 0 ? "Above" : "Below"} where this window opened</p>
+          <p className="font-mono text-3xl font-semibold tracking-tight">{fmt(live)}</p>
           <p className="mt-3 text-sm">
-            Live print <span className="font-mono">{fmt(price)}</span>. The target is {fmt(price - target)} under it.
+            The window opened at <span className="font-mono">{fmt(pulse.line)}</span>. Price is {fmt(Math.abs(gap))} {gap >= 0 ? "above" : "below"} it.
+            {pulse.typicalMove != null ? ` A typical move between two 15-minute closes is ${fmt(pulse.typicalMove)}.` : ""}
           </p>
           <p className="mt-2 text-xs text-muted">
-            Locked on the earlier bars, then scored on 2,292 later ones. The next print was lower 1,208 times, 52.7%, floor 50.7%. The target price was within $10 of that print 7% of the time, and within $50 35% of the time. The average miss was $125, the same as guessing the price would not move.
+            {share == null
+              ? "No scored history is loaded."
+              : `Over the last ${pulse.days} days, ${pulse.lower.toLocaleString()} of ${pulse.bars.toLocaleString()} 15-minute bars closed lower than the bar before: ${pct1(share)}, 95% range ${pct1(pulse.lowerLow)} to ${pct1(pulse.lowerHigh)}. ${
+                  lean
+                    ? `That range sits on the ${lean} side of a coin flip. It is the drift of one ${pulse.days}-day stretch, it is smaller than a trading spread, and it is not a price target.`
+                    : "That range includes a coin flip, so no direction is called."
+                }`}
           </p>
         </>
       )}
@@ -1600,9 +1597,9 @@ function BuyStatus({
     return (
       <section className="rounded-xl border border-down/40 bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-down">No buy</p>
-        <h2 className="mt-1 text-2xl font-semibold">No stock rule replicated.</h2>
+        <h2 className="mt-1 text-2xl font-semibold">No stock rule beat its base rate.</h2>
         <p className="mt-2 text-sm">
-          Twelve entry rules were tested. The ones that looked best on the first 32 names were then checked on 28 other stocks. None beat a coin flip there. The old pullback was right 43.5% of the time on that second set (131 days, 95% floor 35%). SPY is {market.last.toFixed(0)} versus a 50-day of {market.line.toFixed(0)}, which does not change that result.
+          {stateLine("pull5", "B")} SPY is {market.last.toFixed(0)} versus a 50-day of {market.line.toFixed(0)}, which does not change that result.
         </p>
       {blocked.length > 0 && (
           <>
@@ -1629,8 +1626,8 @@ function BuyStatus({
   return (
     <section className="rounded-xl border border-border bg-surface px-5 py-5">
       <p className="text-xs uppercase tracking-wider text-down">No buy</p>
-      <h2 className="mt-1 text-2xl font-semibold">No stock rule replicated.</h2>
-      <p className="mt-2 text-sm">The S&P is above its 50-day ({market.last.toFixed(0)} vs {market.line.toFixed(0)}). That used to be enough to arm the pullback. On 28 stocks the rule was not tuned on, it was right 43.5% of the time. Nothing else that was tested did better.</p>
+      <h2 className="mt-1 text-2xl font-semibold">No stock rule beat its base rate.</h2>
+      <p className="mt-2 text-sm">The S&P is above its 50-day ({market.last.toFixed(0)} vs {market.line.toFixed(0)}). {stateLine("pull5", "B")}</p>
       {blocked.length > 0 && (
         <>
           <p className="mt-4 text-sm font-medium">These match the old pullback. They are not buys.</p>
@@ -1669,10 +1666,10 @@ function Setups({
 }) {
   const entries = (setups ?? []).filter((s) => s.stance === "enter" && s.kind !== "crypto");
   const coins = (setups ?? []).filter((s) => s.stance === "enter" && s.kind === "crypto");
-  const blocked = (setups ?? []).filter((s) => (s.title.includes("market trend") || s.title.includes("Pattern only")) && s.kind !== "crypto");
-  const coinsBlocked = (setups ?? []).filter((s) => (s.title.includes("market trend") || s.title.includes("Pattern only")) && s.kind === "crypto");
+  const blocked = (setups ?? []).filter((s) => s.pattern === "pullback" && s.kind !== "crypto");
+  const coinsBlocked = (setups ?? []).filter((s) => s.pattern === "pullback" && s.kind === "crypto");
   const exits = (setups ?? []).filter((s) => s.stance === "exit");
-  const waits = (setups ?? []).filter((s) => s.stance === "wait" && !s.title.includes("market trend") && !s.title.includes("Pattern only"));
+  const waits = (setups ?? []).filter((s) => s.stance === "wait" && s.pattern !== "pullback");
   const market = marketState(spyCloses);
   return (
     <div className="space-y-4">
@@ -1723,24 +1720,14 @@ function Setups({
       {error && <p className="text-sm text-down">{error}</p>}
       {setups && (
         <section className="grid gap-3 sm:grid-cols-2">
-          <Metric
-            label="Target before stop"
-            value="23%"
-            detail="13 of 56 on the newest slice of the 32-name test. Not the sum of this scan."
-            note="Breakeven is about 41%. Adding every name together counts the same day more than once, so that total is not shown."
-          />
-          <Metric
-            label="Exit rule"
-            value="52.5%"
-            detail="339 later exits, scored once. Not the sum of every name on this list."
-            note="Chance on those exits was about 55%. Adding the book together counts one day once per name, so that total is not an accuracy rate."
-          />
+          <TestMetric id="pullTarget" label="Pullback: up 2.2 moves before down 1.5" />
+          <TestMetric id="breakDrop" label="Trend break: down 1 move before up 1.2" />
         </section>
       )}
     <div className="space-y-3">
-      <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. Anything that is not in Get in did not pass.</p>
+      <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. No name here is a buy or a sell.</p>
       <div className="grid gap-3 lg:grid-cols-2">
-        <SetupGroup title={`Trend break (${exits.length})`} hint="Not a sell. A break of the 20-day was not a short." rows={exits} onOpen={onOpen} />
+        <SetupGroup title={`Trend break (${exits.length})`} hint="A description, not a sell. Each row shows how often a break was followed by a drop, against any day." rows={exits} onOpen={onOpen} />
         <SetupGroup title={`Stand aside (${waits.length})`} hint="No entry and no exit" rows={waits} onOpen={onOpen} />
       </div>
     </div>
@@ -1794,8 +1781,11 @@ function SetupGroup({
               <span className="text-right">
                 <span className="block font-mono text-sm">{fmt(s.last)}</span>
                 <span className="mt-1 block font-mono text-[11px] text-muted">
-                  {s.upOdds == null ? "5-day history n/a" : `Above 50-day, later history ${Math.round(s.upOdds * 100)}%`}
-                  {" · "}stop {fmt(s.stop)}
+                  {s.stance === "exit" && s.exitHitRate != null && s.exitBaseRate != null
+                    ? `Dropped first ${Math.round(s.exitHitRate * 100)}% of ${s.exitSamples} · any day ${Math.round(s.exitBaseRate * 100)}%`
+                    : s.upOdds != null && s.above50
+                      ? `Above 50-day, later history ${Math.round(s.upOdds * 100)}%`
+                      : "No scored edge"}
                 </span>
               </span>
             </button>
