@@ -53,3 +53,34 @@ test("scoring finds the obvious best back and reports the random rate", () => {
   assert.equal(used.top1.RB.n, 5);
   assert.equal(scores.random1.RB, 0.25);
 });
+
+test("touchdowns lean on red-zone role until a player has many games", () => {
+  const games = season(4);
+  // a1 scored twice on one red-zone look; a2 had six looks inside the 20 a game and never scored.
+  for (const game of games) {
+    game.lines[0] = { ...game.lines[0], rtd: game.week === 1 ? 2 : 0, rz: game.week === 1 ? 1 : 0, rztd: game.week === 1 ? 1 : 0 };
+    game.lines[1] = { ...game.lines[1], rz: 6, rztd: 0 };
+    game.lines[2] = { ...game.lines[2], rtd: 1, rz: 4, rztd: 1 };
+  }
+  const index = buildIndex(games, pos, 5);
+  const plain = project(index, "season-average", "a2", "RB", "AAA", "BBB", null)!;
+  const role = project(index, "expected-touchdowns", "a2", "RB", "AAA", "BBB", null)!;
+  assert.ok(role.expectedTd > 0);
+  assert.ok(role.proj > plain.proj, "a heavy red-zone role with no scores yet is projected above his raw average");
+  const lucky = project(index, "expected-touchdowns", "a1", "RB", "AAA", "BBB", null)!;
+  assert.ok(lucky.proj < project(index, "season-average", "a1", "RB", "AAA", "BBB", null)!.proj);
+});
+
+test("a missing teammate adds work only in the methods that use it, and never more than half", () => {
+  const index = buildIndex(season(6), pos, 7);
+  const alone = project(index, "season+absences", "a2", "RB", "AAA", "BBB", null, ["a1"])!;
+  const usual = project(index, "season+absences", "a2", "RB", "AAA", "BBB", null)!;
+  assert.ok(alone.absence > 0 && alone.absence <= 0.5 * alone.base + 1e-9);
+  assert.equal(usual.absence, 0);
+  assert.equal(project(index, "season-average", "a2", "RB", "AAA", "BBB", null, ["a1"])!.absence, 0);
+});
+
+test("the usual quarterback is the one who led the team most often", () => {
+  const games = season(5).map((g, i) => ({ ...g, qb: { home: { pid: i === 0 ? "q2" : "q1", name: i === 0 ? "Backup" : "Starter" } } }));
+  assert.deepEqual(buildIndex(games, pos, 6).usualQb.get("AAA"), { pid: "q1", name: "Starter" });
+});

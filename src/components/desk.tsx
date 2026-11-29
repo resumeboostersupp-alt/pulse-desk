@@ -1613,6 +1613,9 @@ const VARIANT_NAME: Record<string, string> = {
   "recent+defense": "recent form adjusted for the opposing defense",
   "recent+game-total": "recent form adjusted for the betting total",
   "recent+defense+game-total": "recent form adjusted for the defense and the betting total",
+  "expected-touchdowns": "season average, with touchdowns estimated from red-zone looks",
+  "season+absences": "season average, plus work freed by missing teammates",
+  "expected-touchdowns+absences": "red-zone touchdowns, plus work freed by missing teammates",
 };
 
 function NflPlayer({ pick, rank }: { pick: NflPick; rank: number }) {
@@ -1624,7 +1627,10 @@ function NflPlayer({ pick, rank }: { pick: NflPick; rank: number }) {
         <span className="ml-2 font-mono text-[11px] text-muted">{pick.team}</span>
         {pick.status && <span className="ml-2 text-[11px] text-down">{pick.status}</span>}
         <span className="mt-0.5 block font-mono text-[11px] text-muted">
-          {pick.touches.toFixed(1)} looks a game · {pick.games} games · defense {tilt(pick.defense)} · game {tilt(pick.gameTotal)}
+          {pick.looks.toFixed(1)} looks a game{pick.share != null ? ` (${Math.round(pick.share * 100)}% of the position's)` : ""} · {pick.redZone.toFixed(1)} inside the 20 · {pick.games} games
+        </span>
+        <span className="block font-mono text-[11px] text-muted">
+          defense {tilt(pick.defense)} · game {tilt(pick.gameTotal)}{pick.absence >= 0.3 ? ` · teammate out +${pick.absence.toFixed(1)}` : ""}
         </span>
       </span>
       <span className={`font-mono text-sm ${rank === 0 ? "text-primary" : ""}`}>{pick.proj.toFixed(1)}</span>
@@ -1644,7 +1650,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
         <p className="text-xs uppercase tracking-wider text-muted">NFL · {board.year} week {board.week}</p>
         <h1 className="mt-1 text-2xl font-semibold">Likely best back, receiver and tight end in each game</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          A player's number is a tenth of a point per yard, six per touchdown and half a point per catch. Five ways of projecting it were scored week by week, each week from earlier weeks only. The ranking uses the one that missed by the least: {VARIANT_NAME[board.variant] ?? board.variant}.
+          A player's number is a tenth of a point per yard, six per touchdown and half a point per catch. A look is a carry or a target. {scores?.variants.length ?? 0} ways of projecting were scored week by week, each week from earlier weeks only. The ranking uses the one that missed by the least: {VARIANT_NAME[board.variant] ?? board.variant}.
         </p>
         {board.stale && (
           <p className="mt-3 text-sm text-down">
@@ -1693,7 +1699,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted">
-              The defense and betting-total figures beside each player are shown for context. They move the ranking only when the method in use includes them, which it does when that method has the smallest miss. A scratch announced after the injury report, or a role change this week, is not in any of this.
+              The defense, betting-total and missing-teammate figures beside each player are shown for context. They move the ranking only when the method in use includes them, which it does when that method has the smallest miss. Snap counts are not published in any free feed, so a player's share of carries and targets stands in for them. A scratch announced after the injury report, or a role change this week, is not in any of this.
             </p>
           </div>
         </section>
@@ -1734,6 +1740,9 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               ))}
             </div>
             {game.missing.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-muted">Left out: {game.missing.join(", ")}.</p>}
+            {game.notes.map((note) => (
+              <p key={note} className="border-t border-border px-4 py-2 text-xs text-down">{note}</p>
+            ))}
           </section>
         ))}
       </div>

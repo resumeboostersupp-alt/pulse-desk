@@ -7,10 +7,14 @@ export type NflPick = {
   team: string;
   proj: number;
   games: number;
-  touches: number;
-  /** Context only. Neither multiplier moves the ranking unless the scored-best model uses it. */
+  /** Carries plus targets a game, how many start inside the 20, and his share of his position's work. */
+  looks: number;
+  redZone: number;
+  share: number | null;
+  /** Context only. None of these moves the ranking unless the scored-best method uses it. */
   defense: number;
   gameTotal: number;
+  absence: number;
   /** "Questionable" and the like. Players listed as out are removed instead. */
   status: string | null;
 };
@@ -30,6 +34,8 @@ export type NflGame = {
   picks: Record<Pos, NflPick[]>;
   /** Projected players left out because they are listed as out or doubtful. */
   missing: string[];
+  /** Things no method here accounts for, such as a missing quarterback. */
+  notes: string[];
 };
 
 export type NflBoard = {
@@ -102,6 +108,14 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
       } catch { /* a game without an injury report still gets projections */ }
       const picks: Record<Pos, NflPick[]> = { RB: [], WR: [], TE: [] };
       const missing: string[] = [];
+      const isOut = (flag: string | null | undefined) => !!flag && /^(out|doubtful|injured reserve|ir)/i.test(flag);
+      const absent = [...status.entries()].filter(([, flag]) => isOut(flag)).map(([pid]) => pid);
+      const notes: string[] = [];
+      for (const team of [home, away]) {
+        const qb = index.usualQb.get(team);
+        const flag = qb ? status.get(qb.pid) : null;
+        if (qb && isOut(flag)) notes.push(`${qb.name}, ${team}'s usual quarterback, is listed as ${flag!.toLowerCase()}. No method here adjusts for a change of quarterback, so treat ${team}'s receivers with care.`);
+      }
       const names = new Map<string, string>();
       for (const game of nflSeason.games) for (const line of game.lines) names.set(line.pid, line.name);
       for (const [pid, team] of Object.entries(nflSeason.rosterTeam)) {
@@ -110,18 +124,19 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
         const isHome = team === home;
         const opp = isHome ? away : home;
         const implied = impliedPoints(total, homeSpread, isHome);
-        const made = project(index, variant, pid, position, team, opp, implied);
+        const made = project(index, variant, pid, position, team, opp, implied, absent);
         if (!made) continue;
-        const context = project(index, "recent+defense+game-total", pid, position, team, opp, implied);
+        const context = project(index, "recent+defense+game-total", pid, position, team, opp, implied, absent);
+        const room = project(index, "season+absences", pid, position, team, opp, implied, absent);
         const flag = status.get(pid) ?? null;
         const name = names.get(pid) ?? pid;
-        if (flag && /^(out|doubtful|injured reserve|ir)/i.test(flag)) {
-          if (made.proj >= 6) missing.push(`${name} (${team}, ${flag.toLowerCase()})`);
+        if (isOut(flag)) {
+          if (made.proj >= 6) missing.push(`${name} (${team}, ${flag!.toLowerCase()})`);
           continue;
         }
         picks[position].push({
-          pid, name, team, proj: made.proj, games: made.games, touches: made.touches,
-          defense: context?.defense ?? 1, gameTotal: context?.gameTotal ?? 1, status: flag,
+          pid, name, team, proj: made.proj, games: made.games, looks: made.looks, redZone: made.redZone, share: made.share,
+          defense: context?.defense ?? 1, gameTotal: context?.gameTotal ?? 1, absence: room?.absence ?? 0, status: flag,
         });
       }
       for (const position of POSITIONS) picks[position] = picks[position].sort((a, b) => b.proj - a.proj).slice(0, SHOWN[position]);
@@ -140,6 +155,7 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
         indoor: comp?.venue?.indoor === true,
         picks,
         missing,
+        notes,
       });
     }));
   }
