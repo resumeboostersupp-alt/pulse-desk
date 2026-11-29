@@ -27,7 +27,7 @@ const markets = rows
   // Preferred shares, warrants and units carry a caret or a dot suffix on this feed.
   .filter((row) => row.cap >= MIN_CAP && /^[A-Z]{1,5}(\/[A-Z])?$/.test(row.raw))
   // Some preferred shares, warrants and notes carry an ordinary-looking symbol; the name gives them away.
-  .filter((row) => !/\b(Preferred|Warrants?|Units?|Rights?|Notes? due|Debentures?|Subordinated)\b/i.test(row.full))
+  .filter((row) => !/\b(Preferred|Warrants?|Notes? due|Debentures?|Subordinated|Contingent Value Rights|Tangible Equity Units?)\b/i.test(row.full))
   // The quote feed writes a share class with a dash: BRK/B becomes BRK-B.
   .map((row) => ({ s: row.raw.replace("/", "-"), n: row.name, sec: row.sector, ind: row.industry, cap: Math.round(row.cap / 1e6) }))
   .sort((a, b) => b.cap - a.cap);
