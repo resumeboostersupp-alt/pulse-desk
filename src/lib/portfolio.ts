@@ -59,6 +59,12 @@ export function aboveTenMonth(monthCloses: number[]): boolean | null {
   return last[last.length - 1] > last.reduce((a, b) => a + b, 0) / 10;
 }
 
+/** The average of the last ten month-end closes: the line a fund must close above to be held. null with fewer than ten. */
+export function tenMonthLine(monthCloses: number[]): number | null {
+  if (monthCloses.length < 10) return null;
+  return monthCloses.slice(-10).reduce((a, b) => a + b, 0) / 10;
+}
+
 /**
  * The portfolio's expected daily swing from its weights and the last `n` days
  * of each fund's returns, allowing for how the funds move together.

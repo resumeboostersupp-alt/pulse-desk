@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
-import { aboveTenMonth, dailySwing, PORTFOLIO_ASSETS, portfolioSwing, RULES, weightsFor, type RuleId } from "@/lib/portfolio";
+import { aboveTenMonth, dailySwing, PORTFOLIO_ASSETS, portfolioSwing, RULES, tenMonthLine, weightsFor, type RuleId } from "@/lib/portfolio";
 
-export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null };
+export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null; /** Its ten-month average at the last finished month-end: the line it must close above to be held. */ line: number | null };
 export type PortfolioNow = {
   asOf: string;
   funds: FundState[];
@@ -41,7 +41,7 @@ export const loadPortfolio = createServerFn({ method: "GET" }).handler(async ():
   const window = PORTFOLIO_ASSETS.map((_, k) => Array.from({ length: 60 }, (_, d) => closes[k][end - 60 + d + 1] / closes[k][end - 60 + d] - 1));
   const data: PortfolioNow = {
     asOf: days[end],
-    funds: PORTFOLIO_ASSETS.map(([symbol, name], k) => ({ symbol, name, price: closes[k][end], yearlySwing: state[k].vol != null ? state[k].vol! * Math.sqrt(252) : null, up: state[k].up })),
+    funds: PORTFOLIO_ASSETS.map(([symbol, name], k) => ({ symbol, name, price: closes[k][end], yearlySwing: state[k].vol != null ? state[k].vol! * Math.sqrt(252) : null, up: state[k].up, line: tenMonthLine(finished.map((e) => closes[k][e])) })),
     rules: RULES.map((rule) => {
       const weights = weightsFor(rule.id, state);
       const swing = portfolioSwing(PORTFOLIO_ASSETS.map(([symbol]) => weights[symbol] ?? 0), window);

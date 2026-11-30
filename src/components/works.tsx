@@ -1,0 +1,167 @@
+import { entryResults } from "@/lib/entry-results";
+import { outsideCheck } from "@/lib/outside-check";
+import { RULES } from "@/lib/portfolio";
+import type { PortfolioNow } from "@/lib/portfolio.functions";
+import { portfolioResults } from "@/lib/portfolio-results";
+import { frenchResults } from "@/lib/french-results";
+
+const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
+const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * The short list of things on this site that passed a test, what each is good
+ * for, and what it says today. Everything else that was tried is on the other
+ * tabs with its result. Built only from the generated results files and the
+ * live fund readings, so it cannot claim more than they show.
+ */
+export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefined; onOpen: (pick: { symbol: string; name: string }) => void }) {
+  const sixty = portfolioResults.rows.find((row) => row.id === "sixty");
+  const trend = portfolioResults.rows.find((row) => row.id === "trend");
+  const parityTrend = portfolioResults.rows.find((row) => row.id === "parityTrend");
+  const trendNow = now?.rules.find((rule) => rule.id === "trend");
+  const parityNow = now?.rules.find((rule) => rule.id === "parityTrend");
+  const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
+  const outside = outsideCheck();
+  const passedSince = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves")).length;
+  const held = (now?.funds ?? []).filter((fund) => fund.up !== false);
+  const out = (now?.funds ?? []).filter((fund) => fund.up === false);
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">What works</p>
+        <h1 className="mt-1 text-2xl font-semibold">What has passed a test here, and what it says today</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Three things on this site have held up when scored on history they were not built on. None of them is a way to pick winning stocks: {passedSince === 0 ? `all ${frenchResults.rules.length} stock-picking rules tested on complete data failed since 2001` : `${passedSince} of ${frenchResults.rules.length} stock-picking rules held on complete data since 2001`}. What held up is about which broad funds to hold, when to step aside, and how to place an order.
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">1. What to hold: broad funds, each only while it is in an uptrend</h2>
+          <p className="mt-1 text-xs text-muted">
+            Nine funds covering stocks, bonds, property, gold and commodities. The rule holds a fund only while its month-end close is above its own ten-month average, and holds cash in place of the ones that are not. These are whole markets, so nothing is missing from their history.
+          </p>
+        </div>
+        {sixty && trend && parityTrend && (
+          <div className="grid gap-px bg-border sm:grid-cols-3">
+            {[
+              { row: sixty, label: "60% stocks, 40% bonds", note: "The yardstick: always fully invested." },
+              { row: trend, label: "Equal amounts, uptrends only", note: `Invested ${pct(trend.invested)} of the time on average.` },
+              { row: parityTrend, label: "Equal risk, uptrends only", note: "Less in what swings more." },
+            ].map(({ row, label, note }) => (
+              <div key={row.id} className="bg-surface px-4 py-3">
+                <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
+                <p className="mt-1 font-mono text-lg">
+                  {pct(row.all.yearly, 1)} <span className="text-xs text-muted">a year</span>
+                </p>
+                <p className="font-mono text-sm text-down">worst fall {signed(row.all.worstFall, 0)}</p>
+                <p className="mt-1 text-xs text-muted">{note}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="border-t border-border px-4 py-3 text-xs text-muted">
+          {portfolioResults.from} to {portfolioResults.to}. The trade is plain: the uptrend rules earned less than 60/40 and fell far less at their worst. No rule beat 60/40 on return for the risk taken in both halves, so this is a way to hold on through bad years, not a way to earn more.
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">What that rule holds now{now ? `, as of the ${now.asOf} close` : ""}</h2>
+          <p className="mt-1 text-xs text-muted">
+            Entry: a fund is held from the month-end it closes above its line. Exit: it is sold for cash at the first month-end it closes below. The line is each fund's own ten-month average and moves a little every month.
+          </p>
+        </div>
+        {now === undefined && <p className="px-4 py-6 text-sm text-muted">Loading the funds…</p>}
+        {now === null && <p className="px-4 py-6 text-sm text-down">The fund prices did not load.</p>}
+        {now && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Fund</th>
+                  <th className="px-2 py-2 font-medium">Reading</th>
+                  <th className="px-2 py-2 font-medium">Last close</th>
+                  <th className="px-2 py-2 font-medium">Exit line</th>
+                  <th className="px-2 py-2 font-medium">Room above the line</th>
+                  <th className="px-2 py-2 font-medium">Equal amounts</th>
+                  <th className="px-4 py-2 font-medium">Equal risk</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {now.funds.map((fund) => {
+                  const room = fund.line ? fund.price / fund.line - 1 : null;
+                  return (
+                    <tr key={fund.symbol} className="border-t border-border">
+                      <td className="px-4 py-2">
+                        <button type="button" onClick={() => onOpen(fund)} className="text-left hover:text-primary">
+                          {fund.symbol} <span className="font-sans text-muted">{fund.name}</span>
+                        </button>
+                      </td>
+                      <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up === false ? "Out: in cash" : fund.up ? "Held" : "Held, too new to read"}</td>
+                      <td className="px-2 py-2">{money(fund.price)}</td>
+                      <td className="px-2 py-2">{fund.line ? money(fund.line) : "—"}</td>
+                      <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null ? "—" : signed(room)}</td>
+                      <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
+                      <td className="px-4 py-2">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="border-t border-border text-muted">
+                  <td className="px-4 py-2 font-sans">Cash</td>
+                  <td className="px-2 py-2" colSpan={4}></td>
+                  <td className="px-2 py-2">{trendNow ? pct(trendNow.cash) : "—"}</td>
+                  <td className="px-4 py-2">{parityNow ? pct(parityNow.cash) : "—"}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {now && (
+          <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+            <li className="text-fg">
+              {held.length} of {now.funds.length} funds are held{out.length ? `; ${out.map((fund) => fund.symbol).join(", ")} ${out.length === 1 ? "is" : "are"} below ${out.length === 1 ? "its" : "their"} line and held as cash` : ""}.
+            </li>
+            <li>The reading is taken at month-ends only, as it was when scored. A fund that dips below its line mid-month and recovers by month-end was never sold. "Room above the line" uses the latest close against the line as it stood at the last month-end, so it is a guide to how close an exit is, not the test itself.</li>
+            <li>The rule is the same for everyone. It does not know your taxes, your time horizon or what else you own. Selling a fund can create a tax bill that the scoring did not charge.</li>
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">2. How to enter: at the market, not at a dip</h2>
+        </div>
+        <p className="px-4 py-3 text-sm">
+          {stock
+            ? `In stocks and funds, waiting at a lower price with an even chance of filling made the average entry ${Math.abs(stock.improvement * 100).toFixed(2)}% ${stock.improvement < 0 ? "worse" : "better"} than buying at once, on ${stock.fills.n.toLocaleString()} cases the levels were not built on. When the order missed, the price had usually moved up without it.`
+            : "Entry levels have not been scored for stocks yet."}{" "}
+          Each chart shows three buy levels and three sell levels with odds of trading within five sessions, and those odds have matched what happened. They tell you how likely an order is to fill, not which way the price goes next.
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">3. For events: the crowd's price</h2>
+        </div>
+        <p className="px-4 py-3 text-sm">
+          On weather and player contracts the prediction-market price beat this site's own models, and mixing the models into the price did not improve it. Where the two disagree, the price has been right more often.
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">What did not pass, so is not here</h2>
+        </div>
+        <ul className="list-disc space-y-1.5 px-8 py-3 text-sm text-muted">
+          <li>Picking individual stocks. {outside.confirmed ? "" : "The winners list on the Opportunities tab held in this site's survivor-only history and failed on complete data. It is a lead, not a method."}</li>
+          <li>Calling direction for any single market from chart patterns, trend rules, macro readings, daily screens or heavy-volume days.</li>
+          <li>Stop-and-target plans. None beat simply holding for the same days.</li>
+          <li>Timing the 15-minute Bitcoin window for profit. The estimate describes a range; it is not an entry.</li>
+        </ul>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted">The rules above: {RULES.filter((rule) => rule.id === "trend" || rule.id === "parityTrend").map((rule) => `${rule.label} (${rule.blurb})`).join(" ")} Full tables are on the Portfolio and Tests tabs.</p>
+      </section>
+    </div>
+  );
+}

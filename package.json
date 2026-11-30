@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "ci": "npm run typecheck && npm test && npm run build",
     "check:auth": "node scripts/check-auth-invariant.mjs",
-    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/lib/signals.test.ts src/lib/feed-math.test.ts src/lib/btc-estimate.test.ts src/lib/nfl-model.test.ts src/lib/entry.test.ts src/lib/trend.test.ts src/lib/live-feed.test.ts src/lib/screens.test.ts src/lib/events.test.ts src/lib/odds.test.ts src/lib/props.test.ts src/lib/recommend.test.ts src/lib/holdings.test.ts src/lib/challenge.test.ts src/lib/buy-window.test.ts src/lib/volume.test.ts",
+    "test": "node --test 'scripts/**/*.test.mjs' && node --experimental-strip-types --test src/lib/app-data/app-data.test.ts src/lib/app-data/readiness-schedule.test.ts src/lib/auth/gate-identity.test.ts src/lib/auth/sign-in-gate.test.ts src/lib/preview-path-prefix.test.ts src/lib/signals.test.ts src/lib/feed-math.test.ts src/lib/btc-estimate.test.ts src/lib/nfl-model.test.ts src/lib/entry.test.ts src/lib/trend.test.ts src/lib/live-feed.test.ts src/lib/screens.test.ts src/lib/events.test.ts src/lib/odds.test.ts src/lib/props.test.ts src/lib/recommend.test.ts src/lib/holdings.test.ts src/lib/challenge.test.ts src/lib/buy-window.test.ts src/lib/volume.test.ts src/lib/combine.test.ts",
     "lint": "eslint .",
     "format": "prettier --write .",
     "backtest": "node --experimental-strip-types scripts/backtest.mjs",

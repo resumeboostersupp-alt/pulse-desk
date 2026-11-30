@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "What works, and the crowd's price as the best estimate",
+    changes: [
+      { kind: "feature", text: "What works tab: the three things on this site that passed a test, and what each says today. It lists nine broad funds with whether the uptrend rule holds each one, the price line where it would be sold, how much room there is above that line, and the weights under two versions of the rule." },
+      { kind: "model", text: "Tested whether this site's weather forecast adds anything to the prediction-market price. The best mix was learned on the older half of a month of settled contracts and judged on the newer half: it scored worse than the crowd alone (0.087 against 0.085). Pushing the crowd's price toward 50% was worse too." },
+      { kind: "model", text: "The same test on NFL player contracts: mixing in 5% of this site's model made no measurable difference (0.1515 against 0.1518). The Weather and NFL props pages now name the crowd's price as the best single estimate and give these figures." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "The challenge runs itself and is measured against a benchmark",
     changes: [
       { kind: "feature", text: "The $1K challenge now carries a benchmark: the same $1,000 in every scanned stock held equally, marked each session beside the account. The page says how far ahead or behind the account is. Beating that line after costs is the test of whether the platform can pick stocks." },

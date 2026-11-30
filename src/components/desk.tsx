@@ -27,6 +27,8 @@ import { ChangelogPage } from "@/components/changelog";
 import { ChallengePage } from "@/components/challenge";
 import { SourcesPage } from "@/components/sources";
 import { SpikesPanel } from "@/components/spikes";
+import { WorksPage } from "@/components/works";
+import { CombineNote } from "@/components/combine-note";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
 import { portfolioResults } from "@/lib/portfolio-results";
@@ -46,7 +48,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -750,6 +752,8 @@ export function Desk() {
           <ChangelogPage />
         ) : tab === "sources" ? (
           <SourcesPage />
+        ) : tab === "works" ? (
+          <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "spikes" ? (
           <SpikesPanel onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "challenge" ? (
@@ -971,7 +975,7 @@ function loadWatch(): WatchItem[] {
 const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
-  { label: "Find", items: [{ id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
+  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];
@@ -3321,6 +3325,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         <p className="mt-2 max-w-3xl text-sm">
           Scored on {blend.contracts.toLocaleString()} settled daily-high contracts: the crowd's miss score was <span className="font-mono text-primary">{blend.crowd?.toFixed(3)}</span>. A single day-ahead forecast scored {c.plain?.toFixed(3)}, the same with the station correction {c.ours?.toFixed(3)}, and the three-model blend with the correction {blendScore?.toFixed(3)}. Each step helped and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
         </p>
+        <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
       </section>
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
       <div className="grid gap-4 xl:grid-cols-2">
@@ -3404,6 +3409,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         <p className="mt-2 max-w-3xl text-sm">
           Scored on {r.all.n.toLocaleString()} settled contracts. Against the crowd on {r.headToHead.n} recent ones: crowd miss score <span className="font-mono text-primary">{r.headToHead.crowd?.toFixed(3)}</span>, this model {r.headToHead.ours?.toFixed(3)}. The crowd is better, so a gap between the two columns is not an opening by itself.
         </p>
+        <CombineNote result={r.combine} ours="this site's model" unit="contracts" />
         <Recommend
           compact
           rec={{
