@@ -116,6 +116,8 @@ export type FactorResult = {
   /** Share of months the top tenth beat the average stock. */
   winMonths: number;
   verdict: "holds in both halves" | "no edge" | "too few";
+  /** The same edge over only the latest 60 and 36 months, where fewer failed companies are missing. */
+  recent?: Array<FactorHalf & { span: number }>;
 };
 
 /** A rule counts only when its top tenth beat the average stock by two standard errors in both halves of history. */

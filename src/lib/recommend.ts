@@ -36,7 +36,7 @@ export type AssetInput = {
   /** Where the stock sits among the past year's winners, when it is in the top tenth. */
   momentum?: { rank: number; of: number; gain: number } | null;
   /** The scored record of that rule: its edge per month in each half, how often it won, and whether it cleared the bar. */
-  momentumRecord?: { first: number; second: number; winMonths: number; months: number; proven: boolean; worstFall: number; allWorstFall: number } | null;
+  momentumRecord?: { first: number; second: number; winMonths: number; months: number; proven: boolean; worstFall: number; allWorstFall: number; caveat?: string } | null;
   /** Formats a price the way the page does. */
   price: (n: number) => string;
 };
@@ -91,7 +91,7 @@ export function recommendAsset(input: AssetInput): Recommendation {
     headline = record.proven ? "Candidate" : "Candidate, unproven";
     text = `Candidate: ${input.symbol} is among the past year's strongest stocks (rank ${m.rank.toLocaleString()} of ${m.of.toLocaleString()}). ${text.replace(/^No call on direction\. /, "").replace(/^No call on direction, and/, "There is")}`;
     why.unshift(`Why it is a candidate: it gained ${pc(m.gain, 0)} over the twelve months before last month. Stocks in that top tenth went on to beat the average stock in ${Math.round(record.winMonths * 100)}% of ${record.months} months, by ${pc(record.first, 1)} a month in the first half of that history and ${pc(record.second, 1)} in the second. ${record.proven ? "That cleared this site's bar in both halves." : "That is a real lead but it did not clear this site's bar in both halves, so it is not proven."}`);
-    why.splice(1, 0, `What can go wrong: this is about the group, not this one stock, and the group lost in ${100 - Math.round(record.winMonths * 100)}% of months. Its worst fall was ${pc(record.worstFall, 0)}, against ${pc(record.allWorstFall, 0)} for every stock. The test also used only companies that are still large today, which flatters it.`);
+    why.splice(1, 0, `What can go wrong: this is about the group, not this one stock, and the group lost in ${100 - Math.round(record.winMonths * 100)}% of months. Its worst fall was ${pc(record.worstFall, 0)}, against ${pc(record.allWorstFall, 0)} for every stock. The test also used only companies that are still large today, which flatters it.${record.caveat ? ` ${record.caveat}` : ""}`);
   }
   why.push("This is what the scored evidence supports for anyone looking at this page. It knows nothing about your situation.");
   return { headline, text, tone, why };

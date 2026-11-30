@@ -15,6 +15,7 @@ import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
 import { FACTORS } from "@/lib/factors";
 import { factorResults } from "@/lib/factor-results";
+import { rotationResults } from "@/lib/rotation-results";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
@@ -2423,7 +2424,10 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
 /** The scored record of the lead rule, in the shape the recommendation field wants. */
 function leadRecord() {
   const row = factorResults.rows.find((r) => r.id === "momentum");
-  return row ? { first: row.first.gap, second: row.second.gap, winMonths: row.winMonths, months: row.months, proven: row.verdict === "holds in both halves", worstFall: row.top.worstFall, allWorstFall: row.all.worstFall } : null;
+  if (!row) return null;
+  const funds = rotationResults.rows.filter((r) => r.verdict === "holds in both halves").length;
+  const caveat = funds ? undefined : `The same rule showed no edge on ${rotationResults.rows.map((r) => r.label.toLowerCase()).join(", ")}, where no failed funds are missing, so it has not been confirmed free of that problem.`;
+  return { first: row.first.gap, second: row.second.gap, winMonths: row.winMonths, months: row.months, proven: row.verdict === "holds in both halves", worstFall: row.top.worstFall, allWorstFall: row.all.worstFall, caveat };
 }
 
 /** Candidates: the past year's strongest stocks that are still above where they were a year ago. */
@@ -2447,7 +2451,7 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
             {lead ? `The past year's strongest stocks. That group beat the average stock in ${Math.round(lead.winMonths * 100)}% of ${lead.months} months.` : "The past year's strongest stocks."}
           </p>
         </div>
-        {lead && <Badge tone={lead.proven ? "scored" : "pending"}>{lead.proven ? "Rule held up" : "A lead, not proven"}</Badge>}
+        {lead && <Badge tone={lead.proven ? "scored" : "pending"}>{lead.proven ? "Held up on stocks" : "A lead, not proven"}</Badge>}
       </div>
       {!plays && <p className="px-4 py-4 text-sm text-muted">Loading candidates…</p>}
       {plays && !top.length && <p className="px-4 py-4 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
@@ -2500,7 +2504,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-xs uppercase tracking-wider text-muted">Opportunities</p>
-          <Badge tone={proven ? "scored" : "pending"}>{proven ? "Rule held up" : "A lead, not proven"}</Badge>
+          <Badge tone={proven ? "scored" : "pending"}>{proven ? "Held up on stocks" : "A lead, not proven"}</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">{all.length ? `${all.length} candidates this month` : "Candidates"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
@@ -2530,6 +2534,19 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             </div>
           </div>
         )}
+        <div className="mt-4 rounded-xl border border-border bg-bg px-4 py-3">
+          <p className="text-[11px] uppercase tracking-wider text-muted">Two checks on that result</p>
+          <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm">
+            {lead?.recent && (
+              <li>
+                Recent years only, where the fewest failed companies are missing: {lead.recent.map((w) => `${pc(w.gap)} a month over the last ${w.span / 12} years (${w.t.toFixed(1)} standard errors)`).join(", and ")}. The edge is the same size as over the whole history, though that few months cannot settle it alone.
+              </li>
+            )}
+            <li>
+              Funds, where nothing is missing: the same rule on {rotationResults.rows.map((r) => `${r.funds} ${r.label.toLowerCase()} (${pc(r.first.gap)} then ${pc(r.second.gap)} a month)`).join(", ")} showed {rotationResults.rows.some((r) => r.verdict === "holds in both halves") ? "an edge on some" : "no edge on any"}. So this is at best something about individual stocks, and it has not been confirmed free of the missing-companies problem.
+            </li>
+          </ul>
+        </div>
         <ul className="mt-4 list-disc space-y-1.5 pl-4 text-sm text-muted">
           {stock && <li>Timing: if buying, buy at the market. Waiting for a dip made the average entry {Math.abs(stock.improvement * 100).toFixed(2)}% worse in stocks, on {stock.fills.n.toLocaleString()} cases.</li>}
           {guarded && <li>Holding winners only while the average stock is above its ten-month average: edge {pc(guarded.first.gap)} then {pc(guarded.second.gap)} a month, worst fall {pc(guarded.top.worstFall, 0)}. Verdict: {guarded.verdict}.</li>}
@@ -2631,8 +2648,8 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 return (
                   <tr key={row.id} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">
-                      {f?.label ?? "Twelve-month winners, market in an uptrend"}
-                      <span className="block text-[11px] text-muted">{f?.blurb ?? "The same rule, held only while the average stock is above its ten-month average."}</span>
+                      {f?.label ?? (row.id === "momentum+sectors" ? "Twelve-month winners, spread across sectors" : "Twelve-month winners, market in an uptrend")}
+                      <span className="block text-[11px] text-muted">{f?.blurb ?? (row.id === "momentum+sectors" ? "The top tenth inside each sector, so the list is not all one industry." : "The same rule, held only while the average stock is above its ten-month average.")}</span>
                     </td>
                     <td className="px-2 py-2">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                     <td className="px-2 py-2">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>

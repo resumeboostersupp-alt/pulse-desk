@@ -45,7 +45,10 @@ function eventDay(eventTicker) {
 }
 
 const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
-const MODELS = ["gfs_seamless", "ecmwf_ifs025", "icon_seamless"];
+const MODELS = ["gfs_seamless", "ecmwf_ifs025", "icon_seamless", "gem_seamless", "ncep_nbm_conus"];
+// Averages to try. "blend" is the three-model one in use; the wider ones add
+// Canada's model and the US National Blend of Models.
+const BLENDS = { blend: ["gfs_seamless", "ecmwf_ifs025", "icon_seamless"], blend4: ["gfs_seamless", "ecmwf_ifs025", "icon_seamless", "ncep_nbm_conus"], blend5: MODELS };
 /** Each model's day-ahead high, keyed by model, city and day. */
 const byModel = new Map();
 /** The official reading per city and day. */
@@ -153,11 +156,12 @@ const corrected = { contracts: fixedCases.length, crowd: mean(fixedCases.map((c)
 // Which forecast is best once each is corrected for its own recent misses at
 // that station? "blend" is the plain average of the three models.
 const forecastOf = (source, city, day) => {
-  if (source !== "blend") return byModel.get(`${source}|${city}|${day}`);
-  const parts = MODELS.map((model) => byModel.get(`${model}|${city}|${day}`)).filter((v) => v != null);
-  return parts.length === MODELS.length ? parts.reduce((a, b) => a + b, 0) / parts.length : undefined;
+  const members = BLENDS[source];
+  if (!members) return byModel.get(`${source}|${city}|${day}`);
+  const parts = members.map((model) => byModel.get(`${model}|${city}|${day}`)).filter((v) => v != null);
+  return parts.length === members.length ? parts.reduce((a, b) => a + b, 0) / parts.length : undefined;
 };
-const SOURCES = ["best_match", ...MODELS, "blend"];
+const SOURCES = ["best_match", ...MODELS, ...Object.keys(BLENDS)];
 for (const c of cases) {
   c.by = {};
   for (const source of SOURCES) {
@@ -181,7 +185,8 @@ const sources = SOURCES.map((id) => ({ id, ours: mean(shared.map((c) => brier(c.
 // The single default forecast is kept unless another beats it by a margin worth having.
 const bestSource = [...sources].sort((a, b) => a.ours - b.ours)[0];
 const plainSource = sources.find((x) => x.id === "best_match");
-const source = plainSource.ours - bestSource.ours > 0.002 ? bestSource.id : "best_match";
+const current = sources.find((x) => x.id === "blend");
+const source = current.ours - bestSource.ours > 0.002 ? bestSource.id : plainSource.ours - current.ours > 0.002 ? "blend" : "best_match";
 const sourceTest = { contracts: shared.length, crowd: mean(shared.map((c) => brier(c.crowd, c.yes))), sources, source };
 const days = [...new Set(cases.map((c) => c.day))].sort();
 const results = {

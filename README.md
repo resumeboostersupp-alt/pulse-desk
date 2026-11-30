@@ -31,7 +31,8 @@ result to publish it.
 | `npm run backtest:props` | NFL prop model on settled contracts, and against the crowd | Weekly, after `nfl:update` |
 | `npm run backtest:crowd` | The crowd on weather contracts, and the station-corrected forecast | Monthly |
 | `npm run backtest:screens` | The four stock screens | Monthly |
-| `npm run backtest:factors` | Five stock-selection rules on the whole universe | Monthly |
+| `npm run backtest:factors` | Stock-selection rules on the whole universe since 2001. Several minutes; the download is kept in `data/cache` for a day and a half | Monthly |
+| `npm run backtest:rotation` | The winners rule on sector, country and asset-class funds, where no failed funds are missing | Monthly |
 | `npm run backtest:portfolio` | Five portfolio rules across nine funds, and the risk forecast | Monthly |
 | `npm run universe:update` | The list of US stocks worth $1B or more | Monthly |
 | `node --experimental-strip-types scripts/compare-vol.mjs` | Which volatility measure the entry levels should use | When changing the measure |

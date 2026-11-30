@@ -31,7 +31,8 @@
     "backtest:crowd": "node --experimental-strip-types scripts/backtest-crowd.mjs",
     "backtest:props": "node --experimental-strip-types scripts/backtest-props.mjs",
     "backtest:factors": "node --experimental-strip-types scripts/backtest-factors.mjs",
-    "backtest:portfolio": "node --experimental-strip-types scripts/backtest-portfolio.mjs"
+    "backtest:portfolio": "node --experimental-strip-types scripts/backtest-portfolio.mjs",
+    "backtest:rotation": "node --experimental-strip-types scripts/backtest-rotation.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
