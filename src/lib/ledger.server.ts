@@ -539,20 +539,21 @@ export type RunReport = { ok: boolean; ms: number; notes: string[]; persistent: 
  * call from anywhere, any number of times: the most a caller can do is make
  * the scheduled work happen on time.
  */
-export async function runIfDue(minutes = 14): Promise<{ ran: boolean; report?: RunReport }> {
+export async function runIfDue(source: string, minutes = 14): Promise<{ ran: boolean; report?: RunReport }> {
   const sql = await getSql();
   const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) as age from collector_runs`;
   if (last?.age != null && Number(last.age) < minutes * 60) return { ran: false };
   // Two callers can arrive together; the second sees this marker and stands down.
   await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`;
-  return { ran: true, report: await runCollector() };
+  return { ran: true, report: await runCollector({ source }) };
 }
 
 /** One pass: store, write down, grade. Each step fails alone. */
-export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean } = {}): Promise<RunReport> {
+export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string } = {}): Promise<RunReport> {
   const started = Date.now();
   const sql = await getSql();
-  const notes: string[] = [];
+  // What set this run off, so the Record tab can show whether the schedule is doing its job.
+  const notes: string[] = [`via ${options.source ?? "schedule"}`];
   let ok = true;
   const step = async (name: string, work: () => Promise<string>) => {
     try {

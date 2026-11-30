@@ -7,10 +7,13 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/tick")({
   server: {
     handlers: {
-      POST: async () => {
+      POST: async ({ request }) => {
         try {
           const { runIfDue } = await import("@/lib/ledger.server");
-          const result = await runIfDue();
+          // A browser sends its own name; a timed pinger sends its service's.
+          const agent = request.headers.get("user-agent") ?? "";
+          const source = /cron-job/i.test(agent) ? "pinger" : /Mozilla/i.test(agent) ? "open page" : "other caller";
+          const result = await runIfDue(source);
           return Response.json({ ran: result.ran, ok: result.report?.ok ?? null });
         } catch {
           return Response.json({ ran: false, ok: null });
