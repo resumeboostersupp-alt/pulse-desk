@@ -531,8 +531,10 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
   const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
   const listed = cross.slice(0, 60);
   const live = await checkLive(listed).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
-  // Once checked, what is on offer now decides the order: gaps that are still there first, largest first.
-  if (live.checked) listed.sort((a, b) => (b.live?.net ?? -9) - (a.live?.net ?? -9));
+  // Once checked, what is on offer now decides the order: the most dollars that can be locked in first. A wide gap
+  // with one share behind it is worth a cent; a narrow one with thousands behind it is worth more. Gaps that have closed go last.
+  const worth = (gap: CrossGap) => (!gap.live ? -9 : gap.live.net > 0 ? (gap.live.shares ?? 0) * gap.live.net : gap.live.net - 1);
+  if (live.checked) listed.sort((a, b) => worth(b) - worth(a));
   return { liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
 }
 
