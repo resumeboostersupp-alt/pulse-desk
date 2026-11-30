@@ -2577,6 +2577,9 @@ function variableChecks(): Array<{ name: string; found: string; used: "used" | "
     const f = FACTORS.find((x) => x.id === id);
     if (row && f) out.push({ name: f.label, found: `${pcm(row.first.gap)} then ${pcm(row.second.gap)} a month against the average stock. ${row.verdict === "holds in both halves" ? "Held in both halves." : "No edge."}`, used: row.verdict === "holds in both halves" ? "shown" : "dropped" });
   }
+  const outsideRules = frenchResults.rules.filter((rule) => rule.id !== "momentum");
+  const passed = outsideRules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves"));
+  out.push({ name: `${outsideRules.length} more rules on complete data (value, size, profitability, reversal and others)`, found: passed.length ? `${passed.map((rule) => rule.label).join(", ")} cleared the bar since 2001.` : "None cleared the bar since 2001. The table is above.", used: "dropped" });
   out.push({ name: "Chart patterns, trend rules, macro states, daily screens", found: "Each was scored for whether prices rise or fall next. None held in both halves. The results are on the Tests tab.", used: "dropped" });
   return out;
 }
@@ -2820,6 +2823,65 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           {lead && outside.equal && <li>This site's own history shows the top tenth earning {pc(lead.top.yearly, 0)} a year by simple average since 2001. On complete data it compounded at {pc(outside.equal.top.yearly, 1)}, against {pc(outside.equal.average.yearly, 1)} for the average. The difference is the companies that failed.</li>}
           <li>The two tests are not identical. French sorts every listed stock, tiny ones included, into tenths set by New York Stock Exchange companies; this site ranks about 2,400 companies worth $1 billion or more today. The complete data is still the one to believe.</li>
           <li>Source: {frenchResults.note} Re-run with <span className="font-mono">npm run backtest:french</span>.</li>
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">{frenchResults.rules.length} stock rules on complete data</h2>
+          <p className="text-xs text-muted">
+            The best-known ways of picking stocks, each from the same library, failed companies included. For every rule the tenth that published research favors was fixed before scoring. Edge is that tenth's monthly return minus the average of all ten, with every stock counted the same.
+            {(() => {
+              const since = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves")).length;
+              const ever = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "all" && row.verdict === "holds in both halves")).length;
+              return ` Since 2001, ${since === 0 ? "none" : since} of the ${frenchResults.rules.length} cleared the bar. Over each rule's whole record, ${ever} did.`;
+            })()}
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Rule</th>
+                <th className="px-2 py-2 font-medium">Since 2001, each half</th>
+                <th className="px-2 py-2 font-medium">Verdict</th>
+                <th className="px-2 py-2 font-medium">Whole record, each half</th>
+                <th className="px-2 py-2 font-medium">Verdict</th>
+                <th className="px-2 py-2 font-medium">Last 5 years</th>
+                <th className="px-4 py-2 font-medium">Weighted by size</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {frenchResults.rules.map((rule) => {
+                const cell = (span: string, weight: string) => rule.rows.find((row) => row.span === span && row.weight === weight);
+                const ours = cell("ours", "equal");
+                const all = cell("all", "equal");
+                const sized = [cell("ours", "value"), cell("all", "value")];
+                const tone = (verdict?: string) => (verdict?.startsWith("holds") ? "text-up" : verdict?.startsWith("backwards") ? "text-down" : "text-muted");
+                const short = (verdict?: string) => (verdict ? verdict.replace(" in both halves", "") : "—");
+                return (
+                  <tr key={rule.id} className="border-t border-border">
+                    <td className="px-4 py-2 font-sans">
+                      {rule.label}
+                      <span className="block text-[11px] text-muted">{rule.blurb} {rule.need === "filings" ? "Needs company filings to rank." : "Can be ranked from prices."}</span>
+                    </td>
+                    <td className="px-2 py-2">{ours ? <>{pc(ours.first.gap, 2)} <span className="text-muted">({ours.first.t.toFixed(1)})</span>, {pc(ours.second.gap, 2)} <span className="text-muted">({ours.second.t.toFixed(1)})</span></> : "—"}</td>
+                    <td className={`px-2 py-2 font-sans ${tone(ours?.verdict)}`}>{short(ours?.verdict)}</td>
+                    <td className="px-2 py-2">{all ? <>{pc(all.first.gap, 2)} <span className="text-muted">({all.first.t.toFixed(1)})</span>, {pc(all.second.gap, 2)} <span className="text-muted">({all.second.t.toFixed(1)})</span><span className="block text-[11px] text-muted">from {all.from.slice(0, 4)}</span></> : "—"}</td>
+                    <td className={`px-2 py-2 font-sans ${tone(all?.verdict)}`}>{short(all?.verdict)}</td>
+                    <td className="px-2 py-2">{ours ? pc(ours.recent.gap, 2) : "—"}</td>
+                    <td className="px-4 py-2 font-sans text-muted">{sized.map((row) => short(row?.verdict)).join(" since 2001, ")} overall</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+          <li className="text-fg">On complete data, no well-known way of picking stocks has beaten the average stock reliably since 2001. The ones that worked over the long record earned most of it decades ago.</li>
+          <li>The figure in brackets is the edge in standard errors; the bar is 2 in both halves. With {frenchResults.rules.length} rules and two spans, one or two would be expected to pass by luck alone, so a lone pass deserves doubt as well.</li>
+          <li>This is why the site's own stock tests need this check: its history holds only survivors, and that alone can make a rule look good.</li>
+          <li>These are tenths of all listed stocks, re-sorted every month or year by the library. They are returns of groups, before any trading cost.</li>
         </ul>
       </section>
 

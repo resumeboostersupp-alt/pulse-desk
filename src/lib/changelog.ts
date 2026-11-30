@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Fifteen stock rules on complete data",
+    changes: [
+      { kind: "model", text: "The rest of the Kenneth French library was added: fourteen more ways of picking stocks, each on every US-listed stock including the ones that failed. They cover last month's losers, five-year losers, small companies, steady stocks, low market sensitivity, cheapness on book value, earnings, cash flow and dividends, profitability, cautious investment, low accruals and low share issuance." },
+      { kind: "model", text: "Since 2001, none of the fifteen rules beat the average stock by two standard errors in both halves. Over each rule's whole record, three did: the past year's winners, last month's losers and cheapness on book value. All three earned most of it decades ago." },
+      { kind: "feature", text: "Opportunities shows the full table, rule by rule, for both spans, with the last five years and the size-weighted verdicts." },
+      { kind: "data", text: "Fourteen more tables from the Kenneth French data library." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Volume spikes",
     changes: [
       { kind: "feature", text: "Volume spikes tab: after each session, the stocks that moved at least twice their usual amount on at least three times their usual volume, heaviest first, each with how often days like it held and a button that shows the company's recent headlines." },
