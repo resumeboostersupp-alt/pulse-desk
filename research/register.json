@@ -9,14 +9,46 @@
       "why": "The closing test for stock picking with free data. If nothing here passes, the search for a stock-picking rule on this site stops.",
       "data": "Open Source Asset Pricing (Chen and Zimmermann), release 2026.10, from the project's Hugging Face repository. File: Portfolios/Full Sets Alt/PredictorAltPorts_DecilesVW.parquet (uniform tenths, weighted by company size) and PredictorAltPorts_DecilesEW.parquet (uniform tenths, every stock equal). Built from CRSP with delisting returns, so failed companies are included. SignalDoc.csv was read first, only to confirm these signal names exist; no return was looked at.",
       "signals": [
-        { "id": "EarningsSurprise", "what": "Earnings surprise against the same quarter a year before (Foster, Olsen and Shevlin 1984)", "turnoverPerMonth": 0.35 },
-        { "id": "AnnouncementReturn", "what": "Return in the days around the latest earnings announcement (Chan, Jegadeesh and Lakonishok 1996)", "turnoverPerMonth": 0.35 },
-        { "id": "RevenueSurprise", "what": "Revenue surprise (Jegadeesh and Livnat 2006)", "turnoverPerMonth": 0.35 },
-        { "id": "EarningsStreak", "what": "A run of earnings surprises in the same direction (Loh and Warachka 2012)", "turnoverPerMonth": 0.35 },
-        { "id": "ChTax", "what": "Change in taxes paid, a check on reported earnings (Thomas and Zhang 2011)", "turnoverPerMonth": 0.35 },
-        { "id": "ShortInterest", "what": "Low short interest (Dechow and others 2001)", "turnoverPerMonth": 0.2 },
-        { "id": "PS", "what": "Piotroski's nine-point score of financial strength (Piotroski 2000)", "turnoverPerMonth": 0.1 },
-        { "id": "AnalystRevision", "what": "Analysts raising their earnings forecasts (Hawkins, Chamberlin and Daniel 1984)", "turnoverPerMonth": 0.5 }
+        {
+          "id": "EarningsSurprise",
+          "what": "Earnings surprise against the same quarter a year before (Foster, Olsen and Shevlin 1984)",
+          "turnoverPerMonth": 0.35
+        },
+        {
+          "id": "AnnouncementReturn",
+          "what": "Return in the days around the latest earnings announcement (Chan, Jegadeesh and Lakonishok 1996)",
+          "turnoverPerMonth": 0.35
+        },
+        {
+          "id": "RevenueSurprise",
+          "what": "Revenue surprise (Jegadeesh and Livnat 2006)",
+          "turnoverPerMonth": 0.35
+        },
+        {
+          "id": "EarningsStreak",
+          "what": "A run of earnings surprises in the same direction (Loh and Warachka 2012)",
+          "turnoverPerMonth": 0.35
+        },
+        {
+          "id": "ChTax",
+          "what": "Change in taxes paid, a check on reported earnings (Thomas and Zhang 2011)",
+          "turnoverPerMonth": 0.35
+        },
+        {
+          "id": "ShortInterest",
+          "what": "Low short interest (Dechow and others 2001)",
+          "turnoverPerMonth": 0.2
+        },
+        {
+          "id": "PS",
+          "what": "Piotroski's nine-point score of financial strength (Piotroski 2000)",
+          "turnoverPerMonth": 0.1
+        },
+        {
+          "id": "AnalystRevision",
+          "what": "Analysts raising their earnings forecasts (Hawkins, Chamberlin and Daniel 1984)",
+          "turnoverPerMonth": 0.5
+        }
       ],
       "composite": "The plain average of the eight signals' top-tenth returns each month, using whichever of the eight have a return that month.",
       "favoredTenth": "For each signal, the tenth the original paper says does best. The release signs every signal so that a higher value predicts a higher return, so this is the tenth numbered 10. If the file is not laid out that way, the script must stop rather than choose.",
@@ -25,6 +57,20 @@
       "cost": "Round-trip cost times the stated monthly turnover above, taken off every month's return. Reported at 0.25%, 0.5% and 1% a round trip; the pass rule uses 0.5%. Turnover is an assumption stated here in advance, not measured from the file: about a third of a quarterly-refreshed list changes each month, less for slow signals, more for analyst revisions.",
       "mustAlsoReport": "For every signal and half, the size of gap that would have been needed to reach two standard errors, so that a fail reads as 'no edge above X% a year' and not as 'proven zero'. The count of earlier tries on stock rules, so the reader knows these are tests 16 to 24.",
       "kill": "If no signal reaches two standard errors gross in both halves, size-weighted, the usable question is answered no and no cost modelling is done."
+    },
+    {
+      "id": "2026-11-30-likelier-side",
+      "registered": "2026-11-30",
+      "planItem": 4,
+      "claim": "On Kalshi or Polymarket, buying the likelier side of a bet a day before it closes has paid, in some band of sureness, by more than the trading gap.",
+      "why": "The exchange tabs rank bets by sureness and by payout. Whether any of those rankings finds bets that pay is unknown until settled bets are scored. This is the first evidence either way, from history, while the forward record fills in.",
+      "data": "Kalshi: settled markets from the public API with at least 1,000 contracts traded, newest first, up to 700; for each, the hourly candle that ends at least 24 hours before the close, using its closing bid and ask for 'yes'. Polymarket: closed yes-or-no markets from the public gamma API with at least $10,000 traded, newest first, up to 700; for each, the last price at least 24 hours before it closed, from the public price history. Polymarket publishes no past bid and ask, so half a cent is added to the price as the cost of buying.",
+      "favoredSide": "Whichever side the price makes likelier: 'yes' at 50 cents or more, otherwise 'no'. Cost on Kalshi is the ask for 'yes', or one dollar less the bid for 'no'. A market with no two-sided quote in that candle is left out.",
+      "bands": "Five bands of the crowd's chance for the likelier side, fixed in src/lib/bets.ts before this was written: 50-60, 60-75, 75-90, 90-97 and 97-100 in 100.",
+      "test": "Each exchange separately. Markets sorted by close time and cut into two halves at the middle. In each band and half: the average result per share of buying the likelier side at that cost and holding to settlement (one dollar less cost if it wins, minus cost if it loses), with its standard error across markets. No exchange fee is taken off.",
+      "passRule": "PAID: a band's average result is two standard errors above zero in BOTH halves on an exchange, with at least 40 markets in each half. COST: two standard errors below zero in both. Otherwise FAIR, which means the price was about right and the ranking finds nothing extra.",
+      "mustAlsoReport": "How often the likelier side won against what the price said, per band. The count of markets left out for having no quote a day ahead. That markets closing on the same day or about the same event move together, so the true uncertainty is wider than the standard error shown. That a market can be all but decided a day before it closes, which fills the 97-100 band with bets that were no longer in doubt.",
+      "kill": "If no band is PAID on either exchange, the tabs say so and the rankings stay labelled as the market's own judgement with no claim of an edge."
     }
   ]
 }
