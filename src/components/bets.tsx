@@ -4,10 +4,11 @@ import { impliedText } from "@/lib/bets";
 import { loadBets, type BetsResult } from "@/lib/bets.functions";
 import { crowdResults } from "@/lib/crowd-results";
 import { propsResults } from "@/lib/props-results";
+import { PRICE_BANDS } from "@/lib/events";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const BANDS: Array<[string, string]> = [["", "Any price"], ["long", "Long shots, under 10%"], ["lean_no", "Unlikely, 10 to 40%"], ["toss", "Toss-ups, 40 to 60%"], ["lean_yes", "Likely, 60 to 90%"], ["sure", "Near certain, over 90%"]];
-const SORTS: Array<[string, string]> = [["volume", "Most traded today"], ["total", "Most traded ever"], ["closing", "Closing soonest"], ["likely", "Most likely first"], ["unlikely", "Least likely first"]];
+const SORTS: Array<[string, string]> = [["volume", "Most traded today"], ["tight", "Cheapest to trade"], ["total", "Most traded ever"], ["closing", "Closing soonest"], ["likely", "Most likely first"], ["unlikely", "Least likely first"]];
 
 const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
 const amount = (venue: string, x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(0)}K` : x.toFixed(0)) + (venue === "polymarket" ? " $" : " contracts");
@@ -25,11 +26,11 @@ function closesText(iso: string | null): string {
  * searchable list. The reading given for each is the price itself, because
  * that is what the scoring found to be the best estimate.
  */
-export function BetsPage() {
+export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const fetchBets = useServerFn(loadBets);
   const [q, setQ] = useState("");
   const [typed, setTyped] = useState("");
-  const [venue, setVenue] = useState("");
+  const [venue, setVenue] = useState<string>(only ?? "");
   const [category, setCategory] = useState("");
   const [band, setBand] = useState("");
   const [sort, setSort] = useState("volume");
@@ -70,26 +71,69 @@ export function BetsPage() {
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
-        <p className="text-xs uppercase tracking-wider text-muted">All bets</p>
-        <h1 className="mt-1 text-2xl font-semibold">{total ? `${total.toLocaleString()} open bets across Kalshi and Polymarket` : "Open bets across Kalshi and Polymarket"}</h1>
+        <p className="text-xs uppercase tracking-wider text-muted">{only ? VENUE[only] : "All bets"}</p>
+        <h1 className="mt-1 text-2xl font-semibold">
+          {only
+            ? `${(result?.counts.find((c) => c.venue === only)?.n ?? 0).toLocaleString()} open bets on ${VENUE[only]}`
+            : total
+              ? `${total.toLocaleString()} open bets across Kalshi and Polymarket`
+              : "Open bets across Kalshi and Polymarket"}
+        </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           Every open bet the collector has stored{result?.asOf ? `, as of ${result.asOf} UTC` : ""}: {result?.cover ? `${result.cover.kalshiWhole ? "all of Kalshi's quoted markets" : "Kalshi's quoted markets, read in stretches (the list is too long for one pass, so each refresh continues where the last stopped)"} and Polymarket's ${result.cover.polymarketEvents.toLocaleString()} most traded events` : "Kalshi's quoted markets and Polymarket's most traded events"}. Prices refresh every few hours, so check the exchange before relying on one. The site only reads these markets; it cannot place a bet.
         </p>
         <div className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm">
-          <p className="text-[11px] uppercase tracking-wider text-muted">The pick on each bet</p>
+          <p className="text-[11px] uppercase tracking-wider text-muted">The best choice on each bet</p>
           <p className="mt-1">
             The price. A bet at 30¢ says the crowd puts it at about 30 in 100, and that has been the best estimate this site can find.{" "}
             {weather.mix.verdict !== "too few" ? `On ${weather.judged.toLocaleString()} settled weather contracts the price beat this site's forecast (${weather.crowd?.toFixed(3)} against ${weather.ours?.toFixed(3)} miss score), and mixing the forecast in made it worse. ` : ""}
             {props.mix.verdict !== "too few" ? `On ${props.judged} NFL player contracts mixing in this site's model made no difference. ` : ""}
             So this page does not mark bets as good or bad. A price can still be wrong; nothing tested here says which ones are.
           </p>
+          <p className="mt-2">
+            What can be chosen well is which prices to trust and what trading costs.{" "}
+            <button type="button" onClick={() => { setSort("tight"); setOffset(0); }} className="text-primary hover:underline">
+              Show the cheapest to trade first
+            </button>
+            : bets where buying and selling are closest together and somebody traded today. A wide gap means the price shown is a guess and getting in and out costs that gap.
+          </p>
         </div>
+        {(!only || only === "kalshi") && (
+          <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-bg">
+            <p className="px-4 pt-3 text-[11px] uppercase tracking-wider text-muted">How prices like these have turned out</p>
+            <table className="w-full text-left text-sm">
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Priced at</th>
+                  <th className="px-2 py-2 font-medium">Average price</th>
+                  <th className="px-2 py-2 font-medium">Settled yes</th>
+                  <th className="px-4 py-2 font-medium">Contracts</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {crowdResults.bands.map((band) =>
+                  band.n ? (
+                    <tr key={band.band} className="border-t border-border">
+                      <td className="px-4 py-1.5">{Math.round(PRICE_BANDS[band.band][0] * 100)} to {Math.min(100, Math.round(PRICE_BANDS[band.band][1] * 100))}¢</td>
+                      <td className="px-2 py-1.5">{(band.price * 100).toFixed(1)}¢</td>
+                      <td className="px-2 py-1.5">{((100 * band.yes) / band.n).toFixed(1)}%{band.n < 30 ? " (too few to read)" : ""}</td>
+                      <td className="px-4 py-1.5 text-muted">{band.n}</td>
+                    </tr>
+                  ) : null,
+                )}
+              </tbody>
+            </table>
+            <p className="px-4 pb-3 pt-2 text-xs text-muted">
+              {crowdResults.contracts.toLocaleString()} settled Kalshi weather contracts, {crowdResults.from} to {crowdResults.to}, priced the evening before. Where there are enough contracts to read, the share that settled yes sits close to the price, including the long shots. That is the evidence that the price is the best choice. It covers weather only; other subjects have not been scored yet.
+            </p>
+          </div>
+        )}
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
           <input aria-label="Search bets" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search: fed, election, bitcoin, a team…" className="min-w-[220px] flex-1 rounded-md border border-border bg-bg px-3 py-1.5 text-sm" />
-          <select aria-label="Exchange" value={venue} onChange={(event) => { reset(setVenue)(event.target.value); setCategory(""); }} className={select}>
+          <select aria-label="Exchange" hidden={!!only} value={venue} onChange={(event) => { reset(setVenue)(event.target.value); setCategory(""); }} className={select}>
             <option value="">Both exchanges</option>
             {(result?.counts ?? []).map((c) => (
               <option key={c.venue} value={c.venue}>{VENUE[c.venue] ?? c.venue} ({c.n.toLocaleString()})</option>

@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Kalshi and Polymarket tabs",
+    changes: [
+      { kind: "feature", text: "Kalshi and Polymarket each have their own tab listing all their stored open bets, beside the combined list." },
+      { kind: "feature", text: "A new order, \"Cheapest to trade\": bets where buying and selling are closest together and somebody traded today. Those are the prices that can be trusted most and cost least to get in and out of." },
+      { kind: "model", text: "The Kalshi tab shows how prices have turned out on 1,007 settled weather contracts, by price range. Long shots priced at 2.4¢ on average settled yes 1.5% of the time, and bets priced near 19¢ settled yes 19% of the time: the price was close to the truth across the range. That is why the page names the price as the best choice and does not mark sides." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "The closing test for stock picking",
     changes: [
       { kind: "model", text: "Second item of the research plan. Eight published stock signals that are not sorts on price or accounting ratios were tested on complete data from 2001 to 2025: earnings surprises, the reaction to earnings, revenue surprises, earnings streaks, change in taxes, low short interest, financial strength and analyst revisions, plus all eight together." },

@@ -53,7 +53,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -789,6 +789,10 @@ export function Desk() {
           <SourcesPage />
         ) : tab === "bets" ? (
           <BetsPage />
+        ) : tab === "kalshi" ? (
+          <BetsPage key="kalshi" only="kalshi" />
+        ) : tab === "polymarket" ? (
+          <BetsPage key="polymarket" only="polymarket" />
         ) : tab === "works" ? (
           <WorksPage now={portfolio} onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "spikes" ? (
@@ -1014,7 +1018,7 @@ const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = 
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }] },
-  { label: "Events", items: [{ id: "bets", label: "All bets" }, { id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
+  { label: "Events", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }, { id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
   { label: "Tested, nothing held", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];
