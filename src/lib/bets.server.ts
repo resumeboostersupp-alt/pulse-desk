@@ -1,7 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
-import { fromKalshi, fromPolymarket, type Bet } from "@/lib/bets";
+import { fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -92,14 +92,22 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
   // What this refresh covered, so the page can say whether the list is whole.
   const cover = { kalshiWhole: kalshi.whole || (!kalshi.next && !kalshi.refused), kalshiPages: kalshi.pages, polymarketEvents: poly.pages * 50, refused: kalshi.refused || poly.refused };
   await sql`insert into kv (key, value, at) values ('bets-cover', ${JSON.stringify(cover)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  // Write down today's price for the actively traded bets that settle soon, once a day. These are graded later.
+  const marked = await markBets(sql);
   // A bet that has not been seen for two days has closed or been delisted.
   await sql`delete from bets where seen_at < now() - interval '2 days'`;
   const note = `${kalshi.bets.length} Kalshi (${kalshi.pages} pages${kalshi.whole ? ", all" : ", partial"}) and ${poly.bets.length} Polymarket (${poly.pages * 50} most traded events)`;
-  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""} in ${Math.round((Date.now() - started) / 1000)}s`;
+  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };
-export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number };
+export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number; /** How much must have traded today: "any", "some", "solid" or "heavy". */ floor?: string };
+
+/**
+ * Trading today that a bet needs to count as liquid, as [Kalshi contracts, Polymarket dollars].
+ * A price on a thinly traded bet is only an offer for a few shares: buying any size moves it.
+ */
+export const VOLUME_FLOORS: Record<string, [number, number]> = { some: [100, 1000], solid: [500, 5000], heavy: [5000, 50000] };
 export type BetCover = { kalshiWhole: boolean; kalshiPages: number; polymarketEvents: number; refused: boolean };
 export type BetPage = { rows: BetRow[]; total: number; asOf: string | null; cover: BetCover | null; counts: Array<{ venue: string; n: number }>; categories: Array<{ venue: string; category: string; n: number }> };
 
@@ -134,6 +142,12 @@ export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
     add("price >= ?", band[0]);
     add("price < ?", band[1]);
   }
+  // The ranking by sureness always asks for real trading, "solid" unless the visitor chose otherwise.
+  const floor = VOLUME_FLOORS[query.floor ?? (query.sort === "sure" ? "solid" : "")];
+  if (floor) {
+    params.push(floor[0], floor[1]);
+    where.push(`(venue = 'kalshi' and volume_day >= $${params.length - 1}) or (venue = 'polymarket' and volume_day >= $${params.length})`);
+  }
   // A gap can only be ranked where both sides are quoted and somebody traded today.
   if (query.sort === "tight" || query.sort === "sure") where.push("bid is not null and ask is not null and volume_day > 0");
   // A ranking of sureness is only worth reading for bets that have not already been decided and are still open tomorrow.
@@ -159,4 +173,111 @@ export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
     counts: counts.map((c) => ({ venue: c.venue, n: Number(c.n) })),
     categories: categories.map((c) => ({ venue: c.venue, category: c.category, n: Number(c.n) })),
   };
+}
+
+/** How many bets are written down per exchange per day, most traded first. */
+const MARKS_PER_DAY = 3000;
+
+/** Writes down today's price for each exchange's most traded bets that close within six weeks. The first write of a day stands. */
+async function markBets(sql: Sql): Promise<string> {
+  let wrote = 0;
+  for (const venue of ["kalshi", "polymarket"]) {
+    const rows = (await sql.query(
+      `insert into bet_marks (venue, id, day, price, bid, ask, category, closes_at)
+       select venue, id, current_date, price, bid, ask, category, closes_at from bets
+       where venue = $1 and price is not null and bid is not null and ask is not null and volume_day > 0
+         and closes_at > now() + interval '6 hours' and closes_at < now() + interval '45 days'
+       order by volume_day desc limit ${MARKS_PER_DAY}
+       on conflict do nothing returning id`,
+      [venue],
+    )) as unknown[];
+    wrote += rows.length;
+  }
+  return wrote ? `${wrote} prices written down` : "today's prices already written down";
+}
+
+/**
+ * Looks up how closed bets settled, a few hundred at a time. Called on its own
+ * schedule; stops at once if an exchange refuses. A bet with no result two
+ * weeks after it closed is recorded as void so it is not asked about again.
+ */
+export async function gradeBets(sql: Sql): Promise<string> {
+  const due = await sql<{ venue: string; id: string; old: boolean }>`
+    select m.venue, m.id, bool_or(m.closes_at < now() - interval '14 days') as old
+    from bet_marks m
+    where m.closes_at < now() - interval '2 hours'
+      and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
+    group by m.venue, m.id order by min(m.closes_at) limit 600`;
+  if (!due.length) return "no closed bets to grade";
+  const found = new Map<string, boolean>();
+  let refused = false;
+  const kalshi = due.filter((d) => d.venue === "kalshi").map((d) => d.id);
+  for (let i = 0; i < kalshi.length && !refused; i += 60) {
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.slice(i, i + 60).map(encodeURIComponent).join(",")}`);
+    if (status === 429 || status === 403) {
+      refused = true;
+      break;
+    }
+    for (const m of ((body as { markets?: Array<{ ticker?: string; result?: string }> } | null)?.markets ?? [])) {
+      if (m.ticker && (m.result === "yes" || m.result === "no")) found.set(`kalshi|${m.ticker}`, m.result === "yes");
+    }
+    await sleep(350);
+  }
+  const poly = due.filter((d) => d.venue === "polymarket").map((d) => d.id);
+  for (let i = 0; i < poly.length && !refused; i += 40) {
+    const { status, body } = await getJson(`${POLYMARKET}/markets?closed=true&limit=100&${poly.slice(i, i + 40).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
+    if (status === 429 || status === 403) {
+      refused = true;
+      break;
+    }
+    for (const m of (Array.isArray(body) ? (body as Array<{ id?: string | number; closed?: boolean; outcomePrices?: unknown }>) : [])) {
+      if (m.id == null || m.closed !== true) continue;
+      let prices: unknown = m.outcomePrices;
+      try {
+        if (typeof prices === "string") prices = JSON.parse(prices);
+      } catch {
+        continue;
+      }
+      const first = Array.isArray(prices) ? Number(prices[0]) : NaN;
+      // A resolved market pays one side in full. Anything in between has not been resolved yet.
+      if (first >= 0.99) found.set(`polymarket|${m.id}`, true);
+      else if (first <= 0.01) found.set(`polymarket|${m.id}`, false);
+    }
+    await sleep(350);
+  }
+  const rows: Array<{ venue: string; id: string; yes: boolean | null }> = [];
+  for (const d of due) {
+    const key = `${d.venue}|${d.id}`;
+    if (found.has(key)) rows.push({ venue: d.venue, id: d.id, yes: found.get(key)! });
+    else if (d.old && !refused) rows.push({ venue: d.venue, id: d.id, yes: null });
+  }
+  if (rows.length) {
+    await sql.query(
+      `insert into bet_results (venue, id, yes) select venue, id, yes from jsonb_to_recordset($1::jsonb) as x(venue text, id text, yes boolean) on conflict (venue, id) do nothing`,
+      [JSON.stringify(rows)],
+    );
+  }
+  const settled = rows.filter((r) => r.yes != null).length;
+  return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${refused ? "; an exchange refused a request" : ""}`;
+}
+
+export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[] };
+
+/**
+ * The forward record for one exchange: each settled bet counted once, at the
+ * last price written down at least a day before it closed. A bet is one case
+ * however many days it was marked, so a long-running bet does not count many times.
+ */
+export async function betRecord(sql: Sql, venue: string): Promise<BetRecord> {
+  const [counts] = await sql<{ logged: number; bets: number; since: string | null }>`
+    select count(*)::int as logged, count(distinct id)::int as bets, min(day)::text as since from bet_marks where venue = ${venue}`;
+  const marks = await sql<{ price: number; bid: number; ask: number; yes: boolean }>`
+    select distinct on (m.id) m.price, m.bid, m.ask, r.yes
+    from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
+    where m.venue = ${venue} and r.yes is not null and m.day <= (m.closes_at - interval '1 day')::date
+    order by m.id, m.day desc`;
+  const [open] = await sql<{ n: number }>`
+    select count(distinct m.id)::int as n from bet_marks m where m.venue = ${venue} and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)`;
+  const graded: GradedMark[] = marks.map((m) => ({ price: Number(m.price), bid: Number(m.bid), ask: Number(m.ask), yes: m.yes === true }));
+  return { venue, logged: Number(counts?.logged ?? 0), bets: Number(counts?.bets ?? 0), settled: graded.length, waiting: Number(open?.n ?? 0), since: counts?.since ?? null, bands: sureRecord(graded) };
 }

@@ -153,3 +153,52 @@ export function impliedText(price: number | null): string {
   if (pct >= 100) return "Over 99 in 100";
   return `${pct} in 100`;
 }
+
+/** One settled bet as it was priced when written down. */
+export type GradedMark = { price: number; bid: number; ask: number; yes: boolean };
+export type SureBand = {
+  /** The crowd's chance for the likelier side, as [low, high). */
+  from: number;
+  to: number;
+  n: number;
+  /** How often the likelier side won, and what the price said it would. */
+  right: number;
+  said: number;
+  /** Average cost of a share of the likelier side, and the average result per share, before fees. */
+  cost: number;
+  result: number;
+  /** The result in standard errors from zero. Above +2 the likelier side has paid; below -2 it has cost. */
+  t: number;
+};
+
+/** How sure the crowd was, in bands, from a coin toss to near-certain. */
+export const SURE_BANDS: Array<[number, number]> = [[0.5, 0.6], [0.6, 0.75], [0.75, 0.9], [0.9, 0.97], [0.97, 1.0001]];
+
+/**
+ * The record of backing the likelier side of settled bets at the price that
+ * was written down: how often it won against how often the price said it
+ * would, and what a share made or lost. This is the score for the "most sure
+ * to win" ranking. Fees are not taken off.
+ */
+export function sureRecord(marks: GradedMark[]): SureBand[] {
+  return SURE_BANDS.map(([from, to]) => {
+    const results: number[] = [];
+    let right = 0;
+    let said = 0;
+    let cost = 0;
+    for (const m of marks) {
+      const side = sureSide(m.price, m.bid, m.ask);
+      if (!side || side.cost == null || side.chance < from || side.chance >= to) continue;
+      const won = (side.side === "Yes") === m.yes;
+      results.push(won ? 1 - side.cost : -side.cost);
+      if (won) right += 1;
+      said += side.chance;
+      cost += side.cost;
+    }
+    const n = results.length;
+    const mean = n ? results.reduce((a, b) => a + b, 0) / n : 0;
+    const variance = n > 1 ? results.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) : 0;
+    const se = n ? Math.sqrt(variance / n) : 0;
+    return { from, to, n, right: n ? right / n : 0, said: n ? said / n : 0, cost: n ? cost / n : 0, result: mean, t: se > 0 ? mean / se : 0 };
+  });
+}

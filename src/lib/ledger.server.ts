@@ -763,7 +763,11 @@ export async function showEstimates(kind: string, limit = 200): Promise<unknown[
 export async function runBets(force = false): Promise<{ ok: boolean; note: string }> {
   const sql = await getSql();
   try {
-    return { ok: true, note: await (await import("@/lib/bets.server")).refreshBets(sql, force) };
+    const bets = await import("@/lib/bets.server");
+    const refreshed = await bets.refreshBets(sql, force);
+    // Grading is separate from refreshing: it runs on every call, a few hundred closed bets at a time.
+    const graded = await bets.gradeBets(sql).catch((error: unknown) => `grading failed: ${error instanceof Error ? error.message : "unknown"}`);
+    return { ok: true, note: `${refreshed} · ${graded}` };
   } catch (error) {
     return { ok: false, note: `bets failed: ${error instanceof Error ? error.message : "unknown"}` };
   }

@@ -71,3 +71,21 @@ test("the likelier side, what it costs and what it pays", async () => {
   assert.equal(sureSide(null, null, null), null);
   assert.equal(sureSide(0.6, null, null)!.cost, null);
 });
+
+test("the record of backing the likelier side: right as often as priced means a small loss to the gap", async () => {
+  const { sureRecord } = await import("./bets.ts");
+  // One hundred bets at 80 cents with a two-cent gap; the likelier side wins exactly 80.
+  const marks = Array.from({ length: 100 }, (_, i) => ({ price: 0.8, bid: 0.79, ask: 0.81, yes: i < 80 }));
+  const band = sureRecord(marks).find((b) => b.from === 0.75)!;
+  assert.equal(band.n, 100);
+  assert.ok(Math.abs(band.right - 0.8) < 1e-12);
+  assert.ok(Math.abs(band.cost - 0.81) < 1e-12);
+  // 80 wins of 19 cents and 20 losses of 81 cents: a cent a share lost to the gap.
+  assert.ok(Math.abs(band.result - -0.01) < 1e-9);
+  // A No-side bet is read the right way round.
+  const no = sureRecord([{ price: 0.05, bid: 0.04, ask: 0.06, yes: false }]).find((b) => b.from === 0.9)!;
+  assert.equal(no.n, 1);
+  assert.equal(no.right, 1);
+  assert.ok(Math.abs(no.result - 0.04) < 1e-12);
+  assert.equal(sureRecord([]).every((b) => b.n === 0), true);
+});

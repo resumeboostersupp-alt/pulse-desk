@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Bets from both exchanges are now written down and graded",
+    changes: [
+      { kind: "data", text: "Once a day the price of each exchange's 3,000 most traded bets that close within six weeks is written down. When a bet settles, the result is looked up and stored beside it. A written price is never edited." },
+      { kind: "feature", text: "Each exchange tab shows the record of its own \"most sure to win\" ranking: for settled bets, how often the likelier side won against what the price said, and what a share of it made or lost on average, in five bands of sureness. It fills in as bets settle." },
+      { kind: "model", text: "Each bet counts once, at the last price written down at least a day before it closed, so a long-running bet is not counted many times." },
+      { kind: "feature", text: "Every bet on every list now shows its likelier side and how likely the crowd makes it, with what a share costs, pays and can lose. Ranking by sureness and its grade are an extra panel on each exchange tab, opened on request." },
+      { kind: "feature", text: "The sureness ranking only includes bets with solid trading today: at least 500 contracts on Kalshi or $5,000 on Polymarket, adjustable from any trading up to heavy. Thin volume does not put a payout at risk, since both exchanges pay every winning share, but it makes the shown price good for only a few shares." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Kalshi and Polymarket tabs",
     changes: [
       { kind: "feature", text: "Kalshi and Polymarket each have their own tab listing all their stored open bets, beside the combined list." },

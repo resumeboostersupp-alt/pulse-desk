@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { BetPage, BetQuery } from "@/lib/bets.server";
+import type { BetPage, BetQuery, BetRecord } from "@/lib/bets.server";
 
 export type BetsResult = BetPage & { unavailable: string | null };
 
@@ -13,5 +13,18 @@ export const loadBets = createServerFn({ method: "POST" })
       return { ...(await searchBets(await getSql(), data)), unavailable: null };
     } catch (error) {
       return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    }
+  });
+
+/** The forward record of backing the likelier side on one exchange. null when the database is not there. */
+export const loadBetRecord = createServerFn({ method: "POST" })
+  .validator((input: { venue: string }) => input)
+  .handler(async ({ data }): Promise<BetRecord | null> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { betRecord } = await import("@/lib/bets.server");
+      return await betRecord(await getSql(), data.venue === "polymarket" ? "polymarket" : "kalshi");
+    } catch {
+      return null;
     }
   });
