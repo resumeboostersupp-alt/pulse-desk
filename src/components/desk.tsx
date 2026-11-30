@@ -16,6 +16,7 @@ import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } 
 import { FACTORS } from "@/lib/factors";
 import { factorResults } from "@/lib/factor-results";
 import { rotationResults } from "@/lib/rotation-results";
+import { playsCompare } from "@/lib/plays-compare";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
@@ -2438,10 +2439,17 @@ function candidatesOf(plays: PlaysResult | null) {
 const capText = (cap: number) => (cap >= 1000 ? `$${(cap / 1000).toFixed(0)}B` : cap ? `$${cap}M` : "");
 const gainText = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(0)}%`;
 
+/** True when "also a six-month winner" beat the plain list in both halves of history. */
+function doubleProven() {
+  return playsCompare.rows.find((row) => row.id === "both-spans")?.verdict === "better in both halves";
+}
+
 function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; onGo: (tab: Tab) => void; onOpen: (quote: Quote) => void }) {
   const lead = leadRecord();
   const all = candidatesOf(plays);
-  const top = [...all].sort((a, b) => b.cap - a.cap).slice(0, 6);
+  // Where the narrower list has earned it, the strip leads with those names.
+  const narrow = doubleProven() ? all.filter((pick) => pick.six) : [];
+  const top = [...(narrow.length >= 6 ? narrow : all)].sort((a, b) => b.cap - a.cap).slice(0, 6);
   return (
     <section className="rounded-xl border border-primary/40 bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
@@ -2462,7 +2470,7 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
               <span className="min-w-0">
                 <span className="font-mono text-sm font-medium">{pick.symbol}</span>
                 <span className="ml-2 truncate text-xs text-muted">{pick.name}</span>
-                <span className="block text-[11px] text-muted">{pick.sector} · {capText(pick.cap)} · rank {pick.rank}</span>
+                <span className="block text-[11px] text-muted">{pick.sector} · {capText(pick.cap)} · rank {pick.rank}{pick.six ? " · also a six-month winner" : ""}</span>
               </span>
               <span className="shrink-0 text-right">
                 <span className="block font-mono text-lg text-up">{gainText(pick.score)}</span>
@@ -2483,6 +2491,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const [sector, setSector] = useState("All");
   const [size, setSize] = useState(0);
   const [order, setOrder] = useState<"strength" | "size">("size");
+  const [only, setOnly] = useState(false);
   const [more, setMore] = useState(false);
   const [shown, setShown] = useState("reversal");
   const pc = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
@@ -2493,7 +2502,9 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const all = candidatesOf(result);
   const dropped = (result?.plays?.lists.momentum ?? []).length - all.length;
   const sectors = ["All", ...[...new Set(all.map((pick) => pick.sector).filter(Boolean))].sort()];
-  const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
+  const double = playsCompare.rows.find((row) => row.id === "both-spans");
+  const doubles = all.filter((pick) => pick.six).length;
+  const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size && (!only || pick.six)).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
   const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
   const rec = result?.record;
   const factor = FACTORS.find((f) => f.id === shown) ?? FACTORS[0];
@@ -2580,6 +2591,12 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               <option value={10000}>$10B and up</option>
               <option value={100000}>$100B and up</option>
             </select>
+            {doubles > 0 && (
+              <label className="flex items-center gap-1.5 rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
+                <input type="checkbox" checked={only} onChange={(event) => setOnly(event.target.checked)} />
+                Six-month winners too ({doubles})
+              </label>
+            )}
             <select aria-label="Order" value={order} onChange={(event) => setOrder(event.target.value === "size" ? "size" : "strength")} className={select}>
               <option value="size">Largest first</option>
               <option value="strength">Strongest first</option>
@@ -2601,6 +2618,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
                     <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
                     <span className="rounded-full border border-up/40 px-2 py-0.5 text-[10px] uppercase tracking-wider text-up">Above its level a year ago</span>
+                    {pick.six && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">Also a six-month winner</span>}
                     {pick.month1 != null && (
                       <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${pick.month1 >= 0 ? "border-border text-muted" : "border-down/40 text-down"}`}>Last month {gainText(pick.month1)}</span>
                     )}
@@ -2620,6 +2638,61 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             {more ? "Show the first 30" : `Show all ${list.length}`}
           </button>
         )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Can the list be narrowed?</h2>
+          <p className="text-xs text-muted">
+            {playsCompare.rows.length} ways of keeping about half of the list, each scored against the whole list from {playsCompare.from} to {playsCompare.to}. A narrower list earns a marker above only by beating the list it came from at two standard errors in both halves.
+            {double ? ` Stocks that are also six-month winners did: ${pc(double.first.gap, 2)} then ${pc(double.second.gap, 2)} a month more than the list.` : ""}
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Kept</th>
+                <th className="px-2 py-2 font-medium">Against the list, first half</th>
+                <th className="px-2 py-2 font-medium">Second half</th>
+                <th className="px-2 py-2 font-medium">A year / swing / worst fall</th>
+                <th className="px-2 py-2 font-medium">Return per unit of swing</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {playsCompare.rows.map((row) => (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">
+                    {row.label}
+                    <span className="block text-[11px] text-muted">{row.blurb} About {row.size} stocks.</span>
+                  </td>
+                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.kept.yearly, 0)} / {(row.kept.swing * 100).toFixed(0)}% / {pc(row.kept.worstFall, 0)}</td>
+                  <td className="px-2 py-2">{(row.kept.yearly / row.kept.swing).toFixed(2)}</td>
+                  <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("better") ? "text-up" : row.verdict.startsWith("worse") ? "text-down" : "text-muted"}`}>{row.verdict}</td>
+                </tr>
+              ))}
+              {playsCompare.rows[0] && (
+                <tr className="border-t border-border text-muted">
+                  <td className="px-4 py-2 font-sans">The whole list</td>
+                  <td className="px-2 py-2">—</td>
+                  <td className="px-2 py-2">—</td>
+                  <td className="px-2 py-2">{pc(playsCompare.rows[0].list.yearly, 0)} / {(playsCompare.rows[0].list.swing * 100).toFixed(0)}% / {pc(playsCompare.rows[0].list.worstFall, 0)}</td>
+                  <td className="px-2 py-2">{(playsCompare.rows[0].list.yearly / playsCompare.rows[0].list.swing).toFixed(2)}</td>
+                  <td className="px-4 py-2 font-sans">the yardstick</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+          <li>Trying {playsCompare.rows.length} ideas makes it likelier that one clears the bar by luck, so treat a pass here as weaker than a pass on the first try.</li>
+          <li>The narrower lists that won also swing more and fell further. The very top of the list earned nothing extra per unit of swing, so it gets no marker; the six-month one earned slightly more.</li>
+          <li>The missing-companies problem applies with more force to the most extreme winners. Returns here are lifted by it.</li>
+          <li>Re-run with <span className="font-mono">npm run compare:plays</span>.</li>
+        </ul>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
