@@ -275,38 +275,49 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
               <p className="text-[11px] uppercase tracking-wider text-muted">Extra: prices that disagree</p>
               <p className="mt-0.5 text-sm">Where the market contradicts itself: the same bet priced differently on Kalshi and Polymarket, and questions whose outcomes add to more than 100.</p>
             </div>
-            <button type="button" onClick={() => setGapsOpen((open) => !open)} aria-expanded={gapsOpen} className="rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2">
-              {gapsOpen ? "Hide the list" : "Show the list"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {gapsOpen && (
+                <button type="button" onClick={() => setGaps(undefined)} disabled={gaps === undefined} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-50">
+                  Check again now
+                </button>
+              )}
+              <button type="button" onClick={() => { if (!gapsOpen) setGaps(undefined); setGapsOpen((open) => !open); }} aria-expanded={gapsOpen} className="rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2">
+                {gapsOpen ? "Hide the list" : "Show the list"}
+              </button>
+            </div>
           </div>
           {gapsOpen && gaps === undefined && <p className="border-t border-border px-4 py-3 text-sm text-muted">Comparing the two exchanges…</p>}
           {gapsOpen && gaps === null && <p className="border-t border-border px-4 py-3 text-sm text-down">The comparison did not load.</p>}
           {gapsOpen && gaps && (
             <div className="border-t border-border">
               <p className="px-4 py-3 text-xs text-muted">
-                Read this first. Nothing tested on this site can say a price is wrong by judgement: where its own models were scored against these prices, the prices won. What can be shown is arithmetic. If "yes" can be bought on one exchange and "no" on the other for less than the dollar the pair must pay, one of the two prices is off, whichever way the question ends. These are read from stored quotes as of {gaps.asOf ?? "the last refresh"} UTC, hours old, with no knowledge of how many shares stand at each price. A gap on a live book usually closes in seconds, so most of what is listed here will be gone, or will be explained by the two exchanges settling on different rules or dates. Check both rule pages before treating any pair as the same bet.
+                Read this first. Nothing tested on this site can say a price is wrong by judgement: where its own models were scored against these prices, the prices won. What can be shown is arithmetic. If "yes" can be bought on one exchange and "no" on the other for less than the dollar the pair must pay, one of the two prices is off, whichever way the question ends. {gaps.liveChecked ? `Pairs are found in the stored list (as of ${gaps.asOf ?? "the last refresh"} UTC), then ${gaps.liveChecked} of them were asked of both exchanges again when you opened this, at ${gaps.liveAt} UTC. The "now" columns are those live answers, with how many pairs stand at exactly those prices; buying more than that moves the price against you.` : `${gaps.liveNote || "The live check did not run."} These are stored quotes as of ${gaps.asOf ?? "the last refresh"} UTC, hours old.`} A live gap can still close in the seconds it takes to place two orders, and one that stays open is often explained by the two exchanges settling on different rules or dates. Check both rule pages before treating any pair as the same bet. This site cannot place orders.
               </p>
               <div className="overflow-x-auto border-t border-border">
                 <table className="w-full text-left text-sm">
                   <thead className="text-[11px] uppercase tracking-wider text-muted">
                     <tr>
                       <th className="px-4 py-2 font-medium">Same bet on both exchanges</th>
-                      <th className="px-2 py-2 font-medium">Buy "yes"</th>
-                      <th className="px-2 py-2 font-medium">Buy "no"</th>
-                      <th className="px-2 py-2 font-medium">Both cost</th>
-                      <th className="px-2 py-2 font-medium">Gap</th>
-                      <th className="px-2 py-2 font-medium">After Kalshi's fee</th>
+                      <th className="px-2 py-2 font-medium">Buy "yes" now</th>
+                      <th className="px-2 py-2 font-medium">Buy "no" now</th>
+                      <th className="px-2 py-2 font-medium">Gap now, after Kalshi's fee</th>
+                      <th className="px-2 py-2 font-medium">Pairs on offer at those prices</th>
+                      <th className="px-2 py-2 font-medium">At the last refresh</th>
                       <th className="px-4 py-2 font-medium">Money tied up until</th>
                     </tr>
                   </thead>
                   <tbody className="text-xs">
                     {gaps.cross.map((gap) => {
-                      const yes = gap.cheap === "kalshi" ? gap.kalshi : gap.polymarket;
-                      const no = gap.cheap === "kalshi" ? gap.polymarket : gap.kalshi;
-                      const other = gap.cheap === "kalshi" ? "polymarket" : "kalshi";
+                      const live = gap.live;
+                      const cheap = live?.cheap ?? gap.cheap;
+                      const other = cheap === "kalshi" ? "polymarket" : "kalshi";
+                      const yes = cheap === "kalshi" ? gap.kalshi : gap.polymarket;
+                      const no = cheap === "kalshi" ? gap.polymarket : gap.kalshi;
                       const until = [gap.kalshi.closesAt, gap.polymarket.closesAt].filter(Boolean).sort().at(-1);
+                      const there = live ? live.net > 0 : gap.net > 0;
+                      const yearly = live && live.net > 0 && gap.years ? live.net / (1 - live.gap) / gap.years : null;
                       return (
-                        <tr key={`${gap.question}|${gap.outcome}`} className={`border-t border-border ${gap.net > 0 ? "" : "text-muted"}`}>
+                        <tr key={`${gap.question}|${gap.outcome}`} className={`border-t border-border ${there ? "" : "text-muted"}`}>
                           <td className="px-4 py-1.5">
                             <span className="font-medium">{gap.outcome}</span> · {gap.question}
                             <span className="block text-[11px] text-muted">
@@ -314,17 +325,26 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                             </span>
                           </td>
                           <td className="px-2 py-1.5 font-mono">
-                            {yes.url ? <a href={yes.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{VENUE[gap.cheap]}</a> : VENUE[gap.cheap]} {cents(yes.ask)}
+                            {yes.url ? <a href={yes.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{VENUE[cheap]}</a> : VENUE[cheap]} {live ? cents(live.yesAsk) : "—"}
                           </td>
                           <td className="px-2 py-1.5 font-mono">
-                            {no.url ? <a href={no.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{VENUE[other]}</a> : VENUE[other]} {cents(1 - no.bid)}
+                            {no.url ? <a href={no.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{VENUE[other]}</a> : VENUE[other]} {live ? cents(live.noCost) : "—"}
                           </td>
-                          <td className="px-2 py-1.5 font-mono">{(gap.cost * 100).toFixed(1)}¢</td>
-                          <td className="px-2 py-1.5 font-mono">{(gap.gap * 100).toFixed(1)}¢</td>
-                          <td className={`px-2 py-1.5 font-mono ${gap.net > 0 ? "text-up" : ""}`}>{gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢` : "nothing left"}</td>
+                          <td className={`px-2 py-1.5 font-mono ${live && live.net > 0 ? "text-up" : ""}`}>
+                            {!live ? <span className="font-sans">could not be checked</span> : live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : live.gap > 0 ? <span className="font-sans">eaten by the fee</span> : <span className="font-sans">gone: both now cost {((1 - live.gap) * 100).toFixed(1)}¢</span>}
+                          </td>
+                          <td className="px-2 py-1.5 font-mono">
+                            {!live || !(live.net > 0) ? "—" : live.shares == null ? <span className="font-sans">size not published</span> : (
+                              <>
+                                {live.shares.toLocaleString()}
+                                <span className="block font-sans text-[11px] text-muted">locks in ${(live.shares * live.net).toFixed(live.shares * live.net < 100 ? 2 : 0)} for ${(live.shares * (1 - live.gap)).toFixed(0)} put in</span>
+                              </>
+                            )}
+                          </td>
+                          <td className="px-2 py-1.5 font-mono text-muted">{gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢` : "nothing"}</td>
                           <td className="px-4 py-1.5 font-mono">
                             {until ?? "—"}
-                            {gap.yearly != null && <span className="block font-sans text-[11px] text-muted">about {(gap.yearly * 100).toFixed(gap.yearly < 0.1 ? 1 : 0)}% a year</span>}
+                            {yearly != null && <span className="block font-sans text-[11px] text-muted">about {(yearly * 100).toFixed(yearly < 0.1 ? 1 : 0)}% a year</span>}
                           </td>
                         </tr>
                       );

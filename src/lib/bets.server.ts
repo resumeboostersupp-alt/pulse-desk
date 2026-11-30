@@ -261,6 +261,84 @@ export async function gradeBets(sql: Sql): Promise<string> {
   return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${refused ? "; an exchange refused a request" : ""}`;
 }
 
+/**
+ * Asks both exchanges, now, for the quotes and sizes behind each listed pair, and writes the answer onto it.
+ * Three requests in all: Kalshi's markets with the size at each best price, Polymarket's markets for their
+ * order-book ids, and Polymarket's order books. A refusal stops it; the stored figures are then all there is.
+ */
+async function checkLive(pairs: CrossGap[]): Promise<{ at: string | null; checked: number; note: string }> {
+  if (!pairs.length) return { at: null, checked: 0, note: "" };
+  const size = (x: unknown) => {
+    const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+    return Number.isFinite(v) && v > 0 ? v : 0;
+  };
+  const unit = (x: unknown) => {
+    const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+    return Number.isFinite(v) && v > 0 && v < 1 ? v : null;
+  };
+  type Side = { bid: number | null; bidSize: number | null; ask: number | null; askSize: number | null };
+  const kalshi = new Map<string, Side>();
+  const k = await getJson(`${KALSHI}/markets?limit=100&tickers=${pairs.map((pair) => encodeURIComponent(pair.ids.kalshi)).join(",")}`);
+  if (k.status === 429 || k.status === 403) return { at: null, checked: 0, note: "Kalshi refused the live check, so the figures below are the stored ones." };
+  for (const m of (k.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
+    if (m.status !== "active" && m.status !== "open") continue;
+    kalshi.set(String(m.ticker), { bid: unit(m.yes_bid_dollars), bidSize: size(m.yes_bid_size_fp) || null, ask: unit(m.yes_ask_dollars), askSize: size(m.yes_ask_size_fp) || null });
+  }
+  const g = await getJson(`${POLYMARKET}/markets?limit=100&${pairs.map((pair) => `id=${encodeURIComponent(pair.ids.polymarket)}`).join("&")}`);
+  if (g.status === 429 || g.status === 403) return { at: null, checked: 0, note: "Polymarket refused the live check, so the figures below are the stored ones." };
+  const token = new Map<string, string>();
+  const poly = new Map<string, Side>();
+  for (const m of Array.isArray(g.body) ? (g.body as Array<Record<string, unknown>>) : []) {
+    if (m.closed === true || m.active === false) continue;
+    let tokens: unknown = m.clobTokenIds;
+    try {
+      if (typeof tokens === "string") tokens = JSON.parse(tokens);
+    } catch {
+      tokens = null;
+    }
+    if (Array.isArray(tokens) && tokens[0]) token.set(String(tokens[0]), String(m.id));
+    poly.set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null });
+  }
+  // The books give the size standing at each best price, and a fresher price than the listing.
+  if (token.size) {
+    const res = await fetch("https://clob.polymarket.com/books", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, body: JSON.stringify([...token.keys()].map((id) => ({ token_id: id }))), signal: AbortSignal.timeout(15000) }).catch(() => null);
+    const books = res && res.ok ? ((await res.json().catch(() => null)) as Array<{ asset_id?: string; bids?: Array<{ price: string; size: string }>; asks?: Array<{ price: string; size: string }> }> | null) : null;
+    for (const book of Array.isArray(books) ? books : []) {
+      const id = token.get(String(book.asset_id ?? ""));
+      if (!id) continue;
+      const best = (levels: Array<{ price: string; size: string }> | undefined, pick: (a: number, b: number) => boolean) => {
+        let top: { price: number; size: number } | null = null;
+        for (const level of levels ?? []) {
+          const price = Number(level.price);
+          if (price > 0 && price < 1 && (!top || pick(price, top.price))) top = { price, size: size(level.size) };
+        }
+        return top;
+      };
+      const bid = best(book.bids, (a, b) => a > b);
+      const ask = best(book.asks, (a, b) => a < b);
+      poly.set(id, { bid: bid?.price ?? null, bidSize: bid?.size ?? null, ask: ask?.price ?? null, askSize: ask?.size ?? null });
+    }
+  }
+  let checked = 0;
+  for (const pair of pairs) {
+    const a = kalshi.get(pair.ids.kalshi);
+    const b = poly.get(pair.ids.polymarket);
+    if (!a || !b) continue;
+    checked += 1;
+    // Each way round: "yes" on one at its ask, "no" on the other at one dollar less its bid. A missing side cannot be bought.
+    const ways = [
+      { cheap: "kalshi" as const, yesAsk: a.ask, noBid: b.bid, yesSize: a.askSize, noSize: b.bidSize },
+      { cheap: "polymarket" as const, yesAsk: b.ask, noBid: a.bid, yesSize: b.askSize, noSize: a.bidSize },
+    ].filter((way) => way.yesAsk != null && way.noBid != null) as Array<{ cheap: "kalshi" | "polymarket"; yesAsk: number; noBid: number; yesSize: number | null; noSize: number | null }>;
+    if (!ways.length) continue;
+    const way = ways.sort((x, y) => y.noBid - y.yesAsk - (x.noBid - x.yesAsk))[0];
+    const gap = way.noBid - way.yesAsk;
+    const kalshiPrice = way.cheap === "kalshi" ? way.yesAsk : 1 - way.noBid;
+    pair.live = { cheap: way.cheap, yesAsk: way.yesAsk, noCost: 1 - way.noBid, gap, net: gap - kalshiFee(kalshiPrice), shares: way.yesSize != null && way.noSize != null ? Math.floor(Math.min(way.yesSize, way.noSize)) : null };
+  }
+  return { at: new Date().toISOString().slice(0, 16).replace("T", " "), checked, note: "" };
+}
+
 export type BetAuditRow = { venue: string; id: string; event: string; outcome: string; ageMinutes: number; stored: { bid: number | null; ask: number | null }; live: { bid: number | null; ask: number | null } | null; moved: number | null; note: string };
 export type BetAudit = { at: string; venues: Array<{ venue: string; checked: number; same: number; within2: number; moved: number; gone: number; labelWrong: number; linkWrong: number; refused: boolean }>; worst: BetAuditRow[] };
 
@@ -352,9 +430,22 @@ export type CrossGap = {
   /** Years until the later of the two closing dates, and the net gap as a yearly return on the money tied up. */
   years: number | null;
   yearly: number | null;
+  ids: { kalshi: string; polymarket: string };
+  /** The same pair asked of both exchanges at the moment the list was opened. null when it could not be checked. */
+  live: LiveGap | null;
+};
+export type LiveGap = {
+  cheap: "kalshi" | "polymarket";
+  /** What "yes" costs on the cheaper exchange and "no" on the other, now. */
+  yesAsk: number;
+  noCost: number;
+  gap: number;
+  net: number;
+  /** How many pairs can be bought at exactly those two prices: the smaller of the two sizes on offer. null when a size was not published. */
+  shares: number | null;
 };
 export type FieldGap = { venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null };
-export type BetGaps = { cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null };
+export type BetGaps = { cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string };
 /** Two prices for one bet do not sit this far apart on live books. A pair that does is almost always two different bets that share their words. */
 const SAME_BET_LIMIT = 0.1;
 
@@ -377,7 +468,7 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
       -- A key held by two Polymarket bets cannot say which is meant, so it is not used.
       select * from poly where match_key in (select match_key from poly group by match_key having count(*) = 1)
     )
-    select k.event as k_event, k.outcome, k.bid as k_bid, k.ask as k_ask, k.volume_day as k_vol, k.url as k_url,
+    select k.id as k_id, p.id as p_id, k.event as k_event, k.outcome, k.bid as k_bid, k.ask as k_ask, k.volume_day as k_vol, k.url as k_url,
       to_char(k.closes_at at time zone 'UTC', 'YYYY-MM-DD') as k_closes,
       p.event as p_event, p.bid as p_bid, p.ask as p_ask, p.volume_day as p_vol, p.url as p_url,
       to_char(p.closes_at at time zone 'UTC', 'YYYY-MM-DD') as p_closes,
@@ -416,6 +507,8 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
       net,
       years,
       yearly: years != null && net > 0 ? net / (1 - gap) / years : null,
+      ids: { kalshi: String(row.k_id), polymarket: String(row.p_id) },
+      live: null,
     });
   }
   cross.sort((a, b) => b.net - a.net);
@@ -436,7 +529,11 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
     .sort((a, b) => b.net - a.net)
     .slice(0, 40);
   const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
-  return { cross: cross.slice(0, 60), paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
+  const listed = cross.slice(0, 60);
+  const live = await checkLive(listed).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
+  // Once checked, what is on offer now decides the order: gaps that are still there first, largest first.
+  if (live.checked) listed.sort((a, b) => (b.live?.net ?? -9) - (a.live?.net ?? -9));
+  return { liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
 }
 
 export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[] };

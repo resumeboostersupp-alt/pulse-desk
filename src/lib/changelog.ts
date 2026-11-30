@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "The list of prices that disagree is checked live",
+    changes: [
+      { kind: "feature", text: "Opening \"prices that disagree\" now asks Kalshi and Polymarket again, at that moment, for every pair listed. Each row shows what \"yes\" and \"no\" cost now, the gap left after Kalshi's fee, how many pairs stand at exactly those prices, and how many dollars that locks in. Pairs whose gap has closed say so. A \"Check again now\" button repeats it." },
+      { kind: "data", text: "The figure from the last stored refresh stays beside the live one, so it is plain how much of an hours-old gap is still there." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Audit of the exchange lists, NFL, politics sources and news",
     changes: [
       { kind: "data", text: "Kalshi and Polymarket, checked against the exchanges: of 100 stored bets on each, read a quarter of an hour earlier at most, 93 on Kalshi and 99 on Polymarket were within 2 cents of the live quote, the rest had moved or closed since. No outcome name and no link was wrong." },
