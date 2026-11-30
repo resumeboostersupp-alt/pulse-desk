@@ -4,21 +4,25 @@ import { createFileRoute } from "@tanstack/react-router";
 // the last run is more than fourteen minutes old, so a stranger can do nothing
 // but keep the schedule on time. The site calls it while a page is open, which
 // covers for a scheduler that fires late.
+// Timed pingers send a GET unless told otherwise, so both methods do the same thing.
+async function nudge(request: Request) {
+  try {
+    const { runIfDue } = await import("@/lib/ledger.server");
+    // A browser sends its own name; a timed pinger sends its service's.
+    const agent = request.headers.get("user-agent") ?? "";
+    const source = /cron-job/i.test(agent) ? "pinger" : /Mozilla/i.test(agent) ? "open page" : "other caller";
+    const result = await runIfDue(source);
+    return Response.json({ ran: result.ran, ok: result.report?.ok ?? null });
+  } catch {
+    return Response.json({ ran: false, ok: null });
+  }
+}
+
 export const Route = createFileRoute("/api/tick")({
   server: {
     handlers: {
-      POST: async ({ request }) => {
-        try {
-          const { runIfDue } = await import("@/lib/ledger.server");
-          // A browser sends its own name; a timed pinger sends its service's.
-          const agent = request.headers.get("user-agent") ?? "";
-          const source = /cron-job/i.test(agent) ? "pinger" : /Mozilla/i.test(agent) ? "open page" : "other caller";
-          const result = await runIfDue(source);
-          return Response.json({ ran: result.ran, ok: result.report?.ok ?? null });
-        } catch {
-          return Response.json({ ran: false, ok: null });
-        }
-      },
+      GET: ({ request }) => nudge(request),
+      POST: ({ request }) => nudge(request),
     },
   },
 });
