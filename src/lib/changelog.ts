@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Where it stands now, on every chart",
+    changes: [
+      { kind: "feature", text: "Every chart now opens with one reading: \"In an uptrend\", \"Below its trend line\", and whether the stock is on the winners list and inside its window. Three lights sit under it for trend, winners list and how to place the order, with the live price beside the trend line. \"Why?\" opens the record behind each." },
+      { kind: "model", text: "The trend light uses the ten-month average, which was scored on 60 stocks since 1970: holding only while above it cut the worst fall from 50% to 24%, for about six percentage points a year less in return. It is read live against the line as it stood at the last month-end." },
+      { kind: "fix", text: "The reading does not call any stock a buy. No rule here has passed a test that would support that, and the strip says so." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "The fund uptrend rule, stress-tested",
     changes: [
       { kind: "model", text: "The one rule here that holds funds was read six different ways (four averages, two look-backs) on nine funds since 2008. Every reading cut the worst fall in both halves, from 34% when always holding to between 6% and 11%. None earned more than always holding. The protection belongs to the idea, not to one setting." },

@@ -28,6 +28,8 @@ import { ChallengePage } from "@/components/challenge";
 import { SourcesPage } from "@/components/sources";
 import { SpikesPanel } from "@/components/spikes";
 import { WorksPage } from "@/components/works";
+import { StatusStrip } from "@/components/status-strip";
+import { marketStatus } from "@/lib/status";
 import { CombineNote } from "@/components/combine-note";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
@@ -571,6 +573,35 @@ export function Desk() {
     });
   }, [series, entry, plays]);
 
+  // The live price for the open chart: the tape when it is streaming, else the last print.
+  const livePrice = selected ? (board?.find((row) => row.id === selected.id)?.price ?? series?.price ?? null) : null;
+  const status = useMemo(() => {
+    if (!series || !selected || series.id !== selected.id) return null;
+    const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
+    const months = monthEnds(bars.map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), c: bar.c })));
+    // The running month is unfinished, so the line is read from the months before it.
+    const thisMonth = new Date().toISOString().slice(0, 7);
+    const finished = months.filter((month) => month.m < thisMonth).map((month) => month.c);
+    const list = plays?.plays?.lists.momentum ?? [];
+    const pick = series.kind === "equity" ? list.find((row) => row.symbol === series.id) : undefined;
+    const half = entry?.scored.rows.find((row) => row.odds === 0.5);
+    const level = entry?.levels.find((l) => l.odds === 0.5);
+    return marketStatus({
+      kind: series.kind,
+      symbol: series.symbol,
+      monthCloses: finished,
+      price: livePrice != null && livePrice > 0 ? livePrice : (bars.at(-1)?.c ?? null),
+      trend: trendResults.rows.find((row) => row.kind === series.kind && row.rule === "avg10"),
+      listed: pick && pick.rank != null && plays?.plays ? { rank: pick.rank, of: plays.plays.stocks, months: pick.months ?? 1 } : null,
+      left: series.kind === "equity" && (plays?.plays?.left ?? []).some((row) => row.symbol === series.id),
+      listKnown: list.length > 0,
+      window: plays?.plays ? buyWindow(plays.plays.asOf, new Date()) : null,
+      listConfirmed: outsideCheck().confirmed,
+      entry: half ? entryVerdict(half) : null,
+      entryLevel: level ? fmt(level.price, level.price < 20 ? 4 : 2) : undefined,
+    });
+  }, [series, selected, plays, entry, livePrice]);
+
   const chartData = useMemo(() => {
     const bars = series?.bars ?? [];
     const closes = bars.map((b) => b.c);
@@ -878,6 +909,7 @@ export function Desk() {
                     </p>
                   </div>
 
+                  {status && <StatusStrip status={status} price={livePrice ?? series?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />}
                   {recommendation && (
                     <div className="mb-4">
                       <Recommend rec={recommendation} />

@@ -124,7 +124,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             <li className="text-fg">
               {held.length} of {now.funds.length} funds are held{out.length ? `; ${out.map((fund) => fund.symbol).join(", ")} ${out.length === 1 ? "is" : "are"} below ${out.length === 1 ? "its" : "their"} line and held as cash` : ""}.
             </li>
-            <li>The reading is taken at month-ends only, as it was when scored. A fund that dips below its line mid-month and recovers by month-end was never sold. "Room above the line" uses the latest close against the line as it stood at the last month-end, so it is a guide to how close an exit is, not the test itself.</li>
+            <li>The reading is taken at month-ends only, as it was when scored. A fund that dips below its line mid-month and recovers by month-end was never sold. "Room above the line" uses the latest close against the line as it stood at the last month-end, so it is a guide to how close an exit is, not the test itself. These lines count dividends, as the rule was scored, so a fund's line here sits a little below the one on its chart, which uses prices as traded.</li>
             <li>The rule is the same for everyone. It does not know your taxes, your time horizon or what else you own. Selling a fund can create a tax bill that the scoring did not charge.</li>
           </ul>
         )}
