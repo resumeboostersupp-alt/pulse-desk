@@ -34,6 +34,7 @@
     "backtest:volume": "node --experimental-strip-types scripts/backtest-volume.mjs",
     "backtest:french": "node scripts/backtest-french.mjs",
     "backtest:challenge": "node --experimental-strip-types scripts/backtest-challenge.mjs",
+    "compare:fundtrend": "node --experimental-strip-types scripts/compare-fund-trend.mjs",
     "compare:plays": "node --experimental-strip-types scripts/compare-plays.mjs",
     "backtest:portfolio": "node --experimental-strip-types scripts/backtest-portfolio.mjs",
     "backtest:rotation": "node --experimental-strip-types scripts/backtest-rotation.mjs"

@@ -440,7 +440,7 @@ export function Desk() {
       window.clearTimeout(flush);
       ws?.close();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Stocks, funds, futures and currencies: one socket for every row on the board.
@@ -491,7 +491,7 @@ export function Desk() {
       window.clearTimeout(flush);
       ws?.close();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [feedKey]);
 
   useEffect(() => {

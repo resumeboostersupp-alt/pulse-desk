@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "The fund uptrend rule, stress-tested",
+    changes: [
+      { kind: "model", text: "The one rule here that holds funds was read six different ways (four averages, two look-backs) on nine funds since 2008. Every reading cut the worst fall in both halves, from 34% when always holding to between 6% and 11%. None earned more than always holding. The protection belongs to the idea, not to one setting." },
+      { kind: "model", text: "Idle money is now counted as earning the Treasury-bill rate instead of nothing, and returns are compounded. The setting in use returned 5.3% a year on that basis, 4.9% with idle money earning nothing, against 6.4% for always holding all nine." },
+      { kind: "feature", text: "The stress-test table is on the What works tab." },
+      { kind: "fix", text: "Debug pass: all 24 tabs walked with no errors or broken values; 157 tests, the type check and the production build pass; the two code-lint errors are cleared." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "What works, and the crowd's price as the best estimate",
     changes: [
       { kind: "feature", text: "What works tab: the three things on this site that passed a test, and what each says today. It lists nine broad funds with whether the uptrend rule holds each one, the price line where it would be sold, how much room there is above that line, and the weights under two versions of the rule." },

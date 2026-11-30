@@ -4,6 +4,7 @@ import { RULES } from "@/lib/portfolio";
 import type { PortfolioNow } from "@/lib/portfolio.functions";
 import { portfolioResults } from "@/lib/portfolio-results";
 import { frenchResults } from "@/lib/french-results";
+import { fundTrendResults } from "@/lib/fund-trend-results";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -127,6 +128,57 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             <li>The rule is the same for everyone. It does not know your taxes, your time horizon or what else you own. Selling a fund can create a tax bill that the scoring did not charge.</li>
           </ul>
         )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Does it depend on the setting? A stress test</h2>
+          <p className="mt-1 text-xs text-muted">
+            The same nine funds in equal amounts, {fundTrendResults.from} to {fundTrendResults.to}, with the uptrend read {fundTrendResults.rows.length - 1} different ways. Idle money earns the Treasury-bill rate. Returns are compounded. A rule that only works at one setting is not to be trusted.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">A fund is held while it is</th>
+                <th className="px-2 py-2 font-medium">A year</th>
+                <th className="px-2 py-2 font-medium">Worst fall</th>
+                <th className="px-2 py-2 font-medium">Worst fall, each half</th>
+                <th className="px-2 py-2 font-medium">Return per unit of swing</th>
+                <th className="px-2 py-2 font-medium">Invested</th>
+                <th className="px-4 py-2 font-medium">Switches a year</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {fundTrendResults.rows.map((row) => (
+                <tr key={row.id} className={`border-t border-border ${row.id === "always" ? "text-muted" : ""}`}>
+                  <td className="px-4 py-2 font-sans">{row.label}{row.id === "ma10" ? <span className="ml-2 rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">In use</span> : null}</td>
+                  <td className="px-2 py-2">{pct(row.all.yearly, 1)}</td>
+                  <td className="px-2 py-2 text-down">{signed(row.all.worstFall, 0)}</td>
+                  <td className="px-2 py-2">{signed(row.first.worstFall, 0)}, {signed(row.second.worstFall, 0)}</td>
+                  <td className="px-2 py-2">{row.all.ratio.toFixed(2)}</td>
+                  <td className="px-2 py-2">{pct(row.invested)}</td>
+                  <td className="px-4 py-2">{row.switchesPerYear.toFixed(0)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+          <li className="text-fg">
+            {fundTrendResults.robust
+              ? `Every way of reading the trend cut the worst fall in both halves, to between ${signed(fundTrendResults.fallRange[1], 0)} and ${signed(fundTrendResults.fallRange[0], 0)}. So the protection belongs to the idea, not to one lucky setting.`
+              : "Not every way of reading the trend cut the worst fall in both halves, so the result leans on the setting chosen."}
+          </li>
+          <li>
+            {fundTrendResults.betterReturn === 0
+              ? `None of them earned more than always holding all nine in both halves. They returned ${pct(fundTrendResults.yearlyRange[0], 1)} to ${pct(fundTrendResults.yearlyRange[1], 1)} a year. The gain is in how much less they fell, which shows in the return per unit of swing.`
+              : `${fundTrendResults.betterReturn} of them also earned more than always holding all nine in both halves.`}
+          </li>
+          <li>Counting idle money as earning nothing, as this rule was first scored, the setting in use returned {pct(fundTrendResults.zero.all.yearly, 1)} a year. Bills add the difference.</li>
+          <li>Switches are single funds moving in or out across the nine. No trading cost or tax is charged. This span includes the falls of 2008, 2020 and 2022, but it is one stretch of history. Re-run with <span className="font-mono">npm run compare:fundtrend</span>.</li>
+        </ul>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
