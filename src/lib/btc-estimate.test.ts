@@ -52,3 +52,16 @@ test("the estimate tightens as the window runs out and leans with the gap", () =
 test("too little history gives no model rather than a guess", () => {
   assert.equal(fitBtc(bars(3).slice(0, 500)), null);
 });
+
+test("the busy stretch stays put when US clocks change", async () => {
+  const { newYorkLag, slotOf } = await import("./btc-estimate.ts");
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  // 9:30 in New York is 13:30 UTC in summer time and 14:30 UTC otherwise.
+  assert.equal(newYorkLag(at("2026-07-15T13:30:00Z")), 4 * 3600);
+  assert.equal(newYorkLag(at("2026-11-30T14:30:00Z")), 5 * 3600);
+  assert.equal(slotOf(at("2026-07-15T13:30:00Z"), "newyork"), 9);
+  assert.equal(slotOf(at("2026-11-30T14:30:00Z"), "newyork"), 9);
+  // The changeover itself: 2am on the first Sunday of November 2026 is the 1st.
+  assert.equal(newYorkLag(at("2026-11-01T05:59:00Z")), 4 * 3600);
+  assert.equal(newYorkLag(at("2026-11-01T06:00:00Z")), 5 * 3600);
+});
