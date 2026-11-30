@@ -17,6 +17,7 @@ import { FACTORS } from "@/lib/factors";
 import { factorResults } from "@/lib/factor-results";
 import { rotationResults } from "@/lib/rotation-results";
 import { playsCompare } from "@/lib/plays-compare";
+import { buyWindow } from "@/lib/buy-window";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { parseHoldings, type Holding } from "@/lib/holdings";
 import { HoldingsPage } from "@/components/holdings";
@@ -2539,11 +2540,42 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
   );
 }
 
+
+/** Every variable that was scored for picking or timing a stock, with what the test showed and whether the page uses it. */
+function variableChecks(): Array<{ name: string; found: string; used: "used" | "shown" | "dropped" }> {
+  const pcm = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
+  const out: Array<{ name: string; found: string; used: "used" | "shown" | "dropped" }> = [];
+  const lead = factorResults.rows.find((row) => row.id === "momentum");
+  if (lead) out.push({ name: "Twelve-month gain", found: `The top tenth beat the average stock by ${pcm(lead.first.gap)} then ${pcm(lead.second.gap)} a month. ${lead.verdict === "holds in both halves" ? "Held in both halves." : "Did not hold."}`, used: lead.verdict === "holds in both halves" ? "used" : "dropped" });
+  for (const row of playsCompare.rows) {
+    const better = row.verdict === "better in both halves";
+    out.push({ name: row.label, found: `${pcm(row.first.gap)} then ${pcm(row.second.gap)} a month against the whole list. ${row.verdict === "worse in both halves" ? "Worse in both halves." : better ? "Better in both halves." : "No better."}`, used: better ? (row.id === "top-of-list" ? "used" : "shown") : "dropped" });
+  }
+  const fresh = playsCompare.decay.filter((d) => d.holds).map((d) => d.lag);
+  out.push({ name: "How old the list is", found: fresh.length ? `The edge cleared the bar only in month ${fresh.join(" and ")} after a list forms.` : "The edge did not clear the bar at any age.", used: "used" });
+  const exit = playsCompare.holds.find((row) => row.id === "monthly");
+  if (exit) out.push({ name: "When to sell", found: `Five exits scored. ${exit.holds ? `Only selling when a name drops off kept the edge; names stayed ${exit.medianStay} months in the middle case.` : "None kept the edge."}`, used: exit.holds ? "used" : "dropped" });
+  const wait = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
+  if (wait) out.push({ name: "Waiting for a dip to buy", found: `Waiting at a level with an even chance of filling changed the average entry by ${pcm(wait.improvement)} on ${wait.fills.n.toLocaleString()} cases.`, used: wait.improvement < 0 ? "used" : "dropped" });
+  const guarded = factorResults.rows.find((row) => row.id === "momentum+market");
+  if (guarded) out.push({ name: "Whether the whole market is rising", found: `Holding winners only while the average stock is above its ten-month average: ${pcm(guarded.first.gap)} then ${pcm(guarded.second.gap)} a month. ${guarded.verdict === "holds in both halves" ? "Held." : "Did not clear the bar."}`, used: guarded.verdict === "holds in both halves" ? "used" : "dropped" });
+  const spread = factorResults.rows.find((row) => row.id === "momentum+sectors");
+  if (spread) out.push({ name: "Spreading across sectors", found: `Taking the top tenth inside each sector: ${pcm(spread.first.gap)} then ${pcm(spread.second.gap)} a month. ${spread.verdict === "holds in both halves" ? "Held, but did not beat the plain list." : "Did not clear the bar."}`, used: "dropped" });
+  for (const id of ["momentum6", "reversal", "lowvol", "nearhigh"]) {
+    const row = factorResults.rows.find((r) => r.id === id);
+    const f = FACTORS.find((x) => x.id === id);
+    if (row && f) out.push({ name: f.label, found: `${pcm(row.first.gap)} then ${pcm(row.second.gap)} a month against the average stock. ${row.verdict === "holds in both halves" ? "Held in both halves." : "No edge."}`, used: row.verdict === "holds in both halves" ? "shown" : "dropped" });
+  }
+  out.push({ name: "Chart patterns, trend rules, macro states, daily screens", found: "Each was scored for whether prices rise or fall next. None held in both halves. The results are on the Tests tab.", used: "dropped" });
+  return out;
+}
+
 function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pick: { symbol: string; name: string }) => void }) {
   const [sector, setSector] = useState("All");
   const [size, setSize] = useState(0);
-  const [order, setOrder] = useState<"strength" | "size">("size");
+  const [order, setOrder] = useState<"strength" | "size">("strength");
   const [only, setOnly] = useState(false);
+  const [strong, setStrong] = useState(true);
   const [more, setMore] = useState(false);
   const [shown, setShown] = useState("reversal");
   const pc = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
@@ -2558,7 +2590,14 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const holdRule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
   const left = result?.plays?.left ?? [];
   const doubles = all.filter((pick) => pick.six).length;
-  const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size && (!only || pick.six)).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
+  // The strongest half of the whole top tenth is the narrowing that beat the list in both halves.
+  const topHalf = playsCompare.rows.find((row) => row.id === "top-of-list");
+  const halfRank = Math.ceil((result?.plays?.lists.momentum ?? []).length / 2);
+  const isStrong = (pick: { rank?: number }) => topHalf?.verdict === "better in both halves" && pick.rank != null && pick.rank <= halfRank;
+  const strongCount = all.filter(isStrong).length;
+  const window = result?.plays ? buyWindow(result.plays.asOf, new Date()) : null;
+  const checks = variableChecks();
+  const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size && (!only || pick.six) && (!strong || !strongCount || isStrong(pick))).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
   const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
   const rec = result?.record;
   const factor = FACTORS.find((f) => f.id === shown) ?? FACTORS[0];
@@ -2578,6 +2617,23 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             : "Of everything tested on this site, that is the one rule about which stocks to hold that has come close to earning its place."}{" "}
           It is a statement about the group. Any single name can fall, and the group has fallen further than the market at its worst.
         </p>
+        {window && (
+          <div className={`mt-4 rounded-xl border px-4 py-3 ${window.state === "open" ? "border-up/50 bg-up/10" : window.state === "last" ? "border-primary/50 bg-primary/10" : "border-down/50 bg-down/10"}`}>
+            <p className="text-[11px] uppercase tracking-wider text-muted">Buy window</p>
+            <p className="mt-1 text-lg font-semibold">
+              {window.state === "open" && `Open: ${window.daysLeft} day${window.daysLeft === 1 ? "" : "s"} left`}
+              {window.state === "last" && "Last day: a new list forms at tonight's close"}
+              {window.state === "stale" && "Closed: this list is past its tested month"}
+              {window.state === "early" && "Not open yet"}
+            </p>
+            <p className="mt-1 text-sm text-muted">
+              This list was ranked on the {window.formed} close. Its edge was scored month by month after a list forms and cleared the bar only in the first month, which runs to {window.closes}.{" "}
+              {window.state === "open" && "Inside that month there is no better day: waiting for a dip made the average entry worse, so the tested entry is at the market."}
+              {window.state === "last" && "Anything bought today is bought on a list that is replaced tomorrow. The names that stay on the new list carry on; the ones that drop off lose the edge."}
+              {window.state === "stale" && "A newer ranking should have replaced it. Until the collector stores one, treat these names as unranked."}
+            </p>
+          </div>
+        )}
         {lead && (
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-border bg-bg px-4 py-3">
@@ -2646,6 +2702,12 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               <option value={10000}>$10B and up</option>
               <option value={100000}>$100B and up</option>
             </select>
+            {strongCount > 0 && (
+              <label className="flex items-center gap-1.5 rounded-md border border-primary/50 bg-bg px-2 py-1.5 text-sm">
+                <input type="checkbox" checked={strong} onChange={(event) => setStrong(event.target.checked)} />
+                Strongest half only ({strongCount})
+              </label>
+            )}
             {doubles > 0 && (
               <label className="flex items-center gap-1.5 rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
                 <input type="checkbox" checked={only} onChange={(event) => setOnly(event.target.checked)} />
@@ -2673,6 +2735,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
                     <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
                     <span className="rounded-full border border-up/40 px-2 py-0.5 text-[10px] uppercase tracking-wider text-up">Above its level a year ago</span>
+                    {isStrong(pick) && <span className="rounded-full border border-primary/60 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">Strongest twentieth</span>}
                     {pick.months != null && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">{pick.months === 1 ? "New this month" : pick.months > 12 ? "On the list over a year" : `On the list ${pick.months} months`}</span>}
                     {pick.six && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">Also a six-month winner</span>}
                     {pick.month1 != null && (
@@ -2694,6 +2757,26 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             {more ? "Show the first 30" : `Show all ${list.length}`}
           </button>
         )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Every variable that was checked</h2>
+          <p className="text-xs text-muted">{checks.length} things were scored for picking or timing a stock. {checks.filter((c) => c.used === "used").length} decide what is on this page, {checks.filter((c) => c.used === "shown").length} are shown as a marker, and the rest were dropped because they did not hold up.</p>
+        </div>
+        <ul className="divide-y divide-border">
+          {checks.map((check) => (
+            <li key={check.name} className="flex gap-3 px-4 py-2.5 text-sm">
+              <span className={`mt-0.5 h-fit w-16 shrink-0 rounded-full border px-2 py-0.5 text-center text-[10px] uppercase tracking-wider ${check.used === "used" ? "border-up/50 text-up" : check.used === "shown" ? "border-primary/50 text-primary" : "border-border text-muted"}`}>{check.used === "used" ? "Used" : check.used === "shown" ? "Marker" : "Dropped"}</span>
+              <span>
+                <span className="font-medium">{check.name}.</span> <span className="text-muted">{check.found}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted">
+          Not on this site at all, so nothing here speaks to them: company earnings and guidance, valuation, analyst ratings, insider and fund buying, options activity, and the tone of news. A name can be on this list and be poor on any of those.
+        </p>
       </section>
 
       {left.length > 0 && (

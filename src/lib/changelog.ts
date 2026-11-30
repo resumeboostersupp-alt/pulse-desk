@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Buy window and every variable checked",
+    changes: [
+      { kind: "feature", text: "Opportunities shows a buy window: the list's edge was scored only for the first month after it forms, so the page says how many days are left, when it is the last day, and when the list has gone stale." },
+      { kind: "feature", text: "The candidates now open on the strongest half of the list, ordered strongest first. That half is the one narrowing that beat the whole list in both halves of history, and each of its names is marked." },
+      { kind: "feature", text: "A list of every variable that was scored for picking or timing a stock, with what the test showed and whether the page uses it, shows it as a marker, or dropped it. It also names what this site has no data on." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "The $1,000 challenge",
     changes: [
       { kind: "feature", text: "$1K challenge tab: a pretend $1,000 account, run by the collector with no one choosing trades, that holds the strongest half of this month's winners list in equal shares and aims at $1,000,000. Every trade is charged 0.1%. Its value is marked each session." },
