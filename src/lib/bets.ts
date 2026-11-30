@@ -22,7 +22,44 @@ export type Bet = {
   exclusive: boolean;
   /** For a two-sided bet that is not yes-or-no, such as a match, the name of the second side. Empty otherwise. */
   other: string;
+  /** The question and outcome in plain sorted words, the same on both exchanges for the same bet. Empty when the bet is not compared. */
+  matchKey: string;
 };
+
+const MATCH_STOP = new Set("the a an of in on at to for by will be is are who what which and or with from this that it its as than before after during any winner win wins won u.s next".split(" "));
+const wordsOf = (text: string) =>
+  [
+    ...new Set(
+      text
+        .toLowerCase()
+        .replace(/[’']s\b/g, "")
+        .replace(/[’']/g, "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9.]+/g, " ")
+        .split(" ")
+        .map((word) => word.replace(/\.+$/, ""))
+        .filter((word) => word && !MATCH_STOP.has(word)),
+    ),
+  ]
+    .sort()
+    .join(" ");
+
+/**
+ * A key that is equal for the same bet on both exchanges: every word of the question and of the outcome
+ * must agree once filler words, accents and word order are set aside. Strict on purpose. "Nominee" and
+ * "VP nominee", or "run" and "win", are different bets and must not be paired. Games are left out, because
+ * their prices move by the minute and a stored price from one exchange cannot be set against the other's.
+ */
+export function matchKey(question: string, outcome: string): string {
+  if (/\bvs\.?(\s|$)/i.test(question)) return "";
+  const q = wordsOf(question);
+  const o = wordsOf(outcome);
+  return q && o && q !== o ? `${q} | ${o}` : "";
+}
+
+/** Kalshi's standard trading fee for one contract bought at this price: seven cents on the dollar of price times one less price. */
+export const kalshiFee = (price: number) => 0.07 * price * (1 - price);
 
 const num = (x: unknown): number | null => {
   const n = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
@@ -79,9 +116,14 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       volumeDay: num(m.volume_24h_fp) ?? 0,
       volume,
       closesAt: when(m.close_time),
-      url: `https://kalshi.com/markets/${String(event.series_ticker ?? event.event_ticker).toLowerCase()}`,
+      // The series alone opens a page for every event in it, which shows whichever comes first. The event's own
+      // code at the end is what picks the page; the words in the middle are only for reading.
+      url: event.series_ticker && event.event_ticker
+        ? `https://kalshi.com/markets/${String(event.series_ticker).toLowerCase()}/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "event"}/${String(event.event_ticker).toLowerCase()}`
+        : `https://kalshi.com/markets/${String(event.series_ticker ?? event.event_ticker).toLowerCase()}`,
       exclusive: event.mutually_exclusive === true,
       other: "",
+      matchKey: matchKey(title, label),
     });
   }
   return out.filter((bet) => bet.id);
@@ -130,7 +172,8 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       venue: "polymarket",
       id: String(m.id ?? ""),
       eventId: String(event.id),
-      event: title,
+      // A game carries many side-markets (totals, spreads) beside the result. Each is named, so they are not all titled alike.
+      event: named && label && label !== title && !label.startsWith(title) ? `${title}: ${label}` : named && label.startsWith(title) ? label : title,
       outcome: named ? first : label,
       category,
       price,
@@ -143,6 +186,7 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       // Polymarket marks winner-take-all groups this way.
       exclusive: event.negRisk === true,
       other: named ? second : "",
+      matchKey: named || label === title ? "" : matchKey(title, label),
     });
   }
   return out.filter((bet) => bet.id);

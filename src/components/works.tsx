@@ -6,6 +6,7 @@ import { frenchResults } from "@/lib/french-results";
 import { fundTrendResults } from "@/lib/fund-trend-results";
 import { signalResults } from "@/lib/signal-results";
 import { priceDrivers } from "@/lib/price-drivers";
+import { fundTiming } from "@/lib/fund-timing-results";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -95,6 +96,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                   <th className="px-2 py-2 font-medium">Last close</th>
                   <th className="px-2 py-2 font-medium">Exit line</th>
                   <th className="px-2 py-2 font-medium">Room above the line</th>
+                  <th className="px-2 py-2 font-medium">Pullback entry day?</th>
                   <th className="px-2 py-2 font-medium">Equal amounts</th>
                   <th className="px-4 py-2 font-medium">Equal risk</th>
                 </tr>
@@ -113,6 +115,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                       <td className="px-2 py-2">{money(fund.price)}</td>
                       <td className="px-2 py-2">{fund.line ? money(fund.line) : "—"}</td>
                       <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null ? "—" : signed(room)}</td>
+                      <td className={`px-2 py-2 font-sans ${fund.dip?.above && fund.dip.low ? "text-up" : "text-muted"}`}>{!fund.dip ? "—" : fund.dip.above && fund.dip.low ? "Yes: at a 10-day low in an uptrend" : !fund.dip.above ? "No: below its 200-day average" : "No: not at a 10-day low"}</td>
                       <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
                       <td className="px-4 py-2">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>
                     </tr>
@@ -120,7 +123,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                 })}
                 <tr className="border-t border-border text-muted">
                   <td className="px-4 py-2 font-sans">Cash</td>
-                  <td className="px-2 py-2" colSpan={4}></td>
+                  <td className="px-2 py-2" colSpan={5}></td>
                   <td className="px-2 py-2">{trendNow ? pct(trendNow.cash) : "—"}</td>
                   <td className="px-4 py-2">{parityNow ? pct(parityNow.cash) : "—"}</td>
                 </tr>
@@ -209,6 +212,52 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         <p className="px-4 py-3 text-sm">
           On weather and player contracts the prediction-market price beat this site's own models, and mixing the models into the price did not improve it. Where the two disagree, the price has been right more often.
         </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">When to get in and out of a fund: three timing tests</h2>
+          <p className="mt-1 text-xs text-muted">
+            Written down on {fundTiming.registered} before the prices were read. The nine funds, daily, {fundTiming.from} to {fundTiming.to}, cut into two halves at {fundTiming.split}. One of the three passed.
+          </p>
+        </div>
+        <div className="space-y-2 px-4 py-3 text-sm">
+          <p>
+            <span className={`font-medium ${fundTiming.pullback.pass ? "text-up" : ""}`}>Entry, {fundTiming.pullback.pass ? "passed" : "did not pass"}.</span> Buying a fund on a day it {fundTiming.pullback.rule} earned {signed(fundTiming.pullback.twenty.first.gap, 2)} more over the next 20 sessions than buying on any uptrend day in the first half, and {signed(fundTiming.pullback.twenty.second.gap, 2)} more in the second ({fundTiming.pullback.twenty.first.t.toFixed(1)} and {fundTiming.pullback.twenty.second.t.toFixed(1)} standard errors; {fundTiming.pullback.twenty.pullbackDays.toLocaleString()} such days). The table above says whether today is one.
+          </p>
+          <p className="text-xs text-muted">
+            What that is and is not. It is an average edge of about two thirds of a percent on a month's holding, on broad funds, when you were going to buy anyway. Many single pullback days were followed by a further fall. Returns from neighbouring days overlap, so the true uncertainty is wider than those figures. It says nothing about single stocks, and it is one test that has not yet been repeated on other data.
+          </p>
+        </div>
+        <div className="overflow-x-auto border-t border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr>
+                <th className="px-4 py-2 font-medium">Way out</th>
+                <th className="px-2 py-2 font-medium">First half, a year</th>
+                <th className="px-2 py-2 font-medium">Worst fall</th>
+                <th className="px-2 py-2 font-medium">Second half, a year</th>
+                <th className="px-2 py-2 font-medium">Worst fall</th>
+                <th className="px-4 py-2 font-medium">Switches a fund a year</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {fundTiming.exits.map((exit) => (
+                <tr key={exit.id} className={`border-t border-border ${exit.id === "monthly" ? "bg-primary/10" : ""}`}>
+                  <td className="px-4 py-1.5 font-sans">{exit.label}</td>
+                  <td className="px-2 py-1.5">{signed(exit.first.yearly)}</td>
+                  <td className="px-2 py-1.5">{signed(exit.first.worst, 0)}</td>
+                  <td className="px-2 py-1.5">{signed(exit.second.yearly)}</td>
+                  <td className="px-2 py-1.5">{signed(exit.second.worst, 0)}</td>
+                  <td className="px-4 py-1.5">{exit.whole.switchesPerFundYear.toFixed(1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="px-4 pb-3 pt-2 text-xs text-muted">
+            Exit, {fundTiming.dailyPass || fundTiming.stopPass ? "one passed" : "neither passed"}. Checking the trend every day, or adding a 10% trailing stop, had to beat the monthly check on both return and worst fall in both halves, after a cost of {(fundTiming.cost * 100).toFixed(1)}% a switch. Neither did: both traded more, earned less and fell about as far. So the way out stays the month-end check, and no stop-loss level is shown for funds.
+          </p>
+        </div>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">

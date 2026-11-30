@@ -37,6 +37,8 @@ result to publish it.
 | `npm run backtest:challenge` | What $1,000 became since 2001 under the winners-list rule, and years to $1,000,000 at each rate. Seconds, from the saved history | Monthly |
 | `npm run backtest:french` | Fifteen stock rules on Kenneth French's complete data, failed companies included, over each rule's whole record and since 2001. About a minute | Monthly |
 | `npm run backtest:signals` | Eight published non-price stock signals on complete data, to rules registered in `research/register.json` before the data was read. Seconds once the two 25 MB files are cached | Yearly, with each data release |
+| `npm run backtest:bets` | Registered test: backing the favourite on about 700 settled bets from each exchange, priced a day before the close. Ten minutes on first run; settled prices are kept in `data/cache` | Monthly |
+| `npm run backtest:fundtiming` | Registered test on the nine funds: pullback entry, daily trend check and a trailing stop against the month-end check. Seconds | Monthly |
 | `npm run backtest:volume` | Heavy-volume days on the 400 largest stocks over ten years: how often the move held, and what came after. A few minutes; the download is kept in `data/cache` | Monthly |
 | `npm run backtest:rotation` | The winners rule on sector, country and asset-class funds, where no failed funds are missing | Monthly |
 | `npm run backtest:portfolio` | Five portfolio rules across nine funds, and the risk forecast | Monthly |

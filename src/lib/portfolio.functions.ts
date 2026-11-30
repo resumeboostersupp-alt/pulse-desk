@@ -1,7 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { aboveTenMonth, dailySwing, PORTFOLIO_ASSETS, portfolioSwing, RULES, tenMonthLine, weightsFor, type RuleId } from "@/lib/portfolio";
 
-export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null; /** Its ten-month average at the last finished month-end: the line it must close above to be held. */ line: number | null };
+/** Whether the close at `end` is above the 200-session average, and whether it is the lowest close of the last ten sessions. */
+function dipOf(closes: number[], end: number): { above: boolean; low: boolean } | null {
+  if (end < 199) return null;
+  let sum = 0;
+  for (let i = end - 199; i <= end; i++) sum += closes[i];
+  let low = true;
+  for (let k = 1; k < 10; k++) if (closes[end - k] <= closes[end]) low = false;
+  return { above: closes[end] > sum / 200, low };
+}
+
+export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null; /** Its ten-month average at the last finished month-end: the line it must close above to be held. */ line: number | null; /** The tested entry day: above its 200-session average and closing at the lowest of its last ten sessions. null when there is too little history. */ dip: { above: boolean; low: boolean } | null };
 export type PortfolioNow = {
   asOf: string;
   /** The average move of the nine funds over the latest session, for a benchmark of always holding them all. */
@@ -51,7 +61,7 @@ export async function portfolioNow(): Promise<PortfolioNow | null> {
   const data: PortfolioNow = {
     asOf: days[end],
     dayMove: closes.reduce((sum, c) => sum + (c[end] / c[end - 1] - 1), 0) / closes.length,
-    funds: PORTFOLIO_ASSETS.map(([symbol, name], k) => ({ symbol, name, price: closes[k][end], yearlySwing: state[k].vol != null ? state[k].vol! * Math.sqrt(252) : null, up: state[k].up, line: tenMonthLine(finished.map((e) => closes[k][e])) })),
+    funds: PORTFOLIO_ASSETS.map(([symbol, name], k) => ({ symbol, name, price: closes[k][end], yearlySwing: state[k].vol != null ? state[k].vol! * Math.sqrt(252) : null, up: state[k].up, line: tenMonthLine(finished.map((e) => closes[k][e])), dip: dipOf(closes[k], end) })),
     rules: RULES.map((rule) => {
       const weights = weightsFor(rule.id, state);
       const swing = portfolioSwing(PORTFOLIO_ASSETS.map(([symbol]) => weights[symbol] ?? 0), window);

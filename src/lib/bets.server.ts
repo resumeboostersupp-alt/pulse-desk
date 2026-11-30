@@ -1,7 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
-import { fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -80,12 +80,12 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
   if (!all.length) return `bets: nothing read${kalshi.refused || poly.refused ? " (an exchange refused the request)" : ""}`;
   // One statement per two thousand rows: the rows travel as a single piece of JSON.
   for (let i = 0; i < all.length; i += 2000) {
-    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other }));
+    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey }));
     await sql.query(
-      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, seen_at)
-       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), now()
-       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text)
-       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, seen_at = excluded.seen_at`,
+      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, seen_at)
+       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), coalesce(match_key, ''), now()
+       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text, match_key text)
+       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, match_key = excluded.match_key, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, seen_at = excluded.seen_at`,
       [JSON.stringify(chunk)],
     );
   }
@@ -261,6 +261,97 @@ export async function gradeBets(sql: Sql): Promise<string> {
   return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${refused ? "; an exchange refused a request" : ""}`;
 }
 
+export type CrossGap = {
+  question: string;
+  outcome: string;
+  kalshi: { bid: number; ask: number; volumeDay: number; url: string; closesAt: string | null; event: string };
+  polymarket: { bid: number; ask: number; volumeDay: number; url: string; closesAt: string | null; event: string };
+  /** Where "yes" is the cheaper buy. "No" is then bought on the other. */
+  cheap: "kalshi" | "polymarket";
+  /** What buying both sides costs, per pair of shares that pays one dollar whatever happens. */
+  cost: number;
+  /** One dollar less that cost, and the same again less Kalshi's standard fee on its side. */
+  gap: number;
+  net: number;
+  /** Years until the later of the two closing dates, and the net gap as a yearly return on the money tied up. */
+  years: number | null;
+  yearly: number | null;
+};
+export type FieldGap = { venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null };
+export type BetGaps = { cross: CrossGap[]; paired: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null };
+
+/**
+ * Prices that disagree with each other, found by arithmetic and not by opinion.
+ *
+ * Cross: the same bet listed on both exchanges, where "yes" can be bought on one and "no" on the other
+ * for less than the dollar the pair must pay. Fields: one-winner questions where the bids for every
+ * outcome add to more than a dollar, so betting against all of them collects more than can be lost.
+ * Both are read from stored quotes, which are hours old, with no knowledge of how many shares stand
+ * at those prices. Only rows read within two hours of each other are compared.
+ */
+export async function betGaps(sql: Sql): Promise<BetGaps> {
+  const rows = await sql<Record<string, unknown>>`
+    with fresh as (
+      select *, count(*) over (partition by venue, match_key) as same
+      from bets
+      where match_key <> '' and bid is not null and ask is not null and ask >= bid and ask - bid <= 0.1
+        and closes_at > now() + interval '1 day' and seen_at > now() - interval '12 hours'
+    )
+    select k.event as k_event, k.outcome, k.bid as k_bid, k.ask as k_ask, k.volume_day as k_vol, k.url as k_url,
+      to_char(k.closes_at at time zone 'UTC', 'YYYY-MM-DD') as k_closes,
+      p.event as p_event, p.bid as p_bid, p.ask as p_ask, p.volume_day as p_vol, p.url as p_url,
+      to_char(p.closes_at at time zone 'UTC', 'YYYY-MM-DD') as p_closes,
+      extract(epoch from (greatest(k.closes_at, p.closes_at) - now())) / 31557600 as years
+    from fresh k
+    join fresh p on p.match_key = k.match_key and p.venue = 'polymarket' and p.same = 1
+    where k.venue = 'kalshi' and k.same = 1 and abs(extract(epoch from (k.seen_at - p.seen_at))) < 7200`;
+  const cross: CrossGap[] = [];
+  for (const row of rows) {
+    const kBid = Number(row.k_bid);
+    const kAsk = Number(row.k_ask);
+    const pBid = Number(row.p_bid);
+    const pAsk = Number(row.p_ask);
+    // "Yes" where it is cheaper to buy, "no" on the other at one dollar less its bid.
+    const cheap = pBid - kAsk >= kBid - pAsk ? "kalshi" : "polymarket";
+    const gap = cheap === "kalshi" ? pBid - kAsk : kBid - pAsk;
+    if (!(gap > 0)) continue;
+    // Kalshi's fee is taken on its side of the pair: the "yes" bought at its ask, or the "no" bought at one less its bid.
+    const net = gap - kalshiFee(cheap === "kalshi" ? kAsk : 1 - kBid);
+    const years = Number.isFinite(Number(row.years)) ? Math.max(1 / 365, Number(row.years)) : null;
+    cross.push({
+      question: String(row.k_event ?? ""),
+      outcome: String(row.outcome ?? ""),
+      kalshi: { bid: kBid, ask: kAsk, volumeDay: Number(row.k_vol) || 0, url: String(row.k_url ?? ""), closesAt: (row.k_closes as string) ?? null, event: String(row.k_event ?? "") },
+      polymarket: { bid: pBid, ask: pAsk, volumeDay: Number(row.p_vol) || 0, url: String(row.p_url ?? ""), closesAt: (row.p_closes as string) ?? null, event: String(row.p_event ?? "") },
+      cheap,
+      cost: 1 - gap,
+      gap,
+      net,
+      years,
+      yearly: years != null && net > 0 ? net / (1 - gap) / years : null,
+    });
+  }
+  cross.sort((a, b) => b.net - a.net);
+  const fieldRows = await sql<Record<string, unknown>>`
+    select venue, max(event) as event, max(url) as url, count(*)::int as outcomes, sum(coalesce(bid, 0)) as bids,
+      sum(case when venue = 'kalshi' and bid is not null then 0.07 * bid * (1 - bid) else 0 end) as fee,
+      sum(coalesce(volume_day, 0)) as vol, to_char(min(closes_at) at time zone 'UTC', 'YYYY-MM-DD') as closes
+    from bets
+    where exclusive and seen_at > now() - interval '12 hours' and closes_at > now() + interval '1 day'
+    group by venue, event_id
+    having count(*) >= 2 and max(seen_at) - min(seen_at) < interval '10 minutes'`;
+  const fields: FieldGap[] = fieldRows
+    .map((row) => {
+      const bids = Number(row.bids) || 0;
+      return { venue: String(row.venue), event: String(row.event ?? ""), url: String(row.url ?? ""), outcomes: Number(row.outcomes) || 0, bids, gap: bids - 1, net: bids - 1 - (Number(row.fee) || 0), volumeDay: Number(row.vol) || 0, closesAt: (row.closes as string) ?? null };
+    })
+    .filter((field) => field.gap > 0.005)
+    .sort((a, b) => b.net - a.net)
+    .slice(0, 40);
+  const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
+  return { cross: cross.slice(0, 60), paired: rows.length, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
+}
+
 export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[] };
 
 /**
@@ -302,14 +393,15 @@ export type QuestionPage = { rows: QuestionRow[]; total: number; asOf: string | 
 
 /**
  * Which events are a field: several outcomes of which one will win. The
- * exchange's own flag is used where it is set. Where it is not, an event whose
- * outcome prices add up to about one is a field too (a nomination with "someone
- * else" possible is not flagged by Kalshi, but its prices still sum to one).
- * A ladder of thresholds, where several rungs can all come true, adds up to far
- * more than one and stays as separate yes-or-no questions.
+ * exchange's own flag is used where it is set. Kalshi leaves some real fields
+ * unflagged (a nomination where "someone else" is possible), so on Kalshi an
+ * event whose outcome prices add up to about one is a field too. Polymarket's
+ * flag is reliable, and its price ladders can add up to about one by chance, so
+ * there only the flag counts. A ladder of thresholds, where several rungs can
+ * all come true, stays as separate yes-or-no questions.
  */
 const FIELDS = `fields as (
-  select venue, event_id, count(*)::int as n, (bool_or(exclusive) and count(*) >= 2) or (count(*) >= 2 and sum(price) between 0.6 and 1.25) as field
+  select venue, event_id, count(*)::int as n, (bool_or(exclusive) and count(*) >= 2) or (venue = 'kalshi' and count(*) >= 2 and sum(price) between 0.6 and 1.25) as field
   from bets where closes_at is null or closes_at > now() group by venue, event_id)`;
 
 const QUESTION_SORTS: Record<string, string> = {

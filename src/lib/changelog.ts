@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Kalshi links fixed, a list of prices that disagree, and the first timing rule to pass",
+    changes: [
+      { kind: "fix", text: "\"Open on Kalshi\" opened the wrong page. The link pointed at the whole series, so every college basketball game opened whichever game Kalshi lists first. Each link now ends in that event's own code." },
+      { kind: "feature", text: "New add-on list on the Kalshi, Polymarket and both-exchanges tabs: prices that disagree. It finds the same bet listed on both exchanges where \"yes\" on one and \"no\" on the other cost less than the dollar the pair must pay, and one-winner questions whose bids add to more than 100. Each row shows the gap, what is left after Kalshi's fee and how long the money is tied up." },
+      { kind: "model", text: "Tested on history, written down first: backing the favourite a day before a bet closes. On 413 settled Kalshi bets and 650 on Polymarket, no band of sureness paid in both halves. On Kalshi favourites bought at the asking price lost 9 cents a share overall. The result is on each exchange tab." },
+      { kind: "model", text: "Three timing tests on the nine funds, written down first. Passed: buying on a day a fund closes at a 10-day low while above its 200-day average earned about 0.67% more over the next 20 sessions than buying on any uptrend day, in both halves. Did not pass: checking the trend daily, and a 10% trailing stop. Both traded more and earned less than the month-end check." },
+      { kind: "feature", text: "What works now shows, for each of the nine funds, whether today is a pullback entry day." },
+      { kind: "fix", text: "Polymarket: a game's side bets (totals, spreads) were all titled with the game's name; each now carries its own. A ladder of price levels was shown as a one-winner field; only questions the exchange marks as one-winner are now." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Add-on list: likely outcomes that pay the most",
     changes: [
       { kind: "feature", text: "Each exchange tab has a third add-on list, \"Likely, and paying the most\": outcomes the crowd puts at 60, 70, 80 or 90 in 100 or better, ordered by what a share returns if it wins after paying the asking price, with solid trading required." },

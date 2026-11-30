@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { fromKalshi, fromPolymarket, impliedText, quoteOf } from "./bets.ts";
+import { matchKey, kalshiFee, fromKalshi, fromPolymarket, impliedText, quoteOf } from "./bets.ts";
 
 test("a price is the middle of a real quote, else the last trade, else nothing", () => {
   assert.ok(Math.abs(quoteOf(0.1, 0.13, 0.1)! - 0.115) < 1e-12);
@@ -30,7 +30,9 @@ test("a Kalshi event becomes one bet per quoted market", () => {
   assert.equal(bets[0].outcome, "Mars");
   assert.ok(Math.abs(bets[0].price! - 0.115) < 1e-12);
   assert.equal(bets[0].volumeDay, 12);
-  assert.equal(bets[0].url, "https://kalshi.com/markets/kxelonmars");
+  // The link ends in the event's own code. The series alone opens whichever event is listed first.
+  assert.equal(bets[0].url, "https://kalshi.com/markets/kxelonmars/will-elon-musk-visit-mars-in-his-lifetime/kxelonmars-99");
+  assert.equal(bets[0].matchKey, "elon his lifetime mars musk visit | mars");
   assert.equal(bets[0].closesAt, "2099-08-01T04:59:00.000Z");
   assert.equal(bets[0].exclusive, false);
 });
@@ -123,4 +125,25 @@ test("a Polymarket match keeps both sides' names", () => {
   const bets = fromPolymarket({ id: 9, slug: "nuggets-pistons", title: "Nuggets vs. Pistons", markets: [{ id: "900", question: "Nuggets vs. Pistons", outcomes: '["Nuggets", "Pistons"]', outcomePrices: '["0.46", "0.54"]', bestBid: 0.45, bestAsk: 0.47, volumeNum: 1000 }] });
   assert.equal(bets[0].outcome, "Nuggets");
   assert.equal(bets[0].other, "Pistons");
+  assert.equal(bets[0].event, "Nuggets vs. Pistons");
+  // A side-market of the same game says which one it is.
+  const side = fromPolymarket({ id: 9, title: "Nuggets vs. Pistons", markets: [{ id: "901", question: "Nuggets vs. Pistons: O/U 219.5", groupItemTitle: "O/U 219.5", outcomes: '["Over", "Under"]', outcomePrices: '["0.5", "0.5"]', bestBid: 0.49, bestAsk: 0.51, volumeNum: 10 }] });
+  assert.equal(side[0].event, "Nuggets vs. Pistons: O/U 219.5");
+  assert.equal(side[0].outcome, "Over");
+  assert.equal(side[0].other, "Under");
+});
+
+test("the same bet on both exchanges gets the same key, and near-misses do not", () => {
+  assert.equal(matchKey("2028 Democratic presidential nominee", "Ro Khanna"), matchKey("Democratic Presidential Nominee 2028", "Ro Khanna"));
+  assert.equal(matchKey("2028 U.S. Presidential Election winner?", "Jon Ossoff"), matchKey("Presidential Election Winner 2028", "Jon Ossoff"));
+  assert.equal(matchKey("Time's Person of the Year for 2026", "Mark Carney"), matchKey("TIME Person of the Year 2026", "Mark Carney"));
+  assert.equal(matchKey("Who will win the Ballon d'Or in 2027?", "Kylian Mbappe"), matchKey("Ballon d'Or Winner 2027", "Kylian Mbappé"));
+  // Different bets that share most of their words.
+  assert.notEqual(matchKey("2028 Democratic VP nominee", "Jon Ossoff"), matchKey("Democratic Presidential Nominee 2028", "Jon Ossoff"));
+  assert.notEqual(matchKey("Who will run for the Democratic presidential nomination in 2028?", "Ro Khanna"), matchKey("Democratic Presidential Nominee 2028", "Ro Khanna"));
+  assert.notEqual(matchKey("Top 5 most searched people on Google in 2026", "Lamine Yamal"), matchKey("Top 5 Most Searched People on Google in the US 2026", "Lamine Yamal"));
+  // Games are never compared.
+  assert.equal(matchKey("Sweden vs France", "France"), "");
+  assert.equal(matchKey("France vs. Sweden", "France"), "");
+  assert.ok(Math.abs(kalshiFee(0.5) - 0.0175) < 1e-12);
 });

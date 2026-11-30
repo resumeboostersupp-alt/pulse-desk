@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf } from "@/lib/bets";
-import { loadBetRecord, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
-import type { BetRecord, QuestionRow } from "@/lib/bets.server";
+import { loadBetGaps, loadBetRecord, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
+import { betsBacktest } from "@/lib/bets-backtest";
+import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
 import { propsResults } from "@/lib/props-results";
 import { PRICE_BANDS } from "@/lib/events";
@@ -104,6 +105,13 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const [minSure, setMinSure] = useState(0.7);
   const [result, setResult] = useState<QuestionsResult | null>(null);
   const [record, setRecord] = useState<BetRecord | null>(null);
+  const fetchGaps = useServerFn(loadBetGaps);
+  const [gapsOpen, setGapsOpen] = useState(false);
+  const [gaps, setGaps] = useState<BetGaps | null | undefined>(undefined);
+  useEffect(() => {
+    if (!gapsOpen || gaps !== undefined) return;
+    fetchGaps().then(setGaps).catch(() => setGaps(null));
+  }, [fetchGaps, gapsOpen, gaps]);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -223,6 +231,153 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             )}
           </div>
         )}
+        {only && (
+          <details className="mt-3 rounded-xl border border-border bg-bg">
+            <summary className="cursor-pointer px-4 py-3 text-sm">
+              Tested on history: has backing the favourite paid on {VENUE[only]}? <span className="text-muted">{betsBacktest[only].bands.some((band) => band.verdict === "paid") ? "In one band, yes." : "No, in no band."}</span>
+            </summary>
+            <div className="overflow-x-auto border-t border-border">
+              <table className="w-full text-left text-sm">
+                <thead className="text-[11px] uppercase tracking-wider text-muted">
+                  <tr>
+                    <th className="px-4 py-2 font-medium">Crowd's chance for the favourite</th>
+                    <th className="px-2 py-2 font-medium">Settled bets</th>
+                    <th className="px-2 py-2 font-medium">Price said</th>
+                    <th className="px-2 py-2 font-medium">It won</th>
+                    <th className="px-2 py-2 font-medium">Per share, first half</th>
+                    <th className="px-2 py-2 font-medium">Second half</th>
+                    <th className="px-4 py-2 font-medium">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {betsBacktest[only].bands.map((band) => (
+                    <tr key={band.from} className="border-t border-border">
+                      <td className="px-4 py-1.5">{Math.round(band.from * 100)} to {Math.min(100, Math.round(band.to * 100))} in 100</td>
+                      <td className="px-2 py-1.5">{band.all.n}</td>
+                      <td className="px-2 py-1.5">{(band.all.said * 100).toFixed(1)}%</td>
+                      <td className="px-2 py-1.5">{(band.all.right * 100).toFixed(1)}%</td>
+                      <td className="px-2 py-1.5">{band.first.result >= 0 ? "+" : "−"}{Math.abs(band.first.result * 100).toFixed(1)}¢ <span className="text-muted">({band.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-1.5">{band.second.result >= 0 ? "+" : "−"}{Math.abs(band.second.result * 100).toFixed(1)}¢ <span className="text-muted">({band.second.t.toFixed(1)} se)</span></td>
+                      <td className={`px-4 py-1.5 font-sans ${band.verdict === "paid" ? "text-up" : band.verdict === "cost" ? "text-down" : "text-muted"}`}>{band.verdict === "paid" ? "Paid" : band.verdict === "cost" ? "Lost money" : band.verdict === "fair" ? "Did not pay" : "Too few to read"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="px-4 pb-3 pt-2 text-xs text-muted">
+                {betsBacktest[only].markets} settled {VENUE[only]} bets, each priced a day before it closed, the favourite bought at {only === "kalshi" ? "the asking price" : "the price plus half a cent"} and held to the end. Every band together: {betsBacktest[only].overall.result >= 0 ? "+" : "−"}{Math.abs(betsBacktest[only].overall.result * 100).toFixed(1)}¢ a share ({betsBacktest[only].overall.t.toFixed(1)} standard errors), before fees. The test and its pass rule were written down on {betsBacktest.registered} before any settled price was read: a band counts as paying only if it is two standard errors above zero in both halves with at least {betsBacktest.minPerHalf} bets in each. None did. {only === "kalshi" ? `${betsBacktest.kalshi.noQuote} of ${betsBacktest.kalshi.seen} bets had no two-sided quote a day ahead and are left out. ` : ""}These bets all settled within a few days of each other, and bets on the same day move together, so the true uncertainty is wider than shown. Read plainly: ranking by sureness finds the favourites, and favourites bought at the offered price have not paid.
+              </p>
+            </div>
+          </details>
+        )}
+        <div className="mt-3 rounded-xl border border-primary/40 bg-bg">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <div>
+              <p className="text-[11px] uppercase tracking-wider text-muted">Extra: prices that disagree</p>
+              <p className="mt-0.5 text-sm">Where the market contradicts itself: the same bet priced differently on Kalshi and Polymarket, and questions whose outcomes add to more than 100.</p>
+            </div>
+            <button type="button" onClick={() => setGapsOpen((open) => !open)} aria-expanded={gapsOpen} className="rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2">
+              {gapsOpen ? "Hide the list" : "Show the list"}
+            </button>
+          </div>
+          {gapsOpen && gaps === undefined && <p className="border-t border-border px-4 py-3 text-sm text-muted">Comparing the two exchanges…</p>}
+          {gapsOpen && gaps === null && <p className="border-t border-border px-4 py-3 text-sm text-down">The comparison did not load.</p>}
+          {gapsOpen && gaps && (
+            <div className="border-t border-border">
+              <p className="px-4 py-3 text-xs text-muted">
+                Read this first. Nothing tested on this site can say a price is wrong by judgement: where its own models were scored against these prices, the prices won. What can be shown is arithmetic. If "yes" can be bought on one exchange and "no" on the other for less than the dollar the pair must pay, one of the two prices is off, whichever way the question ends. These are read from stored quotes as of {gaps.asOf ?? "the last refresh"} UTC, hours old, with no knowledge of how many shares stand at each price. A gap on a live book usually closes in seconds, so most of what is listed here will be gone, or will be explained by the two exchanges settling on different rules or dates. Check both rule pages before treating any pair as the same bet.
+              </p>
+              <div className="overflow-x-auto border-t border-border">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-[11px] uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Same bet on both exchanges</th>
+                      <th className="px-2 py-2 font-medium">Buy "yes"</th>
+                      <th className="px-2 py-2 font-medium">Buy "no"</th>
+                      <th className="px-2 py-2 font-medium">Both cost</th>
+                      <th className="px-2 py-2 font-medium">Gap</th>
+                      <th className="px-2 py-2 font-medium">After Kalshi's fee</th>
+                      <th className="px-4 py-2 font-medium">Money tied up until</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-xs">
+                    {gaps.cross.map((gap) => {
+                      const yes = gap.cheap === "kalshi" ? gap.kalshi : gap.polymarket;
+                      const no = gap.cheap === "kalshi" ? gap.polymarket : gap.kalshi;
+                      const other = gap.cheap === "kalshi" ? "polymarket" : "kalshi";
+                      const until = [gap.kalshi.closesAt, gap.polymarket.closesAt].filter(Boolean).sort().at(-1);
+                      return (
+                        <tr key={`${gap.question}|${gap.outcome}`} className={`border-t border-border ${gap.net > 0 ? "" : "text-muted"}`}>
+                          <td className="px-4 py-1.5">
+                            <span className="font-medium">{gap.outcome}</span> · {gap.question}
+                            <span className="block text-[11px] text-muted">
+                              Polymarket calls it "{gap.polymarket.event}". {gap.kalshi.closesAt !== gap.polymarket.closesAt ? `Closing dates differ: Kalshi ${gap.kalshi.closesAt ?? "—"}, Polymarket ${gap.polymarket.closesAt ?? "—"}.` : ""}
+                            </span>
+                          </td>
+                          <td className="px-2 py-1.5 font-mono">
+                            {yes.url ? <a href={yes.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{VENUE[gap.cheap]}</a> : VENUE[gap.cheap]} {cents(yes.ask)}
+                          </td>
+                          <td className="px-2 py-1.5 font-mono">
+                            {no.url ? <a href={no.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{VENUE[other]}</a> : VENUE[other]} {cents(1 - no.bid)}
+                          </td>
+                          <td className="px-2 py-1.5 font-mono">{(gap.cost * 100).toFixed(1)}¢</td>
+                          <td className="px-2 py-1.5 font-mono">{(gap.gap * 100).toFixed(1)}¢</td>
+                          <td className={`px-2 py-1.5 font-mono ${gap.net > 0 ? "text-up" : ""}`}>{gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢` : "nothing left"}</td>
+                          <td className="px-4 py-1.5 font-mono">
+                            {until ?? "—"}
+                            {gap.yearly != null && <span className="block font-sans text-[11px] text-muted">about {(gap.yearly * 100).toFixed(gap.yearly < 0.1 ? 1 : 0)}% a year</span>}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {!gaps.cross.length && (
+                      <tr className="border-t border-border">
+                        <td className="px-4 py-3 text-muted" colSpan={7}>No pair can be bought on both sides for under a dollar at the stored quotes.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+                <p className="px-4 pb-3 pt-2 text-xs text-muted">
+                  {gaps.paired.toLocaleString()} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.cross.length} show a gap, {gaps.cross.filter((gap) => gap.net > 0).length} of them after Kalshi's standard fee. Polymarket's fee, where it charges one, is not taken off. Games are left out because their prices move by the minute. "A year" is the gap as a yearly return on the money tied up until the later closing date: a cent locked in for two years is worth less than a savings account.
+                </p>
+              </div>
+              <div className="overflow-x-auto border-t border-border">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-[11px] uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">One-winner question where the bids add to more than 100</th>
+                      <th className="px-2 py-2 font-medium">Outcomes</th>
+                      <th className="px-2 py-2 font-medium">Bids add to</th>
+                      <th className="px-2 py-2 font-medium">After fee</th>
+                      <th className="px-4 py-2 font-medium">Traded in the day</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-xs">
+                    {gaps.fields.filter((field) => !only || field.venue === only).map((field) => (
+                      <tr key={`${field.venue}|${field.event}`} className={`border-t border-border ${field.net > 0 ? "" : "text-muted"}`}>
+                        <td className="px-4 py-1.5">
+                          {field.url ? <a href={field.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{field.event}</a> : field.event}
+                          <span className="ml-1 text-[11px] text-muted">{VENUE[field.venue]}</span>
+                        </td>
+                        <td className="px-2 py-1.5 font-mono">{field.outcomes}</td>
+                        <td className="px-2 py-1.5 font-mono">{(field.bids * 100).toFixed(1)}</td>
+                        <td className={`px-2 py-1.5 font-mono ${field.net > 0 ? "text-up" : ""}`}>{field.net > 0 ? `+${(field.net * 100).toFixed(1)}¢` : "nothing left"}</td>
+                        <td className="px-4 py-1.5 font-mono">{amount(field.venue, field.volumeDay)}</td>
+                      </tr>
+                    ))}
+                    {!gaps.fields.filter((field) => !only || field.venue === only).length && (
+                      <tr className="border-t border-border">
+                        <td className="px-4 py-3 text-muted" colSpan={5}>No one-winner question has bids that add to more than 100.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+                <p className="px-4 pb-3 pt-2 text-xs text-muted">
+                  Only one outcome can win, so if the bids for all of them add to more than 100, betting against every one collects more than the one loss can cost. {gaps.fieldsChecked.toLocaleString()} one-winner questions were checked. On Kalshi the fee is charged on each outcome, which eats most small gaps; the column shows what is left.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
         {(!only || only === "kalshi") && (
           <details className="mt-3 rounded-xl border border-border bg-bg">
             <summary className="cursor-pointer px-4 py-3 text-sm">How prices like these have turned out, on {crowdResults.contracts.toLocaleString()} settled Kalshi weather contracts</summary>

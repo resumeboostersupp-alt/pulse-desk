@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { BetPage, BetQuery, BetRecord, QuestionPage } from "@/lib/bets.server";
+import type { BetGaps, BetPage, BetQuery, BetRecord, QuestionPage } from "@/lib/bets.server";
 
 export type BetsResult = BetPage & { unavailable: string | null };
 
@@ -28,6 +28,17 @@ export const loadBetRecord = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+/** Prices that disagree with each other across the two exchanges or within one question. null when the database is not there. */
+export const loadBetGaps = createServerFn({ method: "POST" }).handler(async (): Promise<BetGaps | null> => {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { betGaps } = await import("@/lib/bets.server");
+    return await betGaps(await getSql());
+  } catch {
+    return null;
+  }
+});
 
 export type QuestionsResult = QuestionPage & { unavailable: string | null };
 
