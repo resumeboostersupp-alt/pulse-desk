@@ -4,7 +4,8 @@ import { eventKey } from "@/lib/feed-math";
 import { eventDay, gridTemps, stationDays } from "@/lib/market.functions";
 import { kalshi } from "@/lib/odds.functions";
 
-export type WeatherRow = { label: string; crowd: number; ours: number | null; ticker: string; closes: string | null };
+/** `loose` marks a range whose bid and ask are far apart: its figure is a rough middle, not an agreed price. */
+export type WeatherRow = { label: string; crowd: number; ours: number | null; ticker: string; closes: string | null; loose?: boolean };
 export type WeatherDay = {
   eventId: string;
   day: string;
@@ -115,11 +116,19 @@ async function stationMisses(lat: number, lon: number, station: string, kind: "h
   }
 }
 
-function priceOf(m: KMarket): number | null {
+/**
+ * A range's price and whether it is a tight one. A wide quote used to be left
+ * out altogether, which could remove the two likeliest ranges of a day and
+ * leave a 1% long shot looking like the favorite. It is now kept and marked.
+ */
+function priceOf(m: KMarket): { p: number; loose: boolean } | null {
   const bid = Number(m.yes_bid_dollars);
   const ask = Number(m.yes_ask_dollars);
-  if (Number.isFinite(bid) && Number.isFinite(ask) && ask >= bid && ask > 0 && ask - bid <= 0.1) return (bid + ask) / 2;
-  return null;
+  if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || ask <= 0) return null;
+  if (ask - bid <= 0.1) return { p: (bid + ask) / 2, loose: false };
+  // Nobody is bidding and the offer is at the ceiling: there is no price at all.
+  if (bid <= 0 && ask >= 1) return null;
+  return { p: (bid + ask) / 2, loose: true };
 }
 
 const strikeOrder = (m: KMarket) => m.floor_strike ?? (m.cap_strike != null ? m.cap_strike - 100 : 0);
@@ -153,12 +162,13 @@ export const loadWeather = createServerFn({ method: "GET" }).handler(async (): P
         const center = ensemble != null && shift != null ? ensemble + shift : ensemble;
         const rows: WeatherRow[] = [];
         for (const m of markets) {
-          const crowd = priceOf(m);
-          if (crowd == null || !m.ticker) continue;
+          const quote = priceOf(m);
+          if (quote == null || !m.ticker) continue;
+          const crowd = quote.p;
           const strike = { type: m.strike_type, floor: m.floor_strike, cap: m.cap_strike };
           // The scored model when the station has a recent record; otherwise the raw ensemble.
           const ours = center != null && shift != null && spread != null ? bucketChance(strike, [center], spread) : values.length ? bucketChance(strike, [ensemble!], DAY_AHEAD_SPREAD) : null;
-          rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd, ours, ticker: m.ticker, closes: m.close_time ?? null });
+          rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd, ours, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined });
         }
         if (!rows.length) continue;
         const nws = await gridTemps(lat, lon, day).then((t) => (kind === "high" ? t.high : t.low)).catch(() => null);

@@ -108,14 +108,14 @@ export function TodayReadings({
   const spikeRows = spikes?.rows ?? [];
   const describe = (state: string) => {
     const [trend, list] = state.split("|");
-    return `${trend === "up" ? "above its trend line" : trend === "down" ? "below its trend line" : "no trend reading"}${list === "on" ? ", on the winners list" : list === "left" ? ", dropped off the winners list" : ""}`;
+    return `${trend === "up" ? "above its trend line" : trend === "down" ? "below its trend line" : "no trend reading"}${list === "on" ? ", on the strongest-tenth list" : list === "left" ? ", dropped off the strongest-tenth list" : ""}`;
   };
 
   return (
     <section className="rounded-xl border border-primary/40 bg-surface">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-sm font-medium">Where things stand</h2>
-        <p className="text-xs text-muted">The readings that have passed a test, for the funds, what you hold and what you watch. None of them predicts the next move.</p>
+        <p className="text-xs text-muted">Where the funds, what you hold and what you watch stand against the checks this site has scored. Only the fund rule passed on complete data; the trend light on a single stock and the strongest-tenth list are descriptions. None of them predicts the next move.</p>
       </div>
 
       {changed.length > 0 && (
@@ -189,7 +189,7 @@ export function TodayReadings({
                 <th className="px-4 py-2 font-medium">Held or watched</th>
                 <th className="px-2 py-2 font-medium">Price</th>
                 <th className="px-2 py-2 font-medium">Trend</th>
-                <th className="px-4 py-2 font-medium">Winners list</th>
+                <th className="px-4 py-2 font-medium">Strongest-tenth list</th>
               </tr>
             </thead>
             <tbody className="text-xs">

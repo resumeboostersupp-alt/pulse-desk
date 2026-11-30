@@ -20,7 +20,7 @@ export type Holding = {
 export type HoldingInput = {
   kind: string;
   symbol: string;
-  /** On this month's winners list: how many month-ends running, and its rank. null when not on it. */
+  /** On this month's strongest-tenth list: how many month-ends running, and its rank. null when not on it. */
   listed: { months: number; rank: number; of: number } | null;
   /** On last month's list and not on this one. */
   left: boolean;
@@ -73,7 +73,7 @@ export function holdingStatus(input: HoldingInput): HoldingStatus {
   if (input.kind === "equity" && input.listKnown && input.holdRule) {
     const stay = `Names stayed on the list for ${input.holdRule.medianStay} months in the middle case and ${input.holdRule.meanStay.toFixed(1)} on average.`;
     if (input.left) {
-      why.push(`List: ${input.symbol} was on last month's winners list and is not on this month's. Of five exits scored on this site's own history, only selling at this point kept the list's edge; every longer hold lost it.`);
+      why.push(`List: ${input.symbol} was on last month's strongest-tenth list and is not on this month's. Of five exits scored on this site's own history, only selling at this point kept the list's edge; every longer hold lost it.`);
       const after = input.leftAfter;
       if (after) {
         const sign = (x: number) => `${x >= 0 ? "+" : "−"}${pc(x, 2)}`;
@@ -89,14 +89,14 @@ export function holdingStatus(input: HoldingInput): HoldingStatus {
     }
     if (input.listed) {
       const run = input.listed.months === 1 ? "new this month" : input.listed.months > 12 ? "over a year running" : `${input.listed.months} months running`;
-      why.push(`List: ${input.symbol} is on this month's winners list (rank ${input.listed.rank.toLocaleString()} of ${input.listed.of.toLocaleString()}, ${run}). The list's rule keeps a name until it drops off at a monthly check; in this site's own history that was the only exit that kept the list's edge. ${stay}`);
+      why.push(`List: ${input.symbol} is on this month's strongest-tenth list (rank ${input.listed.rank.toLocaleString()} of ${input.listed.of.toLocaleString()}, ${run}). The list's rule keeps a name until it drops off at a monthly check; in this site's own history that was the only exit that kept the list's edge. ${stay}`);
       if (input.outsideNote) why.push(`How far to trust it: ${input.outsideNote}`);
       trendLine();
       why.push("The list is re-ranked after each month-end. This card changes to an exit the month the name drops off.");
       const unproven = input.confirmed === false;
       return { state: below ? "caution" : "hold", headline: below ? "On the list, but below its level a year ago" : unproven ? "On the list: a lead, not proven" : "The tested rule holds", why };
     }
-    why.push(`List: ${input.symbol} is not on the winners list, and did not just leave it. The one rule here about which stocks to hold, itself only a lead, says nothing for or against it.`);
+    why.push(`List: ${input.symbol} is not on the strongest-tenth list, and did not just leave it. The one rule here about which stocks to hold, itself only a lead, says nothing for or against it.`);
   } else if (input.kind === "equity") {
     why.push("List: no ranking is stored yet, so the winners-list rule cannot be read.");
   } else {

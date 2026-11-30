@@ -259,11 +259,11 @@ export function HoldingsPage({
         <p className="text-xs uppercase tracking-wider text-muted">Holdings</p>
         <h1 className="mt-1 text-2xl font-semibold">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against what has been scored` : "What you hold, read against what has been scored"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card says one of four things. <span className="text-primary">On the list</span>: it is on the winners list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the winners list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
+          Each card says one of four things. <span className="text-primary">On the list</span>: it is on the strongest-tenth list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the strongest-tenth list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
           {rule ? ` The list's rule keeps a name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
         </p>
         <p className="mt-2 max-w-3xl text-xs text-muted">
-          {outsideCheck().confirmed ? "" : "The winners list is a lead, not a proven edge: it held in this site's own history but not on complete data that includes failed companies. "}Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.
+          {outsideCheck().confirmed ? "" : "The strongest-tenth list is a lead, not a proven edge: it held in this site's own history but not on complete data that includes failed companies. "}Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.
         </p>
         <p className="mt-3 text-sm">To add a position, search for any market at the top of the page, open it, and press <span className="font-medium">I hold this</span>.</p>
         {offered.length > 0 && (

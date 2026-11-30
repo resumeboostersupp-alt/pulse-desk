@@ -5,6 +5,7 @@ import type { PortfolioNow } from "@/lib/portfolio.functions";
 import { frenchResults } from "@/lib/french-results";
 import { fundTrendResults } from "@/lib/fund-trend-results";
 import { signalResults } from "@/lib/signal-results";
+import { priceDrivers } from "@/lib/price-drivers";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -36,7 +37,11 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">1. What to hold: broad funds, each only while it is in an uptrend</h2>
+          <h2 className="text-sm font-medium">1. What to hold: broad funds, each only while it is in an uptrend{(() => {
+            const rule = fundTrendResults.rows.find((row) => row.id === "ma10");
+            const always = fundTrendResults.rows.find((row) => row.id === "always");
+            return rule && always ? ` (worst fall ${signed(rule.all.worstFall, 0)} against ${signed(always.all.worstFall, 0)}; ${pct(rule.all.yearly, 1)} a year against ${pct(always.all.yearly, 1)})` : "";
+          })()}</h2>
           <p className="mt-1 text-xs text-muted">
             Nine funds covering stocks, bonds, property, gold and commodities. The rule holds a fund only while its month-end close is above its own ten-month average, and holds cash in place of the ones that are not. These are whole markets, so nothing is missing from their history.
           </p>
@@ -208,10 +213,37 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">What moves prices, and what that is good for</h2>
+          <p className="mt-1 text-xs text-muted">From a study of the economy, single stocks, other assets and risk, each part checked by a skeptic ({priceDrivers.studied}). It separates three things that are easy to confuse: explaining a move that has happened, describing where things stand, and predicting what comes next.</p>
+        </div>
+        <div className="space-y-3 px-4 py-3 text-sm">
+          {priceDrivers.whatMovesPrices.map((paragraph) => (
+            <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">{priceDrivers.beliefs.length} common beliefs the evidence does not support</h2>
+          <p className="mt-1 text-xs text-muted">Each is a claim about predicting, set against what was actually found. None of this says the thing does not matter; it says it did not tell you what happens next.</p>
+        </div>
+        <ul className="divide-y divide-border">
+          {priceDrivers.beliefs.map((item) => (
+            <li key={item.evidence.slice(0, 40)} className="px-4 py-3 text-sm">
+              {item.belief && <p className="font-medium">"{item.belief}"</p>}
+              <p className="mt-0.5 text-muted">{item.evidence}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What did not pass, so is not here</h2>
         </div>
         <ul className="list-disc space-y-1.5 px-8 py-3 text-sm text-muted">
-          <li>Picking individual stocks. {outside.confirmed ? "" : "The winners list on the Opportunities tab held in this site's survivor-only history and failed on complete data. It is a lead, not a method."}</li>
+          <li>Picking individual stocks. {outside.confirmed ? "" : "The strongest-tenth list on the Opportunities tab held in this site's survivor-only history and failed on complete data. It is a lead, not a method."}</li>
           <li>Calling direction for any single market from chart patterns, trend rules, macro readings, daily screens or heavy-volume days.</li>
           <li>Stop-and-target plans. None beat simply holding for the same days.</li>
           <li>Timing the 15-minute Bitcoin window for profit. The estimate describes a range; it is not an entry.</li>

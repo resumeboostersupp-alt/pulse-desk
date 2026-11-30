@@ -11,7 +11,7 @@ export const CHALLENGE_GOAL = 1_000_000;
 /** Charged on the dollar value of every purchase and sale. */
 export const CHALLENGE_COST = 0.001;
 /**
- * The share of the winners list the account holds, strongest first. Half the
+ * The share of the strongest-tenth list the account holds, strongest first. Half the
  * list is the strongest twentieth of all stocks: the most aggressive version
  * that still beat the whole list in both halves of history. Narrower ones
  * scored higher and fell further without clearing that bar.
@@ -21,7 +21,7 @@ export const CHALLENGE_SHARE = 0.5;
  * Which rule the account follows.
  *   "funds"    nine broad funds in equal amounts, each held only while above its ten-month average, the rest in cash.
  *              The one rule here that passed its test on data with nothing missing.
- *   "winners"  the strongest half of the stock winners list. It passed only on this site's survivor-only history
+ *   "winners"  the strongest half of the strongest-tenth stock list. It passed only on this site's survivor-only history
  *              and failed on complete data, among all stocks and among the biggest companies alone.
  * Changing this takes effect at the account's next monthly re-set.
  */
@@ -46,7 +46,7 @@ export type Account = {
   /** Dollars paid in trading costs so far. */
   costs: number;
   rebalances: number;
-  /** The rule the holdings were last set by. Absent on accounts opened before there was a choice, which followed the winners list. */
+  /** The rule the holdings were last set by. Absent on accounts opened before there was a choice, which followed the strongest-tenth list. */
   rule?: "funds" | "winners";
   /** Holdings that had no price at the last mark and were carried at their last valued price: stocks that were acquired, delisted or missed by the scan. */
   unpriced?: number;

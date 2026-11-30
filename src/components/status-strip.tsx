@@ -4,9 +4,11 @@ import type { MarketStatus } from "@/lib/status";
 const TONE: Record<MarketStatus["tone"], { box: string; text: string; word: string }> = {
   clear: { box: "border-up/50 bg-up/10", text: "text-up", word: "Uptrend" },
   caution: { box: "border-down/50 bg-down/10", text: "text-down", word: "Below trend" },
-  none: { box: "border-border bg-surface-2", text: "text-muted", word: "No reading" },
+  none: { box: "border-border bg-surface-2", text: "text-muted", word: "A description, not a verdict" },
 };
 const DOT: Record<string, string> = { pass: "bg-up", fail: "bg-down", na: "bg-border" };
+/** Where the reading carries no verdict, the lights are plain: filled for above or on, hollow for below or off. */
+const PLAIN: Record<string, string> = { pass: "bg-fg", fail: "border border-fg", na: "bg-border" };
 
 /** Where a market stands against the scored checks, at a glance, with the reasons one click away. */
 export function StatusStrip({ status, price, format }: { status: MarketStatus; price: number | null; format: (n: number) => string }) {
@@ -30,7 +32,7 @@ export function StatusStrip({ status, price, format }: { status: MarketStatus; p
         {status.checks.map((check) => (
           <li key={check.id} className="bg-surface px-4 py-2.5">
             <p className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-muted">
-              <span className={`inline-block h-2 w-2 rounded-full ${DOT[check.state]}`} aria-hidden="true" />
+              <span className={`inline-block h-2 w-2 rounded-full ${(status.tone === "none" ? PLAIN : DOT)[check.state]}`} aria-hidden="true" />
               {check.label}
               <span className="sr-only">{check.state === "pass" ? "passes" : check.state === "fail" ? "fails" : "no reading"}</span>
             </p>

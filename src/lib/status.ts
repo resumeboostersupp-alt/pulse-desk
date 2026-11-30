@@ -4,7 +4,7 @@
 //
 // Three checks, each of which was scored elsewhere:
 //   trend   above its own ten-month average (scored as a way to avoid deep falls)
-//   list    on this month's winners list, inside its window (a lead, not proven)
+//   list    on this month's strongest-tenth list, inside its window (a lead, not proven)
 //   entry   how to place the order (scored per kind of market)
 // The reading is the same for everyone looking at the page.
 import type { TrendRow } from "./trend.ts";
@@ -31,13 +31,17 @@ export type StatusInput = {
   price: number | null;
   /** This kind of market's scored result for the ten-month-average rule. */
   trend: TrendRow | undefined;
-  /** On this month's winners list, just dropped off it, or neither. Only stocks can be on it. */
+  /** On this month's strongest-tenth list, just dropped off it, or neither. Only stocks can be on it. */
   listed: { rank: number; of: number; months: number } | null;
   left: boolean;
   listKnown: boolean;
   window: BuyWindow | null;
   /** Whether the winners rule also held on complete data. */
   listConfirmed: boolean;
+  /** True for the nine broad funds the ten-month rule was scored on with nothing missing. For anything else the trend reading is a description. */
+  fund?: boolean;
+  /** The fund rule's record, for the detail line: worst fall with and without it. */
+  fundRecord?: { rule: number; always: number; from: string } | null;
   /** What scoring found about waiting for a lower price in this kind of market. */
   entry: "costs" | "pays" | "no difference" | null;
   /** The price with an even chance of filling in five sessions, when waiting has paid. */
@@ -60,11 +64,12 @@ export function marketStatus(input: StatusInput): MarketStatus {
     checks.push({ id: "trend", label: "Trend", state: "na", short: "Too little history", detail: "There are fewer than ten finished months of prices, so the ten-month average cannot be read." });
   } else {
     const above = room >= 0;
-    const record = t
-      ? earned
-        ? ` Holding this kind of market only while above that line cut the worst fall from ${pc(t.always.worstFall, 0)} to ${pc(t.trend.worstFall, 0)} (${t.from.slice(0, 4)} to ${t.to.slice(0, 4)}), for ${pc(t.always.yearly - t.trend.yearly, 0)} a year less in return.`
-        : " In this kind of market that rule did not improve return for the risk taken, so read it as a description only."
-      : "";
+    const r = input.fundRecord;
+    const record = input.fund
+      ? r
+        ? ` This is one of the nine broad funds the rule was scored on: holding each only while above that line cut the worst fall from ${pc(r.always, 0)} to ${pc(r.rule, 0)} since ${r.from.slice(0, 4)}, for about a point a year less in return.`
+        : " This is one of the nine broad funds the rule was scored on."
+      : ` For a single ${input.kind === "equity" ? "stock" : "market"} this is a description, not a tested rule: the ten-month rule passed on nine broad funds, where nothing is missing from the history.${t && earned ? ` On ${t.names} large surviving ${input.kind === "equity" ? "stocks" : "markets"} it also cut the worst fall, from ${pc(t.always.worstFall, 0)} to ${pc(t.trend.worstFall, 0)}, but that history leaves out the ones that failed.` : ""}`;
     checks.push({
       id: "trend",
       label: "Trend",
@@ -74,25 +79,25 @@ export function marketStatus(input: StatusInput): MarketStatus {
     });
   }
 
-  // 2. The winners list. Stocks only.
+  // 2. The strongest-tenth list. Stocks only.
   if (input.kind !== "equity") {
-    checks.push({ id: "list", label: "Winners list", state: "na", short: "Stocks only", detail: "The winners list ranks stocks. Nothing like it has been scored for this kind of market." });
+    checks.push({ id: "list", label: "Strongest-tenth list", state: "na", short: "Stocks only", detail: "The strongest-tenth list ranks stocks. Nothing like it has been scored for this kind of market." });
   } else if (!input.listKnown) {
-    checks.push({ id: "list", label: "Winners list", state: "na", short: "No ranking stored", detail: "No ranking is stored yet, so the list cannot be read." });
+    checks.push({ id: "list", label: "Strongest-tenth list", state: "na", short: "No ranking stored", detail: "No ranking is stored yet, so the list cannot be read." });
   } else if (input.listed) {
     const w = input.window;
     const when = !w ? "" : w.state === "open" ? `, window open ${w.daysLeft} more day${w.daysLeft === 1 ? "" : "s"}` : w.state === "last" ? ", last day of its window" : w.state === "stale" ? ", list is past its window" : "";
     checks.push({
       id: "list",
-      label: "Winners list",
+      label: "Strongest-tenth list",
       state: w && w.state === "stale" ? "na" : "pass",
       short: `On it, rank ${input.listed.rank.toLocaleString()}${when}`,
       detail: `${input.symbol} is rank ${input.listed.rank.toLocaleString()} of ${input.listed.of.toLocaleString()} on this month's list, ${input.listed.months === 1 ? "new this month" : `${Math.min(input.listed.months, 13)} months running`}.${input.listConfirmed ? "" : " The list is a lead, not a proven edge: it held in this site's survivor-only history and showed no edge on complete data since 2001."}`,
     });
   } else if (input.left) {
-    checks.push({ id: "list", label: "Winners list", state: "fail", short: "Dropped off this month", detail: `${input.symbol} was on last month's list and is not on this one. Stocks that dropped off went on to do about what the average stock did.` });
+    checks.push({ id: "list", label: "Strongest-tenth list", state: "fail", short: "Dropped off this month", detail: `${input.symbol} was on last month's list and is not on this one. Stocks that dropped off went on to do about what the average stock did.` });
   } else {
-    checks.push({ id: "list", label: "Winners list", state: "na", short: "Not on it", detail: `${input.symbol} is not among the past year's strongest tenth. That says nothing against it; most stocks are not.` });
+    checks.push({ id: "list", label: "Strongest-tenth list", state: "na", short: "Not on it", detail: `${input.symbol} is not among the past year's strongest tenth. That says nothing against it; most stocks are not.` });
   }
 
   // 3. How to enter, which is the one part of timing that was scored.
@@ -111,11 +116,12 @@ export function marketStatus(input: StatusInput): MarketStatus {
   let tone: MarketStatus["tone"] = "none";
   let headline = "Not enough history to read";
   if (trendCheck.state === "fail") {
-    tone = "caution";
-    headline = listCheck.state === "pass" ? "Below its trend line, though on the winners list" : "Below its trend line";
+    // Red and green are kept for the funds the rule was tested on. Elsewhere the reading is stated without a verdict.
+    tone = input.fund ? "caution" : "none";
+    headline = listCheck.state === "pass" ? "Below its trend line, though on the strongest-tenth list" : "Below its trend line";
   } else if (trendCheck.state === "pass") {
-    tone = "clear";
-    headline = listCheck.state === "pass" ? "In an uptrend and on the winners list" : listCheck.state === "fail" ? "In an uptrend, but dropped off the winners list" : "In an uptrend";
+    tone = input.fund ? "clear" : "none";
+    headline = listCheck.state === "pass" ? "In an uptrend and on the strongest-tenth list" : listCheck.state === "fail" ? "In an uptrend, but dropped off the strongest-tenth list" : "In an uptrend";
   }
   return { tone, headline, checks, line, room };
 }

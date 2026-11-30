@@ -39,8 +39,8 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         <p className="mt-2 max-w-3xl text-sm text-muted">
           A pretend account, run by the collector with no one choosing trades. Every trade is charged {(CHALLENGE_COST * 100).toFixed(1)}%. Nothing is bought or sold anywhere; it is a scoreboard.{" "}
           {CHALLENGE_RULE === "funds"
-            ? `It follows the one rule on this site that passed its test on data with nothing missing: nine broad funds in equal amounts, each held only while above its ten-month average, the rest in cash, re-set once a month. ${(account?.rule ?? "winners") === "funds" ? "" : "It opened on the stock winners list, which has since failed on complete data, and changes over at the first month-end after that finding."}`
-            : "It holds the strongest half of this month's stock winners list in equal shares and re-sets when a new month's ranking arrives. That rule held only in this site's survivor-only history."}
+            ? `It follows the one rule on this site that passed its test on data with nothing missing: nine broad funds in equal amounts, each held only while above its ten-month average, the rest in cash, re-set once a month. ${(account?.rule ?? "winners") === "funds" ? "" : "It opened on the strongest-tenth stock list, which has since failed on complete data, and changes over at the first month-end after that finding."}`
+            : "It holds the strongest half of this month's strongest-tenth stock list in equal shares and re-sets when a new month's ranking arrives. That rule held only in this site's survivor-only history."}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
@@ -117,7 +117,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           )}
           {net && every && (
             <li>
-              In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole winners list made {money(whole?.final ?? 0, 0)} and every stock held equally {money(every.final, 0)}.
+              In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole strongest-tenth list made {money(whole?.final ?? 0, 0)} and every stock held equally {money(every.final, 0)}.
             </li>
           )}
           {every && <li>Those figures are too high. The history holds only companies that are still large today, which is why even the average stock shows {(every.yearly * 100).toFixed(0)}% a year here against roughly 10% for US stocks over the long run. The last card is the sober one.</li>}
@@ -131,7 +131,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">More aggressive versions, scored on this site's own history</h2>
-          <p className="text-xs text-muted">The same rule holding fewer and fewer of the strongest names, {challengeResults.from} to {challengeResults.to}, after costs. Each is set against the whole winners list and counts as better only at two standard errors in both halves.</p>
+          <p className="text-xs text-muted">The same rule holding fewer and fewer of the strongest names, {challengeResults.from} to {challengeResults.to}, after costs. Each is set against the whole strongest-tenth list and counts as better only at two standard errors in both halves.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

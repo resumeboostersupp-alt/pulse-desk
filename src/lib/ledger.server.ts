@@ -122,7 +122,8 @@ async function collectCrowd(sql: Sql): Promise<string> {
       // the thermometer. Only days that have not started are written down.
       if (forecast.settled || forecast.day < day) continue;
       for (const row of forecast.rows) {
-        if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
+        // Only an agreed price is written down for grading; a wide quote is not one.
+        if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
         rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, hoursLeft: hoursTo(row.closes!) })]);
       }
     }
@@ -277,7 +278,7 @@ async function collectScreen(sql: Sql, force: boolean): Promise<string> {
 /**
  * Once a day: every stock in the universe ranked by each selection rule, from
  * ten years of month-end closes. The lists are stored for the Plays tab, and
- * once a month the twelve-month-winners list is written down to be graded.
+ * once a month the twelve-month-strongest-tenth list is written down to be graded.
  */
 async function collectPlays(sql: Sql, force: boolean): Promise<string> {
   if (!force) {
@@ -658,7 +659,7 @@ async function collectSpikes(sql: Sql): Promise<string> {
 
 /**
  * The pretend $1,000 account. It holds the strongest half of this month's
- * winners list in equal shares, bought at the last stored close, and is re-set when a new month's
+ * strongest-tenth list in equal shares, bought at the last stored close, and is re-set when a new month's
  * ranking arrives. Its value is marked once per stored session.
  */
 async function runChallenge(sql: Sql): Promise<string> {
@@ -703,7 +704,7 @@ async function runChallenge(sql: Sql): Promise<string> {
     asOf = plays.asOf;
     const [avg] = await sql<{ move: number | null }>`select avg(ret1) as move from screen_days where day = ${meta.day}::date`;
     benchMove = avg?.move == null ? null : Number(avg.move);
-    what = `${picks.length} stocks from the winners list`;
+    what = `${picks.length} stocks from the strongest-tenth list`;
   }
 
   let account = read<Account>("challenge");
@@ -725,8 +726,8 @@ async function runChallenge(sql: Sql): Promise<string> {
   } else if (account.asOf !== asOf || (switching && account.asOf < asOf)) {
     const note = switching
       ? CHALLENGE_RULE === "funds"
-        ? "Changed rules. The stock winners list failed on complete data, among all stocks and among the biggest companies alone, so the account now follows the one rule that passed: nine broad funds, each held only while above its ten-month average, the rest in cash. From here the benchmark is all nine funds always held."
-        : "Changed rules: the account now follows the stock winners list."
+        ? "Changed rules. The strongest-tenth stock list failed on complete data, among all stocks and among the biggest companies alone, so the account now follows the one rule that passed: nine broad funds, each held only while above its ten-month average, the rest in cash. From here the benchmark is all nine funds always held."
+        : "Changed rules: the account now follows the strongest-tenth stock list."
       : undefined;
     account = { ...rebalance(account, picks, prices, day, asOf, { invest, note }), rule: CHALLENGE_RULE };
     did = "re-set";

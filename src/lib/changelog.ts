@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Data audit and the first findings of the price-drivers study",
+    changes: [
+      { kind: "fix", text: "Weather: a range whose bid and ask were far apart was left off the page. On a day close to settling that removed the two likeliest ranges for Chicago and left a 1% long shot named as most likely. Wide-quoted ranges are now shown, marked \"about\", and are still kept out of the graded record." },
+      { kind: "fix", text: "Macro: the saved copy of the Federal Reserve data was two days old, so the page showed VIX at 26.8 and its \"25 or more\" state as on, when the latest close was 23.8. The copy is refreshed, and a job now refreshes it every weekday morning." },
+      { kind: "data", text: "Checked against the source and found correct: Treasury spreads, the 10-year yield, the Baa spread and jobless claims on the Macro tab; the live Bitcoin price; the Kalshi economic ladders; and the Kalshi listing and price for every 2028 nomination candidate checked." },
+      { kind: "fix", text: "From the study: green and red on a chart's status strip are now kept for the nine broad funds the trend rule was tested on. For a single stock, coin or future the same reading is shown as a description with plain lights, and the reason is given." },
+      { kind: "fix", text: "From the study: \"Opportunities\" and \"winners list\" are renamed \"Past-year strongest tenth (not confirmed)\". \"No buy\" and \"get-in flag\" are gone from the Patterns page. The Macro tab is \"Macro tests\". The fund rule's heading now carries its cost beside its benefit." },
+      { kind: "feature", text: "What works now includes the study's plain-language account of what moves prices and eleven common beliefs the evidence does not support, each with what was actually found." },
+      { kind: "model", text: "The study's conclusion, adopted as the rule for this site: the economy is used to describe the present and, only after a registered test, to forecast risk. It is not used to forecast direction, where 0 of 79 scored macro tests held." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Exchange bets are shown as questions with their most likely outcome",
     changes: [
       { kind: "fix", text: "The sureness ranking listed long-shot candidates one by one, so \"John Kennedy\" appeared at number one for the 2028 Republican nomination when the sure thing was that he would not be the nominee. The name and price were exactly as Kalshi lists them; the presentation was misleading." },

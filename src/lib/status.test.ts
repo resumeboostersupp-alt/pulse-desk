@@ -11,7 +11,7 @@ const trend: TrendRow = {
   verdict: "no edge",
 };
 const flat = [100, 100, 100, 100, 100, 100, 100, 100, 100, 100];
-const base: StatusInput = { kind: "equity", symbol: "ABC", monthCloses: flat, price: 110, trend, listed: null, left: false, listKnown: true, window: null, listConfirmed: false, entry: "costs" };
+const base: StatusInput = { kind: "equity", symbol: "ABC", monthCloses: flat, price: 110, trend, listed: null, left: false, listKnown: true, window: null, listConfirmed: false, entry: "costs", fund: true, fundRecord: { rule: -0.09, always: -0.34, from: "2008-07" } };
 
 test("above the ten-month line is an uptrend, with the live room", () => {
   const s = marketStatus(base);
@@ -20,13 +20,13 @@ test("above the ten-month line is an uptrend, with the live room", () => {
   assert.equal(s.line, 100);
   assert.ok(Math.abs(s.room! - 0.1) < 1e-12);
   assert.equal(s.checks[0].short, "10.0% above its line");
-  assert.match(s.checks[0].detail, /cut the worst fall from 50% to 24%/);
+  assert.match(s.checks[0].detail, /cut the worst fall from 34% to 9% since 2008/);
 });
 
-test("below the line is a caution even on the winners list", () => {
+test("below the line is a caution even on the strongest-tenth list", () => {
   const s = marketStatus({ ...base, price: 95, listed: { rank: 5, of: 2000, months: 2 }, window: { formed: "", closes: "", daysLeft: 12, state: "open" } });
   assert.equal(s.tone, "caution");
-  assert.equal(s.headline, "Below its trend line, though on the winners list");
+  assert.equal(s.headline, "Below its trend line, though on the strongest-tenth list");
   assert.equal(s.checks[1].state, "pass");
   assert.match(s.checks[1].short, /window open 12 more days/);
   assert.match(s.checks[1].detail, /a lead, not a proven edge/);
@@ -53,7 +53,10 @@ test("entry wording follows what was scored", () => {
   assert.equal(marketStatus({ ...base, entry: null }).checks[2].state, "na");
 });
 
-test("a trend rule that did not earn its place is called a description", () => {
-  const weak = { ...trend, trend: { ...trend.trend, worstFall: -0.47 } };
-  assert.match(marketStatus({ ...base, trend: weak }).checks[0].detail, /read it as a description only/);
+test("outside the nine tested funds the trend reading carries no verdict", () => {
+  const s = marketStatus({ ...base, fund: false });
+  assert.equal(s.tone, "none");
+  assert.equal(s.headline, "In an uptrend");
+  assert.match(s.checks[0].detail, /a description, not a tested rule/);
+  assert.equal(marketStatus({ ...base, fund: false, price: 90 }).tone, "none");
 });

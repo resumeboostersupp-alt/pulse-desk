@@ -1,0 +1,39 @@
+name: Macro snapshot
+
+# The host cannot reach the Federal Reserve's data site, so the Macro tab reads
+# a copy kept in the repository. This refreshes that copy once each weekday
+# morning and commits it when a reading has changed, which redeploys the site.
+on:
+  schedule:
+    - cron: "40 12 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macro-snapshot
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch the latest readings
+        run: node --experimental-strip-types scripts/macro-snapshot.mjs
+      - name: Commit the copy if anything changed
+        run: |
+          if git diff --quiet -- src/lib/macro-snapshot.ts; then
+            echo "No reading has changed."
+            exit 0
+          fi
+          git config user.name "pulse-desk-bot"
+          git config user.email "pulse-desk-bot@users.noreply.github.com"
+          git add src/lib/macro-snapshot.ts
+          git commit -m "Refresh the macro snapshot"
+          git push

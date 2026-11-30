@@ -21,6 +21,7 @@ import { buyWindow, gainSpan } from "@/lib/buy-window";
 import { SURVIVOR_NOTE, outsideCheck } from "@/lib/outside-check";
 import { frenchResults } from "@/lib/french-results";
 import { signalResults } from "@/lib/signal-results";
+import { fundTrendResults } from "@/lib/fund-trend-results";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { parseHoldings, type Holding } from "@/lib/holdings";
 import { HoldingsPage } from "@/components/holdings";
@@ -600,6 +601,12 @@ export function Desk() {
       listKnown: list.length > 0,
       window: plays?.plays ? buyWindow(plays.plays.asOf, new Date()) : null,
       listConfirmed: outsideCheck().confirmed,
+      fund: PORTFOLIO_ASSETS.some(([symbol]) => symbol === series.id),
+      fundRecord: (() => {
+        const rule = fundTrendResults.rows.find((row) => row.id === "ma10");
+        const always = fundTrendResults.rows.find((row) => row.id === "always");
+        return rule && always ? { rule: rule.all.worstFall, always: always.all.worstFall, from: fundTrendResults.from } : null;
+      })(),
       entry: half ? entryVerdict(half) : null,
       entryLevel: level ? fmt(level.price, level.price < 20 ? 4 : 2) : undefined,
     });
@@ -1017,9 +1024,9 @@ function loadWatch(): WatchItem[] {
 const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
-  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }] },
+  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }] },
   { label: "Events", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }, { id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
-  { label: "Tested, nothing held", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro" }] },
+  { label: "Tested, nothing held", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
@@ -1150,7 +1157,7 @@ function Today({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-Where things stand first, then the winners list, what is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on; grey means it was scored and showed nothing.
+Where things stand first, then the strongest-tenth list, what is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on; grey means it was scored and showed nothing.
         </p>
       </div>
 
@@ -2564,7 +2571,7 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
     <section className="rounded-xl border border-primary/40 bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
         <div>
-          <h2 className="text-sm font-medium">Opportunities</h2>
+          <h2 className="text-sm font-medium">Past-year strongest tenth (not confirmed)</h2>
           <p className="text-xs text-muted">
             {lead ? `The past year's strongest stocks. That group beat the average stock in ${Math.round(lead.winMonths * 100)}% of ${lead.months} months.` : "The past year's strongest stocks."}
             {(() => {
@@ -2674,7 +2681,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider text-muted">Opportunities</p>
+          <p className="text-xs uppercase tracking-wider text-muted">Past-year strongest tenth (not confirmed)</p>
           <Badge tone={proven ? "scored" : "pending"}>{proven ? "Held up on stocks" : "A lead, not proven"}</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">{all.length ? `${all.length} candidates this month` : "Candidates"}</h1>
@@ -3476,7 +3483,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       {forecast.rows.map((row) => (
                         <tr key={row.ticker} className="border-t border-border">
                           <td className="py-1.5 pr-3 font-sans">{row.label}</td>
-                          <td className={`py-1.5 pr-3 text-right ${row === crowdTop ? "text-primary" : ""}`}>{crowdPct(row.crowd)}</td>
+                          <td className={`py-1.5 pr-3 text-right ${row === crowdTop ? "text-primary" : ""}`} title={row.loose ? "The bid and the ask are far apart, so this is a rough middle and not an agreed price." : undefined}>{row.loose ? "about " : ""}{crowdPct(row.crowd)}</td>
                           <td className={`py-1.5 text-right ${row === oursTop ? "text-fg" : "text-muted"}`}>{row.ours == null ? "—" : crowdPct(row.ours)}</td>
                         </tr>
                       ))}
@@ -4220,7 +4227,7 @@ function BuyStatus({
   if (!market) return <p className="text-sm text-muted">Checking whether the S&P is above its 50-day.</p>;
   const flagged = entries.length > 0 && (
     <>
-      <p className="mt-4 text-sm font-medium">These still carry a get-in flag. The tests did not replicate, so they are not buys.</p>
+      <p className="mt-4 text-sm font-medium">These match a pattern that did not hold up when tested on a second set of names. They are listed as descriptions only.</p>
       <ul className="mt-2 divide-y divide-border">
         {entries.map((s) => (
           <li key={s.id}>
@@ -4239,7 +4246,7 @@ function BuyStatus({
   if (!market.up) {
     return (
       <section className="rounded-xl border border-down/40 bg-surface px-5 py-5">
-        <p className="text-xs uppercase tracking-wider text-down">No buy</p>
+        <p className="text-xs uppercase tracking-wider text-muted">Pattern only, not tested to work</p>
         <h2 className="mt-1 text-2xl font-semibold">No stock rule beat its base rate.</h2>
         <p className="mt-2 text-sm">
           {stateLine("pull5", "B")} SPY is {market.last.toFixed(0)} versus a 50-day of {market.line.toFixed(0)}, which does not change that result.
@@ -4268,7 +4275,7 @@ function BuyStatus({
   }
   return (
     <section className="rounded-xl border border-border bg-surface px-5 py-5">
-      <p className="text-xs uppercase tracking-wider text-down">No buy</p>
+      <p className="text-xs uppercase tracking-wider text-muted">Pattern only, not tested to work</p>
       <h2 className="mt-1 text-2xl font-semibold">No stock rule beat its base rate.</h2>
       <p className="mt-2 text-sm">The S&P is above its 50-day ({market.last.toFixed(0)} vs {market.line.toFixed(0)}). {stateLine("pull5", "B")}</p>
       {blocked.length > 0 && (
