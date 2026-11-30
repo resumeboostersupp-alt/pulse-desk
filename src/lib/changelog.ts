@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Volume spikes",
+    changes: [
+      { kind: "feature", text: "Volume spikes tab: after each session, the stocks that moved at least twice their usual amount on at least three times their usual volume, heaviest first, each with how often days like it held and a button that shows the company's recent headlines." },
+      { kind: "model", text: "Heavy-volume days were scored on 391 large stocks over ten years. Most big moves kept at least half their ground a week later (about four in five on heavy volume). But among moves of the same size, heavy volume made no difference to whether the move held, and neither did closing near the day's high." },
+      { kind: "model", text: "No kind of heavy-volume day was followed by a further move in the same direction in both halves, so buying after a jump earned nothing extra. Nothing scored here tells a lasting move from a fake one on the day." },
+      { kind: "data", text: "Daily volume, highs and lows are now read for the day's biggest movers." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "The winners rule, checked on complete data, is not confirmed",
     changes: [
       { kind: "model", text: "The winners rule was re-tested on Kenneth French's data library, which covers every US-listed stock including the ones that failed. From 2001 on, the top tenth beat the average by only +0.09% then +0.08% a month there, which is no edge. This site's own history had shown +0.7% a month. Most of that came from the failed companies it is missing." },

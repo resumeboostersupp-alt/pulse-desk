@@ -8,6 +8,7 @@
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
+import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt, type VolBar } from "@/lib/volume";
 import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
@@ -567,6 +568,52 @@ export async function runIfDue(source: string, minutes = 14): Promise<{ ran: boo
   return { ran: true, report: await runCollector({ source }) };
 }
 
+export type Spike = { symbol: string; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[] };
+
+/**
+ * Heavy-volume days from the latest stored session. The scan has no volume, so
+ * the stocks that moved at least twice their usual amount are looked up one by
+ * one, and the ones on at least three times their usual volume are kept.
+ */
+async function collectSpikes(sql: Sql): Promise<string> {
+  const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
+  if (!meta?.day) return "spikes wait for a stored session";
+  const [have] = await sql<{ n: number }>`select count(*) as n from kv where key = 'spikes' and value->>'day' = ${meta.day}`;
+  if (have?.n) return "spikes up to date";
+  const moved = await sql<{ symbol: string; z: number }>`select symbol, z from screen_days where day = ${meta.day}::date and z is not null and abs(z) >= ${SPIKE_MOVE} order by abs(z) desc limit 160`;
+  const rows: Spike[] = [];
+  let read = 0;
+  for (let i = 0; i < moved.length; i += 8) {
+    await Promise.all(moved.slice(i, i + 8).map(async ({ symbol }) => {
+      try {
+        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=3mo`, 15000)) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null>; volume?: Array<number | null> }> } }> } }).chart?.result?.[0];
+        const q = result?.indicators?.quote?.[0];
+        const bars: VolBar[] = [];
+        let at = -1;
+        (result?.timestamp ?? []).forEach((stamp, k) => {
+          const c = q?.close?.[k];
+          const h = q?.high?.[k];
+          const l = q?.low?.[k];
+          const v = q?.volume?.[k];
+          if (c == null || h == null || l == null || v == null || !(c > 0)) return;
+          bars.push({ c, h, l, v });
+          if (new Date(stamp * 1000).toISOString().slice(0, 10) === meta.day) at = bars.length - 1;
+        });
+        read += 1;
+        if (at < 0) return;
+        const day = spikeAt(bars, at);
+        if (!day || day.volumeRatio < SPIKE_VOLUME) return;
+        const kinds = SPIKE_KINDS.filter((kind) => kind.is(day)).map((kind) => kind.id);
+        if (kinds.length) rows.push({ symbol, ret1: day.ret1, z: day.z, volumeRatio: day.volumeRatio, closeAt: day.closeAt, close: bars[at].c, kinds });
+      } catch { /* one stock can fail */ }
+    }));
+  }
+  if (moved.length && !read) return "spikes: the volume lookups failed";
+  rows.sort((a, b) => b.volumeRatio - a.volumeRatio);
+  await sql`insert into kv (key, value, at) values ('spikes', ${JSON.stringify({ day: meta.day, checked: read, rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return `spikes ${rows.length} of ${read} big movers`;
+}
+
 /**
  * The pretend $1,000 account. It holds the strongest half of this month's
  * winners list in equal shares, bought at the last stored close, and is re-set when a new month's
@@ -624,6 +671,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("entries", () => collectEntries(sql, options.forceEntries === true));
   await step("crowd", () => collectCrowd(sql));
   await step("scan", () => collectScreen(sql, options.forceScan === true));
+  await step("spikes", () => collectSpikes(sql));
   await step("plays", () => collectPlays(sql, options.forcePlays === true));
   await step("grade plays", () => gradePlays(sql));
   await step("challenge", () => runChallenge(sql));

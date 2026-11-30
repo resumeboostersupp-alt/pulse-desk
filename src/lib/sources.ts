@@ -17,7 +17,7 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
   {
     area: "Prices",
     sources: [
-      { name: "Yahoo Finance chart and streaming feeds", gives: "Daily, monthly and 5-minute bars; live prices for stocks, funds, futures and currencies", feeds: "Every chart, the entry and exit levels, the stock scan, the winners list, Bitcoin's 15-minute estimate", limit: "Unofficial and unsupported. History holds only companies still listed." },
+      { name: "Yahoo Finance chart and streaming feeds", gives: "Daily, monthly and 5-minute bars; live prices for stocks, funds, futures and currencies", feeds: "Every chart, the entry and exit levels, the stock scan, volume spikes, the winners list, Bitcoin's 15-minute estimate", limit: "Unofficial and unsupported. History holds only companies still listed." },
       { name: "Coinbase", gives: "Live coin trades", feeds: "The live Bitcoin price", limit: "One exchange's price." },
       { name: "Nasdaq stock screener", gives: "The list of US-listed companies with size and sector", feeds: "The 2,400-stock universe", limit: "Today's companies only, which is the source of the missing-companies problem." },
       { name: "Kenneth French data library", gives: "Monthly returns for stocks sorted on the past year's gain, every US-listed stock since 1927, failures included", feeds: "The outside check on the winners rule", limit: "Published with a lag of a few months. Portfolios, not single stocks." },
