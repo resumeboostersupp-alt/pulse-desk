@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Bitcoin's range, widened where it was failing",
+    changes: [
+      { kind: "model", text: "The live record had the 80% range holding only 8 of 18 closes. Reading the logged windows back showed the range was about 28 basis points either side while moves in the US trading day ran 30 to 60. A 21-day replay confirmed it: the range held 70.8% of closes during the US stock session against 80% overall." },
+      { kind: "model", text: "Three changes, scored together in that replay: weekdays and weekends now get their own hourly widths; each hour's width is set by how far four moves in five actually reach, not by the average squared move; and the estimate in use learns from every window, where before it ignored the newest 40%. US-session coverage rose from 70.8% to 76.2%, with 80.0% overall, 84.4% on Mondays and 81.6% on weekends." },
+      { kind: "model", text: "Tried and not kept: taking the weekly rhythm out of the day's figure, a shorter memory of 6 or 12 hours, and half-hour widths. A first guess that Mondays were the problem was wrong; Mondays held 83%." },
+      { kind: "fix", text: "The session figure is still a little short of 80%, so the live record is the thing to watch. The collector's caller can now read back logged estimates to check a record against its backtest." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Fifteen stock rules on complete data",
     changes: [
       { kind: "model", text: "The rest of the Kenneth French library was added: fourteen more ways of picking stocks, each on every US-listed stock including the ones that failed. They cover last month's losers, five-year losers, small companies, steady stocks, low market sensitivity, cheapness on book value, earnings, cash flow and dividends, profitability, cautious investment, low accruals and low share issuance." },

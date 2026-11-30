@@ -63,6 +63,13 @@ export type BtcModel = {
    * bars: 1 leaves it alone, less than 1 makes it less sure. Index 0 is unused.
    */
   temper: number[];
+  /**
+   * How lively each stretch of the week is by its 5-minute moves alone, when the
+   * day's figure is measured with that rhythm taken out. Without this, a
+   * Monday is sized from Sunday's quiet trading and comes out too narrow.
+   * Absent when the adjustment is off.
+   */
+  barScale?: number[];
 };
 
 export type Bar5 = { t: number; o: number; c: number };
@@ -91,9 +98,9 @@ export function cdf(grid: number[], x: number): number {
 
 const quantile = (grid: number[], p: number) => grid[Math.round(p * (grid.length - 1))];
 
-export type BtcClock = "utc" | "newyork" | "newyork30";
+export type BtcClock = "utc" | "newyork" | "newyork30" | "newyorkweek";
 /** The clock in use. Chosen by scripts/compare-btc.mjs. */
-export const BTC_CLOCK: BtcClock = "newyork";
+export const BTC_CLOCK: BtcClock = "newyorkweek";
 
 /** The nth Sunday of a month, as a day of the month. `month` is 0-based. */
 const nthSunday = (year: number, month: number, n: number) => {
@@ -108,11 +115,16 @@ export function newYorkLag(t: number): number {
   const end = Date.UTC(year, 10, nthSunday(year, 10, 1), 6) / 1000;
   return t >= start && t < end ? 4 * 3600 : 5 * 3600;
 }
-const SLOTS: Record<BtcClock, number> = { utc: 24, newyork: 24, newyork30: 48 };
+const SLOTS: Record<BtcClock, number> = { utc: 24, newyork: 24, newyork30: 48, newyorkweek: 48 };
 /** Which stretch of the day Unix time `t` falls in, on the given clock. */
 export function slotOf(t: number, clock: BtcClock): number {
   const local = clock === "utc" ? t : t - newYorkLag(t);
   const inDay = ((local % 86400) + 86400) % 86400;
+  if (clock === "newyorkweek") {
+    // Hours 0 to 23 on a weekday, 24 to 47 on a Saturday or Sunday. 1970-01-01 was a Thursday.
+    const weekday = (((Math.floor(local / 86400) + 4) % 7) + 7) % 7;
+    return Math.floor(inDay / 3600) + (weekday === 0 || weekday === 6 ? 24 : 0);
+  }
   return Math.floor(inDay / (86400 / SLOTS[clock]));
 }
 
@@ -128,6 +140,23 @@ export const BTC_BY_BAR = false;
 export const BTC_FRESH = false;
 /** Whether the side probability is tempered per bar. Chosen by scripts/compare-btc.mjs. */
 export const BTC_TEMPER = true;
+/** Whether the day's figure is measured with the weekly rhythm taken out. Chosen by scripts/compare-btc.mjs. */
+export const BTC_DESEASON = false;
+/**
+ * Whether the estimate in use learns from every window. Scoring needs a split:
+ * shapes learned on the older 60%, judged on the newer 40%. But an estimate
+ * made now should not ignore the newest 40% of what is known. With this on,
+ * the record shown is still the split one, and the shapes in use are refitted
+ * on everything. Chosen by scripts/compare-btc.mjs, which replays it forward.
+ */
+export const BTC_WHOLE = true;
+/**
+ * How each stretch's liveliness is measured. "spread" compares the average
+ * squared move, which a few huge windows can dominate. "reach" compares how
+ * far four moves in five get, which is the very thing the 80% range claims.
+ * Chosen by scripts/compare-btc.mjs.
+ */
+export const BTC_SCALE: "spread" | "reach" = "reach";
 
 /** Pulls a probability toward 50% (`by` below 1) or away from it (above 1), on the log-odds scale. */
 export function temperP(p: number, by: number): number {
@@ -144,31 +173,71 @@ export function freshVol(vol: number, soFar: number, elapsed: number, fresh: num
   return Math.sqrt((1 - weight) * vol * vol + (weight * soFar * soFar) / Math.max(elapsed, 1));
 }
 
-export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClock; pull?: boolean; byBar?: boolean; fresh?: boolean; temper?: boolean } = {}): BtcModel | null {
+export type BtcOptions = { hourly?: boolean; clock?: BtcClock; pull?: boolean; byBar?: boolean; fresh?: boolean; temper?: boolean; deseason?: boolean; volBars?: number; whole?: boolean; scale?: "spread" | "reach" };
+
+export function fitBtc(bars: Bar5[], options: BtcOptions = {}): BtcModel | null {
+  const scored = fitCore(bars, options, 0.6);
+  if (!scored || !(options.whole ?? BTC_WHOLE)) return scored;
+  const all = fitCore(bars, options, 1);
+  if (!all) return scored;
+  // The record is the split one; the shapes are the ones learned from everything.
+  return { ...scored, grid: all.grid, grids: all.grids, hourScale: all.hourScale, barScale: all.barScale, pull: all.pull, fresh: all.fresh, temper: all.temper };
+}
+
+/** `learnShare` is the share of windows, oldest first, that the shapes are learned from. The rest are scored. */
+function fitCore(bars: Bar5[], options: BtcOptions, learnShare: number): BtcModel | null {
   const hourly = options.hourly !== false;
   const usePull = options.pull ?? BTC_PULL;
   const byBar = options.byBar ?? BTC_BY_BAR;
   const useFresh = options.fresh ?? BTC_FRESH;
   const useTemper = options.temper ?? BTC_TEMPER;
+  const deseason = options.deseason ?? BTC_DESEASON;
+  // How many 5-minute bars the day's figure looks back over.
+  const span = options.volBars ?? DAY_BARS;
   const clock = options.clock ?? BTC_CLOCK;
   const slots = SLOTS[clock];
   if (bars.length < DAY_BARS * 4) return null;
   const ret: number[] = [0];
   for (let i = 1; i < bars.length; i++) ret.push(Math.log(bars[i].c / bars[i - 1].c));
-  // vol[i] is the spread of the day of returns ending at bar i.
+  // With the rhythm taken out, each bar's move is first divided by how lively
+  // its stretch of the week usually is, learned on the older 60% of bars.
+  let barScale: number[] | undefined;
+  if (deseason) {
+    const upTo = Math.floor(bars.length * learnShare);
+    const sums = new Array(slots).fill(0);
+    const counts = new Array(slots).fill(0);
+    let total = 0;
+    for (let i = 1; i < upTo; i++) {
+      const slot = slotOf(bars[i].t, clock);
+      sums[slot] += ret[i] * ret[i];
+      counts[slot] += 1;
+      total += ret[i] * ret[i];
+    }
+    const overall = total / Math.max(1, upTo - 1);
+    barScale = new Array(slots).fill(1);
+    for (let h = 0; h < slots; h++) {
+      if (counts[h] >= 60 && overall > 0) {
+        const raw = Math.sqrt(sums[h] / counts[h] / overall);
+        const trust = counts[h] / (counts[h] + 200);
+        barScale[h] = Math.min(2.5, Math.max(0.4, 1 + trust * (raw - 1)));
+      }
+    }
+    for (let i = 1; i < bars.length; i++) ret[i] /= barScale[slotOf(bars[i].t, clock)];
+  }
+  // vol[i] is the spread of the returns over the look-back ending at bar i.
   const vol: Array<number | null> = new Array(bars.length).fill(null);
   let sum = 0;
   let sumSq = 0;
   for (let i = 1; i < bars.length; i++) {
     sum += ret[i];
     sumSq += ret[i] * ret[i];
-    if (i > DAY_BARS) {
-      sum -= ret[i - DAY_BARS];
-      sumSq -= ret[i - DAY_BARS] * ret[i - DAY_BARS];
+    if (i > span) {
+      sum -= ret[i - span];
+      sumSq -= ret[i - span] * ret[i - span];
     }
-    if (i >= DAY_BARS) {
-      const mean = sum / DAY_BARS;
-      const variance = sumSq / DAY_BARS - mean * mean;
+    if (i >= span) {
+      const mean = sum / span;
+      const variance = sumSq / span - mean * mean;
       vol[i] = variance > 0 ? Math.sqrt(variance) : null;
     }
   }
@@ -181,11 +250,13 @@ export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClo
     const v = vol[i - 1];
     if (v == null) continue;
     // Price after 0, 1 and 2 of the window's three bars.
-    wins.push({ open: bars[i].o, close: bars[i + 2].c, after: [bars[i].o, bars[i].c, bars[i + 1].c], vol: v, hour: slotOf(bars[i].t, clock) });
+    const hour = slotOf(bars[i].t, clock);
+    // The rhythm that was taken out of the day's figure is put back for this window's own stretch.
+    wins.push({ open: bars[i].o, close: bars[i + 2].c, after: [bars[i].o, bars[i].c, bars[i + 1].c], vol: v * (barScale?.[hour] ?? 1), hour });
   }
   if (wins.length < 400) return null;
 
-  const cut = Math.floor(wins.length * 0.6);
+  const cut = Math.floor(wins.length * learnShare);
   // Each hour's liveliness is learned on the older windows only: the size of
   // its moves against the day's figure in force at the time.
   const hourScale: number[] = new Array(slots).fill(1);
@@ -200,12 +271,25 @@ export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClo
       total += z * z;
     }
     const overall = total / cut;
+    // For "reach": the size that four moves in five stay within, overall and in each stretch.
+    const sizes: number[][] = Array.from({ length: slots }, () => []);
+    const everySize: number[] = [];
+    if ((options.scale ?? BTC_SCALE) === "reach") {
+      for (const w of wins.slice(0, cut)) {
+        const size = Math.abs(Math.log(w.close / w.open) / (w.vol * Math.sqrt(3)));
+        sizes[w.hour].push(size);
+        everySize.push(size);
+      }
+    }
+    const fourInFive = (list: number[]) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * 0.8))];
+    const overallReach = everySize.length ? fourInFive(everySize) : 0;
     for (let h = 0; h < slots; h++) {
       if (counts[h] >= 30 && overall > 0) {
-        const raw = Math.sqrt(sums[h] / counts[h] / overall);
+        const reach = overallReach > 0 && sizes[h].length >= 30;
+        const raw = reach ? fourInFive(sizes[h]) / overallReach : Math.sqrt(sums[h] / counts[h] / overall);
         // Believed in proportion to the windows behind it, and kept within sensible bounds.
-        const trust = counts[h] / (counts[h] + 60);
-        hourScale[h] = Math.min(2, Math.max(0.5, 1 + trust * (raw - 1)));
+        const trust = counts[h] / (counts[h] + (reach ? 20 : 60));
+        hourScale[h] = Math.min(reach ? 3 : 2, Math.max(reach ? 0.4 : 0.5, 1 + trust * (raw - 1)));
       }
     }
   }
@@ -327,8 +411,8 @@ export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClo
     }
   }
   const liveVol = vol[bars.length - 1];
-  if (liveVol == null || !brierN) return null;
-  return { vol5: liveVol, grid, cover80, conf70, brier: brier / brierN, brierFlat: 0.25, windows: wins.length, testWindows: test.length, hourScale, clock, coverBusy, coverQuiet, pull, grids, fresh, temper, sideBy: sideBy.map((x) => ({ ...x, quoted: x.n ? x.quoted / x.n : 0 })) };
+  if (liveVol == null || (!brierN && learnShare < 1)) return null;
+  return { vol5: liveVol, grid, cover80, conf70, brier: brierN ? brier / brierN : 0, brierFlat: 0.25, windows: wins.length, testWindows: test.length, hourScale, clock, coverBusy, coverQuiet, pull, grids, fresh, temper, barScale, sideBy: sideBy.map((x) => ({ ...x, quoted: x.n ? x.quoted / x.n : 0 })) };
 }
 
 export type BtcEstimate = {
@@ -341,7 +425,8 @@ export type BtcEstimate = {
 
 /** The estimate for a window that opened at `open`, with `price` now and `secondsLeft` to run. */
 export function estimateBtc(model: BtcModel, open: number, price: number, secondsLeft: number, now = Date.now()): BtcEstimate {
-  const lively = model.hourScale?.[slotOf(Math.floor(now / 1000), model.clock ?? "utc")] ?? 1;
+  const slot = slotOf(Math.floor(now / 1000), model.clock ?? "utc");
+  const lively = (model.hourScale?.[slot] ?? 1) * (model.barScale?.[slot] ?? 1);
   const elapsed = Math.max(0, (WINDOW - secondsLeft) / STEP);
   const spread = freshVol(model.vol5 * lively, Math.log(price / open), elapsed, model.fresh ?? 0) * Math.sqrt(Math.max(secondsLeft, 1) / STEP);
   const soFar = Math.log(price / open);
