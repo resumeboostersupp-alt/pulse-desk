@@ -9,13 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Correction: the pullback entry did not pass",
+    changes: [
+      { kind: "fix", text: "Withdrawn: the claim that buying a fund at a 10-day low inside an uptrend beat buying on any uptrend day. The measure was faulty. It compared pullback days with the other days of the same month, which are by construction days that came before a fall. On made-up prices with no memory it reported an edge every time. It was caught when a repeat on fresh data came back far stronger than the original." },
+      { kind: "model", text: "Measured properly, every pullback day counted once against all uptrend days: 1.8 and 0.9 standard errors in the two halves, where two were needed in both. On three samples the first test never read (the same funds before 2008, twelve other funds, the S&P 500 from 1950 to 1992) it did not repeat on any. There is no tested entry day, and the \"Pullback entry day?\" column is removed." },
+      { kind: "model", text: "The corrected measure is now code with a permanent test: it must find nothing in random prices. The fault, the correction and the pass rule were written down before any sample was re-scored." },
+      { kind: "data", text: "New read-only check that asks Kalshi and Polymarket again for a sample of the bets just stored and sets the stored bid, ask, outcome name and link beside theirs." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Kalshi links fixed, a list of prices that disagree, and the first timing rule to pass",
     changes: [
       { kind: "fix", text: "\"Open on Kalshi\" opened the wrong page. The link pointed at the whole series, so every college basketball game opened whichever game Kalshi lists first. Each link now ends in that event's own code." },
       { kind: "feature", text: "New add-on list on the Kalshi, Polymarket and both-exchanges tabs: prices that disagree. It finds the same bet listed on both exchanges where \"yes\" on one and \"no\" on the other cost less than the dollar the pair must pay, and one-winner questions whose bids add to more than 100. Each row shows the gap, what is left after Kalshi's fee and how long the money is tied up." },
       { kind: "model", text: "Tested on history, written down first: backing the favourite a day before a bet closes. On 413 settled Kalshi bets and 650 on Polymarket, no band of sureness paid in both halves. On Kalshi favourites bought at the asking price lost 9 cents a share overall. The result is on each exchange tab." },
-      { kind: "model", text: "Three timing tests on the nine funds, written down first. Passed: buying on a day a fund closes at a 10-day low while above its 200-day average earned about 0.67% more over the next 20 sessions than buying on any uptrend day, in both halves. Did not pass: checking the trend daily, and a 10% trailing stop. Both traded more and earned less than the month-end check." },
-      { kind: "feature", text: "What works now shows, for each of the nine funds, whether today is a pullback entry day." },
+      { kind: "model", text: "Three timing tests on the nine funds, written down first. Reported as passed, since withdrawn (see the correction above): buying on a day a fund closes at a 10-day low while above its 200-day average. Did not pass: checking the trend daily, and a 10% trailing stop. Both traded more and earned less than the month-end check." },
       { kind: "fix", text: "Polymarket: a game's side bets (totals, spreads) were all titled with the game's name; each now carries its own. A ladder of price levels was shown as a one-winner field; only questions the exchange marks as one-winner are now." },
     ],
   },

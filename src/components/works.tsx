@@ -7,6 +7,7 @@ import { fundTrendResults } from "@/lib/fund-trend-results";
 import { signalResults } from "@/lib/signal-results";
 import { priceDrivers } from "@/lib/price-drivers";
 import { fundTiming } from "@/lib/fund-timing-results";
+import { pullbackRepeat } from "@/lib/pullback-repeat-results";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -96,7 +97,6 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                   <th className="px-2 py-2 font-medium">Last close</th>
                   <th className="px-2 py-2 font-medium">Exit line</th>
                   <th className="px-2 py-2 font-medium">Room above the line</th>
-                  <th className="px-2 py-2 font-medium">Pullback entry day?</th>
                   <th className="px-2 py-2 font-medium">Equal amounts</th>
                   <th className="px-4 py-2 font-medium">Equal risk</th>
                 </tr>
@@ -115,7 +115,6 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                       <td className="px-2 py-2">{money(fund.price)}</td>
                       <td className="px-2 py-2">{fund.line ? money(fund.line) : "—"}</td>
                       <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null ? "—" : signed(room)}</td>
-                      <td className={`px-2 py-2 font-sans ${fund.dip?.above && fund.dip.low ? "text-up" : "text-muted"}`}>{!fund.dip ? "—" : fund.dip.above && fund.dip.low ? "Yes: at a 10-day low in an uptrend" : !fund.dip.above ? "No: below its 200-day average" : "No: not at a 10-day low"}</td>
                       <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
                       <td className="px-4 py-2">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>
                     </tr>
@@ -123,7 +122,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                 })}
                 <tr className="border-t border-border text-muted">
                   <td className="px-4 py-2 font-sans">Cash</td>
-                  <td className="px-2 py-2" colSpan={5}></td>
+                  <td className="px-2 py-2" colSpan={4}></td>
                   <td className="px-2 py-2">{trendNow ? pct(trendNow.cash) : "—"}</td>
                   <td className="px-4 py-2">{parityNow ? pct(parityNow.cash) : "—"}</td>
                 </tr>
@@ -216,17 +215,51 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">When to get in and out of a fund: three timing tests</h2>
+          <h2 className="text-sm font-medium">When to get in and out of a fund: three timing tests, none passed</h2>
           <p className="mt-1 text-xs text-muted">
-            Written down on {fundTiming.registered} before the prices were read. The nine funds, daily, {fundTiming.from} to {fundTiming.to}, cut into two halves at {fundTiming.split}. One of the three passed.
+            The nine funds, daily, {fundTiming.from} to {fundTiming.to}, cut into two halves at {fundTiming.split}. Each test was written down before its data was read.
           </p>
         </div>
         <div className="space-y-2 px-4 py-3 text-sm">
           <p>
-            <span className={`font-medium ${fundTiming.pullback.pass ? "text-up" : ""}`}>Entry, {fundTiming.pullback.pass ? "passed" : "did not pass"}.</span> Buying a fund on a day it {fundTiming.pullback.rule} earned {signed(fundTiming.pullback.twenty.first.gap, 2)} more over the next 20 sessions than buying on any uptrend day in the first half, and {signed(fundTiming.pullback.twenty.second.gap, 2)} more in the second ({fundTiming.pullback.twenty.first.t.toFixed(1)} and {fundTiming.pullback.twenty.second.t.toFixed(1)} standard errors; {fundTiming.pullback.twenty.pullbackDays.toLocaleString()} such days). The table above says whether today is one.
+            <span className="font-medium text-down">Correction: the pullback entry did not pass.</span> This page said for a few hours that buying a fund on a day it {fundTiming.pullback.rule} beat buying on any uptrend day, at {fundTiming.pullback.faulty.first.t.toFixed(1)} and {fundTiming.pullback.faulty.second.t.toFixed(1)} standard errors. That was an error in how it was measured, not a finding, and it is withdrawn.
           </p>
           <p className="text-xs text-muted">
-            What that is and is not. It is an average edge of about two thirds of a percent on a month's holding, on broad funds, when you were going to buy anyway. Many single pullback days were followed by a further fall. Returns from neighbouring days overlap, so the true uncertainty is wider than those figures. It says nothing about single stocks, and it is one test that has not yet been repeated on other data.
+            What went wrong. The measure compared each pullback day with the other days of the same month. The days just before a ten-day low are days that were followed by a fall, so the comparison group was built to look bad. Run on made-up prices with no memory, where no day can be a better entry than another, that measure reported an edge of about 1.5% every time. It was caught because the repeat on fresh data came back far stronger than the original, which real effects do not do. The measure now counts every pullback day once against all uptrend days, and a test in the code keeps it from finding anything in random prices.
+          </p>
+          <p>
+            Measured properly: pullback days returned {signed(fundTiming.pullback.first.pullbackMean, 2)} over the next 20 sessions against {signed(fundTiming.pullback.first.uptrendMean, 2)} for any uptrend day in the first half ({fundTiming.pullback.first.t.toFixed(1)} standard errors), and {signed(fundTiming.pullback.second.pullbackMean, 2)} against {signed(fundTiming.pullback.second.uptrendMean, 2)} in the second ({fundTiming.pullback.second.t.toFixed(1)}). Two were needed in both. On three samples the first test never read, it {pullbackRepeat.verdict === "not repeated" ? "did not repeat on any" : pullbackRepeat.verdict === "partly" ? "repeated on some" : "repeated on all"}:
+          </p>
+        </div>
+        <div className="overflow-x-auto border-t border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr>
+                <th className="px-4 py-2 font-medium">Sample</th>
+                <th className="px-2 py-2 font-medium">Pullback days</th>
+                <th className="px-2 py-2 font-medium">Next 20 sessions</th>
+                <th className="px-2 py-2 font-medium">Any uptrend day</th>
+                <th className="px-2 py-2 font-medium">Gap</th>
+                <th className="px-2 py-2 font-medium">Could have detected</th>
+                <th className="px-4 py-2 font-medium">The withdrawn measure said</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {pullbackRepeat.samples.map((sample) => (
+                <tr key={sample.id} className="border-t border-border">
+                  <td className="px-4 py-1.5 font-sans">{sample.label} <span className="text-muted">{sample.from?.slice(0, 4)} to {sample.to?.slice(0, 4)}</span></td>
+                  <td className="px-2 py-1.5">{sample.whole.pullbackDays.toLocaleString()}</td>
+                  <td className="px-2 py-1.5">{signed(sample.whole.pullbackMean, 2)}</td>
+                  <td className="px-2 py-1.5">{signed(sample.whole.uptrendMean, 2)}</td>
+                  <td className="px-2 py-1.5">{signed(sample.whole.gap, 2)} <span className="text-muted">({sample.whole.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-1.5">{signed(sample.whole.need, 2)}</td>
+                  <td className="px-4 py-1.5 text-muted">{signed(sample.faulty.gap, 2)} ({sample.faulty.t.toFixed(1)} se)</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="px-4 pb-3 pt-2 text-xs text-muted">
+            So there is no tested entry day. The gap is positive in two of the four samples and about nothing in the other two, and none reaches the bar. "Could have detected" is the smallest gap each sample would have shown clearly: an edge smaller than that could exist and not be seen here. The "Pullback entry day?" column that was added to the table above has been removed.
           </p>
         </div>
         <div className="overflow-x-auto border-t border-border">
