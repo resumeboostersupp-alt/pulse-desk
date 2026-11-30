@@ -1,8 +1,13 @@
-name: Collect
+name: Watch
 
-# Asks the live site to store prices, write down its current estimates and
-# grade the ones whose outcome is known. Twice an hour is the budget: a private
-# repo gets 2,000 free minutes a month and each run is billed as one.
+# Asks the live site whether it is collecting as it should. An outside pinger
+# now nudges the collector every fifteen minutes, so this job no longer does
+# the collecting: it is the alarm. If the site says it is unhealthy, the job
+# first runs the collector itself, then asks again, and fails if that did not
+# cure it. GitHub emails the repository's owner when a scheduled job fails.
+#
+# Twice an hour is the budget: a private repo gets 2,000 free minutes a month
+# and each run is billed as one.
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -13,17 +18,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  collect:
+  watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
-      - name: Run the collector
+      - name: Ask the site whether it is healthy
+        id: first
+        run: |
+          code=$(curl -sS -o health.json -w "%{http_code}" --max-time 60 https://pulse-desk-kappa-two.vercel.app/api/health || echo 000)
+          cat health.json 2>/dev/null; echo
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Run the collector, since the site is not healthy
+        if: steps.first.outputs.code != '200'
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          code=$(curl -sS -o report.json -w "%{http_code}" --max-time 240 \
+          curl -sS -o report.json -w "%{http_code}\n" --max-time 240 \
             -H "Authorization: Bearer $CRON_SECRET" \
-            https://pulse-desk-kappa-two.vercel.app/api/collect)
-          cat report.json; echo
-          # 207 means one step failed and the rest ran; the report says which.
-          test "$code" = "200" -o "$code" = "207"
+            https://pulse-desk-kappa-two.vercel.app/api/collect || true
+          cat report.json 2>/dev/null; echo
+      - name: Ask again, and fail if it is still not healthy
+        if: steps.first.outputs.code != '200'
+        run: |
+          code=$(curl -sS -o health.json -w "%{http_code}" --max-time 60 https://pulse-desk-kappa-two.vercel.app/api/health || echo 000)
+          cat health.json 2>/dev/null; echo
+          test "$code" = "200"

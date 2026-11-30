@@ -29,6 +29,7 @@ import { SourcesPage } from "@/components/sources";
 import { SpikesPanel } from "@/components/spikes";
 import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
+import { TodayReadings } from "@/components/today-readings";
 import { marketStatus } from "@/lib/status";
 import { CombineNote } from "@/components/combine-note";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
@@ -706,6 +707,7 @@ export function Desk() {
             plays={plays}
             onGo={setTab}
             onOpen={openMarket}
+            readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={setTab} onOpen={openMarket} />}
           />
         )}
         {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} now={now} />}
@@ -809,7 +811,7 @@ export function Desk() {
           <Report record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
         ) : (
           <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-            <aside className="rounded-xl border border-border bg-surface">
+            <aside className="order-2 rounded-xl border border-border bg-surface lg:order-1">
               <p className="border-b border-border px-4 py-3 text-xs font-medium uppercase tracking-wider text-muted">
                 Prices
               </p>
@@ -859,7 +861,7 @@ export function Desk() {
               </div>
             </aside>
 
-            <section className="rounded-xl border border-border bg-surface p-4">
+            <section className="order-1 rounded-xl border border-border bg-surface p-4 lg:order-2">
               {!selected && <p className="text-sm text-muted">Pick a market.</p>}
               {selected && (
                 <>
@@ -1007,8 +1009,9 @@ function loadWatch(): WatchItem[] {
 const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
-  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
-  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
+  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }] },
+  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
+  { label: "Tested, nothing held", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
@@ -1100,7 +1103,9 @@ function Today({
   plays,
   onGo,
   onOpen,
+  readings,
 }: {
+  readings: ReactNode;
   plays: PlaysResult | null;
   board: Quote[] | null;
   record: RecordResult | null;
@@ -1137,9 +1142,11 @@ function Today({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-Candidates first, then what is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on; grey means it was scored and showed nothing.
+Where things stand first, then the winners list, what is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on; grey means it was scored and showed nothing.
         </p>
       </div>
+
+      {readings}
 
       <OpportunityStrip plays={plays} onGo={onGo} onOpen={onOpen} />
 

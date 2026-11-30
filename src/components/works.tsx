@@ -2,7 +2,6 @@ import { entryResults } from "@/lib/entry-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { RULES } from "@/lib/portfolio";
 import type { PortfolioNow } from "@/lib/portfolio.functions";
-import { portfolioResults } from "@/lib/portfolio-results";
 import { frenchResults } from "@/lib/french-results";
 import { fundTrendResults } from "@/lib/fund-trend-results";
 
@@ -17,9 +16,6 @@ const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits
  * live fund readings, so it cannot claim more than they show.
  */
 export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefined; onOpen: (pick: { symbol: string; name: string }) => void }) {
-  const sixty = portfolioResults.rows.find((row) => row.id === "sixty");
-  const trend = portfolioResults.rows.find((row) => row.id === "trend");
-  const parityTrend = portfolioResults.rows.find((row) => row.id === "parityTrend");
   const trendNow = now?.rules.find((rule) => rule.id === "trend");
   const parityNow = now?.rules.find((rule) => rule.id === "parityTrend");
   const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
@@ -44,26 +40,33 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             Nine funds covering stocks, bonds, property, gold and commodities. The rule holds a fund only while its month-end close is above its own ten-month average, and holds cash in place of the ones that are not. These are whole markets, so nothing is missing from their history.
           </p>
         </div>
-        {sixty && trend && parityTrend && (
-          <div className="grid gap-px bg-border sm:grid-cols-3">
-            {[
-              { row: sixty, label: "60% stocks, 40% bonds", note: "The yardstick: always fully invested." },
-              { row: trend, label: "Equal amounts, uptrends only", note: `Invested ${pct(trend.invested)} of the time on average.` },
-              { row: parityTrend, label: "Equal risk, uptrends only", note: "Less in what swings more." },
-            ].map(({ row, label, note }) => (
-              <div key={row.id} className="bg-surface px-4 py-3">
-                <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
-                <p className="mt-1 font-mono text-lg">
-                  {pct(row.all.yearly, 1)} <span className="text-xs text-muted">a year</span>
-                </p>
-                <p className="font-mono text-sm text-down">worst fall {signed(row.all.worstFall, 0)}</p>
-                <p className="mt-1 text-xs text-muted">{note}</p>
-              </div>
-            ))}
-          </div>
-        )}
+        {(() => {
+          const inUse = fundTrendResults.rows.find((row) => row.id === "ma10");
+          const always = fundTrendResults.rows.find((row) => row.id === "always");
+          const cards = [
+            { row: fundTrendResults.sixty, label: "60% US stocks, 40% Treasuries", note: "The usual yardstick: always fully invested." },
+            { row: always, label: "All nine funds, always held", note: "The same funds with no rule." },
+            { row: inUse, label: "All nine funds, uptrends only", note: inUse ? `Invested ${pct(inUse.invested)} of the time on average.` : "" },
+          ];
+          return (
+            <div className="grid gap-px bg-border sm:grid-cols-3">
+              {cards.map(({ row, label, note }) =>
+                row ? (
+                  <div key={row.id} className="bg-surface px-4 py-3">
+                    <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
+                    <p className="mt-1 font-mono text-lg">
+                      {pct(row.all.yearly, 1)} <span className="text-xs text-muted">a year, compounded</span>
+                    </p>
+                    <p className="font-mono text-sm text-down">worst fall {signed(row.all.worstFall, 0)}</p>
+                    <p className="mt-1 text-xs text-muted">{note} Return per unit of swing: {row.all.ratio.toFixed(2)}.</p>
+                  </div>
+                ) : null,
+              )}
+            </div>
+          );
+        })()}
         <p className="border-t border-border px-4 py-3 text-xs text-muted">
-          {portfolioResults.from} to {portfolioResults.to}. The trade is plain: the uptrend rules earned less than 60/40 and fell far less at their worst. No rule beat 60/40 on return for the risk taken in both halves, so this is a way to hold on through bad years, not a way to earn more.
+          {fundTrendResults.from} to {fundTrendResults.to}, idle money in Treasury bills. The uptrend rule fell far less at its worst than either always-invested mix, and earned less than 60/40. Over this stretch a plain 60/40 mix earned about as much per unit of swing as the rule did, because US stocks and Treasuries both did well; what the rule added was a much shallower worst fall. It is a way to hold on through bad years, not a way to earn more.
         </p>
       </section>
 

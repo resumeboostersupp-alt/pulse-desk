@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Platform upgrade: alarms, a Today page that leads with readings, and a watchlist with lights",
+    changes: [
+      { kind: "feature", text: "Today now opens with where things stand: how many of the nine funds the uptrend rule holds and which is closest to its exit line, how many of your holdings are above trend, and the last session's heavy-volume days." },
+      { kind: "feature", text: "Everything you hold or watch is listed on Today with two lights each: above or below its ten-month line at the live price, and on or off the winners list." },
+      { kind: "feature", text: "When a held or watched market changes state between visits, for example crossing its trend line or dropping off the list, Today says so at the top." },
+      { kind: "feature", text: "An alarm. A health check at /api/health says whether the collector has run in the last 50 minutes, its last run finished every step, prices are fresh, a stock session was stored in the last five days and the ranking is current. A scheduled job asks twice an hour, runs the collector itself if the answer is no, and fails if that does not cure it, which sends an email from GitHub." },
+      { kind: "feature", text: "On a phone, the chart and its reading now come before the long price list." },
+      { kind: "feature", text: "Screener, Patterns and Macro moved to their own menu group, \"Tested, nothing held\", so the pages with something to act on come first." },
+      { kind: "fix", text: "What works showed yearly figures as twelve times the average month. They are now compounded and over one common span, with idle money in Treasury bills: 8.7% a year for 60/40, 6.4% for always holding the nine funds, 5.3% for the uptrend rule." },
+      { kind: "model", text: "On that common span a plain 60/40 mix earned about as much per unit of swing as the uptrend rule (0.90 against 0.84). The rule's worst fall was 9% against 25%. The page now says both." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Where it stands now, on every chart",
     changes: [
       { kind: "feature", text: "Every chart now opens with one reading: \"In an uptrend\", \"Below its trend line\", and whether the stock is on the winners list and inside its window. Three lights sit under it for trend, winners list and how to place the order, with the live price beside the trend line. \"Why?\" opens the record behind each." },

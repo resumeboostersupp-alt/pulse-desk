@@ -1,0 +1,130 @@
+{
+ "headline": "Free public data is very unlikely to give you a way to predict prices that makes money. Spend the next two weeks on cheap tests that either close each question for good or improve the risk tools that already work, and first fix the two problems that make the live challenge untrustworthy.",
+ "honestAnswer": "The most accurate way for this platform to forecast prices is mostly something it already does: forecast how much a price will swing, not which way it will go. Volatility forecasts, calibrated entry levels, the Bitcoin 15-minute range and the ten-month trend rule's protection against big falls all work. That is because swings are predictable and direction mostly is not. Direction is where the money would come from, and it is almost entirely priced in by people with far better data and speed. For individual stocks, the site's own tests and the published research point the same way. On complete data since 2001, none of 15 classic rules passed. With 25 years of US data, the test cannot even detect an edge smaller than roughly 6 to 12% a year, and realistic edges after publication are 1 to 3% a year before costs. So \"nothing passed\" means \"nothing big exists, and nothing modest can be proven\". The stock pick the site currently follows in its $1K challenge (top of the momentum list) passed only on survivor-only data and does not hold on complete data. For prediction markets, the crowd already beats the site's weather and NFL models. The only possible openings are structural: settled-day weather buckets and the longshot bias. Even if real, they are worth cents per contract on books a few hundred contracts deep, which is tens of dollars a month and not a business. Allocation rules such as volatility targeting or trend can realistically give the same or slightly lower return with falls about half as deep. That is worth showing on the site, but it is not extra money. Realistic outcome: the site becomes an honest, well-calibrated risk and odds tool. Unrealistic: a free-data signal that reliably beats the market or the crowd by enough to live on. Nothing here is investment advice. It is a list of what to test.",
+ "ranked": [
+  {
+   "rank": 1,
+   "name": "Check the live challenge's momentum narrowing on complete data (big-cap high-momentum proxy)",
+   "track": "method",
+   "why": "It costs about an hour, and it decides whether the live $1K challenge and the 'used' label on top-of-list keep following a rule that passed only on survivor-only data. On complete data since 2001, momentum's top tenth gains only +0.09/+0.08% a month (t 0.4/0.4), against +0.68/+0.80% on the survivor universe.",
+   "firstStep": "Read the existing momentum rows in src/lib/french-results.ts: they already fail since 2001 in both weightings. Then download one French zip (25_Portfolios_ME_Prior_12_2) and compute big-cap high-momentum minus the big-cap average, value-weighted, in the two post-2001 halves.",
+   "passCriteria": "Beats the big-cap average by 2 SE in BOTH post-2001 halves, value-weighted. If not, the challenge falls back to the value-weighted market or no position (not to the plain list, which also fails), and is labelled 'survivor-only, not supported on complete data'.",
+   "odds": "About 85% it fails, which confirms the change. About 95% the gate should be adopted whatever the proxy shows.",
+   "effortDays": 0.5,
+   "ifItPasses": "In the unlikely case it passes, the site gains a complete-data justification for a big-cap momentum tilt, perhaps a few tenths of a percent a month before costs, shown as 'tested on complete data' rather than 'survivor-only'. On a $10,000 account that might be worth tens to low hundreds of dollars a year with large swings. More likely it fails and the site stops showing a misleading pick."
+  },
+  {
+   "rank": 2,
+   "name": "Replay published earnings, revenue and short-interest predictors on survivorship-free portfolios (Chen-Zimmermann)",
+   "track": "stocks",
+   "why": "It is the one free, survivorship-free way to test the non-price stock signals with the best evidence (earnings-surprise drift, earnings-day return, revenue surprise, short interest and others). It is honestly a closing test. If it finds nothing, stop searching for stock-picking edges with free data. Also check here whether the release includes an insider-trading predictor, which replaces the dropped insider build.",
+   "firstStep": "Commit a list of at most 8 signals plus one equal-weight composite before downloading anything. Then download SignalDoc.csv and the release's uniform value-weighted DECILE file (not the original-paper portfolios). Compute the top decile minus the value-weighted market, GROSS of cost, in the two halves since 2001. If nothing reaches t>=2 in both halves gross, stop.",
+   "passCriteria": "Top decile beats the market in the SAME weighting (equal vs equal, value vs value) by 2 SE in both halves since 2001, net of a stated per-signal turnover cost (sensitivity at 0.25/0.5/1% per round trip). Only a value-weighted, long-only, net pass counts as usable; a long-short-only pass is 'real but not usable'. State in advance the gross edge each half needs to reach t=2, so a 'no' reads as 'below detectable size'.",
+   "odds": "About 10-15% that some signal passes gross in long-short or equal-weighted form (mostly microcaps); about 2-3% usable (value-weighted, long-only, net).",
+   "effortDays": 1,
+   "ifItPasses": "Probably 0 to 1.5% a year over the market after costs, which is $0-150 a year on $10,000 against market swings of thousands. It would show as a group-level result on stock pages, as french-results.ts does today, not as a per-stock pick. Do not build the EDGAR per-stock screen unless this passes AND also passes on the post-2012 window."
+  },
+  {
+   "name": "Risk-matched, excess-of-cash rescore of the existing results, then volatility-managed stock exposure on the 1926+ record",
+   "rank": 3,
+   "track": "allocation",
+   "why": "The site's 'ratio' does not subtract the T-bill rate (scripts/compare-fund-trend.mjs line 95), and it compares rules that hold less risk with ones that hold more. Rescoring fixes how the site reports, whatever the outcome. Volatility management has the best-documented mechanism on this list (Moreira-Muir 2017) and runs on free survivorship-free French data back to 1926.",
+   "firstStep": "One French download (FF3 daily and monthly). Over 1976-2025 only, compute cap-1.0 inverse-variance weights with the scaling constant set on an expanding window. Compare against buy-and-hold scaled to the same average volatility, using a Ledoit-Wolf test on the Sharpe difference. If t<1.5, the return claim is dead. If the worst fall at matched volatility is not smaller, the risk claim is dead too.",
+   "passCriteria": "Fixed in a committed spec before download: Ledoit-Wolf t>=2 on the excess-return Sharpe difference vs volatility-matched buy-and-hold in BOTH 1927-1975 and 1976-2025 at cap 1.0 (no leverage). Worst fall and CVaR must be smaller at MATCHED volatility. If only the risk measures improve, the result is reported as 'risk only'. Treat pre-1953 bond returns as approximate.",
+   "odds": "About 10% for a Sharpe pass; about 60% for a risk-matched drawdown/CVaR improvement ('risk only').",
+   "effortDays": 3,
+   "ifItPasses": "Most likely 'risk only': roughly the same or 0.5-1% a year lower return than holding stocks, with worst falls about half as deep. On $10,000 that is $0-70 a year in expected return, but much smaller drops. It would show as a risk-matched comparison on the portfolio page and as an exposure dial beside the trend rule."
+  },
+  {
+   "rank": 4,
+   "name": "Kalshi longshot calibration table from data already cached",
+   "track": "events",
+   "why": "No new requests are needed. It answers whether contracts priced below 10c settle less often than priced, and turns the answer into a calibration table the site can show beside every price. The taker money strategy is very unlikely to work after fees and paying the ask, but the table is likely to be worth displaying.",
+   "firstStep": "Using only contracts already cached by backtest-crowd.mjs and backtest-props.mjs, compute the NO return = settlement - (1 - yes_bid) - fee at a 1-lot and at a 100-lot, clustered by event (one ladder = one draw). If the 100-lot mean is not positive in these thin, retail-heavy series, the taker strategy is dead; build only the table.",
+   "passCriteria": "Money claim: taker NO-on-longshot return after fees and the ask is >0 by 2 event-clustered SE in BOTH halves, pooled, with any single category pre-named (no category search). Display claim: a calibration table by price band with event-clustered error bars.",
+   "odds": "About 4% for the money claim; about 50% that the table shows a lean clear enough to display.",
+   "effortDays": 1.5,
+   "ifItPasses": "Realistically a 'contracts priced like this settled YES X% of the time' table on the odds pages. Even if the taker strategy passed, it would be roughly zero to +0.5c per contract with occasional 95c losses, which is noise on a $1-5k account."
+  },
+  {
+   "rank": 5,
+   "name": "Settled-day weather: are already-decided buckets still priced off 0/1?",
+   "track": "events",
+   "why": "This is a concrete, checkable mechanism: station readings settle some buckets before the market price fully reflects them. A small cached pull kills or keeps it. Even on a fail, it can become a useful 'settled-day odds' display.",
+   "firstStep": "About 40 cached candlestick requests: 10 settled days in 2 cities. At 15:00 and 18:00 local, list buckets already impossible from the METAR running max (5-10 min receipt lag, standard-time climate day, 1F margin) and read the NO ask. If the median NO ask is 99c or more, or those buckets are untraded, the gross edge is at or below the small-order fee and part (a) is dead.",
+   "passCriteria": "Buying the certain side at the ask, after the fee and including every METAR-vs-CLI miss, earns >0 by 2 city-day-clustered SE in BOTH halves, with fill depth measured only from fills at prices at least 1c worse than yours. A Brier win for a warming model alone does not count.",
+   "odds": "About 8% for the money test; about 2% for the model version; about 60% that it yields a usable settled-day odds display.",
+   "effortDays": 1,
+   "ifItPasses": "At most 0.5-2c per contract on near-certain contracts, a few dollars a day across all cities, wiped out by one CLI surprise. Fast bots likely take most of it, and live use needs a sub-hourly scheduler the hobby host lacks. Its real value is a display of settled-day odds."
+  },
+  {
+   "rank": 6,
+   "name": "One fixed HAR-on-range volatility model versus the current entry-level estimator",
+   "track": "allocation",
+   "why": "Volatility is the one thing that is reliably forecastable, and it feeds the entry levels, the volatility-managed rule and the BTC range. Improvements are modest and the current recency-weighted range estimator is already strong, but the test is cheap and the odds are reasonable.",
+   "firstStep": "On the SPY and BTC series already cached for compare-vol, fit one pre-fixed HAR-on-Parkinson model. Score it on the EXISTING compare-vol metric (level misses, calm/wild fill calibration) on the newer 40%. If it does not beat 'range' on both, stop before adding other classes, a VIX blend or a covariance model.",
+   "passCriteria": "Beats the current 'range' method on the existing calibration metric (primary) and QLIKE (secondary), with Diebold-Mariano t>=2 in both halves in 3 of 4 classes. Drop or roll-adjust Yahoo '=F' futures. Fill odds stay within current calibration bands.",
+   "odds": "About 45% that it beats on QLIKE; about 20% that it also improves the fill-odds calibration the product uses.",
+   "effortDays": 1.5,
+   "ifItPasses": "Better-calibrated entry levels and ranges in wild stretches, plus an earlier de-risking signal for the volatility-managed rule. No direct return; at most a few tenths of a percent a year through rank 3."
+  }
+ ],
+ "dropped": [
+  {
+   "name": "Insider cluster purchases from SEC Form 4 data",
+   "reason": "No free price history exists for companies that later failed, so the proposed 'delisting bound' bounds nothing. Entry prices and filters are missing for exactly the small, distressed names where the effect lives. A false pass from survivor bias is more likely than a true one (about 1-2%). Test it only if the Chen-Zimmermann release (rank 2) already includes an insider predictor."
+  },
+  {
+   "name": "Point-in-time EDGAR earnings-surprise per-stock screen",
+   "reason": "Parked. Usable XBRL history starts around 2012, so each half is about 6-7 years and too short to reach t=2, and prices are still survivor-only. Reconsider only if rank 2 passes AND its earnings signal also passes over the post-2012 window."
+  },
+  {
+   "name": "Managed-futures trend sleeve on AQR data",
+   "reason": "Parked. The repo's own 14-futures trend test (trend-results.ts) was negative in both halves. The 1985-2005 half lies inside the original paper's own sample. The free AQR file and its 1926 history could not be confirmed on AQR's current dataset page. Revive only if one request confirms the file and post-2012 net-of-fee Sharpe is above about 0.25."
+  },
+  {
+   "name": "Crypto funding rates as a crash gauge",
+   "reason": "Parked. Most funding prints sit at the default 0.01% value, so a top-fifth rule is degenerate. The market changed between the halves (BitMEX era vs Binance/ETF era), the feed is fragile and region-blocked, and the money value is about zero."
+  },
+  {
+   "name": "NFL props after the 90-minute inactives list",
+   "reason": "Parked until next season. Weeks 9-12 cannot supply 100 affected contracts per half. Surprise inactives often leak hours before the list, so the 'before' price is mislabelled. Kalshi fees and spreads of 3-6c exceed any plausible lag."
+  },
+  {
+   "name": "Public nowcasts vs Kalshi CPI/GDP/claims ladders",
+   "reason": "By its own rule, CPI (about 45 releases) and GDP (about 15) can never be judged. Claims has no named public nowcast, and the counterparties are rates desks reading the same nowcasts. The repo's weather result shows the crowd already uses public models. About 2%."
+  },
+  {
+   "name": "Ladder-sum and cross-venue arbitrage",
+   "reason": "Neither outcome of the historical part can change the decision. Bots take these gaps in seconds. Per-leg fees exceed realistic gaps. Cross-venue pairs often settle differently, and international Polymarket is off-limits. About 1%."
+  },
+  {
+   "name": "Replacing the two-halves bar with a full-sample t>=3",
+   "reason": "On paper, at the same false-pass rate it gives about 6% power vs about 5%, nowhere near double. Power is limited by data length, not the bar. Keep the current bar and add detectable-edge labels instead."
+  },
+  {
+   "name": "Index additions/deletions, FINRA daily short volume, forward paper log for stock picks",
+   "reason": "The S&P inclusion effect has largely disappeared (Greenwood-Sammon 2022). The free short-interest history is too short, and short volume is not short interest. A monthly stock forward record needs about 15-20 years to reach a verdict."
+  },
+  {
+   "name": "Rebalancing variants, yield/VIX/curve market timing, G10 currency carry, leveraged (cap 1.5) variants",
+   "reason": "The gaps are tens of basis points and taxes swamp them. Goyal-Welch out-of-sample failures and the site's 13 null macro states argue against timing. Carry has earned little since 2008 and is reachable only through costly ETFs. Nothing here can borrow."
+  },
+  {
+   "name": "Gated international holdout fetch and a monthly test budget",
+   "reason": "With one operator, a script that refuses to run without a registered id is theatre, and the international sets have already been studied in the literature. Keep the trials log and committed register; drop the gate and the budget."
+  }
+ ],
+ "processChanges": [
+  "BUG (fix first): the forward grade and the $1K challenge misprice stock splits and lose delisted names. src/lib/ledger.server.ts:269-271 stores each day's raw close with 'on conflict do nothing', so rows are never revised. Lines 386-387 grade on b.close/a.close-1 through an inner join on the end day, so a 2-for-1 split books as about -50% and names acquired or delisted mid-month drop out. src/lib/challenge.ts:46 values holdings as shares x stored close with no split handling. Live ranking uses unadjusted 'close' (ledger.server.ts:304-309), while the backtest used dividend-adjusted 'adjclose' (scripts/backtest-factors.mjs:33). Kill check: a read-only query on screen_days for consecutive closes with a ratio <0.6 or >1.6 while ret1 is within \u00b120%. Fix: grade from a freshly fetched adjusted series rather than chained ret1, which breaks on any missed cron day. Write the re-grade as NEW outcome fields so the never-edited promise holds. Record a missing-name count on every grade, and adjust challenge share counts on splits.",
+  "GATE: only a complete-data, value-weighted, after-cost pass may drive a live feature. Today top-of-list is labelled 'used' (src/components/desk.tsx:2599) and drives the challenge (src/lib/challenge.ts:19 CHALLENGE_SHARE=0.5, read at ledger.server.ts:643), although it passed only on survivors (plays-compare.ts). 'both-spans' is shown as a flag (ledger.server.ts:328-330, 360). The fallback is the value-weighted market or no position, not the plain momentum list, which also fails since 2001. Annotate the challenge history; do not reset it.",
+  "RELABEL the full-record 'holds' verdicts for one-month reversal and book-to-market. They pass only equal-weighted (microcap and bid-ask bounce). Value-weighted, reversal is t 4.3/-0.0 and value is t 1.6/1.9, so both fail. Only momentum passes value-weighted over the full record, and it fails since 2001.",
+  "ADD detectable-edge labels: every 'no edge' row in french-results.ts, factor-results.ts and plays-compare.ts should read 'no edge above X% a year', with X roughly 2.8 x gap / t per half. State plainly that edges below about 6-12% a year cannot be seen in US data since 2001. Verdicts come from scripts/backtest-french.mjs:142, src/lib/factors.ts:124-126 and scripts/compare-plays.mjs:132. Keep the current bar.",
+  "CLUSTER standard errors: scripts/backtest-crowd.mjs:131-133 and 151-154 and src/lib/combine.ts:50-53 treat each contract as independent. Cluster by city-day (event) and set the 'too few' floor in event-days (e.g. 60), not 100 contracts. scripts/backtest-entry.mjs:113-114 and 151-152 should cluster by date, since all markets share dates. Show the old and new SE side by side. Keep the 'waiting costs about 0.3%' claim only if it still clears 2 clustered SE.",
+  "STOP in-sample selection: backtest-crowd.mjs:189 picks the weather source by a 0.002 miss-score margin on the same contracts it is shown on. Pick it on earlier days.",
+  "SCORE on excess returns and at matched risk: the site's 'ratio' (scripts/compare-fund-trend.mjs line 95) has no T-bill subtracted, and less-invested rules win drawdown comparisons trivially. Report excess-return Sharpe and compare drawdown/CVaR against yardsticks scaled to the same volatility.",
+  "PRE-REGISTER cheaply: add a committed research/register.json (claim, data, test, pass rule, date, committed before the script first runs) and a trials log that every script appends one line per variant to. That way the number of tries is known. Momentum alone has had 8 rules x 8 narrowings x 5 exits x 5 lags x 3 groups.",
+  "MAKE the forward record able to give verdicts: add model_version (git SHA or parameter hash) to every estimate; a horizon close on entry/exit outcomes (ledger.server.ts:557 stores only low, high and through-date, so the 0.3% dip cost can never be checked forward); an event key on crowd rows; and a count of rows settled as null. Relabel the monthly factor record an 'implementation check' (a verdict would need about 200 months). Present the high-count records (BTC 15-minute range, crowd calibration, fill rates) as the ones that can reach a verdict within a year."
+ ],
+ "whatWouldChangeTheAnswer": "The biggest single unlock for stocks is survivorship-free daily prices that include delisted companies. Academic CRSP through WRDS, or a retail vendor such as Norgate Data (a few hundred dollars a year, includes delisted US stocks), would make insider buying, an EDGAR earnings screen and every site-universe rule testable honestly instead of being dropped. Point-in-time fundamentals and analyst estimates (Compustat point-in-time, I/B/E/S) would add properly timed earnings-surprise tests. Even so, published evidence says these edges are small after costs. A cheap always-on scheduler (a $5-10/month VPS) is needed for sub-hourly Kalshi and Polymarket order-book snapshots. That would turn the settled-day weather and arbitrage questions from historical guesses into real capacity measurements, but competing bots would still take most of any edge. Option-implied data (OptionMetrics, paid) would sharpen volatility forecasts beyond VIX. Time is the free resource: the high-count forward records (BTC range, crowd calibration, fill rates) become decisive within months, and nothing else on this list will. None of these makes reliable direction prediction realistic. They mainly convert 'cannot be tested honestly' into an honest 'yes' or 'no'."
+}
