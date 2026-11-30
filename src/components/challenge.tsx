@@ -1,0 +1,203 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { CHALLENGE_COST, CHALLENGE_GOAL, CHALLENGE_START, yearsTo } from "@/lib/challenge";
+import { loadChallenge, type ChallengeResult } from "@/lib/challenge.functions";
+import { challengeResults } from "@/lib/challenge-results";
+
+const money = (x: number, digits = 2) => `$${x.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+
+export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; name: string }) => void }) {
+  const fetchChallenge = useServerFn(loadChallenge);
+  const [result, setResult] = useState<ChallengeResult | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    fetchChallenge().then(setResult).catch(() => setResult({ account: null, holdings: [], value: null, updatedAt: null, unavailable: "The account did not load." }));
+  }, [fetchChallenge]);
+
+  const account = result?.account ?? null;
+  const value = result?.value ?? null;
+  const gain = value != null ? value / CHALLENGE_START - 1 : null;
+  // How far along the road is, on the scale that matters for compounding: each step is a doubling.
+  const doublings = Math.log2(CHALLENGE_GOAL / CHALLENGE_START);
+  const done = value != null ? Math.max(0, Math.log2(value / CHALLENGE_START)) : 0;
+  const net = challengeResults.rows.find((row) => row.id === "top5");
+  const whole = challengeResults.rows.find((row) => row.id === "net");
+  const every = challengeResults.rows.find((row) => row.id === "all");
+  const history = account?.history ?? [];
+  const peak = history.reduce((max, point) => Math.max(max, point.value), CHALLENGE_START);
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
+        <p className="text-xs uppercase tracking-wider text-muted">The challenge · pretend money</p>
+        <h1 className="mt-1 text-2xl font-semibold">{money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)}, using only what this site has scored</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          A pretend account, run by the collector with no one choosing trades. It holds the strongest half of this month's winners list in equal shares and re-sets when a new month's ranking arrives. That is the most aggressive version of the one stock rule here that still cleared the bar. Every trade is charged {(CHALLENGE_COST * 100).toFixed(1)}%. Nothing is bought or sold anywhere; it is a scoreboard.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-border bg-bg px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-muted">Worth now</p>
+            <p className="mt-1 font-mono text-2xl text-primary">{value != null ? money(value) : "—"}</p>
+            <p className="text-xs text-muted">{account ? `at the ${history.at(-1)?.day ?? account.opened} close` : result ? "not opened yet" : "loading…"}</p>
+          </div>
+          <div className="rounded-xl border border-border bg-bg px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-muted">Since it opened</p>
+            <p className={`mt-1 font-mono text-2xl ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain != null ? signed(gain, 2) : "—"}</p>
+            <p className="text-xs text-muted">{account ? `opened ${account.opened}, ${history.length} session${history.length === 1 ? "" : "s"} marked` : "—"}</p>
+          </div>
+          <div className="rounded-xl border border-border bg-bg px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-muted">Doublings done</p>
+            <p className="mt-1 font-mono text-2xl">{done.toFixed(2)} <span className="text-sm text-muted">of {doublings.toFixed(1)}</span></p>
+            <p className="text-xs text-muted">A thousandfold gain is about ten doublings in a row.</p>
+          </div>
+          <div className="rounded-xl border border-border bg-bg px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-muted">Costs and falls</p>
+            <p className="mt-1 font-mono text-2xl">{account ? money(account.costs) : "—"}</p>
+            <p className="text-xs text-muted">{account && value != null ? `paid in trading costs. ${value < peak ? `${signed(value / peak - 1)} from its high.` : "At its high."}` : "—"}</p>
+          </div>
+        </div>
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((done / doublings) * 100)} aria-label="Progress to a million, by doublings">
+          <div className="h-full bg-primary" style={{ width: `${Math.min(100, (done / doublings) * 100)}%` }} />
+        </div>
+        {result?.unavailable && <p className="mt-3 text-sm text-down">No database is attached, so the account cannot be kept.</p>}
+        {result && !result.unavailable && !account && <p className="mt-3 text-sm text-muted">The account opens on the collector's next run after a ranking and a stored session both exist.</p>}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">How long this should take, honestly</h2>
+          <p className="text-xs text-muted">Years from {money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)} at a steady rate, with nothing added along the way.</p>
+        </div>
+        <div className="grid gap-px bg-border sm:grid-cols-4">
+          {challengeResults.cases.map((c) => (
+            <div key={c.id} className="bg-surface px-4 py-3">
+              <p className="font-mono text-2xl">{c.years == null ? "never" : `${Math.round(c.years)} years`}</p>
+              <p className="font-mono text-xs text-muted">{(c.yearly * 100).toFixed(1)}% a year</p>
+              <p className="mt-1 text-xs text-muted">{c.label}</p>
+            </div>
+          ))}
+        </div>
+        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+          {net && every && (
+            <li>
+              In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole winners list made {money(whole?.final ?? 0, 0)} and every stock held equally {money(every.final, 0)}.
+            </li>
+          )}
+          {every && <li>Those figures are too high. The history holds only companies that are still large today, which is why even the average stock shows {(every.yearly * 100).toFixed(0)}% a year here against roughly 10% for US stocks over the long run. The last card is the sober one.</li>}
+          {net && <li>The rule fell {signed(net.worstFall, 0)} at its worst in the backtest. An account on this road should expect to be cut in half at least once.</li>}
+          <li>Can it go faster? Narrower versions were scored and are in the table below. They show higher figures, fall further, and did not clear the bar, so the account does not use them.</li>
+          <li>No rule on this site, or anywhere, turns a thousand dollars into a million quickly without taking risks that usually end at zero. What moves the date most is money added along the way, which this account does not do.</li>
+          {value != null && net && <li>From today's value, at the backtest's rate after costs: about {Math.round(yearsTo(value, CHALLENGE_GOAL, net.yearly) ?? 0)} years.</li>}
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">More aggressive versions, scored</h2>
+          <p className="text-xs text-muted">The same rule holding fewer and fewer of the strongest names, {challengeResults.from} to {challengeResults.to}, after costs. Each is set against the whole winners list and counts as better only at two standard errors in both halves.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Holds</th>
+                <th className="px-2 py-2 font-medium">$1,000 became</th>
+                <th className="px-2 py-2 font-medium">A year</th>
+                <th className="px-2 py-2 font-medium">Worst fall</th>
+                <th className="px-2 py-2 font-medium">Losing years</th>
+                <th className="px-2 py-2 font-medium">Against the list, each half</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {challengeResults.narrow.map((row) => (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">{row.label} <span className="text-muted">(about {row.size} stocks)</span>{row.id === "top5" ? <span className="ml-2 rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">In use</span> : null}</td>
+                  <td className="px-2 py-2">{money(row.final, 0)}</td>
+                  <td className="px-2 py-2">{(row.yearly * 100).toFixed(1)}%</td>
+                  <td className="px-2 py-2 text-down">{signed(row.worstFall, 0)}</td>
+                  <td className="px-2 py-2">{row.downYears} of {row.years}</td>
+                  <td className="px-2 py-2">{signed(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span>, {signed(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className={`px-4 py-2 font-sans ${row.better ? "text-up" : "text-muted"}`}>{row.better ? "better in both halves" : "did not clear the bar"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted">The fewer the names, the more these figures lean on a handful of stocks that happened to survive and soar, which is exactly what the missing-companies problem inflates. Borrowing to go faster was not tested: with falls of this size, a borrowed account is wiped out before it recovers.</p>
+      </section>
+
+      {account && (
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
+            <div>
+              <h2 className="text-sm font-medium">What it holds</h2>
+              <p className="text-xs text-muted">{result?.holdings.length} stocks in equal shares, set from the {account.asOf} ranking. Re-set {account.rebalances} time{account.rebalances === 1 ? "" : "s"}.</p>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Stock</th>
+                  <th className="px-2 py-2 font-medium">Shares</th>
+                  <th className="px-2 py-2 font-medium">Paid</th>
+                  <th className="px-2 py-2 font-medium">Last close</th>
+                  <th className="px-2 py-2 font-medium">Worth</th>
+                  <th className="px-4 py-2 font-medium">Change</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {(result?.holdings ?? []).slice(0, all ? 500 : 15).map((h) => (
+                  <tr key={h.symbol} className="border-t border-border">
+                    <td className="px-4 py-2">
+                      <button type="button" onClick={() => onOpen(h)} className="text-left hover:text-primary">
+                        {h.symbol} <span className="font-sans text-muted">{h.name}</span>
+                      </button>
+                    </td>
+                    <td className="px-2 py-2">{h.shares.toFixed(4)}</td>
+                    <td className="px-2 py-2">{money(h.paid)}</td>
+                    <td className="px-2 py-2">{money(h.price)}</td>
+                    <td className="px-2 py-2">{money(h.value)}</td>
+                    <td className={`px-4 py-2 ${h.price >= h.paid ? "text-up" : "text-down"}`}>{signed(h.price / h.paid - 1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {(result?.holdings.length ?? 0) > 15 && (
+            <button type="button" onClick={() => setAll((open) => !open)} className="w-full px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
+              {all ? "Show the largest 15" : `Show all ${result?.holdings.length}`}
+            </button>
+          )}
+        </section>
+      )}
+
+      {history.length > 1 && (
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-medium">Day by day</h2>
+          </div>
+          <ul className="divide-y divide-border font-mono text-xs">
+            {[...history].reverse().slice(0, 30).map((point, k, list) => {
+              const prior = list[k + 1]?.value;
+              return (
+                <li key={point.day} className="flex justify-between px-4 py-2">
+                  <span className="text-muted">{point.day}</span>
+                  <span>
+                    {money(point.value)}
+                    {prior ? <span className={`ml-3 ${point.value >= prior ? "text-up" : "text-down"}`}>{signed(point.value / prior - 1, 2)}</span> : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <p className="px-1 text-xs text-muted">
+        Re-run the backtest with <span className="font-mono">npm run backtest:challenge</span>. The live account is graded by time, not by a script: it only moves as sessions are stored.
+      </p>
+    </div>
+  );
+}

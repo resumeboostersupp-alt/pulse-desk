@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "The $1,000 challenge",
+    changes: [
+      { kind: "feature", text: "$1K challenge tab: a pretend $1,000 account, run by the collector with no one choosing trades, that holds the strongest half of this month's winners list in equal shares and aims at $1,000,000. Every trade is charged 0.1%. Its value is marked each session." },
+      { kind: "model", text: "The rule was run from 2001 in four widths. The strongest twentieth beat the whole winners list in both halves and turned $1,000 into about $2.2 million after costs, passing a million in late 2024, with a worst fall of 60%. Narrower versions scored higher, fell up to 72% and did not clear the bar. Every figure is flattered by missing failed companies; the page says so and shows a sober case of 72 years at 10% a year." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Holdings, hold periods and a steadier Bitcoin estimate",
     changes: [
       { kind: "model", text: "Stocks that drop off the winners list were followed for the next month: they did about what the average stock did (+0.30% then +0.04% a month, neither clear of zero). Holdings now words an exit as \"the edge is gone\", not as a call that the stock will fall." },

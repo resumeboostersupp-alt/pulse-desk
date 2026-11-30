@@ -1,0 +1,34 @@
+import { createServerFn } from "@tanstack/react-start";
+import type { Account } from "@/lib/challenge";
+
+export type ChallengeResult = {
+  account: Account | null;
+  /** Each holding with its latest stored close, largest first. */
+  holdings: Array<{ symbol: string; name: string; shares: number; paid: number; price: number; value: number }>;
+  value: number | null;
+  updatedAt: string | null;
+  unavailable: string | null;
+};
+
+export const loadChallenge = createServerFn({ method: "GET" }).handler(async (): Promise<ChallengeResult> => {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const rows = await sql<{ value: Account | string; at: string }>`select value, to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from kv where key = 'challenge'`;
+    const value = rows[0]?.value;
+    const account = value ? (typeof value === "string" ? (JSON.parse(value) as Account) : value) : null;
+    if (!account) return { account: null, holdings: [], value: null, updatedAt: null, unavailable: null };
+    const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
+    const closes = meta?.day ? await sql<{ symbol: string; close: number }>`select symbol, close from screen_days where day = ${meta.day}::date` : [];
+    const prices = new Map(closes.map((row) => [row.symbol, Number(row.close)]));
+    const holdings = account.positions
+      .map((p) => {
+        const price = prices.get(p.symbol) ?? p.paid;
+        return { symbol: p.symbol, name: p.name, shares: p.shares, paid: p.paid, price, value: p.shares * price };
+      })
+      .sort((a, b) => b.value - a.value);
+    return { account, holdings, value: holdings.reduce((sum, h) => sum + h.value, account.cash), updatedAt: rows[0]?.at ?? null, unavailable: null };
+  } catch (error) {
+    return { account: null, holdings: [], value: null, updatedAt: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+  }
+});

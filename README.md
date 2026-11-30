@@ -33,6 +33,7 @@ result to publish it.
 | `npm run backtest:screens` | The four stock screens | Monthly |
 | `npm run backtest:factors` | Stock-selection rules on the whole universe since 2001. Several minutes; the download is kept in `data/cache` for a day and a half | Monthly |
 | `npm run compare:plays` | Six ways of narrowing the twelve-month-winners list, each against the list itself. Seconds, from the saved history | Monthly |
+| `npm run backtest:challenge` | What $1,000 became since 2001 under the winners-list rule, and years to $1,000,000 at each rate. Seconds, from the saved history | Monthly |
 | `npm run backtest:rotation` | The winners rule on sector, country and asset-class funds, where no failed funds are missing | Monthly |
 | `npm run backtest:portfolio` | Five portfolio rules across nine funds, and the risk forecast | Monthly |
 | `npm run universe:update` | The list of US stocks worth $1B or more | Monthly |

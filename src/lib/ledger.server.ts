@@ -7,6 +7,7 @@
 // test, not a backtest.
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
+import { CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
 import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
@@ -566,6 +567,42 @@ export async function runIfDue(source: string, minutes = 14): Promise<{ ran: boo
   return { ran: true, report: await runCollector({ source }) };
 }
 
+/**
+ * The pretend $1,000 account. It holds the strongest half of this month's
+ * winners list in equal shares, bought at the last stored close, and is re-set when a new month's
+ * ranking arrives. Its value is marked once per stored session.
+ */
+async function runChallenge(sql: Sql): Promise<string> {
+  const stored = await sql<{ key: string; value: unknown }>`select key, value from kv where key in ('plays', 'challenge')`;
+  const read = <T,>(key: string) => {
+    const value = stored.find((row) => row.key === key)?.value;
+    return value == null ? null : ((typeof value === "string" ? JSON.parse(value) : value) as T);
+  };
+  const plays = read<{ asOf: string; lists: Record<string, Array<{ symbol: string; name: string; up12?: boolean | null }>> }>("plays");
+  // The strongest half of the top tenth, in rank order, less any name that is below its level of a year ago.
+  const ranked = plays?.lists.momentum ?? [];
+  const picks = ranked.slice(0, Math.ceil(ranked.length * CHALLENGE_SHARE)).filter((pick) => pick.up12 !== false);
+  if (!plays || picks.length < 20) return "challenge waits for a ranking";
+  const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
+  if (!meta?.day) return "challenge waits for a stored session";
+  const closes = await sql<{ symbol: string; close: number }>`select symbol, close from screen_days where day = ${meta.day}::date`;
+  const prices = new Map(closes.map((row) => [row.symbol, Number(row.close)]));
+  let account = read<Account>("challenge");
+  let did = "marked";
+  if (!account) {
+    account = rebalance(openAccount(meta.day), picks, prices, meta.day, plays.asOf);
+    did = "opened";
+  } else if (account.asOf !== plays.asOf) {
+    account = rebalance(account, picks, prices, meta.day, plays.asOf);
+    did = "re-set";
+  } else if (account.history.at(-1)?.day === meta.day) {
+    return "challenge up to date";
+  }
+  account = mark(account, prices, meta.day);
+  await sql`insert into kv (key, value, at) values ('challenge', ${JSON.stringify(account)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return `challenge ${did} at ${meta.day}: $${account.history.at(-1)!.value.toFixed(2)}`;
+}
+
 /** One pass: store, write down, grade. Each step fails alone. */
 export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string } = {}): Promise<RunReport> {
   const started = Date.now();
@@ -589,6 +626,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("scan", () => collectScreen(sql, options.forceScan === true));
   await step("plays", () => collectPlays(sql, options.forcePlays === true));
   await step("grade plays", () => gradePlays(sql));
+  await step("challenge", () => runChallenge(sql));
   await step("grade crowd", () => gradeCrowd(sql));
   await step("grade btc", () => gradeBtc(sql));
   await step("grade nfl", () => gradeNfl(sql));
