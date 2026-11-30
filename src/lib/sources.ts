@@ -41,7 +41,6 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     sources: [
       { name: "Kalshi", gives: "Prices on every open market, and how weather, economy, politics and sports contracts settled", feeds: "The All bets list, the crowd's odds on every event tab, and the scoring of the crowd against this site's models", limit: "The full list refreshes every few hours." },
       { name: "Polymarket", gives: "Prices on its most traded open events, every subject", feeds: "The All bets list and the Politics tab", limit: "The most traded events only, refreshed every few hours. Shown, not yet graded." },
-      { name: "PredictIt", gives: "Prices on US politics", feeds: "The Politics tab" },
     ],
   },
   {

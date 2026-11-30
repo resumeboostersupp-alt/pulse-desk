@@ -343,6 +343,17 @@ export const loadSeries = createServerFn({ method: "POST" })
     return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, bars: parsed.bars };
   });
 
+/** Feed text with its character codes turned back into characters. "&amp;" goes last, so "&amp;lt;" stays as written. */
+const plain = (text: string) =>
+  text
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+
 export const loadEvents = createServerFn({ method: "GET" }).handler(async (): Promise<Headline[]> => {
   const res = await fetch("https://feeds.bbci.co.uk/news/business/rss.xml", {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
@@ -353,11 +364,11 @@ export const loadEvents = createServerFn({ method: "GET" }).handler(async (): Pr
   const headlines: Headline[] = [];
   for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 12)) {
     const block = match[1];
-    const title = (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
-      .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
-    const url = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "";
+    const title = plain(block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
+      .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/\s+/g, " ").trim();
+    const url = plain(block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "");
     const date = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]?.trim() ?? "";
-    if (title && url) headlines.push({ title, url, source: "BBC", date });
+    if (title && url && !headlines.some((h) => h.url === url)) headlines.push({ title, url, source: "BBC", date });
   }
   return headlines;
 });
@@ -388,15 +399,16 @@ export const loadCompanyNews = createServerFn({ method: "POST" })
       let down = 0;
       for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 6)) {
         const block = match[1];
-        const title = (block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
-          .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/\s+/g, " ").trim();
-        const url = block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "";
+        const title = plain(block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
+          .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/\s+/g, " ").trim();
+        const url = plain(block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "");
         if (!title || !url) continue;
         headlines.push({ title, url });
         up += wordHits(title, UP_WORDS);
         down += wordHits(title, DOWN_WORDS);
       }
-      const lean = up === 0 && down === 0 ? "unclear" : up > down ? "positive" : down > up ? "negative" : "mixed";
+      // One word in one headline is not a lean: "upgrade" can be about a product. Two more hits one way than the other are needed.
+      const lean = up === 0 && down === 0 ? "unclear" : up - down >= 2 ? "positive" : down - up >= 2 ? "negative" : up > 0 && down > 0 ? "mixed" : "unclear";
       return { symbol, lean, headlines };
     } catch {
       return empty;

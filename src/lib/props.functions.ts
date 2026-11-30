@@ -58,12 +58,15 @@ export const loadProps = createServerFn({ method: "GET" }).handler(async (): Pro
   for (const stat of PROP_STATS) {
     const markets: KMarket[] = [];
     let cursor = "";
-    for (let page = 0; page < 3; page++) {
+    // A full slate runs to a few thousand contracts a stat. Stopping early left whole games out and could cut a player's ladder in two.
+    for (let page = 0; page < 20; page++) {
       try {
         const data = (await kalshi(`/markets?series_ticker=${PROP_INFO[stat].series}&status=open&limit=200${cursor ? `&cursor=${cursor}` : ""}`)) as { markets?: KMarket[]; cursor?: string };
         markets.push(...(data.markets ?? []));
         cursor = data.cursor ?? "";
         if (!cursor) break;
+        // Paced, so a full slate is not sixty requests in a row.
+        await new Promise((resolve) => setTimeout(resolve, 150));
       } catch {
         break;
       }

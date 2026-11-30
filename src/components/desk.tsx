@@ -3924,7 +3924,10 @@ const VARIANT_NAME: Record<string, string> = {
 };
 
 function NflPlayer({ pick, rank }: { pick: NflPick; rank: number }) {
-  const tilt = (x: number) => `${x >= 1 ? "+" : "−"}${Math.abs(Math.round((x - 1) * 100))}%`;
+  const tilt = (x: number) => {
+    const points = Math.round((x - 1) * 100);
+    return points === 0 ? "0%" : `${points > 0 ? "+" : "−"}${Math.abs(points)}%`;
+  };
   return (
     <li className="flex items-baseline justify-between gap-3 py-2">
       <span className="min-w-0">
@@ -4022,9 +4025,9 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                 </p>
               </div>
               <p className="mt-1 text-xs text-muted">
-                {game.line ? `${game.line}, total ${game.total ?? "—"}` : "No betting line posted"}
+                {game.line ? `${game.line}, total ${game.total ?? "—"}` : game.state === "post" ? "Betting line taken down after the final" : "No betting line posted"}
                 {game.homeImplied != null && game.awayImplied != null ? ` · implied ${game.away} ${game.awayImplied.toFixed(1)}, ${game.home} ${game.homeImplied.toFixed(1)}` : ""}
-                {" · "}{game.indoor ? "Indoors" : game.weather ?? "Outdoors, no forecast posted"}
+                {" · "}{game.indoor ? "Indoors" : game.weather ?? (game.state === "post" ? "Outdoors" : "Outdoors, no forecast posted")}
               </p>
               {game.homeWin != null && (
                 <p className="mt-1 text-xs">
@@ -4032,7 +4035,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                   <span className="font-mono text-primary">{Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%</span> to win.
                 </p>
               )}
-              {game.state !== "pre" && <p className="mt-1 text-xs text-muted">Projections are from before kickoff and do not change during the game.</p>}
+              {game.state !== "pre" && <p className="mt-1 text-xs text-muted">These are rebuilt from season figures and today's injury list, not saved from before kickoff, so a player hurt in the game drops out of them. The picks as they stood before kickoff are on the Record tab.</p>}
             </div>
             <div className="grid gap-x-6 px-4 py-2 sm:grid-cols-3">
               {POSITIONS.map((p) => (
@@ -4451,10 +4454,11 @@ function Events({ events }: { events: Headline[] | null }) {
     <section className="rounded-xl border border-border bg-surface">
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Newspaper size={16} className="text-primary" />
-        <h2 className="text-sm font-medium">World and market headlines</h2>
-        <span className="ml-auto font-mono text-[11px] text-muted">BBC Business</span>
+        <h2 className="text-sm font-medium">BBC Business headlines</h2>
+        <span className="ml-auto font-mono text-[11px] text-muted">In the BBC's order, not by time</span>
       </div>
       {!events && <p className="px-4 py-6 text-sm text-muted">Scanning public news…</p>}
+      {events && !events.length && <p className="px-4 py-6 text-sm text-muted">The BBC feed did not answer. Nothing to show.</p>}
       <ul>
         {(events ?? []).map((e) => (
           <li key={e.url} className="border-b border-border last:border-0">
@@ -4462,7 +4466,7 @@ function Events({ events }: { events: Headline[] | null }) {
               <p className="text-sm font-medium">{e.title}</p>
               <p className="mt-1 font-mono text-[11px] text-muted">
                 {e.source}
-                {e.date ? ` · ${e.date.slice(0, 8)}` : ""}
+                {e.date && Number.isFinite(Date.parse(e.date)) ? <span suppressHydrationWarning>{` · ${new Date(e.date).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}</span> : ""}
               </p>
             </a>
           </li>

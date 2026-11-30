@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Audit of the exchange lists, NFL, politics sources and news",
+    changes: [
+      { kind: "data", text: "Kalshi and Polymarket, checked against the exchanges: of 100 stored bets on each, read a quarter of an hour earlier at most, 93 on Kalshi and 99 on Polymarket were within 2 cents of the live quote, the rest had moved or closed since. No outcome name and no link was wrong." },
+      { kind: "fix", text: "NFL props: only the first 600 contracts per statistic were read, about six games' worth. On a full Sunday that left games out and could give a player the wrong line. All of them are read now." },
+      { kind: "fix", text: "NFL: a finished game said \"No betting line posted\" when the line had only been taken down after the final, and said its projections were from before kickoff when they are rebuilt with today's injury list. Both lines now say what is true." },
+      { kind: "fix", text: "Company news: one word in one headline could colour the reading \"Positive lean\" (\"upgrade\" in a story about upgrading a product). It now takes two more hits one way than the other." },
+      { kind: "fix", text: "Headlines: dates showed as \"Mon, 30\" with no month or time; the box was titled \"World and market headlines\" though it is the BBC's business feed in the BBC's order; links carried a garbled tracking code; an empty feed showed an empty box. All fixed." },
+      { kind: "fix", text: "Sources said PredictIt feeds the Politics tab. It does not: that tab shows Kalshi and Polymarket only. The line is removed." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Correction: the pullback entry did not pass",
     changes: [
       { kind: "fix", text: "Withdrawn: the claim that buying a fund at a 10-day low inside an uptrend beat buying on any uptrend day. The measure was faulty. It compared pullback days with the other days of the same month, which are by construction days that came before a fall. On made-up prices with no memory it reported an edge every time. It was caught when a repeat on fresh data came back far stronger than the original." },
