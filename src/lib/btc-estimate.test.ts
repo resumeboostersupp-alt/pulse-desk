@@ -65,3 +65,11 @@ test("the busy stretch stays put when US clocks change", async () => {
   assert.equal(newYorkLag(at("2026-11-01T05:59:00Z")), 4 * 3600);
   assert.equal(newYorkLag(at("2026-11-01T06:00:00Z")), 5 * 3600);
 });
+
+test("tempering pulls a probability toward even and leaves 50% alone", async () => {
+  const { temperP } = await import("./btc-estimate.ts");
+  assert.equal(temperP(0.5, 0.8), 0.5);
+  assert.ok(temperP(0.8, 0.8) < 0.8 && temperP(0.8, 0.8) > 0.5);
+  assert.ok(temperP(0.2, 0.8) > 0.2 && temperP(0.2, 0.8) < 0.5);
+  assert.equal(temperP(0.73, 1), 0.73);
+});

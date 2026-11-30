@@ -37,6 +37,32 @@ export type BtcModel = {
   /** The 80% range's record in the liveliest and quietest quarter of the day, on unseen windows. Both should be near 80%. */
   coverBusy: Tally;
   coverQuiet: Tally;
+  /**
+   * How much of the move so far tends to be given back (negative) or added to
+   * (positive) by the close, after one and after two of the window's three
+   * bars. Index 0 is the window's start, where there is no move yet. All zero
+   * when the adjustment is off.
+   */
+  pull: number[];
+  /**
+   * One shape per bar of the window (at its start, after one bar, after two),
+   * when the shapes are learned apart. What is left after one bar is spread
+   * differently from what is left after two, and one pooled shape blurs them.
+   */
+  grids?: number[][];
+  /** The favored side's record at each point in the window, on unseen windows: what was quoted on average and how often it won. */
+  sideBy: Array<{ quoted: number; hits: number; n: number }>;
+  /**
+   * How much the spread listens to the window's own move so far, from 0 (not
+   * at all) upward. A window that starts with a large move tends to keep
+   * moving more than the day's figure says, so the spread is widened for it.
+   */
+  fresh: number;
+  /**
+   * How far the side probability is pulled toward 50% after one and after two
+   * bars: 1 leaves it alone, less than 1 makes it less sure. Index 0 is unused.
+   */
+  temper: number[];
 };
 
 export type Bar5 = { t: number; o: number; c: number };
@@ -94,8 +120,36 @@ export function slotOf(t: number, clock: BtcClock): number {
  * Fits the spread and scores it. `bars` are finished 5-minute bars, oldest first.
  * With `hourly` off, every hour is treated alike, which is how it used to work.
  */
-export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClock } = {}): BtcModel | null {
+/** Whether the estimate leans on the move so far being partly given back. Chosen by scripts/compare-btc.mjs. */
+export const BTC_PULL = false;
+/** Whether each bar of the window gets its own shape. Chosen by scripts/compare-btc.mjs. */
+export const BTC_BY_BAR = false;
+/** Whether the spread listens to the window's own move so far. Chosen by scripts/compare-btc.mjs. */
+export const BTC_FRESH = false;
+/** Whether the side probability is tempered per bar. Chosen by scripts/compare-btc.mjs. */
+export const BTC_TEMPER = true;
+
+/** Pulls a probability toward 50% (`by` below 1) or away from it (above 1), on the log-odds scale. */
+export function temperP(p: number, by: number): number {
+  if (by === 1) return p;
+  const odds = Math.log(p / (1 - p)) * by;
+  return 1 / (1 + Math.exp(-odds));
+}
+const FRESH_CHOICES = [0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4];
+
+/** The spread per 5-minute bar once `elapsed` bars of the window have produced a log move of `soFar`. */
+export function freshVol(vol: number, soFar: number, elapsed: number, fresh: number): number {
+  if (!(fresh > 0) || !(elapsed > 0)) return vol;
+  const weight = fresh * Math.min(1, elapsed);
+  return Math.sqrt((1 - weight) * vol * vol + (weight * soFar * soFar) / Math.max(elapsed, 1));
+}
+
+export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClock; pull?: boolean; byBar?: boolean; fresh?: boolean; temper?: boolean } = {}): BtcModel | null {
   const hourly = options.hourly !== false;
+  const usePull = options.pull ?? BTC_PULL;
+  const byBar = options.byBar ?? BTC_BY_BAR;
+  const useFresh = options.fresh ?? BTC_FRESH;
+  const useTemper = options.temper ?? BTC_TEMPER;
   const clock = options.clock ?? BTC_CLOCK;
   const slots = SLOTS[clock];
   if (bars.length < DAY_BARS * 4) return null;
@@ -156,13 +210,78 @@ export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClo
     }
   }
   for (const w of wins) w.vol *= hourScale[w.hour];
-  const learned: number[] = [];
-  for (const w of wins.slice(0, cut)) {
-    for (let k = 0; k < 3; k++) learned.push(Math.log(w.close / w.after[k]) / (w.vol * Math.sqrt(3 - k)));
+  // The slope of what is left of the window on what has happened so far, on the older windows only.
+  const pull = [0, 0, 0];
+  if (usePull) {
+    for (let k = 1; k < 3; k++) {
+      let xy = 0;
+      let xx = 0;
+      for (const w of wins.slice(0, cut)) {
+        const soFar = Math.log(w.after[k] / w.open);
+        xy += soFar * Math.log(w.close / w.after[k]);
+        xx += soFar * soFar;
+      }
+      pull[k] = xx > 0 ? xy / xx : 0;
+    }
   }
-  learned.sort((a, b) => a - b);
-  const grid: number[] = [];
-  for (let q = 0; q <= 100; q++) grid.push(learned[Math.min(learned.length - 1, Math.round((q / 100) * (learned.length - 1)))]);
+  /** What is left of the window after bar `k`, less the part the move so far predicts. */
+  const rest = (w: Win, k: number) => Math.log(w.close / w.after[k]) - pull[k] * Math.log(w.after[k] / w.open);
+  const spreadOf = (w: Win, k: number, fresh: number) => freshVol(w.vol, Math.log(w.after[k] / w.open), k, fresh) * Math.sqrt(3 - k);
+  const gridOf = (values: number[]) => {
+    values.sort((a, b) => a - b);
+    const out: number[] = [];
+    for (let q = 0; q <= 100; q++) out.push(values[Math.min(values.length - 1, Math.round((q / 100) * (values.length - 1)))]);
+    return out;
+  };
+  const shapesFor = (fresh: number) => {
+    const all: number[] = [];
+    const by: number[][] = [[], [], []];
+    for (const w of wins.slice(0, cut)) {
+      for (let k = 0; k < 3; k++) {
+        const z = rest(w, k) / spreadOf(w, k, fresh);
+        all.push(z);
+        by[k].push(z);
+      }
+    }
+    return { grid: gridOf(all), grids: byBar ? by.map(gridOf) : undefined };
+  };
+  // The weight is picked on the older windows only: whichever gives the side probability its lowest miss there.
+  let fresh = 0;
+  if (useFresh) {
+    let best = Infinity;
+    for (const choice of FRESH_CHOICES) {
+      const shapes = shapesFor(choice);
+      let miss = 0;
+      for (const w of wins.slice(0, cut)) {
+        for (let k = 1; k < 3; k++) {
+          const p = 1 - cdf(shapes.grids?.[k] ?? shapes.grid, (-(1 + pull[k]) * Math.log(w.after[k] / w.open)) / spreadOf(w, k, choice));
+          miss += (p - (w.close > w.open ? 1 : 0)) ** 2;
+        }
+      }
+      if (miss < best - 1e-9) {
+        best = miss;
+        fresh = choice;
+      }
+    }
+  }
+  const { grid, grids } = shapesFor(fresh);
+  const rawSide = (w: Win, k: number) => 1 - cdf(grids?.[k] ?? grid, (-(1 + pull[k]) * Math.log(w.after[k] / w.open)) / spreadOf(w, k, fresh));
+  // Tempering is also picked on the older windows only, one figure per bar.
+  const temper = [1, 1, 1];
+  if (useTemper) {
+    for (let k = 1; k < 3; k++) {
+      let best = Infinity;
+      for (let by = 0.5; by <= 1.3001; by += 0.05) {
+        let miss = 0;
+        for (const w of wins.slice(0, cut)) miss += (temperP(rawSide(w, k), by) - (w.close > w.open ? 1 : 0)) ** 2;
+        if (miss < best - 1e-9) {
+          best = miss;
+          temper[k] = Math.round(by * 100) / 100;
+        }
+      }
+    }
+  }
+  const sideBy = [0, 1, 2].map(() => ({ quoted: 0, hits: 0, n: 0 }));
 
   const cover80: Tally = { hits: 0, n: 0 };
   const coverBusy: Tally = { hits: 0, n: 0 };
@@ -179,15 +298,14 @@ export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClo
   const conf70: Tally = { hits: 0, n: 0 };
   let brier = 0;
   let brierN = 0;
-  const q10 = quantile(grid, 0.1);
-  const q90 = quantile(grid, 0.9);
   const test = wins.slice(cut);
   for (const w of test) {
     const above = w.close > w.open;
     for (let k = 0; k < 3; k++) {
-      const s = w.vol * Math.sqrt(3 - k);
-      const left = Math.log(w.close / w.after[k]);
-      const inside = left >= q10 * s && left <= q90 * s;
+      const s = spreadOf(w, k, fresh);
+      const left = rest(w, k);
+      const shape = grids?.[k] ?? grid;
+      const inside = left >= quantile(shape, 0.1) * s && left <= quantile(shape, 0.9) * s;
       cover80.n += 1;
       if (inside) cover80.hits += 1;
       const group = busy.has(w.hour) ? coverBusy : quiet.has(w.hour) ? coverQuiet : null;
@@ -196,7 +314,10 @@ export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClo
         if (inside) group.hits += 1;
       }
       if (k === 0) continue;
-      const p = 1 - cdf(grid, -Math.log(w.after[k] / w.open) / s);
+      const p = temperP(rawSide(w, k), temper[k]);
+      sideBy[k].quoted += Math.max(p, 1 - p);
+      sideBy[k].n += 1;
+      if (p >= 0.5 === above) sideBy[k].hits += 1;
       brier += (p - (above ? 1 : 0)) ** 2;
       brierN += 1;
       if (p >= 0.7 || p <= 0.3) {
@@ -207,7 +328,7 @@ export function fitBtc(bars: Bar5[], options: { hourly?: boolean; clock?: BtcClo
   }
   const liveVol = vol[bars.length - 1];
   if (liveVol == null || !brierN) return null;
-  return { vol5: liveVol, grid, cover80, conf70, brier: brier / brierN, brierFlat: 0.25, windows: wins.length, testWindows: test.length, hourScale, clock, coverBusy, coverQuiet };
+  return { vol5: liveVol, grid, cover80, conf70, brier: brier / brierN, brierFlat: 0.25, windows: wins.length, testWindows: test.length, hourScale, clock, coverBusy, coverQuiet, pull, grids, fresh, temper, sideBy: sideBy.map((x) => ({ ...x, quoted: x.n ? x.quoted / x.n : 0 })) };
 }
 
 export type BtcEstimate = {
@@ -221,12 +342,26 @@ export type BtcEstimate = {
 /** The estimate for a window that opened at `open`, with `price` now and `secondsLeft` to run. */
 export function estimateBtc(model: BtcModel, open: number, price: number, secondsLeft: number, now = Date.now()): BtcEstimate {
   const lively = model.hourScale?.[slotOf(Math.floor(now / 1000), model.clock ?? "utc")] ?? 1;
-  const spread = model.vol5 * lively * Math.sqrt(Math.max(secondsLeft, 1) / STEP);
-  const pAbove = 1 - cdf(model.grid, -Math.log(price / open) / spread);
+  const elapsed = Math.max(0, (WINDOW - secondsLeft) / STEP);
+  const spread = freshVol(model.vol5 * lively, Math.log(price / open), elapsed, model.fresh ?? 0) * Math.sqrt(Math.max(secondsLeft, 1) / STEP);
+  const soFar = Math.log(price / open);
+  // Which of the window's three bars is running picks the slope learned for it.
+  const bar = Math.min(2, Math.max(0, Math.floor((WINDOW - secondsLeft) / STEP)));
+  const lean = (model.pull?.[bar] ?? 0) * soFar;
+  // With a shape per bar, the estimate slides from the running bar's shape to the next one's as the bar fills.
+  const into = Math.min(1, Math.max(0, (WINDOW - secondsLeft) / STEP - bar));
+  const here = model.grids?.[bar] ?? model.grid;
+  const next = model.grids?.[Math.min(2, bar + 1)] ?? model.grid;
+  const mix = (f: (grid: number[]) => number) => (1 - into) * f(here) + into * f(next);
+  // During the first bar the one-bar figure applies; after that it slides to the two-bar one.
+  const t1 = model.temper?.[1] ?? 1;
+  const t2 = model.temper?.[2] ?? 1;
+  const by = elapsed <= 1 ? t1 : elapsed >= 2 ? t2 : t1 + (t2 - t1) * (elapsed - 1);
+  const pAbove = temperP(1 - mix((grid) => cdf(grid, -(soFar + lean) / spread)), by);
   return {
     pAbove,
-    mid: price * Math.exp(quantile(model.grid, 0.5) * spread),
-    low: price * Math.exp(quantile(model.grid, 0.1) * spread),
-    high: price * Math.exp(quantile(model.grid, 0.9) * spread),
+    mid: price * Math.exp(lean + mix((grid) => quantile(grid, 0.5)) * spread),
+    low: price * Math.exp(lean + mix((grid) => quantile(grid, 0.1)) * spread),
+    high: price * Math.exp(lean + mix((grid) => quantile(grid, 0.9)) * spread),
   };
 }

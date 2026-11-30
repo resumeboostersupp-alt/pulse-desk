@@ -44,8 +44,9 @@ const replay = (options) => {
   return { all, session };
 };
 const { slotOf } = await import(new URL("../src/lib/btc-estimate.ts", import.meta.url).href);
-for (const [name, options] of [["all-day", { hourly: false }], ["UTC hour", { clock: "utc" }], ["New York hour", { clock: "newyork" }], ["New York half-hour", { clock: "newyork30" }]]) {
+for (const [name, given] of [["all-day", { hourly: false, pull: false, fresh: false }], ["UTC hour", { clock: "utc", pull: false, fresh: false }], ["New York hour", { clock: "newyork", pull: false, byBar: false, fresh: false }], ["New York half-hour", { clock: "newyork30", pull: false, fresh: false }], ["NY hour + pull", { clock: "newyork", pull: true, byBar: false, fresh: false }], ["NY hour, by bar", { clock: "newyork", pull: false, byBar: true, fresh: false }], ["NY, by bar + pull", { clock: "newyork", pull: true, byBar: true, fresh: false }], ["NY hour + fresh", { clock: "newyork", pull: false, byBar: false, fresh: true }], ["NY + fresh + pull", { clock: "newyork", pull: true, byBar: false, fresh: true }], ["NY hour + temper", { clock: "newyork", pull: false, byBar: false, fresh: false, temper: true }], ["NY + pull + temper", { clock: "newyork", pull: true, byBar: false, fresh: false, temper: true }]]) {
+  const options = { temper: false, ...given };
   const m = fitBtc(bars, options);
   const live = replay(options);
-  console.log(`${name.padEnd(19)} one fit: overall ${pc(m.cover80)} | liveliest quarter ${pc(m.coverBusy)} | quietest ${pc(m.coverQuiet)} | miss ${m.brier.toFixed(4)}   replayed 6 days: overall ${pc(live.all)} | US session ${pc(live.session)}`);
+  console.log(`${name.padEnd(19)} one fit: overall ${pc(m.cover80)} | liveliest quarter ${pc(m.coverBusy)} | quietest ${pc(m.coverQuiet)} | side at 70%+ ${pc(m.conf70)} | miss ${m.brier.toFixed(5)} | pull ${m.pull.map((x) => x.toFixed(3)).join(",")} fresh ${m.fresh} temper ${m.temper.join(",")} | side after 1 bar: quoted ${(100 * m.sideBy[1].quoted).toFixed(1)}% won ${pc(m.sideBy[1])}, after 2: quoted ${(100 * m.sideBy[2].quoted).toFixed(1)}% won ${pc(m.sideBy[2])}   replayed 6 days: overall ${pc(live.all)} | US session ${pc(live.session)}`);
 }
