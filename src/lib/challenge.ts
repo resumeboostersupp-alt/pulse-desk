@@ -18,7 +18,8 @@ export const CHALLENGE_COST = 0.001;
  */
 export const CHALLENGE_SHARE = 0.5;
 
-export type Position = { symbol: string; name: string; shares: number; paid: number };
+/** `last` is the price the position was last valued at, so a stock with no price today is carried at that and not at what was paid. */
+export type Position = { symbol: string; name: string; shares: number; paid: number; last?: number };
 export type Trade = { day: string; symbol: string; side: "buy" | "sell"; shares: number; price: number };
 export type Account = {
   /** The session the account was opened at. */
@@ -36,14 +37,46 @@ export type Account = {
   /** Dollars paid in trading costs so far. */
   costs: number;
   rebalances: number;
+  /** Holdings that had no price at the last mark and were carried at their last valued price: stocks that were acquired, delisted or missed by the scan. */
+  unpriced?: number;
 };
 
 export type ListPick = { symbol: string; name: string };
 export type Prices = Map<string, number>;
 
-/** What the account is worth at these prices. A position with no price is carried at what was paid. */
+/** The price a position is valued at: today's if there is one, else the last one it was valued at. */
+export const priceOf = (p: Position, prices: Prices) => prices.get(p.symbol) ?? p.last ?? p.paid;
+
+/** What the account is worth at these prices. A position with no price today is carried at its last valued price. */
 export function valueOf(account: Pick<Account, "cash" | "positions">, prices: Prices): number {
-  return account.positions.reduce((sum, p) => sum + p.shares * (prices.get(p.symbol) ?? p.paid), account.cash);
+  return account.positions.reduce((sum, p) => sum + p.shares * priceOf(p, prices), account.cash);
+}
+
+/** A stored price and the day's own return disagreeing by more than this is read as a share split, not a move. */
+export const SPLIT_GAP = 1.3;
+
+/**
+ * Keeps share counts right through stock splits. `moved` is how far each stock
+ * actually moved since the account was last valued, as growth (1.02 is +2%),
+ * built from each day's own return, which a split does not disturb. When the
+ * stored price says something very different, the share count is changed so
+ * the position's value follows the real move. A 2-for-1 split halves the
+ * price and doubles the shares; nothing is gained or lost.
+ */
+export function applySplits(account: Account, prices: Prices, moved: Map<string, number>, day: string): Account {
+  const fixed: string[] = [];
+  const positions = account.positions.map((p) => {
+    const price = prices.get(p.symbol);
+    const growth = moved.get(p.symbol);
+    if (price == null || !(price > 0) || p.last == null || !(p.last > 0) || growth == null || !(growth > 0)) return p;
+    const stored = price / p.last;
+    if (Math.abs(Math.log(stored / growth)) <= Math.log(SPLIT_GAP)) return p;
+    const shares = (p.shares * p.last * growth) / price;
+    fixed.push(p.symbol);
+    return { ...p, shares, paid: (p.paid * p.shares) / shares };
+  });
+  if (!fixed.length) return account;
+  return { ...account, positions, log: [...(account.log ?? []), { day, text: `Share counts adjusted for a split in ${fixed.join(", ")}. The value of ${fixed.length === 1 ? "that holding" : "those holdings"} is unchanged by it.` }].slice(-200) };
 }
 
 /**
@@ -61,13 +94,13 @@ export function rebalance(account: Account, picks: ListPick[], prices: Prices, d
   // First pass: what trading to the targets would cost, so the targets can be set from what is left.
   const targetBefore = total / wanted.length;
   for (const pick of wanted) traded += Math.abs(targetBefore - (held.get(pick.symbol)?.shares ?? 0) * prices.get(pick.symbol)!);
-  for (const p of account.positions) if (!wanted.some((pick) => pick.symbol === p.symbol)) traded += p.shares * (prices.get(p.symbol) ?? p.paid);
+  for (const p of account.positions) if (!wanted.some((pick) => pick.symbol === p.symbol)) traded += p.shares * priceOf(p, prices);
   const cost = traded * CHALLENGE_COST;
   const target = (total - cost) / wanted.length;
   const positions: Position[] = [];
   for (const p of account.positions) {
     if (wanted.some((pick) => pick.symbol === p.symbol)) continue;
-    trades.push({ day, symbol: p.symbol, side: "sell", shares: p.shares, price: prices.get(p.symbol) ?? p.paid });
+    trades.push({ day, symbol: p.symbol, side: "sell", shares: p.shares, price: priceOf(p, prices) });
   }
   for (const pick of wanted) {
     const price = prices.get(pick.symbol)!;
@@ -77,7 +110,7 @@ export function rebalance(account: Account, picks: ListPick[], prices: Prices, d
     if (Math.abs(change * price) > 0.005) trades.push({ day, symbol: pick.symbol, side: change > 0 ? "buy" : "sell", shares: Math.abs(change), price });
     // The price paid is the average over what was already held and what was added.
     const paid = before && change > 0 ? (before.shares * before.paid + change * price) / shares : before ? before.paid : price;
-    positions.push({ symbol: pick.symbol, name: pick.name, shares, paid });
+    positions.push({ symbol: pick.symbol, name: pick.name, shares, paid, last: price });
   }
   const sold = account.positions.filter((p) => !wanted.some((pick) => pick.symbol === p.symbol)).length;
   const bought = wanted.filter((pick) => !held.has(pick.symbol)).length;
@@ -116,8 +149,11 @@ export function mark(account: Account, prices: Prices, day: string, allMove?: nu
   const bench = before == null ? CHALLENGE_START : allMove != null && Number.isFinite(allMove) ? before * (1 + allMove) : before;
   const history = account.history.filter((point) => point.day !== day);
   history.push({ day, value, bench });
+  // Remember the price each holding was valued at, for the next day's split check and for days it has no price.
+  const positions = account.positions.map((p) => ({ ...p, last: priceOf(p, prices) }));
+  const unpriced = account.positions.filter((p) => !prices.has(p.symbol)).length;
   history.sort((a, b) => (a.day < b.day ? -1 : 1));
-  return { ...account, history: history.slice(-3000) };
+  return { ...account, positions, unpriced, history: history.slice(-3000) };
 }
 
 /** Years to turn `from` into `to` at a steady yearly growth rate. null when it never gets there. */

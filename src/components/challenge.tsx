@@ -154,7 +154,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
             <div>
               <h2 className="text-sm font-medium">What it holds</h2>
-              <p className="text-xs text-muted">{result?.holdings.length} stocks in equal shares, set from the {account.asOf} ranking. Re-set {account.rebalances} time{account.rebalances === 1 ? "" : "s"}.</p>
+              <p className="text-xs text-muted">{result?.holdings.length} stocks in equal shares, set from the {account.asOf} ranking. Re-set {account.rebalances} time{account.rebalances === 1 ? "" : "s"}.{account.unpriced ? ` ${account.unpriced} had no price at the last close and ${account.unpriced === 1 ? "is" : "are"} carried at the last price seen.` : ""}</p>
             </div>
           </div>
           <div className="overflow-x-auto">

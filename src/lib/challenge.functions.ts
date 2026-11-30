@@ -23,7 +23,7 @@ export const loadChallenge = createServerFn({ method: "GET" }).handler(async ():
     const prices = new Map(closes.map((row) => [row.symbol, Number(row.close)]));
     const holdings = account.positions
       .map((p) => {
-        const price = prices.get(p.symbol) ?? p.paid;
+        const price = prices.get(p.symbol) ?? p.last ?? p.paid;
         return { symbol: p.symbol, name: p.name, shares: p.shares, paid: p.paid, price, value: p.shares * price };
       })
       .sort((a, b) => b.value - a.value);

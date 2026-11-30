@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Stock splits no longer distort the challenge or the list's grade",
+    changes: [
+      { kind: "fix", text: "The $1K challenge valued each holding as shares times the stored closing price. A two-for-one split halves the price, so the holding would have shown a loss of half. The account now compares the stored price with the day's own return, and when they disagree by more than 30% it adjusts the share count so the value follows the real move. The journal records each adjustment." },
+      { kind: "fix", text: "A holding with no price on a given day, because it was acquired, delisted or missed by the scan, was valued at what was paid for it. It is now carried at the last price it was valued at, and the page says how many holdings are in that state." },
+      { kind: "fix", text: "The monthly grade of the winners list compared closing prices stored on two different days, with the same split problem, and silently left out any stock without a price on the last day. It now reads each stock's move from one freshly fetched, split-adjusted series, counts a stock whose prices stopped early at its last price, and records how many names were missing or carried." },
+      { kind: "data", text: "Found by the research review. No grade had been issued and no holding had split yet, so no published figure was wrong." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Platform upgrade: alarms, a Today page that leads with readings, and a watchlist with lights",
     changes: [
       { kind: "feature", text: "Today now opens with where things stand: how many of the nine funds the uptrend rule holds and which is closest to its exit line, how many of your holdings are above trend, and the last session's heavy-volume days." },

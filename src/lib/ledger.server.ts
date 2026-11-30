@@ -7,7 +7,7 @@
 // test, not a backtest.
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
+import { applySplits, CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt, type VolBar } from "@/lib/volume";
 import { lastFullMonth } from "@/lib/buy-window";
 import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
@@ -222,8 +222,8 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
 }
 
 /** Daily closes and the date of the newest one, for many symbols at once. */
-async function recentBars(symbols: string[]): Promise<Map<string, { closes: number[]; day: string }>> {
-  const out = new Map<string, { closes: number[]; day: string }>();
+async function recentBars(symbols: string[]): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
+  const out = new Map<string, { closes: number[]; days: string[]; day: string }>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
   // A few requests at a time: enough to finish in seconds, few enough to stay polite.
@@ -236,14 +236,16 @@ async function recentBars(symbols: string[]): Promise<Map<string, { closes: numb
           const stamps = row.response?.[0]?.timestamp ?? [];
           const raw = row.response?.[0]?.indicators?.quote?.[0]?.close ?? [];
           const closes: number[] = [];
+          const days: string[] = [];
           let last = 0;
           raw.forEach((c, k) => {
-            if (c != null && Number.isFinite(c) && c > 0) {
+            if (c != null && Number.isFinite(c) && c > 0 && stamps[k]) {
               closes.push(c);
-              last = stamps[k] ?? last;
+              days.push(new Date(stamps[k] * 1000).toISOString().slice(0, 10));
+              last = stamps[k];
             }
           });
-          if (row.symbol && closes.length > 70 && last) out.set(row.symbol, { closes, day: new Date(last * 1000).toISOString().slice(0, 10) });
+          if (row.symbol && closes.length > 70 && last) out.set(row.symbol, { closes, days, day: new Date(last * 1000).toISOString().slice(0, 10) });
         }
       } catch { /* one batch can fail */ }
     }));
@@ -376,20 +378,48 @@ async function collectPlays(sql: Sql, force: boolean): Promise<string> {
 /** A month on: did the stocks a rule picked beat the average stock? Read from the nightly scans. */
 async function gradePlays(sql: Sql): Promise<string> {
   const open = await openOf(sql, "factor", 12);
+  if (!open.length) return "plays graded 0";
+  const [end] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
+  if (!end?.day) return "plays graded 0";
+  // Is any list old enough to grade? Checked before the download, which is only worth making once a month.
+  const ready = open.filter((row) => Date.parse(end.day!) - Date.parse(String(asDetail(row.detail).from)) >= 27 * 86400000);
+  if (!ready.length) return "plays graded 0";
+  // Each stock's move is read from one freshly fetched series, which the feed has already
+  // restated for splits. Stored closes from different days cannot be compared that way:
+  // a two-for-one split between them would look like a fall of half.
+  const { universe } = await import("@/lib/universe-data");
+  const bars = await recentBars(universe.markets.map((m) => m.s));
+  if (bars.size < 500) return "plays grading skipped: prices did not load";
   let done = 0;
-  for (const row of open) {
+  for (const row of ready) {
     const detail = asDetail(row.detail);
-    const picks = new Set((detail.symbols as string[]) ?? []);
-    const [start] = await sql<{ day: string | null }>`select min(day)::text as day from screen_days where day >= ${String(detail.from)}::date`;
-    const [end] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
-    if (!start?.day || !end?.day || Date.parse(end.day) - Date.parse(start.day) < 27 * 86400000) continue;
-    const moves = await sql<{ symbol: string; move: number }>`
-      select a.symbol, b.close / a.close - 1 as move from screen_days a join screen_days b on b.symbol = a.symbol and b.day = ${end.day}::date where a.day = ${start.day}::date`;
-    const top = moves.filter((m) => picks.has(m.symbol)).map((m) => Number(m.move));
-    const all = moves.map((m) => Number(m.move));
-    if (top.length < 20 || all.length < 500) continue;
-    const avg = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
-    await settle(sql, row.id, avg(top) > avg(all), { top: avg(top), all: avg(all), from: start.day, to: end.day, held: top.length });
+    const from = String(detail.from);
+    const picks = (detail.symbols as string[]) ?? [];
+    const moveOf = (symbol: string): { move: number; carried: boolean } | null => {
+      const series = bars.get(symbol);
+      if (!series) return null;
+      const i0 = series.days.findIndex((day) => day >= from);
+      if (i0 < 0) return null;
+      // A stock whose prices stop early was acquired or delisted: it is counted at its last price.
+      const carried = Date.parse(end.day!) - Date.parse(series.day) > 5 * 86400000;
+      return { move: series.closes[series.closes.length - 1] / series.closes[i0] - 1, carried };
+    };
+    const top = picks.map(moveOf);
+    const all = [...bars.keys()].map(moveOf).filter((m): m is { move: number; carried: boolean } => m != null);
+    const held = top.filter((m): m is { move: number; carried: boolean } => m != null);
+    if (held.length < 20 || all.length < 500) continue;
+    const avg = (list: Array<{ move: number }>) => list.reduce((sum, m) => sum + m.move, 0) / list.length;
+    await settle(sql, row.id, avg(held) > avg(all), {
+      top: avg(held),
+      all: avg(all),
+      from,
+      to: end.day,
+      held: held.length,
+      // Names on the list with no price series at all, and names whose series ended early.
+      missing: top.length - held.length,
+      carried: held.filter((m) => m.carried).length,
+      basis: "one split-adjusted series per stock",
+    });
     done += 1;
   }
   return `plays graded ${done}`;
@@ -648,6 +678,16 @@ async function runChallenge(sql: Sql): Promise<string> {
   const prices = new Map(closes.map((row) => [row.symbol, Number(row.close)]));
   let account = read<Account>("challenge");
   let did = "marked";
+  if (account) {
+    // Before anything is valued or traded: has a holding split since the account was last valued?
+    // Each stored day carries that day's own return, which a split does not disturb.
+    const since = account.history.at(-1)?.day ?? account.opened;
+    const mine = new Set(account.positions.map((p) => p.symbol));
+    const rets = since < meta.day ? await sql<{ symbol: string; ret1: number }>`select symbol, ret1 from screen_days where day > ${since}::date and day <= ${meta.day}::date` : [];
+    const moved = new Map<string, number>();
+    for (const row of rets) if (mine.has(row.symbol)) moved.set(row.symbol, (moved.get(row.symbol) ?? 1) * (1 + Number(row.ret1)));
+    account = applySplits(account, prices, moved, meta.day);
+  }
   if (!account) {
     account = rebalance(openAccount(meta.day), picks, prices, meta.day, plays.asOf);
     did = "opened";
