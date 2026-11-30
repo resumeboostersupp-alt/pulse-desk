@@ -21,6 +21,12 @@ test("a name on the list is held, and one that just left is an exit", () => {
   assert.match(exit.why[1], /not that the stock is expected to fall/);
 });
 
+test("an unconfirmed rule is called a lead, with the reason", () => {
+  const status = holdingStatus({ ...base, listed: { months: 3, rank: 12, of: 2000 }, confirmed: false, outsideNote: "no edge on complete data." });
+  assert.equal(status.headline, "On the list: a lead, not proven");
+  assert.ok(status.why.some((line) => line.includes("no edge on complete data")));
+});
+
 test("a stock that is neither gets no rule, never a made-up call", () => {
   const status = holdingStatus(base);
   assert.equal(status.state, "none");

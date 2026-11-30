@@ -34,6 +34,9 @@ export type HoldingInput = {
   holdRule: { medianStay: number; meanStay: number } | null;
   /** What the stocks that dropped off the list did the next month against the average stock, in each half of history. */
   leftAfter?: { first: number; second: number; verdict: string } | null;
+  /** Whether the list's edge also showed on complete data, and the sentence that says what that data found. */
+  confirmed?: boolean;
+  outsideNote?: string;
 };
 
 export type HoldingStatus = {
@@ -87,9 +90,11 @@ export function holdingStatus(input: HoldingInput): HoldingStatus {
     if (input.listed) {
       const run = input.listed.months === 1 ? "new this month" : input.listed.months > 12 ? "over a year running" : `${input.listed.months} months running`;
       why.push(`List: ${input.symbol} is on this month's winners list (rank ${input.listed.rank.toLocaleString()} of ${input.listed.of.toLocaleString()}, ${run}). The one exit that held up keeps a name until it drops off at a monthly check. ${stay}`);
+      if (input.outsideNote) why.push(`How far to trust it: ${input.outsideNote}`);
       trendLine();
       why.push("The list is re-ranked after each month-end. This card changes to an exit the month the name drops off.");
-      return { state: below ? "caution" : "hold", headline: below ? "On the list, but below its level a year ago" : "The tested rule holds", why };
+      const unproven = input.confirmed === false;
+      return { state: below ? "caution" : "hold", headline: below ? "On the list, but below its level a year ago" : unproven ? "On the list: a lead, not proven" : "The tested rule holds", why };
     }
     why.push(`List: ${input.symbol} is not on the winners list, and did not just leave it. The only scored rule about which stocks to hold says nothing for or against it.`);
   } else if (input.kind === "equity") {

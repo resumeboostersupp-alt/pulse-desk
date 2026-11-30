@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { CHALLENGE_COST, CHALLENGE_GOAL, CHALLENGE_START, yearsTo } from "@/lib/challenge";
 import { loadChallenge, type ChallengeResult } from "@/lib/challenge.functions";
 import { challengeResults } from "@/lib/challenge-results";
+import { outsideCheck } from "@/lib/outside-check";
 
 const money = (x: number, digits = 2) => `$${x.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -24,6 +25,8 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
   const net = challengeResults.rows.find((row) => row.id === "top5");
   const whole = challengeResults.rows.find((row) => row.id === "net");
   const every = challengeResults.rows.find((row) => row.id === "all");
+  const outside = outsideCheck();
+  const complete = outside.equal;
   const history = account?.history ?? [];
   const peak = history.reduce((max, point) => Math.max(max, point.value), CHALLENGE_START);
   return (
@@ -78,6 +81,11 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           ))}
         </div>
         <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+          {complete && (
+            <li className="text-fg">
+              The figure to believe: on complete data that includes failed companies, the top tenth compounded at {(complete.top.yearly * 100).toFixed(1)}% a year from {complete.from.slice(0, 4)} to {complete.to.slice(0, 4)}, against {(complete.average.yearly * 100).toFixed(1)}% for the average stock. At that rate {money(CHALLENGE_START, 0)} takes about {Math.round(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, complete.top.yearly) ?? 0)} years to reach {money(CHALLENGE_GOAL, 0)}. {outside.confirmed ? "" : "The rule showed no edge there over those years, so the first two cards above are not to be relied on."}
+            </li>
+          )}
           {net && every && (
             <li>
               In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole winners list made {money(whole?.final ?? 0, 0)} and every stock held equally {money(every.final, 0)}.

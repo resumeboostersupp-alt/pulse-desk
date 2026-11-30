@@ -18,11 +18,14 @@ import { factorResults } from "@/lib/factor-results";
 import { rotationResults } from "@/lib/rotation-results";
 import { playsCompare } from "@/lib/plays-compare";
 import { buyWindow } from "@/lib/buy-window";
+import { outsideCheck } from "@/lib/outside-check";
+import { frenchResults } from "@/lib/french-results";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { parseHoldings, type Holding } from "@/lib/holdings";
 import { HoldingsPage } from "@/components/holdings";
 import { ChangelogPage } from "@/components/changelog";
 import { ChallengePage } from "@/components/challenge";
+import { SourcesPage } from "@/components/sources";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
 import { portfolioResults } from "@/lib/portfolio-results";
@@ -42,7 +45,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -744,6 +747,8 @@ export function Desk() {
           />
         ) : tab === "changelog" ? (
           <ChangelogPage />
+        ) : tab === "sources" ? (
+          <SourcesPage />
         ) : tab === "challenge" ? (
           <ChallengePage onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "record" ? (
@@ -965,7 +970,7 @@ const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = 
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
-  { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "changelog", label: "Changelog" }] },
+  { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
 
@@ -2483,8 +2488,10 @@ function leadRecord() {
   const row = factorResults.rows.find((r) => r.id === "momentum");
   if (!row) return null;
   const funds = rotationResults.rows.filter((r) => r.verdict === "holds in both halves").length;
-  const caveat = funds ? undefined : `The same rule showed no edge on ${rotationResults.rows.map((r) => r.label.toLowerCase()).join(", ")}, where no failed funds are missing, so it has not been confirmed free of that problem.`;
-  return { first: row.first.gap, second: row.second.gap, winMonths: row.winMonths, months: row.months, proven: row.verdict === "holds in both halves", worstFall: row.top.worstFall, allWorstFall: row.all.worstFall, caveat };
+  const outside = outsideCheck();
+  const caveat = `${outside.note}${funds ? "" : ` The same rule also showed no edge on ${rotationResults.rows.map((r) => r.label.toLowerCase()).join(", ")}.`}`;
+  // Proven means it held here and on complete data over the same years.
+  return { first: row.first.gap, second: row.second.gap, winMonths: row.winMonths, months: row.months, proven: row.verdict === "holds in both halves" && outside.confirmed, worstFall: row.top.worstFall, allWorstFall: row.all.worstFall, caveat };
 }
 
 /** Candidates: the past year's strongest stocks that are still above where they were a year ago. */
@@ -2546,7 +2553,8 @@ function variableChecks(): Array<{ name: string; found: string; used: "used" | "
   const pcm = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
   const out: Array<{ name: string; found: string; used: "used" | "shown" | "dropped" }> = [];
   const lead = factorResults.rows.find((row) => row.id === "momentum");
-  if (lead) out.push({ name: "Twelve-month gain", found: `The top tenth beat the average stock by ${pcm(lead.first.gap)} then ${pcm(lead.second.gap)} a month. ${lead.verdict === "holds in both halves" ? "Held in both halves." : "Did not hold."}`, used: lead.verdict === "holds in both halves" ? "used" : "dropped" });
+  const outside = outsideCheck();
+  if (lead) out.push({ name: "Twelve-month gain", found: `The top tenth beat the average stock by ${pcm(lead.first.gap)} then ${pcm(lead.second.gap)} a month in this site's history. ${outside.note}`, used: lead.verdict === "holds in both halves" ? "used" : "dropped" });
   for (const row of playsCompare.rows) {
     const better = row.verdict === "better in both halves";
     out.push({ name: row.label, found: `${pcm(row.first.gap)} then ${pcm(row.second.gap)} a month against the whole list. ${row.verdict === "worse in both halves" ? "Worse in both halves." : better ? "Better in both halves." : "No better."}`, used: better ? (row.id === "top-of-list" ? "used" : "shown") : "dropped" });
@@ -2581,7 +2589,8 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const pc = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
   const lead = factorResults.rows.find((row) => row.id === "momentum");
   const guarded = factorResults.rows.find((row) => row.id === "momentum+market");
-  const proven = lead?.verdict === "holds in both halves";
+  const outside = outsideCheck();
+  const proven = lead?.verdict === "holds in both halves" && outside.confirmed;
   const pooled = (row: (typeof factorResults.rows)[number]) => (row.first.gap * row.first.months + row.second.gap * row.second.months) / (row.first.months + row.second.months);
   const all = candidatesOf(result);
   const dropped = (result?.plays?.lists.momentum ?? []).length - all.length;
@@ -2613,10 +2622,17 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <h1 className="mt-1 text-2xl font-semibold">{all.length ? `${all.length} candidates this month` : "Candidates"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           These are the stocks that gained the most over the past year and are still above where they stood a year ago. {proven
-            ? "Of everything tested on this site, this is the one rule about which stocks to hold that has cleared the bar: it beat the average stock in both halves of twenty-five years."
-            : "Of everything tested on this site, that is the one rule about which stocks to hold that has come close to earning its place."}{" "}
+            ? "Of everything tested on this site, this is the one rule about which stocks to hold that has cleared the bar, here and on complete data."
+            : "Of everything tested on this site, that is the one rule about which stocks to hold that has come close to earning its place. It is a lead, not a proven edge."}{" "}
           It is a statement about the group. Any single name can fall, and the group has fallen further than the market at its worst.
         </p>
+        {outside.equal && !outside.confirmed && (
+          <div className="mt-4 rounded-xl border border-down/50 bg-down/10 px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-down">Checked against complete data: not confirmed</p>
+            <p className="mt-1 text-sm">{outside.note}</p>
+            <p className="mt-1 text-xs text-muted">The table is further down this page, under "The same rule on complete data". Read every figure from this site's own history, including the ones just below, with that in mind.</p>
+          </div>
+        )}
         {window && (
           <div className={`mt-4 rounded-xl border px-4 py-3 ${window.state === "open" ? "border-up/50 bg-up/10" : window.state === "last" ? "border-primary/50 bg-primary/10" : "border-down/50 bg-down/10"}`}>
             <p className="text-[11px] uppercase tracking-wider text-muted">Buy window</p>
@@ -2757,6 +2773,51 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             {more ? "Show the first 30" : `Show all ${list.length}`}
           </button>
         )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">The same rule on complete data</h2>
+          <p className="text-xs text-muted">
+            Kenneth French's data library publishes this rule on every US-listed stock, including the ones that later failed. Edge is the top tenth's monthly return minus the average of all ten tenths. The bar is the same: two standard errors in both halves.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Years and weighting</th>
+                <th className="px-2 py-2 font-medium">Edge, first half</th>
+                <th className="px-2 py-2 font-medium">Second half</th>
+                <th className="px-2 py-2 font-medium">Last 5 years</th>
+                <th className="px-2 py-2 font-medium">Top tenth, a year</th>
+                <th className="px-2 py-2 font-medium">Average, a year</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {frenchResults.rows.map((row) => (
+                <tr key={`${row.weight}-${row.span}`} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">
+                    {row.spanLabel}
+                    <span className="block text-[11px] text-muted">{row.weightLabel}. {row.from} to {row.to}.</span>
+                  </td>
+                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.top.yearly, 1)}</td>
+                  <td className="px-2 py-2 text-muted">{pc(row.average.yearly, 1)}</td>
+                  <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+          {lead && outside.equal && <li>This site's own history shows the top tenth earning {pc(lead.top.yearly, 0)} a year by simple average since 2001. On complete data it compounded at {pc(outside.equal.top.yearly, 1)}, against {pc(outside.equal.average.yearly, 1)} for the average. The difference is the companies that failed.</li>}
+          <li>The two tests are not identical. French sorts every listed stock, tiny ones included, into tenths set by New York Stock Exchange companies; this site ranks about 2,400 companies worth $1 billion or more today. The complete data is still the one to believe.</li>
+          <li>Source: {frenchResults.note} Re-run with <span className="font-mono">npm run backtest:french</span>.</li>
+        </ul>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">

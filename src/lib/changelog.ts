@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "The winners rule, checked on complete data, is not confirmed",
+    changes: [
+      { kind: "model", text: "The winners rule was re-tested on Kenneth French's data library, which covers every US-listed stock including the ones that failed. From 2001 on, the top tenth beat the average by only +0.09% then +0.08% a month there, which is no edge. This site's own history had shown +0.7% a month. Most of that came from the failed companies it is missing." },
+      { kind: "model", text: "Over the whole record back to 1927 the rule does hold on complete data (+0.51% then +0.39% a month), so it is a real effect that has been weak for 25 years." },
+      { kind: "fix", text: "Every page that called the rule proven now calls it a lead: the Opportunities badge and summary, the Today strip, each chart's recommendation, Holdings cards, and the $1K challenge, which now shows the complete-data rate of about 12% a year next to its backtest." },
+      { kind: "feature", text: "Sources tab: every data source the site uses and what for, and the free sources it does not use yet, with what each would add." },
+      { kind: "data", text: "New source: the Kenneth French data library, for returns that include failed companies." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Buy window and every variable checked",
     changes: [
       { kind: "feature", text: "Opportunities shows a buy window: the list's edge was scored only for the first month after it forms, so the page says how many days are left, when it is the last day, and when the list has gone stale." },

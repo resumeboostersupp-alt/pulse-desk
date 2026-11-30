@@ -31,6 +31,7 @@
     "backtest:crowd": "node --experimental-strip-types scripts/backtest-crowd.mjs",
     "backtest:props": "node --experimental-strip-types scripts/backtest-props.mjs",
     "backtest:factors": "node --experimental-strip-types scripts/backtest-factors.mjs",
+    "backtest:french": "node scripts/backtest-french.mjs",
     "backtest:challenge": "node --experimental-strip-types scripts/backtest-challenge.mjs",
     "compare:plays": "node --experimental-strip-types scripts/compare-plays.mjs",
     "backtest:portfolio": "node --experimental-strip-types scripts/backtest-portfolio.mjs",

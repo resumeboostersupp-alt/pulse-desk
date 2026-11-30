@@ -6,6 +6,7 @@ import { entryLevels, entryVol, exitLevels, planLevels } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { gainOn, holdingStatus, type Holding } from "@/lib/holdings";
 import { playsCompare } from "@/lib/plays-compare";
+import { outsideCheck } from "@/lib/outside-check";
 import type { PlaysResult } from "@/lib/plays.functions";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
@@ -56,7 +57,10 @@ function HoldingCard({
     const pick = holding.kind === "equity" ? list.find((row) => row.symbol === holding.id) : undefined;
     const rule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
     const dropped = playsCompare.groups.find((row) => row.id === "left");
+    const outside = outsideCheck();
     const status = holdingStatus({
+      confirmed: outside.confirmed,
+      outsideNote: outside.note,
       leftAfter: dropped ? { first: dropped.first.gap, second: dropped.second.gap, verdict: dropped.verdict } : null,
       kind: holding.kind,
       symbol: holding.symbol,
@@ -253,11 +257,11 @@ export function HoldingsPage({
         <p className="text-xs uppercase tracking-wider text-muted">Holdings</p>
         <h1 className="mt-1 text-2xl font-semibold">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against the tested rules` : "What you hold, read against the tested rules"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card says one of four things. <span className="text-up">Hold</span>: a scored rule keeps it. <span className="text-down">Exit</span>: it has dropped off the winners list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
+          Each card says one of four things. <span className="text-up">Hold</span>: it is on the winners list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the winners list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
           {rule ? ` The one exit that held up for stocks is to keep a winners-list name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
         </p>
         <p className="mt-2 max-w-3xl text-xs text-muted">
-          Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.
+          {outsideCheck().confirmed ? "" : "The winners list is a lead, not a proven edge: it held in this site's own history but not on complete data that includes failed companies. "}Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.
         </p>
         <p className="mt-3 text-sm">To add a position, search for any market at the top of the page, open it, and press <span className="font-medium">I hold this</span>.</p>
         {offered.length > 0 && (
