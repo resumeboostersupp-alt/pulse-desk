@@ -21,6 +21,11 @@ export const loadChallenge = createServerFn({ method: "GET" }).handler(async ():
     const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
     const closes = meta?.day ? await sql<{ symbol: string; close: number }>`select symbol, close from screen_days where day = ${meta.day}::date` : [];
     const prices = new Map(closes.map((row) => [row.symbol, Number(row.close)]));
+    if (account.rule === "funds") {
+      const { portfolioNow } = await import("@/lib/portfolio.functions");
+      const now = await portfolioNow().catch(() => null);
+      for (const fund of now?.funds ?? []) prices.set(fund.symbol, fund.price);
+    }
     const holdings = account.positions
       .map((p) => {
         const price = prices.get(p.symbol) ?? p.last ?? p.paid;

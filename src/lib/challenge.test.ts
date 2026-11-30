@@ -97,3 +97,11 @@ test("a holding with no price today is carried at its last valued price, not at 
   assert.ok(Math.abs(valueOf(account, gone) - (sharesA * 15 + account.positions[1].shares * 20)) < 1e-9);
   assert.equal(mark(account, gone, "2026-11-30", 0).unpriced, 1);
 });
+
+test("part of the account can be left in cash, and the total is still conserved", () => {
+  const account = rebalance(openAccount("d1"), picks, prices, "d1", "m1", { invest: 0.5, note: "Switched rules." });
+  const value = valueOf(account, prices);
+  assert.ok(Math.abs(value - CHALLENGE_START * (1 - CHALLENGE_COST * 0.5)) < 0.01);
+  assert.ok(Math.abs(account.cash - value / 2) < 0.01);
+  assert.match(account.log![0].text, /^Switched rules\. Opened with/);
+});

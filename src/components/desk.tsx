@@ -2865,6 +2865,10 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
           {lead && outside.equal && <li>This site's own history shows the top tenth earning {pc(lead.top.yearly, 0)} a year by simple average since 2001. On complete data it compounded at {pc(outside.equal.top.yearly, 1)}, against {pc(outside.equal.average.yearly, 1)} for the average. The difference is the companies that failed.</li>}
           <li>The two tests are not identical. French sorts every listed stock, tiny ones included, into tenths set by New York Stock Exchange companies; this site ranks about 2,400 companies worth $1 billion or more today. The complete data is still the one to believe.</li>
+          {(() => {
+            const big = frenchResults.bigMomentum.find((row) => row.span === "ours");
+            return big ? <li>To close that gap, the rule was also run among the biggest fifth of companies only, weighted by size, which is the nearest complete-data match to this site's list: {pc(big.first.gap, 2)} then {pc(big.second.gap, 2)} a month since {big.from.slice(0, 4)} ({big.first.t.toFixed(1)} and {big.second.t.toFixed(1)} standard errors). {big.verdict === "holds in both halves" ? "It held." : "No edge there either, so the pretend account no longer follows this list."}</li> : null;
+          })()}
           <li>Source: {frenchResults.note} Re-run with <span className="font-mono">npm run backtest:french</span>.</li>
         </ul>
       </section>

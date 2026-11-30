@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "The challenge account changes to the rule that passed",
+    changes: [
+      { kind: "model", text: "First item of the research plan: the stock winners rule was run on complete data among the biggest fifth of companies only, weighted by size, the nearest match to this site's own list. Since 2001 it beat that group's average by +0.16% then +0.13% a month, which is no edge (0.7 and 0.5 standard errors)." },
+      { kind: "fix", text: "The pretend $1,000 account was following that list. At its next monthly re-set it changes to the one rule here that passed on data with nothing missing: nine broad funds in equal amounts, each held only while above its ten-month average, the rest in cash. Its benchmark changes with it, to all nine funds always held. The journal records the change." },
+      { kind: "fix", text: "The fund readings left out the newest session even after the market had closed, so a month-end reading could be taken a day early. The newest session is now left out only while it is unfinished." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Stock splits no longer distort the challenge or the list's grade",
     changes: [
       { kind: "fix", text: "The $1K challenge valued each holding as shares times the stored closing price. A two-for-one split halves the price, so the holding would have shown a loss of half. The account now compares the stored price with the day's own return, and when they disagree by more than 30% it adjusts the share count so the value follows the real move. The journal records each adjustment." },

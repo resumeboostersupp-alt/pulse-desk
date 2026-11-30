@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { CHALLENGE_COST, CHALLENGE_GOAL, CHALLENGE_START, yearsTo } from "@/lib/challenge";
+import { CHALLENGE_COST, CHALLENGE_GOAL, CHALLENGE_RULE, CHALLENGE_START, yearsTo } from "@/lib/challenge";
+import { fundTrendResults } from "@/lib/fund-trend-results";
+import { frenchResults } from "@/lib/french-results";
 import { loadChallenge, type ChallengeResult } from "@/lib/challenge.functions";
 import { challengeResults } from "@/lib/challenge-results";
 import { outsideCheck } from "@/lib/outside-check";
@@ -35,7 +37,10 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         <p className="text-xs uppercase tracking-wider text-muted">The challenge · pretend money</p>
         <h1 className="mt-1 text-2xl font-semibold">{money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)}, using only what this site has scored</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          A pretend account, run by the collector with no one choosing trades. It holds the strongest half of this month's winners list in equal shares and re-sets when a new month's ranking arrives. In this site's own history that was the most aggressive version of the winners rule that still beat the whole list. On complete data the winners rule shows no edge since 2001, so this account is a live test of a lead, not a proven method. Every trade is charged {(CHALLENGE_COST * 100).toFixed(1)}%. Nothing is bought or sold anywhere; it is a scoreboard.
+          A pretend account, run by the collector with no one choosing trades. Every trade is charged {(CHALLENGE_COST * 100).toFixed(1)}%. Nothing is bought or sold anywhere; it is a scoreboard.{" "}
+          {CHALLENGE_RULE === "funds"
+            ? `It follows the one rule on this site that passed its test on data with nothing missing: nine broad funds in equal amounts, each held only while above its ten-month average, the rest in cash, re-set once a month. ${(account?.rule ?? "winners") === "funds" ? "" : "It opened on the stock winners list, which has since failed on complete data, and changes over at the first month-end after that finding."}`
+            : "It holds the strongest half of this month's stock winners list in equal shares and re-sets when a new month's ranking arrives. That rule held only in this site's survivor-only history."}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
@@ -67,8 +72,8 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             <p className="mt-4 rounded-xl border border-border bg-bg px-4 py-3 text-sm">
               <span className="text-[11px] uppercase tracking-wider text-muted">The test</span>
               <span className="mt-1 block">
-                The same {money(CHALLENGE_START, 0)} in every scanned stock held equally would be <span className="font-mono">{money(bench)}</span>. The account is{" "}
-                <span className={`font-mono ${gap >= 0 ? "text-up" : "text-down"}`}>{signed(gap, 2)}</span> {gap >= 0 ? "ahead of" : "behind"} that{history.length < 20 ? `, after ${history.length} session${history.length === 1 ? "" : "s"}, which is far too few to mean anything` : ""}. Beating that line, after costs, over many months is what would show the platform can pick stocks. Matching it would not.
+                The same {money(CHALLENGE_START, 0)} in {(account?.rule ?? "winners") === "funds" ? "the yardstick (every scanned stock held equally until the change of rule, all nine funds always held since)" : "every scanned stock held equally"} would be <span className="font-mono">{money(bench)}</span>. The account is{" "}
+                <span className={`font-mono ${gap >= 0 ? "text-up" : "text-down"}`}>{signed(gap, 2)}</span> {gap >= 0 ? "ahead of" : "behind"} that{history.length < 20 ? `, after ${history.length} session${history.length === 1 ? "" : "s"}, which is far too few to mean anything` : ""}. {(account?.rule ?? "winners") === "funds" ? "The rule's tested promise is a shallower worst fall than always holding, not a higher return, so the fair reading over years is how far each line fell at its worst." : "Beating that line, after costs, over many months is what would show the platform can pick stocks. Matching it would not."}
               </span>
             </p>
           );
@@ -82,7 +87,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">How long this should take, honestly</h2>
+          <h2 className="text-sm font-medium">How long this should take, honestly{CHALLENGE_RULE === "funds" ? " (figures below are for the stock winners rule the account started on)" : ""}</h2>
           <p className="text-xs text-muted">Years from {money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)} at a steady rate, with nothing added along the way.</p>
         </div>
         <div className="grid gap-px bg-border sm:grid-cols-4">
@@ -95,6 +100,16 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           ))}
         </div>
         <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+          {CHALLENGE_RULE === "funds" && (() => {
+            const rule = fundTrendResults.rows.find((row) => row.id === "ma10");
+            const big = frenchResults.bigMomentum.find((row) => row.span === "ours");
+            return rule ? (
+              <li className="text-fg">
+                The rule the account follows now returned {(rule.all.yearly * 100).toFixed(1)}% a year, compounded, from {fundTrendResults.from.slice(0, 4)} to {fundTrendResults.to.slice(0, 4)}, with a worst fall of {signed(rule.all.worstFall, 0)}. At that rate {money(CHALLENGE_START, 0)} takes about {Math.round(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, rule.all.yearly) ?? 0)} years to reach {money(CHALLENGE_GOAL, 0)}. It was chosen because it is the only rule here that passed on complete data, not because it is fast.
+                {big ? ` The stock winners rule was checked once more before the change, among the biggest fifth of companies weighted by size: ${signed(big.first.gap, 2)} then ${signed(big.second.gap, 2)} a month since 2001, which is no edge.` : ""}
+              </li>
+            ) : null;
+          })()}
           {complete && (
             <li className="text-fg">
               The figure to believe: on complete data that includes failed companies, the top tenth compounded at {(complete.top.yearly * 100).toFixed(1)}% a year from {complete.from.slice(0, 4)} to {complete.to.slice(0, 4)}, against {(complete.average.yearly * 100).toFixed(1)}% for the average stock. At that rate {money(CHALLENGE_START, 0)} takes about {Math.round(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, complete.top.yearly) ?? 0)} years to reach {money(CHALLENGE_GOAL, 0)}. {outside.confirmed ? "" : "The rule showed no edge there over those years, so the first two cards above are not to be relied on."}
@@ -154,7 +169,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
             <div>
               <h2 className="text-sm font-medium">What it holds</h2>
-              <p className="text-xs text-muted">{result?.holdings.length} stocks in equal shares, set from the {account.asOf} ranking. Re-set {account.rebalances} time{account.rebalances === 1 ? "" : "s"}.{account.unpriced ? ` ${account.unpriced} had no price at the last close and ${account.unpriced === 1 ? "is" : "are"} carried at the last price seen.` : ""}</p>
+              <p className="text-xs text-muted">{result?.holdings.length} {account.rule === "funds" ? "funds in equal amounts" : "stocks in equal shares"}, set at the end of {account.asOf}{account.cash > 0.005 ? `, with ${money(account.cash)} in cash` : ""}. Re-set {account.rebalances} time{account.rebalances === 1 ? "" : "s"}.{account.unpriced ? ` ${account.unpriced} had no price at the last close and ${account.unpriced === 1 ? "is" : "are"} carried at the last price seen.` : ""}</p>
             </div>
           </div>
           <div className="overflow-x-auto">

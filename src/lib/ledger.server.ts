@@ -7,7 +7,7 @@
 // test, not a backtest.
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { applySplits, CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
+import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt, type VolBar } from "@/lib/volume";
 import { lastFullMonth } from "@/lib/buy-window";
 import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
@@ -667,15 +667,45 @@ async function runChallenge(sql: Sql): Promise<string> {
     const value = stored.find((row) => row.key === key)?.value;
     return value == null ? null : ((typeof value === "string" ? JSON.parse(value) : value) as T);
   };
-  const plays = read<{ asOf: string; lists: Record<string, Array<{ symbol: string; name: string; up12?: boolean | null }>> }>("plays");
-  // The strongest half of the top tenth, in rank order, less any name that is below its level of a year ago.
-  const ranked = plays?.lists.momentum ?? [];
-  const picks = ranked.slice(0, Math.ceil(ranked.length * CHALLENGE_SHARE)).filter((pick) => pick.up12 !== false);
-  if (!plays || picks.length < 20) return "challenge waits for a ranking";
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   if (!meta?.day) return "challenge waits for a stored session";
   const closes = await sql<{ symbol: string; close: number }>`select symbol, close from screen_days where day = ${meta.day}::date`;
   const prices = new Map(closes.map((row) => [row.symbol, Number(row.close)]));
+
+  // What the rule in force names, the share of the account it invests, and the key that says when to re-set.
+  let picks: Array<{ symbol: string; name: string }> = [];
+  let invest = 1;
+  let asOf = "";
+  let day = meta.day;
+  let benchMove: number | null = null;
+  let what = "";
+  if (CHALLENGE_RULE === "funds") {
+    const { portfolioNow } = await import("@/lib/portfolio.functions");
+    const now = await portfolioNow();
+    if (!now) return "challenge waits for fund prices";
+    const weights = now.rules.find((rule) => rule.id === "trend")?.weights ?? {};
+    picks = now.funds.filter((fund) => (weights[fund.symbol] ?? 0) > 0).map((fund) => ({ symbol: fund.symbol, name: fund.name }));
+    invest = picks.length / now.funds.length;
+    // The rule reads month-end closes, so the holdings are set once for each month that has ended.
+    asOf = lastFullMonth(new Date());
+    // A fund month is only readable once its last session is in the prices.
+    if (now.asOf.slice(0, 7) < asOf) return "challenge waits for the month's last fund prices";
+    for (const fund of now.funds) prices.set(fund.symbol, fund.price);
+    day = now.asOf > meta.day ? now.asOf : meta.day;
+    benchMove = now.dayMove;
+    what = `${picks.length} of ${now.funds.length} funds in uptrends, ${Math.round((1 - invest) * 100)}% in cash`;
+  } else {
+    const plays = read<{ asOf: string; lists: Record<string, Array<{ symbol: string; name: string; up12?: boolean | null }>> }>("plays");
+    // The strongest half of the top tenth, in rank order, less any name that is below its level of a year ago.
+    const ranked = plays?.lists.momentum ?? [];
+    picks = ranked.slice(0, Math.ceil(ranked.length * CHALLENGE_SHARE)).filter((pick) => pick.up12 !== false);
+    if (!plays || picks.length < 20) return "challenge waits for a ranking";
+    asOf = plays.asOf;
+    const [avg] = await sql<{ move: number | null }>`select avg(ret1) as move from screen_days where day = ${meta.day}::date`;
+    benchMove = avg?.move == null ? null : Number(avg.move);
+    what = `${picks.length} stocks from the winners list`;
+  }
+
   let account = read<Account>("challenge");
   let did = "marked";
   if (account) {
@@ -686,22 +716,32 @@ async function runChallenge(sql: Sql): Promise<string> {
     const rets = since < meta.day ? await sql<{ symbol: string; ret1: number }>`select symbol, ret1 from screen_days where day > ${since}::date and day <= ${meta.day}::date` : [];
     const moved = new Map<string, number>();
     for (const row of rets) if (mine.has(row.symbol)) moved.set(row.symbol, (moved.get(row.symbol) ?? 1) * (1 + Number(row.ret1)));
-    account = applySplits(account, prices, moved, meta.day);
+    account = applySplits(account, prices, moved, day);
   }
+  const switching = !!account && (account.rule ?? "winners") !== CHALLENGE_RULE;
   if (!account) {
-    account = rebalance(openAccount(meta.day), picks, prices, meta.day, plays.asOf);
+    account = { ...rebalance(openAccount(day), picks, prices, day, asOf, { invest }), rule: CHALLENGE_RULE };
     did = "opened";
-  } else if (account.asOf !== plays.asOf) {
-    account = rebalance(account, picks, prices, meta.day, plays.asOf);
+  } else if (account.asOf !== asOf || (switching && account.asOf < asOf)) {
+    const note = switching
+      ? CHALLENGE_RULE === "funds"
+        ? "Changed rules. The stock winners list failed on complete data, among all stocks and among the biggest companies alone, so the account now follows the one rule that passed: nine broad funds, each held only while above its ten-month average, the rest in cash. From here the benchmark is all nine funds always held."
+        : "Changed rules: the account now follows the stock winners list."
+      : undefined;
+    account = { ...rebalance(account, picks, prices, day, asOf, { invest, note }), rule: CHALLENGE_RULE };
     did = "re-set";
-  } else if (account.history.at(-1)?.day === meta.day) {
+  } else if (account.history.at(-1)?.day === day) {
     return "challenge up to date";
   }
-  // The average stock's move that session, for the benchmark line.
-  const [avg] = await sql<{ move: number | null }>`select avg(ret1) as move from screen_days where day = ${meta.day}::date`;
-  account = mark(account, prices, meta.day, avg?.move == null ? null : Number(avg.move));
+  // Until the switch happens the old rule's benchmark stays in force.
+  if ((account.rule ?? "winners") === "winners" && CHALLENGE_RULE === "funds") {
+    const [avg] = await sql<{ move: number | null }>`select avg(ret1) as move from screen_days where day = ${meta.day}::date`;
+    benchMove = avg?.move == null ? null : Number(avg.move);
+    day = meta.day;
+  }
+  account = mark(account, prices, day, benchMove);
   await sql`insert into kv (key, value, at) values ('challenge', ${JSON.stringify(account)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  return `challenge ${did} at ${meta.day}: $${account.history.at(-1)!.value.toFixed(2)}`;
+  return `challenge ${did} at ${day}: $${account.history.at(-1)!.value.toFixed(2)}${did === "re-set" || did === "opened" ? ` (${what})` : ""}`;
 }
 
 /**

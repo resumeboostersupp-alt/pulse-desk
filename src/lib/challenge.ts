@@ -17,6 +17,15 @@ export const CHALLENGE_COST = 0.001;
  * scored higher and fell further without clearing that bar.
  */
 export const CHALLENGE_SHARE = 0.5;
+/**
+ * Which rule the account follows.
+ *   "funds"    nine broad funds in equal amounts, each held only while above its ten-month average, the rest in cash.
+ *              The one rule here that passed its test on data with nothing missing.
+ *   "winners"  the strongest half of the stock winners list. It passed only on this site's survivor-only history
+ *              and failed on complete data, among all stocks and among the biggest companies alone.
+ * Changing this takes effect at the account's next monthly re-set.
+ */
+export const CHALLENGE_RULE: "funds" | "winners" = "funds";
 
 /** `last` is the price the position was last valued at, so a stock with no price today is carried at that and not at what was paid. */
 export type Position = { symbol: string; name: string; shares: number; paid: number; last?: number };
@@ -37,6 +46,8 @@ export type Account = {
   /** Dollars paid in trading costs so far. */
   costs: number;
   rebalances: number;
+  /** The rule the holdings were last set by. Absent on accounts opened before there was a choice, which followed the winners list. */
+  rule?: "funds" | "winners";
   /** Holdings that had no price at the last mark and were carried at their last valued price: stocks that were acquired, delisted or missed by the scan. */
   unpriced?: number;
 };
@@ -84,7 +95,9 @@ export function applySplits(account: Account, prices: Prices, moved: Map<string,
  * what is no longer picked and trimming or adding to the rest. Returns a new
  * account; the one passed in is left alone.
  */
-export function rebalance(account: Account, picks: ListPick[], prices: Prices, day: string, asOf: string): Account {
+export function rebalance(account: Account, picks: ListPick[], prices: Prices, day: string, asOf: string, options: { invest?: number; note?: string } = {}): Account {
+  // The share of the account to put into the picks; the rest stays in cash.
+  const invest = Math.min(1, Math.max(0, options.invest ?? 1));
   const wanted = picks.filter((pick) => (prices.get(pick.symbol) ?? 0) > 0);
   if (!wanted.length) return account;
   const total = valueOf(account, prices);
@@ -92,11 +105,11 @@ export function rebalance(account: Account, picks: ListPick[], prices: Prices, d
   const trades: Trade[] = [];
   let traded = 0;
   // First pass: what trading to the targets would cost, so the targets can be set from what is left.
-  const targetBefore = total / wanted.length;
+  const targetBefore = (total * invest) / wanted.length;
   for (const pick of wanted) traded += Math.abs(targetBefore - (held.get(pick.symbol)?.shares ?? 0) * prices.get(pick.symbol)!);
   for (const p of account.positions) if (!wanted.some((pick) => pick.symbol === p.symbol)) traded += p.shares * priceOf(p, prices);
   const cost = traded * CHALLENGE_COST;
-  const target = (total - cost) / wanted.length;
+  const target = ((total - cost) * invest) / wanted.length;
   const positions: Position[] = [];
   for (const p of account.positions) {
     if (wanted.some((pick) => pick.symbol === p.symbol)) continue;
@@ -117,12 +130,13 @@ export function rebalance(account: Account, picks: ListPick[], prices: Prices, d
   const text = account.positions.length
     ? `Re-set to the ${asOf} ranking: sold ${sold} that left, bought ${bought} new, kept and re-weighted ${wanted.length - bought}. Cost $${cost.toFixed(2)}.`
     : `Opened with $${CHALLENGE_START.toLocaleString()} on the ${asOf} ranking: bought ${wanted.length} stocks in equal shares. Cost $${cost.toFixed(2)}.`;
+  const said = options.note ? `${options.note} ${text}` : text;
   return {
     ...account,
     asOf,
-    cash: 0,
+    cash: (total - cost) * (1 - invest),
     positions,
-    log: [...(account.log ?? []), { day, text }].slice(-200),
+    log: [...(account.log ?? []), { day, text: said }].slice(-200),
     trades: [...account.trades, ...trades].slice(-400),
     costs: account.costs + cost,
     rebalances: account.rebalances + 1,
