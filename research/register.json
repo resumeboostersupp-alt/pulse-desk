@@ -71,6 +71,22 @@
       "passRule": "PAID: a band's average result is two standard errors above zero in BOTH halves on an exchange, with at least 40 markets in each half. COST: two standard errors below zero in both. Otherwise FAIR, which means the price was about right and the ranking finds nothing extra.",
       "mustAlsoReport": "How often the likelier side won against what the price said, per band. The count of markets left out for having no quote a day ahead. That markets closing on the same day or about the same event move together, so the true uncertainty is wider than the standard error shown. That a market can be all but decided a day before it closes, which fills the 97-100 band with bets that were no longer in doubt.",
       "kill": "If no band is PAID on either exchange, the tabs say so and the rankings stay labelled as the market's own judgement with no claim of an edge."
+    },
+    {
+      "id": "2026-11-30-fund-entry-exit",
+      "registered": "2026-11-30",
+      "planItem": 3,
+      "claim": "For the nine broad funds the trend rule holds, there is a better moment to get in than 'any day it is in an uptrend', or a better way to get out than 'checked once at month end'.",
+      "why": "The only rule on this site that passed says which funds to hold and checks once a month. Whether the day of entry or a faster exit adds anything is untested. Three questions, fixed here before any daily fund price is read for this purpose.",
+      "data": "Daily closes adjusted for dividends and splits for the nine funds in src/lib/portfolio.ts and for BIL (Treasury bills, what idle money earns), from Yahoo, whole history, kept to the days all ten traded. Halves: those days cut at the middle day.",
+      "tests": {
+        "A-pullback-entry": "Uptrend day: the fund closes above its 200-session average close. Pullback day: an uptrend day whose close is the lowest close of the last 10 sessions. For each calendar month and across all nine funds: the average return over the next 20 sessions from pullback days, minus the same average from every uptrend day. Months with no pullback day are left out. Standard error from the monthly gaps. Also reported for 5 sessions, for reference only.",
+        "B-daily-exit": "Monthly: each fund is held through a month if its last month-end close is above the average of its last ten month-end closes, else the money sits in BIL. Daily: each fund is held through a session if the previous close is above its 200-session average, else BIL. Nine equal sleeves, each run on its own. Every switch in or out costs 0.1% of the sleeve.",
+        "C-trailing-stop": "The monthly rule, and in addition a fund is sold to BIL at the close on the first day it closes 10% or more below its highest close since it was last bought, staying out until the next month end, when the monthly rule decides again. Same cost."
+      },
+      "passRule": "A: PASS if the gap is two standard errors above zero in BOTH halves. B and C: PASS if, in BOTH halves, the yearly return is higher AND the worst fall from a high is smaller than the monthly rule's, after cost. Anything else: the monthly check stays as it is and the page says the faster version added nothing.",
+      "mustAlsoReport": "For A, that 20-session returns from neighbouring days overlap, so the true uncertainty is wider than shown. For B and C, switches per fund per year, and the result before cost. That this is tests 25 to 27 on stock and fund rules.",
+      "kill": "If none passes, no entry-day or stop-loss advice is shown for funds, and the status strip keeps describing the monthly rule only."
     }
   ]
 }
