@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buyWindow, gainSpan } from "./buy-window.ts";
+import { buyWindow, gainSpan, lastFullMonth } from "./buy-window.ts";
 
 const at = (iso: string) => new Date(`${iso}T15:00:00Z`);
 
@@ -29,4 +29,10 @@ test("the gain's stretch is named by its real ends, across a year boundary too",
   assert.equal(gainSpan("2026-10"), "End Oct 25 to end Sep 26");
   assert.equal(gainSpan("2027-01"), "End Jan 26 to end Dec 26");
   assert.equal(gainSpan("x"), null);
+});
+
+test("the latest finished month, including across a year end", () => {
+  assert.equal(lastFullMonth(new Date("2026-11-30T23:59:00Z")), "2026-10");
+  assert.equal(lastFullMonth(new Date("2026-12-01T00:01:00Z")), "2026-11");
+  assert.equal(lastFullMonth(new Date("2027-01-03T12:00:00Z")), "2026-12");
 });

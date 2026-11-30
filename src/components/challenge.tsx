@@ -59,6 +59,20 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             <p className="text-xs text-muted">{account && value != null ? `paid in trading costs. ${value < peak ? `${signed(value / peak - 1)} from its high.` : "At its high."}` : "—"}</p>
           </div>
         </div>
+        {(() => {
+          const bench = history.at(-1)?.bench;
+          if (value == null || bench == null) return null;
+          const gap = value / bench - 1;
+          return (
+            <p className="mt-4 rounded-xl border border-border bg-bg px-4 py-3 text-sm">
+              <span className="text-[11px] uppercase tracking-wider text-muted">The test</span>
+              <span className="mt-1 block">
+                The same {money(CHALLENGE_START, 0)} in every scanned stock held equally would be <span className="font-mono">{money(bench)}</span>. The account is{" "}
+                <span className={`font-mono ${gap >= 0 ? "text-up" : "text-down"}`}>{signed(gap, 2)}</span> {gap >= 0 ? "ahead of" : "behind"} that{history.length < 20 ? `, after ${history.length} session${history.length === 1 ? "" : "s"}, which is far too few to mean anything` : ""}. Beating that line, after costs, over many months is what would show the platform can pick stocks. Matching it would not.
+              </span>
+            </p>
+          );
+        })()}
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((done / doublings) * 100)} aria-label="Progress to a million, by doublings">
           <div className="h-full bg-primary" style={{ width: `${Math.min(100, (done / doublings) * 100)}%` }} />
         </div>
@@ -181,6 +195,23 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         </section>
       )}
 
+      {account && (
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-medium">What the account has done</h2>
+            <p className="text-xs text-muted">Written by the collector as it acts. It checks after every stored session, and re-sets the holdings as soon as a month has ended and a new ranking exists.</p>
+          </div>
+          <ul className="divide-y divide-border text-sm">
+            {[...(account.log?.length ? account.log : [{ day: account.opened, text: `Opened with ${money(CHALLENGE_START, 0)} on the ${account.asOf} ranking.` }])].reverse().slice(0, 24).map((entry) => (
+              <li key={`${entry.day}-${entry.text}`} className="flex gap-3 px-4 py-2.5">
+                <span className="shrink-0 font-mono text-xs text-muted">{entry.day}</span>
+                <span>{entry.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {history.length > 1 && (
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
@@ -195,6 +226,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                   <span>
                     {money(point.value)}
                     {prior ? <span className={`ml-3 ${point.value >= prior ? "text-up" : "text-down"}`}>{signed(point.value / prior - 1, 2)}</span> : null}
+                    {point.bench != null ? <span className="ml-3 text-muted">every stock {money(point.bench)}</span> : null}
                   </span>
                 </li>
               );

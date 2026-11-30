@@ -27,8 +27,10 @@ export type Account = {
   asOf: string;
   cash: number;
   positions: Position[];
-  /** One point per session: the account's value at that close. */
-  history: Array<{ day: string; value: number }>;
+  /** One point per session: the account's value at that close, and what the same $1,000 would be in every scanned stock held equally. */
+  history: Array<{ day: string; value: number; bench?: number }>;
+  /** What the account did and when, newest last, in plain words. */
+  log?: Array<{ day: string; text: string }>;
   /** Every trade, newest last. Kept to the most recent 400. */
   trades: Trade[];
   /** Dollars paid in trading costs so far. */
@@ -77,11 +79,17 @@ export function rebalance(account: Account, picks: ListPick[], prices: Prices, d
     const paid = before && change > 0 ? (before.shares * before.paid + change * price) / shares : before ? before.paid : price;
     positions.push({ symbol: pick.symbol, name: pick.name, shares, paid });
   }
+  const sold = account.positions.filter((p) => !wanted.some((pick) => pick.symbol === p.symbol)).length;
+  const bought = wanted.filter((pick) => !held.has(pick.symbol)).length;
+  const text = account.positions.length
+    ? `Re-set to the ${asOf} ranking: sold ${sold} that left, bought ${bought} new, kept and re-weighted ${wanted.length - bought}. Cost $${cost.toFixed(2)}.`
+    : `Opened with $${CHALLENGE_START.toLocaleString()} on the ${asOf} ranking: bought ${wanted.length} stocks in equal shares. Cost $${cost.toFixed(2)}.`;
   return {
     ...account,
     asOf,
     cash: 0,
     positions,
+    log: [...(account.log ?? []), { day, text }].slice(-200),
     trades: [...account.trades, ...trades].slice(-400),
     costs: account.costs + cost,
     rebalances: account.rebalances + 1,
@@ -93,11 +101,21 @@ export function openAccount(day: string): Account {
   return { opened: day, asOf: "", cash: CHALLENGE_START, positions: [], history: [], trades: [], costs: 0, rebalances: 0 };
 }
 
-/** Writes the day's value into the history, replacing an earlier mark for the same day. */
-export function mark(account: Account, prices: Prices, day: string): Account {
+/**
+ * Writes the day's value into the history, replacing an earlier mark for the
+ * same day. `allMove` is the average stock's move that session; the benchmark
+ * starts at the same $1,000 and follows it, so the two lines can be compared.
+ */
+export function mark(account: Account, prices: Prices, day: string, allMove?: number | null): Account {
   const value = valueOf(account, prices);
+  const earlier = account.history.filter((point) => point.day < day);
+  const last = earlier.at(-1);
+  // The first mark is the starting line. After that the benchmark compounds the average stock's daily move.
+  // An account opened before the benchmark existed starts it level at its first mark.
+  const before = last ? (last.bench ?? CHALLENGE_START) : null;
+  const bench = before == null ? CHALLENGE_START : allMove != null && Number.isFinite(allMove) ? before * (1 + allMove) : before;
   const history = account.history.filter((point) => point.day !== day);
-  history.push({ day, value });
+  history.push({ day, value, bench });
   history.sort((a, b) => (a.day < b.day ? -1 : 1));
   return { ...account, history: history.slice(-3000) };
 }

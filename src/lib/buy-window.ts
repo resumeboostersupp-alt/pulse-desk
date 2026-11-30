@@ -15,6 +15,12 @@ export type BuyWindow = {
   state: "open" | "last" | "stale" | "early";
 };
 
+/** The latest calendar month that has ended, "YYYY-MM", read in UTC. The US close on a month's last day falls before midnight UTC, so the month is complete by then. */
+export function lastFullMonth(today: Date): string {
+  const d = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1));
+  return d.toISOString().slice(0, 7);
+}
+
 const lastDay = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0));
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 

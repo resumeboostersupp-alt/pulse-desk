@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "The challenge runs itself and is measured against a benchmark",
+    changes: [
+      { kind: "feature", text: "The $1K challenge now carries a benchmark: the same $1,000 in every scanned stock held equally, marked each session beside the account. The page says how far ahead or behind the account is. Beating that line after costs is the test of whether the platform can pick stocks." },
+      { kind: "feature", text: "A journal on the challenge page records what the account did and when: opening, each monthly re-set with how many names were sold, bought and kept, and the cost." },
+      { kind: "fix", text: "The winners list was re-ranked only after the first close of a new month, a day late, so the account would have bought a day late too. It now re-ranks as soon as a month has ended, and the account re-sets on the collector's next run." },
+      { kind: "fix", text: "The ranking decided which month was unfinished by dropping the newest bar in the feed. On the first of a month, before any trading, that dropped the month that had just finished. It now goes by the calendar." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Accuracy audit of wording and figures",
     changes: [
       { kind: "fix", text: "The gain on each candidate was labelled \"12 months\". It is the eleven months ending a month before the ranking, with the latest month left out on purpose. Micron's +376% is that figure; its plain twelve-month gain was +296%. The label now names the real stretch." },

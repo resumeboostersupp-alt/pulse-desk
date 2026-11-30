@@ -46,3 +46,18 @@ test("years to the goal", () => {
   assert.equal(yearsTo(1000, 2000, 0), null);
   assert.ok(Math.abs(yearsTo(1000, 1_000_000, 0.1)! - 72.48) < 0.05);
 });
+
+test("the benchmark starts level and follows the average stock, and the journal records each step", () => {
+  let account = rebalance(openAccount("d1"), picks, prices, "2026-11-27", "2026-10");
+  account = mark(account, prices, "2026-11-27", 0.5);
+  assert.equal(account.history[0].bench, CHALLENGE_START);
+  account = mark(account, prices, "2026-11-30", 0.01);
+  assert.ok(Math.abs(account.history[1].bench! - 1010) < 1e-9);
+  // Marking the same day again does not compound it twice.
+  account = mark(account, prices, "2026-11-30", 0.01);
+  assert.equal(account.history.length, 2);
+  assert.ok(Math.abs(account.history[1].bench! - 1010) < 1e-9);
+  assert.match(account.log![0].text, /^Opened with \$1,000/);
+  const next = rebalance(account, [{ symbol: "A", name: "A" }, { symbol: "C", name: "C" }], prices, "2026-12-01", "2026-11");
+  assert.match(next.log![1].text, /sold 1 that left, bought 1 new, kept and re-weighted 1/);
+});

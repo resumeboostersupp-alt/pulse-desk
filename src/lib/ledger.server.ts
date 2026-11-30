@@ -9,6 +9,7 @@ import { dbSource, getSql, type Sql } from "@/lib/db";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt, type VolBar } from "@/lib/volume";
+import { lastFullMonth } from "@/lib/buy-window";
 import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
@@ -278,9 +279,17 @@ async function collectScreen(sql: Sql, force: boolean): Promise<string> {
  */
 async function collectPlays(sql: Sql, force: boolean): Promise<string> {
   if (!force) {
-    const [fresh] = await sql<{ n: number }>`select count(*) as n from kv where key = 'plays' and at > now() - interval '20 hours'`;
-    if (fresh?.n) return "plays fresh";
-    if (!afterClose(new Date())) return "plays wait for the close";
+    // A month has ended and the stored ranking is from the one before: re-rank now, not at the next close.
+    const [stored] = await sql<{ as_of: string | null; age: number | null }>`select value->>'asOf' as as_of, extract(epoch from (now() - at)) as age from kv where key = 'plays'`;
+    const behind = stored?.as_of != null && stored.as_of < lastFullMonth(new Date());
+    if (behind) {
+      // If the feed has no finished month yet, try again in two hours rather than every run.
+      if (Number(stored?.age ?? Infinity) < 2 * 3600) return "plays re-rank retries later";
+    } else {
+      const [fresh] = await sql<{ n: number }>`select count(*) as n from kv where key = 'plays' and at > now() - interval '20 hours'`;
+      if (fresh?.n) return "plays fresh";
+      if (!afterClose(new Date())) return "plays wait for the close";
+    }
   }
   const { universe } = await import("@/lib/universe-data");
   const info = new Map(universe.markets.map((m) => [m.s, m]));
@@ -307,8 +316,11 @@ async function collectPlays(sql: Sql, force: boolean): Promise<string> {
       } catch { /* one batch can fail */ }
     }));
   }
-  // The running month is unfinished, so rankings are read at the month before it.
-  const calendar = [...months].sort().slice(0, -1);
+  // The running month is unfinished, so rankings are read at the last month that has ended.
+  // Judged by the calendar, not by which bars the feed happens to have: on the first of a month,
+  // before any trading, the newest bar is the month that just finished and must be kept.
+  const finished = lastFullMonth(new Date());
+  const calendar = [...months].sort().filter((m) => m <= finished);
   if (calendar.length < 13 || raw.size < 500) return `plays skipped: only ${raw.size} stocks loaded`;
   const series = new Map([...raw].map(([symbol, byMonth]) => [symbol, calendar.map((m) => byMonth.get(m) ?? null)]));
   const at = calendar.length - 1;
@@ -645,7 +657,9 @@ async function runChallenge(sql: Sql): Promise<string> {
   } else if (account.history.at(-1)?.day === meta.day) {
     return "challenge up to date";
   }
-  account = mark(account, prices, meta.day);
+  // The average stock's move that session, for the benchmark line.
+  const [avg] = await sql<{ move: number | null }>`select avg(ret1) as move from screen_days where day = ${meta.day}::date`;
+  account = mark(account, prices, meta.day, avg?.move == null ? null : Number(avg.move));
   await sql`insert into kv (key, value, at) values ('challenge', ${JSON.stringify(account)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return `challenge ${did} at ${meta.day}: $${account.history.at(-1)!.value.toFixed(2)}`;
 }
