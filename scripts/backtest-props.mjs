@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 const at = (p) => new URL(p, import.meta.url).href;
 const { nflSeason } = await import(at("../src/lib/nfl-season.ts"));
-const { PROP_STATS, PROP_INFO, statOf, parseProp, parsePropEvent, propChance, fitCalibration, recalibrate } = await import(at("../src/lib/props.ts"));
+const { PROP_STATS, PROP_INFO, PROP_VARIANTS, statOf, parseProp, parsePropEvent, variantChance, defenseFactor, fitCalibration, recalibrate } = await import(at("../src/lib/props.ts"));
 const { nameKey } = await import(at("../src/lib/odds.ts"));
 const { brier, bandOf, PRICE_BANDS } = await import(at("../src/lib/events.ts"));
 
@@ -42,7 +42,9 @@ for (const game of [...nflSeason.games].sort((a, b) => a.week - b.week)) {
 }
 const dayGap = (a, b) => Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000;
 
+const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 const cases = [];
+const factors = new Map();
 let unmatched = 0;
 let disagree = 0;
 let checked = 0;
@@ -66,9 +68,14 @@ for (const stat of PROP_STATS) {
       checked += 1;
       if (statOf(played.line, stat) >= prop.threshold !== (m.result === "yes")) disagree += 1;
       const history = (byName.get(nameKey(prop.name)) ?? []).filter((entry) => entry.game.week < played.game.week).map((entry) => statOf(entry.line, stat));
-      const ours = propChance(history, prop.threshold, PROP_INFO[stat].cv);
-      if (ours == null) continue;
-      cases.push({ stat, ours, yes: m.result === "yes", ticker: m.ticker, series: PROP_INFO[stat].series, close: m.close_time, week: played.game.week });
+      // The defense he faced, judged only on its games before this one.
+      const facing = played.line.team === played.game.home ? played.game.away : played.game.home;
+      const factorKey = `${stat}|${facing}|${played.game.week}`;
+      if (!factors.has(factorKey)) factors.set(factorKey, defenseFactor(nflSeason.games, stat, facing, played.game.week));
+      const by = Object.fromEntries(PROP_VARIANTS.map((variant) => [variant, variantChance(variant, history, prop.threshold, PROP_INFO[stat].cv, factors.get(factorKey))]));
+      const ours = by.season;
+      if (ours == null || PROP_VARIANTS.some((variant) => by[variant] == null)) continue;
+      cases.push({ stat, by, ours, yes: m.result === "yes", ticker: m.ticker, series: PROP_INFO[stat].series, close: m.close_time, week: played.game.week });
     }
     cursor = data.cursor ?? "";
     if (!cursor) break;
@@ -76,7 +83,6 @@ for (const stat of PROP_STATS) {
   process.stdout.write(".");
 }
 
-const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
 const summary = (list) => {
   const bands = PRICE_BANDS.map(() => ({ n: 0, yes: 0, sum: 0 }));
   for (const c of list) {
@@ -94,6 +100,25 @@ const summary = (list) => {
     bands: bands.map((b, i) => ({ band: i, n: b.n, yes: b.yes, said: b.n ? b.sum / b.n : null })),
   };
 };
+
+// Which way of reading a player's history scores best? Each is corrected with a
+// fit that leaves out the week being judged, so no variant is flattered by
+// having seen its own answers.
+const everyWeek = [...new Set(cases.map((c) => c.week))].sort((a, b) => a - b);
+const variants = PROP_VARIANTS.map((variant) => {
+  const fits = new Map(everyWeek.map((week) => [week, fitCalibration(cases.filter((c) => c.week !== week).map((c) => ({ p: c.by[variant], yes: c.yes })))]));
+  return {
+    id: variant,
+    raw: mean(cases.map((c) => brier(c.by[variant], c.yes))),
+    corrected: mean(cases.map((c) => brier(recalibrate(c.by[variant], fits.get(c.week)), c.yes))),
+  };
+});
+// The plain season reading is kept unless another beats it by a margin worth
+// having: a tie is not a reason to add a moving part.
+const best = [...variants].sort((a, b) => a.corrected - b.corrected)[0];
+const plain = variants.find((v) => v.id === "season");
+const chosen = plain.corrected - best.corrected > 0.001 ? best.id : "season";
+for (const c of cases) c.ours = c.by[chosen];
 
 // The raw model is too sure of itself. A correction is learned on the earlier
 // weeks and judged on the later ones it never saw; the one used live is then
@@ -148,6 +173,8 @@ const results = {
   headToHead: { n: paired.length, crowd: mean(paired.map((c) => brier(c.crowd, c.yes))), raw: mean(paired.map((c) => brier(c.raw, c.yes))), ours: mean(paired.map((c) => brier(c.fixed, c.yes))), gap, gapSe },
   calibration,
   calibrationTest,
+  variants,
+  variant: chosen,
   boxScoreAgreement: { checked, disagree },
   unmatched,
 };
@@ -165,6 +192,10 @@ export const propsResults: {
   /** The correction applied to the raw model on the live page. */
   calibration: { a: number; b: number };
   calibrationTest: { learnedOn: number[]; testedOn: number[]; n: number; before: number | null; after: number | null };
+  /** Each way of reading a player's history, with its miss score before and after correction. */
+  variants: Array<{ id: string; raw: number | null; corrected: number | null }>;
+  /** The one in use: the lowest corrected miss score. */
+  variant: string;
   boxScoreAgreement: { checked: number; disagree: number };
   unmatched: number;
 } = `;
@@ -178,6 +209,8 @@ for (const [label, s] of [["all", results.all], ...PROP_STATS.map((stat) => [sta
 }
 console.log("\nWhen the model said...");
 results.all.bands.forEach((b, i) => console.log(`  ${String(Math.round(PRICE_BANDS[i][0] * 100)).padStart(2)}-${String(Math.min(100, Math.round(PRICE_BANDS[i][1] * 100))).padEnd(3)}%  n ${String(b.n).padStart(5)}  said ${b.said == null ? " n/a" : (100 * b.said).toFixed(1).padStart(5) + "%"}  happened ${b.n ? ((100 * b.yes) / b.n).toFixed(1).padStart(5) + "%" : " n/a"}`));
+console.log("\nWays of reading a player's history (miss score raw, then corrected leaving each week out):");
+for (const v of variants) console.log(`  ${v.id.padEnd(16)} ${v.raw?.toFixed(4)}  ${v.corrected?.toFixed(4)}${v.id === chosen ? "  <- used" : ""}`);
 console.log(`\nCorrection learned on weeks ${calibrationTest.learnedOn.join("-")}, judged on weeks ${calibrationTest.testedOn.join("-")} (${calibrationTest.n} contracts): miss ${calibrationTest.before?.toFixed(4)} before, ${calibrationTest.after?.toFixed(4)} after.`);
 console.log(`Head to head on ${paired.length} recent contracts: crowd ${results.headToHead.crowd?.toFixed(4)}  raw model ${results.headToHead.raw?.toFixed(4)}  corrected ${results.headToHead.ours?.toFixed(4)}  gap ${gap?.toFixed(4)} ± ${gapSe?.toFixed(4)}`);
 console.log(`\nWrote ${target}`);

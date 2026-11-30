@@ -2,7 +2,7 @@
 // worked out from his own earlier games. Pure arithmetic, shared by the
 // scoring script and the live page.
 import { phi } from "./events.ts";
-import type { Line } from "./nfl-model.ts";
+import type { GameRec, Line } from "./nfl-model.ts";
 
 export type PropStat = "rush" | "recyds" | "rec";
 export const PROP_STATS: PropStat[] = ["rush", "recyds", "rec"];
@@ -98,4 +98,45 @@ export function fitCalibration(cases: Array<{ p: number; yes: boolean }>): Calib
     if (Math.abs(da) + Math.abs(db) < 1e-9) break;
   }
   return Number.isFinite(a) && Number.isFinite(b) ? { a, b } : { a: 0, b: 1 };
+}
+
+/** Ways of turning a player's earlier games into a chance. Compared by scripts/backtest-props.mjs. */
+export const PROP_VARIANTS = ["season", "last6", "season+defense", "last6+defense"] as const;
+export type PropVariant = (typeof PROP_VARIANTS)[number];
+
+/**
+ * How much of a stat a defense has given up per game, against the league
+ * average, from games before `beforeWeek`. 1 is average; above 1 is generous.
+ * Believed in proportion to the games behind it and never allowed to move a
+ * chance far.
+ */
+export function defenseFactor(games: GameRec[], stat: PropStat, defense: string, beforeWeek: number): number {
+  let own = 0;
+  let ownGames = 0;
+  let league = 0;
+  let leagueGames = 0;
+  for (const game of games) {
+    if (game.week >= beforeWeek) continue;
+    for (const [offense, facing] of [[game.home, game.away], [game.away, game.home]]) {
+      const total = game.lines.filter((line) => line.team === offense).reduce((sum, line) => sum + statOf(line, stat), 0);
+      league += total;
+      leagueGames += 1;
+      if (facing === defense) {
+        own += total;
+        ownGames += 1;
+      }
+    }
+  }
+  if (!ownGames || !leagueGames || league <= 0) return 1;
+  const ratio = own / ownGames / (league / leagueGames);
+  const trust = ownGames / (ownGames + 6);
+  return Math.min(1.25, Math.max(0.8, 1 + trust * (ratio - 1)));
+}
+
+/** The chance under one variant. `history` is oldest first; `defense` is the factor for the opponent. */
+export function variantChance(variant: PropVariant, history: number[], threshold: number, cv: number, defense: number): number | null {
+  const games = variant.startsWith("last6") && history.length >= 4 ? history.slice(-6) : history;
+  // A generous defense makes a total easier to reach, which is the same as lowering the bar.
+  const bar = variant.endsWith("+defense") ? threshold / defense : threshold;
+  return propChance(games, bar, cv);
 }

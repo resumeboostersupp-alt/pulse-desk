@@ -55,7 +55,7 @@ async function collectBtc(sql: Sql): Promise<string> {
   if (!pulse?.model) return "btc no model";
   const left = Math.round((Date.parse(pulse.settle) - Date.now()) / 1000);
   // Too close to the bell and the estimate is just the current price.
-  if (left < 60) return "btc window closing";
+  if (left < 300) return "btc window closing";
   const est = estimateBtc(pulse.model, pulse.line, pulse.last, left);
   const side = est.pAbove >= 0.5 ? "above" : "below";
   await writeEstimates(sql, [["btc15", "BTC-USD", pulse.settle, pulse.settle, Math.max(est.pAbove, 1 - est.pAbove), JSON.stringify({ side, pAbove: est.pAbove, low: est.low, high: est.high, mid: est.mid, line: pulse.line, price: pulse.last, secondsLeft: left })]]);
@@ -179,13 +179,20 @@ export async function recentCloses(symbols: string[]): Promise<Map<string, numbe
   return out;
 }
 
+/** True from the US close (21:00 UTC) until shortly before the next open (13:00 UTC). */
+const afterClose = (now: Date) => now.getUTCHours() >= 21 || now.getUTCHours() < 13;
+
+/** The session a run belongs to: today's once it has closed, otherwise the one before. */
+const sessionDay = (now: Date) => new Date(now.getTime() - (now.getUTCHours() >= 21 ? 0 : 86400000)).toISOString().slice(0, 10);
+
 /** Once a day, after the US close: the three entry levels for every market on the board. */
 async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const now = new Date();
-  if (!force && now.getUTCHours() < 21) return "entries wait for the close";
-  const day = now.toISOString().slice(0, 10);
+  // Any run between the US close and the next open will do: the last bar is final then.
+  if (!force && !afterClose(now)) return "entries wait for the close";
+  const day = sessionDay(now);
   const seen = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'exit' and slot like ${`${day}|%`}`;
-  if (seen[0]?.n) return "entries done today";
+  if (seen[0]?.n) return "entries done for this session";
   const quotes = (await listBoard()).filter((q) => q.feed);
   const history = await recentRanges(quotes.map((q) => q.feed!));
   // Five sessions can span a weekend and a holiday.
@@ -243,7 +250,7 @@ async function recentBars(symbols: string[]): Promise<Map<string, { closes: numb
 /** Once a day, after the US close: every market in the universe, measured and flagged. */
 async function collectScreen(sql: Sql, force: boolean): Promise<string> {
   if (!force) {
-    if (new Date().getUTCHours() < 21) return "scan waits for the close";
+    if (!afterClose(new Date())) return "scan waits for the close";
     // On a weekend the newest session is already stored, so the run log is the guard.
     const recent = await sql<{ n: number }>`select count(*) as n from collector_runs where note like '%scan stored%' and at > now() - interval '20 hours'`;
     if (recent[0]?.n) return "scan done today";
@@ -432,6 +439,20 @@ async function gradeEntries(sql: Sql): Promise<string> {
 
 export type RunReport = { ok: boolean; ms: number; notes: string[]; persistent: boolean };
 
+/**
+ * Runs the collector only if it has not run in the last `minutes`. Safe to
+ * call from anywhere, any number of times: the most a caller can do is make
+ * the scheduled work happen on time.
+ */
+export async function runIfDue(minutes = 14): Promise<{ ran: boolean; report?: RunReport }> {
+  const sql = await getSql();
+  const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) as age from collector_runs`;
+  if (last?.age != null && Number(last.age) < minutes * 60) return { ran: false };
+  // Two callers can arrive together; the second sees this marker and stands down.
+  await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`;
+  return { ran: true, report: await runCollector() };
+}
+
 /** One pass: store, write down, grade. Each step fails alone. */
 export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean } = {}): Promise<RunReport> {
   const started = Date.now();
@@ -582,7 +603,7 @@ export async function trackRecord(): Promise<TrackRecord> {
       paired.set(group, cell);
     }
   }
-  const runs = await sql<{ at: string; ok: boolean; ms: number; note: string }>`select to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs order by id desc limit 6`;
+  const runs = await sql<{ at: string; ok: boolean; ms: number; note: string }>`select to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs where note <> 'started' order by id desc limit 6`;
   return {
     persistent: dbSource === "neon",
     prices: prices ?? { points: 0, markets: 0, first: null, last: null },

@@ -14,6 +14,7 @@ import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.func
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
 import { PROP_INFO } from "@/lib/props";
+import { recommendAsset, recommendEvent, type Recommendation } from "@/lib/recommend";
 import { loadProps, type PropBoard } from "@/lib/props.functions";
 import { propsResults } from "@/lib/props-results";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
@@ -297,6 +298,18 @@ export function Desk() {
     setTab("markets");
   };
 
+  // While a page is open, nudge the collector every few minutes. The server
+  // decides whether a run is actually due.
+  useEffect(() => {
+    const nudge = () => void fetch("/api/tick", { method: "POST" }).catch(() => {});
+    const first = window.setTimeout(nudge, 20_000);
+    const every = window.setInterval(nudge, 5 * 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(every);
+    };
+  }, []);
+
   useEffect(() => {
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(clock);
@@ -486,6 +499,21 @@ export function Desk() {
     const last = bars[bars.length - 1].c;
     return { scored, levels: entryLevels(scored.grid, last, vol), exits: exitLevels(scored.riseGrid, last, vol), plans: planLevels(last, vol) };
   }, [series]);
+
+  const recommendation = useMemo(() => {
+    if (!series || !entry) return null;
+    const months = monthEnds(series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0).map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), c: bar.c }))).map((month) => month.c);
+    const up12 = TREND_RULES.find((rule) => rule.id === "mom12")?.up(months, months.length - 1) ?? null;
+    return recommendAsset({
+      kind: series.kind,
+      symbol: series.symbol,
+      up12,
+      scored: entry.scored,
+      levels: entry.levels,
+      trend: trendResults.rows.find((row) => row.kind === series.kind && row.rule === "mom12"),
+      price: (n) => fmt(n, n < 20 ? 4 : 2),
+    });
+  }, [series, entry]);
 
   const chartData = useMemo(() => {
     const bars = series?.bars ?? [];
@@ -802,6 +830,7 @@ export function Desk() {
                   </div>
                   <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted lime entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
 
+                  {recommendation && <Recommend rec={recommendation} />}
                   {entry && <EntryLevels levels={entry.levels} scored={entry.scored} />}
                   {entry && <ExitLevels exits={entry.exits} plans={entry.plans} scored={entry.scored} />}
                   {series && <TrendNote bars={series.bars} kind={series.kind} />}
@@ -849,6 +878,36 @@ const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id)
 function Badge({ tone, children }: { tone: "scored" | "none" | "pending"; children: ReactNode }) {
   const look = tone === "scored" ? "border-up/40 text-up" : tone === "pending" ? "border-primary/40 text-primary" : "border-border text-muted";
   return <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${look}`}>{children}</span>;
+}
+
+/** The recommendation field: what the scored evidence supports, and why. */
+function Recommend({ rec, compact = false }: { rec: Recommendation; compact?: boolean }) {
+  const edge = rec.tone === "act" ? "border-primary/50" : rec.tone === "caution" ? "border-down/50" : "border-border";
+  const mark = rec.tone === "act" ? "text-primary" : rec.tone === "caution" ? "text-down" : "text-muted";
+  const reasons = (
+    <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs text-muted">
+      {rec.why.map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className={`${compact ? "mt-2" : "mt-4"} rounded-xl border ${edge} bg-surface-2 ${compact ? "px-3 py-2" : "p-4"}`}>
+      <p className={`text-[11px] font-semibold uppercase tracking-wider ${mark}`}>Recommendation</p>
+      <p className={`mt-1 ${compact ? "text-sm" : "text-base"}`}>{rec.text}</p>
+      {compact ? (
+        <details className="mt-1">
+          <summary className="cursor-pointer text-xs text-primary">Why</summary>
+          {reasons}
+        </details>
+      ) : (
+        <>
+          <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Why</p>
+          {reasons}
+        </>
+      )}
+    </div>
+  );
 }
 
 function Card({ title, badge, action, onAction, children }: { title: string; badge?: ReactNode; action?: string; onAction?: () => void; children: ReactNode }) {
@@ -1530,7 +1589,7 @@ const assetPage: Record<"equity" | "futures" | "crypto" | "fx", { title: string;
     blurb: "Coinbase streams these on a live socket. The row is about a second behind that tape.",
   },
   fx: {
-    title: "FX",
+    title: "Currencies",
     blurb: "Spot quotes. They sit still until the FX week reopens, about Sunday 5 PM ET.",
   },
 };
@@ -2327,7 +2386,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           <p className="text-xs uppercase tracking-wider text-muted">Weather</p>
           <Badge tone="none">Crowd is ahead</Badge>
         </div>
-        <h1 className="mt-1 text-2xl font-semibold">Tomorrow's highs and lows: the crowd's odds and ours</h1>
+        <h1 className="mt-1 text-2xl font-semibold">The next two days' highs and lows: the crowd's odds and ours</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model takes the average of {cities?.find((city) => city.days[0]?.members)?.days[0].members ?? 82} ensemble forecasts, moves it by how far that station's official reading has been from a day-ahead forecast lately, and spreads it by how much those misses varied.
         </p>
@@ -2379,12 +2438,18 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       ))}
                     </tbody>
                   </table>
-                  {forecast.settled && (
-                    <p className="mt-2 text-xs text-down">This day is all but over. The crowd can see the thermometer and the model cannot, so its column here is an old forecast, not a view.</p>
-                  )}
-                  {!forecast.settled && crowdTop && oursTop && crowdTop !== oursTop && (
-                    <p className="mt-2 text-xs text-muted">The crowd favors “{crowdTop.label}” and the model favors “{oursTop.label}”. On settled contracts that kind of disagreement has usually gone the crowd's way.</p>
-                  )}
+                  <Recommend
+                    compact
+                    rec={recommendEvent({
+                      subject: `${city.place}'s ${city.kind} on ${forecast.day}`,
+                      crowdFavorite: crowdTop ? { label: crowdTop.label, p: crowdTop.crowd } : null,
+                      oursFavorite: oursTop?.ours != null ? { label: oursTop.label, p: oursTop.ours } : null,
+                      settled: forecast.settled,
+                      crowdScore: crowdResults.corrected.crowd,
+                      oursScore: crowdResults.corrected.ours,
+                      scoredOn: crowdResults.corrected.contracts,
+                    })}
+                  />
                 </div>
               );
             })}
@@ -2411,6 +2476,19 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         <p className="mt-2 max-w-3xl text-sm">
           Scored on {r.all.n.toLocaleString()} settled contracts. Against the crowd on {r.headToHead.n} recent ones: crowd miss score <span className="font-mono text-primary">{r.headToHead.crowd?.toFixed(3)}</span>, this model {r.headToHead.ours?.toFixed(3)}. The crowd is better, so a gap between the two columns is not an opening by itself.
         </p>
+        <Recommend
+          compact
+          rec={{
+            tone: "none",
+            text: "Take the crowd's price on each line as the estimate. There is no edge in these lines for this model.",
+            why: [
+              `On ${r.headToHead.n} recent settled contracts priced before kickoff, the crowd's miss score was ${r.headToHead.crowd?.toFixed(3)} and this model's was ${r.headToHead.ours?.toFixed(3)} (lower is better).`,
+              `Reading only a player's last six games, or adjusting for the opposing defense, did not improve the model: ${r.variants.map((v) => `${v.id} ${v.corrected?.toFixed(4)}`).join(", ")}.`,
+              "The model does not know about injuries, weather or a change of quarterback. The crowd does.",
+              "Where the two columns differ by a lot, check for news before reading it as a mistake by the crowd.",
+            ],
+          }}
+        />
         {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString()} contracts with a tight quote are open.</p>}
       </section>
       {!board && <p className="text-sm text-muted">Loading open prop contracts…</p>}
@@ -2919,6 +2997,24 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                 </div>
               ))}
             </div>
+            {game.state === "pre" && used && scores && (
+              <div className="px-4 pb-3">
+                <Recommend
+                  compact
+                  rec={{
+                    tone: "act",
+                    text: `Likeliest to lead this game: ${POSITIONS.map((p) => (game.picks[p][0] ? `${p} ${game.picks[p][0].name}` : null)).filter(Boolean).join(", ")}${game.homeWin != null ? `. The line favors ${game.homeWin >= 0.5 ? game.home : game.away} at ${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%.` : "."}`,
+                    why: [
+                      `Scored on weeks ${scores.fromWeek} to ${scores.toWeek}, each from earlier weeks only: the top pick was the game's best ${POSITIONS.map((p) => `${p} ${share(used.top1[p])} of the time (${Math.round(scores.random1[p] * 100)}% by chance)`).join(", ")}.`,
+                      "A pick is right about half the time at running back and tight end and less often at receiver, so it is the likeliest single name, not a sure one.",
+                      game.homeWin != null ? "The win chance is the betting line with the bookmaker's margin taken out. It is the market's number, not this site's." : "No betting line is posted for this game.",
+                      ...(game.missing.length ? [`Left out as unavailable: ${game.missing.join(", ")}.`] : []),
+                      ...game.notes,
+                    ],
+                  }}
+                />
+              </div>
+            )}
             {game.missing.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-muted">Left out: {game.missing.join(", ")}.</p>}
             {game.notes.map((note) => (
               <p key={note} className="border-t border-border px-4 py-2 text-xs text-down">{note}</p>

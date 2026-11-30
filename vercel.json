@@ -4,6 +4,10 @@
     {
       "path": "/api/collect",
       "schedule": "45 21 * * *"
+    },
+    {
+      "path": "/api/collect",
+      "schedule": "15 12 * * *"
     }
   ]
 }
