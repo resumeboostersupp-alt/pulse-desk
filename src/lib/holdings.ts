@@ -1,0 +1,110 @@
+// What the site's scored rules say about something a visitor already holds.
+//
+// Nothing here is new evidence. It applies three results that were scored
+// elsewhere to one position: the winners-list exit rule (stocks only), the
+// twelve-month trend flag, and the price levels with their scored odds. Where
+// no scored rule speaks, it says so instead of filling the gap.
+import type { TrendRow } from "./trend.ts";
+
+export type Holding = {
+  id: string;
+  symbol: string;
+  name: string;
+  kind: string;
+  /** The price paid, as typed by the visitor. */
+  paid: number;
+  /** The day it was added, YYYY-MM-DD. */
+  since: string;
+};
+
+export type HoldingInput = {
+  kind: string;
+  symbol: string;
+  /** On this month's winners list: how many month-ends running, and its rank. null when not on it. */
+  listed: { months: number; rank: number; of: number } | null;
+  /** On last month's list and not on this one. */
+  left: boolean;
+  /** False when no ranking has been stored yet, so "not on the list" cannot be told from "unknown". */
+  listKnown: boolean;
+  /** Above where it stood twelve months ago. null when there is too little history. */
+  up12: boolean | null;
+  /** This class's scored result for the twelve-month trend rule. */
+  trend: TrendRow | undefined;
+  /** The exit rule that held up, with how long names typically stayed. null when none did. */
+  holdRule: { medianStay: number; meanStay: number } | null;
+};
+
+export type HoldingStatus = {
+  /** hold: a scored rule keeps it. exit: a scored rule lets it go. caution: the trend flag is on. none: no scored rule speaks. */
+  state: "hold" | "exit" | "caution" | "none";
+  headline: string;
+  why: string[];
+};
+
+const pc = (x: number, digits = 0) => `${Math.abs(x * 100).toFixed(digits)}%`;
+
+/** Whether the trend rule earned its place as a risk flag in this class: it cut the worst fall by ten points without costing return for the risk. */
+export function trendUseful(trend: TrendRow | undefined): boolean {
+  if (!trend) return false;
+  return Math.abs(trend.always.worstFall) - Math.abs(trend.trend.worstFall) >= 0.1 && trend.trend.ratio >= trend.always.ratio;
+}
+
+export function holdingStatus(input: HoldingInput): HoldingStatus {
+  const why: string[] = [];
+  const flag = trendUseful(input.trend);
+  const below = input.up12 === false && flag;
+  const t = input.trend;
+  const trendLine = () => {
+    if (!t || input.up12 == null) return;
+    if (!flag) {
+      why.push("Trend: the twelve-month trend rule did not improve return for the risk taken in this kind of market, so it is not used as a flag.");
+    } else if (input.up12) {
+      why.push(`Trend: it is above where it stood twelve months ago, so the trend flag is off. Holding only while above that level cut the worst fall from ${pc(t.always.worstFall)} to ${pc(t.trend.worstFall)} in this kind of market. It does not predict the next month.`);
+    } else {
+      why.push(`Trend: it is below where it stood twelve months ago. Holding only while above that level cut the worst fall from ${pc(t.always.worstFall)} to ${pc(t.trend.worstFall)} in this kind of market, at a cost of ${pc(t.always.yearly - t.trend.yearly)} a year in return.`);
+    }
+  };
+
+  if (input.kind === "equity" && input.listKnown && input.holdRule) {
+    const stay = `Names stayed on the list for ${input.holdRule.medianStay} months in the middle case and ${input.holdRule.meanStay.toFixed(1)} on average.`;
+    if (input.left) {
+      why.push(`List: ${input.symbol} was on last month's winners list and is not on this month's. Of five exits scored, only selling at this point kept the list's edge; every longer hold lost it.`);
+      why.push("That is a statement about the group of stocks that dropped off, not a forecast for this one. Some went on to rise.");
+      trendLine();
+      return { state: "exit", headline: "The tested rule exits here", why };
+    }
+    if (input.listed) {
+      const run = input.listed.months === 1 ? "new this month" : input.listed.months > 12 ? "over a year running" : `${input.listed.months} months running`;
+      why.push(`List: ${input.symbol} is on this month's winners list (rank ${input.listed.rank.toLocaleString()} of ${input.listed.of.toLocaleString()}, ${run}). The one exit that held up keeps a name until it drops off at a monthly check. ${stay}`);
+      trendLine();
+      why.push("The list is re-ranked after each month-end. This card changes to an exit the month the name drops off.");
+      return { state: below ? "caution" : "hold", headline: below ? "On the list, but below its level a year ago" : "The tested rule holds", why };
+    }
+    why.push(`List: ${input.symbol} is not on the winners list, and did not just leave it. The only scored rule about which stocks to hold says nothing for or against it.`);
+  } else if (input.kind === "equity") {
+    why.push("List: no ranking is stored yet, so the winners-list rule cannot be read.");
+  } else {
+    why.push("No scored rule on this site says when to hold or sell this kind of market. Patterns, trend rules and macro states were all tested for direction and none held up.");
+  }
+  trendLine();
+  if (below) return { state: "caution", headline: "Below its level a year ago", why };
+  return { state: "none", headline: "No tested rule speaks", why };
+}
+
+/** Gain or loss on the price paid, as a fraction. */
+export function gainOn(paid: number, last: number): number | null {
+  return paid > 0 && last > 0 ? last / paid - 1 : null;
+}
+
+/** Reads a stored list defensively: anything malformed is dropped. */
+export function parseHoldings(raw: string | null): Holding[] {
+  try {
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((item): item is Holding => !!item && typeof item.id === "string" && typeof item.symbol === "string" && typeof item.kind === "string" && Number.isFinite(item.paid))
+      .slice(0, 40);
+  } catch {
+    return [];
+  }
+}

@@ -1,0 +1,27 @@
+// What changed on the site, newest first. Add an entry here with every update
+// that a visitor could notice: a new tab, a changed figure, a fixed bug.
+// `kind` says what sort of change it was, so the page can be filtered.
+
+export type ChangeKind = "model" | "feature" | "fix" | "data";
+export type Change = { kind: ChangeKind; text: string };
+export type Release = { date: string; title: string; changes: Change[] };
+
+export const CHANGELOG: Release[] = [
+  {
+    date: "2026-11-30",
+    title: "Holdings, hold periods and a steadier Bitcoin estimate",
+    changes: [
+      { kind: "feature", text: "Holdings tab: add what you hold and each position is read as hold, exit, caution or no rule, with sell levels, a stop and target, add levels and the reasons. The list stays in your browser." },
+      { kind: "feature", text: "\"I hold this\" button on every chart." },
+      { kind: "feature", text: "This changelog." },
+      { kind: "model", text: "How long to hold: five exit rules were scored on 25 years. Only selling a winners-list name when it drops off at a monthly check kept the edge; names typically stayed two months. Every longer hold lost it." },
+      { kind: "model", text: "The winners' edge was followed month by month after a list forms. It clears the bar only in the first month and is gone within a year." },
+      { kind: "model", text: "Six ways of narrowing the winners list were scored against the list itself. Being a six-month winner too passed in both halves but added little in the last five years, so it is shown as a marker, not a reason." },
+      { kind: "model", text: "Bitcoin's 80% range now follows New York time. Its widening for busy hours had sat an hour early since US clocks changed on November 1." },
+      { kind: "model", text: "Bitcoin's side probability five minutes into a window ran about three points too sure (72.1% quoted, 68.7% won). It is now pulled toward 50% by a factor learned on older windows: 68.9% quoted, 68.7% won." },
+      { kind: "feature", text: "Opportunities shows how long each candidate has been on the list and which names dropped off this month." },
+      { kind: "fix", text: "The collector's nudge address answered a timed pinger with the site's page instead of running. It now runs on a GET as well as a POST, and each run records what set it off." },
+      { kind: "data", text: "The collector now runs every 15 minutes from an outside pinger, so price points and Bitcoin windows are logged around the clock." },
+    ],
+  },
+];

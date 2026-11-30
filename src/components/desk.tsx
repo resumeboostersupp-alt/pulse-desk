@@ -18,6 +18,9 @@ import { factorResults } from "@/lib/factor-results";
 import { rotationResults } from "@/lib/rotation-results";
 import { playsCompare } from "@/lib/plays-compare";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
+import { parseHoldings, type Holding } from "@/lib/holdings";
+import { HoldingsPage } from "@/components/holdings";
+import { ChangelogPage } from "@/components/changelog";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
 import { portfolioResults } from "@/lib/portfolio-results";
@@ -37,7 +40,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -75,6 +78,7 @@ export function Desk() {
 
   const [tab, setTab] = useState<Tab>("today");
   const [watch, setWatch] = useState<WatchItem[]>([]);
+  const [holdings, setHoldings] = useState<Holding[]>([]);
   const [showFeeds, setShowFeeds] = useState(false);
   const [setups, setSetups] = useState<Setup[] | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
@@ -306,7 +310,24 @@ export function Desk() {
 
   useEffect(() => {
     setWatch(loadWatch());
+    try {
+      setHoldings(parseHoldings(window.localStorage.getItem("pulse-desk-holdings")));
+    } catch { /* a private window has no storage; the list starts empty */ }
   }, []);
+  // What the visitor holds lives in this browser only.
+  const saveHoldings = (change: (cur: Holding[]) => Holding[]) => {
+    setHoldings((cur) => {
+      const next = change(cur);
+      try {
+        window.localStorage.setItem("pulse-desk-holdings", JSON.stringify(next));
+      } catch { /* the list still works until the page closes */ }
+      return next;
+    });
+  };
+  const addHolding = (market: { id: string; symbol: string; name: string; kind: Quote["kind"] }, paid: number) => {
+    if (!(paid > 0)) return;
+    saveHoldings((cur) => (cur.some((h) => h.id === market.id) ? cur : [...cur, { id: market.id, symbol: market.symbol, name: market.name, kind: market.kind, paid: Number(paid.toFixed(paid < 20 ? 4 : 2)), since: new Date().toISOString().slice(0, 10) }]));
+  };
   const toggleWatch = (quote: Quote) => {
     setWatch((cur) => {
       const next = cur.some((item) => item.id === quote.id) ? cur.filter((item) => item.id !== quote.id) : [...cur, { id: quote.id, symbol: quote.symbol, name: quote.name, kind: quote.kind }];
@@ -708,6 +729,19 @@ export function Desk() {
               setTab("markets");
             }}
           />
+        ) : tab === "holdings" ? (
+          <HoldingsPage
+            holdings={holdings}
+            board={board ?? []}
+            plays={plays}
+            suggestions={watch}
+            onAdd={addHolding}
+            onPaid={(id, paid) => saveHoldings((cur) => cur.map((h) => (h.id === id ? { ...h, paid } : h)))}
+            onRemove={(id) => saveHoldings((cur) => cur.filter((h) => h.id !== id))}
+            onOpen={(holding) => openMarket({ id: holding.id, symbol: holding.symbol, name: holding.name, kind: holding.kind as Quote["kind"], price: 0, change: 0 })}
+          />
+        ) : tab === "changelog" ? (
+          <ChangelogPage />
         ) : tab === "record" ? (
           <RecordPage record={record} />
         ) : tab === "setups" ? (
@@ -798,6 +832,24 @@ export function Desk() {
                         >
                           <Star size={18} className={watch.some((item) => item.id === selected.id) ? "fill-primary text-primary" : ""} />
                         </button>
+                        {holdings.some((h) => h.id === selected.id) ? (
+                          <button type="button" onClick={() => setTab("holdings")} className="ml-3 rounded-full border border-up/50 px-2.5 py-0.5 align-middle text-xs font-normal text-up hover:bg-surface-2">
+                            In your holdings →
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={!((series?.price ?? selected.price) > 0)}
+                            onClick={() => {
+                              addHolding(selected, series?.price ?? selected.price);
+                              setTab("holdings");
+                            }}
+                            title="Adds it to your holdings at the current price. You can correct the price you paid there."
+                            className="ml-3 rounded-full border border-border px-2.5 py-0.5 align-middle text-xs font-normal text-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                          >
+                            I hold this
+                          </button>
+                        )}
                       </h1>
                     </div>
                     <p className="font-mono text-2xl">
@@ -907,9 +959,9 @@ function loadWatch(): WatchItem[] {
 const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
-  { label: "Find", items: [{ id: "plays", label: "Opportunities" }, { id: "portfolio", label: "Portfolio" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
+  { label: "Find", items: [{ id: "plays", label: "Opportunities" }, { id: "holdings", label: "Holdings" }, { id: "portfolio", label: "Portfolio" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
-  { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }] },
+  { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "changelog", label: "Changelog" }] },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
 
