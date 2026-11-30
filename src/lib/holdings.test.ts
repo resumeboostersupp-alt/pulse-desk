@@ -15,6 +15,10 @@ const base = { kind: "equity", symbol: "ABC", listed: null, left: false, listKno
 test("a name on the list is held, and one that just left is an exit", () => {
   assert.equal(holdingStatus({ ...base, listed: { months: 3, rank: 12, of: 2000 } }).state, "hold");
   assert.equal(holdingStatus({ ...base, left: true }).state, "exit");
+  // An exit says the edge is gone, and says what dropped-off stocks then did.
+  const exit = holdingStatus({ ...base, left: true, leftAfter: { first: 0.003, second: 0.0004, verdict: "no different" } });
+  assert.match(exit.why[1], /about the same as the average stock/);
+  assert.match(exit.why[1], /not that the stock is expected to fall/);
 });
 
 test("a stock that is neither gets no rule, never a made-up call", () => {

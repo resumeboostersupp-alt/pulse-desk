@@ -32,6 +32,8 @@ export type HoldingInput = {
   trend: TrendRow | undefined;
   /** The exit rule that held up, with how long names typically stayed. null when none did. */
   holdRule: { medianStay: number; meanStay: number } | null;
+  /** What the stocks that dropped off the list did the next month against the average stock, in each half of history. */
+  leftAfter?: { first: number; second: number; verdict: string } | null;
 };
 
 export type HoldingStatus = {
@@ -69,9 +71,18 @@ export function holdingStatus(input: HoldingInput): HoldingStatus {
     const stay = `Names stayed on the list for ${input.holdRule.medianStay} months in the middle case and ${input.holdRule.meanStay.toFixed(1)} on average.`;
     if (input.left) {
       why.push(`List: ${input.symbol} was on last month's winners list and is not on this month's. Of five exits scored, only selling at this point kept the list's edge; every longer hold lost it.`);
+      const after = input.leftAfter;
+      if (after) {
+        const sign = (x: number) => `${x >= 0 ? "+" : "−"}${pc(x, 2)}`;
+        why.push(
+          after.verdict === "lags in both halves"
+            ? `What happened next to stocks that dropped off: they trailed the average stock (${sign(after.first)} then ${sign(after.second)} a month).`
+            : `What happened next to stocks that dropped off: about the same as the average stock (${sign(after.first)} then ${sign(after.second)} a month, neither clear of zero). So an exit here means the edge is gone, not that the stock is expected to fall.`,
+        );
+      }
       why.push("That is a statement about the group of stocks that dropped off, not a forecast for this one. Some went on to rise.");
       trendLine();
-      return { state: "exit", headline: "The tested rule exits here", why };
+      return { state: "exit", headline: "Off the list: the edge is gone", why };
     }
     if (input.listed) {
       const run = input.listed.months === 1 ? "new this month" : input.listed.months > 12 ? "over a year running" : `${input.listed.months} months running`;

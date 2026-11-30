@@ -2757,6 +2757,45 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">And the stocks that are not on the list?</h2>
+          <p className="text-xs text-muted">Three groups, each held for the following month against the average stock.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Group</th>
+                <th className="px-2 py-2 font-medium">Against the average, first half</th>
+                <th className="px-2 py-2 font-medium">Second half</th>
+                <th className="px-2 py-2 font-medium">Last 5 years</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {playsCompare.groups.map((row) => (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">
+                    {row.label}
+                    <span className="block text-[11px] text-muted">{row.blurb} About {row.size.toLocaleString()} stocks.</span>
+                  </td>
+                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                  <td className="px-4 py-2 font-sans text-muted">{row.verdict}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+          <li>A stock that drops off the list went on to do about what the average stock did. Dropping off means the edge is gone; it is not a sign the stock will fall.</li>
+          <li>The weakest tenth looks strong here, and that is the missing-companies problem in plain view: the past year's worst stocks that went on to fail are not in this history, so only the ones that recovered are counted. It is not a reason to buy losers, and it did not clear the bar anyway.</li>
+          <li>The middle trails the average only because both ends sit above it.</li>
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Can the list be narrowed?</h2>
           <p className="text-xs text-muted">
             {playsCompare.rows.length} ways of keeping about half of the list, each scored against the whole list from {playsCompare.from} to {playsCompare.to}. A narrower list earns a marker above only by beating the list it came from at two standard errors in both halves.

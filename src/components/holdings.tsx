@@ -55,7 +55,9 @@ function HoldingCard({
     const list = plays?.plays?.lists.momentum ?? [];
     const pick = holding.kind === "equity" ? list.find((row) => row.symbol === holding.id) : undefined;
     const rule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
+    const dropped = playsCompare.groups.find((row) => row.id === "left");
     const status = holdingStatus({
+      leftAfter: dropped ? { first: dropped.first.gap, second: dropped.second.gap, verdict: dropped.verdict } : null,
       kind: holding.kind,
       symbol: holding.symbol,
       listed: pick && pick.rank != null && plays?.plays ? { months: pick.months ?? 1, rank: pick.rank, of: plays.plays.stocks } : null,
@@ -251,7 +253,7 @@ export function HoldingsPage({
         <p className="text-xs uppercase tracking-wider text-muted">Holdings</p>
         <h1 className="mt-1 text-2xl font-semibold">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against the tested rules` : "What you hold, read against the tested rules"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card says one of four things. <span className="text-up">Hold</span>: a scored rule keeps it. <span className="text-down">Exit</span>: a scored rule lets it go here. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
+          Each card says one of four things. <span className="text-up">Hold</span>: a scored rule keeps it. <span className="text-down">Exit</span>: it has dropped off the winners list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
           {rule ? ` The one exit that held up for stocks is to keep a winners-list name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
         </p>
         <p className="mt-2 max-w-3xl text-xs text-muted">

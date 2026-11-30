@@ -11,6 +11,8 @@ export const CHANGELOG: Release[] = [
     date: "2026-11-30",
     title: "Holdings, hold periods and a steadier Bitcoin estimate",
     changes: [
+      { kind: "model", text: "Stocks that drop off the winners list were followed for the next month: they did about what the average stock did (+0.30% then +0.04% a month, neither clear of zero). Holdings now words an exit as \"the edge is gone\", not as a call that the stock will fall." },
+      { kind: "model", text: "The past year's weakest tenth was scored too. It looks strong only because failed companies are missing from the history, and it did not clear the bar. The Opportunities page shows it as a warning about the data." },
       { kind: "feature", text: "Holdings tab: add what you hold and each position is read as hold, exit, caution or no rule, with sell levels, a stop and target, add levels and the reasons. The list stays in your browser." },
       { kind: "feature", text: "\"I hold this\" button on every chart." },
       { kind: "feature", text: "This changelog." },
