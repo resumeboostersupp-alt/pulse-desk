@@ -2704,7 +2704,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             <div key={d.lag} className="bg-surface px-4 py-3">
               <p className="text-[11px] uppercase tracking-wider text-muted">{d.lag === 1 ? "First month" : `Month ${d.lag}`}</p>
               <p className={`mt-1 font-mono text-lg ${d.holds ? "text-up" : "text-muted"}`}>{pc(d.first.gap, 2)} · {pc(d.second.gap, 2)}</p>
-              <p className="text-[11px] text-muted">{d.first.t.toFixed(1)} and {d.second.t.toFixed(1)} standard errors. {d.holds ? "Holds." : "Does not clear the bar."}</p>
+              <p className="text-[11px] text-muted">{d.first.t.toFixed(2)} and {d.second.t.toFixed(2)} standard errors against a bar of 2. {d.holds ? "Holds." : "Does not clear the bar."}</p>
             </div>
           ))}
         </div>
