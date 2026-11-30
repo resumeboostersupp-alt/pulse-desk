@@ -135,7 +135,9 @@ test("a Polymarket match keeps both sides' names", () => {
 
 test("the same bet on both exchanges gets the same key, and near-misses do not", () => {
   assert.equal(matchKey("2028 Democratic presidential nominee", "Ro Khanna"), matchKey("Democratic Presidential Nominee 2028", "Ro Khanna"));
-  assert.equal(matchKey("2028 U.S. Presidential Election winner?", "Jon Ossoff"), matchKey("Presidential Election Winner 2028", "Jon Ossoff"));
+  assert.equal(matchKey("2028 U.S. Presidential Election winner?", "Jon Ossoff"), matchKey("US Presidential Election Winner 2028", "Jon Ossoff"));
+  // A question about the United States is not the same bet as the worldwide one.
+  assert.notEqual(matchKey("Top Artist on Spotify U.S. 2026", "Drake"), matchKey("Top Spotify Artist 2026", "Drake"));
   assert.equal(matchKey("Time's Person of the Year for 2026", "Mark Carney"), matchKey("TIME Person of the Year 2026", "Mark Carney"));
   assert.equal(matchKey("Who will win the Ballon d'Or in 2027?", "Kylian Mbappe"), matchKey("Ballon d'Or Winner 2027", "Kylian Mbappé"));
   // Different bets that share most of their words.

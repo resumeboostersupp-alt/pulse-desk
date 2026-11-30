@@ -278,7 +278,9 @@ export type CrossGap = {
   yearly: number | null;
 };
 export type FieldGap = { venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null };
-export type BetGaps = { cross: CrossGap[]; paired: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null };
+export type BetGaps = { cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null };
+/** Two prices for one bet do not sit this far apart on live books. A pair that does is almost always two different bets that share their words. */
+const SAME_BET_LIMIT = 0.1;
 
 /**
  * Prices that disagree with each other, found by arithmetic and not by opinion.
@@ -291,21 +293,26 @@ export type BetGaps = { cross: CrossGap[]; paired: number; fields: FieldGap[]; f
  */
 export async function betGaps(sql: Sql): Promise<BetGaps> {
   const rows = await sql<Record<string, unknown>>`
-    with fresh as (
-      select *, count(*) over (partition by venue, match_key) as same
-      from bets
-      where match_key <> '' and bid is not null and ask is not null and ask >= bid and ask - bid <= 0.1
+    with poly as (
+      select * from bets
+      where venue = 'polymarket' and match_key <> '' and bid is not null and ask is not null and ask >= bid and ask - bid <= 0.1
         and closes_at > now() + interval '1 day' and seen_at > now() - interval '12 hours'
+    ), p as (
+      -- A key held by two Polymarket bets cannot say which is meant, so it is not used.
+      select * from poly where match_key in (select match_key from poly group by match_key having count(*) = 1)
     )
     select k.event as k_event, k.outcome, k.bid as k_bid, k.ask as k_ask, k.volume_day as k_vol, k.url as k_url,
       to_char(k.closes_at at time zone 'UTC', 'YYYY-MM-DD') as k_closes,
       p.event as p_event, p.bid as p_bid, p.ask as p_ask, p.volume_day as p_vol, p.url as p_url,
       to_char(p.closes_at at time zone 'UTC', 'YYYY-MM-DD') as p_closes,
       extract(epoch from (greatest(k.closes_at, p.closes_at) - now())) / 31557600 as years
-    from fresh k
-    join fresh p on p.match_key = k.match_key and p.venue = 'polymarket' and p.same = 1
-    where k.venue = 'kalshi' and k.same = 1 and abs(extract(epoch from (k.seen_at - p.seen_at))) < 7200`;
+    from p
+    join bets k on k.match_key = p.match_key and k.venue = 'kalshi'
+    where k.bid is not null and k.ask is not null and k.ask >= k.bid and k.ask - k.bid <= 0.1
+      and k.closes_at > now() + interval '1 day' and abs(extract(epoch from (k.seen_at - p.seen_at))) < 7200
+      and not exists (select 1 from bets k2 where k2.venue = 'kalshi' and k2.match_key = k.match_key and k2.id <> k.id)`;
   const cross: CrossGap[] = [];
+  let tooWide = 0;
   for (const row of rows) {
     const kBid = Number(row.k_bid);
     const kAsk = Number(row.k_ask);
@@ -315,6 +322,10 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
     const cheap = pBid - kAsk >= kBid - pAsk ? "kalshi" : "polymarket";
     const gap = cheap === "kalshi" ? pBid - kAsk : kBid - pAsk;
     if (!(gap > 0)) continue;
+    if (gap > SAME_BET_LIMIT) {
+      tooWide += 1;
+      continue;
+    }
     // Kalshi's fee is taken on its side of the pair: the "yes" bought at its ask, or the "no" bought at one less its bid.
     const net = gap - kalshiFee(cheap === "kalshi" ? kAsk : 1 - kBid);
     const years = Number.isFinite(Number(row.years)) ? Math.max(1 / 365, Number(row.years)) : null;
@@ -337,7 +348,7 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
       sum(case when venue = 'kalshi' and bid is not null then 0.07 * bid * (1 - bid) else 0 end) as fee,
       sum(coalesce(volume_day, 0)) as vol, to_char(min(closes_at) at time zone 'UTC', 'YYYY-MM-DD') as closes
     from bets
-    where exclusive and seen_at > now() - interval '12 hours' and closes_at > now() + interval '1 day'
+    where exclusive and seen_at > now() - interval '12 hours' and closes_at > now() + interval '1 day' and event !~* '\\mvs\\.?\\M'
     group by venue, event_id
     having count(*) >= 2 and max(seen_at) - min(seen_at) < interval '10 minutes'`;
   const fields: FieldGap[] = fieldRows
@@ -349,7 +360,7 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
     .sort((a, b) => b.net - a.net)
     .slice(0, 40);
   const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
-  return { cross: cross.slice(0, 60), paired: rows.length, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
+  return { cross: cross.slice(0, 60), paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
 }
 
 export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[] };

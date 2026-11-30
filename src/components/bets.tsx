@@ -337,7 +337,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                   </tbody>
                 </table>
                 <p className="px-4 pb-3 pt-2 text-xs text-muted">
-                  {gaps.paired.toLocaleString()} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.cross.length} show a gap, {gaps.cross.filter((gap) => gap.net > 0).length} of them after Kalshi's standard fee. Polymarket's fee, where it charges one, is not taken off. Games are left out because their prices move by the minute. "A year" is the gap as a yearly return on the money tied up until the later closing date: a cent locked in for two years is worth less than a savings account.
+                  {gaps.paired.toLocaleString()} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.gapped} show a gap, {gaps.netted} of them after Kalshi's standard fee{gaps.cross.length < gaps.gapped ? `; the ${gaps.cross.length} largest are listed` : ""}.{gaps.tooWide ? ` ${gaps.tooWide} more pairs sit over 10¢ apart and are left out: two prices for one bet do not stand that far apart, so those are almost certainly different bets that share their words.` : ""} Polymarket's fee, where it charges one, is not taken off. Games are left out because their prices move by the minute. "A year" is the gap as a yearly return on the money tied up until the later closing date: a cent locked in for two years is worth less than a savings account.
                 </p>
               </div>
               <div className="overflow-x-auto border-t border-border">

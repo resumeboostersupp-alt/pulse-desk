@@ -26,7 +26,7 @@ export type Bet = {
   matchKey: string;
 };
 
-const MATCH_STOP = new Set("the a an of in on at to for by will be is are who what which and or with from this that it its as than before after during any winner win wins won u.s next".split(" "));
+const MATCH_STOP = new Set("the a an of in on at to for by will be is are who what which and or with from this that it its as than before after during any winner win wins won next".split(" "));
 const wordsOf = (text: string) =>
   [
     ...new Set(
@@ -38,7 +38,8 @@ const wordsOf = (text: string) =>
         .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9.]+/g, " ")
         .split(" ")
-        .map((word) => word.replace(/\.+$/, ""))
+        // "U.S." is kept, as "us": a question about the United States is not the same bet as one about the world.
+        .map((word) => word.replace(/\.+$/, "").replace(/^u\.s$/, "us"))
         .filter((word) => word && !MATCH_STOP.has(word)),
     ),
   ]
