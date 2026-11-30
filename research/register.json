@@ -1,0 +1,30 @@
+{
+  "about": "Tests written down before their data is downloaded. An entry is committed to the repository before the script that scores it first runs, so nobody, including the author, can choose the list or the pass rule after seeing the result. Newest last.",
+  "entries": [
+    {
+      "id": "2026-11-30-published-signals",
+      "registered": "2026-11-30",
+      "planItem": 2,
+      "claim": "Among the best-evidenced stock signals that are NOT a sort on price or on an accounting ratio already tested, at least one has a top tenth that beat the market since 2001 on complete data, in a form a small account could hold.",
+      "why": "The closing test for stock picking with free data. If nothing here passes, the search for a stock-picking rule on this site stops.",
+      "data": "Open Source Asset Pricing (Chen and Zimmermann), release 2026.10, from the project's Hugging Face repository. File: Portfolios/Full Sets Alt/PredictorAltPorts_DecilesVW.parquet (uniform tenths, weighted by company size) and PredictorAltPorts_DecilesEW.parquet (uniform tenths, every stock equal). Built from CRSP with delisting returns, so failed companies are included. SignalDoc.csv was read first, only to confirm these signal names exist; no return was looked at.",
+      "signals": [
+        { "id": "EarningsSurprise", "what": "Earnings surprise against the same quarter a year before (Foster, Olsen and Shevlin 1984)", "turnoverPerMonth": 0.35 },
+        { "id": "AnnouncementReturn", "what": "Return in the days around the latest earnings announcement (Chan, Jegadeesh and Lakonishok 1996)", "turnoverPerMonth": 0.35 },
+        { "id": "RevenueSurprise", "what": "Revenue surprise (Jegadeesh and Livnat 2006)", "turnoverPerMonth": 0.35 },
+        { "id": "EarningsStreak", "what": "A run of earnings surprises in the same direction (Loh and Warachka 2012)", "turnoverPerMonth": 0.35 },
+        { "id": "ChTax", "what": "Change in taxes paid, a check on reported earnings (Thomas and Zhang 2011)", "turnoverPerMonth": 0.35 },
+        { "id": "ShortInterest", "what": "Low short interest (Dechow and others 2001)", "turnoverPerMonth": 0.2 },
+        { "id": "PS", "what": "Piotroski's nine-point score of financial strength (Piotroski 2000)", "turnoverPerMonth": 0.1 },
+        { "id": "AnalystRevision", "what": "Analysts raising their earnings forecasts (Hawkins, Chamberlin and Daniel 1984)", "turnoverPerMonth": 0.5 }
+      ],
+      "composite": "The plain average of the eight signals' top-tenth returns each month, using whichever of the eight have a return that month.",
+      "favoredTenth": "For each signal, the tenth the original paper says does best. The release signs every signal so that a higher value predicts a higher return, so this is the tenth numbered 10. If the file is not laid out that way, the script must stop rather than choose.",
+      "test": "Months from 2001-02 to the end of the release, cut into two halves at the middle month. For each signal and each weighting: the favored tenth's monthly return minus the yardstick's. Yardstick, like with like: for the size-weighted tenth, the size-weighted market (Kenneth French's market return, which is excess of bills, plus the bill rate); for the equal-weighted tenth, the average of that signal's ten equal-weighted tenths. Standard error from the monthly gaps. The whole record of each signal is reported for reference only and decides nothing.",
+      "passRule": "USABLE: the size-weighted favored tenth beats the size-weighted market by two standard errors in BOTH halves since 2001, after cost. REAL BUT NOT USABLE: only the equal-weighted version passes, or it passes only before cost. NO EDGE SEEN: neither. Gross results are computed first; cost is applied only to signals that pass gross.",
+      "cost": "Round-trip cost times the stated monthly turnover above, taken off every month's return. Reported at 0.25%, 0.5% and 1% a round trip; the pass rule uses 0.5%. Turnover is an assumption stated here in advance, not measured from the file: about a third of a quarterly-refreshed list changes each month, less for slow signals, more for analyst revisions.",
+      "mustAlsoReport": "For every signal and half, the size of gap that would have been needed to reach two standard errors, so that a fail reads as 'no edge above X% a year' and not as 'proven zero'. The count of earlier tries on stock rules, so the reader knows these are tests 16 to 24.",
+      "kill": "If no signal reaches two standard errors gross in both halves, size-weighted, the usable question is answered no and no cost modelling is done."
+    }
+  ]
+}
