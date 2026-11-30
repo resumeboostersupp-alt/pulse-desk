@@ -12,6 +12,7 @@ import { entryResults } from "@/lib/entry-results";
 import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
 import { listBoard, loadBoard, loadBtcPulse } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
+import { FACTORS, topTenth } from "@/lib/factors";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
 import { loadEconomy, loadPolitics } from "@/lib/odds.functions";
 import { loadProps } from "@/lib/props.functions";
@@ -268,6 +269,82 @@ async function collectScreen(sql: Sql, force: boolean): Promise<string> {
   return `scan stored ${rows.length} of ${universe.markets.length}`;
 }
 
+/**
+ * Once a day: every stock in the universe ranked by each selection rule, from
+ * ten years of month-end closes. The lists are stored for the Plays tab, and
+ * once a month the twelve-month-winners list is written down to be graded.
+ */
+async function collectPlays(sql: Sql, force: boolean): Promise<string> {
+  if (!force) {
+    const [fresh] = await sql<{ n: number }>`select count(*) as n from kv where key = 'plays' and at > now() - interval '20 hours'`;
+    if (fresh?.n) return "plays fresh";
+    if (!afterClose(new Date())) return "plays wait for the close";
+  }
+  const { universe } = await import("@/lib/universe-data");
+  const info = new Map(universe.markets.map((m) => [m.s, m]));
+  const symbols = universe.markets.map((m) => m.s);
+  const raw = new Map<string, Map<string, number>>();
+  const months = new Set<string>();
+  const chunks: string[][] = [];
+  for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
+  for (let i = 0; i < chunks.length; i += 5) {
+    await Promise.all(chunks.slice(i, i + 5).map(async (chunk) => {
+      try {
+        const data = (await getJson(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=2y&interval=1mo`, 20000)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } };
+        for (const row of data.spark?.result ?? []) {
+          const byMonth = new Map<string, number>();
+          (row.response?.[0]?.timestamp ?? []).forEach((stamp, k) => {
+            const c = row.response?.[0]?.indicators?.quote?.[0]?.close?.[k];
+            if (c != null && Number.isFinite(c) && c > 0) byMonth.set(new Date(stamp * 1000).toISOString().slice(0, 7), c);
+          });
+          if (row.symbol && byMonth.size >= 14) {
+            raw.set(row.symbol, byMonth);
+            for (const m of byMonth.keys()) months.add(m);
+          }
+        }
+      } catch { /* one batch can fail */ }
+    }));
+  }
+  // The running month is unfinished, so rankings are read at the month before it.
+  const calendar = [...months].sort().slice(0, -1);
+  if (calendar.length < 13 || raw.size < 500) return `plays skipped: only ${raw.size} stocks loaded`;
+  const series = new Map([...raw].map(([symbol, byMonth]) => [symbol, calendar.map((m) => byMonth.get(m) ?? null)]));
+  const at = calendar.length - 1;
+  const lists: Record<string, unknown[]> = {};
+  for (const factor of FACTORS) {
+    lists[factor.id] = topTenth(factor, series, at).slice(0, 40).map((pick) => ({ symbol: pick.symbol, name: info.get(pick.symbol)?.n ?? pick.symbol, sector: info.get(pick.symbol)?.sec ?? "", cap: info.get(pick.symbol)?.cap ?? 0, score: pick.score }));
+  }
+  const value = JSON.stringify({ asOf: calendar[at], stocks: series.size, lists });
+  await sql`insert into kv (key, value, at) values ('plays', ${value}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  // The whole top tenth, not just the forty shown, is what gets graded.
+  const whole = topTenth(FACTORS[0], series, at).map((pick) => pick.symbol);
+  const due = new Date(Date.now() + 31 * 86400000).toISOString();
+  await writeEstimates(sql, [["factor", FACTORS[0].id, calendar[at], due, null, JSON.stringify({ symbols: whole, asOf: calendar[at], from: new Date().toISOString().slice(0, 10) })]]);
+  return `plays ${series.size} ranked`;
+}
+
+/** A month on: did the stocks a rule picked beat the average stock? Read from the nightly scans. */
+async function gradePlays(sql: Sql): Promise<string> {
+  const open = await openOf(sql, "factor", 12);
+  let done = 0;
+  for (const row of open) {
+    const detail = asDetail(row.detail);
+    const picks = new Set((detail.symbols as string[]) ?? []);
+    const [start] = await sql<{ day: string | null }>`select min(day)::text as day from screen_days where day >= ${String(detail.from)}::date`;
+    const [end] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
+    if (!start?.day || !end?.day || Date.parse(end.day) - Date.parse(start.day) < 27 * 86400000) continue;
+    const moves = await sql<{ symbol: string; move: number }>`
+      select a.symbol, b.close / a.close - 1 as move from screen_days a join screen_days b on b.symbol = a.symbol and b.day = ${end.day}::date where a.day = ${start.day}::date`;
+    const top = moves.filter((m) => picks.has(m.symbol)).map((m) => Number(m.move));
+    const all = moves.map((m) => Number(m.move));
+    if (top.length < 20 || all.length < 500) continue;
+    const avg = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
+    await settle(sql, row.id, avg(top) > avg(all), { top: avg(top), all: avg(all), from: start.day, to: end.day, held: top.length });
+    done += 1;
+  }
+  return `plays graded ${done}`;
+}
+
 // ------------------------------------------------------------------- grading
 
 type Open = { id: number; subject: string; slot: string; detail: Record<string, unknown>; made_at: string; due_at: string };
@@ -454,7 +531,7 @@ export async function runIfDue(minutes = 14): Promise<{ ran: boolean; report?: R
 }
 
 /** One pass: store, write down, grade. Each step fails alone. */
-export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean } = {}): Promise<RunReport> {
+export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean } = {}): Promise<RunReport> {
   const started = Date.now();
   const sql = await getSql();
   const notes: string[] = [];
@@ -473,6 +550,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("entries", () => collectEntries(sql, options.forceEntries === true));
   await step("crowd", () => collectCrowd(sql));
   await step("scan", () => collectScreen(sql, options.forceScan === true));
+  await step("plays", () => collectPlays(sql, options.forcePlays === true));
+  await step("grade plays", () => gradePlays(sql));
   await step("grade crowd", () => gradeCrowd(sql));
   await step("grade btc", () => gradeBtc(sql));
   await step("grade nfl", () => gradeNfl(sql));

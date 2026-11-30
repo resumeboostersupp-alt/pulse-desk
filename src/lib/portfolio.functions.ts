@@ -1,0 +1,53 @@
+import { createServerFn } from "@tanstack/react-start";
+import { aboveTenMonth, dailySwing, PORTFOLIO_ASSETS, portfolioSwing, RULES, weightsFor, type RuleId } from "@/lib/portfolio";
+
+export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null };
+export type PortfolioNow = {
+  asOf: string;
+  funds: FundState[];
+  /** For each rule: its weights now and the yearly swing those weights imply from the last 60 sessions. */
+  rules: Array<{ id: RuleId; weights: Record<string, number>; cash: number; yearlySwing: number | null }>;
+};
+
+let cache: { at: number; data: PortfolioNow } | null = null;
+
+export const loadPortfolio = createServerFn({ method: "GET" }).handler(async (): Promise<PortfolioNow | null> => {
+  if (cache && Date.now() - cache.at < 60 * 60 * 1000) return cache.data;
+  const maps: Array<Map<string, number>> = [];
+  for (const [symbol] of PORTFOLIO_ASSETS) {
+    const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=2y`, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15000) });
+    if (!res.ok) return null;
+    const r = ((await res.json()) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { adjclose?: Array<{ adjclose?: Array<number | null> }> } }> } }).chart?.result?.[0];
+    const adj = r?.indicators?.adjclose?.[0]?.adjclose ?? [];
+    const out = new Map<string, number>();
+    (r?.timestamp ?? []).forEach((stamp, i) => {
+      const v = adj[i];
+      if (v != null && Number.isFinite(v) && v > 0) out.set(new Date(stamp * 1000).toISOString().slice(0, 10), v);
+    });
+    maps.push(out);
+  }
+  // Only days every fund traded. The newest day is left out while it may be unfinished.
+  const days = [...maps[0].keys()].filter((d) => maps.every((m) => m.has(d))).sort().slice(0, -1);
+  if (days.length < 230) return null;
+  const closes = maps.map((m) => days.map((d) => m.get(d)!));
+  const end = days.length - 1;
+  const monthEnds: number[] = [];
+  days.forEach((d, i) => {
+    if (i === end || days[i + 1].slice(0, 7) !== d.slice(0, 7)) monthEnds.push(i);
+  });
+  // A rule reads the trend at the last finished month-end, the same as when it was scored.
+  const finished = days[end].slice(0, 7) === new Date().toISOString().slice(0, 7) ? monthEnds.slice(0, -1) : monthEnds;
+  const state = PORTFOLIO_ASSETS.map(([symbol], k) => ({ symbol, vol: dailySwing(closes[k], end, 60), up: aboveTenMonth(finished.map((e) => closes[k][e])) }));
+  const window = PORTFOLIO_ASSETS.map((_, k) => Array.from({ length: 60 }, (_, d) => closes[k][end - 60 + d + 1] / closes[k][end - 60 + d] - 1));
+  const data: PortfolioNow = {
+    asOf: days[end],
+    funds: PORTFOLIO_ASSETS.map(([symbol, name], k) => ({ symbol, name, price: closes[k][end], yearlySwing: state[k].vol != null ? state[k].vol! * Math.sqrt(252) : null, up: state[k].up })),
+    rules: RULES.map((rule) => {
+      const weights = weightsFor(rule.id, state);
+      const swing = portfolioSwing(PORTFOLIO_ASSETS.map(([symbol]) => weights[symbol] ?? 0), window);
+      return { id: rule.id, weights, cash: Math.max(0, 1 - Object.values(weights).reduce((a, b) => a + b, 0)), yearlySwing: swing != null ? swing * Math.sqrt(252) : null };
+    }),
+  };
+  cache = { at: Date.now(), data };
+  return data;
+});

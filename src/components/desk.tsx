@@ -13,6 +13,12 @@ import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
+import { FACTORS } from "@/lib/factors";
+import { factorResults } from "@/lib/factor-results";
+import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
+import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
+import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
+import { portfolioResults } from "@/lib/portfolio-results";
 import { PROP_INFO } from "@/lib/props";
 import { recommendAsset, recommendEvent, type Recommendation } from "@/lib/recommend";
 import { loadProps, type PropBoard } from "@/lib/props.functions";
@@ -29,7 +35,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -49,6 +55,10 @@ export function Desk() {
   const fetchEconomy = useServerFn(loadEconomy);
   const fetchPolitics = useServerFn(loadPolitics);
   const fetchWeather = useServerFn(loadWeather);
+  const fetchPlays = useServerFn(loadPlays);
+  const fetchPortfolio = useServerFn(loadPortfolio);
+  const [plays, setPlays] = useState<PlaysResult | null>(null);
+  const [portfolio, setPortfolio] = useState<PortfolioNow | null | undefined>(undefined);
   const fetchProps = useServerFn(loadProps);
   const [weather, setWeather] = useState<WeatherCity[] | null>(null);
   const [props, setProps] = useState<PropBoard | null>(null);
@@ -210,6 +220,17 @@ export function Desk() {
       }).catch(() => {
         setEvents([]);
         note("News failed");
+      }),
+      fetchPlays().then((result) => {
+        setPlays(result);
+        note(result.plays ? `Plays ${result.plays.stocks}` : "Plays: none yet");
+      }).catch(() => note("Plays failed")),
+      fetchPortfolio().then((now) => {
+        setPortfolio(now);
+        note(now ? "Portfolio" : "Portfolio failed");
+      }).catch(() => {
+        setPortfolio(null);
+        note("Portfolio failed");
       }),
       fetchWeather().then((cities) => {
         setWeather(cities);
@@ -577,7 +598,7 @@ export function Desk() {
         <div className="hidden border-t border-border px-4 py-3 lg:block">
           <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex w-full items-center justify-between text-xs text-muted hover:text-fg">
             <span>
-              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 15 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 15`}
+              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 17 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 17`}
             </span>
             <span className="font-mono text-[11px]">{showFeeds ? "hide" : "show"}</span>
           </button>
@@ -657,6 +678,13 @@ export function Desk() {
           <Macro readings={macro} />
         ) : tab === "nfl" ? (
           <Nfl board={nfl} error={nflError} />
+        ) : tab === "plays" ? (
+          <PlaysPage
+            result={plays}
+            onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })}
+          />
+        ) : tab === "portfolio" ? (
+          <PortfolioPage now={portfolio} />
         ) : tab === "weather" ? (
           <WeatherPage cities={weather} />
         ) : tab === "props" ? (
@@ -868,7 +896,7 @@ function loadWatch(): WatchItem[] {
 const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
-  { label: "Find", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
+  { label: "Find", items: [{ id: "plays", label: "Plays" }, { id: "portfolio", label: "Portfolio" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }] },
 ];
@@ -2372,6 +2400,262 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
       <p className="text-xs text-muted">
         {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
       </p>
+    </div>
+  );
+}
+
+function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pick: { symbol: string; name: string }) => void }) {
+  const [shown, setShown] = useState("momentum");
+  const pc = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+  const held = factorResults.rows.filter((row) => row.verdict === "holds in both halves");
+  const lead = factorResults.rows.find((row) => row.id === "momentum");
+  const pooled = (row: (typeof factorResults.rows)[number]) => (row.first.gap * row.first.months + row.second.gap * row.second.months) / (row.first.months + row.second.months);
+  const factor = FACTORS.find((f) => f.id === shown) ?? FACTORS[0];
+  const scored = factorResults.rows.find((row) => row.id === factor.id);
+  const list = result?.plays?.lists[factor.id] ?? [];
+  const rec = result?.record;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Plays</p>
+          <Badge tone={held.length ? "scored" : "pending"}>{held.length ? `${held.length} proven` : "Leads, not proven"}</Badge>
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold">{held.length ? "Stock rules that held up" : "No stock rule is proven yet. One is close."}</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Five rules that systematic funds use to pick stocks were each run on {factorResults.stocks.toLocaleString()} stocks, month by month from {factorResults.from} to {factorResults.to}. Each month a rule's top tenth was held for the following month and compared with holding every stock equally. A rule is proven only if its top tenth won by two standard errors in both halves of that history.
+        </p>
+        {lead && (
+          <Recommend
+            rec={{
+              tone: "none",
+              text: held.length
+                ? `Proven so far: ${held.map((row) => FACTORS.find((f) => f.id === row.id)?.label).join(", ")}. The list below is this month's names.`
+                : "Nothing here is proven enough to act on. The twelve-month winners are the lead worth watching, and this month's names are being graded.",
+              why: [
+                `Twelve-month winners beat the average stock in ${Math.round(lead.winMonths * 100)}% of ${lead.months} months, by ${pc(pooled(lead))} a month on average.`,
+                `Split in two, the edge was ${pc(lead.first.gap)} a month (${lead.first.t.toFixed(1)} standard errors) and then ${pc(lead.second.gap)} (${lead.second.t.toFixed(1)}). The bar is 2.0 in each half, and it cleared neither.`,
+                factorResults.notes[0],
+                rec && rec.months > 0
+                  ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (${pc(rec.top ?? 0)} against ${pc(rec.all ?? 0)}).`
+                  : `Each month's list is written down and graded a month later against every stock scanned. ${rec?.pending ?? 0} waiting; none graded yet.`,
+                "This is the same for everyone looking at the page. It knows nothing about your situation.",
+              ],
+            }}
+          />
+        )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">The five rules, scored</h2>
+          <p className="text-xs text-muted">Edge is the top tenth's monthly return minus the average stock's. Press a row to see this month's names for that rule.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Rule</th>
+                <th className="px-2 py-2 font-medium">Edge, first half</th>
+                <th className="px-2 py-2 font-medium">Edge, second half</th>
+                <th className="px-2 py-2 font-medium">Beat the average</th>
+                <th className="px-2 py-2 font-medium">Top tenth: a year / worst fall</th>
+                <th className="px-2 py-2 font-medium">Every stock</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {factorResults.rows.map((row) => {
+                const f = FACTORS.find((x) => x.id === row.id);
+                return (
+                  <tr key={row.id} onClick={() => setShown(row.id)} className={`cursor-pointer border-t border-border hover:bg-surface-2 ${shown === row.id ? "bg-surface-2" : ""}`}>
+                    <td className="px-4 py-2 font-sans">
+                      <button type="button" onClick={() => setShown(row.id)} aria-pressed={shown === row.id} className="text-left">
+                        {f?.label ?? row.id}
+                        <span className="block text-[11px] text-muted">{f?.blurb}</span>
+                      </button>
+                    </td>
+                    <td className="px-2 py-2">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                    <td className="px-2 py-2">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                    <td className="px-2 py-2">{Math.round(row.winMonths * 100)}% of months</td>
+                    <td className="px-2 py-2">{pc(row.top.yearly, 0)} / {pc(row.top.worstFall, 0)}</td>
+                    <td className="px-2 py-2 text-muted">{pc(row.all.yearly, 0)} / {pc(row.all.worstFall, 0)}</td>
+                    <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+          {factorResults.notes.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+          <li>Re-run with <span className="font-mono">npm run backtest:factors</span>.</li>
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+          <div>
+            <h2 className="text-sm font-medium">{factor.label}: this month's names</h2>
+            <p className="text-xs text-muted">
+              {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString()} stocks. The forty highest of the top tenth are shown, largest company first.` : "The ranking is refreshed once a day after the close."}
+            </p>
+          </div>
+          {scored && <Badge tone={scored.verdict.startsWith("holds") ? "scored" : "none"}>{scored.verdict.startsWith("holds") ? "Held up" : "Not proven"}</Badge>}
+        </div>
+        {!result && <p className="px-4 py-6 text-sm text-muted">Loading the rankings…</p>}
+        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">No database is attached, so rankings cannot be stored.</p>}
+        {result && !result.unavailable && !list.length && <p className="px-4 py-6 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
+        <ul className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0">
+          {[...list].sort((a, b) => b.cap - a.cap).map((pick) => (
+            <li key={pick.symbol} className="border-b border-border">
+              <button type="button" onClick={() => onOpen(pick)} className="grid w-full grid-cols-[1fr_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2">
+                <span className="min-w-0 truncate">
+                  <span className="font-mono text-sm">{pick.symbol}</span>
+                  <span className="ml-2 text-xs text-muted">{pick.name}</span>
+                  <span className="block text-[11px] text-muted">{pick.sector}{pick.cap ? ` · $${pick.cap >= 1000 ? `${(pick.cap / 1000).toFixed(0)}B` : `${pick.cap}M`}` : ""}</span>
+                </span>
+                <span className="font-mono text-xs text-muted">
+                  {factor.id === "lowvol" ? `${(Math.abs(pick.score) * 100).toFixed(1)}% a month` : factor.id === "nearhigh" ? `${Math.round(pick.score * 100)}% of high` : pc(factor.id === "reversal" ? -pick.score : pick.score, 0)}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
+  const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+  const r = portfolioResults;
+  const yard = r.rows.find((row) => row.id === "sixty");
+  const calm = r.rows.find((row) => row.id === "parityTrend");
+  const better = r.rows.filter((row) => row.verdict.startsWith("better"));
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-5 py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Portfolio</p>
+          <Badge tone="scored">Risk scored</Badge>
+        </div>
+        <h1 className="mt-1 text-2xl font-semibold">Model portfolios across nine funds</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Five ways of spreading money across stocks, bonds, gold, real estate and commodities, each run month by month from {r.from} to {r.to} with dividends included. None of them forecasts returns. They use the two things this project has found to be predictable: how much each fund swings, and whether it is above its own trend.
+        </p>
+        {yard && calm && (
+          <Recommend
+            rec={{
+              tone: "none",
+              text: better.length
+                ? `${better.map((row) => RULES.find((x) => x.id === row.id)?.label).join(" and ")} gave more return for the risk than 60/40 in both halves.`
+                : `No rule beat a plain 60/40 on return for the risk taken in both halves. If the aim is smaller falls, “${RULES.find((x) => x.id === "parityTrend")?.label}” delivered them, at a price.`,
+              why: [
+                `60/40 returned ${pc(yard.all.yearly)} a year with a worst fall of ${pc(Math.abs(yard.all.worstFall), 0)}.`,
+                `Equal risk, uptrends only returned ${pc(calm.all.yearly)} a year with a worst fall of ${pc(Math.abs(calm.all.worstFall), 0)}. It gave up ${pc(yard.all.yearly - calm.all.yearly)} a year and was in cash ${pc(1 - calm.invested, 0)} of the time on average.`,
+                `Return per unit of swing: 60/40 ${yard.first.ratio.toFixed(2)} then ${yard.second.ratio.toFixed(2)} across the two halves; equal risk with the trend filter ${calm.first.ratio.toFixed(2)} then ${calm.second.ratio.toFixed(2)}.`,
+                `Risk can be forecast, roughly: next month's swing was within 30% of the forecast in ${pc(r.risk.within30, 0)} of ${r.risk.months} months, and more than 30% above it in ${pc(r.risk.under, 0)}.`,
+                "Which trade-off suits depends on how large a fall someone can sit through, which this page cannot know. It is the same for everyone and is not advice about your money.",
+              ],
+            }}
+          />
+        )}
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">The five rules, scored</h2>
+          <p className="text-xs text-muted">{r.months} months. Ratio is yearly return divided by yearly swing; the two halves split at {r.split}.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Rule</th>
+                <th className="px-2 py-2 font-medium">A year</th>
+                <th className="px-2 py-2 font-medium">Swing</th>
+                <th className="px-2 py-2 font-medium">Worst fall</th>
+                <th className="px-2 py-2 font-medium">Ratio: all / 1st / 2nd</th>
+                <th className="px-2 py-2 font-medium">Invested</th>
+                <th className="px-4 py-2 font-medium">Against 60/40</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {r.rows.map((row) => {
+                const rule = RULES.find((x) => x.id === row.id);
+                return (
+                  <tr key={row.id} className="border-t border-border">
+                    <td className="px-4 py-2 font-sans">
+                      {rule?.label}
+                      <span className="block text-[11px] text-muted">{rule?.blurb}</span>
+                    </td>
+                    <td className="px-2 py-2">{pc(row.all.yearly)}</td>
+                    <td className="px-2 py-2">{pc(row.all.swing)}</td>
+                    <td className="px-2 py-2 text-down">{pc(row.all.worstFall, 0)}</td>
+                    <td className="px-2 py-2">{row.all.ratio.toFixed(2)} / {row.first.ratio.toFixed(2)} / {row.second.ratio.toFixed(2)}</td>
+                    <td className="px-2 py-2 text-muted">{pc(row.invested, 0)}</td>
+                    <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("better") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted">Cash earns nothing here and no trading cost is charged. Re-run with <span className="font-mono">npm run backtest:portfolio</span>.</p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">What each rule holds now</h2>
+          <p className="text-xs text-muted">{now ? `From closes through ${now.asOf}. The expected swing is what these weights would have done over the last 60 sessions, as a yearly figure.` : now === null ? "The fund prices did not load." : "Loading fund prices…"}</p>
+        </div>
+        {now && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Fund</th>
+                  <th className="px-2 py-2 font-medium">Trend</th>
+                  <th className="px-2 py-2 text-right font-medium">Swing</th>
+                  {RULES.map((rule) => (
+                    <th key={rule.id} className="px-2 py-2 text-right font-medium">{rule.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {now.funds.map((fund) => (
+                  <tr key={fund.symbol} className="border-t border-border">
+                    <td className="px-4 py-2 font-sans">
+                      <span className="font-mono">{fund.symbol}</span>
+                      <span className="ml-2 text-xs text-muted">{PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1]}</span>
+                    </td>
+                    <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up == null ? "—" : fund.up ? "up" : "down"}</td>
+                    <td className="px-2 py-2 text-right text-muted">{pc(fund.yearlySwing, 0)}</td>
+                    {now.rules.map((rule) => (
+                      <td key={rule.id} className="px-2 py-2 text-right">{rule.weights[fund.symbol] ? pc(rule.weights[fund.symbol], 0) : <span className="text-muted">—</span>}</td>
+                    ))}
+                  </tr>
+                ))}
+                <tr className="border-t border-border">
+                  <td className="px-4 py-2 font-sans" colSpan={3}>Cash</td>
+                  {now.rules.map((rule) => (
+                    <td key={rule.id} className="px-2 py-2 text-right">{rule.cash > 0.005 ? pc(rule.cash, 0) : <span className="text-muted">—</span>}</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-border text-primary">
+                  <td className="px-4 py-2 font-sans" colSpan={3}>Expected yearly swing</td>
+                  {now.rules.map((rule) => (
+                    <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

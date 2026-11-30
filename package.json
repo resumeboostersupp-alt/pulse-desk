@@ -29,7 +29,9 @@
     "universe:update": "node scripts/universe-build.mjs",
     "backtest:screens": "node --experimental-strip-types scripts/backtest-screens.mjs",
     "backtest:crowd": "node --experimental-strip-types scripts/backtest-crowd.mjs",
-    "backtest:props": "node --experimental-strip-types scripts/backtest-props.mjs"
+    "backtest:props": "node --experimental-strip-types scripts/backtest-props.mjs",
+    "backtest:factors": "node --experimental-strip-types scripts/backtest-factors.mjs",
+    "backtest:portfolio": "node --experimental-strip-types scripts/backtest-portfolio.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",

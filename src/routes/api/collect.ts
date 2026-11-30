@@ -16,7 +16,7 @@ export const Route = createFileRoute("/api/collect")({
         try {
           const { runCollector } = await import("@/lib/ledger.server");
           const params = new URL(request.url).searchParams;
-          const report = await runCollector({ forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now" });
+          const report = await runCollector({ forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now", forcePlays: params.get("plays") === "now" });
           return Response.json(report, { status: report.ok ? 200 : 207 });
         } catch (error) {
           // Only an authorized caller reaches this, so the reason is safe to return.
