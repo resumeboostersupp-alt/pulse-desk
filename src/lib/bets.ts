@@ -131,6 +131,20 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
   return out.filter((bet) => bet.id);
 }
 
+export type SureSide = { side: "Yes" | "No"; chance: number; cost: number | null; pays: number | null };
+
+/**
+ * The side of a bet the crowd thinks likelier, how likely, what a share of that
+ * side costs now and what it pays on top if it wins. A "No" share is bought by
+ * selling "Yes", so it costs one dollar less the best bid for "Yes".
+ */
+export function sureSide(price: number | null, bid: number | null, ask: number | null): SureSide | null {
+  if (price == null) return null;
+  const yes = price >= 0.5;
+  const cost = yes ? ask : bid != null ? 1 - bid : null;
+  return { side: yes ? "Yes" : "No", chance: yes ? price : 1 - price, cost, pays: cost != null ? 1 - cost : null };
+}
+
 /** What a price says, in words a newcomer can use. */
 export function impliedText(price: number | null): string {
   if (price == null) return "No price";

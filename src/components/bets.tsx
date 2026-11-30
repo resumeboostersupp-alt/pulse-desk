@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { impliedText } from "@/lib/bets";
+import { impliedText, sureSide } from "@/lib/bets";
 import { loadBets, type BetsResult } from "@/lib/bets.functions";
 import { crowdResults } from "@/lib/crowd-results";
 import { propsResults } from "@/lib/props-results";
@@ -8,7 +8,7 @@ import { PRICE_BANDS } from "@/lib/events";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const BANDS: Array<[string, string]> = [["", "Any price"], ["long", "Long shots, under 10%"], ["lean_no", "Unlikely, 10 to 40%"], ["toss", "Toss-ups, 40 to 60%"], ["lean_yes", "Likely, 60 to 90%"], ["sure", "Near certain, over 90%"]];
-const SORTS: Array<[string, string]> = [["volume", "Most traded today"], ["tight", "Cheapest to trade"], ["total", "Most traded ever"], ["closing", "Closing soonest"], ["likely", "Most likely first"], ["unlikely", "Least likely first"]];
+const SORTS: Array<[string, string]> = [["sure", "Most sure to win"], ["volume", "Most traded today"], ["tight", "Cheapest to trade"], ["total", "Most traded ever"], ["closing", "Closing soonest"], ["likely", "Most likely first"], ["unlikely", "Least likely first"]];
 
 const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
 const amount = (venue: string, x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(0)}K` : x.toFixed(0)) + (venue === "polymarket" ? " $" : " contracts");
@@ -33,7 +33,8 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const [venue, setVenue] = useState<string>(only ?? "");
   const [category, setCategory] = useState("");
   const [band, setBand] = useState("");
-  const [sort, setSort] = useState("volume");
+  // On an exchange's own tab the list opens ranked by how sure the crowd is.
+  const [sort, setSort] = useState(only ? "sure" : "volume");
   const [offset, setOffset] = useState(0);
   const [result, setResult] = useState<BetsResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -115,7 +116,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                   band.n ? (
                     <tr key={band.band} className="border-t border-border">
                       <td className="px-4 py-1.5">{Math.round(PRICE_BANDS[band.band][0] * 100)} to {Math.min(100, Math.round(PRICE_BANDS[band.band][1] * 100))}¢</td>
-                      <td className="px-2 py-1.5">{(band.price * 100).toFixed(1)}¢</td>
+                      <td className="px-2 py-1.5">{((band.price ?? 0) * 100).toFixed(1)}¢</td>
                       <td className="px-2 py-1.5">{((100 * band.yes) / band.n).toFixed(1)}%{band.n < 30 ? " (too few to read)" : ""}</td>
                       <td className="px-4 py-1.5 text-muted">{band.n}</td>
                     </tr>
@@ -156,13 +157,25 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             ))}
           </select>
         </div>
+        {sort === "sure" && (
+          <div className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Ranked by how sure the outcome is</p>
+            <p className="mt-1">
+              These are the outcomes the crowd is most sure of, most certain first. It is the market's own judgement, not a prediction made by this site: the site's tests found nothing that beats the price. Only bets with a real two-sided quote that traded today and are still open are ranked.
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Being sure is not the same as being a good bet. A share of the likelier side at 98¢ pays 2¢ if it wins and loses 98¢ if it does not, so it has to be right more than 49 times in 50 just to break even, before fees. On the contracts scored so far, bets priced as near-certain were right about as often as the price said and no more.
+            </p>
+          </div>
+        )}
         {!result && <p className="px-4 py-6 text-sm text-muted">Loading bets…</p>}
         {result?.unavailable && <p className="px-4 py-6 text-sm text-down">No database is attached, so bets cannot be stored.</p>}
         {result && !result.unavailable && !total && <p className="px-4 py-6 text-sm text-muted">Nothing stored yet. The first list arrives with the collector's next run.</p>}
         {result && total > 0 && !result.rows.length && <p className="px-4 py-6 text-sm text-muted">No bet matches that search.</p>}
         <ul className={`divide-y divide-border ${busy ? "opacity-60" : ""}`}>
-          {(result?.rows ?? []).map((bet) => (
+          {(result?.rows ?? []).map((bet, index) => (
             <li key={`${bet.venue}-${bet.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              {sort === "sure" && <span className="w-10 shrink-0 font-mono text-sm text-muted">#{offset + index + 1}</span>}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{bet.outcome === bet.event ? bet.event : bet.outcome}</p>
                 {bet.outcome !== bet.event && <p className="text-xs text-muted">{bet.event}</p>}
@@ -186,6 +199,15 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                   <div className="h-full bg-primary" style={{ width: `${Math.round((bet.price ?? 0) * 100)}%` }} />
                 </div>
                 <p className="mt-1 font-mono text-[11px] text-muted">{bet.bid != null && bet.ask != null ? `buy yes ${cents(bet.ask)} · sell yes ${cents(bet.bid)}` : "last trade, no two-sided quote"}</p>
+                {sort === "sure" && (() => {
+                  const sure = sureSide(bet.price, bet.bid, bet.ask);
+                  return sure ? (
+                    <p className="mt-1 text-[11px]">
+                      <span className={sure.side === "Yes" ? "text-up" : "text-down"}>{sure.side}</span> is likelier: {(sure.chance * 100).toFixed(sure.chance > 0.99 ? 1 : 0)} in 100.
+                      {sure.cost != null && sure.pays != null ? ` Costs ${cents(sure.cost)}, pays ${cents(sure.pays)} more if right, loses ${cents(sure.cost)} if wrong.` : ""}
+                    </p>
+                  ) : null;
+                })()}
               </div>
             </li>
           ))}

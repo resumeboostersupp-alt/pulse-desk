@@ -57,3 +57,17 @@ test("a price in plain words", () => {
   assert.equal(impliedText(0.999), "Over 99 in 100");
   assert.equal(impliedText(null), "No price");
 });
+
+test("the likelier side, what it costs and what it pays", async () => {
+  const { sureSide } = await import("./bets.ts");
+  const yes = sureSide(0.97, 0.96, 0.98)!;
+  assert.equal(yes.side, "Yes");
+  assert.ok(Math.abs(yes.cost! - 0.98) < 1e-12 && Math.abs(yes.pays! - 0.02) < 1e-12);
+  const no = sureSide(0.03, 0.02, 0.04)!;
+  assert.equal(no.side, "No");
+  assert.ok(Math.abs(no.chance - 0.97) < 1e-12);
+  // A No share is bought at one dollar less the best bid for Yes.
+  assert.ok(Math.abs(no.cost! - 0.98) < 1e-12 && Math.abs(no.pays! - 0.02) < 1e-12);
+  assert.equal(sureSide(null, null, null), null);
+  assert.equal(sureSide(0.6, null, null)!.cost, null);
+});

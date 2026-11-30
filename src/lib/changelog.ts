@@ -12,6 +12,7 @@ export const CHANGELOG: Release[] = [
     title: "Kalshi and Polymarket tabs",
     changes: [
       { kind: "feature", text: "Kalshi and Polymarket each have their own tab listing all their stored open bets, beside the combined list." },
+      { kind: "feature", text: "Each exchange tab opens ranked by how sure the outcome is: the likelier side of every bet, how likely the crowd makes it, what a share of that side costs, what it pays if right and what it loses if wrong. The ranking is the market's judgement, not a forecast by this site, and the page explains why a near-certain bet is not the same as a good one." },
       { kind: "feature", text: "A new order, \"Cheapest to trade\": bets where buying and selling are closest together and somebody traded today. Those are the prices that can be trusted most and cost least to get in and out of." },
       { kind: "model", text: "The Kalshi tab shows how prices have turned out on 1,007 settled weather contracts, by price range. Long shots priced at 2.4¢ on average settled yes 1.5% of the time, and bets priced near 19¢ settled yes 19% of the time: the price was close to the truth across the range. That is why the page names the price as the best choice and does not mark sides." },
     ],

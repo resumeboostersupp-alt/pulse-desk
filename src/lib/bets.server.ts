@@ -111,6 +111,8 @@ const SORTS: Record<string, string> = {
   total: "volume desc nulls last",
   // The narrowest gap between buying and selling first: the prices that can be trusted most and cost least to trade.
   tight: "(ask - bid) asc nulls last, volume_day desc nulls last",
+  // The outcomes the crowd is most sure of, either way, with the most traded first among equals.
+  sure: "greatest(price, 1 - price) desc nulls last, volume_day desc nulls last",
 };
 /** Price bands a visitor can filter on, as [low, high). */
 const BANDS: Record<string, [number, number]> = { long: [0, 0.1], lean_no: [0.1, 0.4], toss: [0.4, 0.6], lean_yes: [0.6, 0.9], sure: [0.9, 1.01] };
@@ -133,7 +135,9 @@ export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
     add("price < ?", band[1]);
   }
   // A gap can only be ranked where both sides are quoted and somebody traded today.
-  if (query.sort === "tight") where.push("bid is not null and ask is not null and volume_day > 0");
+  if (query.sort === "tight" || query.sort === "sure") where.push("bid is not null and ask is not null and volume_day > 0");
+  // A ranking of sureness is only worth reading for bets that have not already been decided and are still open tomorrow.
+  if (query.sort === "sure") where.push("closes_at is null or closes_at > now()");
   const cond = where.map((clause) => `(${clause})`).join(" and ");
   const order = SORTS[query.sort ?? "volume"] ?? SORTS.volume;
   const offset = Math.max(0, Math.min(5000, Math.floor(query.offset ?? 0)));
