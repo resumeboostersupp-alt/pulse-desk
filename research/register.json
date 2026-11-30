@@ -87,6 +87,22 @@
       "passRule": "A: PASS if the gap is two standard errors above zero in BOTH halves. B and C: PASS if, in BOTH halves, the yearly return is higher AND the worst fall from a high is smaller than the monthly rule's, after cost. Anything else: the monthly check stays as it is and the page says the faster version added nothing.",
       "mustAlsoReport": "For A, that 20-session returns from neighbouring days overlap, so the true uncertainty is wider than shown. For B and C, switches per fund per year, and the result before cost. That this is tests 25 to 27 on stock and fund rules.",
       "kill": "If none passes, no entry-day or stop-loss advice is shown for funds, and the status strip keeps describing the monthly rule only."
+    },
+    {
+      "id": "2026-11-30-pullback-repeat",
+      "registered": "2026-11-30",
+      "planItem": 3,
+      "claim": "The pullback entry that passed on the nine funds from 2008 (2026-11-30-fund-entry-exit, test A) also shows up on data that test never read.",
+      "why": "One pass is one pass. The same rule, unchanged, is run on three samples it has not seen. If it does not repeat, the page stops calling it a tested entry.",
+      "rule": "Exactly as before: an uptrend day is a close above the 200-session average close; a pullback day is an uptrend day whose close is the lowest of the last 10 sessions. For each calendar month, the average 20-session forward return from pullback days minus the same from every uptrend day, across the funds in the sample. Standard error from the monthly gaps.",
+      "samples": {
+        "R1-earlier-years": "The same nine funds, days before 2008-03-13 only (each fund from its first day; forward returns may not run past 2008-03-12). Daily closes adjusted for dividends, from Yahoo.",
+        "R2-other-funds": "Twelve funds not among the nine, fixed here: QQQ DIA MDY EWJ EWG EWU EWC EWA LQD HYG SLV USO. Whole history of each, adjusted closes, from Yahoo.",
+        "R3-index-before-funds": "The S&P 500 index (^GSPC), 1950-01-01 to 1992-12-31, before the first of the funds existed. Price only, no dividends."
+      },
+      "passRule": "For each sample, the gap over its whole span must be two standard errors above zero. REPEATED: all three. PARTLY: one or two, and none two standard errors below zero. NOT REPEATED: none, or any sample two standard errors below zero. Each sample's two halves are reported for reference and decide nothing, because the samples are smaller than the original.",
+      "mustAlsoReport": "That R2 overlaps the original in calendar time and its funds move with the nine, so it is the weakest of the three as independent evidence. That 20-session returns overlap. The size of gap each sample could have detected.",
+      "kill": "NOT REPEATED: the 'Pullback entry day?' column is removed and the entry is listed with the rules that did not hold. PARTLY: it stays, labelled as not fully repeated, with the samples named."
     }
   ]
 }

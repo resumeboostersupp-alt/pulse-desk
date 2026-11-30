@@ -261,6 +261,82 @@ export async function gradeBets(sql: Sql): Promise<string> {
   return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${refused ? "; an exchange refused a request" : ""}`;
 }
 
+export type BetAuditRow = { venue: string; id: string; event: string; outcome: string; ageMinutes: number; stored: { bid: number | null; ask: number | null }; live: { bid: number | null; ask: number | null } | null; moved: number | null; note: string };
+export type BetAudit = { at: string; venues: Array<{ venue: string; checked: number; same: number; within2: number; moved: number; gone: number; labelWrong: number; linkWrong: number; refused: boolean }>; worst: BetAuditRow[] };
+
+/**
+ * Checks the stored list against the exchanges themselves. The rows read most recently are asked for again,
+ * one by one, and the stored bid and ask are set beside the live ones. A stored quote is minutes old, so a
+ * small move is the market and not a fault; what this is looking for is a stored figure that was never the
+ * exchange's figure: the wrong field, the wrong outcome's label, a link to another event, a bet shown that has closed.
+ */
+export async function auditBets(sql: Sql, perVenue = 80): Promise<BetAudit> {
+  const n = Math.min(100, Math.max(5, Math.floor(perVenue)));
+  const out: BetAudit = { at: new Date().toISOString(), venues: [], worst: [] };
+  const rows: BetAuditRow[] = [];
+  for (const venue of ["kalshi", "polymarket"] as const) {
+    const stored = await sql<{ id: string; event_id: string; event: string; outcome: string; bid: number | null; ask: number | null; url: string; age: number }>`
+      select id, event_id, event, outcome, bid, ask, url, extract(epoch from (now() - seen_at)) / 60 as age
+      from bets where venue = ${venue} and seen_at > now() - interval '30 minutes' and volume_day > 0 and bid is not null and ask is not null
+      order by md5(id) limit ${n}`;
+    const tally = { venue, checked: 0, same: 0, within2: 0, moved: 0, gone: 0, labelWrong: 0, linkWrong: 0, refused: false };
+    const live = new Map<string, { bid: number | null; ask: number | null; open: boolean; label: string; event: string }>();
+    const unit = (x: unknown) => {
+      const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+      return Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
+    };
+    for (let i = 0; i < stored.length && !tally.refused; i += 40) {
+      const ids = stored.slice(i, i + 40).map((row) => row.id);
+      const url = venue === "kalshi" ? `${KALSHI}/markets?limit=100&tickers=${ids.map(encodeURIComponent).join(",")}` : `${POLYMARKET}/markets?limit=100&${ids.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`;
+      const { status, body } = await getJson(url);
+      if (status === 429 || status === 403) {
+        tally.refused = true;
+        break;
+      }
+      const list = venue === "kalshi" ? ((body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) : Array.isArray(body) ? (body as Array<Record<string, unknown>>) : [];
+      for (const m of list) {
+        if (venue === "kalshi") live.set(String(m.ticker), { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), open: m.status === "active" || m.status === "open", label: String(m.yes_sub_title ?? ""), event: String(m.event_ticker ?? "") });
+        else live.set(String(m.id), { bid: unit(m.bestBid), ask: unit(m.bestAsk), open: m.closed !== true && m.active !== false, label: String(m.groupItemTitle ?? ""), event: "" });
+      }
+      await sleep(400);
+    }
+    if (tally.refused) {
+      out.venues.push(tally);
+      continue;
+    }
+    for (const row of stored) {
+      tally.checked += 1;
+      const now = live.get(row.id);
+      const base = { venue, id: row.id, event: row.event, outcome: row.outcome, ageMinutes: Math.round(Number(row.age)), stored: { bid: row.bid, ask: row.ask } };
+      if (!now || !now.open) {
+        tally.gone += 1;
+        rows.push({ ...base, live: null, moved: null, note: now ? "closed on the exchange since it was read" : "the exchange did not return it" });
+        continue;
+      }
+      // The stored list keeps a bid of nothing and an ask of a dollar as "no quote", so the live ones are read the same way.
+      const liveBid = now.bid != null && now.bid > 0 ? now.bid : null;
+      const liveAsk = now.ask != null && now.ask < 1 ? now.ask : null;
+      const moved = Math.max(Math.abs((liveBid ?? 0) - (row.bid ?? 0)), Math.abs((liveAsk ?? 1) - (row.ask ?? 1)));
+      const notes: string[] = [];
+      if (venue === "kalshi" && now.label && now.label.replace(/\s+/g, " ").trim().slice(0, 200) !== row.outcome) {
+        tally.labelWrong += 1;
+        notes.push(`outcome stored as "${row.outcome}", the exchange says "${now.label}"`);
+      }
+      if (venue === "kalshi" && now.event && !row.url.endsWith(`/${now.event.toLowerCase()}`)) {
+        tally.linkWrong += 1;
+        notes.push(`link does not end in the event ${now.event}`);
+      }
+      if (moved < 0.0005) tally.same += 1;
+      else if (moved <= 0.02) tally.within2 += 1;
+      else tally.moved += 1;
+      if (moved > 0.02 || notes.length) rows.push({ ...base, live: { bid: liveBid, ask: liveAsk }, moved, note: notes.join("; ") || "quote moved since it was read" });
+    }
+    out.venues.push(tally);
+  }
+  out.worst = rows.sort((a, b) => (b.moved ?? 9) - (a.moved ?? 9)).slice(0, 40);
+  return out;
+}
+
 export type CrossGap = {
   question: string;
   outcome: string;

@@ -18,6 +18,12 @@ export const Route = createFileRoute("/api/collect")({
           const params = new URL(request.url).searchParams;
           // The prediction-market list alone: slow, so it has its own call.
           if (params.get("only") === "bets") {
+            // Read-only: a sample of the stored list set beside the exchanges' own figures.
+            if (params.get("audit")) {
+              const { getSql } = await import("@/lib/db");
+              const { auditBets } = await import("@/lib/bets.server");
+              return Response.json(await auditBets(await getSql(), Number(params.get("limit") ?? 80)));
+            }
             const result = await runBets(params.get("bets") === "now");
             return Response.json(result, { status: result.ok ? 200 : 207 });
           }
