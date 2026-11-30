@@ -41,7 +41,12 @@ const clean = (x: unknown, max = 200) => (typeof x === "string" ? x.replace(/\s+
 /** The price to show: the middle of a real two-sided quote, else the last trade. A one-sided or very wide quote is not a price. */
 export function quoteOf(bid: number | null, ask: number | null, last: number | null): number | null {
   if (bid != null && ask != null && ask >= bid && bid > 0 && ask < 1 && ask - bid <= 0.2) return (bid + ask) / 2;
-  return last != null && last > 0 && last < 1 ? last : null;
+  if (last == null || !(last > 0 && last < 1)) return null;
+  // An old trade can sit outside what is on offer now. A share that can be bought at 40 cents is not worth 87
+  // because someone once paid that, so the last trade is held inside whichever side of the quote exists.
+  if (ask != null && ask > 0 && ask < 1 && last > ask) return ask;
+  if (bid != null && bid > 0 && bid < 1 && last < bid) return bid;
+  return last;
 }
 
 type KalshiMarket = Record<string, unknown>;

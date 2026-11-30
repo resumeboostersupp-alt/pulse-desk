@@ -101,7 +101,7 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };
-export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number; /** How much must have traded today: "any", "some", "solid" or "heavy". */ floor?: string };
+export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number; /** How much must have traded today: "any", "some", "solid" or "heavy". */ floor?: string; /** For the payout list: the least sure the crowd may be of the outcome, from 0.5 to 0.99. */ minSure?: number };
 
 /**
  * Trading today that a bet needs to count as liquid, as [Kalshi contracts, Polymarket dollars].
@@ -317,6 +317,8 @@ const QUESTION_SORTS: Record<string, string> = {
   sure: "sure desc nulls last, volume_day desc nulls last",
   open: "sure asc nulls last, volume_day desc nulls last",
   closing: "closes_at asc nulls last",
+  // Among outcomes the crowd is at least so sure of: the largest return if right, after paying the asking price.
+  payout: "(1 - cost) / cost desc nulls last, volume_day desc nulls last",
 };
 
 /**
@@ -343,17 +345,23 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
     where.push(`b.category = $${params.length}`);
   }
   const having: string[] = [];
-  const floor = VOLUME_FLOORS[query.floor ?? (query.sort === "sure" || query.sort === "open" ? "solid" : "")];
+  const ranked = query.sort === "sure" || query.sort === "open" || query.sort === "payout";
+  const floor = VOLUME_FLOORS[query.floor ?? (ranked ? "solid" : "")];
   if (floor) {
     params.push(floor[0], floor[1]);
     having.push(`(venue = 'kalshi' and volume_day >= $${params.length - 1}) or (venue = 'polymarket' and volume_day >= $${params.length})`);
   }
   // A ranking by sureness needs a real price on the leader.
-  if (query.sort === "sure" || query.sort === "open") having.push("sure is not null and quoted");
+  // A ranking needs a real two-sided quote on the outcome it names, not just somewhere in the question.
+  if (ranked) having.push("sure is not null and top_ask is not null and top_bid is not null");
   // One rung of a ladder, or one name from a list that is not a field, is nearly always a sure "no".
   // Thousands of those would bury everything else, so the sureness ranking keeps fields, questions
   // that stand alone, and rungs the crowd expects to come true.
-  if (query.sort === "sure") having.push("exclusive or event_n = 1 or best >= 0.5");
+  if (query.sort === "sure" || query.sort === "payout") having.push("exclusive or event_n = 1 or best >= 0.5");
+  if (query.sort === "payout") {
+    params.push(Math.min(0.99, Math.max(0.5, Number(query.minSure) || 0.7)));
+    having.push(`sure >= $${params.length} and cost is not null and cost > 0 and cost < 1`);
+  }
   const order = QUESTION_SORTS[query.sort ?? "volume"] ?? QUESTION_SORTS.volume;
   const offset = Math.max(0, Math.min(5000, Math.floor(query.offset ?? 0)));
   const grouped = `
@@ -372,11 +380,16 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
         sum(volume_day) as volume_day,
         max(price) as best,
         (array_agg(json_build_object('id', id, 'outcome', outcome, 'other', other, 'price', price, 'bid', bid, 'ask', ask) order by price desc nulls last))[1:5] as top,
-        bool_or(bid is not null and ask is not null) as quoted
+        bool_or(bid is not null and ask is not null) as quoted,
+        (array_agg(ask order by price desc nulls last))[1] as top_ask,
+        (array_agg(bid order by price desc nulls last))[1] as top_bid
       from picked group by venue, case when field then 'e:' || event_id else 'b:' || id end
     ),
     scored as (
-      select *, case when exclusive and outcomes > 1 then best else greatest(best, 1 - best) end as sure from grouped
+      select *, case when exclusive and outcomes > 1 then best else greatest(best, 1 - best) end as sure,
+        -- What a share of the likelier outcome costs to buy now. A "No" share costs one dollar less the best bid for "Yes".
+        case when (exclusive and outcomes > 1) or best >= 0.5 then top_ask else 1 - top_bid end as cost
+      from grouped
     )
     select * from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""}`;
   const rows = (await sql.query(`${grouped} order by ${order}, key limit 50 offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;

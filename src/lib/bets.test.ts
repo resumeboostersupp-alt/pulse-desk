@@ -7,6 +7,10 @@ test("a price is the middle of a real quote, else the last trade, else nothing",
   assert.equal(quoteOf(0.02, 0.6, 0.3), 0.3); // too wide to be a price
   assert.equal(quoteOf(0, 1, null), null); // nobody is quoting
   assert.equal(quoteOf(null, null, 0), null);
+  // A stale last trade is held inside the side of the quote that exists.
+  assert.equal(quoteOf(null, 0.4, 0.87), 0.4);
+  assert.equal(quoteOf(0.6, null, 0.2), 0.6);
+  assert.equal(quoteOf(null, 0.4, 0.3), 0.3);
 });
 
 test("a Kalshi event becomes one bet per quoted market", () => {

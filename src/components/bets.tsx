@@ -9,7 +9,8 @@ import { PRICE_BANDS } from "@/lib/events";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const FLOORS: Array<[string, string]> = [["any", "Any trading"], ["some", "Some: 100 contracts or $1K"], ["solid", "Solid: 500 contracts or $5K"], ["heavy", "Heavy: 5K contracts or $50K"]];
-const SORTS: Array<[string, string]> = [["volume", "Most traded"], ["sure", "Most sure of the outcome"], ["open", "Most open: closest to even"], ["closing", "Closing soonest"]];
+const SURES: Array<[number, string]> = [[0.6, "At least 60 in 100"], [0.7, "At least 70 in 100"], [0.8, "At least 80 in 100"], [0.9, "At least 90 in 100"]];
+const SORTS: Array<[string, string]> = [["volume", "Most traded"], ["sure", "Most sure of the outcome"], ["payout", "Likely, and paying the most"], ["open", "Most open: closest to even"], ["closing", "Closing soonest"]];
 
 const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
 const chanceText = (x: number) => `${(x * 100).toFixed(x > 0.99 || x < 0.01 ? 1 : 0)} in 100`;
@@ -69,6 +70,11 @@ function Question({ row, rank }: { row: QuestionRow; rank: number | null }) {
             <p className="mt-1 text-[11px] text-muted">
               {lead.cost != null && lead.pays != null ? `A share costs ${cents(lead.cost)}, pays ${cents(lead.pays)} more if right, loses ${cents(lead.cost)} if wrong.` : "No two-sided quote, so no reliable price to buy at."}
             </p>
+            {lead.cost != null && lead.pays != null && lead.cost > 0 && (
+              <p className="mt-0.5 text-[11px] text-muted">
+                Returns <span className="font-mono text-fg">+{((lead.pays / lead.cost) * 100).toFixed(lead.pays / lead.cost < 0.1 ? 1 : 0)}%</span> if right. Breaks even if right {Math.ceil(lead.cost * 100)} times in 100.
+              </p>
+            )}
           </>
         ) : (
           <p className="text-xs text-muted">No price</p>
@@ -95,6 +101,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const [floor, setFloor] = useState("");
   const [offset, setOffset] = useState(0);
   const [panel, setPanel] = useState(false);
+  const [minSure, setMinSure] = useState(0.7);
   const [result, setResult] = useState<QuestionsResult | null>(null);
   const [record, setRecord] = useState<BetRecord | null>(null);
   const [busy, setBusy] = useState(false);
@@ -114,14 +121,14 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   useEffect(() => {
     let live = true;
     setBusy(true);
-    fetchQuestions({ data: { q, venue, category, sort, offset, floor: floor || undefined } })
+    fetchQuestions({ data: { q, venue, category, sort, offset, floor: floor || undefined, minSure } })
       .then((page) => live && setResult(page))
       .catch(() => live && setResult({ rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: "The list did not load." }))
       .finally(() => live && setBusy(false));
     return () => {
       live = false;
     };
-  }, [fetchQuestions, q, venue, category, sort, offset, floor]);
+  }, [fetchQuestions, q, venue, category, sort, offset, floor, minSure]);
 
   const reset = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -132,7 +139,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const bets = shown.reduce((sum, c) => sum + c.bets, 0);
   const questions = shown.reduce((sum, c) => sum + c.questions, 0);
   const names = [...new Set((result?.categories ?? []).filter((c) => !venue || c.venue === venue).map((c) => c.category))];
-  const ranking = sort === "sure" || sort === "open";
+  const ranking = sort === "sure" || sort === "open" || sort === "payout";
   const weather = crowdResults.combine;
   const props = propsResults.combine;
   return (
@@ -161,9 +168,12 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                 <p className="text-[11px] uppercase tracking-wider text-muted">Extra: ranking and grading</p>
                 <p className="mt-0.5 text-sm">Rank {VENUE[only]}'s questions by how sure the outcome is, and see how backing the likelier side has done on bets that settled.</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => { setSort(sort === "sure" ? "volume" : "sure"); setOffset(0); }} className="rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2">
                   {sort === "sure" ? "Back to most traded" : "Rank by sureness"}
+                </button>
+                <button type="button" onClick={() => { setSort(sort === "payout" ? "volume" : "payout"); setOffset(0); }} className="rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2">
+                  {sort === "payout" ? "Back to most traded" : "Likely, and paying the most"}
                 </button>
                 <button type="button" onClick={() => setPanel((open) => !open)} aria-expanded={panel} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2">
                   {panel ? "Hide the grade" : "Show the grade"}
@@ -279,6 +289,24 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </p>
             <p className="mt-1 text-xs text-muted">
               Both exchanges pay every winning share whatever the trading, so thin volume does not put a payout at risk. It makes the price unreliable: the price shown may be good for only a few shares. And being sure is not the same as being a good bet: a share at 98¢ pays 2¢ if it wins and loses 98¢ if it does not, so it has to be right more than 49 times in 50 to break even, before fees.
+            </p>
+          </div>
+        )}
+        {sort === "payout" && (
+          <div className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Likely, and paying the most</p>
+              <select aria-label="How sure" value={minSure} onChange={(event) => { setMinSure(Number(event.target.value)); setOffset(0); }} className={select}>
+                {SURES.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <p className="mt-1">
+              Outcomes the crowd puts at {Math.round(minSure * 100)} in 100 or better, ordered by what a share returns if it wins, after paying the asking price. Only questions that are still open, have a two-sided quote and traded at least the amount chosen above.
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Read this before using it. Sureness and payout pull against each other: the price is the crowd's chance, so an outcome at 70 in 100 costs about 70¢ and returns about 43% if right, and one at 90 in 100 costs about 90¢ and returns about 11%. At a fair price the wins and losses cancel, and the gap between buying and selling plus the exchange's fee tips it slightly against you. So this list is not a list of good bets. It is the largest payout available at the level of sureness you choose. It would only make money if these outcomes win more often than their price says, and the grade on this tab is where that shows: so far the scored prices have been about right.
             </p>
           </div>
         )}

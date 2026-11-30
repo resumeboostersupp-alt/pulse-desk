@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Add-on list: likely outcomes that pay the most",
+    changes: [
+      { kind: "feature", text: "Each exchange tab has a third add-on list, \"Likely, and paying the most\": outcomes the crowd puts at 60, 70, 80 or 90 in 100 or better, ordered by what a share returns if it wins after paying the asking price, with solid trading required." },
+      { kind: "feature", text: "Every question now shows the return if right and how often it must be right to break even." },
+      { kind: "fix", text: "Where an outcome had no two-sided quote, its last traded price was shown even when it could be bought for far less now. One showed 87 in 100 while on offer at 40¢. The last trade is now held inside whichever side of the quote exists, and the ranked lists need a real two-sided quote on the outcome they name." },
+      { kind: "model", text: "The list says plainly what it is: the largest payout at a chosen level of sureness, not a list of good bets. At a fair price wins and losses cancel and the trading gap and fee tip it slightly against the buyer. It would pay only if these outcomes win more often than priced, which is what the tab's grade measures as bets settle." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Data audit and the first findings of the price-drivers study",
     changes: [
       { kind: "fix", text: "Weather: a range whose bid and ask were far apart was left off the page. On a day close to settling that removed the two likeliest ranges for Chicago and left a 1% long shot named as most likely. Wide-quoted ranges are now shown, marked \"about\", and are still kept out of the graded record." },
