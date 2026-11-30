@@ -650,6 +650,17 @@ async function runChallenge(sql: Sql): Promise<string> {
   return `challenge ${did} at ${meta.day}: $${account.history.at(-1)!.value.toFixed(2)}`;
 }
 
+/**
+ * The stored estimates of one kind, newest first, exactly as written and as
+ * graded. For checking a live record against its backtest; only the
+ * collector's authorized caller can ask for it.
+ */
+export async function showEstimates(kind: string, limit = 200): Promise<unknown[]> {
+  const sql = await getSql();
+  const safe = Math.min(500, Math.max(1, Math.floor(limit)));
+  return sql`select subject, slot, to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') as made_at, quoted, detail, hit, outcome from estimates where kind = ${kind} order by id desc limit ${safe}`;
+}
+
 /** One pass: store, write down, grade. Each step fails alone. */
 export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string } = {}): Promise<RunReport> {
   const started = Date.now();

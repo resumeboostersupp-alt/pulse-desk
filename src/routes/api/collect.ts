@@ -16,6 +16,12 @@ export const Route = createFileRoute("/api/collect")({
         try {
           const { runCollector } = await import("@/lib/ledger.server");
           const params = new URL(request.url).searchParams;
+          // A read-only look at what was written down, for checking a record. Runs nothing.
+          const show = params.get("show");
+          if (show) {
+            const { showEstimates } = await import("@/lib/ledger.server");
+            return Response.json({ kind: show, rows: await showEstimates(show.replace(/[^a-z0-9-]/gi, ""), Number(params.get("limit") ?? 200)) });
+          }
           const report = await runCollector({ forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now", forcePlays: params.get("plays") === "now" });
           return Response.json(report, { status: report.ok ? 200 : 207 });
         } catch (error) {
