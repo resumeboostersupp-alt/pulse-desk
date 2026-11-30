@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 
-export type PlayPick = { symbol: string; name: string; sector: string; cap: number; score: number; rank?: number; up12?: boolean | null; month1?: number | null; /** Also in the top tenth over six months. */ six?: boolean };
+export type PlayPick = { symbol: string; name: string; sector: string; cap: number; score: number; rank?: number; up12?: boolean | null; month1?: number | null; /** Also in the top tenth over six months. */ six?: boolean; /** Month-ends running on the lead list, this one included. Capped at 13. */ months?: number };
 export type PlayLists = {
   /** The month-end the rankings were read at. */
   asOf: string;
   stocks: number;
   lists: Record<string, PlayPick[]>;
+  /** On last month's lead list and not on this one. */
+  left?: PlayPick[];
 };
 export type FactorRecord = { months: number; beat: number; top: number | null; all: number | null; pending: number };
 export type PlaysResult = { plays: PlayLists | null; updatedAt: string | null; record: FactorRecord | null; unavailable: string | null };

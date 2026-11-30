@@ -2450,6 +2450,10 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
           <h2 className="text-sm font-medium">Opportunities</h2>
           <p className="text-xs text-muted">
             {lead ? `The past year's strongest stocks. That group beat the average stock in ${Math.round(lead.winMonths * 100)}% of ${lead.months} months.` : "The past year's strongest stocks."}
+            {(() => {
+              const rule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
+              return rule ? ` Tested hold: until a name drops off the list at a monthly check, ${rule.medianStay} months in the middle case.` : "";
+            })()}
           </p>
         </div>
         {lead && <Badge tone={lead.proven ? "scored" : "pending"}>{lead.proven ? "Held up on stocks" : "A lead, not proven"}</Badge>}
@@ -2463,7 +2467,7 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
               <span className="min-w-0">
                 <span className="font-mono text-sm font-medium">{pick.symbol}</span>
                 <span className="ml-2 truncate text-xs text-muted">{pick.name}</span>
-                <span className="block text-[11px] text-muted">{pick.sector} · {capText(pick.cap)} · rank {pick.rank}{pick.six ? " · also a six-month winner" : ""}</span>
+                <span className="block text-[11px] text-muted">{pick.sector} · {capText(pick.cap)} · rank {pick.rank}{pick.months != null ? (pick.months === 1 ? " · new this month" : ` · month ${Math.min(pick.months, 13)} on the list`) : ""}</span>
               </span>
               <span className="shrink-0 text-right">
                 <span className="block font-mono text-lg text-up">{gainText(pick.score)}</span>
@@ -2496,6 +2500,8 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const dropped = (result?.plays?.lists.momentum ?? []).length - all.length;
   const sectors = ["All", ...[...new Set(all.map((pick) => pick.sector).filter(Boolean))].sort()];
   const double = playsCompare.rows.find((row) => row.id === "both-spans");
+  const holdRule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
+  const left = result?.plays?.left ?? [];
   const doubles = all.filter((pick) => pick.six).length;
   const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size && (!only || pick.six)).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
   const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
@@ -2552,6 +2558,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           </ul>
         </div>
         <ul className="mt-4 list-disc space-y-1.5 pl-4 text-sm text-muted">
+          {holdRule && <li>How long: the only exit that kept the edge was the simplest one. {holdRule.label}, checked once a month. A name stayed on the list for {holdRule.medianStay} months in the middle case and {holdRule.meanStay.toFixed(1)} on average. Every longer hold tested below lost the edge.</li>}
           {stock && <li>Timing: if buying, buy at the market. Waiting for a dip made the average entry {Math.abs(stock.improvement * 100).toFixed(2)}% worse in stocks, on {stock.fills.n.toLocaleString()} cases.</li>}
           {guarded && <li>Holding winners only while the average stock is above its ten-month average: edge {pc(guarded.first.gap)} then {pc(guarded.second.gap)} a month, worst fall {pc(guarded.top.worstFall, 0)}. Verdict: {guarded.verdict}.</li>}
           <li>{factorResults.notes[0]}</li>
@@ -2611,6 +2618,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
                     <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
                     <span className="rounded-full border border-up/40 px-2 py-0.5 text-[10px] uppercase tracking-wider text-up">Above its level a year ago</span>
+                    {pick.months != null && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">{pick.months === 1 ? "New this month" : pick.months > 12 ? "On the list over a year" : `On the list ${pick.months} months`}</span>}
                     {pick.six && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">Also a six-month winner</span>}
                     {pick.month1 != null && (
                       <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${pick.month1 >= 0 ? "border-border text-muted" : "border-down/40 text-down"}`}>Last month {gainText(pick.month1)}</span>
@@ -2631,6 +2639,68 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             {more ? "Show the first 30" : `Show all ${list.length}`}
           </button>
         )}
+      </section>
+
+      {left.length > 0 && (
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-medium">Dropped off this month</h2>
+            <p className="text-xs text-muted">{left.length} names were on last month's list and are not on this one. Under the one exit rule that held up, this is where a name stops being a candidate. Largest first.</p>
+          </div>
+          <div className="flex flex-wrap gap-1.5 px-4 py-3">
+            {left.slice(0, 40).map((pick) => (
+              <button key={pick.symbol} type="button" onClick={() => onOpen(pick)} title={pick.name} className="rounded-full border border-down/40 px-2.5 py-1 font-mono text-xs text-down hover:bg-surface-2">
+                {pick.symbol}
+              </button>
+            ))}
+            {left.length > 40 && <span className="px-2 py-1 text-xs text-muted">and {left.length - 40} more</span>}
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">How long to hold</h2>
+          <p className="text-xs text-muted">
+            {playsCompare.holds.length} exit rules. Each buys a stock the month it enters the top tenth and keeps it until the stated exit. Edge is the held group's monthly return minus the average stock's. A rule holds only at two standard errors in both halves.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Exit</th>
+                <th className="px-2 py-2 font-medium">Typical hold</th>
+                <th className="px-2 py-2 font-medium">Edge, first half</th>
+                <th className="px-2 py-2 font-medium">Second half</th>
+                <th className="px-2 py-2 font-medium">Last 5 years</th>
+                <th className="px-2 py-2 font-medium">A year / worst fall</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {playsCompare.holds.map((row) => (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">
+                    {row.label}
+                    <span className="block text-[11px] text-muted">{row.blurb} About {row.size} held at a time.</span>
+                  </td>
+                  <td className="px-2 py-2">{row.medianStay} months <span className="text-muted">(mean {row.meanStay.toFixed(1)})</span></td>
+                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{pc(row.yearly, 0)} / {pc(row.worstFall, 0)}</td>
+                  <td className={`px-4 py-2 font-sans ${row.holds ? "text-up" : "text-muted"}`}>{row.holds ? "holds in both halves" : "edge lost"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+          <li>The typical hold is how long names actually stayed under each rule, not a promise for any one of them. Some left after a month; a few stayed for years.</li>
+          <li>No trading cost or tax is charged. Selling after a couple of months is costly on both counts, and that cost comes straight out of the edge.</li>
+          <li>Whether a name was new to the list or had been on it for months made no difference that cleared the bar; both are in the table below.</li>
+        </ul>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">

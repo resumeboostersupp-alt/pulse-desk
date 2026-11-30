@@ -314,6 +314,17 @@ async function collectPlays(sql: Sql, force: boolean): Promise<string> {
   // Also among the six-month winners: the narrowing of the list that beat the list itself in both halves of history.
   const sixRule = FACTORS.find((f) => f.id === "momentum6");
   const alsoSix = new Set(sixRule ? topTenth(sixRule, series, at).map((pick) => pick.symbol) : []);
+  // How many month-ends running each name has been on the lead list, and who just left it.
+  const past: Array<Set<string>> = [];
+  for (let back = 1; back <= 12 && at - back >= 12; back++) past.push(new Set(topTenth(FACTORS[0], series, at - back).map((pick) => pick.symbol)));
+  const runOf = (symbol: string) => {
+    let run = 1;
+    for (const members of past) {
+      if (!members.has(symbol)) break;
+      run += 1;
+    }
+    return run;
+  };
   for (const factor of FACTORS) {
     // The lead rule keeps its whole top tenth, with what the Opportunities page needs to explain each name.
     const whole = factor.id === FACTORS[0].id;
@@ -333,10 +344,13 @@ async function collectPlays(sql: Sql, force: boolean): Promise<string> {
         up12: now != null && yearAgo != null ? now > yearAgo : null,
         month1: now != null && monthAgo != null ? now / monthAgo - 1 : null,
         six: alsoSix.has(pick.symbol),
+        months: whole ? runOf(pick.symbol) : undefined,
       };
     });
   }
-  const value = JSON.stringify({ asOf: calendar[at], stocks: series.size, lists });
+  const current = new Set(topTenth(FACTORS[0], series, at).map((pick) => pick.symbol));
+  const left = [...(past[0] ?? [])].filter((symbol) => !current.has(symbol)).map((symbol) => ({ symbol, name: info.get(symbol)?.n ?? symbol, sector: info.get(symbol)?.sec ?? "", cap: info.get(symbol)?.cap ?? 0, score: 0 })).sort((a, b) => b.cap - a.cap);
+  const value = JSON.stringify({ asOf: calendar[at], stocks: series.size, lists, left });
   await sql`insert into kv (key, value, at) values ('plays', ${value}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   // The whole top tenth, not just the forty shown, is what gets graded.
   const whole = topTenth(FACTORS[0], series, at).map((pick) => pick.symbol);

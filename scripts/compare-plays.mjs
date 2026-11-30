@@ -81,6 +81,27 @@ const IDEAS = [
   },
 ];
 
+// Membership of the list month by month, for the ideas and hold rules that need its past.
+const memberAt = new Map();
+const membersOf = (i) => {
+  if (!memberAt.has(i)) memberAt.set(i, new Set(topTenth(momentum, series, i).map((p) => p.symbol)));
+  return memberAt.get(i);
+};
+IDEAS.push(
+  {
+    id: "new-entrant",
+    label: "Names new to the list",
+    blurb: "On the list this month and not on it last month.",
+    keep: (picks, i) => (i < 13 ? [] : picks.filter((p) => !membersOf(i - 1).has(p.symbol))),
+  },
+  {
+    id: "veteran",
+    label: "Names on the list three months running",
+    blurb: "On the list this month and each of the two before it.",
+    keep: (picks, i) => (i < 14 ? [] : picks.filter((p) => membersOf(i - 1).has(p.symbol) && membersOf(i - 2).has(p.symbol))),
+  },
+);
+
 const half = (cases) => {
   const gaps = cases.map((c) => c.kept - c.list);
   const gap = mean(gaps);
@@ -169,14 +190,90 @@ for (let i = 13; i < calendar.length; i++) {
 }
 const carried = seen ? kept / seen : 0;
 
-const out = { generatedAt: new Date().toISOString(), stocks: series.size, from: calendar[13], to: calendar.at(-1), rows, decay, carried };
+// A third question: once a name is bought off the list, when should it be let
+// go? Each rule buys a stock the month it enters the top tenth and keeps it
+// until the stated exit. Written down before scoring. Scored against the
+// average stock, like the list itself, with how long a name was typically held.
+const scoreAll = (i) => {
+  const scored = [];
+  for (const [symbol, closes] of series) {
+    let whole = true;
+    for (let k = Math.max(0, i - 12); k <= i; k++) if (closes[k] == null) whole = false;
+    if (!whole) continue;
+    const score = momentum.score(closes, i);
+    if (score != null && Number.isFinite(score)) scored.push({ symbol, score });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored;
+};
+const HOLDS = [
+  { id: "monthly", label: "Sell when it leaves the top tenth", blurb: "The list as it stands: checked once a month, sold the month it drops off.", stay: (rankShare) => rankShare < 0.1 },
+  { id: "top-fifth", label: "Sell when it leaves the top fifth", blurb: "Bought in the top tenth, kept while still in the top fifth, so a small slip does not force a sale.", stay: (rankShare) => rankShare < 0.2 },
+  { id: "top-third", label: "Sell when it leaves the top third", blurb: "Bought in the top tenth, kept while still in the top third.", stay: (rankShare) => rankShare < 1 / 3 },
+  { id: "top-half", label: "Sell when it leaves the top half", blurb: "Bought in the top tenth, kept until it is no better than the middle stock.", stay: (rankShare) => rankShare < 0.5 },
+  { id: "one-year", label: "Hold for twelve months regardless", blurb: "Bought in the top tenth and sold a year later whatever happened.", fixed: 12 },
+];
+const holds = [];
+for (const rule of HOLDS) {
+  let held = new Map(); // symbol -> months held so far
+  const cases = [];
+  const stays = [];
+  let size = 0;
+  for (let i = 12; i + 1 < calendar.length; i++) {
+    const scored = scoreAll(i);
+    const share = new Map(scored.map((row, k) => [row.symbol, k / scored.length]));
+    const next = new Map();
+    for (const [symbol, age] of held) {
+      const rankShare = share.get(symbol);
+      const keep = rule.fixed ? age < rule.fixed : rankShare != null && rule.stay(rankShare);
+      if (keep) next.set(symbol, age + 1);
+      else stays.push(age);
+    }
+    for (const row of scored.slice(0, Math.max(1, Math.floor(scored.length * 0.1)))) if (!next.has(row.symbol)) next.set(row.symbol, 1);
+    held = next;
+    const move = (symbol) => {
+      const closes = series.get(symbol);
+      return closes[i] != null && closes[i + 1] != null ? closes[i + 1] / closes[i] - 1 : null;
+    };
+    const top = [...held.keys()].map(move).filter((r) => r != null);
+    const all = [...series.keys()].map(move).filter((r) => r != null);
+    if (top.length < 20 || all.length < 200) continue;
+    cases.push({ top: mean(top), all: mean(all) });
+    size += top.length;
+  }
+  const cut = Math.floor(cases.length / 2);
+  const first = againstAll(cases.slice(0, cut));
+  const second = againstAll(cases.slice(cut));
+  const curve = curveOf(cases.map((c) => c.top));
+  stays.sort((a, b) => a - b);
+  holds.push({
+    id: rule.id,
+    label: rule.label,
+    blurb: rule.blurb,
+    months: cases.length,
+    first,
+    second,
+    holds: first.t >= 2 && second.t >= 2,
+    yearly: curve.yearly,
+    swing: curve.swing,
+    worstFall: curve.worstFall,
+    size: Math.round(size / Math.max(1, cases.length)),
+    // How long a name was kept, in months: the middle case and the mean.
+    medianStay: stays.length ? stays[Math.floor(stays.length / 2)] : 0,
+    meanStay: mean(stays),
+    recent: againstAll(cases.slice(-60)),
+  });
+}
+
+const out = { generatedAt: new Date().toISOString(), stocks: series.size, from: calendar[13], to: calendar.at(-1), rows, decay, carried, holds };
 const header = `// Generated by \`npm run compare:plays\` (scripts/compare-plays.mjs). Do not edit by hand.
 export type PlaysCompareHalf = { months: number; kept: number; list: number; gap: number; t: number };
 export type PlaysCompareRow = { id: string; label: string; blurb: string; months: number; size: number; first: PlaysCompareHalf; second: PlaysCompareHalf; kept: { yearly: number; swing: number; worstFall: number }; list: { yearly: number; swing: number; worstFall: number }; winMonths: number; verdict: "better in both halves" | "worse in both halves" | "no better"; recent: Array<PlaysCompareHalf & { span: number }> };
 
+export type PlaysHoldRow = { id: string; label: string; blurb: string; months: number; first: { months: number; gap: number; t: number }; second: { months: number; gap: number; t: number }; holds: boolean; yearly: number; swing: number; worstFall: number; size: number; medianStay: number; meanStay: number; recent: { months: number; gap: number; t: number } };
 export type PlaysDecayRow = { lag: number; months: number; first: { months: number; gap: number; t: number }; second: { months: number; gap: number; t: number }; holds: boolean };
 
-export const playsCompare: { generatedAt: string; stocks: number; from: string; to: string; rows: PlaysCompareRow[]; decay: PlaysDecayRow[]; carried: number } = `;
+export const playsCompare: { generatedAt: string; stocks: number; from: string; to: string; rows: PlaysCompareRow[]; decay: PlaysDecayRow[]; carried: number; holds: PlaysHoldRow[] } = `;
 const target = fileURLToPath(new URL("../src/lib/plays-compare.ts", import.meta.url));
 writeFileSync(target, `${header}${JSON.stringify(out)};\n`);
 
@@ -189,4 +286,6 @@ console.log("\nLatest years only:");
 for (const r of rows) console.log(`  ${r.id.padEnd(13)} ${r.recent.map((w) => `last ${w.span} months ${pc(w.gap)} (t ${w.t.toFixed(1)})`).join("   ")}`);
 console.log(`\nHow long the list stays good (top tenth minus the average stock, in the Nth month after it was formed). ${(100 * carried).toFixed(0)}% of a list carries over to the next month.`);
 for (const d of decay) console.log(`  month ${String(d.lag).padStart(2)}  1st ${pc(d.first.gap)} (t ${d.first.t.toFixed(1)})  2nd ${pc(d.second.gap)} (t ${d.second.t.toFixed(1)})  ${d.holds ? "holds" : "does not hold"}`);
+console.log("\nWhen to let a name go (held group minus the average stock):");
+for (const h of holds) console.log(`  ${h.id.padEnd(10)} ~${String(h.size).padStart(3)} held  1st ${pc(h.first.gap)} (t ${h.first.t.toFixed(1)})  2nd ${pc(h.second.gap)} (t ${h.second.t.toFixed(1)})  last 5y ${pc(h.recent.gap)} (t ${h.recent.t.toFixed(1)})  ${pc(h.yearly)}/yr swing ${pc(h.swing)} fall ${pc(h.worstFall)}  stay median ${h.medianStay} mean ${h.meanStay.toFixed(1)} months  ${h.holds ? "holds" : "does not hold"}`);
 console.log(`\nWrote ${target}`);
