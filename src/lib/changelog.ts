@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "The closing test for stock picking",
+    changes: [
+      { kind: "model", text: "Second item of the research plan. Eight published stock signals that are not sorts on price or accounting ratios were tested on complete data from 2001 to 2025: earnings surprises, the reaction to earnings, revenue surprises, earnings streaks, change in taxes, low short interest, financial strength and analyst revisions, plus all eight together." },
+      { kind: "model", text: "For the first time the test was registered first: the list, the yardstick, the cost and the pass rule were committed to the repository before any return was downloaded." },
+      { kind: "model", text: "Result: none passed in a form a small account could use. Weighted by company size, no signal reached two standard errors in both halves, even before costs. Low short interest and all eight together passed only with every stock counted equally, which means small companies; the combined version stopped passing at a cost of half a percent a round trip." },
+      { kind: "model", text: "That makes 23 well-known ways of picking stocks that have failed on complete data since 2001. The site has stopped looking for a stock-picking rule in free data. Each row now also says the smallest edge the test could have shown, so a fail reads as \"no edge above that size\" and not as proof of none." },
+      { kind: "data", text: "New source: Open Source Asset Pricing, release 2026.10." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Every open bet on Kalshi and Polymarket",
     changes: [
       { kind: "feature", text: "All bets tab: every quoted market on Kalshi and the most traded events on Polymarket in one list. Search by word, filter by exchange, subject and price range, and sort by trading today, trading ever, closing soonest or likelihood. Each bet shows the price, what it means in plain odds, what a yes share costs to buy and fetches to sell, and a link to the exchange." },

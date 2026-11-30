@@ -32,6 +32,7 @@
     "backtest:props": "node --experimental-strip-types scripts/backtest-props.mjs",
     "backtest:factors": "node --experimental-strip-types scripts/backtest-factors.mjs",
     "backtest:volume": "node --experimental-strip-types scripts/backtest-volume.mjs",
+    "backtest:signals": "node scripts/backtest-signals.mjs",
     "backtest:french": "node scripts/backtest-french.mjs",
     "backtest:challenge": "node --experimental-strip-types scripts/backtest-challenge.mjs",
     "compare:fundtrend": "node --experimental-strip-types scripts/compare-fund-trend.mjs",
@@ -109,6 +110,8 @@
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
     "globals": "^15.15.0",
+    "hyparquet": "1.32.0",
+    "hyparquet-compressors": "1.1.2",
     "playwright": "^1.62.0",
     "prettier": "^3.4.0",
     "typescript-eslint": "^8.56.1"

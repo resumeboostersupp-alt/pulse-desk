@@ -4,6 +4,7 @@ import { RULES } from "@/lib/portfolio";
 import type { PortfolioNow } from "@/lib/portfolio.functions";
 import { frenchResults } from "@/lib/french-results";
 import { fundTrendResults } from "@/lib/fund-trend-results";
+import { signalResults } from "@/lib/signal-results";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -29,7 +30,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         <p className="text-xs uppercase tracking-wider text-muted">What works</p>
         <h1 className="mt-1 text-2xl font-semibold">What has passed a test here, and what it says today</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Three things on this site have held up when scored on history they were not built on. None of them is a way to pick winning stocks: {passedSince === 0 ? `all ${frenchResults.rules.length} stock-picking rules tested on complete data failed since 2001` : `${passedSince} of ${frenchResults.rules.length} stock-picking rules held on complete data since 2001`}. What held up is about which broad funds to hold, when to step aside, and how to place an order.
+          Three things on this site have held up when scored on history they were not built on. None of them is a way to pick winning stocks: {passedSince === 0 && signalResults.usable.length === 0 ? `all ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules tested on complete data failed since 2001` : `${passedSince + signalResults.usable.length} of ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules held on complete data since 2001`}. What held up is about which broad funds to hold, when to step aside, and how to place an order.
         </p>
       </section>
 

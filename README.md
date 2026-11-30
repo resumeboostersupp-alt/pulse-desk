@@ -36,6 +36,7 @@ result to publish it.
 | `npm run compare:fundtrend` | The fund uptrend rule read six ways, with idle money in Treasury bills: is the protection the idea or the setting? Seconds | Monthly |
 | `npm run backtest:challenge` | What $1,000 became since 2001 under the winners-list rule, and years to $1,000,000 at each rate. Seconds, from the saved history | Monthly |
 | `npm run backtest:french` | Fifteen stock rules on Kenneth French's complete data, failed companies included, over each rule's whole record and since 2001. About a minute | Monthly |
+| `npm run backtest:signals` | Eight published non-price stock signals on complete data, to rules registered in `research/register.json` before the data was read. Seconds once the two 25 MB files are cached | Yearly, with each data release |
 | `npm run backtest:volume` | Heavy-volume days on the 400 largest stocks over ten years: how often the move held, and what came after. A few minutes; the download is kept in `data/cache` | Monthly |
 | `npm run backtest:rotation` | The winners rule on sector, country and asset-class funds, where no failed funds are missing | Monthly |
 | `npm run backtest:portfolio` | Five portfolio rules across nine funds, and the risk forecast | Monthly |

@@ -20,6 +20,7 @@ import { playsCompare } from "@/lib/plays-compare";
 import { buyWindow, gainSpan } from "@/lib/buy-window";
 import { SURVIVOR_NOTE, outsideCheck } from "@/lib/outside-check";
 import { frenchResults } from "@/lib/french-results";
+import { signalResults } from "@/lib/signal-results";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { parseHoldings, type Holding } from "@/lib/holdings";
 import { HoldingsPage } from "@/components/holdings";
@@ -2626,6 +2627,7 @@ function variableChecks(): Array<{ name: string; found: string; used: "used" | "
   const outsideRules = frenchResults.rules.filter((rule) => rule.id !== "momentum");
   const passed = outsideRules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves"));
   out.push({ name: `${outsideRules.length} more rules on complete data (value, size, profitability, reversal and others)`, found: passed.length ? `${passed.map((rule) => rule.label).join(", ")} cleared the bar since 2001.` : "None cleared the bar since 2001. The table is above.", used: "dropped" });
+  out.push({ name: `${signalResults.rows.length - 1} published signals on complete data (earnings surprises, short interest, financial strength and others)`, found: signalResults.usable.length ? `${signalResults.usable.join(", ")} passed in a usable form.` : "None passed in a form a small account could use. The test was registered before its data was read.", used: "dropped" });
   out.push({ name: "Chart patterns, trend rules, macro states, daily screens", found: "Each was scored for whether prices rise or fall next. None held in both halves. The results are on the Tests tab.", used: "dropped" });
   return out;
 }
@@ -2932,6 +2934,65 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           <li>The figure in brackets is the edge in standard errors; the bar is 2 in both halves. With {frenchResults.rules.length} rules and two spans, one or two would be expected to pass by luck alone, so a lone pass deserves doubt as well.</li>
           <li>This is why the site's own stock tests need this check: its history holds only survivors, and that alone can make a rule look good.</li>
           <li>These are tenths of all listed stocks, re-sorted every month or year by the library. They are returns of groups, before any trading cost.</li>
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">The closing test: {signalResults.rows.length - 1} published signals that are not price or ratio sorts</h2>
+          <p className="text-xs text-muted">
+            Earnings surprises, the reaction to earnings, revenue surprises, short interest, financial strength and analyst revisions: the stock signals with the best published evidence, on complete data from {signalResults.from} to {signalResults.to}. The list, the yardstick, the cost and the pass rule were written down and committed on {signalResults.registered}, before any return was downloaded. Edge is the favored tenth's monthly return minus the market's, with companies weighted by size, which is the form a small account could hold.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Signal</th>
+                <th className="px-2 py-2 font-medium">Weighted by size, each half</th>
+                <th className="px-2 py-2 font-medium">Smallest edge it could have shown</th>
+                <th className="px-2 py-2 font-medium">Every stock equal, each half</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {signalResults.rows.map((row) => {
+                const cell = (side: (typeof row)["sized"]) => (side.months < 120 ? <span className="font-sans text-muted">too few months to read</span> : <>{pc(side.first.gap, 2)} <span className="text-muted">({side.first.t.toFixed(1)})</span>, {pc(side.second.gap, 2)} <span className="text-muted">({side.second.t.toFixed(1)})</span></>);
+                const needed = Math.max(row.sized.first.needed, row.sized.second.needed) * 12;
+                return (
+                  <tr key={row.id} className="border-t border-border">
+                    <td className="px-4 py-2 font-sans">
+                      {row.id === "composite" ? "All eight together" : row.id}
+                      <span className="block text-[11px] text-muted">{row.what}</span>
+                    </td>
+                    <td className="px-2 py-2">{cell(row.sized)}</td>
+                    <td className="px-2 py-2">about {(needed * 100).toFixed(0)}% a year</td>
+                    <td className="px-2 py-2">{cell(row.equal)}</td>
+                    <td className={`px-4 py-2 font-sans ${row.verdict === "usable" ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+          <li className="text-fg">
+            {signalResults.usable.length
+              ? `${signalResults.usable.join(", ")} passed in a usable form.`
+              : `None passed in a form a small account could use. Weighted by size, no signal reached two standard errors in both halves even before costs. With these eight added to the ${signalResults.earlierTries} rules above, ${signalResults.earlierTries + signalResults.rows.length - 1} well-known ways of picking stocks have now failed on complete data since 2001, and this site has stopped looking for one in free data.`}
+          </li>
+          {signalResults.real.length > 0 && (
+            <li>
+              "Real but not usable" ({signalResults.real.map((id) => (id === "composite" ? "all eight together" : id)).join(", ")}): it passed only with every stock counted equally, which is dominated by small companies that are costly to trade.
+              {(() => {
+                const all = signalResults.rows.find((row) => row.id === "composite");
+                const net = all?.equal.net.find((n) => n.cost === signalResults.passCost);
+                return net ? ` At a cost of ${(net.cost * 100).toFixed(1)}% a round trip, all eight together were left with ${pc(net.first.gap, 2)} then ${pc(net.second.gap, 2)} a month, which ${net.passes ? "still passes" : "no longer passes"}.` : "";
+              })()}
+            </li>
+          )}
+          <li>"Smallest edge it could have shown" is the gap that would have reached two standard errors in the noisier half. A fail means no edge above that size, not proof of none. Edges after publication are usually 1 to 3% a year, well under what 25 years of data can detect.</li>
+          <li>Source: {signalResults.source}. These are returns of groups of stocks, not a list this site could show. Re-run with <span className="font-mono">npm run backtest:signals</span>; the registered rules are in <span className="font-mono">research/register.json</span>.</li>
         </ul>
       </section>
 

@@ -24,6 +24,12 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Research data",
+    sources: [
+      { name: "Open Source Asset Pricing (Chen and Zimmermann)", gives: "Monthly returns for stocks sorted into tenths on 179 published signals, built from the complete record including failed companies", feeds: "The closing test on eight non-price stock signals", limit: "Groups of stocks, not single names. Released once a year, about ten months behind." },
+    ],
+  },
+  {
     area: "Economy",
     sources: [
       { name: "FRED, Federal Reserve Bank of St. Louis", gives: "Rates, inflation, jobs, credit spreads and other series", feeds: "The Macro tab and its thirteen tested states", limit: "The download is flaky from the host, so a saved snapshot is used when it fails." },
