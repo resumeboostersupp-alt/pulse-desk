@@ -35,7 +35,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         <p className="text-xs uppercase tracking-wider text-muted">The challenge · pretend money</p>
         <h1 className="mt-1 text-2xl font-semibold">{money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)}, using only what this site has scored</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          A pretend account, run by the collector with no one choosing trades. It holds the strongest half of this month's winners list in equal shares and re-sets when a new month's ranking arrives. That is the most aggressive version of the one stock rule here that still cleared the bar. Every trade is charged {(CHALLENGE_COST * 100).toFixed(1)}%. Nothing is bought or sold anywhere; it is a scoreboard.
+          A pretend account, run by the collector with no one choosing trades. It holds the strongest half of this month's winners list in equal shares and re-sets when a new month's ranking arrives. In this site's own history that was the most aggressive version of the winners rule that still beat the whole list. On complete data the winners rule shows no edge since 2001, so this account is a live test of a lead, not a proven method. Every trade is charged {(CHALLENGE_COST * 100).toFixed(1)}%. Nothing is bought or sold anywhere; it is a scoreboard.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
@@ -101,7 +101,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">More aggressive versions, scored</h2>
+          <h2 className="text-sm font-medium">More aggressive versions, scored on this site's own history</h2>
           <p className="text-xs text-muted">The same rule holding fewer and fewer of the strongest names, {challengeResults.from} to {challengeResults.to}, after costs. Each is set against the whole winners list and counts as better only at two standard errors in both halves.</p>
         </div>
         <div className="overflow-x-auto">

@@ -31,6 +31,7 @@ test("a stock that is neither gets no rule, never a made-up call", () => {
   const status = holdingStatus(base);
   assert.equal(status.state, "none");
   assert.match(status.why[0], /says nothing for or against/);
+  assert.match(status.why[0], /only a lead/);
 });
 
 test("below the year-ago level is a caution only where the trend rule earned it", () => {

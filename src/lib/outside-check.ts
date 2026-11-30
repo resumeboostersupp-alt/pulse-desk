@@ -18,6 +18,9 @@ export type OutsideCheck = {
   note: string;
 };
 
+/** Said beside every figure that comes from this site's own stock history. */
+export const SURVIVOR_NOTE = "From this site's own history, which holds only companies that survived. On complete data the winners rule showed no edge since 2001, so treat this as a description of that history, not a proven edge.";
+
 const pc = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
 
 export function outsideCheck(): OutsideCheck {

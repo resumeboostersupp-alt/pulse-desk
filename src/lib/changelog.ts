@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Accuracy audit of wording and figures",
+    changes: [
+      { kind: "fix", text: "The gain on each candidate was labelled \"12 months\". It is the eleven months ending a month before the ranking, with the latest month left out on purpose. Micron's +376% is that figure; its plain twelve-month gain was +296%. The label now names the real stretch." },
+      { kind: "fix", text: "Pages still spoke of the winners rule as tested and held up after it failed the complete-data check. Holdings, the challenge, the buy window and the exit and narrowing tables now say their figures come from this site's survivor-only history. A Holdings card for a listed stock reads \"On the list\" instead of a green \"Hold\"." },
+      { kind: "fix", text: "The table of rules scored on this site's history now says its yearly figures are twelve times the average month, which runs above the compounded rate." },
+      { kind: "data", text: "Checked against the source: live prices and day changes for four large stocks matched to the cent and to 0.03 of a percentage point; four candidates' gains re-computed exactly; the pretend account's holdings add up to its stated value." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Bitcoin's range, widened where it was failing",
     changes: [
       { kind: "model", text: "The live record had the 80% range holding only 8 of 18 closes. Reading the logged windows back showed the range was about 28 basis points either side while moves in the US trading day ran 30 to 60. A 21-day replay confirmed it: the range held 70.8% of closes during the US stock session against 80% overall." },

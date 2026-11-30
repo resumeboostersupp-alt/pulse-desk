@@ -17,8 +17,8 @@ import { FACTORS } from "@/lib/factors";
 import { factorResults } from "@/lib/factor-results";
 import { rotationResults } from "@/lib/rotation-results";
 import { playsCompare } from "@/lib/plays-compare";
-import { buyWindow } from "@/lib/buy-window";
-import { outsideCheck } from "@/lib/outside-check";
+import { buyWindow, gainSpan } from "@/lib/buy-window";
+import { SURVIVOR_NOTE, outsideCheck } from "@/lib/outside-check";
 import { frenchResults } from "@/lib/french-results";
 import { loadPlays, type PlaysResult } from "@/lib/plays.functions";
 import { parseHoldings, type Holding } from "@/lib/holdings";
@@ -2518,7 +2518,7 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
             {lead ? `The past year's strongest stocks. That group beat the average stock in ${Math.round(lead.winMonths * 100)}% of ${lead.months} months.` : "The past year's strongest stocks."}
             {(() => {
               const rule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
-              return rule ? ` Tested hold: until a name drops off the list at a monthly check, ${rule.medianStay} months in the middle case.` : "";
+              return rule ? ` The list's rule holds a name until it drops off at a monthly check, ${rule.medianStay} months in the middle case.` : "";
             })()}
           </p>
         </div>
@@ -2537,7 +2537,7 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
               </span>
               <span className="shrink-0 text-right">
                 <span className="block font-mono text-lg text-up">{gainText(pick.score)}</span>
-                <span className="block text-[10px] uppercase tracking-wider text-muted">12 months</span>
+                <span className="block text-[10px] uppercase tracking-wider text-muted">{(plays?.plays && gainSpan(plays.plays.asOf)) ?? "Ranked gain"}</span>
               </span>
             </button>
           </li>
@@ -2563,9 +2563,9 @@ function variableChecks(): Array<{ name: string; found: string; used: "used" | "
     out.push({ name: row.label, found: `${pcm(row.first.gap)} then ${pcm(row.second.gap)} a month against the whole list. ${row.verdict === "worse in both halves" ? "Worse in both halves." : better ? "Better in both halves." : "No better."}`, used: better ? (row.id === "top-of-list" ? "used" : "shown") : "dropped" });
   }
   const fresh = playsCompare.decay.filter((d) => d.holds).map((d) => d.lag);
-  out.push({ name: "How old the list is", found: fresh.length ? `The edge cleared the bar only in month ${fresh.join(" and ")} after a list forms.` : "The edge did not clear the bar at any age.", used: "used" });
+  out.push({ name: "How old the list is", found: fresh.length ? `In this site's history the edge cleared the bar only in month ${fresh.join(" and ")} after a list forms.` : "The edge did not clear the bar at any age.", used: "used" });
   const exit = playsCompare.holds.find((row) => row.id === "monthly");
-  if (exit) out.push({ name: "When to sell", found: `Five exits scored. ${exit.holds ? `Only selling when a name drops off kept the edge; names stayed ${exit.medianStay} months in the middle case.` : "None kept the edge."}`, used: exit.holds ? "used" : "dropped" });
+  if (exit) out.push({ name: "When to sell", found: `Five exits scored on this site's history. ${exit.holds ? `Only selling when a name drops off kept the edge; names stayed ${exit.medianStay} months in the middle case.` : "None kept the edge."}`, used: exit.holds ? "used" : "dropped" });
   const wait = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
   if (wait) out.push({ name: "Waiting for a dip to buy", found: `Waiting at a level with an even chance of filling changed the average entry by ${pcm(wait.improvement)} on ${wait.fills.n.toLocaleString()} cases.`, used: wait.improvement < 0 ? "used" : "dropped" });
   const guarded = factorResults.rows.find((row) => row.id === "momentum+market");
@@ -2627,7 +2627,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <h1 className="mt-1 text-2xl font-semibold">{all.length ? `${all.length} candidates this month` : "Candidates"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          These are the stocks that gained the most over the past year and are still above where they stood a year ago. {proven
+          These are the stocks that gained the most over the eleven months ending a month before the ranking, and are still above where they stood a year ago. The latest month is left out on purpose, so the figure on each card is not the plain twelve-month gain. {proven
             ? "Of everything tested on this site, this is the one rule about which stocks to hold that has cleared the bar, here and on complete data."
             : "Of everything tested on this site, that is the one rule about which stocks to hold that has come close to earning its place. It is a lead, not a proven edge."}{" "}
           It is a statement about the group. Any single name can fall, and the group has fallen further than the market at its worst.
@@ -2649,7 +2649,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               {window.state === "early" && "Not open yet"}
             </p>
             <p className="mt-1 text-sm text-muted">
-              This list was ranked on the {window.formed} close. Its edge was scored month by month after a list forms and cleared the bar only in the first month, which runs to {window.closes}.{" "}
+              This list was ranked on the {window.formed} close. In this site's own history its edge showed only in the first month after a list forms, which runs to {window.closes}.{outside.confirmed ? "" : " On complete data the rule shows no edge since 2001, so the window marks when the list is current, not when buying is known to pay."}{" "}
               {window.state === "open" && "Inside that month there is no better day: waiting for a dip made the average entry worse, so the tested entry is at the market."}
               {window.state === "last" && "Anything bought today is bought on a list that is replaced tomorrow. The names that stay on the new list carry on; the ones that drop off lose the edge."}
               {window.state === "stale" && "A newer ranking should have replaced it. Until the collector stores one, treat these names as unranked."}
@@ -2691,7 +2691,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           </ul>
         </div>
         <ul className="mt-4 list-disc space-y-1.5 pl-4 text-sm text-muted">
-          {holdRule && <li>How long: the only exit that kept the edge was the simplest one. {holdRule.label}, checked once a month. A name stayed on the list for {holdRule.medianStay} months in the middle case and {holdRule.meanStay.toFixed(1)} on average. Every longer hold tested below lost the edge.</li>}
+          {holdRule && <li>How long: in this site's own history, the only exit that kept the edge was the simplest one. {holdRule.label}, checked once a month. A name stayed on the list for {holdRule.medianStay} months in the middle case and {holdRule.meanStay.toFixed(1)} on average. Every longer hold tested below lost the edge.</li>}
           {stock && <li>Timing: if buying, buy at the market. Waiting for a dip made the average entry {Math.abs(stock.improvement * 100).toFixed(2)}% worse in stocks, on {stock.fills.n.toLocaleString()} cases.</li>}
           {guarded && <li>Holding winners only while the average stock is above its ten-month average: edge {pc(guarded.first.gap)} then {pc(guarded.second.gap)} a month, worst fall {pc(guarded.top.worstFall, 0)}. Verdict: {guarded.verdict}.</li>}
           <li>{factorResults.notes[0]}</li>
@@ -2767,7 +2767,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-mono text-xl text-up">{gainText(pick.score)}</span>
-                  <span className="block text-[10px] uppercase tracking-wider text-muted">12 months</span>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">{(result?.plays && gainSpan(result.plays.asOf)) ?? "Ranked gain"}</span>
                   <span className="mt-1 block text-[11px] text-primary">Chart and levels →</span>
                 </span>
               </button>
@@ -2909,7 +2909,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-medium">Dropped off this month</h2>
-            <p className="text-xs text-muted">{left.length} names were on last month's list and are not on this one. Under the one exit rule that held up, this is where a name stops being a candidate. Largest first.</p>
+            <p className="text-xs text-muted">{left.length} names were on last month's list and are not on this one. Under the list's rule, this is where a name stops being a candidate. Largest first.</p>
           </div>
           <div className="flex flex-wrap gap-1.5 px-4 py-3">
             {left.slice(0, 40).map((pick) => (
@@ -2926,7 +2926,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">How long to hold</h2>
           <p className="text-xs text-muted">
-            {playsCompare.holds.length} exit rules. Each buys a stock the month it enters the top tenth and keeps it until the stated exit. Edge is the held group's monthly return minus the average stock's. A rule holds only at two standard errors in both halves.
+            {playsCompare.holds.length} exit rules. Each buys a stock the month it enters the top tenth and keeps it until the stated exit. Edge is the held group's monthly return minus the average stock's. A rule holds only at two standard errors in both halves. {outside.confirmed ? "" : SURVIVOR_NOTE}
           </p>
         </div>
         <div className="overflow-x-auto">
@@ -2970,7 +2970,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">And the stocks that are not on the list?</h2>
-          <p className="text-xs text-muted">Three groups, each held for the following month against the average stock.</p>
+          <p className="text-xs text-muted">Three groups, each held for the following month against the average stock. {outside.confirmed ? "" : SURVIVOR_NOTE}</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -3010,7 +3010,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Can the list be narrowed?</h2>
           <p className="text-xs text-muted">
-            {playsCompare.rows.length} ways of keeping about half of the list, each scored against the whole list from {playsCompare.from} to {playsCompare.to}. A narrower list earns a marker above only by beating the list it came from at two standard errors in both halves.
+            {playsCompare.rows.length} ways of keeping about half of the list, each scored against the whole list from {playsCompare.from} to {playsCompare.to}. A narrower list earns a marker above only by beating the list it came from at two standard errors in both halves. {outside.confirmed ? "" : SURVIVOR_NOTE}
             {double ? ` Stocks that are also six-month winners did: ${pc(double.first.gap, 2)} then ${pc(double.second.gap, 2)} a month more than the list.` : ""}
           </p>
         </div>
@@ -3069,7 +3069,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">How long a name stays good</h2>
           <p className="text-xs text-muted">
-            One month's list followed into later months, each against the average stock over the same month. About {Math.round(playsCompare.carried * 100)}% of a list is still on the next month's list.
+            One month's list followed into later months, each against the average stock over the same month. About {Math.round(playsCompare.carried * 100)}% of a list is still on the next month's list. {outside.confirmed ? "" : SURVIVOR_NOTE}
           </p>
         </div>
         <div className="grid gap-px bg-border sm:grid-cols-5">
@@ -3134,6 +3134,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           {factorResults.notes.map((line) => (
             <li key={line}>{line}</li>
           ))}
+          <li>The yearly figures in this table are twelve times the average month. That runs higher than what the money would have compounded to, and far higher than the complete-data figures above.</li>
           <li>Re-run with <span className="font-mono">npm run backtest:factors</span>. It takes several minutes.</li>
         </ul>
       </section>

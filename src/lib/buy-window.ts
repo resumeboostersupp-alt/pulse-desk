@@ -31,3 +31,19 @@ export function buyWindow(asOf: string, today: Date): BuyWindow | null {
   const state = day <= formed.getTime() ? "early" : day > closes.getTime() ? "stale" : daysLeft === 0 ? "last" : "open";
   return { formed: iso(formed), closes: iso(closes), daysLeft, state };
 }
+
+const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The stretch a winners-list gain is measured over, for a ranking month
+ * "YYYY-MM": from the close twelve months before it to the close one month
+ * before it. That is eleven months, with the latest month left out on
+ * purpose, so it must not be labelled as the past twelve.
+ */
+export function gainSpan(asOf: string): string | null {
+  const match = /^(\d{4})-(\d{2})$/.exec(asOf);
+  if (!match) return null;
+  const index = Number(match[1]) * 12 + Number(match[2]) - 1;
+  const name = (i: number) => `${SHORT[((i % 12) + 12) % 12]} ${String(Math.floor(i / 12)).slice(2)}`;
+  return `End ${name(index - 12)} to end ${name(index - 1)}`;
+}

@@ -15,6 +15,8 @@ type Candidate = { id: string; symbol: string; name: string; kind: Quote["kind"]
 
 const STATE_STYLE: Record<string, { label: string; box: string; text: string }> = {
   hold: { label: "Hold", box: "border-up/50 bg-up/10", text: "text-up" },
+  // The same reading while the list's rule is unconfirmed: stated, not endorsed.
+  listed: { label: "On the list", box: "border-primary/50 bg-primary/10", text: "text-primary" },
   exit: { label: "Exit", box: "border-down/50 bg-down/10", text: "text-down" },
   caution: { label: "Caution", box: "border-primary/50 bg-primary/10", text: "text-primary" },
   none: { label: "No rule", box: "border-border bg-surface-2", text: "text-muted" },
@@ -82,7 +84,7 @@ function HoldingCard({
     };
   }, [series, live, plays, holding]);
 
-  const style = STATE_STYLE[read?.status.state ?? "none"];
+  const style = STATE_STYLE[read?.status.state === "hold" && !outsideCheck().confirmed ? "listed" : (read?.status.state ?? "none")];
   const gain = read ? gainOn(holding.paid, read.last) : null;
   return (
     <li className="rounded-xl border border-border bg-surface">
@@ -255,10 +257,10 @@ export function HoldingsPage({
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Holdings</p>
-        <h1 className="mt-1 text-2xl font-semibold">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against the tested rules` : "What you hold, read against the tested rules"}</h1>
+        <h1 className="mt-1 text-2xl font-semibold">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against what has been scored` : "What you hold, read against what has been scored"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card says one of four things. <span className="text-up">Hold</span>: it is on the winners list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the winners list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
-          {rule ? ` The one exit that held up for stocks is to keep a winners-list name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
+          Each card says one of four things. <span className="text-primary">On the list</span>: it is on the winners list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the winners list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
+          {rule ? ` The list's rule keeps a name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
         </p>
         <p className="mt-2 max-w-3xl text-xs text-muted">
           {outsideCheck().confirmed ? "" : "The winners list is a lead, not a proven edge: it held in this site's own history but not on complete data that includes failed companies. "}Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.

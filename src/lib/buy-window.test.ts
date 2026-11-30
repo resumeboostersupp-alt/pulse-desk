@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buyWindow } from "./buy-window.ts";
+import { buyWindow, gainSpan } from "./buy-window.ts";
 
 const at = (iso: string) => new Date(`${iso}T15:00:00Z`);
 
@@ -23,4 +23,10 @@ test("year ends and February are handled, and junk is refused", () => {
   assert.equal(buyWindow("2026-12", at("2027-01-05"))!.closes, "2027-01-31");
   assert.equal(buyWindow("2027-01", at("2027-02-05"))!.closes, "2027-02-28");
   assert.equal(buyWindow("soon", at("2027-02-05")), null);
+});
+
+test("the gain's stretch is named by its real ends, across a year boundary too", () => {
+  assert.equal(gainSpan("2026-10"), "End Oct 25 to end Sep 26");
+  assert.equal(gainSpan("2027-01"), "End Jan 26 to end Dec 26");
+  assert.equal(gainSpan("x"), null);
 });
