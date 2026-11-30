@@ -2697,6 +2697,30 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">How long a name stays good</h2>
+          <p className="text-xs text-muted">
+            One month's list followed into later months, each against the average stock over the same month. About {Math.round(playsCompare.carried * 100)}% of a list is still on the next month's list.
+          </p>
+        </div>
+        <div className="grid gap-px bg-border sm:grid-cols-5">
+          {playsCompare.decay.map((d) => (
+            <div key={d.lag} className="bg-surface px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">{d.lag === 1 ? "First month" : `Month ${d.lag}`}</p>
+              <p className={`mt-1 font-mono text-lg ${d.holds ? "text-up" : "text-muted"}`}>{pc(d.first.gap, 2)} · {pc(d.second.gap, 2)}</p>
+              <p className="text-[11px] text-muted">{d.first.t.toFixed(1)} and {d.second.t.toFixed(1)} standard errors. {d.holds ? "Holds." : "Does not clear the bar."}</p>
+            </div>
+          ))}
+        </div>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted">
+          Each cell shows the first and second half of history. {(() => {
+            const last = [...playsCompare.decay].reverse().find((d) => d.holds);
+            return last ? `The edge clears the bar only through month ${last.lag} after a list is formed, so a name that has dropped off the current list is no longer a candidate here.` : "The edge did not clear the bar at any distance.";
+          })()}
+        </p>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Every rule that was tested</h2>
           <p className="text-xs text-muted">
             {factorResults.rows.length} rules, each run on {factorResults.stocks.toLocaleString()} stocks month by month from {factorResults.from} to {factorResults.to}. Edge is the top tenth's monthly return minus the average stock's. A rule is proven only at two standard errors in both halves.
