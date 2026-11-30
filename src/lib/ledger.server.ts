@@ -755,8 +755,22 @@ export async function showEstimates(kind: string, limit = 200): Promise<unknown[
   return sql`select subject, slot, to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') as made_at, quoted, detail, hit, outcome from estimates where kind = ${kind} order by id desc limit ${safe}`;
 }
 
+/**
+ * The prediction-market list on its own. It is slow, so it is kept out of the
+ * quarter-hourly pass and called separately a couple of times an hour; it does
+ * nothing unless the stored list is four hours old.
+ */
+export async function runBets(force = false): Promise<{ ok: boolean; note: string }> {
+  const sql = await getSql();
+  try {
+    return { ok: true, note: await (await import("@/lib/bets.server")).refreshBets(sql, force) };
+  } catch (error) {
+    return { ok: false, note: `bets failed: ${error instanceof Error ? error.message : "unknown"}` };
+  }
+}
+
 /** One pass: store, write down, grade. Each step fails alone. */
-export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; forceBets?: boolean; source?: string } = {}): Promise<RunReport> {
+export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string } = {}): Promise<RunReport> {
   const started = Date.now();
   const sql = await getSql();
   // What set this run off, so the Record tab can show whether the schedule is doing its job.
@@ -784,8 +798,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("grade btc", () => gradeBtc(sql));
   await step("grade nfl", () => gradeNfl(sql));
   await step("grade entries", () => gradeEntries(sql));
-  // Last, because it is the slowest and nothing else waits on it.
-  await step("bets", async () => (await import("@/lib/bets.server")).refreshBets(sql, options.forceBets === true));
+
   const ms = Date.now() - started;
   await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`;
   return { ok, ms, notes, persistent: dbSource === "neon" };

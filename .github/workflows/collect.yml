@@ -2,7 +2,8 @@ name: Watch
 
 # Asks the live site whether it is collecting as it should. An outside pinger
 # now nudges the collector every fifteen minutes, so this job no longer does
-# the collecting: it is the alarm. If the site says it is unhealthy, the job
+# the collecting: it is the alarm. It also asks the site to refresh its list of
+# prediction-market bets, which is too slow for the quarter-hourly pass. If the site says it is unhealthy, the job
 # first runs the collector itself, then asks again, and fails if that did not
 # cure it. GitHub emails the repository's owner when a scheduled job fails.
 #
@@ -22,6 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
+      - name: Refresh the prediction-market list if it is four hours old
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -sS --max-time 120 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/collect?only=bets" || true
+          echo
       - name: Ask the site whether it is healthy
         id: first
         run: |

@@ -14,15 +14,20 @@ export const Route = createFileRoute("/api/collect")({
           return new Response("Not allowed", { status: 401 });
         }
         try {
-          const { runCollector } = await import("@/lib/ledger.server");
+          const { runCollector, runBets } = await import("@/lib/ledger.server");
           const params = new URL(request.url).searchParams;
+          // The prediction-market list alone: slow, so it has its own call.
+          if (params.get("only") === "bets") {
+            const result = await runBets(params.get("bets") === "now");
+            return Response.json(result, { status: result.ok ? 200 : 207 });
+          }
           // A read-only look at what was written down, for checking a record. Runs nothing.
           const show = params.get("show");
           if (show) {
             const { showEstimates } = await import("@/lib/ledger.server");
             return Response.json({ kind: show, rows: await showEstimates(show.replace(/[^a-z0-9-]/gi, ""), Number(params.get("limit") ?? 200)) });
           }
-          const report = await runCollector({ forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now", forcePlays: params.get("plays") === "now", forceBets: params.get("bets") === "now" });
+          const report = await runCollector({ forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now", forcePlays: params.get("plays") === "now" });
           return Response.json(report, { status: report.ok ? 200 : 207 });
         } catch (error) {
           // Only an authorized caller reaches this, so the reason is safe to return.
