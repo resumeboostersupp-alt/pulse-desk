@@ -756,7 +756,7 @@ export async function showEstimates(kind: string, limit = 200): Promise<unknown[
 }
 
 /** One pass: store, write down, grade. Each step fails alone. */
-export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string } = {}): Promise<RunReport> {
+export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; forceBets?: boolean; source?: string } = {}): Promise<RunReport> {
   const started = Date.now();
   const sql = await getSql();
   // What set this run off, so the Record tab can show whether the schedule is doing its job.
@@ -784,6 +784,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("grade btc", () => gradeBtc(sql));
   await step("grade nfl", () => gradeNfl(sql));
   await step("grade entries", () => gradeEntries(sql));
+  // Last, because it is the slowest and nothing else waits on it.
+  await step("bets", async () => (await import("@/lib/bets.server")).refreshBets(sql, options.forceBets === true));
   const ms = Date.now() - started;
   await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`;
   return { ok, ms, notes, persistent: dbSource === "neon" };

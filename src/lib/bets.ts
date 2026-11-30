@@ -1,0 +1,141 @@
+// Turns what the two exchanges publish into one plain shape: a bet is one
+// outcome that can be bought, with the price of "yes" between 0 and 1. Pure,
+// so the awkward parts of each feed are tested here and nowhere else.
+
+export type Bet = {
+  venue: "kalshi" | "polymarket";
+  id: string;
+  eventId: string;
+  event: string;
+  outcome: string;
+  category: string;
+  /** The midpoint of the best bid and ask when both are quoted, else the last trade. null when neither exists. */
+  price: number | null;
+  bid: number | null;
+  ask: number | null;
+  /** Traded in the last day and in total. Kalshi counts contracts; Polymarket counts dollars. */
+  volumeDay: number;
+  volume: number;
+  closesAt: string | null;
+  url: string;
+};
+
+const num = (x: unknown): number | null => {
+  const n = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+const unit = (x: unknown): number | null => {
+  const n = num(x);
+  return n != null && n >= 0 && n <= 1 ? n : null;
+};
+const when = (x: unknown): string | null => {
+  const t = typeof x === "string" ? Date.parse(x) : NaN;
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
+const clean = (x: unknown, max = 200) => (typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, max) : "");
+
+/** The price to show: the middle of a real two-sided quote, else the last trade. A one-sided or very wide quote is not a price. */
+export function quoteOf(bid: number | null, ask: number | null, last: number | null): number | null {
+  if (bid != null && ask != null && ask >= bid && bid > 0 && ask < 1 && ask - bid <= 0.2) return (bid + ask) / 2;
+  return last != null && last > 0 && last < 1 ? last : null;
+}
+
+type KalshiMarket = Record<string, unknown>;
+type KalshiEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; markets?: KalshiMarket[] };
+
+/** One Kalshi event's open markets as bets. Markets nobody has quoted or traded are left out. */
+export function fromKalshi(event: KalshiEvent): Bet[] {
+  const out: Bet[] = [];
+  const title = clean(event.title);
+  if (!event.event_ticker || !title) return out;
+  for (const m of event.markets ?? []) {
+    if (m.status !== "active" && m.status !== "open") continue;
+    const bid = unit(m.yes_bid_dollars);
+    const ask = unit(m.yes_ask_dollars);
+    const price = quoteOf(bid, ask, unit(m.last_price_dollars));
+    const volume = num(m.volume_fp) ?? 0;
+    // A market with no quote and no trade has nothing to show.
+    if (price == null && !(volume > 0)) continue;
+    const label = clean(m.yes_sub_title) || clean(m.title) || title;
+    out.push({
+      venue: "kalshi",
+      id: String(m.ticker ?? ""),
+      eventId: event.event_ticker,
+      event: event.sub_title ? `${title} (${clean(event.sub_title, 60)})` : title,
+      outcome: label,
+      category: clean(event.category, 40),
+      price,
+      bid: bid != null && bid > 0 ? bid : null,
+      ask: ask != null && ask < 1 ? ask : null,
+      volumeDay: num(m.volume_24h_fp) ?? 0,
+      volume,
+      closesAt: when(m.close_time),
+      url: `https://kalshi.com/markets/${String(event.series_ticker ?? event.event_ticker).toLowerCase()}`,
+    });
+  }
+  return out.filter((bet) => bet.id);
+}
+
+type PolyMarket = Record<string, unknown>;
+type PolyEvent = { id?: string | number; slug?: string; title?: string; endDate?: string; tags?: Array<{ label?: string }>; markets?: PolyMarket[] };
+
+/** Polymarket files events under many tags; the first that names a broad subject is used as the category. */
+const POLY_SUBJECTS = ["Politics", "Sports", "Crypto", "Economy", "Finance", "Business", "Tech", "Science", "Culture", "Pop Culture", "World", "Geopolitics", "Elections", "Weather", "Climate", "Health", "Earnings"];
+function polyCategory(tags: Array<{ label?: string }> | undefined): string {
+  const labels = (tags ?? []).map((t) => clean(t.label, 40)).filter(Boolean);
+  return labels.find((label) => POLY_SUBJECTS.some((s) => s.toLowerCase() === label.toLowerCase())) ?? labels[0] ?? "";
+}
+
+/** One Polymarket event's open yes-or-no markets as bets. The price is for the first outcome, which is "Yes". */
+export function fromPolymarket(event: PolyEvent): Bet[] {
+  const out: Bet[] = [];
+  const title = clean(event.title);
+  if (event.id == null || !title) return out;
+  const category = polyCategory(event.tags);
+  for (const m of event.markets ?? []) {
+    if (m.closed === true || m.active === false) continue;
+    let outcomes: unknown = m.outcomes;
+    let prices: unknown = m.outcomePrices;
+    try {
+      if (typeof outcomes === "string") outcomes = JSON.parse(outcomes);
+      if (typeof prices === "string") prices = JSON.parse(prices);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(outcomes) || outcomes.length !== 2) continue;
+    const bid = unit(m.bestBid);
+    const ask = unit(m.bestAsk);
+    const listed = Array.isArray(prices) ? unit(prices[0]) : null;
+    const price = quoteOf(bid, ask, unit(m.lastTradePrice) ?? listed);
+    const volume = num(m.volumeNum) ?? num(m.volume) ?? 0;
+    if (price == null && !(volume > 0)) continue;
+    const first = clean(outcomes[0], 40);
+    // In a group ("who wins?") each market is one candidate; alone, the question is the bet.
+    const label = clean(m.groupItemTitle, 80) || clean(m.question) || title;
+    out.push({
+      venue: "polymarket",
+      id: String(m.id ?? ""),
+      eventId: String(event.id),
+      event: title,
+      outcome: first && first.toLowerCase() !== "yes" ? `${label}: ${first}` : label,
+      category,
+      price,
+      bid: bid != null && bid > 0 ? bid : null,
+      ask: ask != null && ask < 1 ? ask : null,
+      volumeDay: num(m.volume24hr) ?? 0,
+      volume,
+      closesAt: when(m.endDate) ?? when(event.endDate),
+      url: event.slug ? `https://polymarket.com/event/${event.slug}` : "",
+    });
+  }
+  return out.filter((bet) => bet.id);
+}
+
+/** What a price says, in words a newcomer can use. */
+export function impliedText(price: number | null): string {
+  if (price == null) return "No price";
+  const pct = Math.round(price * 100);
+  if (pct <= 0) return "Under 1 in 100";
+  if (pct >= 100) return "Over 99 in 100";
+  return `${pct} in 100`;
+}

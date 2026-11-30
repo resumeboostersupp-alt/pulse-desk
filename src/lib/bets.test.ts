@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fromKalshi, fromPolymarket, impliedText, quoteOf } from "./bets.ts";
+
+test("a price is the middle of a real quote, else the last trade, else nothing", () => {
+  assert.ok(Math.abs(quoteOf(0.1, 0.13, 0.1)! - 0.115) < 1e-12);
+  assert.equal(quoteOf(0.02, 0.6, 0.3), 0.3); // too wide to be a price
+  assert.equal(quoteOf(0, 1, null), null); // nobody is quoting
+  assert.equal(quoteOf(null, null, 0), null);
+});
+
+test("a Kalshi event becomes one bet per quoted market", () => {
+  const bets = fromKalshi({
+    event_ticker: "KXELONMARS-99",
+    series_ticker: "KXELONMARS",
+    title: "Will Elon Musk visit Mars in his lifetime?",
+    sub_title: "Before 2099",
+    category: "Science and Technology",
+    markets: [
+      { ticker: "KXELONMARS-99", status: "active", yes_sub_title: "Mars", yes_bid_dollars: "0.1000", yes_ask_dollars: "0.1300", last_price_dollars: "0.1000", volume_fp: "5321.00", volume_24h_fp: "12.00", close_time: "2099-08-01T04:59:00Z" },
+      { ticker: "DEAD", status: "active", yes_bid_dollars: "0.0000", yes_ask_dollars: "1.0000", last_price_dollars: "0.0000", volume_fp: "0.00" },
+      { ticker: "SETTLED", status: "finalized", yes_bid_dollars: "0.5", yes_ask_dollars: "0.52", volume_fp: "10" },
+    ],
+  });
+  assert.equal(bets.length, 1);
+  assert.equal(bets[0].outcome, "Mars");
+  assert.ok(Math.abs(bets[0].price! - 0.115) < 1e-12);
+  assert.equal(bets[0].volumeDay, 12);
+  assert.equal(bets[0].url, "https://kalshi.com/markets/kxelonmars");
+  assert.equal(bets[0].closesAt, "2099-08-01T04:59:00.000Z");
+});
+
+test("a Polymarket event reads its text-encoded prices and names each candidate", () => {
+  const bets = fromPolymarket({
+    id: 77,
+    slug: "fed-decision-in-december",
+    title: "Fed Decision in December?",
+    endDate: "2026-12-10T04:59:00Z",
+    tags: [{ label: "Fed" }, { label: "Economy" }],
+    markets: [
+      { id: "501", question: "Will the Fed decrease interest rates by 50+ bps?", groupItemTitle: "50+ bps decrease", outcomes: '["Yes", "No"]', outcomePrices: '["0.0015", "0.9985"]', bestBid: 0.001, bestAsk: 0.002, lastTradePrice: 0.001, volume24hr: 564574.7, volumeNum: 9000000 },
+      { id: "502", question: "Three-way?", outcomes: '["A", "B", "C"]', outcomePrices: '["0.3","0.3","0.4"]' },
+      { id: "503", question: "Closed one", closed: true, outcomes: '["Yes","No"]', outcomePrices: '["1","0"]' },
+      { id: "504", question: "Bad json", outcomes: "[oops", outcomePrices: "[]" },
+    ],
+  });
+  assert.equal(bets.length, 1);
+  assert.equal(bets[0].outcome, "50+ bps decrease");
+  assert.equal(bets[0].category, "Economy");
+  assert.ok(Math.abs(bets[0].price! - 0.0015) < 1e-12);
+  assert.equal(bets[0].url, "https://polymarket.com/event/fed-decision-in-december");
+});
+
+test("a price in plain words", () => {
+  assert.equal(impliedText(0.115), "12 in 100");
+  assert.equal(impliedText(0.001), "Under 1 in 100");
+  assert.equal(impliedText(0.999), "Over 99 in 100");
+  assert.equal(impliedText(null), "No price");
+});

@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Every open bet on Kalshi and Polymarket",
+    changes: [
+      { kind: "feature", text: "All bets tab: every quoted market on Kalshi and the most traded events on Polymarket in one list. Search by word, filter by exchange, subject and price range, and sort by trading today, trading ever, closing soonest or likelihood. Each bet shows the price, what it means in plain odds, what a yes share costs to buy and fetches to sell, and a link to the exchange." },
+      { kind: "data", text: "The collector now stores the two exchanges' open markets every four hours. The site only reads them; it cannot place a bet." },
+      { kind: "model", text: "The page gives the price itself as the pick on each bet, because that is what scoring found: the price beat this site's weather forecast and matched its NFL model, and nothing tested says which prices are wrong." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "The challenge account changes to the rule that passed",
     changes: [
       { kind: "model", text: "First item of the research plan: the stock winners rule was run on complete data among the biggest fifth of companies only, weighted by size, the nearest match to this site's own list. Since 2001 it beat that group's average by +0.16% then +0.13% a month, which is no edge (0.7 and 0.5 standard errors)." },
