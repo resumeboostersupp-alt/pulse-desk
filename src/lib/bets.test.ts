@@ -28,6 +28,7 @@ test("a Kalshi event becomes one bet per quoted market", () => {
   assert.equal(bets[0].volumeDay, 12);
   assert.equal(bets[0].url, "https://kalshi.com/markets/kxelonmars");
   assert.equal(bets[0].closesAt, "2099-08-01T04:59:00.000Z");
+  assert.equal(bets[0].exclusive, false);
 });
 
 test("a Polymarket event reads its text-encoded prices and names each candidate", () => {
@@ -88,4 +89,34 @@ test("the record of backing the likelier side: right as often as priced means a 
   assert.equal(no.right, 1);
   assert.ok(Math.abs(no.result - 0.04) < 1e-12);
   assert.equal(sureRecord([]).every((b) => b.n === 0), true);
+});
+
+test("a question's leader: the top candidate when one must win, the favored side when it is yes-or-no", async () => {
+  const { leaderOf } = await import("./bets.ts");
+  const field = [
+    { id: "a", outcome: "John Kennedy", price: 0.0015, bid: 0.001, ask: 0.002 },
+    { id: "b", outcome: "J.D. Vance", price: 0.315, bid: 0.31, ask: 0.32 },
+    { id: "c", outcome: "Marco Rubio", price: 0.205, bid: 0.2, ask: 0.21 },
+  ];
+  const lead = leaderOf(field, true)!;
+  assert.equal(lead.label, "J.D. Vance");
+  assert.ok(Math.abs(lead.chance - 0.315) < 1e-12);
+  assert.equal(lead.against, false);
+  // The same long shot standing alone is a "No", never a pick of the long shot.
+  const alone = leaderOf([field[0]], false)!;
+  assert.equal(alone.label, "No");
+  assert.equal(alone.against, true);
+  assert.ok(alone.chance > 0.99);
+  assert.equal(leaderOf([{ id: "x", outcome: "?", price: null, bid: null, ask: null }], true), null);
+  // A match between two named sides names the likelier team, not a yes or a no.
+  const match = leaderOf([{ id: "m", outcome: "Nuggets", other: "Pistons", price: 0.46, bid: 0.45, ask: 0.47 }], false)!;
+  assert.equal(match.label, "Pistons");
+  assert.equal(match.named, true);
+  assert.ok(Math.abs(match.chance - 0.54) < 1e-12);
+});
+
+test("a Polymarket match keeps both sides' names", () => {
+  const bets = fromPolymarket({ id: 9, slug: "nuggets-pistons", title: "Nuggets vs. Pistons", markets: [{ id: "900", question: "Nuggets vs. Pistons", outcomes: '["Nuggets", "Pistons"]', outcomePrices: '["0.46", "0.54"]', bestBid: 0.45, bestAsk: 0.47, volumeNum: 1000 }] });
+  assert.equal(bets[0].outcome, "Nuggets");
+  assert.equal(bets[0].other, "Pistons");
 });

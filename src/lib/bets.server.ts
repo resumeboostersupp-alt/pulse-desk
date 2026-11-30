@@ -80,12 +80,12 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
   if (!all.length) return `bets: nothing read${kalshi.refused || poly.refused ? " (an exchange refused the request)" : ""}`;
   // One statement per two thousand rows: the rows travel as a single piece of JSON.
   for (let i = 0; i < all.length; i += 2000) {
-    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url }));
+    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other }));
     await sql.query(
-      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, seen_at)
-       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, now()
-       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text)
-       on conflict (venue, id) do update set event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, seen_at = excluded.seen_at`,
+      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, seen_at)
+       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), now()
+       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text)
+       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, seen_at = excluded.seen_at`,
       [JSON.stringify(chunk)],
     );
   }
@@ -280,4 +280,141 @@ export async function betRecord(sql: Sql, venue: string): Promise<BetRecord> {
     select count(distinct m.id)::int as n from bet_marks m where m.venue = ${venue} and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)`;
   const graded: GradedMark[] = marks.map((m) => ({ price: Number(m.price), bid: Number(m.bid), ask: Number(m.ask), yes: m.yes === true }));
   return { venue, logged: Number(counts?.logged ?? 0), bets: Number(counts?.bets ?? 0), settled: graded.length, waiting: Number(open?.n ?? 0), since: counts?.since ?? null, bands: sureRecord(graded) };
+}
+
+export type QuestionRow = {
+  venue: string;
+  key: string;
+  title: string;
+  category: string;
+  closesAt: string | null;
+  url: string;
+  volumeDay: number;
+  /** How many outcomes the question has, and whether exactly one of them must win. */
+  outcomes: number;
+  exclusive: boolean;
+  /** The highest-priced outcomes, best first, at most five. */
+  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null }>;
+  /** How sure the crowd is of the most likely outcome. */
+  sure: number | null;
+};
+export type QuestionPage = { rows: QuestionRow[]; total: number; asOf: string | null; cover: BetCover | null; counts: Array<{ venue: string; bets: number; questions: number }>; categories: Array<{ venue: string; category: string; n: number }> };
+
+/**
+ * Which events are a field: several outcomes of which one will win. The
+ * exchange's own flag is used where it is set. Where it is not, an event whose
+ * outcome prices add up to about one is a field too (a nomination with "someone
+ * else" possible is not flagged by Kalshi, but its prices still sum to one).
+ * A ladder of thresholds, where several rungs can all come true, adds up to far
+ * more than one and stays as separate yes-or-no questions.
+ */
+const FIELDS = `fields as (
+  select venue, event_id, count(*)::int as n, (bool_or(exclusive) and count(*) >= 2) or (count(*) >= 2 and sum(price) between 0.6 and 1.25) as field
+  from bets where closes_at is null or closes_at > now() group by venue, event_id)`;
+
+const QUESTION_SORTS: Record<string, string> = {
+  volume: "volume_day desc nulls last",
+  sure: "sure desc nulls last, volume_day desc nulls last",
+  open: "sure asc nulls last, volume_day desc nulls last",
+  closing: "closes_at asc nulls last",
+};
+
+/**
+ * Stored bets gathered into questions. Outcomes of which exactly one can win
+ * are one question with a leader; every other bet is its own yes-or-no
+ * question. This is what stops a long shot being listed as if it were a pick.
+ */
+export async function searchQuestions(sql: Sql, query: BetQuery): Promise<QuestionPage> {
+  const where: string[] = ["b.closes_at is null or b.closes_at > now()"];
+  const params: unknown[] = [];
+  const q = (query.q ?? "").trim().slice(0, 60);
+  if (q) {
+    params.push(`%${q.replace(/[%_\\]/g, "")}%`);
+    const n = params.length;
+    // A search that matches one candidate brings the whole field, so the front-runner is still the front-runner.
+    where.push(`(f.field and exists (select 1 from bets x where x.venue = b.venue and x.event_id = b.event_id and (x.event ilike $${n} or x.outcome ilike $${n}))) or (not f.field and (b.event ilike $${n} or b.outcome ilike $${n}))`);
+  }
+  if (query.venue === "kalshi" || query.venue === "polymarket") {
+    params.push(query.venue);
+    where.push(`b.venue = $${params.length}`);
+  }
+  if (query.category) {
+    params.push(query.category.slice(0, 40));
+    where.push(`b.category = $${params.length}`);
+  }
+  const having: string[] = [];
+  const floor = VOLUME_FLOORS[query.floor ?? (query.sort === "sure" || query.sort === "open" ? "solid" : "")];
+  if (floor) {
+    params.push(floor[0], floor[1]);
+    having.push(`(venue = 'kalshi' and volume_day >= $${params.length - 1}) or (venue = 'polymarket' and volume_day >= $${params.length})`);
+  }
+  // A ranking by sureness needs a real price on the leader.
+  if (query.sort === "sure" || query.sort === "open") having.push("sure is not null and quoted");
+  // One rung of a ladder, or one name from a list that is not a field, is nearly always a sure "no".
+  // Thousands of those would bury everything else, so the sureness ranking keeps fields, questions
+  // that stand alone, and rungs the crowd expects to come true.
+  if (query.sort === "sure") having.push("exclusive or event_n = 1 or best >= 0.5");
+  const order = QUESTION_SORTS[query.sort ?? "volume"] ?? QUESTION_SORTS.volume;
+  const offset = Math.max(0, Math.min(5000, Math.floor(query.offset ?? 0)));
+  const grouped = `
+    with ${FIELDS},
+    picked as (select b.*, f.field, f.n as event_n from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where ${where.map((c) => `(${c})`).join(" and ")}),
+    grouped as (
+      select venue,
+        case when field then 'e:' || event_id else 'b:' || id end as key,
+        bool_or(field) as exclusive,
+        max(event_n) as event_n,
+        count(*)::int as outcomes,
+        max(event) as event,
+        max(category) as category,
+        min(closes_at) as closes_at,
+        max(url) as url,
+        sum(volume_day) as volume_day,
+        max(price) as best,
+        (array_agg(json_build_object('id', id, 'outcome', outcome, 'other', other, 'price', price, 'bid', bid, 'ask', ask) order by price desc nulls last))[1:5] as top,
+        bool_or(bid is not null and ask is not null) as quoted
+      from picked group by venue, case when field then 'e:' || event_id else 'b:' || id end
+    ),
+    scored as (
+      select *, case when exclusive and outcomes > 1 then best else greatest(best, 1 - best) end as sure from grouped
+    )
+    select * from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""}`;
+  const rows = (await sql.query(`${grouped} order by ${order}, key limit 50 offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;
+  const [count] = (await sql.query(`select count(*)::int as n from (${grouped}) t`, params)) as unknown as Array<{ n: number }>;
+  const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
+  const counts = (await sql.query(
+    `with ${FIELDS} select b.venue, count(*)::int as bets, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as questions
+     from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where b.closes_at is null or b.closes_at > now() group by b.venue order by b.venue`,
+  )) as unknown as Array<{ venue: string; bets: number; questions: number }>;
+  const categories = await sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' group by venue, category having count(*) >= 5 order by count(*) desc limit 60`;
+  const [coverRow] = await sql<{ value: BetCover | string }>`select value from kv where key = 'bets-cover'`;
+  const cover = coverRow?.value == null ? null : ((typeof coverRow.value === "string" ? JSON.parse(coverRow.value) : coverRow.value) as BetCover);
+  const n = (x: unknown) => (x == null ? null : Number(x));
+  return {
+    rows: rows.map((row) => {
+      const top = (typeof row.top === "string" ? JSON.parse(row.top) : row.top) as Array<Record<string, unknown>>;
+      const first = top?.[0];
+      const exclusive = row.exclusive === true && Number(row.outcomes) > 1;
+      return {
+        venue: String(row.venue),
+        key: String(row.key),
+        // A question with one leader is titled by the question; a single bet by what it is a bet on.
+        // A match between two named sides is titled by the match. A yes-or-no bet adds what it is a bet on, unless that only repeats the question.
+        title: exclusive || !first || first.other ? String(row.event) : String(first.outcome).startsWith(String(row.event)) ? String(first.outcome) : String(first.outcome) === String(row.event) ? String(row.event) : `${String(row.event)}: ${String(first.outcome)}`,
+        category: String(row.category ?? ""),
+        closesAt: row.closes_at == null ? null : new Date(row.closes_at as string).toISOString(),
+        url: String(row.url ?? ""),
+        volumeDay: Number(row.volume_day ?? 0),
+        outcomes: Number(row.outcomes),
+        exclusive,
+        top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask) })),
+        sure: n(row.sure),
+      };
+    }),
+    total: Number(count?.n ?? 0),
+    asOf: meta?.at ?? null,
+    cover,
+    counts: counts.map((c) => ({ venue: c.venue, bets: Number(c.bets), questions: Number(c.questions) })),
+    categories: categories.map((c) => ({ venue: c.venue, category: c.category, n: Number(c.n) })),
+  };
 }

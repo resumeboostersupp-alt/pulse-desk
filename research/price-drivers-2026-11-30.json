@@ -1,0 +1,280 @@
+{
+ "headline": "Build three honest things now: fix the labels that claim more than the tests showed, add a \"why did it move\" breakdown to every chart, and add a dated \"economy now\" panel. Use the economy only to forecast risk, and only after a registered test shows it adds something beyond recent price swings. It will not tell you which way prices go next.",
+ "whatMovesPrices": "What moves prices: a few common forces do most of the work. For a broad fund, the whole market is nearly all of the move. For a single large US stock, the market and its sector usually account for about a quarter to a half of daily swings in older studies (Roll 1988 put market plus industry at about 20% daily and 35% monthly). Correlations rose after 2008, so the share today is probably higher, but the site has not measured its own universe yet. Interest rates, the dollar, oil and credit spreads matter mainly for rate- and commodity-sensitive groups: banks, REITs, utilities, energy, long Treasuries and gold until 2022. The rest is company-specific, and much of it falls on a few days a year, earnings days above all. Identifiable macro news explains well under half of the market's own moves (Cutler-Poterba-Summers 1989). Prices react to the SURPRISE in a release, within minutes, not to the level.\n\nHow much can be explained afterwards: a lot. A breakdown using sensitivities estimated only on the year before can say \"of -6% this month, about -3 was the market, -1.5 the sector, the rest not accounted for by common drivers\". Same-day changes in yields, breakevens, the dollar and credit spreads account for most of a month's move in TLT and REIT funds, and less for gold since 2022. The state of the economy (growth, inflation, policy, the yield curve, credit, stress, valuation) can be described accurately from free FRED, NY Fed, Atlanta Fed and Shiller data. One condition: each reading must carry its date, its publication delay and whether it is revised later.\n\nHow little can be predicted: direction, almost none. Nearly every macro predictor of stock and bond returns loses to the plain historical average out of sample (Welch-Goyal 2008, updated 2024). The site's own record agrees: 0 of 79 scored macro state-market pairs held (116 more had too few cases), along with 23 failed stock rules. US data since 2001 cannot detect an edge smaller than roughly 6-12% a year. What IS partly predictable is risk. Recent swings forecast future swings well, and VIX adds a little. Recession odds have some lead from the yield curve and credit, but rest on about 8 recessions, only 2-3 since publication, plus the 2022-24 inversion with no recession declared so far. Scheduled releases and earnings days predictably bring bigger swings. A ten-month trend filter on broad funds has avoided the deepest falls: about -9% worst fall against -34% since 2008, at about 1 point a year less return. So understanding what moves prices mostly tells you why something happened and how risky things are now, not what happens next. That is still worth having: it lets you size positions and ranges sensibly, avoid panic over moves that were only the market, and avoid paying for \"signals\" that do not exist. None of this is investment advice.",
+ "stateOfEconomy": {
+  "design": "Add one 'Economy now' page that replaces the live half of the Macro tab. It has five groups (Growth, Prices, Policy, Risk, Valuation and trend) and about ten rows.\n\nEach row shows:\n- the value and its as-of date;\n- its publication delay;\n- a 'revised later' badge where it applies;\n- its position against its own history as a percentile, never as a colour;\n- a one-line 'has meant' and a one-line 'has NOT meant'. Where fewer than about 15 episodes exist, these are written as a dated episode list, not a percentage.\n\nRules:\n1. Only series that are market prices, never revised, or built from real-time data have history charts. These are T10Y3M, DGS2, DFII10, T5YIFR, BAA10Y/BAA/AAA, VIXCLS, CPIAUCNS/CPILFENS, ICNSA, SAHMREALTIME, GDPNow from July 2014, and the Philadelphia Fed SPF anxious index. Revised or re-estimated series (NFCI, STLFSI4, EBP, ADS, RECPROUSM156N, PAYEMS, INDPRO, GDP, seasonally adjusted CPI, recent Shiller earnings) show today's value only, marked 'history re-estimated'. They can also be replaced by first-release values from the Philadelphia Fed Real-Time Data Set or ALFRED, which need a free FRED API key the owner must create.\n2. Recession odds come from published models shown as published, with no refitting on this site. Each model's record is split into 'fitted' (before publication: the NY Fed/Estrella-Mishkin record before about 1998, Sahm before 2019) and 'live' (after publication). The live record includes the 2022-24 inversion and the July/August 2024 Sahm trigger with no recession, each with the date it was last checked. Lead with the SPF anxious index, the one truly real-time history. Add a fixed line: recession odds have not timed stock prices, because markets usually fall before a recession is declared and recover before it ends.\n3. No composite score, no 'regime' badge, no green/red colouring of the economy, no quadrant-returns table, and no CAPE expected-return range.\n4. Fixed footer: 'None of these predicted next month's direction on this site (0 of 79 scored pairs, 116 too few to score) or in published out-of-sample tests.'\n5. Lags: fix DTWEXBGS to 7 days. Do not use any NBER date as known at the time; NBER announces 6-21 months late.\n6. Before publicly charting Moody's (BAA10Y), Cboe (VIXCLS) and ICE series, check their FRED copyright notes. Where redisplay is unclear, show the value only.\n7. Store every 'has meant' count in a generated results file, register it in research/register.json first, and run a back-dated replay for 2007-12, 2020-02 and 2022-06 using vintages.\n8. Separately rename the Kalshi 'Economy' events tab to 'Economic release bets' so the two are not confused.",
+  "readings": [
+   {
+    "name": "Jobs and growth now",
+    "series": "FRED SAHMREALTIME (monthly, with the jobs report, built from real-time data). FRED ICNSA, compared with the same 4 weeks a year earlier (weekly on Thursday, 5-day lag, barely revised). Atlanta Fed GDPNow (FRED GDPNOW), shown only from July 2014, when it began being published live.",
+    "rule": "Sahm at or above 0.5 counts as triggered. Claims are 'rising' when the 4-week ICNSA total is more than 15% above the same weeks last year. GDPNow is shown as the current-quarter nowcast with its typical miss of about 1 point.",
+    "whatItHasMeant": "The Sahm rule marked each recession since 1970 within a few months of its start, which makes it a coincident signal, not a warning. Rising claims have accompanied recession onsets.",
+    "caveat": "Sahm's 0.5 threshold was designed in 2019 on those same recessions, so the pre-2019 record is fitted. Its one live signal, mid-2024, was a false alarm. GDPNow before 2014 is reconstructed, its history covers one recession (2020), and it is a nowcast, not a forecast. Seasonally adjusted ICSA has its seasonal factors revised every spring."
+   },
+   {
+    "name": "Inflation",
+    "series": "FRED CPIAUCNS and CPILFENS year on year: monthly, 10-15 days after the month, not seasonally adjusted, so essentially never revised. FRED T5YIFR (5-year breakeven 5 years ahead): daily, next day, not revised.",
+    "rule": "Show core year-on-year inflation against 2% and 3%, plus 3-month annualised change from the not-seasonally-adjusted series, labelled as noisy. Show the breakeven as the market's longer-run inflation expectation.",
+    "whatItHasMeant": "In high-inflation periods stocks have done poorly in real terms, and stocks and bonds have tended to move together, so bonds cushioned less. Examples are the 1970s-early 1980s and 2022.",
+    "caveat": "This rests on about 2-3 regime switches, and regime dates are defined after the fact. It does not time markets. Breakevens carry a liquidity premium that blew out in 2008. Seasonally adjusted CPI is revised for 5 years every February, so do not chart it as known on the day."
+   },
+   {
+    "name": "Policy and rates",
+    "series": "FRED DFF (effective fed funds), DGS2 and DFII10 (10-year real yield, from 2003): all daily, next day, not revised. The FOMC calendar from federalreserve.gov.",
+    "rule": "Show the policy rate, the 2-year yield and the real 10-year yield, each with its 3-month change, and the next FOMC, CPI and payrolls dates.",
+    "whatItHasMeant": "Rising real yields have gone with falls in long bonds, REITs, utilities and long-duration growth stocks at the same time. Release and FOMC days carry larger swings.",
+    "caveat": "Cuts are not reliably good for stocks: the 2001 and 2007-08 cutting cycles came with large falls. The '2-year minus fed funds' gap includes a term premium, so do not label it 'market expects cuts'."
+   },
+   {
+    "name": "Yield curve and published recession odds",
+    "series": "FRED T10Y3M (daily from 1982; GS10 minus TB3MS monthly for the long record): next day, not revised. NY Fed 'Probability of US Recession' spreadsheet (monthly). Philadelphia Fed SPF anxious index (quarterly, never revised).",
+    "rule": "The curve is inverted when T10Y3M is below 0. Show the NY Fed probability as today's value only, labelled 'published model fitted on all history'. Show a dated list of every inversion since 1968 with what followed and the lead in months.",
+    "whatItHasMeant": "Inversions preceded the recessions since 1968, at leads of about 6-24 months.",
+    "caveat": "About 8 recessions in all, most before the model was published. Live record: 2001 and 2008 hits, 2020 arguably coincidental (pandemic), and the 2022-24 inversion with no recession declared as of the last check (state the date). Stocks often rose for a while after inversions, so it is not a sell signal. The site's curve states found no direction edge."
+   },
+   {
+    "name": "Credit",
+    "series": "FRED BAA10Y (daily from 1986) and monthly BAA and AAA (from 1919): Moody's, next day, not revised. Fed Board ebp_csv (excess bond premium): current value only.",
+    "rule": "Baa-Treasury spread as a percentile of its history since 1986, plus its 20-day and 6-month change. Widening is defined as above the 12-month average and up at least 0.25 points over 6 months.",
+    "whatItHasMeant": "Spreads widened in the same weeks as most large stock falls (2008, 2011, 2015-16, 2020, 2022). Wide or widening spreads have come with weaker growth and higher volatility.",
+    "caveat": "Mostly simultaneous with falls, not ahead of them. The EBP's recession record is an in-sample Fed estimate re-fitted on each release, with one recession since publication. The site's credit states found no direction edge. ICE high-yield histories on FRED now cover only about the last three years."
+   },
+   {
+    "name": "Stress and expected swings",
+    "series": "FRED VIXCLS (daily from 1990, next day, not revised), plus the site's own 20-day volatility forecast. NFCI is shown as the current value only (weekly, 5-day lag, whole history re-estimated every week).",
+    "rule": "VIX as a percentile of its history since 1990. The site's volatility forecast is the one row allowed to say 'forecast', because it is the calibrated product.",
+    "whatItHasMeant": "High VIX has meant bigger swings over the following month.",
+    "caveat": "VIX forecasts swings, not direction; the site's vix-high and vix-low states found no edge. VIX runs about 3-4 points above the volatility that follows, so it must not be read raw. The site's own ranges over-fill in calm periods (the 50% level filled 54% in the calm third in 2023-26), which should be stated."
+   },
+   {
+    "name": "Dollar and oil",
+    "series": "FRED DTWEXBGS (broad dollar: daily values published weekly on Monday; set the lag to 7 days). FRED DCOILWTICO (EIA spot, a few days late, not revised). Do not use Yahoo CL=F levels across contract rolls.",
+    "rule": "6-month change, shown as a percentile.",
+    "whatItHasMeant": "A strong dollar has gone with weaker emerging-market stocks, commodities and US multinationals' earnings at the same time. Oil spikes preceded several past recessions.",
+    "caveat": "These explain moves on the day; they do not predict. The site's dollar-strong, oil-spike and oil-slump states found nothing. The direction of oil's effect on stocks depends on whether demand or supply caused the move."
+   },
+   {
+    "name": "Valuation",
+    "series": "Robert Shiller ie_data.xls (monthly since 1871). Earnings lag 3-6 months and recent months are estimated and revised, so lag earnings 6 months before computing.",
+    "rule": "CAPE as a percentile of its own history only.",
+    "whatItHasMeant": "Higher valuations have gone with lower returns over the following decade in sample, and with larger falls when profits disappoint.",
+    "caveat": "No expected-return range is shown. It rests on about 14 independent US decades, fails at 1-12 months out of sample, and gave no crash timing: CAPE stayed high through most of 1997-2007 and 2017-2026. It describes the market, it does not time it."
+   },
+   {
+    "name": "Is the bond cushion working?",
+    "series": "Rolling 1-year and 3-year correlation of daily SPY and IEF/TLT adjusted returns (Yahoo, same day), shown beside CPIAUCNS year on year.",
+    "rule": "Plain statement: 'over the last N months Treasuries have / have not risen on the days stocks fell'.",
+    "whatItHasMeant": "The correlation was negative from about 2000 to 2021, when bonds hedged stocks, and positive before about 1998 and since 2022, when they did not.",
+    "caveat": "Only about three sign regimes since the 1960s. The display makes no forward claim. Any forecast of the correlation belongs to a later test, behind the plan's HAR gate."
+   },
+   {
+    "name": "Trend breadth",
+    "series": "The number of the nine funds in src/lib/portfolio.ts that are above their ten-month average (month-end adjusted closes, not revised).",
+    "rule": "Count out of nine, from the same calculation the fund rule uses.",
+    "whatItHasMeant": "Few funds above trend has coincided with long, recession-sized declines, which the rule stepped out of.",
+    "caveat": "It describes the regime; it is not a forecast. Fast V-shaped falls such as 2020 are too quick for a monthly rule. The rule's record covers only 2008-07 to 2026-10."
+   }
+  ]
+ },
+ "build": [
+  {
+   "rank": 1,
+   "name": "Fix labels that claim more than the tests showed",
+   "kind": "describe (honesty fix)",
+   "what": "1) src/components/today-readings.tsx line 118 says 'The readings that have passed a test' above the winners list and volume days. Neither passed on complete data. Change the line or remove those items. 2) In src/lib/status.ts, set tone to 'none' unless `earned`. Today single stocks, futures and coins get green and red from a trend rule that passed only on nine broad funds. 3) Rename 'Opportunities' (desk.tsx around lines 1020/2567) and 'Winners list' to 'Past-year strongest tenth (not confirmed)'. 4) Remove 'No buy' and 'get-in flag' (desk.tsx around 4223/4242/4271) and audit 'If buying: Resting order near X'. 5) Rename the Macro tab to 'Macro direction tests (none held)'. 6) Put the fund rule's cost beside its benefit in its heading: about -9% against -34% worst fall, about 5.3% against 6.4% a year since 2008. Write one changelog entry.",
+   "data": "None new.",
+   "howToKeepItHonest": "Add a build test that greps rendered strings for opportunity, winners, buy, get-in, target, signal and 'passed a test', and fails unless each sits next to the id of a passed complete-data test. Remove green highlights and rank badges as well as renaming, or they still read as 'buy these'.",
+   "effortDays": 1
+  },
+  {
+   "rank": 2,
+   "name": "Read dividend-adjusted prices on charts, with high and low rescaled",
+   "kind": "data fix (prerequisite for explaining moves)",
+   "what": "yahooBars in src/lib/market.functions.ts keeps the raw close and drops adjclose, so every ex-dividend day shows as a false fall of about 0.2-0.6%, more for high-yield names. Read indicators.adjclose and scale high and low by adjclose/close for each bar. Otherwise the existing high/low guard clamps bars and corrupts the range estimator in entry.ts. Store daily returns, not adjusted levels.",
+   "data": "The same Yahoo v8 response already fetched.",
+   "howToKeepItHonest": "Spot-check stored returns for a sample of names against a second free source, because Yahoo sometimes misses or duplicates dividends. Re-run the entry calibration after the change and report any shift.",
+   "effortDays": 1
+  },
+  {
+   "rank": 3,
+   "name": "'Why did it move' panel on every stock and fund chart",
+   "kind": "explain",
+   "what": "Split the last day, week or month (or any clicked day) into parts. For stocks: market (SPY), sector in excess of SPY (sector SPDR, chosen by fit and not only by the Nasdaq label; equal-weight fund when the stock is over 5% of the cap-weighted one), rates (IEF), dollar (UUP), oil (DBO, or USO excluding April-May 2020), and a remainder. Sensitivities come from the 252 sessions before the period, excluding earnings days, shrunk toward 1 for the market and 0 for the rest. The intercept is never shown. For the nine funds: at most five factors (SPY, change in DFII10, change in T10YIE, dollar, change in the Baa spread; oil only for DBC). Never use DGS10 together with both of its parts. Tag scheduled events in the window (EDGAR 8-K 2.02 or 6-K, FOMC, CPI, jobs, ex-dividend) as 'filed or released that day', never as the cause. Fixed sentence: 'This splits the move after the fact. The remainder is what market, sector, rates, dollar and oil do not account for. It is not a forecast.'",
+   "data": "Yahoo adjusted daily returns for the stock, SPY, 11 sector SPDRs, IEF, UUP and DBO/USO, cached once a day. FRED DFII10, T10YIE and BAA10Y for the fund factors; T10YIE and DFII10 are new fetches. EDGAR submissions JSON in one bulk pass for history, then only held and watched names, with a generic User-Agent. Budget storage for stock-level returns, or compute offline and store only results.",
+   "howToKeepItHonest": "Register first. Per size band, market plus sector must beat market-only on out-of-window R-squared by 2 date-clustered SE in both halves, and the actual share is printed ('for stocks this size, market and sector usually account for about X%'). Show rates, dollar and oil only where they add 2 SE in the stock's sector and stay stable across windows. Hide the fund panel when out-of-window R-squared is below 0.3; expect GLD and DBC to show large remainders since 2022, and say so. Round to whole points with uncertainty bands, and state 'survivor-only; no claim about returns'.",
+   "effortDays": 4
+  },
+  {
+   "rank": 4,
+   "name": "Economy now panel",
+   "kind": "describe",
+   "what": "Ten dated readings (see stateOfEconomy), each with as-of date, publication delay, 'revised later' badge, percentile, 'has meant' and 'has NOT meant'. Published recession odds are shown with their fitted and live records separated, including the 2022-24 inversion and the 2024 Sahm trigger. Fixed footer: 0 of 79 scored, 116 too few.",
+   "data": "FRED series as listed. NY Fed recession spreadsheet. Fed EBP csv (current value only). Shiller ie_data.xls. Philadelphia Fed SPF and Real-Time Data Set. ALFRED, which needs a free FRED API key the owner creates.",
+   "howToKeepItHonest": "Chart history only for unrevised or real-time series. No composite score, colours, quadrant table or CAPE return range. Dated episode lists replace percentages below about 15 events. Register every 'has meant' count first. Run back-dated replays (2007-12, 2020-02, 2022-06) against vintages. Grep for forward-return words. Check FRED copyright notes before charting Moody's, Cboe or ICE series. Set the DTWEXBGS lag to 7 days.",
+   "effortDays": 4.5
+  },
+  {
+   "rank": 5,
+   "name": "Release-calendar and earnings-day risk markers",
+   "kind": "describe (risk timing known in advance)",
+   "what": "On every chart, mark upcoming FOMC, CPI and payrolls days ('CPI Wednesday: wider swings are typical'). On stock charts, mark past earnings days and the next date. Use the next date from the existing earningsOn/loadCatalysts Yahoo calendar; fall back to last date plus about 91 days, labelled 'estimate'. Show the stock's own past earnings-day moves as a plain range: the median and spread of its last 12 market-adjusted two-day moves.",
+   "data": "BLS release archive and Fed FOMC calendars committed to the repo each year, cross-checked against ALFRED, with shutdown-shifted releases marked. EDGAR 8-K 2.02 and 6-K for past dates, measured over two days, t to t+1, so the timestamp timing does not matter.",
+   "howToKeepItHonest": "Present both as 'what has been typical', not as a forecast, until test ranks 2 and 3 pass. State the number of past events behind each range and 'survivor-only'.",
+   "effortDays": 2
+  },
+  {
+   "rank": 6,
+   "name": "Stock-bond cushion monitor",
+   "kind": "describe",
+   "what": "Show the current 1-year and 3-year realized correlation between SPY and IEF/TLT, year-on-year CPIAUCNS beside it, and the plain statement 'over the last N months Treasuries have / have not offset stock falls'. Link it from the fund rule and portfolio pages, since half the nine funds are bonds, gold and commodities.",
+   "data": "Yahoo adjusted daily returns (cached). FRED CPIAUCNS with a 1-month lag.",
+   "howToKeepItHonest": "No forward claim. State that there have been about three sign regimes since the 1960s. Any forecasting use waits for the plan's HAR gate (rank 6).",
+   "effortDays": 1
+  },
+  {
+   "rank": 7,
+   "name": "Universe census: how much of each stock's moves are its own",
+   "kind": "describe",
+   "what": "Run the rank-3 pipeline across the 2,400-name universe. Publish market, sector, macro and company-specific shares by size fifth and sector for each half of 2016-2026, and show each stock's current share on its page ('62% of this stock's swings over the past year were its own').",
+   "data": "Yahoo adjusted daily returns at the existing collector's pace: one reader, stop on any 429 or challenge.",
+   "howToKeepItHonest": "Report in-sample shares (which add to 1) next to out-of-sample R-squared (which does not), with the cross term shown. Register the expected ranges from the literature only, not from the unreproduced AAPL/JPM check. Label everything 'today's survivors, 2016-2026'. Flag any size fifth that moves by more than 0.15 between halves.",
+   "effortDays": 2
+  },
+  {
+   "rank": 8,
+   "name": "'What does not move prices' box",
+   "kind": "explain",
+   "what": "Ten common beliefs, each with its evidence and, where possible, the site's own result: GDP growth means rising stocks; inversion means sell; rate cuts are bullish; high CAPE means a crash is near; high VIX means more falls; oil and the dollar sink stocks; every move has a findable news cause; patterns and volume spikes show direction; last year's winners keep winning; a great company is a great stock. Each line ends with what DOES hold.",
+   "data": "Citations, plus live links to macro-results.ts, french-results.ts and signal-results.ts.",
+   "howToKeepItHonest": "Phrase every line as 'did not predict X at horizon Y on data Z (N episodes)', never 'X does not matter'. Site figures are read from the generated files, so they update automatically. Register the list so it is not trimmed later.",
+   "effortDays": 1
+  }
+ ],
+ "tests": [
+  {
+   "rank": 1,
+   "name": "Do the quoted ranges stay calibrated in stress?",
+   "claim": "The entry levels' quoted 25/50/75% fill rates and the BTC estimate's 80% coverage hold in high-stress periods, not just on average.",
+   "data": "Entry and BTC backtest windows, with scoring history extended back (period1=0) so 2008, 2020 and 2022 are included and the older-60% fit is kept. Stress state is defined with information known at the time: VIXCLS above its expanding 80th percentile, or BAA10Y above its 12-month average and widening, both lagged one day. For BTC, use its own trailing volatility state.",
+   "test": "Measure fill and coverage rates by stress state, with Kupiec and Christoffersen tests and date-clustered errors, in both halves of the newer 40%. If stress-state rates miss by 2 SE in both halves, fit ONE multiplier on the older 60% and re-score once. Also fix the look-ahead in compare-vol.mjs, where thirds are ranked against later history.",
+   "passCriteria": "Diagnosis: the stress-state fill rate differs from the quoted rate by 2 SE in both halves. The fix is adopted only if stress-state rates move inside their bands in both halves and non-stress calibration does not get worse. Publish the measured stress fill rate either way.",
+   "odds": "About 50% that a measurable stress gap appears. Calm over-fill is already visible (54.3% against 50% in the calm third). About 15% that one multiplier fixes it in both halves.",
+   "effortDays": 1.5,
+   "ifItPasses": "The site's 'calibrated' claim becomes true in exactly the weeks people care about, or the page states the stress fill rate plainly. Either way the risk numbers become more trustworthy."
+  },
+  {
+   "rank": 2,
+   "name": "Scheduled releases widen the 5-day ranges",
+   "claim": "Windows containing an FOMC decision, CPI or payrolls release have predictably higher variance, so scaling the entry-level volatility for them improves forecasts for bonds, FX and equity indexes.",
+   "data": "Release dates from BLS archives and Fed FOMC calendars, cross-checked against ALFRED, with shutdown-shifted releases excluded. Cached Yahoo bars for SPY, QQQ, TLT, ZN, GLD and FX pairs, with futures roll days removed.",
+   "test": "Estimate event-day variance ratios on the older 60% and apply them on the newer 40%, on top of whichever estimator wins plan rank 6. Score QLIKE (Diebold-Mariano, clustered by date) and the existing fill calibration.",
+   "passCriteria": "QLIKE improvement with DM t of 2 or more in both halves of the newer 40% for at least 2 rates-sensitive classes, with fill calibration no worse. If only QLIKE improves, show only the calendar warning.",
+   "odds": "About 50% for a QLIKE gain on bond and FX event days. About 15-20% for a visible fill-odds improvement, because one event day is diluted across five.",
+   "effortDays": 1.5,
+   "ifItPasses": "Entry levels and ranges widen automatically around the releases that most often surprise people."
+  },
+  {
+   "rank": 3,
+   "name": "Earnings-day move range coverage",
+   "claim": "A stock's past earnings-day moves forecast the size, not the direction, of its next one well enough to give honest 50% and 90% ranges.",
+   "data": "EDGAR 8-K Item 2.02 and 6-K dates (bulk pass) for 2014-2026. Market-adjusted two-day moves from adjusted Yahoo returns. Universe stocks, survivor-only, stated plainly.",
+   "test": "For each past earnings event, predict 50% and 90% absolute-move bands using only earlier events, shrunk toward the size-and-sector group. Score coverage and QLIKE against the yardstick of the stock's own unshrunk median past move, clustered by announcement date, in two halves.",
+   "passCriteria": "Coverage within \u00b14 points of nominal in both halves. 'Better than own history' additionally needs DM t of 2 or more in both halves. If coverage passes but the yardstick is not beaten, show the plain own-history range.",
+   "odds": "About 70% for coverage. About 45% for beating the stock's own history.",
+   "effortDays": 2,
+   "ifItPasses": "An honest range for the biggest scheduled swing of a stock's quarter. That is the most predictable single-stock risk event, and it can feed the entry levels."
+  },
+  {
+   "rank": 4,
+   "name": "Does VIX, then credit and the curve, add to the swing forecast?",
+   "claim": "Beyond recent swings, (a) VIX, and then (b) the Baa spread level, its 20-session change and T10Y3M, improve next-5 and next-22-session volatility forecasts.",
+   "data": "FRED VIXCLS, BAA10Y and T10Y3M with lags as in macro.ts. Cached Yahoo bars for the 15 macro targets (IWM included). A long-record version for the 22-session horizon uses French daily market returns from 1926 with monthly BAA-AAA, GS10 and TB3MS. NFCI, EBP and the 13 binary states are excluded.",
+   "test": "Run only after plan rank 6 gives a verdict, using its winner as the base; or register in advance why the base is 'range'. Two registered nested tests: (a) VIX on the base; (b) the macro terms on base plus VIX, Holm-adjusted, with one named primary predictor (the Baa spread). Expanding-window fits, QLIKE with Newey-West Diebold-Mariano, date-clustered across targets. State the minimum detectable gain per half. Judge VIX/VIX3M only on 2008+ as a separate entry.",
+   "passCriteria": "DM t of 2 or more in both halves for SPY and pooled across targets with clustered errors, and no worsening of the calm-third over-fill or any fill band. Only (b) may be described as 'the economy adds to risk forecasts'. If (b) fails, the Economy now page says 'the economy's state did not improve the swing forecast beyond recent swings and VIX'.",
+   "odds": "About 35-45% that VIX passes at 22 sessions on SPY, and about 20% at 5 sessions. About 10% that the credit spread adds beyond VIX. Under 5% for anything else.",
+   "effortDays": 2.5,
+   "ifItPasses": "This is the one tested route by which the economy feeds the models: wider ranges and lower exposure before stressed periods, through plan rank 3's volatility dial. It never changes the trend rule's in/out call."
+  },
+  {
+   "rank": 5,
+   "name": "'If the market falls 5%' response ranges in sell-offs",
+   "claim": "A stock's or fund's trailing beta, with a volatility-scaled band, gives calibrated 90% ranges for its move given the market's move, including on the worst market days.",
+   "data": "French 49 industry portfolios daily (1963-2025, survivorship-free) and a stock-level panel of universe stocks for 2016-2026 (survivor-only, labelled).",
+   "test": "Registered with two pre-specified variants: a single beta, and a separate down-market beta, each with residual volatility scaled by the current volatility forecast. Measure coverage overall and on the worst 5% of market days, and the slope on large down days. Halves 1963-1994 and 1995-2025, then the stock panel.",
+   "passCriteria": "Coverage of 87-93% overall and 85-95% on the worst 5% of days in both halves. Display only after a pass, worded 'on past days when the market fell about this much'. Otherwise show the range with a 'sell-offs move further than this' warning.",
+   "odds": "About 60% on normal days for single stocks. About 35-50% in sell-offs, depending on the variant.",
+   "effortDays": 3,
+   "ifItPasses": "An honest answer to 'what happens to my holding if the market drops', checked against bad days. It is a conditional scenario, not a forecast."
+  },
+  {
+   "rank": 6,
+   "name": "Deep-fall odds: does the economy warn before the trend rule? (closing test)",
+   "claim": "In months when the trend rule says hold, a widening Baa-Aaa spread (the primary predictor), an inverted curve or a top-fifth CAPE raises the odds of a 20% fall within 12 months by more than trailing volatility does.",
+   "data": "French monthly market from 1926. FRED monthly BAA and AAA (from 1919), GS10 and TB3MS. Shiller CAPE with earnings lagged 6 months. French daily returns for trailing volatility.",
+   "test": "First, from the market series alone, count the qualifying fall episodes per half (1934-1979, 1980-2025; expect about 5-7 each) and register the smallest detectable gap. With fewer than 6 clusters in a half, the result is descriptive only: an episode table showing whether each state was on before each fall. Otherwise, a paired comparison of each state against the volatility-only state, with block-bootstrap errors.",
+   "passCriteria": "The event-rate gap is at least 2 SE above the volatility-only gap in both halves. Even then it is shown only as 'fall odds higher than usual', never as an exit signal.",
+   "odds": "About 8% for a pass. About 80% for 'below detectable size'.",
+   "effortDays": 2,
+   "ifItPasses": "A calibrated 'chance of a 20% fall within a year' beside the trend rule. The more likely outcome is an honest recorded no, which closes the question visitors most often ask."
+  }
+ ],
+ "doNotBuild": [
+  {
+   "name": "Any new macro DIRECTION signal, sector rotation by macro state, or re-run of the 13 states on up/down",
+   "reason": "Settled: 0 of 79 scored pairs, published out-of-sample work agrees, and edges below about 6-12% a year cannot be detected here."
+  },
+  {
+   "name": "Growth-gated (unemployment) trend rule",
+   "reason": "A blog rule found on the same 1948-2016 US data, so both halves are in-sample. It would have stayed invested through 2022's roughly 24% fall, the protection the site's one passing rule delivers. It also makes no sense for the bond, gold and commodity sleeves."
+  },
+  {
+   "name": "Inflation overlay on the nine-fund rule",
+   "reason": "Macro timing the plan already dropped. There is about one brief inflation episode in the fund data (mid-2008) and 2-3 in long data, so it cannot meet the two-halves bar. Record it in the register as untestable instead of running it."
+  },
+  {
+   "name": "CAPE '10-year expected return' range",
+   "reason": "A direction forecast resting on about 14 independent US decades that fails out of sample. Show CAPE as a percentile only."
+  },
+  {
+   "name": "Composite 'economy score', regime badge, green/red economy colours, or a growth-by-inflation quadrant returns table",
+   "reason": "Each cell rests on a handful of episodes, the table needs first-release data that does not exist before 1965, and viewers read it as a forecast whatever the label says."
+  },
+  {
+   "name": "Charting NFCI, STLFSI, EBP, ADS, RECPROUSM156N, GDPNow before 2014, payrolls, IP, GDP or seasonally adjusted CPI history as if known on the day",
+   "reason": "These are revised or re-estimated, so their history is hindsight. Use them as current values only, or use vintages."
+  },
+  {
+   "name": "A site-built recession model, or showing the NY Fed's historical probabilities as a track record",
+   "reason": "Too few recessions to judge a new model, and the NY Fed's past probabilities are full-sample fits."
+  },
+  {
+   "name": "DTWEXBGS or FRED spot oil for daily attribution, Yahoo CL=F levels across rolls, ICE OAS history",
+   "reason": "Published late (H.10 up to 7 days), timestamps out of line with the stock close, roll jumps, and histories truncated to about three years."
+  },
+  {
+   "name": "'Net liquidity' (Fed balance sheet minus TGA minus reverse repo) as a stock driver",
+   "reason": "A fit between trending series with no peer-reviewed out-of-sample support."
+  },
+  {
+   "name": "Stock-level composite volatility model, and a forward stock-bond covariance model",
+   "reason": "Parked behind plan rank 6's HAR gate. If revisited, test the earnings add-on alone first."
+  },
+  {
+   "name": "Variance-risk-premium, pre-FOMC drift, post-earnings drift or news-tone direction signals",
+   "reason": "Each has weakened or vanished since publication, or has already failed the site's registered tests."
+  }
+ ],
+ "beliefsToCorrect": [
+  "'A strong economy means stocks go up.' Across countries, GDP growth has had little or even negative relation to later stock returns (Ritter 2005), because expected growth is already in the price.",
+  "'An inverted yield curve means sell.' It preceded about 8 recessions at leads of 6-24 months, gave a long false alarm in 2022-24, and stocks often rose for a while after inversions. The site's curve states found no direction edge.",
+  "'Fed rate cuts are good for stocks.' It depends on why the Fed cuts: the 2001 and 2007-08 cutting cycles came with large falls.",
+  "'A high CAPE means a crash is near.' It loosely relates to the next decade's returns in sample, fails at 1-12 months out of sample, and stayed high for most of 1997-2007 and 2017-2026 with no crash date.",
+  "'High VIX or fear means more falls ahead.' VIX forecasts the SIZE of swings, not direction. The site's vix-high and vix-low states found no edge.",
+  "'Every big move has a news cause you can find.' Identifiable macro news explains well under half of market moves (Cutler-Poterba-Summers 1989), and headlines are often written after the move.",
+  "'If I understand the drivers, I can predict the price.' Drivers explain moves at the same time and through surprises. Prices react within minutes, so knowing the driver after the release is too late.",
+  "'Chart patterns, volume spikes and last year's winners show where a stock goes next.' The site tested them on complete data since 2001: none held. Momentum's top tenth beat the market by about 0.1% a month, which cannot be distinguished from zero.",
+  "'The Sahm rule or jobless claims warn of a recession.' They are coincident: they mark a recession a few months after it starts. The 2024 Sahm trigger had no recession.",
+  "'Gold tracks real yields' and 'bonds always hedge stocks.' Both held within one regime and broke: gold from 2022, and the stock-bond correlation turned positive with inflation in 2022.",
+  "'A great company is a great stock.' Quality and growth are already priced in, and admired firms have not beaten less admired ones afterwards."
+ ]
+}

@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { BetPage, BetQuery, BetRecord } from "@/lib/bets.server";
+import type { BetPage, BetQuery, BetRecord, QuestionPage } from "@/lib/bets.server";
 
 export type BetsResult = BetPage & { unavailable: string | null };
 
@@ -26,5 +26,20 @@ export const loadBetRecord = createServerFn({ method: "POST" })
       return await betRecord(await getSql(), data.venue === "polymarket" ? "polymarket" : "kalshi");
     } catch {
       return null;
+    }
+  });
+
+export type QuestionsResult = QuestionPage & { unavailable: string | null };
+
+/** One page of stored bets gathered into questions, each with its most likely outcome. */
+export const loadQuestions = createServerFn({ method: "POST" })
+  .validator((input: BetQuery) => input)
+  .handler(async ({ data }): Promise<QuestionsResult> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { searchQuestions } = await import("@/lib/bets.server");
+      return { ...(await searchQuestions(await getSql(), data)), unavailable: null };
+    } catch (error) {
+      return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
   });

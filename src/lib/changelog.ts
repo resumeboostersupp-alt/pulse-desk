@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-11-30",
+    title: "Exchange bets are shown as questions with their most likely outcome",
+    changes: [
+      { kind: "fix", text: "The sureness ranking listed long-shot candidates one by one, so \"John Kennedy\" appeared at number one for the 2028 Republican nomination when the sure thing was that he would not be the nominee. The name and price were exactly as Kalshi lists them; the presentation was misleading." },
+      { kind: "feature", text: "Bets are now gathered into questions. Where one of several outcomes will win, the outcomes are shown together with the front-runner first: that nomination now reads J.D. Vance 32 in 100, then Marco Rubio and Ron DeSantis, with the rest counted. A question counts as a field when the exchange flags it or when its outcome prices add up to about one." },
+      { kind: "fix", text: "A bet between two named sides, such as a match, now names the likelier side instead of saying yes or no, and repeated titles are gone." },
+      { kind: "fix", text: "The sureness ranking no longer fills with single rungs of a ladder or stray names that are nearly certain not to happen. It keeps fields, questions that stand alone, and rungs the crowd expects to come true." },
+      { kind: "data", text: "Volume is now labelled as trading in the 24 hours before the last refresh, which is what it is." },
+    ],
+  },
+  {
+    date: "2026-11-30",
     title: "Bets from both exchanges are now written down and graded",
     changes: [
       { kind: "data", text: "Once a day the price of each exchange's 3,000 most traded bets that close within six weeks is written down. When a bet settles, the result is looked up and stored beside it. A written price is never edited." },

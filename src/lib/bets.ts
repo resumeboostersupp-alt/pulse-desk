@@ -18,6 +18,10 @@ export type Bet = {
   volume: number;
   closesAt: string | null;
   url: string;
+  /** One of several outcomes of which exactly one can win. */
+  exclusive: boolean;
+  /** For a two-sided bet that is not yes-or-no, such as a match, the name of the second side. Empty otherwise. */
+  other: string;
 };
 
 const num = (x: unknown): number | null => {
@@ -41,7 +45,7 @@ export function quoteOf(bid: number | null, ask: number | null, last: number | n
 }
 
 type KalshiMarket = Record<string, unknown>;
-type KalshiEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; markets?: KalshiMarket[] };
+type KalshiEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KalshiMarket[] };
 
 /** One Kalshi event's open markets as bets. Markets nobody has quoted or traded are left out. */
 export function fromKalshi(event: KalshiEvent): Bet[] {
@@ -71,13 +75,15 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       volume,
       closesAt: when(m.close_time),
       url: `https://kalshi.com/markets/${String(event.series_ticker ?? event.event_ticker).toLowerCase()}`,
+      exclusive: event.mutually_exclusive === true,
+      other: "",
     });
   }
   return out.filter((bet) => bet.id);
 }
 
 type PolyMarket = Record<string, unknown>;
-type PolyEvent = { id?: string | number; slug?: string; title?: string; endDate?: string; tags?: Array<{ label?: string }>; markets?: PolyMarket[] };
+type PolyEvent = { id?: string | number; slug?: string; title?: string; endDate?: string; negRisk?: boolean; tags?: Array<{ label?: string }>; markets?: PolyMarket[] };
 
 /** Polymarket files events under many tags; the first that names a broad subject is used as the category. */
 const POLY_SUBJECTS = ["Politics", "Sports", "Crypto", "Economy", "Finance", "Business", "Tech", "Science", "Culture", "Pop Culture", "World", "Geopolitics", "Elections", "Weather", "Climate", "Health", "Earnings"];
@@ -110,6 +116,9 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
     const volume = num(m.volumeNum) ?? num(m.volume) ?? 0;
     if (price == null && !(volume > 0)) continue;
     const first = clean(outcomes[0], 40);
+    const second = clean(outcomes[1], 40);
+    // Two named sides, such as two teams: the bet is on the first, and the second is kept so the likelier one can be named.
+    const named = !!first && first.toLowerCase() !== "yes";
     // In a group ("who wins?") each market is one candidate; alone, the question is the bet.
     const label = clean(m.groupItemTitle, 80) || clean(m.question) || title;
     out.push({
@@ -117,7 +126,7 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       id: String(m.id ?? ""),
       eventId: String(event.id),
       event: title,
-      outcome: first && first.toLowerCase() !== "yes" ? `${label}: ${first}` : label,
+      outcome: named ? first : label,
       category,
       price,
       bid: bid != null && bid > 0 ? bid : null,
@@ -126,6 +135,9 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       volume,
       closesAt: when(m.endDate) ?? when(event.endDate),
       url: event.slug ? `https://polymarket.com/event/${event.slug}` : "",
+      // Polymarket marks winner-take-all groups this way.
+      exclusive: event.negRisk === true,
+      other: named ? second : "",
     });
   }
   return out.filter((bet) => bet.id);
@@ -201,4 +213,40 @@ export function sureRecord(marks: GradedMark[]): SureBand[] {
     const se = n ? Math.sqrt(variance / n) : 0;
     return { from, to, n, right: n ? right / n : 0, said: n ? said / n : 0, cost: n ? cost / n : 0, result: mean, t: se > 0 ? mean / se : 0 };
   });
+}
+
+/** One outcome of a question as stored. */
+export type Outcome = { id: string; outcome: string; price: number | null; bid: number | null; ask: number | null; other?: string | null };
+export type Leader = {
+  /** What is most likely to happen, in words: a candidate's name, or "No" for a yes-or-no question that will probably not happen. */
+  label: string;
+  chance: number;
+  /** What a share of that outcome costs now and pays on top if it wins. null without a two-sided quote. */
+  cost: number | null;
+  pays: number | null;
+  /** True when the leader is the "No" side of a single yes-or-no bet. */
+  against: boolean;
+  /** True when the leader is a named side, such as a team, and not a yes or a no. */
+  named: boolean;
+};
+
+/**
+ * The most likely outcome of a question. For a "who wins?" question with
+ * several outcomes it is the highest-priced one. For a single yes-or-no bet it
+ * is whichever side the price favors, so a long shot at 0.1 cents reads as
+ * "No, 99.9 in 100" and never as a pick of the long shot.
+ */
+export function leaderOf(outcomes: Outcome[], exclusive: boolean): Leader | null {
+  const priced = outcomes.filter((o) => o.price != null);
+  if (!priced.length) return null;
+  if (exclusive && priced.length > 1) {
+    const top = [...priced].sort((a, b) => (b.price as number) - (a.price as number))[0];
+    return { label: top.outcome, chance: top.price as number, cost: top.ask, pays: top.ask != null ? 1 - top.ask : null, against: false, named: true };
+  }
+  const only = priced[0];
+  const side = sureSide(only.price, only.bid, only.ask);
+  if (!side) return null;
+  // Two named sides: the likelier one is named outright.
+  if (only.other) return { label: side.side === "Yes" ? only.outcome : only.other, chance: side.chance, cost: side.cost, pays: side.pays, against: false, named: true };
+  return { label: side.side, chance: side.chance, cost: side.cost, pays: side.pays, against: side.side === "No", named: false };
 }
