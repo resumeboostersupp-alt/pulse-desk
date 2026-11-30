@@ -45,6 +45,11 @@ function eventDay(eventTicker) {
 }
 
 const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : null);
+const MODELS = ["gfs_seamless", "ecmwf_ifs025", "icon_seamless"];
+/** Each model's day-ahead high, keyed by model, city and day. */
+const byModel = new Map();
+/** The official reading per city and day. */
+const actual = new Map();
 const cases = [];
 /** Official reading minus the day-ahead forecast, per city and day. */
 const misses = new Map();
@@ -58,6 +63,19 @@ for (const [series, lat, lon, city] of CITIES) {
     const day = stamp.slice(0, 10);
     forecast.set(day, Math.max(forecast.get(day) ?? -Infinity, v));
   });
+  // The same day-ahead forecast from three separate weather models, for the blend test.
+  const several = await get(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=auto&past_days=35&forecast_days=1`);
+  for (const model of MODELS) {
+    const column = several.hourly?.[`temperature_2m_previous_day1_${model}`] ?? [];
+    const highs = new Map();
+    (several.hourly?.time ?? []).forEach((stamp, i) => {
+      if (column[i] == null) return;
+      const day = stamp.slice(0, 10);
+      highs.set(day, Math.max(highs.get(day) ?? -Infinity, column[i]));
+    });
+    for (const [day, value] of highs) byModel.set(`${model}|${city}|${day}`, value);
+  }
+  for (const [day, value] of forecast) byModel.set(`best_match|${city}|${day}`, value);
   let markets = [];
   let cursor = "";
   for (let page = 0; page < 3; page++) {
@@ -69,6 +87,7 @@ for (const [series, lat, lon, city] of CITIES) {
   for (const m of markets) {
     const day = eventDay(m.event_ticker);
     const value = Number(m.expiration_value);
+    if (day && Number.isFinite(value)) actual.set(`${city}|${day}`, value);
     if (day && Number.isFinite(value) && forecast.has(day)) misses.set(`${city}|${day}`, value - forecast.get(day));
   }
   // The newest four weeks: recent enough for the price history to be served quickly.
@@ -131,6 +150,39 @@ const fixedGaps = fixedCases.map((c) => brier(c.fixed, c.yes) - brier(c.crowd, c
 const fixedGap = mean(fixedGaps);
 const fixedSe = fixedGaps.length > 1 ? Math.sqrt(fixedGaps.reduce((a, b) => a + (b - fixedGap) ** 2, 0) / (fixedGaps.length - 1) / fixedGaps.length) : null;
 const corrected = { contracts: fixedCases.length, crowd: mean(fixedCases.map((c) => brier(c.crowd, c.yes))), plain: mean(fixedCases.map((c) => brier(c.ours, c.yes))), ours: mean(fixedCases.map((c) => brier(c.fixed, c.yes))), gap: fixedGap, gapSe: fixedSe };
+// Which forecast is best once each is corrected for its own recent misses at
+// that station? "blend" is the plain average of the three models.
+const forecastOf = (source, city, day) => {
+  if (source !== "blend") return byModel.get(`${source}|${city}|${day}`);
+  const parts = MODELS.map((model) => byModel.get(`${model}|${city}|${day}`)).filter((v) => v != null);
+  return parts.length === MODELS.length ? parts.reduce((a, b) => a + b, 0) / parts.length : undefined;
+};
+const SOURCES = ["best_match", ...MODELS, "blend"];
+for (const c of cases) {
+  c.by = {};
+  for (const source of SOURCES) {
+    const f = forecastOf(source, c.city, c.day);
+    if (f == null) continue;
+    const earlier = [];
+    for (let back = 1; back <= 21; back++) {
+      const day = new Date(Date.parse(`${c.day}T00:00:00Z`) - back * 86400000).toISOString().slice(0, 10);
+      const seen = actual.get(`${c.city}|${day}`);
+      const was = forecastOf(source, c.city, day);
+      if (seen != null && was != null) earlier.push(seen - was);
+    }
+    if (earlier.length < 7) continue;
+    const shift = mean(earlier);
+    const spreadOf = Math.sqrt(earlier.reduce((a, b) => a + (b - shift) ** 2, 0) / (earlier.length - 1));
+    c.by[source] = bucketChance(c.strike, [f + shift], Math.max(1, spreadOf));
+  }
+}
+const shared = cases.filter((c) => SOURCES.every((source) => c.by[source] != null));
+const sources = SOURCES.map((id) => ({ id, ours: mean(shared.map((c) => brier(c.by[id], c.yes))) }));
+// The single default forecast is kept unless another beats it by a margin worth having.
+const bestSource = [...sources].sort((a, b) => a.ours - b.ours)[0];
+const plainSource = sources.find((x) => x.id === "best_match");
+const source = plainSource.ours - bestSource.ours > 0.002 ? bestSource.id : "best_match";
+const sourceTest = { contracts: shared.length, crowd: mean(shared.map((c) => brier(c.crowd, c.yes))), sources, source };
 const days = [...new Set(cases.map((c) => c.day))].sort();
 const results = {
   generatedAt: new Date().toISOString(),
@@ -142,6 +194,7 @@ const results = {
   bands: bands.map((b, i) => ({ band: i, n: b.n, yes: b.yes, price: b.n ? b.price / b.n : null })),
   crowdBrier: mean(cases.map((c) => brier(c.crowd, c.yes))),
   corrected,
+  sourceTest,
   headToHead: { contracts: both.length, crowd: mean(both.map((c) => brier(c.crowd, c.yes))), ours: mean(both.map((c) => brier(c.ours, c.yes))), gap, gapSe, spread: DAY_AHEAD_SPREAD },
 };
 
@@ -158,6 +211,8 @@ export type CrowdResults = {
   headToHead: { contracts: number; crowd: number | null; ours: number | null; gap: number | null; gapSe: number | null; spread: number };
   /** The forecast after correcting each station's recent bias, on the contracts with enough earlier days. */
   corrected: { contracts: number; crowd: number | null; plain: number | null; ours: number | null; gap: number | null; gapSe: number | null };
+  /** Each forecast source, corrected for its own recent misses, on the contracts all of them cover. */
+  sourceTest: { contracts: number; crowd: number | null; sources: Array<{ id: string; ours: number | null }>; source: string };
 };
 
 export const crowdResults: CrowdResults = `;
@@ -170,4 +225,6 @@ console.log(`\nMiss score (lower is better; 0.25 is always saying 50%):`);
 console.log(`  crowd, all contracts: ${results.crowdBrier?.toFixed(4)}`);
 console.log(`  same ${both.length} contracts: crowd ${results.headToHead.crowd?.toFixed(4)}  day-ahead forecast ${results.headToHead.ours?.toFixed(4)}  gap ${gap?.toFixed(4)} ± ${gapSe?.toFixed(4)}`);
 console.log(`  with station bias corrected, ${corrected.contracts} contracts: crowd ${corrected.crowd?.toFixed(4)}  plain forecast ${corrected.plain?.toFixed(4)}  corrected ${corrected.ours?.toFixed(4)}  gap to crowd ${corrected.gap?.toFixed(4)} ± ${corrected.gapSe?.toFixed(4)}`);
+console.log(`\nForecast sources on ${sourceTest.contracts} shared contracts (crowd ${sourceTest.crowd?.toFixed(4)}):`);
+for (const x of sources) console.log(`  ${x.id.padEnd(14)} ${x.ours?.toFixed(4)}${x.id === source ? "  <- used" : ""}`);
 console.log(`\nWrote ${target}`);

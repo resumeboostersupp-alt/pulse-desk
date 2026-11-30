@@ -22,6 +22,25 @@ export const FACTORS: Factor[] = [
     score: (c, i) => (i < 12 ? null : ret(c, i - 12, i - 1)),
   },
   {
+    id: "steadywinners",
+    label: "Steady twelve-month winners",
+    blurb: "Twelve-month gain divided by how bumpy the ride was, which favors smooth climbers over lottery tickets.",
+    score: (c, i) => {
+      if (i < 12) return null;
+      const gain = ret(c, i - 12, i - 1);
+      let sum = 0;
+      let sumSq = 0;
+      for (let k = i - 11; k <= i - 1; k++) {
+        const r = Math.log(c[k] / c[k - 1]);
+        if (!Number.isFinite(r)) return null;
+        sum += r;
+        sumSq += r * r;
+      }
+      const swing = Math.sqrt(Math.max(0, sumSq / 11 - (sum / 11) ** 2));
+      return gain == null || swing <= 0 ? null : gain / swing;
+    },
+  },
+  {
     id: "momentum6",
     label: "Six-month winners",
     blurb: "Biggest gain over the last six months, leaving out the most recent one.",

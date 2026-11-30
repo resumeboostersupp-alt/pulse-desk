@@ -2221,7 +2221,7 @@ function BtcCard({ price, pulse, now }: { price: number | null; pulse: BtcPulse 
             Live <span className="font-mono">{fmt(live)}</span>. The window opened at <span className="font-mono">{fmt(pulse.line)}</span>, so price is {fmt(Math.abs(live - pulse.line))} {live >= pulse.line ? "above" : "below"} it. The estimate moves with every print and the range narrows as the window runs out.
           </p>
           <p className="mt-2 text-xs text-muted">
-            Fitted on the older 60% of {model.windows.toLocaleString()} windows from the last {pulse.days} days, then scored on the {model.testWindows.toLocaleString()} it had not seen. The 80% range held the close {share(model.cover80)} of the time ({model.cover80.hits.toLocaleString()} of {model.cover80.n.toLocaleString()}). When it gave one side 70% or more, that side won {share(model.conf70)} of {model.conf70.n.toLocaleString()} times. Its error score is {model.brier.toFixed(3)} against {model.brierFlat.toFixed(3)} for always saying 50%.
+            Fitted on the older 60% of {model.windows.toLocaleString()} windows from the last {pulse.days} days, then scored on the {model.testWindows.toLocaleString()} it had not seen. The 80% range held the close {share(model.cover80)} of the time ({model.cover80.hits.toLocaleString()} of {model.cover80.n.toLocaleString()}). When it gave one side 70% or more, that side won {share(model.conf70)} of {model.conf70.n.toLocaleString()} times. Its error score is {model.brier.toFixed(3)} against {model.brierFlat.toFixed(3)} for always saying 50%. The range is widened or narrowed for the hour: Bitcoin moves about {Math.round((Math.max(...model.hourScale) - 1) * 100)}% more than usual at its liveliest hour. On unseen windows it held {share(model.coverBusy)} in the six liveliest hours and {share(model.coverQuiet)} in the six quietest.
           </p>
           <p className="mt-1 text-xs text-muted">
             Nearly all of that comes from where price already sits against the open, which anyone trading this window can also see. It is a best estimate of the close, not an entry.
@@ -2423,7 +2423,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <h1 className="mt-1 text-2xl font-semibold">{held.length ? "Stock rules that held up" : "No stock rule is proven yet. One is close."}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Five rules that systematic funds use to pick stocks were each run on {factorResults.stocks.toLocaleString()} stocks, month by month from {factorResults.from} to {factorResults.to}. Each month a rule's top tenth was held for the following month and compared with holding every stock equally. A rule is proven only if its top tenth won by two standard errors in both halves of that history.
+          {factorResults.rows.length} rules that systematic funds use to pick stocks were each run on {factorResults.stocks.toLocaleString()} stocks, month by month from {factorResults.from} to {factorResults.to}. Each month a rule's top tenth was held for the following month and compared with holding every stock equally. A rule is proven only if its top tenth won by two standard errors in both halves of that history.
         </p>
         {lead && (
           <Recommend
@@ -2448,7 +2448,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">The five rules, scored</h2>
+          <h2 className="text-sm font-medium">The rules, scored</h2>
           <p className="text-xs text-muted">Edge is the top tenth's monthly return minus the average stock's. Press a row to see this month's names for that rule.</p>
         </div>
         <div className="overflow-x-auto">
@@ -2662,6 +2662,8 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
 
 function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
   const c = crowdResults.corrected;
+  const blend = crowdResults.sourceTest;
+  const blendScore = blend.sources.find((x) => x.id === blend.source)?.ours ?? c.ours;
   const temp = (x: number | null) => (x == null ? "—" : `${x.toFixed(1)}°F`);
   return (
     <div className="space-y-4">
@@ -2672,10 +2674,10 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         </div>
         <h1 className="mt-1 text-2xl font-semibold">The next two days' highs and lows: the crowd's odds and ours</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model takes the average of {cities?.find((city) => city.days[0]?.members)?.days[0].members ?? 82} ensemble forecasts, moves it by how far that station's official reading has been from a day-ahead forecast lately, and spreads it by how much those misses varied.
+          For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model averages three separate weather models (the American GFS, the European ECMWF and the German ICON), moves that by how far the station's official reading has been from the same blend lately, and spreads it by how much those misses varied.
         </p>
         <p className="mt-2 max-w-3xl text-sm">
-          Scored on {c.contracts.toLocaleString()} settled contracts: the crowd's miss score was <span className="font-mono text-primary">{c.crowd?.toFixed(3)}</span>, a plain day-ahead forecast {c.plain?.toFixed(3)}, and the same forecast with the station correction {c.ours?.toFixed(3)}. The correction helps, and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
+          Scored on {blend.contracts.toLocaleString()} settled daily-high contracts: the crowd's miss score was <span className="font-mono text-primary">{blend.crowd?.toFixed(3)}</span>. A single day-ahead forecast scored {c.plain?.toFixed(3)}, the same with the station correction {c.ours?.toFixed(3)}, and the three-model blend with the correction {blendScore?.toFixed(3)}. Each step helped and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
         </p>
       </section>
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
@@ -2687,7 +2689,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
               <p className="mt-0.5 text-xs text-muted">
                 {city.shift != null && city.spread != null
                   ? `Over the last ${city.sample} days the official ${city.station} reading ran ${Math.abs(city.shift).toFixed(1)}°F ${city.shift >= 0 ? "above" : "below"} the day-ahead forecast on average, and was within 2°F on ${city.within2} of them.`
-                  : `Too few recent days to correct for ${city.station}; the raw ensemble is used.`}
+                  : `Too few recent days to correct for ${city.station}; the three-model average is used as it stands.`}
               </p>
             </div>
             {!city.days.length && <p className="px-4 py-6 text-sm text-muted">No open contracts with a tight quote right now.</p>}
@@ -2701,7 +2703,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                     <p className="font-mono text-xs text-muted">
                       ours {temp(forecast.center)}
                       {forecast.nws != null ? ` · Weather Service ${forecast.nws}°F` : ""}
-                      {forecast.ensemble != null && city.shift != null ? ` · ensemble ${temp(forecast.ensemble)}` : ""}
+                      {forecast.ensemble != null && city.shift != null ? ` · three models ${temp(forecast.ensemble)}` : ""}
                     </p>
                   </div>
                   <table className="mt-2 w-full text-left text-sm">
@@ -2729,9 +2731,9 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       crowdFavorite: crowdTop ? { label: crowdTop.label, p: crowdTop.crowd } : null,
                       oursFavorite: oursTop?.ours != null ? { label: oursTop.label, p: oursTop.ours } : null,
                       settled: forecast.settled,
-                      crowdScore: crowdResults.corrected.crowd,
-                      oursScore: crowdResults.corrected.ours,
-                      scoredOn: crowdResults.corrected.contracts,
+                      crowdScore: blend.crowd,
+                      oursScore: blendScore,
+                      scoredOn: blend.contracts,
                     })}
                   />
                 </div>

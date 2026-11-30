@@ -152,6 +152,17 @@ export function entryVol(bars: DayBar[], end: number): number | null {
   return volBy(ENTRY_VOL, bars, end) ?? volBy("ewma", bars, end);
 }
 
+/**
+ * Whether today is calm (0), middling (1) or wild (2) for this market: where
+ * its volatility sits among its own earlier readings. null with fewer than
+ * twenty earlier readings to compare against.
+ */
+export function regimeOf(vol: number, earlier: number[]): 0 | 1 | 2 | null {
+  if (earlier.length < 20) return null;
+  const below = earlier.filter((v) => v < vol).length / earlier.length;
+  return below < 1 / 3 ? 0 : below < 2 / 3 ? 1 : 2;
+}
+
 export const gridAt = (grid: number[], p: number) => grid[Math.round(p * (grid.length - 1))];
 
 /** The dip, in units of spread, that is reached with probability `odds`. Never above the market. */

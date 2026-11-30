@@ -21,6 +21,15 @@ export type BtcModel = {
   brierFlat: number;
   windows: number;
   testWindows: number;
+  /**
+   * How much livelier each UTC hour is than the day as a whole. Bitcoin moves
+   * about half again as much around the US stock open as overnight, so one
+   * all-day figure makes the range too narrow at the open and too wide at night.
+   */
+  hourScale: number[];
+  /** The 80% range's record in the six liveliest and six quietest hours, on unseen windows. Both should be near 80%. */
+  coverBusy: Tally;
+  coverQuiet: Tally;
 };
 
 export type Bar5 = { t: number; o: number; c: number };
@@ -49,8 +58,14 @@ export function cdf(grid: number[], x: number): number {
 
 const quantile = (grid: number[], p: number) => grid[Math.round(p * (grid.length - 1))];
 
-/** Fits the spread and scores it. `bars` are finished 5-minute bars, oldest first. */
-export function fitBtc(bars: Bar5[]): BtcModel | null {
+const hourOf = (t: number) => Math.floor((((t % 86400) + 86400) % 86400) / 3600);
+
+/**
+ * Fits the spread and scores it. `bars` are finished 5-minute bars, oldest first.
+ * With `hourly` off, every hour is treated alike, which is how it used to work.
+ */
+export function fitBtc(bars: Bar5[], options: { hourly?: boolean } = {}): BtcModel | null {
+  const hourly = options.hourly !== false;
   if (bars.length < DAY_BARS * 4) return null;
   const ret: number[] = [0];
   for (let i = 1; i < bars.length; i++) ret.push(Math.log(bars[i].c / bars[i - 1].c));
@@ -72,7 +87,7 @@ export function fitBtc(bars: Bar5[]): BtcModel | null {
     }
   }
 
-  type Win = { open: number; close: number; after: number[]; vol: number };
+  type Win = { open: number; close: number; after: number[]; vol: number; hour: number };
   const wins: Win[] = [];
   for (let i = DAY_BARS + 1; i + 2 < bars.length; i++) {
     if (bars[i].t % WINDOW !== 0) continue;
@@ -80,11 +95,35 @@ export function fitBtc(bars: Bar5[]): BtcModel | null {
     const v = vol[i - 1];
     if (v == null) continue;
     // Price after 0, 1 and 2 of the window's three bars.
-    wins.push({ open: bars[i].o, close: bars[i + 2].c, after: [bars[i].o, bars[i].c, bars[i + 1].c], vol: v });
+    wins.push({ open: bars[i].o, close: bars[i + 2].c, after: [bars[i].o, bars[i].c, bars[i + 1].c], vol: v, hour: hourOf(bars[i].t) });
   }
   if (wins.length < 400) return null;
 
   const cut = Math.floor(wins.length * 0.6);
+  // Each hour's liveliness is learned on the older windows only: the size of
+  // its moves against the day's figure in force at the time.
+  const hourScale: number[] = new Array(24).fill(1);
+  if (hourly) {
+    const sums = new Array(24).fill(0);
+    const counts = new Array(24).fill(0);
+    let total = 0;
+    for (const w of wins.slice(0, cut)) {
+      const z = Math.log(w.close / w.open) / (w.vol * Math.sqrt(3));
+      sums[w.hour] += z * z;
+      counts[w.hour] += 1;
+      total += z * z;
+    }
+    const overall = total / cut;
+    for (let h = 0; h < 24; h++) {
+      if (counts[h] >= 30 && overall > 0) {
+        const raw = Math.sqrt(sums[h] / counts[h] / overall);
+        // Believed in proportion to the windows behind it, and kept within sensible bounds.
+        const trust = counts[h] / (counts[h] + 60);
+        hourScale[h] = Math.min(2, Math.max(0.5, 1 + trust * (raw - 1)));
+      }
+    }
+  }
+  for (const w of wins) w.vol *= hourScale[w.hour];
   const learned: number[] = [];
   for (const w of wins.slice(0, cut)) {
     for (let k = 0; k < 3; k++) learned.push(Math.log(w.close / w.after[k]) / (w.vol * Math.sqrt(3 - k)));
@@ -94,6 +133,17 @@ export function fitBtc(bars: Bar5[]): BtcModel | null {
   for (let q = 0; q <= 100; q++) grid.push(learned[Math.min(learned.length - 1, Math.round((q / 100) * (learned.length - 1)))]);
 
   const cover80: Tally = { hits: 0, n: 0 };
+  const coverBusy: Tally = { hits: 0, n: 0 };
+  const coverQuiet: Tally = { hits: 0, n: 0 };
+  // Liveliness is ranked from the raw data, not from the adjustment, so the
+  // same hours are compared whether the adjustment is on or off.
+  const liveliness = new Array(24).fill(0).map((_, h) => {
+    const mine = wins.slice(0, cut).filter((w) => w.hour === h);
+    return mine.length ? mine.reduce((sum, w) => sum + Math.abs(Math.log(w.close / w.open)), 0) / mine.length : 0;
+  });
+  const ranked = liveliness.map((v, h) => ({ v, h })).sort((a, b) => b.v - a.v).map((x) => x.h);
+  const busy = new Set(ranked.slice(0, 6));
+  const quiet = new Set(ranked.slice(-6));
   const conf70: Tally = { hits: 0, n: 0 };
   let brier = 0;
   let brierN = 0;
@@ -105,8 +155,14 @@ export function fitBtc(bars: Bar5[]): BtcModel | null {
     for (let k = 0; k < 3; k++) {
       const s = w.vol * Math.sqrt(3 - k);
       const left = Math.log(w.close / w.after[k]);
+      const inside = left >= q10 * s && left <= q90 * s;
       cover80.n += 1;
-      if (left >= q10 * s && left <= q90 * s) cover80.hits += 1;
+      if (inside) cover80.hits += 1;
+      const group = busy.has(w.hour) ? coverBusy : quiet.has(w.hour) ? coverQuiet : null;
+      if (group) {
+        group.n += 1;
+        if (inside) group.hits += 1;
+      }
       if (k === 0) continue;
       const p = 1 - cdf(grid, -Math.log(w.after[k] / w.open) / s);
       brier += (p - (above ? 1 : 0)) ** 2;
@@ -119,7 +175,7 @@ export function fitBtc(bars: Bar5[]): BtcModel | null {
   }
   const liveVol = vol[bars.length - 1];
   if (liveVol == null || !brierN) return null;
-  return { vol5: liveVol, grid, cover80, conf70, brier: brier / brierN, brierFlat: 0.25, windows: wins.length, testWindows: test.length };
+  return { vol5: liveVol, grid, cover80, conf70, brier: brier / brierN, brierFlat: 0.25, windows: wins.length, testWindows: test.length, hourScale, coverBusy, coverQuiet };
 }
 
 export type BtcEstimate = {
@@ -131,8 +187,9 @@ export type BtcEstimate = {
 };
 
 /** The estimate for a window that opened at `open`, with `price` now and `secondsLeft` to run. */
-export function estimateBtc(model: BtcModel, open: number, price: number, secondsLeft: number): BtcEstimate {
-  const spread = model.vol5 * Math.sqrt(Math.max(secondsLeft, 1) / STEP);
+export function estimateBtc(model: BtcModel, open: number, price: number, secondsLeft: number, now = Date.now()): BtcEstimate {
+  const lively = model.hourScale?.[hourOf(Math.floor(now / 1000))] ?? 1;
+  const spread = model.vol5 * lively * Math.sqrt(Math.max(secondsLeft, 1) / STEP);
   const pAbove = 1 - cdf(model.grid, -Math.log(price / open) / spread);
   return {
     pAbove,

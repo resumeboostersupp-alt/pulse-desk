@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
+import { bucketChance, DAY_AHEAD_SPREAD } from "@/lib/events";
 import { eventKey } from "@/lib/feed-math";
 import { eventDay, gridTemps, stationDays } from "@/lib/market.functions";
 import { kalshi } from "@/lib/odds.functions";
@@ -13,7 +13,7 @@ export type WeatherDay = {
   nws: number | null;
   /** True when the crowd has all but settled the day: it can see the thermometer and the model cannot. */
   settled: boolean;
-  /** Our central estimate: the ensemble's average, moved by this station's recent bias. */
+  /** Our central estimate: the three models' average, moved by this station's recent bias. `ensemble` is that average before the move. */
   center: number | null;
   ensemble: number | null;
   members: number;
@@ -50,51 +50,64 @@ async function json(url: string, ms = 15000): Promise<unknown> {
   return res.json();
 }
 
-/** Every ensemble member's high or low for the next few local days, in °F, by date. */
-async function ensembleByDay(lat: number, lon: number, kind: "high" | "low"): Promise<Map<string, number[]>> {
+// Three separate weather models. Their average, corrected for the station's
+// recent misses, scored best on settled contracts (see scripts/backtest-crowd.mjs).
+const MODELS = ["gfs_seamless", "ecmwf_ifs025", "icon_seamless"];
+
+/** Each model's high or low for the next few local days, in °F, by date. */
+async function modelsByDay(lat: number, lon: number, kind: "high" | "low"): Promise<Map<string, number[]>> {
   const field = kind === "high" ? "temperature_2m_max" : "temperature_2m_min";
   const out = new Map<string, number[]>();
   try {
-    const data = (await json(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&daily=${field}&models=gfs_seamless,ecmwf_ifs025&temperature_unit=fahrenheit&timezone=auto&forecast_days=4`)) as { daily?: Record<string, Array<number | string | null>> };
+    const data = (await json(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=${field}&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=auto&forecast_days=4`)) as { daily?: Record<string, Array<number | string | null>> };
     const days = (data.daily?.time ?? []) as string[];
     days.forEach((day, at) => {
       const values: number[] = [];
-      for (const [key, column] of Object.entries(data.daily ?? {})) {
-        const value = column[at];
-        if (key.startsWith(field) && typeof value === "number" && Number.isFinite(value)) values.push(value);
+      for (const model of MODELS) {
+        const value = data.daily?.[`${field}_${model}`]?.[at];
+        if (typeof value === "number" && Number.isFinite(value)) values.push(value);
       }
-      out.set(day, values);
+      // The blend is only the blend when all three models answered.
+      if (values.length === MODELS.length) out.set(day, values);
     });
   } catch { /* the page still shows the crowd */ }
   return out;
 }
 
 /**
- * How far the station's official reading has been from a day-ahead forecast
- * lately. This is the correction that was scored: on settled contracts it cut
- * the forecast's miss score, though not to the crowd's level.
+ * How far the station's official reading has been from the three-model
+ * day-ahead blend lately. This is the correction that was scored.
  */
 async function stationMisses(lat: number, lon: number, station: string, kind: "high" | "low"): Promise<number[]> {
   try {
     const [runs, official] = await Promise.all([
-      json(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&temperature_unit=fahrenheit&timezone=auto&past_days=21&forecast_days=1`) as Promise<{ hourly?: { time?: string[]; temperature_2m_previous_day1?: Array<number | null> } }>,
+      json(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=auto&past_days=21&forecast_days=1`) as Promise<{ hourly?: Record<string, Array<number | string | null>> }>,
       stationDays(station),
     ]);
-    const byDay = new Map<string, { high: number; low: number; n: number }>();
-    (runs.hourly?.time ?? []).forEach((stamp, i) => {
-      const value = runs.hourly?.temperature_2m_previous_day1?.[i];
-      if (value == null) return;
-      const day = stamp.slice(0, 10);
-      const cell = byDay.get(day) ?? { high: value, low: value, n: 0 };
-      cell.high = Math.max(cell.high, value);
-      cell.low = Math.min(cell.low, value);
-      cell.n += 1;
-      byDay.set(day, cell);
+    const times = (runs.hourly?.time ?? []) as string[];
+    // Per model and day: the day's high and low from the forecast made the day before.
+    const perModel = MODELS.map((model) => {
+      const column = runs.hourly?.[`temperature_2m_previous_day1_${model}`] ?? [];
+      const byDay = new Map<string, { high: number; low: number; n: number }>();
+      times.forEach((stamp, i) => {
+        const value = column[i];
+        if (typeof value !== "number") return;
+        const day = stamp.slice(0, 10);
+        const cell = byDay.get(day) ?? { high: value, low: value, n: 0 };
+        cell.high = Math.max(cell.high, value);
+        cell.low = Math.min(cell.low, value);
+        cell.n += 1;
+        byDay.set(day, cell);
+      });
+      return byDay;
     });
     const misses: number[] = [];
-    for (const [day, cell] of byDay) {
+    for (const day of new Set(times.map((stamp) => stamp.slice(0, 10)))) {
       const seen = official.get(day);
-      if (seen && cell.n >= 24) misses.push(seen[kind] - cell[kind]);
+      const cells = perModel.map((byDay) => byDay.get(day));
+      if (!seen || cells.some((cell) => !cell || cell.n < 24)) continue;
+      const blend = cells.reduce((sum, cell) => sum + cell![kind], 0) / cells.length;
+      misses.push(seen[kind] - blend);
     }
     return misses;
   } catch {
@@ -117,7 +130,7 @@ export const loadWeather = createServerFn({ method: "GET" }).handler(async (): P
   if (cache && Date.now() - cache.at < 10 * 60 * 1000) return cache.rows;
   // Forecast inputs for every city load together; the exchange is asked one city at a time.
   const inputs = await Promise.all(CITIES.map(async ([, lat, lon, kind, , station]) => ({
-    members: await ensembleByDay(lat, lon, kind),
+    members: await modelsByDay(lat, lon, kind),
     misses: await stationMisses(lat, lon, station, kind),
   })));
   const out: WeatherCity[] = [];
@@ -144,7 +157,7 @@ export const loadWeather = createServerFn({ method: "GET" }).handler(async (): P
           if (crowd == null || !m.ticker) continue;
           const strike = { type: m.strike_type, floor: m.floor_strike, cap: m.cap_strike };
           // The scored model when the station has a recent record; otherwise the raw ensemble.
-          const ours = center != null && shift != null && spread != null ? bucketChance(strike, [center], spread) : values.length >= 20 ? bucketChance(strike, values, ENSEMBLE_SPREAD) : null;
+          const ours = center != null && shift != null && spread != null ? bucketChance(strike, [center], spread) : values.length ? bucketChance(strike, [ensemble!], DAY_AHEAD_SPREAD) : null;
           rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd, ours, ticker: m.ticker, closes: m.close_time ?? null });
         }
         if (!rows.length) continue;
