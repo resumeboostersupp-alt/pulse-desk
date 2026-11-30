@@ -2439,17 +2439,10 @@ function candidatesOf(plays: PlaysResult | null) {
 const capText = (cap: number) => (cap >= 1000 ? `$${(cap / 1000).toFixed(0)}B` : cap ? `$${cap}M` : "");
 const gainText = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(0)}%`;
 
-/** True when "also a six-month winner" beat the plain list in both halves of history. */
-function doubleProven() {
-  return playsCompare.rows.find((row) => row.id === "both-spans")?.verdict === "better in both halves";
-}
-
 function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; onGo: (tab: Tab) => void; onOpen: (quote: Quote) => void }) {
   const lead = leadRecord();
   const all = candidatesOf(plays);
-  // Where the narrower list has earned it, the strip leads with those names.
-  const narrow = doubleProven() ? all.filter((pick) => pick.six) : [];
-  const top = [...(narrow.length >= 6 ? narrow : all)].sort((a, b) => b.cap - a.cap).slice(0, 6);
+  const top = [...all].sort((a, b) => b.cap - a.cap).slice(0, 6);
   return (
     <section className="rounded-xl border border-primary/40 bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
@@ -2655,6 +2648,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <th className="px-4 py-2 font-medium">Kept</th>
                 <th className="px-2 py-2 font-medium">Against the list, first half</th>
                 <th className="px-2 py-2 font-medium">Second half</th>
+                <th className="px-2 py-2 font-medium">Last 5 years</th>
                 <th className="px-2 py-2 font-medium">A year / swing / worst fall</th>
                 <th className="px-2 py-2 font-medium">Return per unit of swing</th>
                 <th className="px-4 py-2 font-medium">Verdict</th>
@@ -2669,6 +2663,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   </td>
                   <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                   <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-2">{row.recent[0] ? <>{pc(row.recent[0].gap, 2)} <span className="text-muted">({row.recent[0].t.toFixed(1)} se)</span></> : "—"}</td>
                   <td className="px-2 py-2">{pc(row.kept.yearly, 0)} / {(row.kept.swing * 100).toFixed(0)}% / {pc(row.kept.worstFall, 0)}</td>
                   <td className="px-2 py-2">{(row.kept.yearly / row.kept.swing).toFixed(2)}</td>
                   <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("better") ? "text-up" : row.verdict.startsWith("worse") ? "text-down" : "text-muted"}`}>{row.verdict}</td>
@@ -2677,6 +2672,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               {playsCompare.rows[0] && (
                 <tr className="border-t border-border text-muted">
                   <td className="px-4 py-2 font-sans">The whole list</td>
+                  <td className="px-2 py-2">—</td>
                   <td className="px-2 py-2">—</td>
                   <td className="px-2 py-2">—</td>
                   <td className="px-2 py-2">{pc(playsCompare.rows[0].list.yearly, 0)} / {(playsCompare.rows[0].list.swing * 100).toFixed(0)}% / {pc(playsCompare.rows[0].list.worstFall, 0)}</td>
@@ -2689,7 +2685,8 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
           <li>Trying {playsCompare.rows.length} ideas makes it likelier that one clears the bar by luck, so treat a pass here as weaker than a pass on the first try.</li>
-          <li>The narrower lists that won also swing more and fell further. The very top of the list earned nothing extra per unit of swing, so it gets no marker; the six-month one earned slightly more.</li>
+          <li>The narrower lists that won also swing more and fell further than the list they came from.</li>
+          {double?.recent[0] && <li>Over the last five years alone, the six-month marker added {pc(double.recent[0].gap, 2)} a month ({double.recent[0].t.toFixed(1)} standard errors). {double.recent[0].t >= 2 ? "It has kept its edge recently." : "That is far smaller than over the whole history, so most of its edge may be gone. Read the marker as a description, not a reason."}</li>}
           <li>The missing-companies problem applies with more force to the most extreme winners. Returns here are lifted by it.</li>
           <li>Re-run with <span className="font-mono">npm run compare:plays</span>.</li>
         </ul>
