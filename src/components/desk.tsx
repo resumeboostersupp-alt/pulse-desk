@@ -525,7 +525,11 @@ export function Desk() {
     if (!series || !entry) return null;
     const months = monthEnds(series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0).map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), c: bar.c }))).map((month) => month.c);
     const up12 = TREND_RULES.find((rule) => rule.id === "mom12")?.up(months, months.length - 1) ?? null;
+    const pick = series.kind === "equity" ? plays?.plays?.lists.momentum?.find((row) => row.symbol === series.id) : undefined;
+    const lead = leadRecord();
     return recommendAsset({
+      momentum: pick && pick.rank != null && plays?.plays ? { rank: pick.rank, of: plays.plays.stocks, gain: pick.score } : null,
+      momentumRecord: lead,
       kind: series.kind,
       symbol: series.symbol,
       up12,
@@ -534,7 +538,7 @@ export function Desk() {
       trend: trendResults.rows.find((row) => row.kind === series.kind && row.rule === "mom12"),
       price: (n) => fmt(n, n < 20 ? 4 : 2),
     });
-  }, [series, entry]);
+  }, [series, entry, plays]);
 
   const chartData = useMemo(() => {
     const bars = series?.bars ?? [];
@@ -637,6 +641,7 @@ export function Desk() {
             context={context}
             now={now}
             watch={watch}
+            plays={plays}
             onGo={setTab}
             onOpen={openMarket}
           />
@@ -803,6 +808,11 @@ export function Desk() {
                     </p>
                   </div>
 
+                  {recommendation && (
+                    <div className="mb-4">
+                      <Recommend rec={recommendation} />
+                    </div>
+                  )}
                   <div className="mb-3 flex flex-wrap gap-2">
                     {([
                       [60, "3M"],
@@ -858,7 +868,6 @@ export function Desk() {
                   </div>
                   <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted lime entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
 
-                  {recommendation && <Recommend rec={recommendation} />}
                   {entry && <EntryLevels levels={entry.levels} scored={entry.scored} />}
                   {entry && <ExitLevels exits={entry.exits} plans={entry.plans} scored={entry.scored} />}
                   {series && <TrendNote bars={series.bars} kind={series.kind} />}
@@ -896,7 +905,7 @@ function loadWatch(): WatchItem[] {
 const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
-  { label: "Find", items: [{ id: "plays", label: "Plays" }, { id: "portfolio", label: "Portfolio" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
+  { label: "Find", items: [{ id: "plays", label: "Opportunities" }, { id: "portfolio", label: "Portfolio" }, { id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "macro", label: "Macro" }, { id: "events", label: "News" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }] },
 ];
@@ -921,7 +930,10 @@ function Recommend({ rec, compact = false }: { rec: Recommendation; compact?: bo
   );
   return (
     <div className={`${compact ? "mt-2" : "mt-4"} rounded-xl border ${edge} bg-surface-2 ${compact ? "px-3 py-2" : "p-4"}`}>
-      <p className={`text-[11px] font-semibold uppercase tracking-wider ${mark}`}>Recommendation</p>
+      <p className="flex flex-wrap items-center gap-2">
+        <span className={`text-[11px] font-semibold uppercase tracking-wider ${mark}`}>Recommendation</span>
+        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${edge} ${mark}`}>{rec.headline}</span>
+      </p>
       <p className={`mt-1 ${compact ? "text-sm" : "text-base"}`}>{rec.text}</p>
       {compact ? (
         <details className="mt-1">
@@ -983,9 +995,11 @@ function Today({
   context,
   now,
   watch,
+  plays,
   onGo,
   onOpen,
 }: {
+  plays: PlaysResult | null;
   board: Quote[] | null;
   record: RecordResult | null;
   screener: ScreenerResult | null;
@@ -1021,9 +1035,11 @@ function Today({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          What is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on. Grey means it was scored and showed nothing.
+Candidates first, then what is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on; grey means it was scored and showed nothing.
         </p>
       </div>
+
+      <OpportunityStrip plays={plays} onGo={onGo} onOpen={onOpen} />
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
@@ -2404,52 +2420,197 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
   );
 }
 
+/** The scored record of the lead rule, in the shape the recommendation field wants. */
+function leadRecord() {
+  const row = factorResults.rows.find((r) => r.id === "momentum");
+  return row ? { first: row.first.gap, second: row.second.gap, winMonths: row.winMonths, months: row.months, proven: row.verdict === "holds in both halves", worstFall: row.top.worstFall, allWorstFall: row.all.worstFall } : null;
+}
+
+/** Candidates: the past year's strongest stocks that are still above where they were a year ago. */
+function candidatesOf(plays: PlaysResult | null) {
+  return (plays?.plays?.lists.momentum ?? []).filter((pick) => pick.up12 !== false);
+}
+
+const capText = (cap: number) => (cap >= 1000 ? `$${(cap / 1000).toFixed(0)}B` : cap ? `$${cap}M` : "");
+const gainText = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(0)}%`;
+
+function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; onGo: (tab: Tab) => void; onOpen: (quote: Quote) => void }) {
+  const lead = leadRecord();
+  const all = candidatesOf(plays);
+  const top = [...all].sort((a, b) => b.cap - a.cap).slice(0, 6);
+  return (
+    <section className="rounded-xl border border-primary/40 bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <div>
+          <h2 className="text-sm font-medium">Opportunities</h2>
+          <p className="text-xs text-muted">
+            {lead ? `The past year's strongest stocks. That group beat the average stock in ${Math.round(lead.winMonths * 100)}% of ${lead.months} months.` : "The past year's strongest stocks."}
+          </p>
+        </div>
+        {lead && <Badge tone={lead.proven ? "scored" : "pending"}>{lead.proven ? "Rule held up" : "A lead, not proven"}</Badge>}
+      </div>
+      {!plays && <p className="px-4 py-4 text-sm text-muted">Loading candidates…</p>}
+      {plays && !top.length && <p className="px-4 py-4 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
+      <ul className="grid divide-border sm:grid-cols-2 xl:grid-cols-3">
+        {top.map((pick) => (
+          <li key={pick.symbol} className="border-b border-border sm:border-r">
+            <button type="button" onClick={() => onOpen({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2">
+              <span className="min-w-0">
+                <span className="font-mono text-sm font-medium">{pick.symbol}</span>
+                <span className="ml-2 truncate text-xs text-muted">{pick.name}</span>
+                <span className="block text-[11px] text-muted">{pick.sector} · {capText(pick.cap)} · rank {pick.rank}</span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="block font-mono text-lg text-up">{gainText(pick.score)}</span>
+                <span className="block text-[10px] uppercase tracking-wider text-muted">12 months</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => onGo("plays")} className="w-full px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
+        {all.length ? `See all ${all.length} candidates and why they are here →` : "Open opportunities →"}
+      </button>
+    </section>
+  );
+}
+
 function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pick: { symbol: string; name: string }) => void }) {
-  const [shown, setShown] = useState("momentum");
+  const [sector, setSector] = useState("All");
+  const [size, setSize] = useState(0);
+  const [order, setOrder] = useState<"strength" | "size">("size");
+  const [more, setMore] = useState(false);
+  const [shown, setShown] = useState("reversal");
   const pc = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
-  const held = factorResults.rows.filter((row) => row.verdict === "holds in both halves");
   const lead = factorResults.rows.find((row) => row.id === "momentum");
+  const guarded = factorResults.rows.find((row) => row.id === "momentum+market");
+  const proven = lead?.verdict === "holds in both halves";
   const pooled = (row: (typeof factorResults.rows)[number]) => (row.first.gap * row.first.months + row.second.gap * row.second.months) / (row.first.months + row.second.months);
-  const factor = FACTORS.find((f) => f.id === shown) ?? FACTORS[0];
-  const scored = factorResults.rows.find((row) => row.id === factor.id);
-  const list = result?.plays?.lists[factor.id] ?? [];
+  const all = candidatesOf(result);
+  const dropped = (result?.plays?.lists.momentum ?? []).length - all.length;
+  const sectors = ["All", ...[...new Set(all.map((pick) => pick.sector).filter(Boolean))].sort()];
+  const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
+  const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
   const rec = result?.record;
+  const factor = FACTORS.find((f) => f.id === shown) ?? FACTORS[0];
+  const other = result?.plays?.lists[factor.id] ?? [];
+  const select = "rounded-md border border-border bg-bg px-2 py-1.5 text-sm";
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-xs uppercase tracking-wider text-muted">Plays</p>
-          <Badge tone={held.length ? "scored" : "pending"}>{held.length ? `${held.length} proven` : "Leads, not proven"}</Badge>
+          <p className="text-xs uppercase tracking-wider text-muted">Opportunities</p>
+          <Badge tone={proven ? "scored" : "pending"}>{proven ? "Rule held up" : "A lead, not proven"}</Badge>
         </div>
-        <h1 className="mt-1 text-2xl font-semibold">{held.length ? "Stock rules that held up" : "No stock rule is proven yet. One is close."}</h1>
+        <h1 className="mt-1 text-2xl font-semibold">{all.length ? `${all.length} candidates this month` : "Candidates"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          {factorResults.rows.length} rules that systematic funds use to pick stocks were each run on {factorResults.stocks.toLocaleString()} stocks, month by month from {factorResults.from} to {factorResults.to}. Each month a rule's top tenth was held for the following month and compared with holding every stock equally. A rule is proven only if its top tenth won by two standard errors in both halves of that history.
+          These are the stocks that gained the most over the past year and are still above where they stood a year ago. {proven
+            ? "Of everything tested on this site, this is the one rule about which stocks to hold that has cleared the bar: it beat the average stock in both halves of twenty-five years."
+            : "Of everything tested on this site, that is the one rule about which stocks to hold that has come close to earning its place."}{" "}
+          It is a statement about the group. Any single name can fall, and the group has fallen further than the market at its worst.
         </p>
         {lead && (
-          <Recommend
-            rec={{
-              tone: "none",
-              text: held.length
-                ? `Proven so far: ${held.map((row) => FACTORS.find((f) => f.id === row.id)?.label).join(", ")}. The list below is this month's names.`
-                : "Nothing here is proven enough to act on. The twelve-month winners are the lead worth watching, and this month's names are being graded.",
-              why: [
-                `Twelve-month winners beat the average stock in ${Math.round(lead.winMonths * 100)}% of ${lead.months} months, by ${pc(pooled(lead))} a month on average.`,
-                `Split in two, the edge was ${pc(lead.first.gap)} a month (${lead.first.t.toFixed(1)} standard errors) and then ${pc(lead.second.gap)} (${lead.second.t.toFixed(1)}). The bar is 2.0 in each half, and it cleared neither.`,
-                factorResults.notes[0],
-                rec && rec.months > 0
-                  ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (${pc(rec.top ?? 0)} against ${pc(rec.all ?? 0)}).`
-                  : `Each month's list is written down and graded a month later against every stock scanned. ${rec?.pending ?? 0} waiting; none graded yet.`,
-                "This is the same for everyone looking at the page. It knows nothing about your situation.",
-              ],
-            }}
-          />
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-border bg-bg px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">Why they are here</p>
+              <p className="mt-1 font-mono text-2xl text-primary">{Math.round(lead.winMonths * 100)}%</p>
+              <p className="text-xs text-muted">of {lead.months} months, the past year's top tenth beat the average stock, by {pc(pooled(lead))} a month.</p>
+            </div>
+            <div className="rounded-xl border border-border bg-bg px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">How sure</p>
+              <p className={`mt-1 font-mono text-2xl ${proven ? "text-up" : "text-fg"}`}>{proven ? "Held up" : "Not proven"}</p>
+              <p className="text-xs text-muted">
+                Edge of {pc(lead.first.gap)} a month in the first half of history ({lead.first.t.toFixed(1)} standard errors) and {pc(lead.second.gap)} in the second ({lead.second.t.toFixed(1)}). The bar is 2.0 in both.
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-bg px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">The risk</p>
+              <p className="mt-1 font-mono text-2xl text-down">{pc(lead.top.worstFall, 0)}</p>
+              <p className="text-xs text-muted">worst fall for the top tenth, against {pc(lead.all.worstFall, 0)} for every stock. Winners fall hard when the market turns.</p>
+            </div>
+          </div>
+        )}
+        <ul className="mt-4 list-disc space-y-1.5 pl-4 text-sm text-muted">
+          {stock && <li>Timing: if buying, buy at the market. Waiting for a dip made the average entry {Math.abs(stock.improvement * 100).toFixed(2)}% worse in stocks, on {stock.fills.n.toLocaleString()} cases.</li>}
+          {guarded && <li>Holding winners only while the average stock is above its ten-month average: edge {pc(guarded.first.gap)} then {pc(guarded.second.gap)} a month, worst fall {pc(guarded.top.worstFall, 0)}. Verdict: {guarded.verdict}.</li>}
+          <li>{factorResults.notes[0]}</li>
+          <li>
+            {rec && rec.months > 0
+              ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (${pc(rec.top ?? 0)} against ${pc(rec.all ?? 0)}).`
+              : `Each month's list is written down and graded a month later against every stock scanned. ${rec?.pending ?? 0} waiting; none graded yet.`}
+          </li>
+          <li>The list is the same for everyone. It knows nothing about your situation, and a candidate is not a promise.</li>
+        </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-4 py-3">
+          <div>
+            <h2 className="text-sm font-medium">This month's candidates</h2>
+            <p className="text-xs text-muted">
+              {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString()} stocks.` : "The ranking is refreshed once a day after the close."}
+              {dropped > 0 ? ` ${dropped} of the top tenth were left out for falling below their level of a year ago.` : ""}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <select aria-label="Sector" value={sector} onChange={(event) => setSector(event.target.value)} className={select}>
+              {sectors.map((name) => (
+                <option key={name} value={name}>{name === "All" ? "All sectors" : name}</option>
+              ))}
+            </select>
+            <select aria-label="Company size" value={size} onChange={(event) => setSize(Number(event.target.value))} className={select}>
+              <option value={0}>Any size</option>
+              <option value={10000}>$10B and up</option>
+              <option value={100000}>$100B and up</option>
+            </select>
+            <select aria-label="Order" value={order} onChange={(event) => setOrder(event.target.value === "size" ? "size" : "strength")} className={select}>
+              <option value="size">Largest first</option>
+              <option value="strength">Strongest first</option>
+            </select>
+          </div>
+        </div>
+        {!result && <p className="px-4 py-6 text-sm text-muted">Loading candidates…</p>}
+        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">No database is attached, so rankings cannot be stored.</p>}
+        {result && !result.unavailable && !all.length && <p className="px-4 py-6 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
+        {all.length > 0 && !list.length && <p className="px-4 py-6 text-sm text-muted">No candidate matches those filters.</p>}
+        <ul className="grid lg:grid-cols-2">
+          {list.slice(0, more ? 400 : 30).map((pick) => (
+            <li key={pick.symbol} className="border-b border-border lg:border-r">
+              <button type="button" onClick={() => onOpen(pick)} className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2">
+                <span className="min-w-0">
+                  <span className="font-mono text-sm font-medium">{pick.symbol}</span>
+                  <span className="ml-2 text-sm">{pick.name}</span>
+                  <span className="mt-0.5 block text-[11px] text-muted">{pick.sector}{pick.cap ? ` · ${capText(pick.cap)}` : ""}</span>
+                  <span className="mt-1.5 flex flex-wrap gap-1.5">
+                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
+                    <span className="rounded-full border border-up/40 px-2 py-0.5 text-[10px] uppercase tracking-wider text-up">Above its level a year ago</span>
+                    {pick.month1 != null && (
+                      <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${pick.month1 >= 0 ? "border-border text-muted" : "border-down/40 text-down"}`}>Last month {gainText(pick.month1)}</span>
+                    )}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-mono text-xl text-up">{gainText(pick.score)}</span>
+                  <span className="block text-[10px] uppercase tracking-wider text-muted">12 months</span>
+                  <span className="mt-1 block text-[11px] text-primary">Chart and levels →</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {list.length > 30 && (
+          <button type="button" onClick={() => setMore((open) => !open)} className="w-full px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
+            {more ? "Show the first 30" : `Show all ${list.length}`}
+          </button>
         )}
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">The rules, scored</h2>
-          <p className="text-xs text-muted">Edge is the top tenth's monthly return minus the average stock's. Press a row to see this month's names for that rule.</p>
+          <h2 className="text-sm font-medium">Every rule that was tested</h2>
+          <p className="text-xs text-muted">
+            {factorResults.rows.length} rules, each run on {factorResults.stocks.toLocaleString()} stocks month by month from {factorResults.from} to {factorResults.to}. Edge is the top tenth's monthly return minus the average stock's. A rule is proven only at two standard errors in both halves.
+          </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -2468,12 +2629,10 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               {factorResults.rows.map((row) => {
                 const f = FACTORS.find((x) => x.id === row.id);
                 return (
-                  <tr key={row.id} onClick={() => setShown(row.id)} className={`cursor-pointer border-t border-border hover:bg-surface-2 ${shown === row.id ? "bg-surface-2" : ""}`}>
+                  <tr key={row.id} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">
-                      <button type="button" onClick={() => setShown(row.id)} aria-pressed={shown === row.id} className="text-left">
-                        {f?.label ?? row.id}
-                        <span className="block text-[11px] text-muted">{f?.blurb}</span>
-                      </button>
+                      {f?.label ?? "Twelve-month winners, market in an uptrend"}
+                      <span className="block text-[11px] text-muted">{f?.blurb ?? "The same rule, held only while the average stock is above its ten-month average."}</span>
                     </td>
                     <td className="px-2 py-2">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                     <td className="px-2 py-2">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
@@ -2491,35 +2650,32 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           {factorResults.notes.map((line) => (
             <li key={line}>{line}</li>
           ))}
-          <li>Re-run with <span className="font-mono">npm run backtest:factors</span>.</li>
+          <li>Re-run with <span className="font-mono">npm run backtest:factors</span>. It takes several minutes.</li>
         </ul>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-sm font-medium">{factor.label}: this month's names</h2>
-            <p className="text-xs text-muted">
-              {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString()} stocks. The forty highest of the top tenth are shown, largest company first.` : "The ranking is refreshed once a day after the close."}
-            </p>
+            <h2 className="text-sm font-medium">Names under the other rules</h2>
+            <p className="text-xs text-muted">For reference. None of these rules earned a place, so these are not candidates.</p>
           </div>
-          {scored && <Badge tone={scored.verdict.startsWith("holds") ? "scored" : "none"}>{scored.verdict.startsWith("holds") ? "Held up" : "Not proven"}</Badge>}
+          <select aria-label="Rule" value={shown} onChange={(event) => setShown(event.target.value)} className={select}>
+            {FACTORS.filter((f) => f.id !== "momentum").map((f) => (
+              <option key={f.id} value={f.id}>{f.label}</option>
+            ))}
+          </select>
         </div>
-        {!result && <p className="px-4 py-6 text-sm text-muted">Loading the rankings…</p>}
-        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">No database is attached, so rankings cannot be stored.</p>}
-        {result && !result.unavailable && !list.length && <p className="px-4 py-6 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
-        <ul className="grid divide-y divide-border sm:grid-cols-2 sm:divide-y-0">
-          {[...list].sort((a, b) => b.cap - a.cap).map((pick) => (
+        {!other.length && <p className="px-4 py-6 text-sm text-muted">Nothing stored for this rule yet.</p>}
+        <ul className="grid sm:grid-cols-2">
+          {[...other].sort((a, b) => b.cap - a.cap).slice(0, 20).map((pick) => (
             <li key={pick.symbol} className="border-b border-border">
               <button type="button" onClick={() => onOpen(pick)} className="grid w-full grid-cols-[1fr_auto] items-baseline gap-3 px-4 py-2 text-left hover:bg-surface-2">
                 <span className="min-w-0 truncate">
                   <span className="font-mono text-sm">{pick.symbol}</span>
                   <span className="ml-2 text-xs text-muted">{pick.name}</span>
-                  <span className="block text-[11px] text-muted">{pick.sector}{pick.cap ? ` · $${pick.cap >= 1000 ? `${(pick.cap / 1000).toFixed(0)}B` : `${pick.cap}M`}` : ""}</span>
                 </span>
-                <span className="font-mono text-xs text-muted">
-                  {factor.id === "lowvol" ? `${(Math.abs(pick.score) * 100).toFixed(1)}% a month` : factor.id === "nearhigh" ? `${Math.round(pick.score * 100)}% of high` : pc(factor.id === "reversal" ? -pick.score : pick.score, 0)}
-                </span>
+                <span className="font-mono text-xs text-muted">{pick.sector}</span>
               </button>
             </li>
           ))}
@@ -2549,6 +2705,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
         {yard && calm && (
           <Recommend
             rec={{
+              headline: "Trade-off",
               tone: "none",
               text: better.length
                 ? `${better.map((row) => RULES.find((x) => x.id === row.id)?.label).join(" and ")} gave more return for the risk than 60/40 in both halves.`
@@ -2765,6 +2922,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         <Recommend
           compact
           rec={{
+            headline: "Crowd's price",
             tone: "none",
             text: "Take the crowd's price on each line as the estimate. There is no edge in these lines for this model.",
             why: [
@@ -3288,6 +3446,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                 <Recommend
                   compact
                   rec={{
+                    headline: "Top picks",
                     tone: "act",
                     text: `Likeliest to lead this game: ${POSITIONS.map((p) => (game.picks[p][0] ? `${p} ${game.picks[p][0].name}` : null)).filter(Boolean).join(", ")}${game.homeWin != null ? `. The line favors ${game.homeWin >= 0.5 ? game.home : game.away} at ${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%.` : "."}`,
                     why: [

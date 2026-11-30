@@ -14,6 +14,17 @@ const trend = (alwaysFall: number, trendFall: number, alwaysRatio: number, trend
   first: { months: 300, afterUp: 0.01, afterDown: 0.005, gap: 0.005, t: 1.8 }, second: { months: 300, afterUp: 0.01, afterDown: 0.009, gap: 0.001, t: 0.6 },
   always: { yearly: 0.17, swing: 0.18, ratio: alwaysRatio, worstFall: alwaysFall }, trend: { yearly: 0.12, swing: 0.11, ratio: trendRatio, worstFall: trendFall }, verdict: "no edge",
 });
+test("a candidate carries the rule's record and its risk", () => {
+  const record = { first: 0.007, second: 0.008, winMonths: 0.63, months: 309, proven: true, worstFall: -0.56, allWorstFall: -0.51 };
+  const rec = recommendAsset({ ...base, up12: true, scored: scored(-0.003, 0.0003), trend: undefined, momentum: { rank: 14, of: 2391, gain: 2.01 }, momentumRecord: record });
+  assert.equal(rec.headline, "Candidate");
+  assert.match(rec.text, /rank 14 of 2,391/);
+  assert.ok(rec.why[0].includes("63% of 309 months"));
+  assert.ok(rec.why[1].includes("56%"));
+  assert.equal(recommendAsset({ ...base, up12: true, scored: scored(-0.003, 0.0003), trend: undefined, momentum: { rank: 14, of: 2391, gain: 2.01 }, momentumRecord: { ...record, proven: false } }).headline, "Candidate, unproven");
+  assert.equal(recommendAsset({ ...base, up12: true, scored: scored(-0.003, 0.0003), trend: undefined }).headline, "No signal");
+});
+
 const base = { kind: "equity", symbol: "TEST", levels: [{ odds: 0.5, price: 98, below: 0.02 }], price: (n: number) => n.toFixed(2) };
 
 test("it never says buy or sell", () => {

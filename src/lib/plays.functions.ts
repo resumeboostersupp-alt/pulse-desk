@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 
-export type PlayPick = { symbol: string; name: string; sector: string; cap: number; score: number };
+export type PlayPick = { symbol: string; name: string; sector: string; cap: number; score: number; rank?: number; up12?: boolean | null; month1?: number | null };
 export type PlayLists = {
   /** The month-end the rankings were read at. */
   asOf: string;

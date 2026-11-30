@@ -312,7 +312,25 @@ async function collectPlays(sql: Sql, force: boolean): Promise<string> {
   const at = calendar.length - 1;
   const lists: Record<string, unknown[]> = {};
   for (const factor of FACTORS) {
-    lists[factor.id] = topTenth(factor, series, at).slice(0, 40).map((pick) => ({ symbol: pick.symbol, name: info.get(pick.symbol)?.n ?? pick.symbol, sector: info.get(pick.symbol)?.sec ?? "", cap: info.get(pick.symbol)?.cap ?? 0, score: pick.score }));
+    // The lead rule keeps its whole top tenth, with what the Opportunities page needs to explain each name.
+    const whole = factor.id === FACTORS[0].id;
+    lists[factor.id] = topTenth(factor, series, at).slice(0, whole ? 400 : 40).map((pick, rank) => {
+      const closes = series.get(pick.symbol)!;
+      const now = closes[at];
+      const yearAgo = closes[at - 12];
+      const monthAgo = closes[at - 1];
+      return {
+        symbol: pick.symbol,
+        name: info.get(pick.symbol)?.n ?? pick.symbol,
+        sector: info.get(pick.symbol)?.sec ?? "",
+        cap: info.get(pick.symbol)?.cap ?? 0,
+        score: pick.score,
+        rank: rank + 1,
+        // Above where it stood twelve months ago, and how the latest month went.
+        up12: now != null && yearAgo != null ? now > yearAgo : null,
+        month1: now != null && monthAgo != null ? now / monthAgo - 1 : null,
+      };
+    });
   }
   const value = JSON.stringify({ asOf: calendar[at], stocks: series.size, lists });
   await sql`insert into kv (key, value, at) values ('plays', ${value}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;

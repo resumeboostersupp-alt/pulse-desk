@@ -12,6 +12,8 @@ import { entryVerdict } from "./entry.ts";
 import type { TrendRow } from "./trend.ts";
 
 export type Recommendation = {
+  /** Two or three words for scanning a list: "Candidate", "Caution", "No signal". */
+  headline: string;
   /** The sentence shown in the field. */
   text: string;
   /** "act" when the evidence favors doing something specific, "caution" for a risk flag, "none" when it favors nothing. */
@@ -31,6 +33,10 @@ export type AssetInput = {
   levels: EntryLevel[];
   /** This class's scored result for the twelve-month trend rule. */
   trend: TrendRow | undefined;
+  /** Where the stock sits among the past year's winners, when it is in the top tenth. */
+  momentum?: { rank: number; of: number; gain: number } | null;
+  /** The scored record of that rule: its edge per month in each half, how often it won, and whether it cleared the bar. */
+  momentumRecord?: { first: number; second: number; winMonths: number; months: number; proven: boolean; worstFall: number; allWorstFall: number } | null;
   /** Formats a price the way the page does. */
   price: (n: number) => string;
 };
@@ -77,8 +83,18 @@ export function recommendAsset(input: AssetInput): Recommendation {
       why.push(`Risk: the twelve-month trend rule did not improve return for the risk taken in ${group}, so it is not used as a flag here.`);
     }
   }
+  // 4. The one lead on which stocks: the past year's winners.
+  let headline = tone === "caution" ? "Caution" : "No signal";
+  const m = input.momentum;
+  const record = input.momentumRecord;
+  if (m && record && tone !== "caution") {
+    headline = record.proven ? "Candidate" : "Candidate, unproven";
+    text = `Candidate: ${input.symbol} is among the past year's strongest stocks (rank ${m.rank.toLocaleString()} of ${m.of.toLocaleString()}). ${text.replace(/^No call on direction\. /, "").replace(/^No call on direction, and/, "There is")}`;
+    why.unshift(`Why it is a candidate: it gained ${pc(m.gain, 0)} over the twelve months before last month. Stocks in that top tenth went on to beat the average stock in ${Math.round(record.winMonths * 100)}% of ${record.months} months, by ${pc(record.first, 1)} a month in the first half of that history and ${pc(record.second, 1)} in the second. ${record.proven ? "That cleared this site's bar in both halves." : "That is a real lead but it did not clear this site's bar in both halves, so it is not proven."}`);
+    why.splice(1, 0, `What can go wrong: this is about the group, not this one stock, and the group lost in ${100 - Math.round(record.winMonths * 100)}% of months. Its worst fall was ${pc(record.worstFall, 0)}, against ${pc(record.allWorstFall, 0)} for every stock. The test also used only companies that are still large today, which flatters it.`);
+  }
   why.push("This is what the scored evidence supports for anyone looking at this page. It knows nothing about your situation.");
-  return { text, tone, why };
+  return { headline, text, tone, why };
 }
 
 export type EventInput = {
@@ -97,9 +113,9 @@ export type EventInput = {
 export function recommendEvent(input: EventInput): Recommendation {
   const why: string[] = [];
   if (input.settled) {
-    return { text: `Nothing to act on: ${input.subject} is all but decided.`, tone: "none", why: ["The crowd's top price is 90% or more. What is left is a price for certainty, not a forecast."] };
+    return { headline: "Decided", text: `Nothing to act on: ${input.subject} is all but decided.`, tone: "none", why: ["The crowd's top price is 90% or more. What is left is a price for certainty, not a forecast."] };
   }
-  if (!input.crowdFavorite) return { text: `Nothing to act on: no contract for ${input.subject} has a tight quote.`, tone: "none", why: ["A wide gap between the bid and the ask is not a price anyone agreed on."] };
+  if (!input.crowdFavorite) return { headline: "No price", text: `Nothing to act on: no contract for ${input.subject} has a tight quote.`, tone: "none", why: ["A wide gap between the bid and the ask is not a price anyone agreed on."] };
   const crowdBetter = input.crowdScore != null && input.oursScore != null && input.crowdScore < input.oursScore;
   if (input.crowdScore != null && input.oursScore != null) {
     why.push(`On ${input.scoredOn.toLocaleString()} settled contracts the crowd's miss score was ${input.crowdScore.toFixed(3)} and this site's model scored ${input.oursScore.toFixed(3)} (lower is better; always saying 50% scores 0.250).`);
@@ -109,6 +125,7 @@ export function recommendEvent(input: EventInput): Recommendation {
   if (agree) why.push("The model's favorite is the same.");
   why.push(`A price of ${pc(input.crowdFavorite.p, 0)} already pays out as if it happens ${pc(input.crowdFavorite.p, 0)} of the time, so agreeing with it is the best estimate, not an edge.`);
   return {
+    headline: "Crowd's pick",
     text: crowdBetter || input.oursScore == null
       ? `Most likely: “${input.crowdFavorite.label}”, at the crowd's ${pc(input.crowdFavorite.p, 0)}. Take the crowd's price as the estimate; no edge here.`
       : `Most likely: “${input.crowdFavorite.label}”, at the crowd's ${pc(input.crowdFavorite.p, 0)}.`,
