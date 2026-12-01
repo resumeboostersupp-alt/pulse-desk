@@ -31,6 +31,8 @@ async function get(url, venue) {
   if (!res) return null;
   if (res.status === 429 || res.status === 403) {
     refused[venue] = `${new URL(url).host} answered ${res.status}`;
+    // Kept with what was read, so a later scoring run still says the read was cut short.
+    if (cache[venue]) cache[venue].refused = refused[venue];
     return null;
   }
   return res.ok ? res.json() : res.status === 404 ? { missing: true } : null;
@@ -211,6 +213,7 @@ async function kalshi() {
       process.stdout.write(".");
     }
   }
+  if (k.listed && k.sample && k.done >= k.sample.length) delete k.refused;
   save();
   console.log(`\nKalshi: ${k.cases.length} bets.`);
 }
@@ -337,7 +340,7 @@ function score(venue, raw, dropped) {
   const passed = corrections.filter((c) => c.pass).sort((a, b) => b.test.mean - a.test.mean);
   const cats = [...new Set(rows.map((r) => r.cat))].sort();
   return {
-    refused: refused[venue] || null,
+    refused: refused[venue] || cache[venue]?.refused || null,
     dropped,
     bets: rows.length,
     blocks: new Set(rows.map((r) => r.block)).size,

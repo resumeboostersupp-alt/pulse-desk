@@ -53,6 +53,9 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
   const poly = calibration.polymarket;
   const kalshi = calibration.kalshi;
   const best = poly.results.find((r) => r.id === "stretched");
+  const low = accuracy.polymarket.bands.filter((b) => b.to <= 0.2 + 1e-9);
+  const lowN = low.reduce((a, b) => a + b.n, 0);
+  const cheapAudit = { n: lowN, said: lowN ? low.reduce((a, b) => a + b.said * b.n, 0) / lowN : 0, came: lowN ? low.reduce((a, b) => a + b.came * b.n, 0) / lowN : 0 };
   const audited = accuracy.polymarket.use != null || accuracy.kalshi.use != null;
   const anyPass = poly.passed.length > 0 || shrinkResults.pass || cheapYes.pass || fieldCoherence.pass || audited;
   return (
@@ -114,6 +117,11 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
         <div>
           <p className="font-medium">5. The accuracy audit: how often each price came true, by exchange and category</p>
           <p className="mt-1 text-muted">The largest test here, and the only one whose bets were chosen without regard to how heavily they ended up trading. It answers two things: how accurate the price has been, and whether this site should ever show a different chance from the exchange's.</p>
+          {cheapAudit.n >= 500 && (
+            <p className="mt-1 text-muted">
+              It also settles test 3. The three earlier samples each took the most heavily traded bets of a day, and a long shot that comes true is traded heavily at the end, so they were leaning on the result. Chosen without that, {cheapAudit.n.toLocaleString()} Polymarket "yes" bets priced under 20 were priced {pct(cheapAudit.said)} on average and {pct(cheapAudit.came)} came true: {cheapAudit.came > cheapAudit.said ? "still more often than priced." : "no more often than priced. The cheap-yes lean was produced by how the bets were chosen, not by the market."}
+            </p>
+          )}
           <div className="mt-2">
             <AccuracyAudit />
           </div>
