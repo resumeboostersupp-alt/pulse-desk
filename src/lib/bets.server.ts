@@ -1,7 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
-import { quoteOf, kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -386,6 +386,80 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
   return { at: new Date().toISOString(), quotes, refused };
 }
 
+/**
+ * Ladders that contradict themselves. On a ladder ("above 90", "above 100", …) the easier outcome happens whenever
+ * the harder one does, so it can never be worth less. Where "yes" on the easier one can be bought for less than
+ * "yes" on the harder one can be sold for, buying the first and betting against the second pays at least a dollar
+ * for less than a dollar. Found in the stored list, then the listed ones are asked of the exchange again.
+ */
+async function ladderGaps(sql: Sql): Promise<{ gaps: LadderGap[]; checked: number }> {
+  const rows = await sql<{ venue: string; id: string; event_id: string; event: string; outcome: string; bid: number; ask: number; url: string }>`
+    select venue, id, event_id, event, outcome, bid, ask, url from bets
+    where not exclusive and bid is not null and ask is not null and ask >= bid
+      and (closes_at is null or closes_at > now() + interval '2 hours') and seen_at > now() - interval '12 hours'
+      and outcome ~* '^(above|over|at least|more than|greater than|below|under|less than|fewer than|by |before |[<>≥≤↑↓$0-9-])'`;
+  const ladders = new Map<string, Array<Rung & { id: string; event: string; label: string; bid: number; ask: number; url: string; venue: string }>>();
+  for (const row of rows) {
+    const rung = rungOf(row.outcome);
+    if (!rung) continue;
+    const key = `${row.venue}|${row.event_id}|${rung.kind}|${rung.shape}`;
+    const list = ladders.get(key) ?? [];
+    list.push({ ...rung, id: row.id, event: row.event, label: row.outcome, bid: Number(row.bid), ask: Number(row.ask), url: row.url ?? "", venue: row.venue });
+    ladders.set(key, list);
+  }
+  const gaps: LadderGap[] = [];
+  let checked = 0;
+  for (const list of ladders.values()) {
+    if (list.length < 2) continue;
+    checked += 1;
+    // The widest contradiction on each ladder; the others on it are the same mistake seen again.
+    let worst: LadderGap | null = null;
+    for (let i = 0; i < list.length; i++) {
+      for (let j = i + 1; j < list.length; j++) {
+        const pair = easierOf(list[i], list[j]);
+        if (!pair) continue;
+        const gap = pair.hard.bid - pair.easy.ask;
+        if (!(gap > 0.004) || (worst && gap <= worst.gap)) continue;
+        const fee = pair.easy.venue === "kalshi" ? kalshiFee(pair.easy.ask) + kalshiFee(1 - pair.hard.bid) : 0;
+        worst = { venue: pair.easy.venue, event: pair.easy.event, url: pair.easy.url, easy: { id: pair.easy.id, label: pair.easy.label, ask: pair.easy.ask }, hard: { id: pair.hard.id, label: pair.hard.label, bid: pair.hard.bid }, gap, net: gap - fee, live: null };
+      }
+    }
+    if (worst) gaps.push(worst);
+  }
+  gaps.sort((a, b) => b.gap - a.gap);
+  const listed = gaps.slice(0, 30);
+  // Asked again now. Kalshi gives the size at each best price in the same answer; Polymarket's listing does not.
+  const unit = (x: unknown) => {
+    const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+    return Number.isFinite(v) && v > 0 && v < 1 ? v : null;
+  };
+  const size = (x: unknown) => {
+    const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+  const now = new Map<string, { bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null }>();
+  const ids = (venue: string) => [...new Set(listed.filter((gap) => gap.venue === venue).flatMap((gap) => [gap.easy.id, gap.hard.id]))].slice(0, 100);
+  const k = ids("kalshi");
+  if (k.length) {
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`);
+    if (status !== 429 && status !== 403) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp) });
+  }
+  const p = ids("polymarket");
+  if (p.length) {
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
+    if (status !== 429 && status !== 403) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) now.set(`polymarket|${String(m.id)}`, { bid: unit(m.bestBid), ask: unit(m.bestAsk), bidSize: null, askSize: null });
+  }
+  for (const gap of listed) {
+    const easy = now.get(`${gap.venue}|${gap.easy.id}`);
+    const hard = now.get(`${gap.venue}|${gap.hard.id}`);
+    if (!easy || !hard) continue;
+    const live = easy.ask != null && hard.bid != null ? hard.bid - easy.ask : null;
+    const fee = live != null && gap.venue === "kalshi" ? kalshiFee(easy.ask as number) + kalshiFee(1 - (hard.bid as number)) : 0;
+    gap.live = { easyAsk: easy.ask, hardBid: hard.bid, gap: live, net: live != null ? live - fee : null, shares: easy.askSize != null && hard.bidSize != null ? Math.floor(Math.min(easy.askSize, hard.bidSize)) : null };
+  }
+  return { gaps: listed, checked };
+}
+
 export type BetAuditRow = { venue: string; id: string; event: string; outcome: string; ageMinutes: number; stored: { bid: number | null; ask: number | null }; live: { bid: number | null; ask: number | null } | null; moved: number | null; note: string };
 export type BetAudit = { at: string; venues: Array<{ venue: string; checked: number; same: number; within2: number; moved: number; gone: number; labelWrong: number; linkWrong: number; refused: boolean }>; worst: BetAuditRow[] };
 
@@ -492,7 +566,21 @@ export type LiveGap = {
   shares: number | null;
 };
 export type FieldGap = { venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null };
-export type BetGaps = { cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string };
+export type LadderGap = {
+  venue: string;
+  event: string;
+  url: string;
+  /** The easier outcome, which must be worth at least the harder one, and what "yes" on it costs. */
+  easy: { id: string; label: string; ask: number };
+  /** The harder outcome and what "yes" on it can be sold for. Buying "no" on it costs one dollar less this. */
+  hard: { id: string; label: string; bid: number };
+  /** The harder outcome's bid less the easier one's ask: what buying "yes" on the easier and "no" on the harder locks in, before and after the fee. */
+  gap: number;
+  net: number;
+  /** The same two quotes asked of the exchange now. null when it could not be checked. */
+  live: { easyAsk: number | null; hardBid: number | null; gap: number | null; net: number | null; shares: number | null } | null;
+};
+export type BetGaps = { ladders: LadderGap[]; laddersChecked: number; cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string };
 /** Two prices for one bet do not sit this far apart on live books. A pair that does is almost always two different bets that share their words. */
 const SAME_BET_LIMIT = 0.1;
 
@@ -576,13 +664,14 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
     .sort((a, b) => b.net - a.net)
     .slice(0, 40);
   const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
+  const ladder = await ladderGaps(sql).catch(() => ({ gaps: [] as LadderGap[], checked: 0 }));
   const listed = cross.slice(0, 60);
   const live = await checkLive(listed).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
   // Once checked, what is on offer now decides the order: the most dollars that can be locked in first. A wide gap
   // with one share behind it is worth a cent; a narrow one with thousands behind it is worth more. Gaps that have closed go last.
   const worth = (gap: CrossGap) => (!gap.live ? -9 : gap.live.net > 0 ? (gap.live.shares ?? 0) * gap.live.net : gap.live.net - 1);
   if (live.checked) listed.sort((a, b) => worth(b) - worth(a));
-  return { liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
+  return { ladders: ladder.gaps, laddersChecked: ladder.checked, liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
 }
 
 export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[] };

@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "A third kind of provably wrong price: ladders that contradict themselves",
+    changes: [
+      { kind: "feature", text: "The list of prices that are provably wrong now checks ladders, such as \"above 90, above 100, above 110\" or \"by March, by June\". The easier outcome happens whenever the harder one does, so it can never be worth less. Where it is priced lower, the pair is listed with the gap, what is left after the fee and how many pairs stand at those prices, asked of the exchange again when the list is opened." },
+      { kind: "data", text: "On the first full pass, about 3,400 ladders on Kalshi and 190 on Polymarket were checked and seven contradicted themselves, each by one or two cents." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Kalshi and Polymarket tabs made simpler",
     changes: [
       { kind: "feature", text: "Each question is now one line: what is asked, the outcome the crowd prices highest, its chance and how far it moved today. Costs, sizes, the chart, the rules and the link to the exchange are in the panel that opens when you press it." },

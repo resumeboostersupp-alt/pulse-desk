@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { matchKey, kalshiFee, fromKalshi, fromPolymarket, impliedText, quoteOf } from "./bets.ts";
+import { rungOf, easierOf, matchKey, kalshiFee, fromKalshi, fromPolymarket, impliedText, quoteOf } from "./bets.ts";
 
 test("a price is the middle of a real quote, else the last trade, else nothing", () => {
   assert.ok(Math.abs(quoteOf(0.1, 0.13, 0.1)! - 0.115) < 1e-12);
@@ -155,4 +155,22 @@ test("a Kalshi day move needs a real quote a day ago", () => {
   assert.ok(Math.abs(event({ previous_yes_bid_dollars: "0.50", previous_yes_ask_dollars: "0.52" }).changeDay! - 0.1) < 1e-9);
   // No quote a day ago, only an old trade: no move is claimed.
   assert.equal(event({ previous_yes_bid_dollars: "0.00", previous_yes_ask_dollars: "1.00", previous_price_dollars: "0.05" }).changeDay, null);
+});
+
+test("ladder rungs are read with their units, and only like is compared with like", () => {
+  assert.equal(rungOf("Above $2.0 trillion")!.at, 2e12);
+  assert.equal(rungOf("Above $500 billion")!.at, 5e11);
+  assert.deepEqual([rungOf("40+")!.kind, rungOf("At least 42 million")!.kind, rungOf("Below 3%")!.kind, rungOf("\u2193 50,000")!.kind], ["up", "up", "down", "down"]);
+  // A range is not a rung, and a name is not a rung.
+  assert.equal(rungOf("320-339"), null);
+  assert.equal(rungOf("$58,750 to 58,999.99"), null);
+  assert.equal(rungOf("Tennessee"), null);
+  // Above a lower figure is the easier outcome; below a higher figure is; by a later date is.
+  assert.equal(easierOf(rungOf("Above 90")!, rungOf("Above 100")!)!.easy.at, 90);
+  assert.equal(easierOf(rungOf("Above $2.0 trillion")!, rungOf("Above $500 billion")!)!.easy.at, 5e11);
+  assert.equal(easierOf(rungOf("Below 3%")!, rungOf("Below 4%")!)!.easy.at, 4);
+  const by = easierOf(rungOf("By March 31, 2027")!, rungOf("By June 30, 2027")!)!;
+  assert.ok(by.easy.at > by.hard.at);
+  // Different wording is never compared.
+  assert.equal(easierOf(rungOf("Above 90")!, rungOf("Above 100 Ft")!), null);
 });

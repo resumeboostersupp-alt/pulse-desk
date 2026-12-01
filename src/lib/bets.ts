@@ -61,6 +61,44 @@ export function matchKey(question: string, outcome: string): string {
   return q && o && q !== o ? `${q} | ${o}` : "";
 }
 
+const RUNG_UNITS: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, mm: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, t: 1e12, trillion: 1e12 };
+const RUNG_NUMBER = /\$?(-?[\d,]*\.?\d+)\s*(k|m|b|t|bn|mm|thousand|million|billion|trillion)?(?![a-z])/i;
+export type Rung = { kind: "up" | "down" | "by"; at: number; shape: string };
+
+/**
+ * Reads an outcome's name as one rung of a ladder: "Above 90", "At least $1 trillion", "40+", "Below 3%", "By March 31".
+ * `up` means the outcome is the figure being at least that high, so a higher rung is harder; `down` is the reverse;
+ * `by` is something happening by a date, so an earlier date is harder. `shape` is the name with the figure taken out:
+ * two rungs are only ever compared when their shapes are the same, so "Above 90" is never set against "Above 90 in March".
+ * A name with two figures in it ("320 to 339") is a range, not a rung, and gives null.
+ */
+export function rungOf(label: string): Rung | null {
+  const s = label.trim();
+  const m = s.match(RUNG_NUMBER);
+  if (m && (s.match(/\d[\d,]*\.?\d*/g) ?? []).length === 1) {
+    const value = Number(m[1].replace(/,/g, "")) * (RUNG_UNITS[(m[2] ?? "").toLowerCase()] ?? 1);
+    const shape = s.replace(RUNG_NUMBER, "#").toLowerCase().replace(/\s+/g, " ");
+    if (Number.isFinite(value)) {
+      if (/^(above|over|at least|more than|greater than|>=?|≥|↑) ?#/.test(shape) || /^#%? ?(\+|or more|or above|or higher)$/.test(shape)) return { kind: "up", at: value, shape };
+      if (/^(below|under|less than|fewer than|<=?|≤|↓) ?#/.test(shape)) return { kind: "down", at: value, shape };
+    }
+  }
+  const d = s.match(/^(?:by|before)\s+(.{3,40})$/i);
+  if (d) {
+    const t = Date.parse(d[1].replace(/(\d)(st|nd|rd|th)\b/, "$1"));
+    if (Number.isFinite(t)) return { kind: "by", at: t, shape: s.toLowerCase().startsWith("by") ? "by" : "before" };
+  }
+  return null;
+}
+
+/** Of two rungs of the same ladder, which is the easier outcome (it happens whenever the harder one does). null when they are the same rung. */
+export function easierOf<T extends Rung>(a: T, b: T): { easy: T; hard: T } | null {
+  if (a.kind !== b.kind || a.shape !== b.shape || a.at === b.at) return null;
+  const [low, high] = a.at < b.at ? [a, b] : [b, a];
+  // "Above" a lower figure is easier; "below" a higher figure is easier; "by" a later date is easier.
+  return a.kind === "up" ? { easy: low, hard: high } : { easy: high, hard: low };
+}
+
 /** Kalshi's standard trading fee for one contract bought at this price: seven cents on the dollar of price times one less price. */
 export const kalshiFee = (price: number) => 0.07 * price * (1 - price);
 

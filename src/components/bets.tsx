@@ -229,7 +229,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           }}
           className="mt-2 text-sm text-primary hover:underline"
         >
-          See prices that disagree between the two exchanges ↓
+          See the prices that are provably wrong ↓
         </button>
         <details className="mt-3 rounded-xl border border-border bg-bg">
           <summary className="cursor-pointer px-4 py-2 text-sm text-muted">How to read this page</summary>
@@ -475,8 +475,8 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
         <div id="bet-gaps" className="mt-3 scroll-mt-20 rounded-xl border border-primary/40 bg-bg">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted">Extra: prices that disagree</p>
-              <p className="mt-0.5 text-sm">Where the market contradicts itself: the same bet priced differently on Kalshi and Polymarket, and questions whose outcomes add to more than 100.</p>
+              <p className="text-[11px] uppercase tracking-wider text-muted">Prices that are provably wrong</p>
+              <p className="mt-0.5 text-sm">Where two prices cannot both be right: the same bet priced differently on the two exchanges, a harder outcome priced above an easier one, and outcomes that add to more than 100. Each is asked of the exchange again when you open this.</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {gapsOpen && (
@@ -561,6 +561,48 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                 </table>
                 <p className="px-4 pb-3 pt-2 text-xs text-muted">
                   {gaps.paired.toLocaleString()} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.gapped} show a gap, {gaps.netted} of them after Kalshi's standard fee{gaps.cross.length < gaps.gapped ? `; the ${gaps.cross.length} largest are listed` : ""}.{gaps.tooWide ? ` ${gaps.tooWide} more pairs sit over 10¢ apart and are left out: two prices for one bet do not stand that far apart, so those are almost certainly different bets that share their words.` : ""} Polymarket's fee, where it charges one, is not taken off. Games are left out because their prices move by the minute. "A year" is the gap as a yearly return on the money tied up until the later closing date: a cent locked in for two years is worth less than a savings account.
+                </p>
+              </div>
+              <div className="overflow-x-auto border-t border-border">
+                <table className="w-full text-left text-sm">
+                  <thead className="text-[11px] uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">A harder outcome priced above an easier one</th>
+                      <th className="px-2 py-2 font-medium">Buy "yes" on the easier</th>
+                      <th className="px-2 py-2 font-medium">Buy "no" on the harder</th>
+                      <th className="px-2 py-2 font-medium">Gap now, after fee</th>
+                      <th className="px-4 py-2 font-medium">Pairs on offer</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-xs">
+                    {gaps.ladders.filter((gap) => !only || gap.venue === only).map((gap) => {
+                      const live = gap.live;
+                      const net = live ? live.net : gap.net;
+                      return (
+                        <tr key={`${gap.venue}|${gap.easy.id}|${gap.hard.id}`} className={`border-t border-border ${net != null && net > 0 ? "" : "text-muted"}`}>
+                          <td className="px-4 py-1.5">
+                            {gap.url ? <a href={gap.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{gap.event}</a> : gap.event}
+                            <span className="ml-1 text-[11px] text-muted">{VENUE[gap.venue]}</span>
+                            <span className="block text-[11px] text-muted">"{gap.easy.label}" happens whenever "{gap.hard.label}" does, so it cannot be worth less.</span>
+                          </td>
+                          <td className="px-2 py-1.5 font-mono">{gap.easy.label} {cents(live ? live.easyAsk : gap.easy.ask)}</td>
+                          <td className="px-2 py-1.5 font-mono">{gap.hard.label} {live ? (live.hardBid == null ? "—" : cents(1 - live.hardBid)) : cents(1 - gap.hard.bid)}</td>
+                          <td className={`px-2 py-1.5 font-mono ${net != null && net > 0 ? "text-up" : ""}`}>
+                            {!live ? <span className="font-sans">not checked live: {gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢ stored` : "nothing after fee"}</span> : live.gap == null || live.gap <= 0 ? <span className="font-sans">gone</span> : live.net != null && live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : <span className="font-sans">eaten by the fee</span>}
+                          </td>
+                          <td className="px-4 py-1.5 font-mono">{live && live.net != null && live.net > 0 ? (live.shares == null ? <span className="font-sans">size not published</span> : live.shares < 1 ? <span className="font-sans">under one pair</span> : `${live.shares.toLocaleString()} (locks in $${(live.shares * live.net).toFixed(2)})`) : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                    {!gaps.ladders.filter((gap) => !only || gap.venue === only).length && (
+                      <tr className="border-t border-border">
+                        <td className="px-4 py-3 text-muted" colSpan={5}>No ladder has a harder outcome priced above an easier one.</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+                <p className="px-4 pb-3 pt-2 text-xs text-muted">
+                  {gaps.laddersChecked.toLocaleString()} ladders were checked, such as "above 90, above 100, above 110" or "by March, by June". On a ladder the easier outcome happens whenever the harder one does, so buying "yes" on the easier and "no" on the harder pays at least a dollar; where the two cost less than a dollar together, one of the prices is wrong. Only outcomes worded the same way but for the figure are compared. On Kalshi the fee is charged on both, which eats most of these.
                 </p>
               </div>
               <div className="overflow-x-auto border-t border-border">
