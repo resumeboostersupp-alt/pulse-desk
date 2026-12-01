@@ -100,6 +100,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("volume");
   const [floor, setFloor] = useState("");
+  const [decided, setDecided] = useState(false);
   const [offset, setOffset] = useState(0);
   const [panel, setPanel] = useState(false);
   const [minSure, setMinSure] = useState(0.7);
@@ -132,7 +133,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   useEffect(() => {
     let live = true;
     setBusy(true);
-    fetchQuestions({ data: { q, venue, category, sort, offset, floor: floor || undefined, minSure } })
+    fetchQuestions({ data: { q, venue, category, sort, offset, floor: floor || undefined, minSure, decided } })
       .then(async (page) => {
         if (!live) return;
         setResult(page);
@@ -152,7 +153,9 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             });
             if (row.exclusive && top.length > 1) top.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
             return { ...row, top };
-          }),
+          })
+            // The stored price can be a couple of hours old. A question the live price shows to be all but settled is set aside too.
+            .filter((row) => decided || sort === "sure" || sort === "open" || sort === "payout" || !((row.exclusive || row.outcomes === 1) && (leaderOf(row.top, row.exclusive)?.chance ?? 0) >= 0.985)),
         });
         setLiveAt({ at: now.at, n: Object.keys(now.quotes).length, refused: now.refused });
       })
@@ -161,7 +164,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
     return () => {
       live = false;
     };
-  }, [fetchQuestions, fetchLive, q, venue, category, sort, offset, floor, minSure]);
+  }, [fetchQuestions, fetchLive, q, venue, category, sort, offset, floor, minSure, decided]);
 
   const reset = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -478,6 +481,12 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
               <option key={id} value={id}>{label}</option>
             ))}
           </select>
+          {!ranking && (
+            <label className="flex items-center gap-1.5 text-xs text-muted" title="Questions the crowd puts at 98.5 in 100 or more, such as a game that has finished but not yet been settled">
+              <input type="checkbox" checked={decided} onChange={(event) => { setDecided(event.target.checked); setOffset(0); }} />
+              Show ones all but settled
+            </label>
+          )}
           <select aria-label="Order" value={sort} onChange={(event) => reset(setSort)(event.target.value)} className={select}>
             {SORTS.map(([id, label]) => (
               <option key={id} value={id}>{label}</option>

@@ -3966,7 +3966,7 @@ function NflPlayer({ pick, rank }: { pick: NflPick; rank: number }) {
         <span className="ml-2 font-mono text-[11px] text-muted">{pick.team}</span>
         {pick.status && <span className="ml-2 text-[11px] text-down">{pick.status}</span>}
         <span className="mt-0.5 block font-mono text-[11px] text-muted">
-          {pick.looks.toFixed(1)} looks a game{pick.share != null ? ` (${Math.round(pick.share * 100)}% of the position's)` : ""} · {pick.redZone.toFixed(1)} inside the 20 · {pick.games} games
+          {pick.looks.toFixed(1)} looks a game{pick.share != null ? ` (${Math.round(pick.share * 100)}% of his team's at the position, among those expected to play)` : ""} · {pick.redZone.toFixed(1)} inside the 20 · {pick.games} games
         </span>
         <span className="block font-mono text-[11px] text-muted">
           defense {tilt(pick.defense)} · game {tilt(pick.gameTotal)}{pick.absence >= 0.3 ? ` · teammate out +${pick.absence.toFixed(1)}` : ""}

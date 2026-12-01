@@ -102,7 +102,7 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };
-export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number; /** How much must have traded today: "any", "some", "solid" or "heavy". */ floor?: string; /** For the payout list: the least sure the crowd may be of the outcome, from 0.5 to 0.99. */ minSure?: number };
+export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number; /** How much must have traded today: "any", "some", "solid" or "heavy". */ floor?: string; /** For the payout list: the least sure the crowd may be of the outcome, from 0.5 to 0.99. */ minSure?: number; /** Keep questions that are all but settled (98.5 in 100 or more) in the most-traded and closing-soonest lists. */ decided?: boolean };
 
 /**
  * Trading today that a bet needs to count as liquid, as [Kalshi contracts, Polymarket dollars].
@@ -687,6 +687,9 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
     params.push(Math.min(0.99, Math.max(0.5, Number(query.minSure) || 0.7)));
     having.push(`sure >= $${params.length} and cost is not null and cost > 0 and cost < 1`);
   }
+  // A game that has finished but not yet been settled trades heavily at 99 in 100 and would head the most-traded
+  // list with nothing left to decide. Those are set aside unless asked for. A rung of a ladder is not judged this way.
+  if (!ranked && !query.decided) having.push("not ((exclusive or event_n = 1) and sure is not null and sure >= 0.985)");
   const order = QUESTION_SORTS[query.sort ?? "volume"] ?? QUESTION_SORTS.volume;
   const offset = Math.max(0, Math.min(5000, Math.floor(query.offset ?? 0)));
   const grouped = `

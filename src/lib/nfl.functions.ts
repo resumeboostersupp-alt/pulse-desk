@@ -71,8 +71,8 @@ type Event = {
   weather?: { displayValue?: string; temperature?: number };
   competitions?: Array<{
     venue?: { indoor?: boolean };
-    odds?: Array<{ details?: string; overUnder?: number; spread?: number; moneyline?: { home?: { close?: { odds?: string } }; away?: { close?: { odds?: string } } } }>;
-    competitors?: Array<{ homeAway?: string; team?: { abbreviation?: string } }>;
+    odds?: Array<{ details?: string; overUnder?: number; spread?: number; pointSpread?: { home?: { close?: { line?: string } } }; moneyline?: { home?: { close?: { odds?: string } }; away?: { close?: { odds?: string } } } }>;
+    competitors?: Array<{ homeAway?: string; team?: { id?: string; abbreviation?: string } }>;
   }>;
 };
 
@@ -80,14 +80,49 @@ type Injuries = { injuries?: Array<{ injuries?: Array<{ status?: string; athlete
 
 const SHOWN: Record<Pos, number> = { RB: 3, WR: 4, TE: 2 };
 
+/** A status that means the player will not take the field: ruled out, on a reserve list, suspended, or not on the active roster. */
+const isOut = (flag: string | null | undefined) => !!flag && /^(out|doubtful|injured reserve|ir\b|reserve|suspen|physically unable|pup\b|non-football|practice squad)/i.test(flag);
+
+type Roster = { athletes?: Array<{ items?: Array<{ id?: string; status?: { name?: string }; injuries?: Array<{ status?: string }> }> }> };
+/**
+ * The game-day injury list leaves out everyone already on injured reserve, so a player lost for the season
+ * stayed in the projections with his old numbers. The team's roster does carry them, and practice-squad
+ * players too. One read per team per refresh.
+ */
+async function rosterStatus(teamId: string, into: Map<string, string>): Promise<void> {
+  try {
+    const roster = (await espn(`/teams/${teamId}/roster`)) as Roster;
+    for (const group of roster.athletes ?? []) {
+      for (const athlete of group.items ?? []) {
+        if (!athlete.id) continue;
+        const listed = athlete.injuries?.[0]?.status;
+        const name = athlete.status?.name;
+        if (listed && isOut(listed)) into.set(athlete.id, listed);
+        else if (name && isOut(name)) into.set(athlete.id, name);
+      }
+    }
+  } catch { /* without the roster the game-day list is still used */ }
+}
+
 let cache: { at: number; board: NflBoard } | null = null;
 
 export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promise<NflBoard> => {
   if (cache && Date.now() - cache.at < 5 * 60 * 1000) return cache.board;
   // The season file is large and only the server needs it.
   const { nflSeason } = await import("@/lib/nfl-season");
-  const slate = (await espn("/scoreboard")) as { week?: { number?: number }; events?: Event[] };
-  const week = slate.week?.number ?? nflSeason.throughWeek + 1;
+  type Slate = { week?: { number?: number }; events?: Event[] };
+  let slate = (await espn("/scoreboard")) as Slate;
+  let week = slate.week?.number ?? nflSeason.throughWeek + 1;
+  // The feed keeps showing a finished week for a day or two. Once every game on it is final, the next week is what matters.
+  if ((slate.events ?? []).length && (slate.events ?? []).every((event) => event.status?.type?.state === "post")) {
+    try {
+      const next = (await espn(`/scoreboard?week=${week + 1}`)) as Slate;
+      if ((next.events ?? []).length) {
+        slate = next;
+        week += 1;
+      }
+    } catch { /* the finished week is still shown */ }
+  }
   // Only games from earlier weeks are read, the same rule the scoring used.
   const index = buildIndex(nflSeason.games, nflSeason.pos, week);
   const variant: Variant = nflSeason.scores?.best ?? "season-average";
@@ -101,7 +136,10 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
       if (!home || !away) return;
       const odds = comp?.odds?.[0];
       const total = odds?.overUnder ?? null;
-      const homeSpread = odds?.spread ?? null;
+      // The home side's spread, negative when it is favored. The closing line names the home side outright;
+      // the bare "spread" figure is used only when that is missing.
+      const closing = Number(odds?.pointSpread?.home?.close?.line);
+      const homeSpread = odds?.pointSpread?.home?.close?.line != null && Number.isFinite(closing) ? closing : (odds?.spread ?? null);
       const status = new Map<string, string>();
       try {
         const summary = (await espn(`/summary?event=${event.id}`)) as Injuries;
@@ -109,9 +147,12 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
           for (const row of side.injuries ?? []) if (row.athlete?.id && row.status) status.set(row.athlete.id, row.status);
         }
       } catch { /* a game without an injury report still gets projections */ }
+      // Reserve lists and the practice squad, which the game-day list does not carry. A game-day status wins where both exist.
+      const reserve = new Map<string, string>();
+      await Promise.all((comp?.competitors ?? []).map((side) => (side.team?.id ? rosterStatus(side.team.id, reserve) : Promise.resolve())));
+      for (const [pid, flag] of reserve) if (!status.has(pid) || !isOut(status.get(pid))) status.set(pid, flag);
       const picks: Record<Pos, NflPick[]> = { RB: [], WR: [], TE: [] };
       const missing: string[] = [];
-      const isOut = (flag: string | null | undefined) => !!flag && /^(out|doubtful|injured reserve|ir)/i.test(flag);
       const absent = [...status.entries()].filter(([, flag]) => isOut(flag)).map(([pid]) => pid);
       const notes: string[] = [];
       for (const team of [home, away]) {
@@ -142,7 +183,15 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
           defense: context?.defense ?? 1, gameTotal: context?.gameTotal ?? 1, absence: room?.absence ?? 0, status: flag,
         });
       }
-      for (const position of POSITIONS) picks[position] = picks[position].sort((a, b) => b.proj - a.proj).slice(0, SHOWN[position]);
+      for (const position of POSITIONS) {
+        // One share per team and position, over the players who are expected to play, so the shares of a group add to 100.
+        for (const team of [home, away]) {
+          const group = picks[position].filter((pick) => pick.team === team);
+          const looks = group.reduce((sum, pick) => sum + pick.looks, 0);
+          for (const pick of group) pick.share = looks > 0 ? pick.looks / looks : null;
+        }
+        picks[position] = picks[position].sort((a, b) => b.proj - a.proj).slice(0, SHOWN[position]);
+      }
       const state = event.status?.type?.state;
       games.push({
         id: event.id,
@@ -163,7 +212,8 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
       });
     }));
   }
-  games.sort((a, b) => a.when.localeCompare(b.when) || a.id.localeCompare(b.id));
+  // Games still to be played or under way come first; finished ones follow.
+  games.sort((a, b) => Number(a.state === "post") - Number(b.state === "post") || a.when.localeCompare(b.when) || a.id.localeCompare(b.id));
   const board: NflBoard = {
     year: nflSeason.year,
     week,

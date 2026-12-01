@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "NFL: injured reserve, next week's games, shares that add up; settled questions moved aside",
+    changes: [
+      { kind: "fix", text: "NFL: players on injured reserve, suspended or on the practice squad were still projected, because the game-day injury list leaves them out. A player lost for the season could be shown as his team's top receiver. Each team's roster is now read as well, and those players are removed and named as missing." },
+      { kind: "fix", text: "NFL: the tab kept showing last week's finished games for a day or two after the week ended. Once every game on the slate is final it moves on to the next week. Within a week, games still to be played come before finished ones." },
+      { kind: "fix", text: "NFL: a player's share of his position's work used a different total for each player, so one team's shares could add to more than 100%. There is now one total per team and position, over the players expected to play." },
+      { kind: "fix", text: "NFL: the point spread is read from the closing line that names the home side, so an away favourite cannot be read the wrong way round." },
+      { kind: "fix", text: "Kalshi and Polymarket: a game that had finished but not yet been settled sat at the top of the most-traded list at 99 in 100. Questions that are all but settled are now set aside, with a tick box to show them." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Exchange lists were going stale; live prices; eight short-horizon stock signals tested",
     changes: [
       { kind: "fix", text: "The Kalshi and Polymarket lists were refreshed only by a job that its host was running about every nine hours, so prices could be half a day old with nothing saying so. They now refresh every half hour on the same quarter-hourly nudge as everything else." },
