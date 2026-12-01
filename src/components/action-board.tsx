@@ -55,7 +55,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                       <span className="font-mono font-medium">{fund.symbol}</span>
                       <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${hold ? "border-up/50 text-up" : "border-border text-muted"}`}>
                         <span className={`h-1.5 w-1.5 rounded-full ${hold ? "bg-up" : "bg-muted"}`} aria-hidden="true" />
-                        {hold ? "Hold" : "Stay in cash"}
+                        {hold ? "Rule: in" : "Rule: out"}
                       </span>
                     </span>
                     {room != null && (
@@ -97,7 +97,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                       <td className="px-2 py-2">
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${hold ? "border-up/50 text-up" : "border-border text-muted"}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${hold ? "bg-up" : "bg-muted"}`} aria-hidden="true" />
-                          {hold ? "Hold" : "Stay in cash"}
+                          {hold ? "Rule: in" : "Rule: out"}
                         </span>
                       </td>
                       <td className="px-2 py-2 text-right font-mono text-xs">{money(fund.price)}</td>
@@ -128,7 +128,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
               </p>
             )}
             <p>
-              This is the one buy and sell rule here that held up on these nine funds: hold each fund only while it is above its own ten-month average, checked once at month end. It fell less than holding everything, for a lower return. A stricter test on a hundred years of US stocks could not tell its smaller falls apart from simply holding less stock, so read it as a way of holding less in bad stretches, not as an edge. Each line moves a little every month, so the prices above are close, not exact. The same for everyone who opens this page; it does not know what you own or can afford to lose.
+              This is the one buy and sell rule here that held up on these nine funds: hold each fund only while it is above its own ten-month average, checked once at month end. It fell less than holding everything, for a lower return. A stricter test on a hundred years of US stocks could not tell its smaller falls apart from simply holding less stock, so read it as a way of holding less in bad stretches, not as an edge. Tested again on markets this site had never used (foreign stocks, commodities and long Treasuries, back to 1938), it was again not shown to beat holding less, and choosing among 34 rules by their past record did no better. Each line moves a little every month, so the prices above are close, not exact. The same for everyone who opens this page; it does not know what you own or can afford to lose.
             </p>
           </div>
         </>

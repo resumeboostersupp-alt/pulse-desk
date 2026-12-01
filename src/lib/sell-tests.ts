@@ -6,6 +6,9 @@ import { volShare } from "./volshare-results.ts";
 import { cutWinners } from "./cut-winners-results.ts";
 import { deepBreak } from "./deep-break-results.ts";
 import { trendAge } from "./trend-age-results.ts";
+import { freshMarkets } from "./fresh-markets-results.ts";
+import { centuryTrend } from "./century-trend-results.ts";
+import { walkforward } from "./walkforward-results.ts";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 
@@ -34,6 +37,7 @@ export function pastFlipRate(gap: number): { band: string; rate: number; months:
   return months >= 200 ? { band: names[at], rate: flips / months, months } : null;
 }
 
+const FRESH_NAME: Record<string, string> = { E1: "Foreign stocks, 1976 to 1990", E2: "Commodities, 1938 to 1999", E3: "Long Treasuries, 1951 to 1999" };
 const cut = cutWinners.industries.arms[1];
 const funds = belowLineSwing.samples[0];
 
@@ -71,4 +75,36 @@ export const SELL_TESTS: Array<{ id: string; asked: string; found: string }> = [
     asked: "Does holding less when swings are large add protection?",
     found: volShare.pass ? "Yes, in both halves." : `Too few cases to tell: fewer than the ${volShare.minStartYears} separate years of large falls the test needed in each half. No "hold about X%" figure is shown.`,
   },
+  {
+    id: freshMarkets.registerId,
+    asked: "Does the ten-month rule beat simply holding less on markets this site had never used: foreign stocks, commodities, long Treasuries?",
+    found: freshMarkets.pass
+      ? "Yes, on at least one of them."
+      : `Not shown on any. ${freshMarkets.classes.map((c) => `${FRESH_NAME[c.id] ?? c.id}: ${c.verdictKind === "decided nothing" ? "the test's own check failed, so it decided nothing" : `not shown (${c.halves.map((h) => (h.t ?? 0).toFixed(1)).join(" and ")} standard errors)`}`).join("; ")}.`,
+  },
+  ...centuryTrend.rules.map((r, i) => ({ id: `${centuryTrend.registerId}-${i + 1}`, asked: i === 0 ? "Over a century and fifteen countries, did holding stocks only after a year that beat cash work?" : "Over a century and fifteen countries, did holding stocks only when the dividend yield was high work?", found: r.pass ? "Yes." : "The test decided nothing: on made-up histories with no edge in them it reported one too often, so its result cannot be trusted either way." })),
+  {
+    id: walkforward.registerId,
+    asked: "Can the best rules be learned from history: each year, pick the top three of 34 fixed rules by their past record?",
+    found: walkforward.pass ? "Yes, on at least one market it never saw." : (walkforward.siteSentence ?? "It did not beat holding the same asset at the same swing."),
+  },
 ];
+
+/**
+ * The line a fund's card carries about what the rule has and has not been shown to do, from the test on markets
+ * the site had never used. Only Treasuries got a verdict there; for the rest the test decided nothing.
+ */
+export function freshLabel(symbol: string): string | null {
+  const bonds = freshMarkets.classes.find((c) => c.id === "E3");
+  if ((symbol === "TLT" || symbol === "IEF") && bonds && bonds.verdictKind === "not shown") {
+    const years = Math.round((bonds.whole.months ?? 0) / 12);
+    const gap = Math.max(...bonds.halves.map((h) => h.smallestDetectableGapPctYear ?? 0));
+    return `On ${years} years of long Treasuries it had never seen, this rule could not be told apart from simply holding less; a gain smaller than ${gap.toFixed(1)}% a year could not have been detected.${symbol === "IEF" ? " Shown by extension: IEF is a shorter bond." : ""}`;
+  }
+  const cls = symbol === "DBC" ? "E2" : ["SPY", "IWM", "EFA", "EEM", "VNQ"].includes(symbol) ? "E1" : null;
+  const found = cls ? freshMarkets.classes.find((c) => c.id === cls) : null;
+  if (!found || /^pass/i.test(found.verdictKind)) return null;
+  const what = cls === "E2" ? "62 years of commodity futures" : "20 foreign stock markets";
+  return found.verdictKind === "decided nothing" ? `A fresh test of this rule on ${what} decided nothing either way: the test's own check failed.` : `A fresh test on ${what} did not show the rule beating simply holding less.`;
+}
+

@@ -9,7 +9,7 @@ import { loadPortfolio, type FundState } from "@/lib/portfolio.functions";
 import { loadHoldingContext } from "@/lib/bets.functions";
 import type { HoldingContext } from "@/lib/outside.server";
 import { matchedRisk } from "@/lib/matched-risk-results";
-import { SELL_TESTS, pastFlipRate } from "@/lib/sell-tests";
+import { SELL_TESTS, freshLabel, pastFlipRate } from "@/lib/sell-tests";
 import { playsCompare } from "@/lib/plays-compare";
 import { outsideCheck } from "@/lib/outside-check";
 import type { PlaysResult } from "@/lib/plays.functions";
@@ -106,7 +106,7 @@ function HoldingCard({
 
   const style = STATE_STYLE[read?.status.state === "hold" && !outsideCheck().confirmed ? "listed" : (read?.status.state ?? "none")];
   const gain = read ? gainOn(holding.paid, read.last) : null;
-  const sell = fundsKnown ? sellCall(holding.symbol, fund, { pass: matchedRisk.pass === true }) : null;
+  const sell = fundsKnown ? sellCall(holding.symbol, fund, { pass: matchedRisk.pass === true }, freshLabel(holding.symbol)) : null;
   const flip = sell && sell.state === "in" && fund && fund.exit ? pastFlipRate(fund.price / fund.exit - 1) : null;
   const held = Math.max(0, Math.round((Date.now() - Date.parse(`${holding.since}T00:00:00Z`)) / 86400000));
   const SELL_STYLE = { in: "border-up/50 bg-up/10", watch: "border-primary/50 bg-primary/10", out: "border-down/50 bg-down/10", none: "border-border bg-surface-2" } as const;
@@ -168,7 +168,7 @@ function HoldingCard({
           </ul>
           {sell.state !== "none" && (
             <details className="mt-1.5">
-              <summary className="cursor-pointer text-xs text-primary">Six other ways to sell were tested: none passed</summary>
+              <summary className="cursor-pointer text-xs text-primary">{SELL_TESTS.length} other ways to buy and sell were tested: none passed</summary>
               <ul className="mt-1.5 space-y-1.5 text-xs text-muted">
                 {SELL_TESTS.map((t) => (
                   <li key={t.id}>

@@ -141,7 +141,7 @@ const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateStrin
  * scored on and nothing else. It states the rule's reading and the exact level its next check uses. It never uses
  * the price paid, and it is not advice: it knows nothing about the holder.
  */
-export function sellCall(symbol: string, fund: SellFund | undefined, matched: { pass: boolean } | null): SellCall {
+export function sellCall(symbol: string, fund: SellFund | undefined, matched: { pass: boolean } | null, fresh: string | null = null): SellCall {
   if (!fund || fund.up == null || fund.exit == null) {
     return {
       state: "none",
@@ -161,14 +161,15 @@ export function sellCall(symbol: string, fund: SellFund | undefined, matched: { 
     "The rule has no fixed holding period: it has kept funds for anything from a month to several years, and it cannot say in advance how long this hold will last.",
     "It does not use the price you paid.",
     ...(label ? [label] : []),
+    ...(fresh ? [fresh] : []),
     "This is what one tested rule says about this holding. It knows nothing about your taxes, your other holdings or what you can afford to lose, and it is not advice.",
   ];
   if (!fund.up) {
     return {
       state: "out",
-      headline: `The ten-month rule is out of ${symbol}: by the rule, this is a sell`,
+      headline: `The ten-month rule's reading is out of ${symbol}`,
       lines: [
-        `Its last month-end close was below its ten-month average${fund.line != null ? ` of ${money(fund.line)}` : ""}, so the tested rule would be in cash now.`,
+        `Its last month-end close was below its ten-month average${fund.line != null ? ` of ${money(fund.line)}` : ""}, so the rule would have sold at that close and be in cash now. That is the rule's reading, not a forecast that the fund will fall.`,
         `It comes back in at the ${check} check only if that close is above ${level} (today is ${pct} ${gap >= 0 ? "above" : "below"} it).`,
         ...common,
       ],

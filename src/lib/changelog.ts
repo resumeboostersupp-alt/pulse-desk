@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "A century of market history was searched for buy and sell rules: none was shown to work",
+    changes: [
+      { kind: "model", text: "Three tests written down before any result was computed. The ten-month rule on 20 foreign stock markets, a commodity basket from 1938 and long Treasuries from 1951 was not shown to beat simply holding less. Two yearly rules on fifteen countries from 1872 decided nothing. Choosing each year among 34 fixed rules by their past record did not beat holding the same asset at the same swing." },
+      { kind: "fix", text: "The Today board's badges now read 'Rule: in' and 'Rule: out', and an out reading on a holding no longer says 'this is a sell': it is the rule's reading, not a forecast of a fall. Each fund card says what the new tests found for its kind of market." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Six ways to buy and sell were tested: none passed",
     changes: [
       { kind: "model", text: "Six tests written down in advance were run on up to a century of data: a worked-out chance that the next check sells, what follows a close below the line, selling at a 20% gain or after a year, selling mid-month on a deep break, buying early or late in an uptrend, and holding less when swings are large. None passed; three had too few cases to tell. The ten-month rule's month-end check stays the only sell reading." },
