@@ -12,7 +12,8 @@ import { PRICE_BANDS } from "@/lib/events";
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const FLOORS: Array<[string, string]> = [["any", "Any trading"], ["some", "Some: 100 contracts or $1K"], ["solid", "Solid: 500 contracts or $5K"], ["heavy", "Heavy: 5K contracts or $50K"]];
 const SURES: Array<[number, string]> = [[0.6, "At least 60 in 100"], [0.7, "At least 70 in 100"], [0.8, "At least 80 in 100"], [0.9, "At least 90 in 100"]];
-const VIEWS: Array<[string, string]> = [["volume", "Most traded"], ["movers", "Biggest moves today"], ["closing", "Closing soonest"], ["sure", "Most sure"], ["payout", "Likely, paying most"], ["open", "Closest to even"]];
+const VIEWS: Array<[string, string]> = [["volume", "Most traded"], ["movers", "Biggest moves"], ["closing", "Closing soon"]];
+const MORE_VIEWS: Array<[string, string]> = [["sure", "Most sure"], ["payout", "Likely, paying most"], ["open", "Closest to even"]];
 
 const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
 const chanceText = (x: number) => `${(x * 100).toFixed(x > 0.99 || x < 0.01 ? 1 : 0)} in 100`;
@@ -26,80 +27,57 @@ function closesText(iso: string | null): string {
   return `Closes ${iso.slice(0, 10)}`;
 }
 
-/** One question: what is being asked, the most likely outcome in plain words, and the runners-up when one of several must win. */
+/**
+ * One question on one line: what is asked, the outcome the crowd prices highest, its chance and how far it moved today.
+ * Pressing it opens the full panel, which is where costs, sizes, the chart and the rules are.
+ */
 function Question({ row, rank, open, onToggle, watched, onWatch }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: () => void; watched: boolean; onWatch: () => void }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
   // The leader's move over the day. When the likelier side is "no", a fall in the price of "yes" is a rise for it.
   const first = row.top.find((o) => o.price != null);
   const moved = first?.change == null ? null : lead?.against ? -first.change : first.change;
+  const next = field ? row.top.slice(1, 3).filter((o) => o.price != null) : [];
   return (
-    <li className={`flex flex-wrap items-start justify-between gap-3 px-4 py-3 ${open ? "bg-surface-2/40" : ""}`}>
-      {rank != null && <span className="w-10 shrink-0 pt-0.5 font-mono text-sm text-muted">#{rank}</span>}
-      <div className="min-w-0 flex-1">
-        <div className="flex items-start gap-2">
-          <button type="button" onClick={onWatch} aria-pressed={watched} title={watched ? "Stop watching this question" : "Watch this question"} className={`mt-0.5 shrink-0 text-base leading-none ${watched ? "text-primary" : "text-muted hover:text-fg"}`}>
-            {watched ? "★" : "☆"}
-          </button>
-          <button type="button" onClick={onToggle} aria-expanded={open} className="text-left text-sm font-medium hover:text-primary">
-            {row.title}
-            <span className="ml-2 whitespace-nowrap text-[11px] font-normal text-primary">{open ? "Close ▴" : "Depth, chart and cost ▾"}</span>
-          </button>
-        </div>
-        <p className="mt-1 text-[11px] text-muted">
-          <span className="rounded-full border border-border px-1.5 py-0.5 uppercase tracking-wider">{VENUE[row.venue] ?? row.venue}</span>
-          {row.category ? ` · ${row.category}` : ""} · {closesText(row.closesAt)} · {amount(row.venue, row.volumeDay)} in the day before the last refresh
-          {field ? ` · ${row.outcomes} possible outcomes` : ""}
-          {row.url && (
-            <>
-              {" · "}
-              <a href={row.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">Open on {VENUE[row.venue] ?? "the exchange"}</a>
-            </>
-          )}
-        </p>
-        {field && (
-          <ul className="mt-2 space-y-1">
-            {row.top.map((o, k) => (
-              <li key={o.id} className="flex items-center gap-2 text-xs">
-                <span className={`w-40 shrink-0 truncate ${k === 0 ? "font-semibold" : "text-muted"}`}>{o.outcome}</span>
-                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-bg" aria-hidden="true">
-                  <span className={`block h-full ${k === 0 ? "bg-primary" : "bg-border"}`} style={{ width: `${Math.round((o.price ?? 0) * 100)}%` }} />
+    <li className={open ? "bg-surface-2/40" : ""}>
+      <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
+        <button type="button" onClick={onWatch} aria-pressed={watched} title={watched ? "Stop watching this question" : "Watch this question"} className={`shrink-0 text-base leading-none ${watched ? "text-primary" : "text-muted hover:text-fg"}`}>
+          {watched ? "★" : "☆"}
+        </button>
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left hover:text-primary">
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">{rank != null && <span className="mr-2 font-mono text-muted">#{rank}</span>}{row.title}</span>
+            <span className="mt-0.5 block truncate text-[11px] font-normal text-muted">
+              {VENUE[row.venue] ?? row.venue} · {closesText(row.closesAt)} · {amount(row.venue, row.volumeDay)} traded today
+              {next.length ? ` · then ${next.map((o) => `${o.outcome} ${Math.round((o.price ?? 0) * 100)}%`).join(", ")}` : ""}
+            </span>
+          </span>
+          <span className="shrink-0 text-right">
+            {lead ? (
+              <>
+                <span className="block max-w-[9rem] truncate text-xs text-muted sm:max-w-[14rem]">{lead.named ? lead.label : lead.against ? "No" : "Yes"}</span>
+                <span className="block font-mono text-lg leading-tight text-fg">
+                  {Math.round(lead.chance * 100)}%
+                  {moved != null && Math.abs(moved) >= 0.005 && (
+                    <span className="ml-1.5 text-xs" title="Move over the last day, in points of chance"><Move change={moved} /></span>
+                  )}
                 </span>
-                <span className="w-16 shrink-0 text-right font-mono">{o.price == null ? "—" : `${(o.price * 100).toFixed(o.price < 0.1 || o.price > 0.99 ? 1 : 0)}%`}</span>
-              </li>
-            ))}
-            {row.outcomes > row.top.length && <li className="text-[11px] text-muted">and {row.outcomes - row.top.length} less likely</li>}
-          </ul>
-        )}
-      </div>
-      <div className="w-56 shrink-0 text-right">
-        {lead ? (
-          <>
-            <p className="text-[11px] uppercase tracking-wider text-muted">Most likely</p>
-            <p className={`text-base font-semibold ${lead.named ? "" : lead.against ? "text-down" : "text-up"}`}>
-              {lead.named ? lead.label : lead.against ? "No, it will not" : "Yes, it will"}
-            </p>
-            <p className="font-mono text-sm">
-              {chanceText(lead.chance)}
-              {moved != null && Math.abs(moved) >= 0.0005 && (
-                <span className="ml-2 text-xs" title="Move over the last day, in points of chance, from the exchange's own figures"><Move change={moved} /> <span className="font-sans text-muted">today</span></span>
-              )}
-            </p>
-            <p className="mt-1 text-[11px] text-muted">
-              {lead.cost != null && lead.pays != null ? `A share costs ${cents(lead.cost)}, pays ${cents(lead.pays)} more if right, loses ${cents(lead.cost)} if wrong.` : "No two-sided quote, so no reliable price to buy at."}
-            </p>
-            {lead.cost != null && lead.pays != null && lead.cost > 0 && (
-              <p className="mt-0.5 text-[11px] text-muted">
-                Returns <span className="font-mono text-fg">+{((lead.pays / lead.cost) * 100).toFixed(lead.pays / lead.cost < 0.1 ? 1 : 0)}%</span> if right. Breaks even if right {Math.ceil(lead.cost * 100)} times in 100.
-              </p>
+              </>
+            ) : (
+              <span className="text-xs text-muted">No price</span>
             )}
-          </>
-        ) : (
-          <p className="text-xs text-muted">No price</p>
-        )}
+          </span>
+        </button>
       </div>
       {open && (
-        <div className="basis-full overflow-hidden rounded-lg border border-border">
+        <div className="mx-3 mb-3 overflow-hidden rounded-lg border border-border sm:mx-4">
+          {row.url && (
+            <p className="border-b border-border bg-bg px-4 py-2 text-xs">
+              <a href={row.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">Open on {VENUE[row.venue] ?? "the exchange"} ↗</a>
+              {row.category ? <span className="text-muted"> · {row.category}</span> : null}
+              {field ? <span className="text-muted"> · {row.outcomes} possible outcomes</span> : null}
+            </p>
+          )}
           <BetDetailPanel venue={row.venue} questionKey={row.key} />
         </div>
       )}
@@ -125,6 +103,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const [decided, setDecided] = useState(false);
   /** Which question is opened up, and the questions this visitor is watching (kept in this browser only). */
   const [openKey, setOpenKey] = useState<string | null>(null);
+  const [extrasOpen, setExtrasOpen] = useState(false);
   const [watch, setWatch] = useState<string[]>([]);
   const [watching, setWatching] = useState(false);
   /** Counts up once a minute while the page is in view, so the list and its live prices are re-read. */
@@ -234,43 +213,26 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">{only ? VENUE[only] : "Both exchanges"}</p>
         <h1 className="mt-1 text-2xl font-semibold">{questions ? `${questions.toLocaleString()} open questions${only ? ` on ${VENUE[only]}` : " across Kalshi and Polymarket"}` : "Open questions"}</h1>
-        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-          <div>
-            <dt className="text-[11px] uppercase tracking-wider text-muted">Bets stored</dt>
-            <dd className="font-mono">{bets ? bets.toLocaleString() : "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] uppercase tracking-wider text-muted">Prices on this page</dt>
-            <dd className="flex items-center gap-2 font-mono" suppressHydrationWarning>
-              <span className={`inline-block h-2 w-2 rounded-full ${liveAt && !liveAt.refused ? "animate-pulse bg-up" : "bg-muted"}`} aria-hidden="true" />
-              {liveAt ? `live at ${new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}` : "asking now…"}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[11px] uppercase tracking-wider text-muted">List last re-read</dt>
-            <dd className="font-mono">{result?.asOf ? `${result.asOf.slice(11)} UTC` : "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-[11px] uppercase tracking-wider text-muted">Refreshes</dt>
-            <dd className="text-sm">prices each minute, list each half hour</dd>
-          </div>
-        </dl>
-        <p className="mt-3 max-w-3xl text-sm text-muted">
-          Every question shows the outcome the crowd prices highest, what it costs and how far it moved today. Open one for every outcome, the size on offer, a month of price, the rules and a cost calculator. {liveAt?.refused ? "An exchange refused the last live check, so some prices are the stored ones. " : ""}The site only reads these markets and cannot place a bet.
+        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted" suppressHydrationWarning>
+          <span className={`inline-block h-2 w-2 rounded-full ${liveAt && !liveAt.refused ? "animate-pulse bg-up" : "bg-muted"}`} aria-hidden="true" />
+          {liveAt ? `Live prices, asked at ${new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : "Asking the exchange for live prices…"}
+          {liveAt?.refused ? " (one exchange refused, so some are stored)" : ""}
+          <span>· Press a question for costs, sizes, a chart and the rules.</span>
         </p>
         <button
           type="button"
           onClick={() => {
+            setExtrasOpen(true);
             setGaps(undefined);
             setGapsOpen(true);
-            window.setTimeout(() => document.getElementById("bet-gaps")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+            window.setTimeout(() => document.getElementById("bet-gaps")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
           }}
-          className="mt-3 rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2"
+          className="mt-2 text-sm text-primary hover:underline"
         >
-          Prices that disagree between the exchanges, checked live ↓
+          See prices that disagree between the two exchanges ↓
         </button>
         <details className="mt-3 rounded-xl border border-border bg-bg">
-          <summary className="cursor-pointer px-4 py-3 text-sm">What "most likely" means, and what is and is not on this page</summary>
+          <summary className="cursor-pointer px-4 py-2 text-sm text-muted">How to read this page</summary>
           <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
             <p>
               "Most likely" is the outcome the crowd has priced highest, read straight from the exchange. It is not a forecast made by this site.{" "}
@@ -280,7 +242,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </p>
             <p className="text-muted">
               Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
-              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.` : ""} Which questions are listed, and their order, come from the stored list; the prices beside them are asked of the exchange when the page opens and each minute after.
+              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, last re-read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens and each minute after. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points. The site only reads these markets and cannot place a bet.
             </p>
           </div>
         </details>
@@ -296,6 +258,12 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           <button type="button" role="tab" aria-selected={watching} onClick={() => { setWatching(true); setOffset(0); }} className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${watching ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}>
             ★ Watching{watch.length ? ` (${watch.length})` : ""}
           </button>
+          <select aria-label="More orders" value={!watching && MORE_VIEWS.some(([id]) => id === sort) ? sort : ""} onChange={(event) => { if (event.target.value) { setWatching(false); setSort(event.target.value); setOffset(0); } }} className={`ml-auto shrink-0 rounded-lg border px-2 py-1.5 text-sm ${!watching && MORE_VIEWS.some(([id]) => id === sort) ? "border-primary bg-bg text-primary" : "border-border bg-bg text-muted"}`}>
+            <option value="">More…</option>
+            {MORE_VIEWS.map(([id, label]) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
         </div>
         <div className="flex gap-1.5 overflow-x-auto border-b border-border px-3 py-2">
           {["", ...names.slice(0, 14)].map((name) => (
@@ -304,25 +272,30 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
-          <input aria-label="Search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search: fed, election, bitcoin, a team, a name…" className="min-w-[220px] flex-1 rounded-md border border-border bg-bg px-3 py-1.5 text-sm" />
-          <select aria-label="Exchange" hidden={!!only} value={venue} onChange={(event) => { reset(setVenue)(event.target.value); setCategory(""); }} className={select}>
-            <option value="">Both exchanges</option>
-            {(result?.counts ?? []).map((c) => (
-              <option key={c.venue} value={c.venue}>{VENUE[c.venue] ?? c.venue}</option>
-            ))}
-          </select>
-          <select aria-label="Trading in the last day" value={floor || (ranking ? "solid" : "any")} onChange={(event) => reset(setFloor)(event.target.value)} className={select}>
-            {FLOORS.map(([id, label]) => (
-              <option key={id} value={id}>{label}</option>
-            ))}
-          </select>
-          {!ranking && (
-            <label className="flex items-center gap-1.5 text-xs text-muted" title="Questions the crowd puts at 98.5 in 100 or more, such as a game that has finished but not yet been settled">
-              <input type="checkbox" checked={decided} onChange={(event) => { setDecided(event.target.checked); setOffset(0); }} />
-              Show ones all but settled
-            </label>
-          )}
+        <div className="border-b border-border px-3 py-2 sm:px-4">
+          <input aria-label="Search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search: fed, election, bitcoin, a team, a name…" className="w-full rounded-md border border-border bg-bg px-3 py-1.5 text-sm" />
+          <details className="mt-2 text-xs text-muted">
+            <summary className="cursor-pointer">More filters</summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <select aria-label="Exchange" hidden={!!only} value={venue} onChange={(event) => { reset(setVenue)(event.target.value); setCategory(""); }} className={select}>
+                <option value="">Both exchanges</option>
+                {(result?.counts ?? []).map((c) => (
+                  <option key={c.venue} value={c.venue}>{VENUE[c.venue] ?? c.venue}</option>
+                ))}
+              </select>
+              <select aria-label="Trading in the last day" value={floor || (ranking ? "solid" : "any")} onChange={(event) => reset(setFloor)(event.target.value)} className={select}>
+                {FLOORS.map(([id, label]) => (
+                  <option key={id} value={id}>{label}</option>
+                ))}
+              </select>
+              {!ranking && (
+                <label className="flex items-center gap-1.5" title="Questions the crowd puts at 98.5 in 100 or more, such as a game that has finished but not yet been settled">
+                  <input type="checkbox" checked={decided} onChange={(event) => { setDecided(event.target.checked); setOffset(0); }} />
+                  Show ones all but settled
+                </label>
+              )}
+            </div>
+          </details>
         </div>
         {watching && (
           <p className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
@@ -394,9 +367,11 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           </div>
         )}
       </section>
-      <section id="bet-extras" className="rounded-xl border border-border bg-surface px-5 py-5">
-        <h2 className="text-sm font-medium">Tests and extra lists</h2>
-        <p className="mt-1 text-xs text-muted">Prices that contradict each other, rankings, and how backing the favourite has turned out.</p>
+      <details id="bet-extras" open={extrasOpen} onToggle={(event) => setExtrasOpen(event.currentTarget.open)} className="rounded-xl border border-border bg-surface">
+        <summary className="cursor-pointer px-5 py-4 text-sm font-medium">
+          Tests and extra lists <span className="font-normal text-muted">· prices that disagree, rankings, how backing the favourite turned out</span>
+        </summary>
+        <div className="px-5 pb-5">
         {only && (
           <div className="mt-3 rounded-xl border border-primary/40 bg-bg">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -656,7 +631,8 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </div>
           </details>
         )}
-      </section>
+        </div>
+      </details>
       <p className="px-1 text-xs text-muted">
         Names and questions are shown exactly as the exchange lists them. Volume is the trading in the 24 hours before the last refresh; Kalshi counts contracts and Polymarket counts dollars, so the two are not comparable. The cost of a "No" share is one dollar less the best bid for "Yes".
       </p>

@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Kalshi and Polymarket tabs made simpler",
+    changes: [
+      { kind: "feature", text: "Each question is now one line: what is asked, the outcome the crowd prices highest, its chance and how far it moved today. Costs, sizes, the chart, the rules and the link to the exchange are in the panel that opens when you press it." },
+      { kind: "feature", text: "The top of the page is a title and one line saying when the prices were asked of the exchange. Four orders are shown as tabs (most traded, biggest moves, closing soon, watching) and the other three are under \"More\". Search has its own line and the less used filters are folded away." },
+      { kind: "feature", text: "The tests and extra lists are folded into one section at the bottom, and open by themselves when you follow the link to the prices that disagree." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Kalshi and Polymarket tabs rebuilt",
     changes: [
       { kind: "feature", text: "Open any question for a full panel, asked of the exchange at that moment: every outcome with what \"yes\" and \"no\" cost, how many shares stand at each price, the move over the day, a month of the leader's price, the rules it settles on, and the same bet's price on the other exchange where it is listed there too." },
