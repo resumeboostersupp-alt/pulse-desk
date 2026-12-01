@@ -8,6 +8,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-01",
+    title: "Today opens with what to do; the phone menu is grouped",
+    changes: [
+      { kind: "feature", text: "Today now opens with a \"What to do now\" board: each of the nine funds with what the tested rule says (hold, or stay in cash), its last close, its line, a bar showing how far it is from the line, and the price that would change the reading. Funds within 2% of their line are called out before the month-end check." },
+      { kind: "feature", text: "Under the board, three plain statements of where everything else stands: no tested buy or sell point for single stocks, the live list of exchange prices that disagree, and your own holdings against their lines." },
+      { kind: "feature", text: "On a phone the 28 pages were one long sideways strip. They are now two short rows: six groups, then the pages in the group you are in." },
+      { kind: "fix", text: "The past-year strongest-tenth list, which did not hold on complete data, was the second thing on Today. It now sits below the readings that did." },
+      { kind: "data", text: "The NFL season file is refreshed through all of week 12." },
+    ],
+  },
+  {
     date: "2026-11-30",
     title: "The list of prices that disagree is checked live",
     changes: [

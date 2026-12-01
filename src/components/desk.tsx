@@ -31,6 +31,7 @@ import { SourcesPage } from "@/components/sources";
 import { SpikesPanel } from "@/components/spikes";
 import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
+import { ActionBoard } from "@/components/action-board";
 import { TodayReadings } from "@/components/today-readings";
 import { BetsPage } from "@/components/bets";
 import { marketStatus } from "@/lib/status";
@@ -656,7 +657,30 @@ export function Desk() {
             </span>
           </span>
         </button>
-        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto">
+        {/* On a phone the sections are two short rows, the group and then its pages, in place of one long strip. */}
+        <nav aria-label="Sections" className="px-3 pb-3 lg:hidden">
+          <div className="flex gap-1 overflow-x-auto">
+            {NAV.map((group) => (
+              <TabButton key={group.label || "home"} active={group.items.some((item) => item.id === tab)} onClick={() => setTab(group.items[0].id)} label={group.short ?? (group.label || "Today")} />
+            ))}
+          </div>
+          {(NAV.find((group) => group.items.some((item) => item.id === tab))?.items.length ?? 0) > 1 && (
+            <div className="mt-2 flex gap-1 overflow-x-auto border-t border-border pt-2">
+              {NAV.find((group) => group.items.some((item) => item.id === tab))!.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  aria-current={tab === item.id ? "page" : undefined}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs ${tab === item.id ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}
+                >
+                  {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </nav>
+        <nav aria-label="Sections" className="hidden gap-1 px-3 pb-3 lg:flex lg:flex-1 lg:flex-col lg:overflow-y-auto">
           {NAV.map((group) => (
             <Fragment key={group.label || "home"}>
               {group.label && <p className="hidden px-3 pb-1 pt-4 text-[10px] uppercase tracking-wider text-muted lg:block">{group.label}</p>}
@@ -716,6 +740,7 @@ export function Desk() {
             plays={plays}
             onGo={setTab}
             onOpen={openMarket}
+            board0={<ActionBoard portfolio={portfolio} onGo={setTab} />}
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={setTab} onOpen={openMarket} />}
           />
         )}
@@ -1021,12 +1046,12 @@ function loadWatch(): WatchItem[] {
   }
 }
 
-const NAV: Array<{ label: string; items: Array<{ id: Tab; label: string }> }> = [
+const NAV: Array<{ label: string; /** A shorter name for the phone's group row. */ short?: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }] },
   { label: "Events", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }, { id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
-  { label: "Tested, nothing held", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
+  { label: "Tested, nothing held", short: "Tested", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
@@ -1119,8 +1144,11 @@ function Today({
   onGo,
   onOpen,
   readings,
+  board0,
 }: {
   readings: ReactNode;
+  /** The "what to do now" board, first on the page. */
+  board0: ReactNode;
   plays: PlaysResult | null;
   board: Quote[] | null;
   record: RecordResult | null;
@@ -1157,13 +1185,13 @@ function Today({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-Where things stand first, then the strongest-tenth list, what is moving, what is coming up, and how the site's own estimates have held up. A green badge means the figure was scored on history it was not built on; grey means it was scored and showed nothing.
+What the tested rule says to hold, then what you hold and watch, what is moving and what is coming up. A green badge means a figure was scored on history it was not built on; grey means it was scored and showed nothing.
         </p>
       </div>
 
-      {readings}
+      {board0}
 
-      <OpportunityStrip plays={plays} onGo={onGo} onOpen={onOpen} />
+      {readings}
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
@@ -1289,6 +1317,9 @@ Where things stand first, then the strongest-tenth list, what is moving, what is
           </ul>
         </Card>
       </div>
+
+      {/* The strongest-tenth list did not hold on complete data, so it sits below what did. */}
+      <OpportunityStrip plays={plays} onGo={onGo} onOpen={onOpen} />
 
       <ContextStrip cards={context} />
     </div>
