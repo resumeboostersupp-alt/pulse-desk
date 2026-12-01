@@ -128,7 +128,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
               </p>
             )}
             <p>
-              This is the one rule here that passed its tests: hold each fund only while it is above its own ten-month average, checked once at month end. It cut the worst fall from about a third to about a tenth, for a lower return than holding everything. Each line moves a little every month, so the prices above are close, not exact. The same for everyone who opens this page; it does not know what you own or can afford to lose.
+              This is the one buy and sell rule here that held up on these nine funds: hold each fund only while it is above its own ten-month average, checked once at month end. It fell less than holding everything, for a lower return. A stricter test on a hundred years of US stocks could not tell its smaller falls apart from simply holding less stock, so read it as a way of holding less in bad stretches, not as an edge. Each line moves a little every month, so the prices above are close, not exact. The same for everyone who opens this page; it does not know what you own or can afford to lose.
             </p>
           </div>
         </>

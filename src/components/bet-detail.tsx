@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBetDetail } from "@/lib/bets.functions";
 import { Prediction } from "@/components/bet-prediction";
+import { BetMedia } from "@/components/bet-media";
 import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -134,6 +135,8 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
       </p>
 
       <Prediction detail={detail} />
+
+      <BetMedia detail={detail} venue={venue} questionKey={questionKey} />
 
       <History points={detail.history} label={detail.historyOf} />
 

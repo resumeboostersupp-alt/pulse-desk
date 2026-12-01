@@ -3,6 +3,8 @@ import { calibrationDiagnostic } from "@/lib/calibration-diagnostic";
 import { shrinkResults } from "@/lib/shrink-results";
 import { cheapYes } from "@/lib/cheap-yes-results";
 import { fieldCoherence } from "@/lib/field-coherence-results";
+import { accuracy } from "@/lib/accuracy-results";
+import { AccuracyAudit } from "@/components/bet-accuracy";
 import type { BetRecord } from "@/lib/bets.server";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -51,11 +53,12 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
   const poly = calibration.polymarket;
   const kalshi = calibration.kalshi;
   const best = poly.results.find((r) => r.id === "stretched");
-  const anyPass = poly.passed.length > 0 || shrinkResults.pass || cheapYes.pass || fieldCoherence.pass;
+  const audited = accuracy.polymarket.use != null || accuracy.kalshi.use != null;
+  const anyPass = poly.passed.length > 0 || shrinkResults.pass || cheapYes.pass || fieldCoherence.pass || audited;
   return (
     <details className="mt-3 rounded-xl border border-border bg-bg">
       <summary className="cursor-pointer px-4 py-3 text-sm">
-        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : "Four tests on Polymarket: nothing beat the price. One lean is being tracked forward at real asking prices."}</span>
+        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Five tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. One lean is being tracked forward at real asking prices.`}</span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
         <div>
@@ -108,8 +111,16 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
           </p>
         </div>
 
+        <div>
+          <p className="font-medium">5. The accuracy audit: how often each price came true, by exchange and category</p>
+          <p className="mt-1 text-muted">The largest test here, and the only one whose bets were chosen without regard to how heavily they ended up trading. It answers two things: how accurate the price has been, and whether this site should ever show a different chance from the exchange's.</p>
+          <div className="mt-2">
+            <AccuracyAudit />
+          </div>
+        </div>
+
         <p className="text-xs text-muted">
-          Kalshi could not be tested this way. {kalshi.refused ? "Each day of its settled list opens with thousands of fifteen-minute crypto bets, the heavier read that needs was refused by the exchange, and it was not asked again." : `Only ${kalshi.bets} of its bets could be scored.`} A check on made-up bets showed the scoring finds nothing when the price is right and finds a moderate lean about one time in four, so a fail here means no lean large enough to see, not that the price is perfect. Each test and its pass rule were written down before its data was read.
+          In the first four tests Kalshi could not be sampled. {kalshi.refused ? "Each day of its settled list opens with thousands of fifteen-minute crypto bets, the heavier read that needs was refused by the exchange, and it was not asked again." : `Only ${kalshi.bets} of its bets could be scored.`} A check on made-up bets showed the scoring finds nothing when the price is right and finds a moderate lean about one time in four, so a fail here means no lean large enough to see, not that the price is perfect. Each test and its pass rule were written down before its data was read.
         </p>
       </div>
     </details>

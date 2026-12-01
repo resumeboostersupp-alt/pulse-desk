@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadBetRecord } from "@/lib/bets.functions";
 import { leaderOf } from "@/lib/bets";
 import { fieldCoherence } from "@/lib/field-coherence-results";
+import { auditedBand, auditedChance } from "@/components/bet-accuracy";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import type { BetRecord } from "@/lib/bets.server";
 
@@ -45,7 +46,13 @@ export function Prediction({ detail }: { detail: BetDetail }) {
   const sum = field ? detail.outcomes.reduce((a, x) => a + (x.price ?? 0), 0) : null;
   const whole = detail.total <= detail.outcomes.length;
   const adjusted = field && fieldCoherence.pass && detail.venue === "polymarket" && whole && sum != null && sum > 0 ? lead.chance / sum : null;
-  const chance = adjusted ?? lead.chance;
+  // The audit is stated for "yes" prices; a prediction of "no" at 80 is a "yes" priced 20.
+  const flipped = flip(0.25) !== 0.25;
+  const yesPrice = field ? lead.chance : flipped ? 1 - lead.chance : lead.chance;
+  const audit = auditedBand(detail.venue, yesPrice);
+  const ownYes = adjusted == null ? auditedChance(detail.venue, yesPrice) : null;
+  const own = ownYes == null ? null : !field && flipped ? 1 - ownYes : ownYes;
+  const chance = adjusted ?? own ?? lead.chance;
   const band = record?.bands.find((b) => lead.chance >= b.from && lead.chance < b.to) ?? null;
   const what = lead.named ? lead.label : lead.against ? "No, it will not happen" : "Yes, it will happen";
   const wide = low != null && high != null ? high - low : null;
@@ -70,6 +77,12 @@ export function Prediction({ detail }: { detail: BetDetail }) {
           <li>
             <span className="text-fg">The rest of the question.</span> {whole ? `Its ${detail.outcomes.length} outcomes are priced at ${pts(sum)} in all, where exactly 100 would be consistent.` : `Only the likeliest ${detail.outcomes.length} of its ${detail.total} outcomes are read here, and they are priced at ${pts(sum)} in all.`}{" "}
             {adjusted != null ? `Scaled to add to 100 the leader comes to ${pts(adjusted)}, which is the figure given above: on ${fieldCoherence.events} settled questions that scaling beat the raw price.` : fieldCoherence.enough ? `Scaling them to add to 100 was tested on ${fieldCoherence.events} settled questions and did not beat the raw price, so it is not applied.` : "Scaling them to add to 100 has not been shown to beat the raw price, so it is not applied."}
+          </li>
+        )}
+        {audit && (
+          <li>
+            <span className="text-fg">How accurate this price has been.</span> Of {audit.band.n.toLocaleString()} settled {VENUE[detail.venue]} bets whose "yes" was priced {Math.round(audit.band.from * 100)} to {Math.round(audit.band.to * 100)} a day ahead ({audit.venue.from} to {audit.venue.to}), {(audit.band.came * 100).toFixed(1)}% came true against {(audit.band.said * 100).toFixed(1)}% priced.{" "}
+            {own != null ? `A correction learned on earlier bets beat the price on later ones, so the figure above is the corrected chance, ${pts(own)}, and not the exchange's ${pts(lead.chance)}.` : Math.abs(audit.band.z) >= 2 ? "That gap is wider than chance for this row, but no correction built on it beat the price on later bets, so the price is not adjusted." : "That is within what chance allows, so the price is not adjusted."}
           </li>
         )}
         <li>

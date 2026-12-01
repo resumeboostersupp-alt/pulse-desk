@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { aboveTenMonth, dailySwing, PORTFOLIO_ASSETS, portfolioSwing, RULES, tenMonthLine, weightsFor, type RuleId } from "@/lib/portfolio";
+import { aboveTenMonth, dailySwing, monthEndCheck, nextExitLevel, PORTFOLIO_ASSETS, portfolioSwing, RULES, tenMonthLine, weightsFor, type RuleId } from "@/lib/portfolio";
 
 /** Whether the close at `end` is above the 200-session average, and whether it is the lowest close of the last ten sessions. */
 function dipOf(closes: number[], end: number): { above: boolean; low: boolean } | null {
@@ -11,7 +11,7 @@ function dipOf(closes: number[], end: number): { above: boolean; low: boolean } 
   return { above: closes[end] > sum / 200, low };
 }
 
-export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null; /** Its ten-month average at the last finished month-end: the line it must close above to be held. */ line: number | null; /** The tested entry day: above its 200-session average and closing at the lowest of its last ten sessions. null when there is too little history. */ dip: { above: boolean; low: boolean } | null };
+export type FundState = { symbol: string; name: string; price: number; yearlySwing: number | null; up: boolean | null; /** Its ten-month average at the last finished month-end: the line it must close above to be held. */ line: number | null; /** The level its next month-end close must beat to stay held: the average of the nine finished month-end closes before it. */ exit: number | null; /** The day of that next check. */ checkOn: string; /** The tested entry day: above its 200-session average and closing at the lowest of its last ten sessions. null when there is too little history. */ dip: { above: boolean; low: boolean } | null };
 export type PortfolioNow = {
   asOf: string;
   /** The average move of the nine funds over the latest session, for a benchmark of always holding them all. */
@@ -61,7 +61,7 @@ export async function portfolioNow(): Promise<PortfolioNow | null> {
   const data: PortfolioNow = {
     asOf: days[end],
     dayMove: closes.reduce((sum, c) => sum + (c[end] / c[end - 1] - 1), 0) / closes.length,
-    funds: PORTFOLIO_ASSETS.map(([symbol, name], k) => ({ symbol, name, price: closes[k][end], yearlySwing: state[k].vol != null ? state[k].vol! * Math.sqrt(252) : null, up: state[k].up, line: tenMonthLine(finished.map((e) => closes[k][e])), dip: dipOf(closes[k], end) })),
+    funds: PORTFOLIO_ASSETS.map(([symbol, name], k) => ({ symbol, name, price: closes[k][end], yearlySwing: state[k].vol != null ? state[k].vol! * Math.sqrt(252) : null, up: state[k].up, line: tenMonthLine(finished.map((e) => closes[k][e])), exit: nextExitLevel(finished.map((e) => closes[k][e])), checkOn: monthEndCheck(new Date().toISOString().slice(0, 10)), dip: dipOf(closes[k], end) })),
     rules: RULES.map((rule) => {
       const weights = weightsFor(rule.id, state);
       const swing = portfolioSwing(PORTFOLIO_ASSETS.map(([symbol]) => weights[symbol] ?? 0), window);

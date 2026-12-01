@@ -90,3 +90,21 @@ export const loadBetDetail = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+/** What recent headlines say about one question. The title and outcome names come from the stored question, not from the caller. */
+export const loadBetMedia = createServerFn({ method: "POST" })
+  .validator((input: { venue: string; key: string }) => input)
+  .handler(async ({ data }) => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { betDetail } = await import("@/lib/bet-detail.server");
+      const { betMedia } = await import("@/lib/bet-media.server");
+      const sql = await getSql();
+      const detail = await betDetail(sql, String(data.venue), String(data.key));
+      if (!detail) return null;
+      const labels = detail.outcomes.slice(0, 30).flatMap((o) => [o.outcome, o.other]).filter(Boolean);
+      return await betMedia(sql, detail.venue, String(data.key), detail.title, labels);
+    } catch {
+      return null;
+    }
+  });

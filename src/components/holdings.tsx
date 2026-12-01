@@ -4,7 +4,9 @@ import { loadSeries, type Quote, type Series } from "@/lib/market.functions";
 import { fmt } from "@/lib/signals";
 import { entryLevels, entryVol, exitLevels, planLevels } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
-import { gainOn, holdingStatus, type Holding } from "@/lib/holdings";
+import { gainOn, holdingStatus, sellCall, type Holding } from "@/lib/holdings";
+import { loadPortfolio, type FundState } from "@/lib/portfolio.functions";
+import { matchedRisk } from "@/lib/matched-risk-results";
 import { playsCompare } from "@/lib/plays-compare";
 import { outsideCheck } from "@/lib/outside-check";
 import type { PlaysResult } from "@/lib/plays.functions";
@@ -32,6 +34,8 @@ function HoldingCard({
   failed,
   live,
   plays,
+  fund,
+  fundsKnown,
   onPaid,
   onRemove,
   onOpen,
@@ -41,6 +45,8 @@ function HoldingCard({
   failed: boolean;
   live: number | null;
   plays: PlaysResult | null;
+  fund: FundState | undefined;
+  fundsKnown: boolean;
   onPaid: (paid: number) => void;
   onRemove: () => void;
   onOpen: () => void;
@@ -86,6 +92,9 @@ function HoldingCard({
 
   const style = STATE_STYLE[read?.status.state === "hold" && !outsideCheck().confirmed ? "listed" : (read?.status.state ?? "none")];
   const gain = read ? gainOn(holding.paid, read.last) : null;
+  const sell = fundsKnown ? sellCall(holding.symbol, fund, { pass: matchedRisk.pass === true }) : null;
+  const held = Math.max(0, Math.round((Date.now() - Date.parse(`${holding.since}T00:00:00Z`)) / 86400000));
+  const SELL_STYLE = { in: "border-up/50 bg-up/10", watch: "border-primary/50 bg-primary/10", out: "border-down/50 bg-down/10", none: "border-border bg-surface-2" } as const;
   return (
     <li className="rounded-xl border border-border bg-surface">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
@@ -127,6 +136,18 @@ function HoldingCard({
           <p className={`mt-1 font-mono text-lg ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain == null ? "—" : signed(gain)}</p>
         </div>
       </div>
+
+      {sell && (
+        <div className={`mx-4 mt-4 rounded-lg border px-3 py-2 ${SELL_STYLE[sell.state]}`}>
+          <p className="text-[11px] uppercase tracking-wider text-muted" suppressHydrationWarning>When to sell · held {held} day{held === 1 ? "" : "s"}</p>
+          <p className="mt-0.5 text-sm font-medium">{sell.headline}</p>
+          <ul className="mt-1.5 space-y-1 text-xs text-muted">
+            {sell.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {read && (
         <div className="space-y-4 px-4 py-4">
@@ -247,6 +268,17 @@ export function HoldingsPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ids]);
 
+  const fetchFunds = useServerFn(loadPortfolio);
+  const [funds, setFunds] = useState<FundState[] | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    fetchFunds()
+      .then((p) => live && setFunds(p?.funds ?? null))
+      .catch(() => live && setFunds(null));
+    return () => {
+      live = false;
+    };
+  }, [fetchFunds]);
   const livePrice = (id: string) => {
     const row = board.find((quote) => quote.id === id);
     return row && Number.isFinite(row.price) && row.price > 0 ? row.price : null;
@@ -296,6 +328,8 @@ export function HoldingsPage({
             failed={!!failed[holding.id]}
             live={livePrice(holding.id)}
             plays={plays}
+            fund={funds?.find((f) => f.symbol === holding.symbol)}
+            fundsKnown={Array.isArray(funds)}
             onPaid={(paid) => onPaid(holding.id, paid)}
             onRemove={() => onRemove(holding.id)}
             onOpen={() => onOpen(holding)}

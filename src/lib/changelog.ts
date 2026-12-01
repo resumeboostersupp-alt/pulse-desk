@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "What the media is saying under each bet, a sell reading on every holding, and three stock tests that did not pass",
+    changes: [
+      { kind: "feature", text: "Each Kalshi and Polymarket question now shows what news outlets printed about it in the last two weeks: which outcome headlines name most, how many make a call, and the headlines themselves. It is reading beside the prediction, not part of it." },
+      { kind: "feature", text: "Each holding now carries a 'When to sell' reading from the ten-month rule: whether the rule holds it, the exact level its next month-end close must beat, and the day of that check. Holdings outside the nine funds the rule was scored on say plainly that no tested rule covers them." },
+      { kind: "model", text: "Three stock tests written down in advance were run and none passed: the turn-of-the-month effect has faded since 2006; low-volatility stocks earned no extra return for their risk; and the ten-month rule's smaller falls could not be told apart from simply holding less stock. The Today board's wording about that rule is corrected to match." },
+      { kind: "data", text: "An accuracy audit of both exchanges is under way on thousands of settled bets chosen without regard to how heavily they traded. Kalshi refused the read part-way and was not asked again; Polymarket's table appears when its read finishes." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "A stated prediction on every Kalshi and Polymarket question, with what went into it",
     changes: [
       { kind: "feature", text: "Open any question and the first thing shown is the prediction: what will happen, the chance, and the range the true figure could sit in. Under it, each thing taken into account: the live price and how far apart buyers and sellers are, what the other exchange says about the same bet, whether the question's outcomes add to 100, and how often this site's written-down predictions at that level of sureness have come true." },

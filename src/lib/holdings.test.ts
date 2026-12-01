@@ -58,3 +58,37 @@ test("gain and stored lists are read defensively", () => {
   assert.deepEqual(parseHoldings('{"a":1}'), []);
   assert.equal(parseHoldings('[{"id":"A","symbol":"A","name":"A","kind":"equity","paid":5,"since":"2026-11-30"},{"id":3}]').length, 1);
 });
+
+import { aboveTenMonth, monthEndCheck, nextExitLevel } from "./portfolio.ts";
+import { sellCall } from "./holdings.ts";
+
+test("the next check's level is exact: a close above it keeps the rule in, a close below turns it out", () => {
+  let seed = 7;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let run = 0; run < 200; run += 1) {
+    const closes = Array.from({ length: 14 }, () => 50 + 100 * rand());
+    const level = nextExitLevel(closes)!;
+    assert.equal(aboveTenMonth([...closes, level * 1.001]), true);
+    assert.equal(aboveTenMonth([...closes, level * 0.999]), false);
+  }
+  assert.equal(nextExitLevel([1, 2, 3]), null);
+});
+
+test("the check falls on the last weekday of the month", () => {
+  assert.equal(monthEndCheck("2026-12-01"), "2026-12-31");
+  assert.equal(monthEndCheck("2026-10-10"), "2026-10-30");
+  assert.equal(monthEndCheck("2027-01-15"), "2027-01-29");
+});
+
+test("the sell reading follows the rule and never claims a rule it does not have", () => {
+  const fund = { symbol: "SPY", price: 110, up: true, line: 100, exit: 100, checkOn: "2026-12-31" };
+  assert.equal(sellCall("SPY", fund, null).state, "in");
+  assert.equal(sellCall("SPY", { ...fund, price: 95 }, null).state, "watch");
+  assert.equal(sellCall("SPY", { ...fund, up: false }, null).state, "out");
+  const none = sellCall("NVDA", undefined, null);
+  assert.equal(none.state, "none");
+  assert.match(none.headline, /No tested rule/);
+  assert.ok(sellCall("SPY", fund, { pass: false }).lines.some((l) => /holding less stock/.test(l)));
+  assert.ok(!sellCall("SPY", fund, { pass: true }).lines.some((l) => /holding less stock/.test(l)));
+  assert.ok(sellCall("SPY", fund, null).lines.some((l) => /not advice/.test(l)));
+});

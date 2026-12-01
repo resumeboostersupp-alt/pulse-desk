@@ -94,3 +94,21 @@ export type RuleScore = {
   invested: number;
   verdict: "better than 60/40 in both halves" | "not better" | "yardstick";
 };
+
+/**
+ * The level the NEXT month-end check uses. At that check the fund is held if its close is above the average of
+ * the last ten month-end closes, that close included; that is the same as closing above the average of the nine
+ * finished month-end closes before it. null with fewer than nine.
+ */
+export function nextExitLevel(finishedMonthCloses: number[]): number | null {
+  if (finishedMonthCloses.length < 9) return null;
+  return finishedMonthCloses.slice(-9).reduce((a, b) => a + b, 0) / 9;
+}
+
+/** The last weekday of the month a day falls in, as YYYY-MM-DD. The check is read at that day's close (a market holiday moves it a session earlier). */
+export function monthEndCheck(day: string): string {
+  const [y, m] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0));
+  while (last.getUTCDay() === 0 || last.getUTCDay() === 6) last.setUTCDate(last.getUTCDate() - 1);
+  return last.toISOString().slice(0, 10);
+}

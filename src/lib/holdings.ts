@@ -124,3 +124,66 @@ export function parseHoldings(raw: string | null): Holding[] {
     return [];
   }
 }
+
+export type SellFund = { symbol: string; price: number; up: boolean | null; line: number | null; exit: number | null; checkOn: string };
+export type SellCall = {
+  /** in: the rule holds it. watch: held, but today is below the level the next check uses. out: the rule's reading is out. none: no tested rule covers it. */
+  state: "in" | "watch" | "out" | "none";
+  headline: string;
+  lines: string[];
+};
+
+const money = (x: number) => (x >= 100 ? x.toFixed(2) : x.toFixed(x < 20 ? 3 : 2));
+const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+
+/**
+ * What the one tested rule says about selling a holding: the ten-month rule, which covers the nine funds it was
+ * scored on and nothing else. It states the rule's reading and the exact level its next check uses. It never uses
+ * the price paid, and it is not advice: it knows nothing about the holder.
+ */
+export function sellCall(symbol: string, fund: SellFund | undefined, matched: { pass: boolean } | null): SellCall {
+  if (!fund || fund.up == null || fund.exit == null) {
+    return {
+      state: "none",
+      headline: `No tested rule says when to sell ${symbol}`,
+      lines: [
+        "The only sell rule that has been scored here is the ten-month rule, and it was scored on nine funds: SPY, IWM, EFA, EEM, VNQ, TLT, IEF, GLD and DBC.",
+        "Tried and failed as sell rules: a daily 200-day check, a 10% trailing stop, a stop with a target, selling into the turn of the month, and every stock rule that was tested for direction.",
+      ],
+    };
+  }
+  const gap = fund.price / fund.exit - 1;
+  const pct = `${Math.abs(gap * 100).toFixed(1)}%`;
+  const level = `about ${money(fund.exit)}`;
+  const check = dayWords(fund.checkOn);
+  const label = matched && !matched.pass ? "On a hundred years of US data, this rule's smaller falls could not be told apart from simply holding less stock." : null;
+  const common = [
+    "The rule has no fixed holding period: it has kept funds for anything from a month to several years, and it cannot say in advance how long this hold will last.",
+    "It does not use the price you paid.",
+    ...(label ? [label] : []),
+    "This is what one tested rule says about this holding. It knows nothing about your taxes, your other holdings or what you can afford to lose, and it is not advice.",
+  ];
+  if (!fund.up) {
+    return {
+      state: "out",
+      headline: `The ten-month rule is out of ${symbol}: by the rule, this is a sell`,
+      lines: [
+        `Its last month-end close was below its ten-month average${fund.line != null ? ` of ${money(fund.line)}` : ""}, so the tested rule would be in cash now.`,
+        `It comes back in at the ${check} check only if that close is above ${level} (today is ${pct} ${gap >= 0 ? "above" : "below"} it).`,
+        ...common,
+      ],
+    };
+  }
+  if (gap < 0) {
+    return {
+      state: "watch",
+      headline: `The ten-month rule holds ${symbol} until its ${check} check, and today it is below the level`,
+      lines: [`Today's price is ${pct} below ${level}, the level that check uses. If the month ends below it, the rule's reading turns to sell at that close. Nothing was gained in testing by selling before the check.`, ...common],
+    };
+  }
+  return {
+    state: "in",
+    headline: `The ten-month rule holds ${symbol}: no sell`,
+    lines: [`Its next check is the ${check} close. It stays held if that close is above ${level}; today is ${pct} above it. The rule says sell only if a month ends below that level.`, ...common],
+  };
+}
