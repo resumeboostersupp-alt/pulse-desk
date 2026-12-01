@@ -5,6 +5,7 @@ import type { PortfolioNow } from "@/lib/portfolio.functions";
 import { frenchResults } from "@/lib/french-results";
 import { fundTrendResults } from "@/lib/fund-trend-results";
 import { signalResults } from "@/lib/signal-results";
+import { shortSignalResults } from "@/lib/short-signal-results";
 import { priceDrivers } from "@/lib/price-drivers";
 import { fundTiming } from "@/lib/fund-timing-results";
 import { pullbackRepeat } from "@/lib/pullback-repeat-results";
@@ -318,6 +319,42 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">Stocks about to move: eight short-horizon signals, {shortSignalResults.usable.length ? `${shortSignalResults.usable.length} usable` : "none passed"}</h2>
+          <p className="mt-1 text-xs text-muted">
+            The best-evidenced published signals for catching a stock just before it rises, held for one month, on data with no failed company missing ({shortSignalResults.from} to {shortSignalResults.to}). Written down on {shortSignalResults.registered} before any of their returns was read. Each had to beat the market by two standard errors in both halves, after trading cost.
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr>
+                <th className="px-4 py-2 font-medium">Signal</th>
+                <th className="px-2 py-2 font-medium">First half, a month</th>
+                <th className="px-2 py-2 font-medium">Second half, a month</th>
+                <th className="px-2 py-2 font-medium">Needed in each</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="text-xs">
+              {shortSignalResults.rows.map((row) => (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="px-4 py-1.5">{row.what}</td>
+                  <td className="px-2 py-1.5 font-mono">{signed(row.sized.first.gap, 2)} <span className="text-muted">({row.sized.first.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-1.5 font-mono">{signed(row.sized.second.gap, 2)} <span className="text-muted">({row.sized.second.t.toFixed(1)} se)</span></td>
+                  <td className="px-2 py-1.5 font-mono text-muted">{signed(Math.max(row.sized.first.needed, row.sized.second.needed), 2)}</td>
+                  <td className={`px-4 py-1.5 ${row.verdict === "usable" ? "text-up" : "text-muted"}`}>{row.verdict === "usable" ? "Usable" : row.verdict === "real but not usable" ? "Real, not usable" : "No edge seen"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="px-4 pb-3 pt-2 text-xs text-muted">
+            The top tenth by each signal against the whole market, weighted by company size, before cost. The best of them, large companies in an industry rising first, reached two standard errors in the first half and fell below the market in the second. "Needed" is the gap a signal would have had to show: an edge smaller than that could exist and not be seen. One month is the shortest holding period this data supports, so nothing here speaks to days or weeks. As a check on the measure itself, a tenth picked at random each month was scored the same way and, as it should, {shortSignalResults.placeboClean ? "passed for none of them" : "passed for one, so no result is reported"}. These are tests 28 to 36 on stock and fund rules.
+          </p>
+        </div>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">

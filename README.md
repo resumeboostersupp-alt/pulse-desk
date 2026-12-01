@@ -40,6 +40,7 @@ result to publish it.
 | `npm run backtest:bets` | Registered test: backing the favourite on about 700 settled bets from each exchange, priced a day before the close. Ten minutes on first run; settled prices are kept in `data/cache` | Monthly |
 | `npm run backtest:fundtiming` | Registered test on the nine funds: pullback entry, daily trend check and a trailing stop against the month-end check. Seconds | Monthly |
 | `npm run backtest:pullbackrepeat` | The pullback entry, corrected measure, on three samples the first test never read. Seconds | Monthly |
+| `npm run backtest:shortsignals` | Registered test: eight short-horizon stock signals on complete data, with a random-choice check. Seconds once the files are cached | Monthly |
 | `npm run backtest:volume` | Heavy-volume days on the 400 largest stocks over ten years: how often the move held, and what came after. A few minutes; the download is kept in `data/cache` | Monthly |
 | `npm run backtest:rotation` | The winners rule on sector, country and asset-class funds, where no failed funds are missing | Monthly |
 | `npm run backtest:portfolio` | Five portfolio rules across nine funds, and the risk forecast | Monthly |

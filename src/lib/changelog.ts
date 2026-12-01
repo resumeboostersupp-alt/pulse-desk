@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Exchange lists were going stale; live prices; eight short-horizon stock signals tested",
+    changes: [
+      { kind: "fix", text: "The Kalshi and Polymarket lists were refreshed only by a job that its host was running about every nine hours, so prices could be half a day old with nothing saying so. They now refresh every half hour on the same quarter-hourly nudge as everything else." },
+      { kind: "feature", text: "The prices beside the questions on the Kalshi, Polymarket and both-exchanges tabs are now asked of the exchanges at the moment the page opens, and the page says when. The stored list still decides which questions are shown and in what order." },
+      { kind: "data", text: "The site's health check now fails if the exchange lists have not been read for two hours, which raises the same alarm as a stalled collector." },
+      { kind: "model", text: "Tested, written down first: eight published signals for catching a stock just before it rises (nearness to a 52-week high, trend across many horizons, strength after removing the market, big industry peers moving first, customers' shares rising, call options getting dearer, options skew, same month last year). Held one month, on complete data since 2001. None beat the market in both halves. A random-choice check on the measure came back clean." },
+      { kind: "feature", text: "What works shows all eight with their figures and the size of edge each could have detected." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Today opens with what to do; the phone menu is grouped",
     changes: [
       { kind: "feature", text: "Today now opens with a \"What to do now\" board: each of the nine funds with what the tested rule says (hold, or stay in cash), its last close, its line, a bar showing how far it is from the line, and the price that would change the reading. Funds within 2% of their line are called out before the month-end check." },
