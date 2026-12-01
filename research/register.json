@@ -116,6 +116,65 @@
       "samples": "The four already named: the nine funds from 2008-03-13 in two halves split at 2017-02-24 (the original), and R1, R2, R3 of 2026-11-30-pullback-repeat. All four have been read once under the faulty measure. The corrected measure was fixed by the placebo and by the argument above, not by what any sample shows under it; no sample has been scored with it at the time of writing.",
       "passRule": "ORIGINAL HOLDS: two standard errors above zero in BOTH halves of the nine-fund sample. REPEATED / PARTLY / NOT REPEATED as defined in 2026-11-30-pullback-repeat, on the corrected measure. The pullback column stays on the page only if ORIGINAL HOLDS and the repeat is REPEATED or PARTLY. Otherwise it is removed and the entry is listed with the rules that did not hold.",
       "mustAlsoReport": "The faulty figures beside the corrected ones, so the size of the error is on the page. The gap each sample could have detected."
+    },
+    {
+      "id": "2026-12-01-short-horizon-signals",
+      "registered": "2026-12-01",
+      "planItem": 2,
+      "claim": "Among published signals meant to catch a stock just before it moves (strength, news spreading from related companies, options traders positioning), at least one has a top tenth that beat the market over the following month since 2001 on complete data, in a form a small account could hold.",
+      "why": "The owner asks for stocks that are about to rise sharply over a short horizon. Every stock rule scored so far sorts on a slow accounting figure or on plain past return. These eight are the best-evidenced short-horizon signals in the free complete-history release that have not been scored here. One month is the shortest holding period that release supports.",
+      "data": "Open Source Asset Pricing (Chen and Zimmermann), release 2026.10, the same two files as 2026-11-30-published-signals (uniform tenths, size-weighted and equal-weighted, built from CRSP with delisting returns). Before this was written only the list of signal names in the file was read, to confirm these eight exist. No return of any of them has been looked at.",
+      "signals": [
+        {
+          "id": "High52",
+          "what": "Price close to its 52-week high (George and Hwang 2004)",
+          "turnoverPerMonth": 0.4
+        },
+        {
+          "id": "TrendFactor",
+          "what": "Price against its own moving averages over many horizons at once (Han, Zhou and Zhu 2016)",
+          "turnoverPerMonth": 0.9
+        },
+        {
+          "id": "ResidualMomentum",
+          "what": "Past-year strength after removing what the market and style explain (Blitz, Huij and Martens 2011)",
+          "turnoverPerMonth": 0.4
+        },
+        {
+          "id": "IndRetBig",
+          "what": "The largest companies in its industry rose last month and it has not yet followed (Hou 2007)",
+          "turnoverPerMonth": 0.9
+        },
+        {
+          "id": "CustomerMomentum",
+          "what": "Its main customers' shares rose last month (Cohen and Frazzini 2008)",
+          "turnoverPerMonth": 0.9
+        },
+        {
+          "id": "dVolCall",
+          "what": "Call options became more expensive last month, a sign of traders positioning for a rise (An, Ang, Bali and Cakici 2014)",
+          "turnoverPerMonth": 0.9
+        },
+        {
+          "id": "skew1",
+          "what": "Options traders are not paying up for protection against a fall (Xing, Zhang and Zhao 2010)",
+          "turnoverPerMonth": 0.9
+        },
+        {
+          "id": "MomSeasonShort",
+          "what": "It did well in this same calendar month last year (Heston and Sadka 2008)",
+          "turnoverPerMonth": 1.0
+        }
+      ],
+      "composite": "The plain average of the eight signals' top-tenth returns each month, using whichever of the eight have a return that month.",
+      "favoredTenth": "The tenth numbered 10, as the release signs every signal so that a higher value predicts a higher return. If the file is not laid out that way for a signal, the script stops rather than choose.",
+      "test": "Exactly the test of 2026-11-30-published-signals: months from 2001-02, two halves split at the middle month, the favored tenth's monthly return minus its yardstick (the size-weighted market for the size-weighted tenth; the average of the signal's ten equal-weighted tenths for the equal-weighted one), standard error from the monthly gaps.",
+      "passRule": "USABLE: the size-weighted favored tenth beats the size-weighted market by two standard errors in BOTH halves since 2001, after a 0.5% round-trip cost times the stated monthly turnover. REAL BUT NOT USABLE: only the equal-weighted version passes, or it passes only before cost. NO EDGE SEEN: neither.",
+      "placebo": "The measure is checked on choices that cannot hold information. For each signal, a tenth picked at random each month (seeded, so it repeats) is scored the same way. If a random tenth reaches two standard errors in both halves for any signal, the measure is faulty and no result from this run is reported as a pass.",
+      "cost": "Turnover is stated above in advance and not measured: signals built on last month's news replace about nine tenths of the list each month; the two slower ones about four tenths.",
+      "earlierTries": 27,
+      "mustAlsoReport": "For every signal and half, the gap that would have been needed, so a fail reads as 'no edge above X' and not 'proven zero'. That one month is the shortest horizon tested; nothing here speaks to days or weeks. That these are tests 28 to 36 on stock and fund rules.",
+      "kill": "If no signal is USABLE, the site keeps saying there is no tested way to pick a stock about to rise, and names these eight among what was tried."
     }
   ]
 }
