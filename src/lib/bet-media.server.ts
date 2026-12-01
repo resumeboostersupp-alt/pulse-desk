@@ -1,5 +1,6 @@
 import type { Sql } from "@/lib/db";
 import { parseFeed, queryFor, readMedia, type MediaRead } from "@/lib/bet-media";
+import { moreHeadlines } from "@/lib/outside/news-feeds";
 
 const HOURS = 6;
 
@@ -13,8 +14,10 @@ export async function betMedia(sql: Sql, venue: string, key: string, title: stri
   if (q.split(" ").length < 2) return old;
   try {
     const res = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:14d`)}&hl=en-US&gl=US&ceid=US:en`, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/rss+xml, application/xml" }, signal: AbortSignal.timeout(9000) });
-    if (!res.ok) return old;
-    const fresh = readMedia(parseFeed(await res.text()), labels, Date.now());
+    // Two more public feeds are asked alongside; either may come back empty without holding up the first.
+    const more = await Promise.race([moreHeadlines(q).catch(() => []), new Promise<[]>((resolve) => setTimeout(() => resolve([]), 9000))]);
+    if (!res.ok && more.length === 0) return old;
+    const fresh = readMedia([...(res.ok ? parseFeed(await res.text()) : []), ...more], labels, Date.now());
     await sql`insert into kv (key, value, at) values (${id}, ${JSON.stringify(fresh)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
     return fresh;
   } catch {

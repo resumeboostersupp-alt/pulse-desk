@@ -108,3 +108,32 @@ export const loadBetMedia = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+/** What outside sources say about one question. The question is read from the stored list, not from the caller. */
+export const loadBetOutside = createServerFn({ method: "POST" })
+  .validator((input: { venue: string; key: string }) => input)
+  .handler(async ({ data }) => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { betDetail } = await import("@/lib/bet-detail.server");
+      const { outsideFor } = await import("@/lib/outside.server");
+      const sql = await getSql();
+      const detail = await betDetail(sql, String(data.venue), String(data.key));
+      return detail ? await outsideFor(sql, String(data.key), detail) : null;
+    } catch {
+      return null;
+    }
+  });
+
+/** Background on a holding from public positioning, short-sale and filing data. Read-only context, never a signal. */
+export const loadHoldingContext = createServerFn({ method: "POST" })
+  .validator((input: { symbol: string; kind: string; name: string }) => input)
+  .handler(async ({ data }) => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { holdingContext } = await import("@/lib/outside.server");
+      return await holdingContext(await getSql(), String(data.symbol), String(data.kind), String(data.name).slice(0, 80));
+    } catch {
+      return null;
+    }
+  });

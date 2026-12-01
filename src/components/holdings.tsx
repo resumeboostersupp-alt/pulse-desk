@@ -6,6 +6,8 @@ import { entryLevels, entryVol, exitLevels, planLevels } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
 import { gainOn, holdingStatus, sellCall, type Holding } from "@/lib/holdings";
 import { loadPortfolio, type FundState } from "@/lib/portfolio.functions";
+import { loadHoldingContext } from "@/lib/bets.functions";
+import type { HoldingContext } from "@/lib/outside.server";
 import { matchedRisk } from "@/lib/matched-risk-results";
 import { playsCompare } from "@/lib/plays-compare";
 import { outsideCheck } from "@/lib/outside-check";
@@ -52,6 +54,17 @@ function HoldingCard({
   onOpen: () => void;
 }) {
   const [why, setWhy] = useState(false);
+  const fetchContext = useServerFn(loadHoldingContext);
+  const [context, setContext] = useState<HoldingContext | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchContext({ data: { symbol: holding.symbol, kind: holding.kind, name: holding.name } })
+      .then((c) => live && setContext(c))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [fetchContext, holding.symbol, holding.kind, holding.name]);
   const read = useMemo(() => {
     if (!series) return null;
     const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
@@ -146,6 +159,20 @@ function HoldingCard({
               <li key={line}>{line}</li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {context && context.lines.length > 0 && (
+        <div className="mx-4 mt-3 rounded-lg border border-border px-3 py-2">
+          <p className="text-[11px] uppercase tracking-wider text-muted">Also on the public record</p>
+          <ul className="mt-1 space-y-1 text-xs text-muted">
+            {context.lines.map((line) => (
+              <li key={line.source}>
+                <a href={line.url} target="_blank" rel="noreferrer" className="text-fg hover:underline">{line.source}</a>: {line.text}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-muted">Background only. None of this has been tested here as a reason to buy or sell.</p>
         </div>
       )}
 

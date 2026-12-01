@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Seventeen more open sources, shown beside each bet and holding",
+    changes: [
+      { kind: "data", text: "Each Kalshi and Polymarket question now has a 'What outside sources say' box. Depending on the question it shows the options market's expected swing (Cboe, Deribit), what Fed funds futures price in, the Cleveland Fed inflation estimate, GDPNow, the latest official figures, the same question on PredictIt, Smarkets and Manifold, ESPN's model and the bookmakers' line, the Weather Service forecast and model runs, election polls, company filings and technology news. Where a source implies a chance for an outcome it is set beside the exchange's price." },
+      { kind: "data", text: "The media box now draws on Bing News and CNBC as well as Google News. Holdings show futures positioning, short-sale volume and recent filings as background." },
+      { kind: "model", text: "None of these sources changes a prediction. Each is matched to a question by its words and may be answering a slightly different one, and none has been tested against the exchange's price here." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "What the media is saying under each bet, a sell reading on every holding, and three stock tests that did not pass",
     changes: [
       { kind: "feature", text: "Each Kalshi and Polymarket question now shows what news outlets printed about it in the last two weeks: which outcome headlines name most, how many make a call, and the headlines themselves. It is reading beside the prediction, not part of it." },
