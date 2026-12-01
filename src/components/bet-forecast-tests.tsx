@@ -2,6 +2,7 @@ import { calibration, type CalibrationBand } from "@/lib/calibration-results";
 import { calibrationDiagnostic } from "@/lib/calibration-diagnostic";
 import { shrinkResults } from "@/lib/shrink-results";
 import { cheapYes } from "@/lib/cheap-yes-results";
+import { fieldCoherence } from "@/lib/field-coherence-results";
 import type { BetRecord } from "@/lib/bets.server";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -50,11 +51,11 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
   const poly = calibration.polymarket;
   const kalshi = calibration.kalshi;
   const best = poly.results.find((r) => r.id === "stretched");
-  const anyPass = poly.passed.length > 0 || shrinkResults.pass || cheapYes.pass;
+  const anyPass = poly.passed.length > 0 || shrinkResults.pass || cheapYes.pass || fieldCoherence.pass;
   return (
     <details className="mt-3 rounded-xl border border-border bg-bg">
       <summary className="cursor-pointer px-4 py-3 text-sm">
-        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : "Three tests on Polymarket: nothing beat the price. One lean is being tracked forward at real asking prices."}</span>
+        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : "Four tests on Polymarket: nothing beat the price. One lean is being tracked forward at real asking prices."}</span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
         <div>
@@ -98,6 +99,13 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
               </p>
             )}
           </div>
+        </div>
+
+        <div>
+          <p className="font-medium">4. Using the rest of the question: {fieldCoherence.pass ? "scaling the outcomes to add to 100 beat the raw price" : fieldCoherence.enough ? "did not beat the price" : "too few questions to read"}</p>
+          <p className="mt-1 text-muted">
+            Where only one outcome can win, the chances must add to 100. On {fieldCoherence.events} settled one-winner questions ({fieldCoherence.outcomes.toLocaleString()} outcomes, {fieldCoherence.from} to {fieldCoherence.to}), each outcome's price a day before the winner was settled was divided by what the question's prices added to. That beat the raw prices by {Math.abs(fieldCoherence.first.t).toFixed(1)} and {Math.abs(fieldCoherence.second.t).toFixed(1)} standard errors in the two halves, where two were needed in both. The reason is plain in the data: the prices already added to {(fieldCoherence.avgSum * 100).toFixed(1)} on average, and {fieldCoherence.near} of the {fieldCoherence.events} were within 3 of 100. The crowd keeps its own prices consistent, so there is nothing left to correct.
+          </p>
         </div>
 
         <p className="text-xs text-muted">

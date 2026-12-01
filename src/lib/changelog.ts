@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "A stated prediction on every Kalshi and Polymarket question, with what went into it",
+    changes: [
+      { kind: "feature", text: "Open any question and the first thing shown is the prediction: what will happen, the chance, and the range the true figure could sit in. Under it, each thing taken into account: the live price and how far apart buyers and sellers are, what the other exchange says about the same bet, whether the question's outcomes add to 100, and how often this site's written-down predictions at that level of sureness have come true." },
+      { kind: "model", text: "Tested, written down first: where only one outcome can win, does scaling the outcomes' prices to add to 100 predict better than the raw prices? On 339 settled Polymarket questions it did not (0.2 and 0.7 standard errors in the two halves; two were needed in both). The prices already added to 100.9 on average. So the prediction shown is the exchange's price, unadjusted." },
+      { kind: "data", text: "Picking the strongest asset classes was already tested and is not repeated: holding the top three of nine funds by their past year's gain showed no edge in either half, and none of 195 pairings of an economic state with a market held in both halves. The one rule that passed, holding a fund only while it is above its ten-month average, is still what Today shows." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Prices that are provably wrong: what each gap is really worth, and a record of how long gaps last",
     changes: [
       { kind: "feature", text: "Every gap between Kalshi and Polymarket now shows what it is worth after everything: both exchanges' own fee rates, buying down both order books a pair at a time until a pair stops paying, and what the same money would earn in Treasury bills until the bet closes. Type the dollars you would put in and every row is recalculated for that amount." },

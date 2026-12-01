@@ -142,7 +142,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
         </button>
         <button type="button" onClick={() => onGo("bets")} className="bg-surface px-4 py-3 text-left hover:bg-surface-2">
           <p className="text-[11px] uppercase tracking-wider text-muted">Kalshi and Polymarket</p>
-          <p className="mt-1 text-sm">Prices that disagree, checked live</p>
+          <p className="mt-1 text-sm">A prediction on every bet, and prices that disagree</p>
           <p className="mt-0.5 text-xs text-muted">The same bet priced differently on the two exchanges, with how many dollars each gap can lock in. Backing favourites did not pay. Open the list →</p>
         </button>
         <button type="button" onClick={() => onGo("holdings")} className="bg-surface px-4 py-3 text-left hover:bg-surface-2">

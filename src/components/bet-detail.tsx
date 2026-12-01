@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBetDetail } from "@/lib/bets.functions";
+import { Prediction } from "@/components/bet-prediction";
 import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -131,6 +132,8 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
         {detail.live ? `Asked of ${VENUE[detail.venue]} at ${new Date(detail.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}.` : `${detail.note} Stored at ${detail.at} UTC.`}
         {detail.total > detail.outcomes.length ? ` The ${detail.outcomes.length} likeliest of ${detail.total} outcomes are listed.` : ""}
       </p>
+
+      <Prediction detail={detail} />
 
       <History points={detail.history} label={detail.historyOf} />
 
