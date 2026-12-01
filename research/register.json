@@ -193,6 +193,25 @@
       "passRule": "Halves by closing time. T1 PASS on an exchange: the average result is two standard errors from zero, in the same direction, in BOTH halves, with at least 40 questions in each half. T2 PASS: the top-third minus bottom-third gap is two standard errors from zero in the same direction in both halves, with at least 30 questions in each half. Anything else: no sign that the trend or attention finds a wrong price.",
       "mustAlsoReport": "The result by subject where there are enough questions, for reference only. That a pass before cost is not a usable edge: the trading gap on these markets is often several points. How many outcomes could be matched to a Wikipedia article. That these bets all closed within a short span of weeks.",
       "kill": "If neither passes, the exchange tabs say that neither a price's trend nor attention on an outcome has shown which prices are wrong, and no sentiment or trend marker is added to the lists."
+    },
+    {
+      "id": "2026-12-01-better-than-price",
+      "registered": "2026-12-01",
+      "planItem": 4,
+      "claim": "On Kalshi or Polymarket, a simple correction to the price a day before a bet closes predicts the outcome better than the price itself.",
+      "why": "The owner asks how outcomes on these exchanges can be predicted better. Every test so far has asked whether one kind of bet pays. This asks the direct question: is the price the best forecast, or does it lean in a way that can be learned and corrected? Three leanings are known from published work on betting markets: long shots priced too high and favourites too low; prices too timid or too bold overall; and thin, wide-quoted markets being less accurate.",
+      "data": "Settled bets spread over the last 45 days, so that no single day dominates. Polymarket: for each day, up to 60 closed yes-or-no markets that resolved fully to one side, with at least $10,000 traded and open at least two days, the most traded first; the price is the last one at least 24 hours before the close. Kalshi: for each day, up to 40 settled markets with at least 1,000 contracts traded and open at least two days, in the order the exchange returns them; the price is the middle of the closing bid and ask of the hourly candle ending at least 24 hours before the close, and the gap between them is kept. A bet with no price a day ahead is left out and counted.",
+      "split": "Each exchange separately. Bets sorted by closing time: the first half teaches, the next quarter checks, the last quarter tests. Every correction is fitted on the first half only and then frozen.",
+      "forecasts": {
+        "price": "The price as it stands. This is the yardstick.",
+        "stretched": "The price moved toward or away from 50 by one learned amount: logistic recalibration with a slope and an intercept on the log-odds of the price.",
+        "banded": "The share of bets that came true in each of ten equal price bands in the teaching half, pulled toward the band's own average price in proportion to how few bets it holds (as if ten more bets had settled exactly at the price), and joined between band centres in a straight line. This is the direct fix for long shots priced too high.",
+        "with-depth": "The stretched forecast with two more learned terms: the log of how much was traded and, on Kalshi, the gap between bid and ask."
+      },
+      "score": "Log loss: for each bet, minus the log of the chance the forecast gave to what happened, with forecasts held between 1 and 99 in 100. For each correction, its log loss minus the price's, bet by bet, averaged. Negative means the correction was the better forecast. Standard error by question: bets under one exchange event are one block.",
+      "passRule": "A correction PASSES on an exchange if it beats the price by two standard errors in BOTH the checking quarter and the testing quarter, with at least 60 questions in each. If it passes, the corrected chance is shown beside the price on the exchange tabs, labelled as this site's adjustment with this record. If none passes, the price stays the only forecast shown.",
+      "mustAlsoReport": "For each exchange, how often bets came true in each price band against the price (the calibration table), over all the bets, so the reader can see any leaning whether or not a correction passed. The Brier score beside the log loss. How many days the bets span and how many were left out for want of a price. That a better forecast is not the same as a profit: buying costs the asking price, and the earlier test of backing favourites at the ask lost money.",
+      "kill": "If none passes on either exchange, the site says the price a day ahead was the best forecast it could find, and no adjusted chance is shown."
     }
   ]
 }
