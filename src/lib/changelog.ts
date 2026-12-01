@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Six ways to buy and sell were tested: none passed",
+    changes: [
+      { kind: "model", text: "Six tests written down in advance were run on up to a century of data: a worked-out chance that the next check sells, what follows a close below the line, selling at a 20% gain or after a year, selling mid-month on a deep break, buying early or late in an uptrend, and holding less when swings are large. None passed; three had too few cases to tell. The ten-month rule's month-end check stays the only sell reading." },
+      { kind: "feature", text: "Each fund holding now lists those six tests and what each found, and shows how often, in the past, a price this far above the level was turned to sell at the month-end check." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Seventeen more open sources, shown beside each bet and holding",
     changes: [
       { kind: "data", text: "Each Kalshi and Polymarket question now has a 'What outside sources say' box. Depending on the question it shows the options market's expected swing (Cboe, Deribit), what Fed funds futures price in, the Cleveland Fed inflation estimate, GDPNow, the latest official figures, the same question on PredictIt, Smarkets and Manifold, ESPN's model and the bookmakers' line, the Weather Service forecast and model runs, election polls, company filings and technology news. Where a source implies a chance for an outcome it is set beside the exchange's price." },

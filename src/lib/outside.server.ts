@@ -61,7 +61,7 @@ export async function holdingContext(sql: Sql, symbol: string, kind: string, nam
     kind === "equity" || kind === "etf" ? cap(shortVolume([clean], 3), 30000) : Promise.resolve(null),
     kind === "equity" && name ? cap(recentFilings(name, Date.now(), clean), 10000) : Promise.resolve(null),
   ]);
-  if (cot?.sentence) lines.push({ source: "CFTC weekly futures positions", url: cot.url || CFTC_PAGE, text: `${cot.sentence} (Counted ${cot.reportDate}.)` });
+  if (cot?.sentence) lines.push({ source: "CFTC weekly futures positions", url: cot.url || CFTC_PAGE, text: cot.sentence });
   const row = short?.symbols?.[0];
   if (row?.sentence && row.average != null) lines.push({ source: "FINRA daily short-sale volume", url: short?.url || FINRA_PAGE, text: row.sentence });
   if (filings && filings.mentions > 0) {
