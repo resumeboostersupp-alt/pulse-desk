@@ -256,6 +256,18 @@
       "passRule": "USABLE on an exchange: at least 300 scored bets have settled and the average result is three standard errors above zero (three and not two, because bets on one question are not grouped and because this is the fourth look at the same idea). Until 300 have settled the tally is shown as 'filling in' and decides nothing. Below three standard errors at 300: not usable, and the tally stops being shown as a live question.",
       "mustAlsoReport": "How often the scored bets came true against the price and against the asking price.",
       "kill": "Not usable at 300 settled bets: the site says the cheap-yes lean was a property of quotes nobody could trade at."
+    },
+    {
+      "id": "2026-12-01-field-coherence",
+      "registered": "2026-12-01",
+      "planItem": 4,
+      "claim": "On Polymarket questions where exactly one outcome can win, dividing each outcome's price by the sum of all the outcomes' prices predicts the result better than the prices as quoted.",
+      "why": "Four tests found no correction to a single bet's price that beats it. None of them used what the other outcomes of the same question were priced at. In a one-winner question the chances must add to 100, and the quoted prices often do not. Making them add up is the one adjustment that follows from arithmetic and not from a pattern seen in past results, so it is the natural candidate for a per-bet prediction that is better than the raw price. The owner has asked for a prediction on every bet that takes everything into account; this is the test of whether the rest of the question adds anything.",
+      "data": "Polymarket closed events flagged as one-winner (negRisk), read 100 at a time in order of amount traded, that ended in the 180 days before 2026-12-01, traded at least $50,000, and have 3 to 40 outcomes of which exactly one resolved yes and the rest no. Time of the forecast: 24 hours before the winning outcome's market closed. Outcomes whose market had already closed by then are known losers and are left out. Each remaining outcome's price is the last one in the three days before that time. An event is dropped if any remaining outcome has no price, or if fewer than two remain. The first 400 such events found are looked through.",
+      "test": "Each outcome is a yes-or-no forecast. Score per event: the sum over its outcomes of the log loss of the forecast, with every chance held between 0.5 and 99.5 in 100. Raw: the price. Adjusted: the price divided by the sum of the event's prices. The difference (raw less adjusted) is averaged over events, with a plain standard error across events. Events are sorted by closing time and cut into two halves.",
+      "passRule": "PASS: the adjusted forecast beats the raw one by two standard errors in BOTH halves, with at least 40 events in each. If it passes, one-winner questions on Polymarket show the adjusted chance as the site's prediction, labelled as such, beside the exchange's price. Anything else: the prediction shown for every bet stays the exchange's own price.",
+      "mustAlsoReport": "What the prices added to on average and how many events were within 3 points of 100, since if they already add up the adjustment does nothing. That past prices are the middle of the quote or the last trade. That a better forecast is not shown to be a tradeable one.",
+      "kill": "If it does not pass, the site says the other outcomes of a question add nothing the price does not already hold."
     }
   ]
 }
