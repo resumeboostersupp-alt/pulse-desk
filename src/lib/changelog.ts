@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Prices that are provably wrong: what each gap is really worth, and a record of how long gaps last",
+    changes: [
+      { kind: "feature", text: "Every gap between Kalshi and Polymarket now shows what it is worth after everything: both exchanges' own fee rates, buying down both order books a pair at a time until a pair stops paying, and what the same money would earn in Treasury bills until the bet closes. Type the dollars you would put in and every row is recalculated for that amount." },
+      { kind: "fix", text: "Polymarket's fee was not being taken off. It now charges up to five cents on the dollar of price times one less price on most questions, and that is read from each listing. A gap this list had shown as paying (bids on the 2027 NBA champion adding to more than 100) is eaten by it." },
+      { kind: "fix", text: "Pairs whose two sets of rules name different last dates are set aside and never counted. \"Before 2028\" on one exchange and a year later on the other share every word of the question, but an event between the two dates would lose both sides. Both sets of rules can be read under each pair." },
+      { kind: "feature", text: "The comparison now runs about every quarter of an hour and writes down which gaps are open, so the page says how long each has been open and how long the ones that closed had lasted. You can switch on a browser alert for new gaps above a dollar figure; it works only while the site is open in a tab." },
+      { kind: "data", text: "At the first check with all of this in, about 35 of 59 matched pairs still paid something after both fees, and one beat cash, by twenty cents. The largest, $404 on about $261,500 tied up until November 2028, would earn about $20,700 in Treasury bills instead. Not in any figure: the seconds between two orders, moving money onto Polymarket and back, and tax." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Can anything predict Kalshi and Polymarket bets better than the price? Four tests",
     changes: [
       { kind: "model", text: "Tested, written down first: three corrections to the price a day before a bet closes (move it toward 50; fix each price band by what came true; add how much was traded), learned on earlier Polymarket bets and judged on later ones. None beat the price in both later periods." },

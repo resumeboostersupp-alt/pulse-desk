@@ -40,6 +40,17 @@ export const loadBetGaps = createServerFn({ method: "POST" }).handler(async (): 
   }
 });
 
+/** What the regular check has written down about open gaps. Reads the database only, so it can be asked every few minutes. */
+export const loadGapLog = createServerFn({ method: "POST" }).handler(async () => {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { gapLog } = await import("@/lib/bets.server");
+    return await gapLog(await getSql());
+  } catch {
+    return null;
+  }
+});
+
 /** Live quotes for the bets on screen. null when the exchanges could not be asked. */
 export const loadLiveQuotes = createServerFn({ method: "POST" })
   .validator((input: { kalshi: string[]; polymarket: string[] }) => input)

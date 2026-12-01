@@ -3,6 +3,7 @@
 // nothing here can place an order.
 import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
+import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -262,12 +263,68 @@ export async function gradeBets(sql: Sql): Promise<string> {
   return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${refused ? "; an exchange refused a request" : ""}`;
 }
 
+const seriesRate = new Map<string, number>();
 /**
- * Asks both exchanges, now, for the quotes and sizes behind each listed pair, and writes the answer onto it.
- * Three requests in all: Kalshi's markets with the size at each best price, Polymarket's markets for their
- * order-book ids, and Polymarket's order books. A refusal stops it; the stored figures are then all there is.
+ * Kalshi's fee rate for each market: seven cents on the dollar of price times one less price, times the
+ * multiplier its series publishes. Read once per series and kept; the standard rate when it cannot be read.
  */
-async function checkLive(pairs: CrossGap[]): Promise<{ at: string | null; checked: number; note: string }> {
+async function kalshiRates(tickers: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  let asked = 0;
+  let refused = false;
+  for (const ticker of tickers) {
+    const series = ticker.split("-")[0];
+    if (!seriesRate.has(series) && asked < 12 && !refused) {
+      asked += 1;
+      const { status, body } = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`).catch(() => ({ status: 0, body: null }));
+      if (status === 429 || status === 403) refused = true;
+      const multiplier = Number((body as { series?: { fee_multiplier?: number } } | null)?.series?.fee_multiplier);
+      if (status === 200 && Number.isFinite(multiplier) && multiplier >= 0 && multiplier <= 3) seriesRate.set(series, 0.07 * multiplier);
+      await sleep(120);
+    }
+    out.set(ticker, seriesRate.get(series) ?? 0.07);
+  }
+  return out;
+}
+
+/** Polymarket's taker fee rate for a market, from its own listing: zero when it charges none. */
+const polymarketRate = (m: Record<string, unknown>): number => {
+  const rate = Number((m.feeSchedule as { rate?: number } | null | undefined)?.rate);
+  return m.feesEnabled === true && Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : 0;
+};
+
+export type CashRate = { rate: number; asOf: string };
+/**
+ * What money earns doing nothing: the average rate the US Treasury is paying on its bills, from the Treasury's
+ * own figures, read once a day. A gap that locks in less than this over the time the money is tied up is not a gain.
+ */
+export async function cashRate(sql: Sql): Promise<CashRate | null> {
+  const [kept] = await sql<{ value: CashRate | string; age: number }>`select value, extract(epoch from (now() - at)) / 3600 as age from kv where key = 'cash-rate'`;
+  const stored = kept ? ((typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as CashRate) : null;
+  if (stored && Number(kept.age) < 24) return stored;
+  try {
+    const { status, body } = await getJson("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?filter=security_desc:eq:Treasury%20Bills&sort=-record_date&page%5Bsize%5D=1");
+    const row = (body as { data?: Array<{ record_date?: string; avg_interest_rate_amt?: string }> } | null)?.data?.[0];
+    const rate = Number(row?.avg_interest_rate_amt) / 100;
+    if (status === 200 && row?.record_date && rate > 0 && rate < 0.25) {
+      const fresh = { rate, asOf: row.record_date };
+      await sql`insert into kv (key, value, at) values ('cash-rate', ${JSON.stringify(fresh)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+      return fresh;
+    }
+  } catch { /* the stored one, however old, is better than none */ }
+  return stored;
+}
+
+/** How many pairs get their whole Kalshi order book read. One request each, so only the gaps worth most at the top of the book. */
+const DEPTH_READS = 12;
+
+/**
+ * Asks both exchanges, now, for everything behind each listed pair, and writes the answer onto it: the quotes,
+ * every price level on Polymarket's books (one request), each exchange's own fee rate, and both sets of rules.
+ * For the pairs with a gap it then reads Kalshi's full book too, and buys down both books a pair at a time for
+ * as long as a pair still pays after both fees. A refusal stops it; the stored figures are then all there is.
+ */
+async function checkLive(pairs: CrossGap[], cash: CashRate | null): Promise<{ at: string | null; checked: number; note: string }> {
   if (!pairs.length) return { at: null, checked: 0, note: "" };
   const size = (x: unknown) => {
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
@@ -277,13 +334,14 @@ async function checkLive(pairs: CrossGap[]): Promise<{ at: string | null; checke
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
     return Number.isFinite(v) && v > 0 && v < 1 ? v : null;
   };
-  type Side = { bid: number | null; bidSize: number | null; ask: number | null; askSize: number | null };
+  const day = (x: unknown) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}/.test(x) ? x.slice(0, 10) : null);
+  type Side = { bid: number | null; bidSize: number | null; ask: number | null; askSize: number | null; rules: string; closes: string | null; early: boolean; rate: number; buyYes: Level[] | null; buyNo: Level[] | null };
   const kalshi = new Map<string, Side>();
   const k = await getJson(`${KALSHI}/markets?limit=100&tickers=${pairs.map((pair) => encodeURIComponent(pair.ids.kalshi)).join(",")}`);
   if (k.status === 429 || k.status === 403) return { at: null, checked: 0, note: "Kalshi refused the live check, so the figures below are the stored ones." };
   for (const m of (k.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
     if (m.status !== "active" && m.status !== "open") continue;
-    kalshi.set(String(m.ticker), { bid: unit(m.yes_bid_dollars), bidSize: size(m.yes_bid_size_fp) || null, ask: unit(m.yes_ask_dollars), askSize: size(m.yes_ask_size_fp) || null });
+    kalshi.set(String(m.ticker), { bid: unit(m.yes_bid_dollars), bidSize: size(m.yes_bid_size_fp) || null, ask: unit(m.yes_ask_dollars), askSize: size(m.yes_ask_size_fp) || null, rules: [m.rules_primary, m.rules_secondary].filter((x) => typeof x === "string" && x).join(" "), closes: day(m.close_time), early: m.can_close_early === true, rate: 0.07, buyYes: null, buyNo: null });
   }
   const g = await getJson(`${POLYMARKET}/markets?limit=100&${pairs.map((pair) => `id=${encodeURIComponent(pair.ids.polymarket)}`).join("&")}`);
   if (g.status === 429 || g.status === 403) return { at: null, checked: 0, note: "Polymarket refused the live check, so the figures below are the stored ones." };
@@ -298,46 +356,133 @@ async function checkLive(pairs: CrossGap[]): Promise<{ at: string | null; checke
       tokens = null;
     }
     if (Array.isArray(tokens) && tokens[0]) token.set(String(tokens[0]), String(m.id));
-    poly.set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null });
+    poly.set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null, rules: typeof m.description === "string" ? m.description : "", closes: day(m.endDate), early: false, rate: polymarketRate(m), buyYes: null, buyNo: null });
   }
-  // The books give the size standing at each best price, and a fresher price than the listing.
+  // The books give every price level with the size standing at it, and a fresher price than the listing.
   if (token.size) {
     const res = await fetch("https://clob.polymarket.com/books", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, body: JSON.stringify([...token.keys()].map((id) => ({ token_id: id }))), signal: AbortSignal.timeout(15000) }).catch(() => null);
     const books = res && res.ok ? ((await res.json().catch(() => null)) as Array<{ asset_id?: string; bids?: Array<{ price: string; size: string }>; asks?: Array<{ price: string; size: string }> }> | null) : null;
     for (const book of Array.isArray(books) ? books : []) {
       const id = token.get(String(book.asset_id ?? ""));
-      if (!id) continue;
-      const best = (levels: Array<{ price: string; size: string }> | undefined, pick: (a: number, b: number) => boolean) => {
-        let top: { price: number; size: number } | null = null;
-        for (const level of levels ?? []) {
-          const price = Number(level.price);
-          if (price > 0 && price < 1 && (!top || pick(price, top.price))) top = { price, size: size(level.size) };
-        }
-        return top;
-      };
-      const bid = best(book.bids, (a, b) => a > b);
-      const ask = best(book.asks, (a, b) => a < b);
-      poly.set(id, { bid: bid?.price ?? null, bidSize: bid?.size ?? null, ask: ask?.price ?? null, askSize: ask?.size ?? null });
+      const side = id ? poly.get(id) : null;
+      if (!side) continue;
+      const levels = (list: Array<{ price: string; size: string }> | undefined) => (list ?? []).map((level) => ({ price: Number(level.price), size: size(level.size) })).filter((level) => level.price > 0 && level.price < 1 && level.size > 0);
+      const asks = levels(book.asks).sort((x, y) => x.price - y.price);
+      const bids = levels(book.bids).sort((x, y) => y.price - x.price);
+      side.ask = asks[0]?.price ?? null;
+      side.askSize = asks[0]?.size ?? null;
+      side.bid = bids[0]?.price ?? null;
+      side.bidSize = bids[0]?.size ?? null;
+      // "Yes" is bought from the asks. "No" is bought by taking the bids: a "yes" bid at 60 is a "no" on offer at 40.
+      side.buyYes = asks;
+      side.buyNo = bids.map((level) => ({ price: 1 - level.price, size: level.size }));
     }
   }
+  const rates = await kalshiRates(pairs.map((pair) => pair.ids.kalshi).filter((id) => kalshi.has(id)));
+  for (const [id, side] of kalshi) side.rate = rates.get(id) ?? 0.07;
+  type Way = { cheap: "kalshi" | "polymarket"; yesAsk: number; noBid: number; yesSize: number | null; noSize: number | null };
+  const ways = new Map<CrossGap, Way>();
   let checked = 0;
   for (const pair of pairs) {
     const a = kalshi.get(pair.ids.kalshi);
     const b = poly.get(pair.ids.polymarket);
     if (!a || !b) continue;
     checked += 1;
+    pair.flags = ruleFlags({ rules: a.rules, closes: a.closes, early: a.early }, { rules: b.rules, closes: b.closes });
+    pair.differs = rulesDiffer(a.rules, b.rules);
     // Each way round: "yes" on one at its ask, "no" on the other at one dollar less its bid. A missing side cannot be bought.
-    const ways = [
+    const both = [
       { cheap: "kalshi" as const, yesAsk: a.ask, noBid: b.bid, yesSize: a.askSize, noSize: b.bidSize },
       { cheap: "polymarket" as const, yesAsk: b.ask, noBid: a.bid, yesSize: b.askSize, noSize: a.bidSize },
-    ].filter((way) => way.yesAsk != null && way.noBid != null) as Array<{ cheap: "kalshi" | "polymarket"; yesAsk: number; noBid: number; yesSize: number | null; noSize: number | null }>;
-    if (!ways.length) continue;
-    const way = ways.sort((x, y) => y.noBid - y.yesAsk - (x.noBid - x.yesAsk))[0];
+    ].filter((way) => way.yesAsk != null && way.noBid != null) as Way[];
+    if (!both.length) continue;
+    ways.set(pair, both.sort((x, y) => y.noBid - y.yesAsk - (x.noBid - x.yesAsk))[0]);
+  }
+  // Kalshi's full book, for the gaps worth most at the top of the book. One request each, so a short list, and a refusal ends it.
+  const deep = [...ways.entries()].filter(([, way]) => way.noBid - way.yesAsk > 0).sort((x, y) => (y[1].noBid - y[1].yesAsk) * Math.min(y[1].yesSize ?? 1, y[1].noSize ?? 1) - (x[1].noBid - x[1].yesAsk) * Math.min(x[1].yesSize ?? 1, x[1].noSize ?? 1)).slice(0, DEPTH_READS);
+  for (const [pair] of deep) {
+    const side = kalshi.get(pair.ids.kalshi) as Side;
+    const { status, body } = await getJson(`${KALSHI}/markets/${encodeURIComponent(pair.ids.kalshi)}/orderbook?depth=25`).catch(() => ({ status: 0, body: null }));
+    if (status === 429 || status === 403) break;
+    const book = (body as { orderbook_fp?: { yes_dollars?: Array<[string, string]>; no_dollars?: Array<[string, string]> } } | null)?.orderbook_fp;
+    if (book) {
+      // Kalshi lists bids for "yes" and bids for "no". Buying "yes" takes the "no" bids, at one dollar less each, and the other way round.
+      const across = (list: Array<[string, string]> | undefined) => (list ?? []).map(([price, amount]) => ({ price: 1 - Number(price), size: size(amount) })).filter((level) => level.price > 0 && level.price < 1 && level.size > 0);
+      side.buyYes = across(book.no_dollars);
+      side.buyNo = across(book.yes_dollars);
+    }
+    await sleep(120);
+  }
+  for (const [pair, way] of ways) {
+    const a = kalshi.get(pair.ids.kalshi) as Side;
+    const b = poly.get(pair.ids.polymarket) as Side;
     const gap = way.noBid - way.yesAsk;
     const kalshiPrice = way.cheap === "kalshi" ? way.yesAsk : 1 - way.noBid;
-    pair.live = { cheap: way.cheap, yesAsk: way.yesAsk, noCost: 1 - way.noBid, gap, net: gap - kalshiFee(kalshiPrice), shares: way.yesSize != null && way.noSize != null ? Math.floor(Math.min(way.yesSize, way.noSize)) : null };
+    const polyPrice = way.cheap === "kalshi" ? 1 - way.noBid : way.yesAsk;
+    const fees = a.rate * kalshiPrice * (1 - kalshiPrice) + b.rate * polyPrice * (1 - polyPrice);
+    // Where a whole book was not read, the one level known is the top: its price and the size standing at it.
+    const top = (price: number, amount: number | null): Level[] => (amount != null ? [{ price, size: amount }] : []);
+    const yesSide = way.cheap === "kalshi" ? a : b;
+    const noSide = way.cheap === "kalshi" ? b : a;
+    const yes: Leg = { levels: yesSide.buyYes ?? top(way.yesAsk, way.yesSize), rate: yesSide.rate, roundUp: way.cheap === "kalshi" };
+    const no: Leg = { levels: noSide.buyNo ?? top(1 - way.noBid, way.noSize), rate: noSide.rate, roundUp: way.cheap !== "kalshi" };
+    // A pair whose rules name different dates is two bets, and buying both sides of it locks in nothing.
+    const walk = gap > 0 && !pair.differs ? walkPair(yes, no) : null;
+    pair.live = {
+      cheap: way.cheap,
+      yesAsk: way.yesAsk,
+      noCost: 1 - way.noBid,
+      gap,
+      fees,
+      net: gap - fees,
+      shares: way.yesSize != null && way.noSize != null ? Math.floor(Math.min(way.yesSize, way.noSize)) : null,
+      rates: { kalshi: a.rate, polymarket: b.rate },
+      walk: walk ? { pairs: walk.pairs, outlay: walk.outlay, fees: walk.fees, profit: walk.profit, steps: walk.steps.slice(0, 40), deep: a.buyYes != null } : null,
+      cash: walk && walk.pairs > 0 && cash && pair.years != null ? cashEarned(walk.outlay, cash.rate, pair.years) : null,
+    };
+    if (gap > 0) pair.rules = { kalshi: a.rules.slice(0, 900), polymarket: b.rules.slice(0, 900) };
   }
   return { at: new Date().toISOString().slice(0, 16).replace("T", " "), checked, note: "" };
+}
+
+/**
+ * The one-winner questions, asked again now. Betting against every outcome with a bid costs one dollar less each
+ * bid, plus the fee on each, and pays at least one dollar fewer than the number of outcomes. Two requests in all.
+ */
+async function checkFields(fields: FieldGap[]): Promise<void> {
+  const unit = (x: unknown) => {
+    const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+    return Number.isFinite(v) && v > 0 && v < 1 ? v : null;
+  };
+  const size = (x: unknown) => {
+    const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+  const now = new Map<string, { bid: number | null; size: number | null; rate: number }>();
+  const ids = (venue: string) => [...new Set(fields.filter((field) => field.venue === venue).flatMap((field) => field.ids))].slice(0, 100);
+  const k = ids("kalshi");
+  if (k.length) {
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`);
+    if (status === 200) {
+      const rates = await kalshiRates(k);
+      for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) now.set(`kalshi|${String(m.ticker)}`, { bid: m.status === "active" || m.status === "open" ? unit(m.yes_bid_dollars) : null, size: size(m.yes_bid_size_fp), rate: rates.get(String(m.ticker)) ?? 0.07 });
+    }
+  }
+  const p = ids("polymarket");
+  if (p.length) {
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
+    if (status === 200) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) now.set(`polymarket|${String(m.id)}`, { bid: m.closed === true || m.active === false ? null : unit(m.bestBid), size: null, rate: polymarketRate(m) });
+  }
+  for (const field of fields) {
+    const legs = field.ids.map((id) => now.get(`${field.venue}|${id}`));
+    // Every outcome must have answered, or the sum is of a different question than the stored one.
+    if (!legs.length || legs.some((leg) => !leg)) continue;
+    const held = (legs as Array<{ bid: number | null; size: number | null; rate: number }>).filter((leg) => leg.bid != null) as Array<{ bid: number; size: number | null; rate: number }>;
+    const bids = held.reduce((sum, leg) => sum + leg.bid, 0);
+    const fees = held.reduce((sum, leg) => sum + leg.rate * leg.bid * (1 - leg.bid), 0);
+    const sizes = held.map((leg) => leg.size);
+    field.live = { legs: held.length, bids, fees, net: bids - 1 - fees, outlay: held.length - bids + fees, sets: sizes.length && sizes.every((x) => x != null) ? Math.floor(Math.min(...(sizes as number[]))) : null };
+  }
 }
 
 export type LiveQuote = { price: number | null; bid: number | null; ask: number | null };
@@ -437,24 +582,25 @@ async function ladderGaps(sql: Sql): Promise<{ gaps: LadderGap[]; checked: numbe
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
     return Number.isFinite(v) && v > 0 ? v : null;
   };
-  const now = new Map<string, { bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null }>();
+  const now = new Map<string, { bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; rate: number }>();
   const ids = (venue: string) => [...new Set(listed.filter((gap) => gap.venue === venue).flatMap((gap) => [gap.easy.id, gap.hard.id]))].slice(0, 100);
   const k = ids("kalshi");
   if (k.length) {
     const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`);
-    if (status !== 429 && status !== 403) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp) });
+    if (status !== 429 && status !== 403) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp), rate: 0.07 });
   }
   const p = ids("polymarket");
   if (p.length) {
     const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
-    if (status !== 429 && status !== 403) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) now.set(`polymarket|${String(m.id)}`, { bid: unit(m.bestBid), ask: unit(m.bestAsk), bidSize: null, askSize: null });
+    if (status !== 429 && status !== 403) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) now.set(`polymarket|${String(m.id)}`, { bid: unit(m.bestBid), ask: unit(m.bestAsk), bidSize: null, askSize: null, rate: polymarketRate(m) });
   }
   for (const gap of listed) {
     const easy = now.get(`${gap.venue}|${gap.easy.id}`);
     const hard = now.get(`${gap.venue}|${gap.hard.id}`);
     if (!easy || !hard) continue;
     const live = easy.ask != null && hard.bid != null ? hard.bid - easy.ask : null;
-    const fee = live != null && gap.venue === "kalshi" ? kalshiFee(easy.ask as number) + kalshiFee(1 - (hard.bid as number)) : 0;
+    // Both exchanges charge the same shape of fee, each at its own rate, on both of the two purchases.
+    const fee = live != null ? easy.rate * (easy.ask as number) * (1 - (easy.ask as number)) + hard.rate * (hard.bid as number) * (1 - (hard.bid as number)) : 0;
     gap.live = { easyAsk: easy.ask, hardBid: hard.bid, gap: live, net: live != null ? live - fee : null, shares: easy.askSize != null && hard.bidSize != null ? Math.floor(Math.min(easy.askSize, hard.bidSize)) : null };
   }
   return { gaps: listed, checked };
@@ -554,6 +700,14 @@ export type CrossGap = {
   ids: { kalshi: string; polymarket: string };
   /** The same pair asked of both exchanges at the moment the list was opened. null when it could not be checked. */
   live: LiveGap | null;
+  /** Differences between the two listings a machine can see: closing dates, dates named in the rules, early closing. */
+  flags: string[];
+  /** Why this is not one bet after all, when the two sets of rules name different last dates. Such a pair is listed but never counted. */
+  differs: string | null;
+  /** Both exchanges' own settlement rules, for the pairs with a gap, so they can be read side by side. */
+  rules: { kalshi: string; polymarket: string } | null;
+  /** When this gap was first seen open by the regular check, and in how many checks since. null when it is new this minute. */
+  seen: { first: string; checks: number } | null;
 };
 export type LiveGap = {
   cheap: "kalshi" | "polymarket";
@@ -561,11 +715,24 @@ export type LiveGap = {
   yesAsk: number;
   noCost: number;
   gap: number;
+  /** Both exchanges' fees on one pair at those prices, and the gap less them. */
+  fees: number;
   net: number;
   /** How many pairs can be bought at exactly those two prices: the smaller of the two sizes on offer. null when a size was not published. */
   shares: number | null;
+  /** Each exchange's fee rate as it publishes it. */
+  rates: { kalshi: number; polymarket: number };
+  /** Buying down both books for as long as a pair still pays: pairs, dollars in (fees included), dollars locked in, and the running totals. `deep` says Kalshi's whole book was read and not only its best price. */
+  walk: { pairs: number; outlay: number; fees: number; profit: number; steps: Step[]; deep: boolean } | null;
+  /** What that outlay would earn in Treasury bills until the later closing date. null when the rate or the date is not known. */
+  cash: number | null;
 };
-export type FieldGap = { venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null };
+export type FieldGap = {
+  venue: string; event: string; url: string; outcomes: number; bids: number; gap: number; net: number; volumeDay: number; closesAt: string | null;
+  ids: string[];
+  /** Asked again now: outcomes with a bid, what the bids add to, the fees on betting against each, what is left, what one set costs, and how many sets stand at those bids (Kalshi only). */
+  live: { legs: number; bids: number; fees: number; net: number; outlay: number; sets: number | null } | null;
+};
 export type LadderGap = {
   venue: string;
   event: string;
@@ -580,7 +747,7 @@ export type LadderGap = {
   /** The same two quotes asked of the exchange now. null when it could not be checked. */
   live: { easyAsk: number | null; hardBid: number | null; gap: number | null; net: number | null; shares: number | null } | null;
 };
-export type BetGaps = { ladders: LadderGap[]; laddersChecked: number; cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string };
+export type BetGaps = { ladders: LadderGap[]; laddersChecked: number; cross: CrossGap[]; paired: number; /** How many pairs show any gap, how many still do after Kalshi's fee, and how many were set aside as too far apart to be the same bet. */ gapped: number; netted: number; tooWide: number; fields: FieldGap[]; fieldsChecked: number; asOf: string | null; /** When the pairs were re-checked live, how many were, and why not if they were not. */ liveAt: string | null; liveChecked: number; liveNote: string; /** What cash earns, for comparison. */ cash: CashRate | null; /** What the regular check has seen over the last week. */ log: GapLog | null };
 /** Two prices for one bet do not sit this far apart on live books. A pair that does is almost always two different bets that share their words. */
 const SAME_BET_LIMIT = 0.1;
 
@@ -644,11 +811,15 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
       yearly: years != null && net > 0 ? net / (1 - gap) / years : null,
       ids: { kalshi: String(row.k_id), polymarket: String(row.p_id) },
       live: null,
+      flags: [],
+      differs: null,
+      rules: null,
+      seen: null,
     });
   }
   cross.sort((a, b) => b.net - a.net);
   const fieldRows = await sql<Record<string, unknown>>`
-    select venue, max(event) as event, max(url) as url, count(*)::int as outcomes, sum(coalesce(bid, 0)) as bids,
+    select venue, max(event) as event, max(url) as url, count(*)::int as outcomes, sum(coalesce(bid, 0)) as bids, array_agg(id) as ids,
       sum(case when venue = 'kalshi' and bid is not null then 0.07 * bid * (1 - bid) else 0 end) as fee,
       sum(coalesce(volume_day, 0)) as vol, to_char(min(closes_at) at time zone 'UTC', 'YYYY-MM-DD') as closes
     from bets
@@ -658,7 +829,7 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
   const fields: FieldGap[] = fieldRows
     .map((row) => {
       const bids = Number(row.bids) || 0;
-      return { venue: String(row.venue), event: String(row.event ?? ""), url: String(row.url ?? ""), outcomes: Number(row.outcomes) || 0, bids, gap: bids - 1, net: bids - 1 - (Number(row.fee) || 0), volumeDay: Number(row.vol) || 0, closesAt: (row.closes as string) ?? null };
+      return { venue: String(row.venue), event: String(row.event ?? ""), url: String(row.url ?? ""), outcomes: Number(row.outcomes) || 0, bids, gap: bids - 1, net: bids - 1 - (Number(row.fee) || 0), volumeDay: Number(row.vol) || 0, closesAt: (row.closes as string) ?? null, ids: Array.isArray(row.ids) ? (row.ids as unknown[]).map(String) : [], live: null };
     })
     .filter((field) => field.gap > 0.005)
     .sort((a, b) => b.net - a.net)
@@ -666,12 +837,94 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
   const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
   const ladder = await ladderGaps(sql).catch(() => ({ gaps: [] as LadderGap[], checked: 0 }));
   const listed = cross.slice(0, 60);
-  const live = await checkLive(listed).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
-  // Once checked, what is on offer now decides the order: the most dollars that can be locked in first. A wide gap
-  // with one share behind it is worth a cent; a narrow one with thousands behind it is worth more. Gaps that have closed go last.
-  const worth = (gap: CrossGap) => (!gap.live ? -9 : gap.live.net > 0 ? (gap.live.shares ?? 0) * gap.live.net : gap.live.net - 1);
+  const cash = await cashRate(sql).catch(() => null);
+  const live = await checkLive(listed, cash).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
+  await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12)).catch(() => undefined);
+  // Once checked, what can really be locked in decides the order: dollars after both fees, buying down both books,
+  // less what the same money would earn in cash. A wide gap with one share behind it is worth a cent. Gaps that have closed go last.
+  const worth = (gap: CrossGap) => (!gap.live ? -9e9 : gap.live.walk && gap.live.walk.pairs > 0 ? gap.live.walk.profit - (gap.live.cash ?? 0) : gap.differs ? -8e9 : gap.live.net - 1e9);
   if (live.checked) listed.sort((a, b) => worth(b) - worth(a));
-  return { ladders: ladder.gaps, laddersChecked: ladder.checked, liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
+  const out: BetGaps = { ladders: ladder.gaps, laddersChecked: ladder.checked, liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null, cash, log: null };
+  if (live.checked) await recordGaps(sql, out).catch(() => undefined);
+  out.log = await gapLog(sql).catch(() => null);
+  if (out.log) for (const gap of out.cross) gap.seen = out.log.open[`cross|${gap.ids.kalshi}|${gap.ids.polymarket}`] ?? null;
+  return out;
+}
+
+/** A gap not seen for this long has closed; seeing it again starts a new spell. The regular check runs every quarter of an hour. */
+const SPELL_MINUTES = 50;
+
+/**
+ * Writes down which gaps are open at this check. One row per gap: when its present spell was first seen, when last,
+ * in how many checks, and what it was worth. That is what says how long gaps last, and what an alert is made from.
+ * At most one check is written every five minutes, however often the list is opened.
+ */
+async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
+  const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from gap_checks`;
+  if (last?.age != null && Number(last.age) < 5) return;
+  const rows: Array<{ key: string; kind: string; label: string; url: string; profit: number; outlay: number; beats: boolean }> = [];
+  for (const gap of gaps.cross) {
+    const walk = gap.live?.walk;
+    if (!walk || !(walk.pairs > 0)) continue;
+    rows.push({ key: `cross|${gap.ids.kalshi}|${gap.ids.polymarket}`, kind: "cross", label: `${gap.outcome} · ${gap.question}`.slice(0, 200), url: gap.kalshi.url, profit: walk.profit, outlay: walk.outlay, beats: gap.live?.cash != null && walk.profit > gap.live.cash });
+  }
+  for (const gap of gaps.ladders) {
+    if (!gap.live || !(gap.live.net != null && gap.live.net > 0)) continue;
+    const pairs = Math.max(1, gap.live.shares ?? 1);
+    rows.push({ key: `ladder|${gap.venue}|${gap.easy.id}|${gap.hard.id}`, kind: "ladder", label: `${gap.event}: ${gap.easy.label} against ${gap.hard.label}`.slice(0, 200), url: gap.url, profit: pairs * gap.live.net, outlay: pairs * (1 - (gap.live.gap ?? 0)), beats: false });
+  }
+  for (const field of gaps.fields) {
+    if (!field.live || !(field.live.net > 0)) continue;
+    const sets = Math.max(1, field.live.sets ?? 1);
+    rows.push({ key: `field|${field.venue}|${field.ids.slice().sort()[0]}`, kind: "field", label: field.event.slice(0, 200), url: field.url, profit: sets * field.live.net, outlay: sets * field.live.outlay, beats: false });
+  }
+  await sql`insert into gap_checks (at, found, beat_cash) values (now(), ${rows.length}, ${rows.filter((row) => row.beats).length})`;
+  if (!rows.length) return;
+  await sql.query(
+    `insert into gap_log (key, kind, label, url, profit, outlay, best_profit, beats_cash)
+     select key, kind, label, url, profit, outlay, profit, beats from jsonb_to_recordset($1::jsonb) as x(key text, kind text, label text, url text, profit double precision, outlay double precision, beats boolean)
+     on conflict (key) do update set
+       first_seen = case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then now() else gap_log.first_seen end,
+       checks = case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then 1 else gap_log.checks + 1 end,
+       spells = gap_log.spells + case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then 1 else 0 end,
+       best_profit = case when gap_log.last_seen < now() - interval '${SPELL_MINUTES} minutes' then excluded.profit else greatest(gap_log.best_profit, excluded.profit) end,
+       last_seen = now(), label = excluded.label, url = excluded.url, profit = excluded.profit, outlay = excluded.outlay, beats_cash = excluded.beats_cash`,
+    [JSON.stringify(rows)],
+  );
+}
+
+export type GapLogRow = { key: string; kind: string; label: string; url: string; first: string; minutes: number; checks: number; profit: number; outlay: number; beats: boolean };
+export type GapLog = {
+  /** Checks written in the last seven days, and when the last one was. */
+  checks: number;
+  lastAt: string | null;
+  /** Gaps open at the last check, newest first, and the same by key for the list. */
+  rows: GapLogRow[];
+  open: Record<string, { first: string; checks: number }>;
+  /** Spells that have ended in the last seven days: how many, and how long the middle one stayed open, in minutes. */
+  closed: number;
+  closedMedianMinutes: number | null;
+};
+
+/** What the regular check has written down: which gaps are open, since when, and how long the ones that closed had lasted. Reads the database only. */
+export async function gapLog(sql: Sql): Promise<GapLog> {
+  const [meta] = await sql<{ n: number; at: string | null }>`select count(*)::int as n, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at from gap_checks where at > now() - interval '7 days'`;
+  const open = await sql<Record<string, unknown>>`
+    select key, kind, label, url, to_char(first_seen at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as first, extract(epoch from (now() - first_seen)) / 60 as minutes, checks, profit, outlay, beats_cash
+    from gap_log where last_seen >= (select max(at) from gap_checks) - interval '1 minute' order by first_seen desc limit 200`;
+  const [closed] = await sql<{ n: number; median: number | null }>`
+    select count(*)::int as n, percentile_cont(0.5) within group (order by extract(epoch from (last_seen - first_seen)) / 60) as median
+    from gap_log where last_seen < (select max(at) from gap_checks) - interval '1 minute' and last_seen > now() - interval '7 days'`;
+  const rows: GapLogRow[] = open.map((row) => ({ key: String(row.key), kind: String(row.kind), label: String(row.label), url: String(row.url ?? ""), first: String(row.first), minutes: Number(row.minutes) || 0, checks: Number(row.checks) || 1, profit: Number(row.profit) || 0, outlay: Number(row.outlay) || 0, beats: row.beats_cash === true }));
+  return { checks: Number(meta?.n ?? 0), lastAt: meta?.at ?? null, rows, open: Object.fromEntries(rows.map((row) => [row.key, { first: row.first, checks: row.checks }])), closed: Number(closed?.n ?? 0), closedMedianMinutes: closed?.median != null ? Number(closed.median) : null };
+}
+
+/** The regular check, run by the collector: compares the exchanges and writes down what is open, unless a check was written in the last twelve minutes. */
+export async function watchGaps(sql: Sql): Promise<string> {
+  const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from gap_checks`;
+  if (last?.age != null && Number(last.age) < 12) return "gaps checked recently";
+  const gaps = await betGaps(sql);
+  return gaps.liveChecked ? `gaps: ${gaps.log?.rows.length ?? 0} open` : `gaps not checked: ${gaps.liveNote || "no pairs"}`;
 }
 
 /** The forward tally of buying "yes" at the asking price on bets priced 2 to 20, from the day after it was written down. */
