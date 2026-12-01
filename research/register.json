@@ -175,6 +175,24 @@
       "earlierTries": 27,
       "mustAlsoReport": "For every signal and half, the gap that would have been needed, so a fail reads as 'no edge above X' and not 'proven zero'. That one month is the shortest horizon tested; nothing here speaks to days or weeks. That these are tests 28 to 36 on stock and fund rules.",
       "kill": "If no signal is USABLE, the site keeps saying there is no tested way to pick a stock about to rise, and names these eight among what was tried."
+    },
+    {
+      "id": "2026-12-01-bet-trend-attention",
+      "registered": "2026-12-01",
+      "planItem": 4,
+      "claim": "On Kalshi or Polymarket, the recent trend of a bet's price, or a surge of public attention on the outcome it names, says which way the price is wrong a day before the bet closes.",
+      "why": "The owner asks whether news and trends can spot mispriced bets. If the crowd is slow to take in news, a price that has been moving will keep moving and bets on the side of the move will pay. If attention itself carries information the price lacks, outcomes drawing a surge of interest will win more often than priced.",
+      "notTested": "News tone. The one free archive of dated news tone (GDELT) refused two requests made at its own stated pace on 2026-12-01, and no further request was sent. Nothing is claimed about news tone either way. Attention is measured here by Wikipedia page views, which count interest and say nothing of whether the news was good or bad.",
+      "data": "Polymarket: closed yes-or-no markets with at least $10,000 traded that resolved fully to one side and were open at least six days, newest first, up to 900; price history from the public price endpoint. Kalshi: settled markets with at least 1,000 contracts traded and open at least six days, newest first, up to 600; hourly candles, the middle of the closing bid and ask for yes. For each market the price one day before the close (p1) and four days before the close (p4). Wikipedia: for an outcome whose name is two or more words and is the exact title of an English Wikipedia article, daily page views by people (not bots) for the nine days ending one day before the close.",
+      "tests": {
+        "T1-trend": "Move = p1 - p4. Markets with a move of at least 2 points either way. For each, the result of siding with the move: (outcome - p1) when the price rose, (p1 - outcome) when it fell, where outcome is 1 for yes and 0 for no. This is the gain per share, before the trading gap and fees, of buying the side the price has been moving toward and holding to settlement.",
+        "T2-attention": "Surge = natural log of (average daily views over the last two of the nine days / average over the first seven). Markets ranked by surge and cut into thirds. The average of (outcome - p1) in the top third minus the same in the bottom third."
+      },
+      "error": "Bets in one question move together (when one candidate rises the others fall), so markets are grouped by their question (the exchange's event) and each question is one block: the statistic is the sum over blocks divided by the count of markets, and its standard error comes from the blocks. Each exchange separately for T1; both together for T2, where there are fewer.",
+      "placebo": "The measure is run on signals that cannot hold information: the direction of each question's moves (T1) or its surge values (T2) are reassigned at random between questions, 500 times, seeded. If two standard errors is reached in more than 8 in 100 of those, the measure is faulty and no result is reported as a pass.",
+      "passRule": "Halves by closing time. T1 PASS on an exchange: the average result is two standard errors from zero, in the same direction, in BOTH halves, with at least 40 questions in each half. T2 PASS: the top-third minus bottom-third gap is two standard errors from zero in the same direction in both halves, with at least 30 questions in each half. Anything else: no sign that the trend or attention finds a wrong price.",
+      "mustAlsoReport": "The result by subject where there are enough questions, for reference only. That a pass before cost is not a usable edge: the trading gap on these markets is often several points. How many outcomes could be matched to a Wikipedia article. That these bets all closed within a short span of weeks.",
+      "kill": "If neither passes, the exchange tabs say that neither a price's trend nor attention on an outcome has shown which prices are wrong, and no sentiment or trend marker is added to the lists."
     }
   ]
 }
