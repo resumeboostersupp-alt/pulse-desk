@@ -4,6 +4,7 @@ import { leaderOf } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
 import { BetDetailPanel, Move } from "@/components/bet-detail";
 import { betsBacktest } from "@/lib/bets-backtest";
+import { betTrend } from "@/lib/bet-trend-results";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
 import { propsResults } from "@/lib/props-results";
@@ -472,6 +473,22 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </div>
           </details>
         )}
+        <details className="mt-3 rounded-xl border border-border bg-bg">
+          <summary className="cursor-pointer px-4 py-3 text-sm">
+            Do news and trends show which prices are wrong? <span className="text-muted">Tested on the price's own trend: no. News tone and attention could not be tested.</span>
+          </summary>
+          <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
+            <p>
+              If the crowd were slow to take in news, a price that has been moving would keep moving, and siding with the move would pay. On {betTrend.polymarket.trend.moved} settled Polymarket bets whose price moved two points or more between four days and one day before they closed, siding with the move made {(betTrend.polymarket.trend.first.mean * 100).toFixed(1)}¢ a share in the first half and {(betTrend.polymarket.trend.second.mean * 100).toFixed(1)}¢ in the second ({betTrend.polymarket.trend.first.t.toFixed(1)} and {betTrend.polymarket.trend.second.t.toFixed(1)} standard errors, where two were needed in both), before the trading gap. That is no different from nothing: by a day before the close, the move is already in the price.
+            </p>
+            <p className="text-muted">
+              On Kalshi only {betTrend.kalshi.trend.moved} bets in {betTrend.kalshi.trend.whole.questions} questions could be scored, because {betTrend.kalshi.noPrice} of {betTrend.kalshi.picked} had no two-sided quote on both days. That is too few to read, and at that size the measure itself is not reliable, so no Kalshi result is claimed either way.
+            </p>
+            <p className="text-muted">
+              Not tested: whether news is good or bad for an outcome, and how much attention it is getting. The free archive of dated news tone refused requests, and so did Wikipedia's page-view counts{betTrend.attention.refused ? "" : " at first"}; neither was asked again or worked around. So nothing is claimed about sentiment. What the trend result does say is that the one free signal of "news arriving", the price moving, did not point to a wrong price. The test and its pass rule were written down on {betTrend.registered} before any of the data was read, and a version of the measure with the directions shuffled found an effect {(betTrend.polymarket.trend.placeboShare * 100).toFixed(0)} times in 100 on Polymarket, as a sound measure should.
+            </p>
+          </div>
+        </details>
         <div id="bet-gaps" className="mt-3 scroll-mt-20 rounded-xl border border-primary/40 bg-bg">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div>
@@ -625,7 +642,10 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                         </td>
                         <td className="px-2 py-1.5 font-mono">{field.outcomes}</td>
                         <td className="px-2 py-1.5 font-mono">{(field.bids * 100).toFixed(1)}</td>
-                        <td className={`px-2 py-1.5 font-mono ${field.net > 0 ? "text-up" : ""}`}>{field.net > 0 ? `+${(field.net * 100).toFixed(1)}¢` : "nothing left"}</td>
+                        <td className={`px-2 py-1.5 font-mono ${field.net > 0 ? "text-up" : ""}`}>
+                          {field.net > 0 ? `+${(field.net * 100).toFixed(1)}¢` : "nothing left"}
+                          {field.net > 0 && <span className="block font-sans text-[11px] text-muted">for ${(field.outcomes - field.bids).toFixed(2)} put in, betting against all {field.outcomes}</span>}
+                        </td>
                         <td className="px-4 py-1.5 font-mono">{amount(field.venue, field.volumeDay)}</td>
                       </tr>
                     ))}

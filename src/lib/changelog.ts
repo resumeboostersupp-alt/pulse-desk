@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Do news and trends show which bets are mispriced? The trend does not",
+    changes: [
+      { kind: "model", text: "Tested, written down first: on Kalshi and Polymarket, does a price that has been moving keep moving, so that siding with the move pays? On 214 settled Polymarket bets that moved two points or more in the days before closing, siding with the move made about a cent a share, well inside chance. On Kalshi too few bets had quotes on both days to read." },
+      { kind: "data", text: "News tone and public attention could not be tested. The free news-tone archive and Wikipedia's page-view counts both refused requests and were not asked again. Nothing is claimed about sentiment either way." },
+      { kind: "feature", text: "An over-100 question now shows how much money has to be put in to collect its gap, which is the whole field bet against at once." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "A third kind of provably wrong price: ladders that contradict themselves",
     changes: [
       { kind: "feature", text: "The list of prices that are provably wrong now checks ladders, such as \"above 90, above 100, above 110\" or \"by March, by June\". The easier outcome happens whenever the harder one does, so it can never be worth less. Where it is priced lower, the pair is listed with the gap, what is left after the fee and how many pairs stand at those prices, asked of the exchange again when the list is opened." },
