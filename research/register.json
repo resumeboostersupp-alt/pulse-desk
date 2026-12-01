@@ -244,6 +244,18 @@
       "ifItPasses": "It is a statement about forecasts, not about money: past prices here are the middle of the quote or the last trade, and a 'yes' at 15 may have cost 20 or more to buy. So a pass leads to one further step and no advice: the site's own forward record, which writes down each bet's real bid and ask every day, is extended to tally buying 'yes' at the asking price on Polymarket bets priced 2 to 20 a day before the close, and that tally is shown as it fills. Nothing is called usable until that tally passes two standard errors on at least 300 settled bets.",
       "mustAlsoReport": "The 2-to-10 and 10-to-20 bands separately. How many bets were looked at and how many fell in the scored range.",
       "kill": "If it does not pass, the site says no leaning of the price repeated, and the price stays the only forecast shown."
+    },
+    {
+      "id": "2026-12-01-cheap-yes-forward",
+      "registered": "2026-12-01",
+      "planItem": 4,
+      "claim": "Buying 'yes' at the asking price on bets priced 2 to 20 in 100, a day or more before they close, pays.",
+      "why": "The cheap-yes claim did not pass its registered test (2026-12-01-polymarket-cheap-yes: 1.7 and 2.2 standard errors in the two halves, two needed in both), and is recorded as a fail. But the lean pointed the same way in three separate samples (priced 9.4, came true 14.5 in the third; 2.8 standard errors over the whole of it). All three used the middle of the quote, which nobody can buy at. Whether there is money in it can only be answered at the asking price, and only going forward. This site writes down each tracked bet's real bid and ask every day; that record is the test.",
+      "data": "The site's own daily marks (table bet_marks) from 2026-12-02 onward, for bets on either exchange that later settle. For each bet, the last mark at least one day before its close. Scored if that mark's price is from 2 to 20 in 100.",
+      "test": "Result per share = 1 less the asking price if the bet came true, minus the asking price if it did not. Averaged over scored bets, each exchange separately, with the plain standard error across bets (the marks do not record which question a bet belongs to, so bets on one question are not grouped; the true uncertainty is therefore wider than shown, and this is stated beside the figure). No exchange fee is taken off.",
+      "passRule": "USABLE on an exchange: at least 300 scored bets have settled and the average result is three standard errors above zero (three and not two, because bets on one question are not grouped and because this is the fourth look at the same idea). Until 300 have settled the tally is shown as 'filling in' and decides nothing. Below three standard errors at 300: not usable, and the tally stops being shown as a live question.",
+      "mustAlsoReport": "How often the scored bets came true against the price and against the asking price.",
+      "kill": "Not usable at 300 settled bets: the site says the cheap-yes lean was a property of quotes nobody could trade at."
     }
   ]
 }

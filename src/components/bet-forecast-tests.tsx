@@ -1,0 +1,109 @@
+import { calibration, type CalibrationBand } from "@/lib/calibration-results";
+import { calibrationDiagnostic } from "@/lib/calibration-diagnostic";
+import { shrinkResults } from "@/lib/shrink-results";
+import { cheapYes } from "@/lib/cheap-yes-results";
+import type { BetRecord } from "@/lib/bets.server";
+
+const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+function Bands({ bands, caption }: { bands: CalibrationBand[]; caption: string }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border">
+      <table className="w-full text-left text-sm">
+        <caption className="px-3 py-2 text-left text-xs text-muted">{caption}</caption>
+        <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <tr>
+            <th className="px-3 py-1.5 font-medium">Priced at</th>
+            <th className="px-2 py-1.5 text-right font-medium">Bets</th>
+            <th className="px-2 py-1.5 text-right font-medium">Price said</th>
+            <th className="px-2 py-1.5 text-right font-medium">Came true</th>
+            <th className="px-3 py-1.5 font-medium">Gap</th>
+          </tr>
+        </thead>
+        <tbody className="font-mono text-xs">
+          {bands.filter((band) => band.n > 0).map((band) => {
+            const gap = band.came - band.said;
+            return (
+              <tr key={band.from} className="border-t border-border">
+                <td className="px-3 py-1">{Math.round(band.from * 100)} to {Math.round(band.to * 100)}</td>
+                <td className="px-2 py-1 text-right">{band.n}</td>
+                <td className="px-2 py-1 text-right">{pct(band.said)}</td>
+                <td className="px-2 py-1 text-right">{pct(band.came)}</td>
+                <td className={`px-3 py-1 ${Math.abs(band.z) >= 2 ? (gap > 0 ? "text-up" : "text-down") : "text-muted"}`}>
+                  {gap >= 0 ? "+" : "−"}{Math.abs(gap * 100).toFixed(1)} <span className="font-sans">{Math.abs(band.z) >= 2 ? "more than chance" : "within chance"}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/**
+ * Whether anything predicts these bets better than their own price. Three
+ * registered tests on Polymarket; Kalshi could not be sampled. The tables are
+ * shown whether or not anything passed, so the reader can see how the price leans.
+ */
+export function BetForecastTests({ record }: { record: BetRecord | null }) {
+  const poly = calibration.polymarket;
+  const kalshi = calibration.kalshi;
+  const best = poly.results.find((r) => r.id === "stretched");
+  const anyPass = poly.passed.length > 0 || shrinkResults.pass || cheapYes.pass;
+  return (
+    <details className="mt-3 rounded-xl border border-border bg-bg">
+      <summary className="cursor-pointer px-4 py-3 text-sm">
+        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : "Three tests on Polymarket: nothing beat the price. One lean is being tracked forward at real asking prices."}</span>
+      </summary>
+      <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
+        <div>
+          <p className="font-medium">1. Three corrections to the price, learned on earlier bets and judged on later ones: none passed</p>
+          <p className="mt-1 text-muted">
+            {poly.bets.toLocaleString()} settled Polymarket bets in {poly.questions} questions, each priced a day before it closed. A correction had to beat the price by two standard errors in both later periods. The best, moving every price toward 50, was better in both but not by enough ({best ? `${Math.abs(best.check.t).toFixed(1)} and ${Math.abs(best.test.t).toFixed(1)}` : "—"} standard errors). Fixing each price band by what came true in it, and adding how much was traded, did no better.
+          </p>
+        </div>
+        <Bands bands={poly.bands} caption={`First sample: how often bets came true against their price, all ${poly.bets} bets`} />
+        <p className="text-xs text-muted">
+          This table leaned: bets priced 90 or more came true less often than priced, and cheap ones more often. I first put that down to bets that close early when their event happens, whose "price a day before the close" is a price before a surprise. That was wrong: among the {calibrationDiagnostic.scheduled.bets} bets that closed on schedule the lean was just as strong.
+        </p>
+
+        <div>
+          <p className="font-medium">2. The shrink toward 50, frozen and tried on {shrinkResults.bets.toLocaleString()} bets it was not learned from: did not pass</p>
+          <p className="mt-1 text-muted">
+            The correction's two numbers were fixed before these bets were read ({shrinkResults.from} to {shrinkResults.to}, scheduled closes only). It beat the price by {Math.abs(shrinkResults.first.t).toFixed(1)} and {Math.abs(shrinkResults.second.t).toFixed(1)} standard errors in the two halves, which is nothing. The lean at the top did not repeat: bets priced 90 or more came true every time.
+          </p>
+        </div>
+        <Bands bands={shrinkResults.bands} caption={`Second sample: ${shrinkResults.bets} earlier bets that closed on schedule`} />
+
+        <div>
+          <p className="font-medium">
+            3. Cheap "yes" bets, priced 2 to 20: <span className={cheapYes.pass ? "text-up" : ""}>{cheapYes.pass ? "came true more often than priced, a third time" : cheapYes.enough ? "leaned the same way a third time, but missed the bar" : "too few bets to read"}</span>
+          </p>
+          <p className="mt-1 text-muted">
+            In both samples above, low-priced "yes" came true more often than its price. Seeing a thing twice after the fact is not a test, so it was written down as its own claim and tried on a third set ({cheapYes.from} to {cheapYes.to}). Of {cheapYes.scored} bets priced 2 to 20, the price said {pct(cheapYes.whole.said)} and {pct(cheapYes.whole.came)} came true: {cheapYes.first.t.toFixed(1)} and {cheapYes.second.t.toFixed(1)} standard errors in the two halves, where two were needed in both. Priced 2 to 10: said {pct(cheapYes.low.said)}, came true {pct(cheapYes.low.came)}. Priced 10 to 20: said {pct(cheapYes.high.said)}, came true {pct(cheapYes.high.came)}.
+          </p>
+          <p className="mt-1 text-muted">
+            So by the rule written down beforehand it is a fail, and it is recorded as one. It is also the only leaning of the price that pointed the same way in all three samples. All three used the middle of the quote, which nobody can buy at: a "yes" quoted at 15 may cost 20 or more. Whether there is money in it can only be settled at the asking price, going forward.
+          </p>
+          <div className="mt-2 rounded-lg border border-border px-3 py-2">
+            <p className="text-[11px] uppercase tracking-wider text-muted">Forward tally: buying cheap "yes" at the asking price{record ? `, ${record.venue === "polymarket" ? "Polymarket" : "Kalshi"}` : ""}</p>
+            {!record ? (
+              <p className="mt-1 text-sm text-muted">Shown on the Kalshi and Polymarket tabs, one exchange at a time.</p>
+            ) : record.cheapYes.settled === 0 ? (
+              <p className="mt-1 text-sm">No scored bet has settled yet. The tally counts bets whose price was written down from {record.cheapYes.since}, so the first results arrive over the coming days. It decides nothing until {record.cheapYes.needed} have settled.</p>
+            ) : (
+              <p className="mt-1 text-sm">
+                {record.cheapYes.settled} settled of the {record.cheapYes.needed} needed. Priced {pct(record.cheapYes.said)}, cost {pct(record.cheapYes.asked)} to buy, came true {pct(record.cheapYes.came)}. Result {record.cheapYes.result >= 0 ? "+" : "−"}{Math.abs(record.cheapYes.result * 100).toFixed(1)}¢ a share ({record.cheapYes.t.toFixed(1)} standard errors; three are needed, and bets on one question are not grouped, so the true uncertainty is wider).{record.cheapYes.settled < record.cheapYes.needed ? " Still filling in: this decides nothing yet." : record.cheapYes.t >= 3 ? " Passed." : " Not usable."}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <p className="text-xs text-muted">
+          Kalshi could not be tested this way. {kalshi.refused ? "Each day of its settled list opens with thousands of fifteen-minute crypto bets, the heavier read that needs was refused by the exchange, and it was not asked again." : `Only ${kalshi.bets} of its bets could be scored.`} A check on made-up bets showed the scoring finds nothing when the price is right and finds a moderate lean about one time in four, so a fail here means no lean large enough to see, not that the price is perfect. Each test and its pass rule were written down before its data was read.
+        </p>
+      </div>
+    </details>
+  );
+}

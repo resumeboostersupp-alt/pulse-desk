@@ -674,7 +674,9 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
   return { ladders: ladder.gaps, laddersChecked: ladder.checked, liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null };
 }
 
-export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[] };
+/** The forward tally of buying "yes" at the asking price on bets priced 2 to 20, from the day after it was written down. */
+export type CheapYesTally = { since: string; settled: number; said: number; asked: number; came: number; result: number; se: number; t: number; needed: number };
+export type BetRecord = { venue: string; logged: number; bets: number; settled: number; waiting: number; since: string | null; bands: SureBand[]; cheapYes: CheapYesTally };
 
 /**
  * The forward record for one exchange: each settled bet counted once, at the
@@ -692,7 +694,19 @@ export async function betRecord(sql: Sql, venue: string): Promise<BetRecord> {
   const [open] = await sql<{ n: number }>`
     select count(distinct m.id)::int as n from bet_marks m where m.venue = ${venue} and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)`;
   const graded: GradedMark[] = marks.map((m) => ({ price: Number(m.price), bid: Number(m.bid), ask: Number(m.ask), yes: m.yes === true }));
-  return { venue, logged: Number(counts?.logged ?? 0), bets: Number(counts?.bets ?? 0), settled: graded.length, waiting: Number(open?.n ?? 0), since: counts?.since ?? null, bands: sureRecord(graded) };
+  // Registered 2026-12-01 (cheap-yes-forward): only marks written from the day after count, so nothing already seen is in it.
+  const cheap = await sql<{ price: number; ask: number; yes: boolean }>`
+    select distinct on (m.id) m.price, m.ask, r.yes
+    from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
+    where m.venue = ${venue} and r.yes is not null and m.day >= date '2026-12-02' and m.day <= (m.closes_at - interval '1 day')::date
+    order by m.id, m.day desc`;
+  const scored = cheap.map((m) => ({ price: Number(m.price), ask: Number(m.ask), yes: m.yes === true })).filter((m) => m.price >= 0.02 && m.price <= 0.2 && m.ask > 0 && m.ask < 1);
+  const n = scored.length;
+  const results = scored.map((m) => (m.yes ? 1 : 0) - m.ask);
+  const mean = n ? results.reduce((a, b) => a + b, 0) / n : 0;
+  const se = n > 1 ? Math.sqrt(results.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) / n) : 0;
+  const cheapYes: CheapYesTally = { since: "2026-12-02", settled: n, said: n ? scored.reduce((a, m) => a + m.price, 0) / n : 0, asked: n ? scored.reduce((a, m) => a + m.ask, 0) / n : 0, came: n ? scored.filter((m) => m.yes).length / n : 0, result: mean, se, t: se > 0 ? mean / se : 0, needed: 300 };
+  return { venue, logged: Number(counts?.logged ?? 0), bets: Number(counts?.bets ?? 0), settled: graded.length, waiting: Number(open?.n ?? 0), since: counts?.since ?? null, bands: sureRecord(graded), cheapYes };
 }
 
 export type QuestionRow = {

@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Can anything predict Kalshi and Polymarket bets better than the price? Four tests",
+    changes: [
+      { kind: "model", text: "Tested, written down first: three corrections to the price a day before a bet closes (move it toward 50; fix each price band by what came true; add how much was traded), learned on earlier Polymarket bets and judged on later ones. None beat the price in both later periods." },
+      { kind: "model", text: "The first table leaned: bets priced 90 or more came true less often than priced. I guessed that was an effect of bets that close early. It was not. So the shrink toward 50 was frozen and tried on 1,158 earlier bets it was not learned from. It did not pass, and the lean at the top did not repeat." },
+      { kind: "model", text: "One lean did point the same way in all three samples: \"yes\" bets priced 2 to 20 came true more often than priced (9.4 said, 14.5 came true in the third). Tested as its own claim it missed the bar, 1.7 and 2.2 standard errors where two were needed in both halves, and is recorded as a fail." },
+      { kind: "feature", text: "Because that lean was measured at the middle of the quote, which nobody can buy at, the site now keeps a forward tally of buying cheap \"yes\" at the real asking price, from 2 December, on each exchange. It is shown as it fills and decides nothing until 300 bets have settled." },
+      { kind: "data", text: "Kalshi could not be tested: the heavier read its settled lists need was refused by the exchange and not asked again. The calibration tables for both Polymarket samples are on the exchange tabs." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "Do news and trends show which bets are mispriced? The trend does not",
     changes: [
       { kind: "model", text: "Tested, written down first: on Kalshi and Polymarket, does a price that has been moving keep moving, so that siding with the move pays? On 214 settled Polymarket bets that moved two points or more in the days before closing, siding with the move made about a cent a share, well inside chance. On Kalshi too few bets had quotes on both days to read." },

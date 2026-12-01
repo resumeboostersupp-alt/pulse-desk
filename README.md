@@ -42,6 +42,8 @@ result to publish it.
 | `npm run backtest:pullbackrepeat` | The pullback entry, corrected measure, on three samples the first test never read. Seconds | Monthly |
 | `npm run backtest:shortsignals` | Registered test: eight short-horizon stock signals on complete data, with a random-choice check. Seconds once the files are cached | Monthly |
 | `npm run backtest:bettrend` | Registered test: does a bet's price trend show which way it is wrong? About twenty minutes on first run; what is read is kept in `data/cache` | Monthly |
+| `npm run backtest:calibration` | Registered test: do three corrections to the price a day ahead predict better than the price? Thirty minutes on first run; kept in `data/cache`. Then `npm run diagnose:calibration` | Monthly |
+| `npm run backtest:shrink` and `npm run backtest:cheapyes` | Two follow-up registered tests on earlier Polymarket bets: a frozen shrink toward 50, and cheap "yes" bets | Monthly |
 | `npm run backtest:volume` | Heavy-volume days on the 400 largest stocks over ten years: how often the move held, and what came after. A few minutes; the download is kept in `data/cache` | Monthly |
 | `npm run backtest:rotation` | The winners rule on sector, country and asset-class funds, where no failed funds are missing | Monthly |
 | `npm run backtest:portfolio` | Five portfolio rules across nine funds, and the risk forecast | Monthly |

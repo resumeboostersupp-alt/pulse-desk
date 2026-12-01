@@ -5,6 +5,7 @@ import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type Questio
 import { BetDetailPanel, Move } from "@/components/bet-detail";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { betTrend } from "@/lib/bet-trend-results";
+import { BetForecastTests } from "@/components/bet-forecast-tests";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
 import { propsResults } from "@/lib/props-results";
@@ -473,6 +474,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </div>
           </details>
         )}
+        <BetForecastTests record={only ? record : null} />
         <details className="mt-3 rounded-xl border border-border bg-bg">
           <summary className="cursor-pointer px-4 py-3 text-sm">
             Do news and trends show which prices are wrong? <span className="text-muted">Tested on the price's own trend: no. News tone and attention could not be tested.</span>
