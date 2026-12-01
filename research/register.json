@@ -268,6 +268,42 @@
       "passRule": "PASS: the adjusted forecast beats the raw one by two standard errors in BOTH halves, with at least 40 events in each. If it passes, one-winner questions on Polymarket show the adjusted chance as the site's prediction, labelled as such, beside the exchange's price. Anything else: the prediction shown for every bet stays the exchange's own price.",
       "mustAlsoReport": "What the prices added to on average and how many events were within 3 points of 100, since if they already add up the adjustment does nothing. That past prices are the middle of the quote or the last trade. That a better forecast is not shown to be a tradeable one.",
       "kill": "If it does not pass, the site says the other outcomes of a question add nothing the price does not already hold."
+    },
+    {
+      "id": "2026-12-01-turn-of-month",
+      "registered": "2026-12-01",
+      "planItem": 5,
+      "claim": "US stocks earned more per day from the last trading day of a month through the third day of the next month than on the month's other days, before and after the effect was published, and again after the best-known study's sample ended.",
+      "why": "Ariel 1987 and Lakonishok-Smidt 1988 published it. McConnell-Xu 2008 confirmed it for 1926-2005. Etula and others (RFS 2020) give a mechanism: institutions need cash for month-end payments. Nothing in the register tests a calendar effect.",
+      "data": "Kenneth French daily Mkt-RF and RF from 1926-07 (HEAD 200 checked). SPY from 1993 for reference.",
+      "test": "Window fixed now, counted in trading days: day -1 to day +3. Per month: average daily excess return inside the window minus the average on the month's other days. Months are the unit. Three periods: 1926-07 to 1987-12, 1988-01 to 2005-12, 2006-01 to 2025-12.",
+      "passRule": "PASS: above zero by 2 SE in all three periods. Money version, also registered now: hold only in the window (T-bills otherwise), after 0.05% per round trip, against buy-and-hold on return per unit of risk; reported, not the pass rule.",
+      "mustAlsoReport": "Etula's day -8 to -4 window. Saturday trading before 1952. That holding only in the window gives a lower total return and short-term tax.",
+      "kill": "Fail in 2006-2025: the site says the effect has faded since it was published."
+    },
+    {
+      "id": "2026-12-01-derisking-matched-risk",
+      "registered": "2026-12-01",
+      "planItem": 5,
+      "claim": "Holding US stocks only while above their 10-month average (T-bills otherwise) made the worst fall from a high smaller than buy-and-hold scaled down to the same average swing, in both 1927-1975 and 1976-2025. A second rule (stock share = min(1, target swing / last month's swing)) is scored the same way.",
+      "why": "compare-fund-trend.mjs line 127 marks the rule 'robust' by comparing single worst falls, with no standard error. The rule is invested only about 62% of the time, so part of its smaller fall comes from simply holding less. Its 'ratio' (line 95) does not subtract T-bills. Volatility management (Moreira-Muir 2017) has the same question to answer. Cederburg and others (2020) and Liu-Tang-Zhou find that much of its published gain needs borrowing and hindsight.",
+      "data": "French monthly and daily Mkt-RF + RF from 1926 (a total-return index), no key.",
+      "test": "Both rules exactly as fixed here, with a 0.1% switching cost. For volatility management, the target is the median of all past monthly swings up to that month (no hindsight), capped at 1. Deciding score: worst fall from a high (and the Ulcer index), rule against buy-and-hold scaled by a constant to the same realised swing in that half. Standard error from a bootstrap that resamples 24-month blocks. Reported: monthly worst-5% average, risk-adjusted return difference, each rule against the other, and the smallest gain each half could have detected.",
+      "passRule": "PASS (risk only): a smaller worst fall by 2 SE in both halves. Otherwise: the rule's protection cannot be told apart from holding less stock.",
+      "mustAlsoReport": "That this tests one US series, not the nine funds the page shows. That the 10-month rule was fully invested in October 1987. That there are only 5-10 bear markets per half.",
+      "kill": "Fail: the page stops implying the trend rule adds anything beyond holding less stock, and shows 'same as a smaller stock holding'."
+    },
+    {
+      "id": "2026-12-01-lowvar-alpha",
+      "registered": "2026-12-01",
+      "planItem": 5,
+      "claim": "The value-weighted lowest-variance tenth of US stocks earned a return above what its market exposure explains, and a better return per unit of risk than the market, in both 1963-07 to 1994-06 and 1994-07 to 2025-12.",
+      "why": "backtest-french.mjs line 126 scores the low-variance tenth on raw return against the average of the ten tenths. The published claim is about the same return with less risk, so that test was built to reject it.",
+      "data": "French Portfolios_Formed_on_VAR, RESVAR and BETA, and monthly F-F factors.",
+      "test": "Per half, regress the tenth's excess return on Mkt-RF, with a standard error that allows for overlapping months. Co-primary: return per unit of risk against the value-weighted market, with Ledoit-Wolf standard error. State the smallest detectable gain per half (about 3.5% a year).",
+      "passRule": "PASS: both measures 2 SE in both halves.",
+      "mustAlsoReport": "2001-2025 alone. The RESVAR and BETA tenths, for reference.",
+      "kill": "Either way, the label changes from 'no edge' to 'no extra return; risk [passed / not shown]'."
     }
   ]
 }
