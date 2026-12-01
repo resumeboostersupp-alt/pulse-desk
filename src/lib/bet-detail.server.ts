@@ -123,7 +123,7 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
         o.price = quoteOf(bid, ask, unit(m.last_price_dollars)) ?? o.price;
         o.bidSize = o.bid != null ? size(m.yes_bid_size_fp) : null;
         o.askSize = o.ask != null ? size(m.yes_ask_size_fp) : null;
-        const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), unit(m.previous_price_dollars));
+        const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), null);
         if (o.price != null && before != null) o.change = o.price - before;
       }
       const rule = byId.get(lead.id) ?? markets[0];
@@ -200,7 +200,7 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
       }
       const leadToken = token.get(lead.id);
       if (leadToken) {
-        const hist = await getJson(`${CLOB}/prices-history?market=${leadToken}&startTs=${from}&endTs=${now}&fidelity=720`);
+        const hist = await getJson(`${CLOB}/prices-history?market=${leadToken}&interval=1m&fidelity=720`);
         for (const point of (hist.body as { history?: Array<{ t: number; p: number }> } | null)?.history ?? []) if (point.p > 0 && point.p < 1) out.history.push({ t: point.t, p: point.p });
       }
     }

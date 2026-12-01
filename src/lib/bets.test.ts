@@ -149,3 +149,10 @@ test("the same bet on both exchanges gets the same key, and near-misses do not",
   assert.equal(matchKey("France vs. Sweden", "France"), "");
   assert.ok(Math.abs(kalshiFee(0.5) - 0.0175) < 1e-12);
 });
+
+test("a Kalshi day move needs a real quote a day ago", () => {
+  const event = (market: Record<string, unknown>) => fromKalshi({ event_ticker: "KXT-1", series_ticker: "KXT", title: "Test", markets: [{ ticker: "KXT-1-A", status: "active", yes_sub_title: "A", yes_bid_dollars: "0.60", yes_ask_dollars: "0.62", volume_fp: "10", ...market }] })[0];
+  assert.ok(Math.abs(event({ previous_yes_bid_dollars: "0.50", previous_yes_ask_dollars: "0.52" }).changeDay! - 0.1) < 1e-9);
+  // No quote a day ago, only an old trade: no move is claimed.
+  assert.equal(event({ previous_yes_bid_dollars: "0.00", previous_yes_ask_dollars: "1.00", previous_price_dollars: "0.05" }).changeDay, null);
+});

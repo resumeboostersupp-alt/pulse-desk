@@ -128,8 +128,9 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       other: "",
       matchKey: matchKey(title, label),
       changeDay: (() => {
-        // Kalshi gives yesterday's quote; the same rule that makes today's price makes yesterday's.
-        const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), unit(m.previous_price_dollars));
+        // Kalshi gives yesterday's quote. Only a real two-sided quote a day ago counts: with none, the last trade may be
+        // weeks old, and measuring against it would report a move that did not happen today.
+        const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), null);
         return price != null && before != null ? price - before : null;
       })(),
     });
