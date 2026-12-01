@@ -211,7 +211,8 @@
       "score": "Log loss: for each bet, minus the log of the chance the forecast gave to what happened, with forecasts held between 1 and 99 in 100. For each correction, its log loss minus the price's, bet by bet, averaged. Negative means the correction was the better forecast. Standard error by question: bets under one exchange event are one block.",
       "passRule": "A correction PASSES on an exchange if it beats the price by two standard errors in BOTH the checking quarter and the testing quarter, with at least 60 questions in each. If it passes, the corrected chance is shown beside the price on the exchange tabs, labelled as this site's adjustment with this record. If none passes, the price stays the only forecast shown.",
       "mustAlsoReport": "For each exchange, how often bets came true in each price band against the price (the calibration table), over all the bets, so the reader can see any leaning whether or not a correction passed. The Brier score beside the log loss. How many days the bets span and how many were left out for want of a price. That a better forecast is not the same as a profit: buying costs the asking price, and the earlier test of backing favourites at the ask lost money.",
-      "kill": "If none passes on either exchange, the site says the price a day ahead was the best forecast it could find, and no adjusted chance is shown."
+      "kill": "If none passes on either exchange, the site says the price a day ahead was the best forecast it could find, and no adjusted chance is shown.",
+      "amendedBeforeData": "Amended on 2026-12-01 before any settled bet was read for this test: on both exchanges at most 5 bets are taken from any one question on any one day, so that a single many-outcome question cannot fill a day's sample. On Polymarket the first 200 closed markets of each day by amount traded are looked through to find the 60."
     }
   ]
 }
