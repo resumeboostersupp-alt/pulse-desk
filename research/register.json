@@ -231,6 +231,19 @@
       "passRule": "PASS: the corrected chance beats the price by two standard errors in BOTH halves, with at least 60 questions in each. If it passes, the corrected chance is shown beside the price on Polymarket questions that have a scheduled close within about a day, labelled as this site's adjustment with this record, and a note that a better forecast is not a profit. Anything else: no adjusted chance is shown, and the lean in the first sample is reported as not repeated.",
       "mustAlsoReport": "The calibration table of the new bets. That past prices here are the middle of the quote or the last trade, with no record of how wide the quote was, so a price of 95 may never have been a price anyone could sell at; a better forecast is therefore not shown to be a tradeable one. That the new bets are OLDER than the ones the correction was learned from, which tests whether the lean is stable but not whether it lasts into the future.",
       "kill": "If it does not pass, no adjusted chance is shown and the site keeps saying the price is the best forecast it has found."
+    },
+    {
+      "id": "2026-12-01-polymarket-cheap-yes",
+      "registered": "2026-12-01",
+      "planItem": 4,
+      "claim": "On Polymarket, yes-or-no bets priced between 2 and 20 in 100 a day before a scheduled close come true more often than their price says.",
+      "why": "The frozen shrink correction did not pass on fresh bets (2026-12-01-polymarket-shrink: 0.5 and 0.6 standard errors), and the overconfidence among bets priced 90 to 100 did not repeat (they came true 100% of the time in the fresh sample). One thing was seen in both samples: low-priced 'yes' came true more often than priced. First sample: priced 10 to 20, came true 25.0%; fresh sample: priced 10 to 20, came true 28.4%, and priced under 10, came true 5.7% against 2.5%. Neither of those was a test of this claim; both were looked at after the fact. This is the test.",
+      "data": "Polymarket closed yes-or-no markets that resolved fully to one side, at least $10,000 traded, open at least two days, closed within six hours of their scheduled end, for each of the 60 days from 106 to 165 days before 2026-12-01: the first 200 of each day by amount traded are looked through for up to 60, at most 5 from any one question. Price: the last one at least 24 hours before the close. Bets in either earlier sample are dropped. Only bets priced from 2 to 20 in 100 are scored.",
+      "test": "For each scored bet, the outcome (1 or 0) minus the price. Averaged, with a standard error by question. Sorted by closing time and cut into two halves.",
+      "passRule": "PASS: the average is two standard errors above zero in BOTH halves, with at least 40 questions in each. Anything else: the pattern is recorded as not repeated a third time.",
+      "ifItPasses": "It is a statement about forecasts, not about money: past prices here are the middle of the quote or the last trade, and a 'yes' at 15 may have cost 20 or more to buy. So a pass leads to one further step and no advice: the site's own forward record, which writes down each bet's real bid and ask every day, is extended to tally buying 'yes' at the asking price on Polymarket bets priced 2 to 20 a day before the close, and that tally is shown as it fills. Nothing is called usable until that tally passes two standard errors on at least 300 settled bets.",
+      "mustAlsoReport": "The 2-to-10 and 10-to-20 bands separately. How many bets were looked at and how many fell in the scored range.",
+      "kill": "If it does not pass, the site says no leaning of the price repeated, and the price stays the only forecast shown."
     }
   ]
 }
