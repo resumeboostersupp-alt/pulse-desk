@@ -24,6 +24,8 @@ export type Bet = {
   other: string;
   /** The question and outcome in plain sorted words, the same on both exchanges for the same bet. Empty when the bet is not compared. */
   matchKey: string;
+  /** The price now less the price a day ago, from the exchange's own figures. null when it does not give one. */
+  changeDay: number | null;
 };
 
 const MATCH_STOP = new Set("the a an of in on at to for by will be is are who what which and or with from this that it its as than before after during any winner win wins won next".split(" "));
@@ -125,6 +127,11 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       exclusive: event.mutually_exclusive === true,
       other: "",
       matchKey: matchKey(title, label),
+      changeDay: (() => {
+        // Kalshi gives yesterday's quote; the same rule that makes today's price makes yesterday's.
+        const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), unit(m.previous_price_dollars));
+        return price != null && before != null ? price - before : null;
+      })(),
     });
   }
   return out.filter((bet) => bet.id);
@@ -188,6 +195,10 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       exclusive: event.negRisk === true,
       other: named ? second : "",
       matchKey: named || label === title ? "" : matchKey(title, label),
+      changeDay: (() => {
+        const change = num(m.oneDayPriceChange);
+        return change != null && Math.abs(change) <= 1 ? change : null;
+      })(),
     });
   }
   return out.filter((bet) => bet.id);

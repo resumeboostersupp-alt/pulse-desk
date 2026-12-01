@@ -66,3 +66,16 @@ export const loadQuestions = createServerFn({ method: "POST" })
       return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
   });
+
+/** One question in full, with live quotes, sizes, rules and a month of price. null when it is not in the stored list. */
+export const loadBetDetail = createServerFn({ method: "POST" })
+  .validator((input: { venue: string; key: string }) => input)
+  .handler(async ({ data }) => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { betDetail } = await import("@/lib/bet-detail.server");
+      return await betDetail(await getSql(), String(data.venue), String(data.key));
+    } catch {
+      return null;
+    }
+  });

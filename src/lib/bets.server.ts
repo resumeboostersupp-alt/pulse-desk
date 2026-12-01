@@ -81,12 +81,12 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
   if (!all.length) return `bets: nothing read${kalshi.refused || poly.refused ? " (an exchange refused the request)" : ""}`;
   // One statement per two thousand rows: the rows travel as a single piece of JSON.
   for (let i = 0; i < all.length; i += 2000) {
-    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey }));
+    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey, change_day: b.changeDay }));
     await sql.query(
-      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, seen_at)
-       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), coalesce(match_key, ''), now()
-       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text, match_key text)
-       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, match_key = excluded.match_key, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, seen_at = excluded.seen_at`,
+      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, change_day, seen_at)
+       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), coalesce(match_key, ''), change_day, now()
+       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text, match_key text, change_day float8)
+       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, match_key = excluded.match_key, change_day = excluded.change_day, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, seen_at = excluded.seen_at`,
       [JSON.stringify(chunk)],
     );
   }
@@ -102,7 +102,7 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };
-export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number; /** How much must have traded today: "any", "some", "solid" or "heavy". */ floor?: string; /** For the payout list: the least sure the crowd may be of the outcome, from 0.5 to 0.99. */ minSure?: number; /** Keep questions that are all but settled (98.5 in 100 or more) in the most-traded and closing-soonest lists. */ decided?: boolean };
+export type BetQuery = { q?: string; venue?: string; category?: string; sort?: string; band?: string; offset?: number; /** How much must have traded today: "any", "some", "solid" or "heavy". */ floor?: string; /** For the payout list: the least sure the crowd may be of the outcome, from 0.5 to 0.99. */ minSure?: number; /** Keep questions that are all but settled (98.5 in 100 or more) in the most-traded and closing-soonest lists. */ decided?: boolean; /** Only these questions, each written as venue, a bar, and the question's key. */ keys?: string[] };
 
 /**
  * Trading today that a bet needs to count as liquid, as [Kalshi contracts, Polymarket dollars].
@@ -618,7 +618,9 @@ export type QuestionRow = {
   outcomes: number;
   exclusive: boolean;
   /** The highest-priced outcomes, best first, at most five. */
-  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null }>;
+  top: Array<{ id: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; /** The move over the last day. */ change: number | null }>;
+  /** The largest move over the last day of any outcome in the question. */
+  move: number | null;
   /** How sure the crowd is of the most likely outcome. */
   sure: number | null;
 };
@@ -644,6 +646,8 @@ const QUESTION_SORTS: Record<string, string> = {
   closing: "closes_at asc nulls last",
   // Among outcomes the crowd is at least so sure of: the largest return if right, after paying the asking price.
   payout: "(1 - cost) / cost desc nulls last, volume_day desc nulls last",
+  // The largest move of any outcome in the question over the last day.
+  movers: "move desc nulls last, volume_day desc nulls last",
 };
 
 /**
@@ -670,7 +674,14 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
     where.push(`b.category = $${params.length}`);
   }
   const having: string[] = [];
-  const ranked = query.sort === "sure" || query.sort === "open" || query.sort === "payout";
+  const ranked = query.sort === "sure" || query.sort === "open" || query.sort === "payout" || query.sort === "movers";
+  if (query.sort === "movers") having.push("move is not null and move >= 0.02");
+  // The visitor's own watch list: only these questions, in whatever order was asked for.
+  const keys = Array.isArray(query.keys) ? query.keys.filter((k) => typeof k === "string" && k.length < 120).slice(0, 200) : null;
+  if (keys) {
+    params.push(keys);
+    where.push(`(b.venue || '|' || case when f.field then 'e:' || b.event_id else 'b:' || b.id end) = any($${params.length}::text[])`);
+  }
   const floor = VOLUME_FLOORS[query.floor ?? (ranked ? "solid" : "")];
   if (floor) {
     params.push(floor[0], floor[1]);
@@ -707,7 +718,8 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
         max(url) as url,
         sum(volume_day) as volume_day,
         max(price) as best,
-        (array_agg(json_build_object('id', id, 'outcome', outcome, 'other', other, 'price', price, 'bid', bid, 'ask', ask) order by price desc nulls last))[1:5] as top,
+        (array_agg(json_build_object('id', id, 'outcome', outcome, 'other', other, 'price', price, 'bid', bid, 'ask', ask, 'change', change_day) order by price desc nulls last))[1:5] as top,
+        max(abs(change_day)) as move,
         bool_or(bid is not null and ask is not null) as quoted,
         (array_agg(ask order by price desc nulls last))[1] as top_ask,
         (array_agg(bid order by price desc nulls last))[1] as top_bid
@@ -748,8 +760,9 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
         volumeDay: Number(row.volume_day ?? 0),
         outcomes: Number(row.outcomes),
         exclusive,
-        top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask) })),
+        top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask), change: n(o.change) })),
         sure: n(row.sure),
+        move: n(row.move),
       };
     }),
     total: Number(count?.n ?? 0),

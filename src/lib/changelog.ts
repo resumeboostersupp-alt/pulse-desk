@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-01",
+    title: "Kalshi and Polymarket tabs rebuilt",
+    changes: [
+      { kind: "feature", text: "Open any question for a full panel, asked of the exchange at that moment: every outcome with what \"yes\" and \"no\" cost, how many shares stand at each price, the move over the day, a month of the leader's price, the rules it settles on, and the same bet's price on the other exchange where it is listed there too." },
+      { kind: "feature", text: "A cost calculator in that panel: put in a stake and a side and it shows the shares it buys, what it pays if right and loses if wrong, the fee, the break-even rate, and whether enough shares stand at that price to fill it." },
+      { kind: "feature", text: "New order: biggest moves today, from the exchanges' own day-ago figures. Every question now shows how far its leader moved over the day." },
+      { kind: "feature", text: "Orders are tabs across the top of the list, subjects are one-tap chips, and the list comes straight after the headline figures. The tests and extra lists moved below it, with a button at the top that jumps to the prices that disagree." },
+      { kind: "feature", text: "Star any question to keep it under Watching. The list is kept in your browser only." },
+      { kind: "feature", text: "While the tab is open, the list and its live prices are re-read every minute, and a dot shows when the prices were last asked of the exchange." },
+    ],
+  },
+  {
+    date: "2026-12-01",
     title: "NFL: injured reserve, next week's games, shares that add up; settled questions moved aside",
     changes: [
       { kind: "fix", text: "NFL: players on injured reserve, suspended or on the practice squad were still projected, because the game-day injury list leaves them out. A player lost for the season could be shown as his team's top receiver. Each team's roster is now read as well, and those players are removed and named as missing." },

@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
+import { BetDetailPanel, Move } from "@/components/bet-detail";
 import { betsBacktest } from "@/lib/bets-backtest";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
@@ -11,7 +12,7 @@ import { PRICE_BANDS } from "@/lib/events";
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const FLOORS: Array<[string, string]> = [["any", "Any trading"], ["some", "Some: 100 contracts or $1K"], ["solid", "Solid: 500 contracts or $5K"], ["heavy", "Heavy: 5K contracts or $50K"]];
 const SURES: Array<[number, string]> = [[0.6, "At least 60 in 100"], [0.7, "At least 70 in 100"], [0.8, "At least 80 in 100"], [0.9, "At least 90 in 100"]];
-const SORTS: Array<[string, string]> = [["volume", "Most traded"], ["sure", "Most sure of the outcome"], ["payout", "Likely, and paying the most"], ["open", "Most open: closest to even"], ["closing", "Closing soonest"]];
+const VIEWS: Array<[string, string]> = [["volume", "Most traded"], ["movers", "Biggest moves today"], ["closing", "Closing soonest"], ["sure", "Most sure"], ["payout", "Likely, paying most"], ["open", "Closest to even"]];
 
 const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
 const chanceText = (x: number) => `${(x * 100).toFixed(x > 0.99 || x < 0.01 ? 1 : 0)} in 100`;
@@ -26,14 +27,25 @@ function closesText(iso: string | null): string {
 }
 
 /** One question: what is being asked, the most likely outcome in plain words, and the runners-up when one of several must win. */
-function Question({ row, rank }: { row: QuestionRow; rank: number | null }) {
+function Question({ row, rank, open, onToggle, watched, onWatch }: { row: QuestionRow; rank: number | null; open: boolean; onToggle: () => void; watched: boolean; onWatch: () => void }) {
   const lead = leaderOf(row.top, row.exclusive);
   const field = row.exclusive && row.top.length > 1;
+  // The leader's move over the day. When the likelier side is "no", a fall in the price of "yes" is a rise for it.
+  const first = row.top.find((o) => o.price != null);
+  const moved = first?.change == null ? null : lead?.against ? -first.change : first.change;
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+    <li className={`flex flex-wrap items-start justify-between gap-3 px-4 py-3 ${open ? "bg-surface-2/40" : ""}`}>
       {rank != null && <span className="w-10 shrink-0 pt-0.5 font-mono text-sm text-muted">#{rank}</span>}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{row.title}</p>
+        <div className="flex items-start gap-2">
+          <button type="button" onClick={onWatch} aria-pressed={watched} title={watched ? "Stop watching this question" : "Watch this question"} className={`mt-0.5 shrink-0 text-base leading-none ${watched ? "text-primary" : "text-muted hover:text-fg"}`}>
+            {watched ? "★" : "☆"}
+          </button>
+          <button type="button" onClick={onToggle} aria-expanded={open} className="text-left text-sm font-medium hover:text-primary">
+            {row.title}
+            <span className="ml-2 whitespace-nowrap text-[11px] font-normal text-primary">{open ? "Close ▴" : "Depth, chart and cost ▾"}</span>
+          </button>
+        </div>
         <p className="mt-1 text-[11px] text-muted">
           <span className="rounded-full border border-border px-1.5 py-0.5 uppercase tracking-wider">{VENUE[row.venue] ?? row.venue}</span>
           {row.category ? ` · ${row.category}` : ""} · {closesText(row.closesAt)} · {amount(row.venue, row.volumeDay)} in the day before the last refresh
@@ -67,7 +79,12 @@ function Question({ row, rank }: { row: QuestionRow; rank: number | null }) {
             <p className={`text-base font-semibold ${lead.named ? "" : lead.against ? "text-down" : "text-up"}`}>
               {lead.named ? lead.label : lead.against ? "No, it will not" : "Yes, it will"}
             </p>
-            <p className="font-mono text-sm">{chanceText(lead.chance)}</p>
+            <p className="font-mono text-sm">
+              {chanceText(lead.chance)}
+              {moved != null && Math.abs(moved) >= 0.0005 && (
+                <span className="ml-2 text-xs" title="Move over the last day, in points of chance, from the exchange's own figures"><Move change={moved} /> <span className="font-sans text-muted">today</span></span>
+              )}
+            </p>
             <p className="mt-1 text-[11px] text-muted">
               {lead.cost != null && lead.pays != null ? `A share costs ${cents(lead.cost)}, pays ${cents(lead.pays)} more if right, loses ${cents(lead.cost)} if wrong.` : "No two-sided quote, so no reliable price to buy at."}
             </p>
@@ -81,6 +98,11 @@ function Question({ row, rank }: { row: QuestionRow; rank: number | null }) {
           <p className="text-xs text-muted">No price</p>
         )}
       </div>
+      {open && (
+        <div className="basis-full overflow-hidden rounded-lg border border-border">
+          <BetDetailPanel venue={row.venue} questionKey={row.key} />
+        </div>
+      )}
     </li>
   );
 }
@@ -101,6 +123,32 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const [sort, setSort] = useState("volume");
   const [floor, setFloor] = useState("");
   const [decided, setDecided] = useState(false);
+  /** Which question is opened up, and the questions this visitor is watching (kept in this browser only). */
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [watch, setWatch] = useState<string[]>([]);
+  const [watching, setWatching] = useState(false);
+  /** Counts up once a minute while the page is in view, so the list and its live prices are re-read. */
+  const [tick, setTick] = useState(0);
+  const lastTick = useRef(0);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("pulse-desk-bet-watch") ?? "[]") as unknown;
+      if (Array.isArray(saved)) setWatch(saved.filter((x) => typeof x === "string").slice(0, 200));
+    } catch { /* a private window keeps no list */ }
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") setTick((n) => n + 1);
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const toggleWatch = (id: string) =>
+    setWatch((list) => {
+      const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id].slice(-200);
+      try {
+        window.localStorage.setItem("pulse-desk-bet-watch", JSON.stringify(next));
+      } catch { /* not kept past this visit */ }
+      return next;
+    });
+  const watchKeys = watching ? watch.join("\n") : "";
   const [offset, setOffset] = useState(0);
   const [panel, setPanel] = useState(false);
   const [minSure, setMinSure] = useState(0.7);
@@ -132,8 +180,10 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   }, [typed]);
   useEffect(() => {
     let live = true;
-    setBusy(true);
-    fetchQuestions({ data: { q, venue, category, sort, offset, floor: floor || undefined, minSure, decided } })
+    // A minute's refresh swaps the figures in place; only a change the visitor made dims the list.
+    if (lastTick.current === tick) setBusy(true);
+    lastTick.current = tick;
+    fetchQuestions({ data: { q, venue, category, sort, offset, floor: watching ? "any" : floor || undefined, minSure, decided: decided || watching, keys: watching ? watch : undefined } })
       .then(async (page) => {
         if (!live) return;
         setResult(page);
@@ -155,7 +205,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             return { ...row, top };
           })
             // The stored price can be a couple of hours old. A question the live price shows to be all but settled is set aside too.
-            .filter((row) => decided || sort === "sure" || sort === "open" || sort === "payout" || !((row.exclusive || row.outcomes === 1) && (leaderOf(row.top, row.exclusive)?.chance ?? 0) >= 0.985)),
+            .filter((row) => decided || watching || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout" || !((row.exclusive || row.outcomes === 1) && (leaderOf(row.top, row.exclusive)?.chance ?? 0) >= 0.985)),
         });
         setLiveAt({ at: now.at, n: Object.keys(now.quotes).length, refused: now.refused });
       })
@@ -164,7 +214,8 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
     return () => {
       live = false;
     };
-  }, [fetchQuestions, fetchLive, q, venue, category, sort, offset, floor, minSure, decided]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchQuestions, fetchLive, q, venue, category, sort, offset, floor, minSure, decided, tick, watchKeys]);
 
   const reset = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -175,7 +226,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const bets = shown.reduce((sum, c) => sum + c.bets, 0);
   const questions = shown.reduce((sum, c) => sum + c.questions, 0);
   const names = [...new Set((result?.categories ?? []).filter((c) => !venue || c.venue === venue).map((c) => c.category))];
-  const ranking = sort === "sure" || sort === "open" || sort === "payout";
+  const ranking = sort === "sure" || sort === "open" || sort === "payout" || sort === "movers";
   const weather = crowdResults.combine;
   const props = propsResults.combine;
   return (
@@ -183,23 +234,169 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">{only ? VENUE[only] : "Both exchanges"}</p>
         <h1 className="mt-1 text-2xl font-semibold">{questions ? `${questions.toLocaleString()} open questions${only ? ` on ${VENUE[only]}` : " across Kalshi and Polymarket"}` : "Open questions"}</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          {bets ? `${bets.toLocaleString()} bets, gathered into questions. ` : ""}Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
-          {liveAt ? (
-            <span className="text-fg" suppressHydrationWarning> The prices on this page were asked of the {only ? "exchange" : "exchanges"} at {new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}{liveAt.refused ? "; one refused, so some are the stored ones" : ""}.</span>
-          ) : result?.asOf ? ` Stored prices are as of ${result.asOf} UTC; asking the exchange for the ones on this page now…` : ""}
-          {" "}Which questions are listed, and their order, come from the stored list, re-read every half hour.
-          {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.` : ""} The site only reads these markets and cannot place a bet.
+        <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+          <div>
+            <dt className="text-[11px] uppercase tracking-wider text-muted">Bets stored</dt>
+            <dd className="font-mono">{bets ? bets.toLocaleString() : "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] uppercase tracking-wider text-muted">Prices on this page</dt>
+            <dd className="flex items-center gap-2 font-mono" suppressHydrationWarning>
+              <span className={`inline-block h-2 w-2 rounded-full ${liveAt && !liveAt.refused ? "animate-pulse bg-up" : "bg-muted"}`} aria-hidden="true" />
+              {liveAt ? `live at ${new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}` : "asking now…"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] uppercase tracking-wider text-muted">List last re-read</dt>
+            <dd className="font-mono">{result?.asOf ? `${result.asOf.slice(11)} UTC` : "—"}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] uppercase tracking-wider text-muted">Refreshes</dt>
+            <dd className="text-sm">prices each minute, list each half hour</dd>
+          </div>
+        </dl>
+        <p className="mt-3 max-w-3xl text-sm text-muted">
+          Every question shows the outcome the crowd prices highest, what it costs and how far it moved today. Open one for every outcome, the size on offer, a month of price, the rules and a cost calculator. {liveAt?.refused ? "An exchange refused the last live check, so some prices are the stored ones. " : ""}The site only reads these markets and cannot place a bet.
         </p>
-        <div className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm">
-          <p className="text-[11px] uppercase tracking-wider text-muted">What "most likely" means here</p>
-          <p className="mt-1">
-            It is the outcome the crowd has priced highest, read straight from the exchange. It is not a forecast made by this site.{" "}
-            {weather.mix.verdict !== "too few" ? `On ${weather.judged.toLocaleString()} settled weather contracts the price beat this site's own forecast, and mixing the forecast in made it worse. ` : ""}
-            {props.mix.verdict !== "too few" ? `On ${props.judged} NFL player contracts this site's model added nothing. ` : ""}
-            So the price is the best estimate available, and nothing tested here says which prices are wrong.
-          </p>
+        <button
+          type="button"
+          onClick={() => {
+            setGaps(undefined);
+            setGapsOpen(true);
+            window.setTimeout(() => document.getElementById("bet-gaps")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+          }}
+          className="mt-3 rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2"
+        >
+          Prices that disagree between the exchanges, checked live ↓
+        </button>
+        <details className="mt-3 rounded-xl border border-border bg-bg">
+          <summary className="cursor-pointer px-4 py-3 text-sm">What "most likely" means, and what is and is not on this page</summary>
+          <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
+            <p>
+              "Most likely" is the outcome the crowd has priced highest, read straight from the exchange. It is not a forecast made by this site.{" "}
+              {weather.mix.verdict !== "too few" ? `On ${weather.judged.toLocaleString()} settled weather contracts the price beat this site's own forecast, and mixing the forecast in made it worse. ` : ""}
+              {props.mix.verdict !== "too few" ? `On ${props.judged} NFL player contracts this site's model added nothing. ` : ""}
+              So the price is the best estimate available, and nothing tested here says which prices are wrong.
+            </p>
+            <p className="text-muted">
+              Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
+              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.` : ""} Which questions are listed, and their order, come from the stored list; the prices beside them are asked of the exchange when the page opens and each minute after.
+            </p>
+          </div>
+        </details>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div role="tablist" aria-label="Order" className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
+          {VIEWS.map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={!watching && sort === id} onClick={() => { setWatching(false); setSort(id); setOffset(0); }} className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${!watching && sort === id ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}>
+              {label}
+            </button>
+          ))}
+          <button type="button" role="tab" aria-selected={watching} onClick={() => { setWatching(true); setOffset(0); }} className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm ${watching ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}>
+            ★ Watching{watch.length ? ` (${watch.length})` : ""}
+          </button>
         </div>
+        <div className="flex gap-1.5 overflow-x-auto border-b border-border px-3 py-2">
+          {["", ...names.slice(0, 14)].map((name) => (
+            <button key={name || "all"} type="button" aria-pressed={category === name} onClick={() => reset(setCategory)(name)} className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs ${category === name ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>
+              {name || "Every subject"}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
+          <input aria-label="Search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search: fed, election, bitcoin, a team, a name…" className="min-w-[220px] flex-1 rounded-md border border-border bg-bg px-3 py-1.5 text-sm" />
+          <select aria-label="Exchange" hidden={!!only} value={venue} onChange={(event) => { reset(setVenue)(event.target.value); setCategory(""); }} className={select}>
+            <option value="">Both exchanges</option>
+            {(result?.counts ?? []).map((c) => (
+              <option key={c.venue} value={c.venue}>{VENUE[c.venue] ?? c.venue}</option>
+            ))}
+          </select>
+          <select aria-label="Trading in the last day" value={floor || (ranking ? "solid" : "any")} onChange={(event) => reset(setFloor)(event.target.value)} className={select}>
+            {FLOORS.map(([id, label]) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
+          {!ranking && (
+            <label className="flex items-center gap-1.5 text-xs text-muted" title="Questions the crowd puts at 98.5 in 100 or more, such as a game that has finished but not yet been settled">
+              <input type="checkbox" checked={decided} onChange={(event) => { setDecided(event.target.checked); setOffset(0); }} />
+              Show ones all but settled
+            </label>
+          )}
+        </div>
+        {watching && (
+          <p className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
+            {watch.length ? "The questions you starred, kept in this browser only." : "Nothing starred yet. Press the star beside any question to keep it here."}
+          </p>
+        )}
+        {!watching && sort === "movers" && (
+          <div className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Biggest moves over the last day</p>
+            <p className="mt-1">Questions where an outcome's price moved most since this time yesterday, by the exchange's own figures. At least two points, with a two-sided quote and solid trading.</p>
+            <p className="mt-1 text-xs text-muted">A move says the crowd changed its mind, usually on news. It does not say the move will continue: nothing tested here found that it does.</p>
+          </div>
+        )}
+        {sort === "sure" && (
+          <div className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Ranked by how sure the outcome is</p>
+            <p className="mt-1">
+              Questions where the crowd is most sure of the answer, most certain first. For a field of candidates that is how far ahead the front-runner is. Only questions that are still open, have a real two-sided quote and traded at least the amount chosen above are ranked.
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Both exchanges pay every winning share whatever the trading, so thin volume does not put a payout at risk. It makes the price unreliable: the price shown may be good for only a few shares. And being sure is not the same as being a good bet: a share at 98¢ pays 2¢ if it wins and loses 98¢ if it does not, so it has to be right more than 49 times in 50 to break even, before fees.
+            </p>
+          </div>
+        )}
+        {sort === "payout" && (
+          <div className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Likely, and paying the most</p>
+              <select aria-label="How sure" value={minSure} onChange={(event) => { setMinSure(Number(event.target.value)); setOffset(0); }} className={select}>
+                {SURES.map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <p className="mt-1">
+              Outcomes the crowd puts at {Math.round(minSure * 100)} in 100 or better, ordered by what a share returns if it wins, after paying the asking price. Only questions that are still open, have a two-sided quote and traded at least the amount chosen above.
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Read this before using it. Sureness and payout pull against each other: the price is the crowd's chance, so an outcome at 70 in 100 costs about 70¢ and returns about 43% if right, and one at 90 in 100 costs about 90¢ and returns about 11%. At a fair price the wins and losses cancel, and the gap between buying and selling plus the exchange's fee tips it slightly against you. So this list is not a list of good bets. It is the largest payout available at the level of sureness you choose. It would only make money if these outcomes win more often than their price says, and the grade on this tab is where that shows: so far the scored prices have been about right.
+            </p>
+          </div>
+        )}
+        {!result && <p className="px-4 py-6 text-sm text-muted">Loading…</p>}
+        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">No database is attached, so bets cannot be stored.</p>}
+        {result && !result.unavailable && !bets && <p className="px-4 py-6 text-sm text-muted">Nothing stored yet. The first list arrives with the next refresh.</p>}
+        {result && bets > 0 && !result.rows.length && <p className="px-4 py-6 text-sm text-muted">No question matches that search.</p>}
+        <ul className={`divide-y divide-border ${busy ? "opacity-60" : ""}`}>
+          {(result?.rows ?? []).map((row, index) => (
+            <Question
+              key={`${row.venue}-${row.key}`}
+              row={row}
+              rank={ranking && !watching ? offset + index + 1 : null}
+              open={openKey === `${row.venue}|${row.key}`}
+              onToggle={() => setOpenKey(openKey === `${row.venue}|${row.key}` ? null : `${row.venue}|${row.key}`)}
+              watched={watch.includes(`${row.venue}|${row.key}`)}
+              onWatch={() => toggleWatch(`${row.venue}|${row.key}`)}
+            />
+          ))}
+        </ul>
+        {result && result.total > 50 && (
+          <div className="flex items-center justify-between border-t border-border px-4 py-2 text-xs text-muted">
+            <span>
+              {(offset + 1).toLocaleString()} to {Math.min(offset + 50, result.total).toLocaleString()} of {result.total.toLocaleString()}
+            </span>
+            <span className="flex gap-3">
+              <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))} className="text-primary disabled:text-muted">← Earlier</button>
+              <button type="button" disabled={offset + 50 >= result.total || offset >= 4950} onClick={() => setOffset(offset + 50)} className="text-primary disabled:text-muted">More →</button>
+            </span>
+          </div>
+        )}
+      </section>
+      <section id="bet-extras" className="rounded-xl border border-border bg-surface px-5 py-5">
+        <h2 className="text-sm font-medium">Tests and extra lists</h2>
+        <p className="mt-1 text-xs text-muted">Prices that contradict each other, rankings, and how backing the favourite has turned out.</p>
         {only && (
           <div className="mt-3 rounded-xl border border-primary/40 bg-bg">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -300,7 +497,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </div>
           </details>
         )}
-        <div className="mt-3 rounded-xl border border-primary/40 bg-bg">
+        <div id="bet-gaps" className="mt-3 scroll-mt-20 rounded-xl border border-primary/40 bg-bg">
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div>
               <p className="text-[11px] uppercase tracking-wider text-muted">Extra: prices that disagree</p>
@@ -458,89 +655,6 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
               <p className="px-4 pb-3 pt-2 text-xs text-muted">{crowdResults.from} to {crowdResults.to}, priced the evening before. Where there are enough contracts to read, the share that settled yes sits close to the price, long shots included. This covers weather only.</p>
             </div>
           </details>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="flex flex-wrap items-end gap-2 border-b border-border px-4 py-3">
-          <input aria-label="Search" value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Search: fed, election, bitcoin, a team, a name…" className="min-w-[220px] flex-1 rounded-md border border-border bg-bg px-3 py-1.5 text-sm" />
-          <select aria-label="Exchange" hidden={!!only} value={venue} onChange={(event) => { reset(setVenue)(event.target.value); setCategory(""); }} className={select}>
-            <option value="">Both exchanges</option>
-            {(result?.counts ?? []).map((c) => (
-              <option key={c.venue} value={c.venue}>{VENUE[c.venue] ?? c.venue}</option>
-            ))}
-          </select>
-          <select aria-label="Subject" value={category} onChange={(event) => reset(setCategory)(event.target.value)} className={select}>
-            <option value="">Every subject</option>
-            {names.map((name) => (
-              <option key={name} value={name}>{name}</option>
-            ))}
-          </select>
-          <select aria-label="Trading in the last day" value={floor || (ranking ? "solid" : "any")} onChange={(event) => reset(setFloor)(event.target.value)} className={select}>
-            {FLOORS.map(([id, label]) => (
-              <option key={id} value={id}>{label}</option>
-            ))}
-          </select>
-          {!ranking && (
-            <label className="flex items-center gap-1.5 text-xs text-muted" title="Questions the crowd puts at 98.5 in 100 or more, such as a game that has finished but not yet been settled">
-              <input type="checkbox" checked={decided} onChange={(event) => { setDecided(event.target.checked); setOffset(0); }} />
-              Show ones all but settled
-            </label>
-          )}
-          <select aria-label="Order" value={sort} onChange={(event) => reset(setSort)(event.target.value)} className={select}>
-            {SORTS.map(([id, label]) => (
-              <option key={id} value={id}>{label}</option>
-            ))}
-          </select>
-        </div>
-        {sort === "sure" && (
-          <div className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Ranked by how sure the outcome is</p>
-            <p className="mt-1">
-              Questions where the crowd is most sure of the answer, most certain first. For a field of candidates that is how far ahead the front-runner is. Only questions that are still open, have a real two-sided quote and traded at least the amount chosen above are ranked.
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              Both exchanges pay every winning share whatever the trading, so thin volume does not put a payout at risk. It makes the price unreliable: the price shown may be good for only a few shares. And being sure is not the same as being a good bet: a share at 98¢ pays 2¢ if it wins and loses 98¢ if it does not, so it has to be right more than 49 times in 50 to break even, before fees.
-            </p>
-          </div>
-        )}
-        {sort === "payout" && (
-          <div className="border-b border-border bg-primary/10 px-4 py-3 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Likely, and paying the most</p>
-              <select aria-label="How sure" value={minSure} onChange={(event) => { setMinSure(Number(event.target.value)); setOffset(0); }} className={select}>
-                {SURES.map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </div>
-            <p className="mt-1">
-              Outcomes the crowd puts at {Math.round(minSure * 100)} in 100 or better, ordered by what a share returns if it wins, after paying the asking price. Only questions that are still open, have a two-sided quote and traded at least the amount chosen above.
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              Read this before using it. Sureness and payout pull against each other: the price is the crowd's chance, so an outcome at 70 in 100 costs about 70¢ and returns about 43% if right, and one at 90 in 100 costs about 90¢ and returns about 11%. At a fair price the wins and losses cancel, and the gap between buying and selling plus the exchange's fee tips it slightly against you. So this list is not a list of good bets. It is the largest payout available at the level of sureness you choose. It would only make money if these outcomes win more often than their price says, and the grade on this tab is where that shows: so far the scored prices have been about right.
-            </p>
-          </div>
-        )}
-        {!result && <p className="px-4 py-6 text-sm text-muted">Loading…</p>}
-        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">No database is attached, so bets cannot be stored.</p>}
-        {result && !result.unavailable && !bets && <p className="px-4 py-6 text-sm text-muted">Nothing stored yet. The first list arrives with the next refresh.</p>}
-        {result && bets > 0 && !result.rows.length && <p className="px-4 py-6 text-sm text-muted">No question matches that search.</p>}
-        <ul className={`divide-y divide-border ${busy ? "opacity-60" : ""}`}>
-          {(result?.rows ?? []).map((row, index) => (
-            <Question key={`${row.venue}-${row.key}`} row={row} rank={ranking ? offset + index + 1 : null} />
-          ))}
-        </ul>
-        {result && result.total > 50 && (
-          <div className="flex items-center justify-between border-t border-border px-4 py-2 text-xs text-muted">
-            <span>
-              {(offset + 1).toLocaleString()} to {Math.min(offset + 50, result.total).toLocaleString()} of {result.total.toLocaleString()}
-            </span>
-            <span className="flex gap-3">
-              <button type="button" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))} className="text-primary disabled:text-muted">← Earlier</button>
-              <button type="button" disabled={offset + 50 >= result.total || offset >= 4950} onClick={() => setOffset(offset + 50)} className="text-primary disabled:text-muted">More →</button>
-            </span>
-          </div>
         )}
       </section>
       <p className="px-1 text-xs text-muted">
