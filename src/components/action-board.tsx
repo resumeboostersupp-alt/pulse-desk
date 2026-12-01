@@ -8,7 +8,7 @@ function RoomBar({ room }: { room: number }) {
   const span = 0.15;
   const share = Math.min(1, Math.abs(room) / span) * 50;
   return (
-    <span className="relative block h-2 w-full min-w-[72px] rounded-full bg-surface-2" aria-hidden="true">
+    <span className="relative block h-2 w-full rounded-full bg-surface-2" aria-hidden="true">
       <span className={`absolute top-0 h-2 rounded-full ${room >= 0 ? "bg-up" : "bg-down"}`} style={room >= 0 ? { left: "50%", width: `${share}%` } : { right: "50%", width: `${share}%` }} />
       <span className="absolute left-1/2 top-[-2px] h-3 w-px bg-fg/60" />
     </span>
@@ -44,7 +44,36 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
 
       {portfolio && (
         <>
-          <div className="overflow-x-auto">
+          {/* On a phone a six-column table runs off the edge, so each fund is two lines. */}
+          <ul className="divide-y divide-border sm:hidden">
+            {rows.map(({ fund, room }) => {
+              const hold = fund.up !== false;
+              return (
+                <li key={fund.symbol} className="px-4 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2">
+                      <span className="font-mono font-medium">{fund.symbol}</span>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${hold ? "border-up/50 text-up" : "border-border text-muted"}`}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${hold ? "bg-up" : "bg-muted"}`} aria-hidden="true" />
+                        {hold ? "Hold" : "Stay in cash"}
+                      </span>
+                    </span>
+                    {room != null && (
+                      <span className="flex items-center gap-2">
+                        <span className="w-16"><RoomBar room={room} /></span>
+                        <span className={`w-12 text-right font-mono text-xs ${room >= 0 ? "text-up" : "text-down"}`}>{signed(room)}</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    {fund.name} · <span className="font-mono">{money(fund.price)}</span>
+                    {fund.line ? ` · ${hold ? "sell" : "buy back"} if a month ends ${hold ? "below" : "above"} about ${money(fund.line)}` : " · too new to read"}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr>
