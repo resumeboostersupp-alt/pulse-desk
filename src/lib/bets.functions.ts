@@ -40,6 +40,18 @@ export const loadBetGaps = createServerFn({ method: "POST" }).handler(async (): 
   }
 });
 
+/** Live quotes for the bets on screen. null when the exchanges could not be asked. */
+export const loadLiveQuotes = createServerFn({ method: "POST" })
+  .validator((input: { kalshi: string[]; polymarket: string[] }) => input)
+  .handler(async ({ data }) => {
+    try {
+      const { liveQuotes } = await import("@/lib/bets.server");
+      return await liveQuotes({ kalshi: Array.isArray(data.kalshi) ? data.kalshi : [], polymarket: Array.isArray(data.polymarket) ? data.polymarket : [] });
+    } catch {
+      return null;
+    }
+  });
+
 export type QuestionsResult = QuestionPage & { unavailable: string | null };
 
 /** One page of stored bets gathered into questions, each with its most likely outcome. */

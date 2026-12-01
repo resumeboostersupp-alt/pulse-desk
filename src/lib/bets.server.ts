@@ -1,7 +1,7 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
-import { kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { quoteOf, kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -9,7 +9,8 @@ const POLYMARKET = "https://gamma-api.polymarket.com";
 /** How long one refresh may spend fetching before it stores what it has. */
 const BUDGET_MS = 20000;
 /** Hours between refreshes. Prices on the page are as of the last one. */
-export const BETS_EVERY_HOURS = 4;
+/** Half an hour. Polymarket's most traded events are re-read every time; Kalshi's whole list takes four or five passes, so about two and a half hours. */
+export const BETS_EVERY_HOURS = 0.5;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -66,7 +67,7 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
   // If a refresh was cut off by the host before it could finish, do not start another on every run:
   // one attempt every two hours at most, whatever happened to the last.
   const [tried] = await sql<{ age: number | null }>`select extract(epoch from (now() - at)) / 3600 as age from kv where key = 'bets-started'`;
-  if (!force && tried?.age != null && Number(tried.age) < 2) return "bets refresh tried recently";
+  if (!force && tried?.age != null && Number(tried.age) < 1 / 3) return "bets refresh tried recently";
   await sql`insert into kv (key, value, at) values ('bets-started', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at`;
   const started = Date.now();
   // The two are read one after the other, each with half the time.
@@ -337,6 +338,52 @@ async function checkLive(pairs: CrossGap[]): Promise<{ at: string | null; checke
     pair.live = { cheap: way.cheap, yesAsk: way.yesAsk, noCost: 1 - way.noBid, gap, net: gap - kalshiFee(kalshiPrice), shares: way.yesSize != null && way.noSize != null ? Math.floor(Math.min(way.yesSize, way.noSize)) : null };
   }
   return { at: new Date().toISOString().slice(0, 16).replace("T", " "), checked, note: "" };
+}
+
+export type LiveQuote = { price: number | null; bid: number | null; ask: number | null };
+
+/**
+ * The quotes for the bets on screen, asked of the exchanges now. The stored list decides what is shown and in
+ * what order; this replaces the prices beside them with the exchange's own at this moment. A refusal returns
+ * what was read and says so, and the stored prices stay.
+ */
+export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean }> {
+  const quotes: Record<string, LiveQuote> = {};
+  let refused = false;
+  const unit = (x: unknown) => {
+    const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+    return Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
+  };
+  const clean = (list: string[]) => [...new Set(list.filter((id) => typeof id === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(id)))].slice(0, 200);
+  const kalshi = clean(ids.kalshi);
+  for (let i = 0; i < kalshi.length && !refused; i += 100) {
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.slice(i, i + 100).map(encodeURIComponent).join(",")}`);
+    if (status === 429 || status === 403) {
+      refused = true;
+      break;
+    }
+    for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
+      const bid = unit(m.yes_bid_dollars);
+      const ask = unit(m.yes_ask_dollars);
+      quotes[`kalshi|${String(m.ticker)}`] = { price: quoteOf(bid, ask, unit(m.last_price_dollars)), bid: bid != null && bid > 0 ? bid : null, ask: ask != null && ask < 1 ? ask : null };
+    }
+    if (i + 100 < kalshi.length) await sleep(300);
+  }
+  const poly = clean(ids.polymarket);
+  for (let i = 0; i < poly.length && !refused; i += 100) {
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${poly.slice(i, i + 100).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
+    if (status === 429 || status === 403) {
+      refused = true;
+      break;
+    }
+    for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) {
+      const bid = unit(m.bestBid);
+      const ask = unit(m.bestAsk);
+      quotes[`polymarket|${String(m.id)}`] = { price: quoteOf(bid, ask, unit(m.lastTradePrice)), bid: bid != null && bid > 0 ? bid : null, ask: ask != null && ask < 1 ? ask : null };
+    }
+    if (i + 100 < poly.length) await sleep(250);
+  }
+  return { at: new Date().toISOString(), quotes, refused };
 }
 
 export type BetAuditRow = { venue: string; id: string; event: string; outcome: string; ageMinutes: number; stored: { bid: number | null; ask: number | null }; live: { bid: number | null; ask: number | null } | null; moved: number | null; note: string };

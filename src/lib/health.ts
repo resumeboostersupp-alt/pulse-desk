@@ -15,6 +15,8 @@ export type HealthFacts = {
   lastFullMonth: string;
   /** Hours since the month rolled over, so a ranking is not called late in the first hours of a new month. */
   hoursIntoMonth: number;
+  /** Minutes since the Kalshi and Polymarket lists were last read. Left out by callers that do not check it. */
+  betsAgeMin?: number | null;
 };
 
 export type HealthCheck = { id: string; ok: boolean; text: string };
@@ -24,6 +26,8 @@ export type Health = { ok: boolean; checks: HealthCheck[] };
 export const RUN_LIMIT_MIN = 50;
 export const PRICE_LIMIT_MIN = 90;
 export const SCAN_LIMIT_DAYS = 5;
+/** The exchange lists are re-read every half hour; two hours without one is a fault. */
+export const BETS_LIMIT_MIN = 120;
 /** A new month's ranking should be stored within this many hours of the month ending. */
 export const RANKING_GRACE_HOURS = 6;
 
@@ -51,5 +55,12 @@ export function judgeHealth(f: HealthFacts): Health {
       ? { id: "ranking", ok: false, text: "No ranking has been stored." }
       : { id: "ranking", ok: !late, text: late ? `The ranking is from ${f.playsAsOf}; ${f.lastFullMonth} has ended and should have replaced it.` : `The ranking is from ${f.playsAsOf}.` },
   );
+  if (f.betsAgeMin !== undefined) {
+    checks.push(
+      f.betsAgeMin == null
+        ? { id: "bets", ok: false, text: "The Kalshi and Polymarket lists have never been read." }
+        : { id: "bets", ok: f.betsAgeMin <= BETS_LIMIT_MIN, text: `The Kalshi and Polymarket lists were last read ${Math.round(f.betsAgeMin)} minutes ago (limit ${BETS_LIMIT_MIN}).` },
+    );
+  }
   return { ok: checks.every((check) => check.ok), checks };
 }

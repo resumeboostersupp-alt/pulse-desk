@@ -16,6 +16,7 @@ export const Route = createFileRoute("/api/health")({
           const [price] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from price_points`;
           const [scan] = await sql<{ age: number | null }>`select (current_date - max(day)) as age from screen_days`;
           const [plays] = await sql<{ as_of: string | null }>`select value->>'asOf' as as_of from kv where key = 'plays'`;
+          const [bets] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(seen_at))) / 60 as age from bets`;
           const now = new Date();
           const health = judgeHealth({
             runAgeMin: run?.age == null ? null : Number(run.age),
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/api/health")({
             playsAsOf: plays?.as_of ?? null,
             lastFullMonth: lastFullMonth(now),
             hoursIntoMonth: (now.getUTCDate() - 1) * 24 + now.getUTCHours(),
+            betsAgeMin: bets?.age == null ? null : Number(bets.age),
           });
           return Response.json(health, { status: health.ok ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {

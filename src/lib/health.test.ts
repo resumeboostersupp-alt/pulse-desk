@@ -13,6 +13,10 @@ test("everything fresh is healthy", () => {
 test("a stalled collector, a failed step and stale prices each fail on their own", () => {
   assert.equal(judgeHealth({ ...good, runAgeMin: 51 }).ok, false);
   assert.equal(judgeHealth({ ...good, runOk: false }).ok, false);
+  // The exchange lists: checked only when the caller gives their age, and stale past two hours.
+  assert.equal(judgeHealth({ ...good, betsAgeMin: 40 }).ok, true);
+  assert.equal(judgeHealth({ ...good, betsAgeMin: 121 }).ok, false);
+  assert.equal(judgeHealth({ ...good, betsAgeMin: null }).ok, false);
   assert.equal(judgeHealth({ ...good, priceAgeMin: 200 }).ok, false);
   assert.equal(judgeHealth({ ...good, runAgeMin: null, runOk: null }).ok, false);
 });

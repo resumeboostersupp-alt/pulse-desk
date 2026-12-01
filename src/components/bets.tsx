@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf } from "@/lib/bets";
-import { loadBetGaps, loadBetRecord, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
+import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
 import { betsBacktest } from "@/lib/bets-backtest";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
@@ -105,6 +105,9 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const [minSure, setMinSure] = useState(0.7);
   const [result, setResult] = useState<QuestionsResult | null>(null);
   const [record, setRecord] = useState<BetRecord | null>(null);
+  const fetchLive = useServerFn(loadLiveQuotes);
+  /** When the prices on screen were last asked of the exchanges themselves, and how many answered. */
+  const [liveAt, setLiveAt] = useState<{ at: string; n: number; refused: boolean } | null>(null);
   const fetchGaps = useServerFn(loadBetGaps);
   const [gapsOpen, setGapsOpen] = useState(false);
   const [gaps, setGaps] = useState<BetGaps | null | undefined>(undefined);
@@ -130,13 +133,35 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
     let live = true;
     setBusy(true);
     fetchQuestions({ data: { q, venue, category, sort, offset, floor: floor || undefined, minSure } })
-      .then((page) => live && setResult(page))
+      .then(async (page) => {
+        if (!live) return;
+        setResult(page);
+        setLiveAt(null);
+        // The stored list decides what is shown; the prices beside it are then asked of the exchanges now.
+        const ids = { kalshi: [] as string[], polymarket: [] as string[] };
+        for (const row of page.rows) for (const o of row.top) (row.venue === "polymarket" ? ids.polymarket : ids.kalshi).push(o.id);
+        if (!ids.kalshi.length && !ids.polymarket.length) return;
+        const now = await fetchLive({ data: ids }).catch(() => null);
+        if (!live || !now) return;
+        setResult({
+          ...page,
+          rows: page.rows.map((row) => {
+            const top = row.top.map((o) => {
+              const quote = now.quotes[`${row.venue}|${o.id}`];
+              return quote ? { ...o, price: quote.price ?? o.price, bid: quote.bid, ask: quote.ask } : o;
+            });
+            if (row.exclusive && top.length > 1) top.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+            return { ...row, top };
+          }),
+        });
+        setLiveAt({ at: now.at, n: Object.keys(now.quotes).length, refused: now.refused });
+      })
       .catch(() => live && setResult({ rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: "The list did not load." }))
       .finally(() => live && setBusy(false));
     return () => {
       live = false;
     };
-  }, [fetchQuestions, q, venue, category, sort, offset, floor, minSure]);
+  }, [fetchQuestions, fetchLive, q, venue, category, sort, offset, floor, minSure]);
 
   const reset = <T,>(set: (value: T) => void) => (value: T) => {
     set(value);
@@ -157,7 +182,10 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
         <h1 className="mt-1 text-2xl font-semibold">{questions ? `${questions.toLocaleString()} open questions${only ? ` on ${VENUE[only]}` : " across Kalshi and Polymarket"}` : "Open questions"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
           {bets ? `${bets.toLocaleString()} bets, gathered into questions. ` : ""}Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
-          {result?.asOf ? ` Prices are as of ${result.asOf} UTC and refresh every four hours, so check the exchange before relying on one.` : ""}
+          {liveAt ? (
+            <span className="text-fg" suppressHydrationWarning> The prices on this page were asked of the {only ? "exchange" : "exchanges"} at {new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}{liveAt.refused ? "; one refused, so some are the stored ones" : ""}.</span>
+          ) : result?.asOf ? ` Stored prices are as of ${result.asOf} UTC; asking the exchange for the ones on this page now…` : ""}
+          {" "}Which questions are listed, and their order, come from the stored list, re-read every half hour.
           {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.` : ""} The site only reads these markets and cannot place a bet.
         </p>
         <div className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm">
