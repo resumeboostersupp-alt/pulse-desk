@@ -862,14 +862,17 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   });
   await step("scan", () => collectScreen(sql, options.forceScan === true));
   await step("premarket", async () => (await import("@/lib/premarket.server")).collectPremarket(sql));
+  await step("halts", async () => (await import("@/lib/halts.server")).collectHalts(sql));
   await step("cheap", async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }));
   await step("grade cheap", async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql));
   await step("exploder forward", async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql));
   await step("grade exploder forward", async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql));
   await step("cheap growth", async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql));
   await step("grade cheap growth", async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql));
+  await step("analyst insider", async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql));
   await step("options", async () => (await import("@/lib/options-activity.server")).collectOptions(sql));
   await step("grade options", async () => (await import("@/lib/options-activity.server")).gradeOptions(sql));
+  await step("short interest", async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql));
   await step("spikes", () => collectSpikes(sql));
   await step("plays", () => collectPlays(sql, options.forcePlays === true));
   await step("model portfolio", async () => (await import("@/lib/model-portfolio.server")).stepModelPortfolio(sql));

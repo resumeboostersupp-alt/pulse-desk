@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Three more free data sources: trading halts, short interest, analysts and insiders",
+    changes: [
+      { kind: "data", text: "Screener: a Trading halts section lists today's halts and pauses from Nasdaq Trader's public feed, with the reason for each and the time trading was set to restart." },
+      { kind: "data", text: "Screener: a Shares sold short section reads FINRA's twice-monthly short interest report: the stocks that would take longest to buy back, and the biggest rises since the last report. The report is about two weeks old when it comes out." },
+      { kind: "data", text: "Screener: a section on analysts' forecast changes and insiders' trades for the stocks the site already lists, from daily copies of Nasdaq's pages. None of the three is used by any rule or ranking yet; they are shown as facts only." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Business notes can be checked against the company's own SEC filings",
     changes: [
       { kind: "data", text: "Under $10: for each flagged stock, the revenue figure can now be compared with the company's own quarterly filing with the SEC. When the two match, the card says so and gives the filing date. When they disagree, or the usual source's figures look wrong, the SEC's figure is shown instead, with the reason. This is off until a contact address is set on the host, which the SEC asks of every automated reader; it needs no key." },

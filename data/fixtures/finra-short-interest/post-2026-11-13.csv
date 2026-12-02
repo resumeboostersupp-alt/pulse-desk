@@ -1,0 +1,4 @@
+"accountingYearMonthNumber","symbolCode","issueName","issuerServicesGroupExchangeCode","marketClassCode","currentShortPositionQuantity","previousShortPositionQuantity","stockSplitFlag","averageDailyVolumeQuantity","daysToCoverQuantity","revisionFlag","changePercent","changePreviousNumber","settlementDate"
+"20261113","A","Agilent Technologies Inc.","A","NYSE","5050890","4892390",,"1964501","2.57",,"3.24","158500","2026-11-13"
+"20261113","AA","Alcoa Corporation","A","NYSE","13462703","12516142",,"4432428","3.04",,"7.56","946561","2026-11-13"
+"20261113","AAA","Alternative Access First Prior","E","ARCA","2682","157",,"20754","1.00",,"1608.28","2525","2026-11-13"

@@ -21,6 +21,9 @@ import { EntrySpread } from "@/components/entry-spread";
 import { EntryEarnings } from "@/components/entry-earnings";
 import { CheapStocks } from "@/components/cheap-stocks";
 import { OptionsActivity } from "@/components/options-activity";
+import { Halts } from "@/components/halts";
+import { ShortInterestSection } from "@/components/short-interest";
+import { AnalystInsider } from "@/components/analyst-insider";
 import { LiveMonitorPage } from "@/components/live-monitor";
 import { pickLine } from "@/lib/pick-record";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
@@ -2506,6 +2509,8 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
 
       <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />
 
+      <Halts />
+
       {board && board.day && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {SCREENS.map((screen) => {
@@ -2565,6 +2570,11 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
           })}
         </div>
       )}
+
+      <ShortInterestSection />
+
+      <AnalystInsider />
+
       <p className="text-xs text-muted">
         {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
       </p>
