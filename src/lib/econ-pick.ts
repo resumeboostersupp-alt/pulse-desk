@@ -25,6 +25,8 @@ export type OurPick = {
   agrees: boolean;
   /** For a ladder: the rung where the source and the crowd sit on opposite sides of even money, widest gap first. */
   split: { label: string; crowd: number; ours: number } | null;
+  /** True when a source speaks on some lines but too few to name its own pick, so the pick shown is the crowd's. */
+  partial: boolean;
   /** The source's chance for each outcome it speaks on, by ticker. */
   byTicker: Record<string, number>;
 };
@@ -70,19 +72,20 @@ export function ourPick(ladder: boolean, outcomes: PickOutcome[], reads: PickRea
     url: null,
     agrees: true,
     split: null,
+    partial: false,
     byTicker: {},
   };
   const best = bestSource(outcomes, reads);
   if (!best) return asCrowd;
   const { read, byTicker } = best;
   const spoken = outcomes.filter((o) => o.ticker in byTicker).map((o) => ({ ...o, ours: byTicker[o.ticker] }));
-  const base = { basis: "source" as const, source: read.source, url: read.url, byTicker };
+  const base = { basis: "source" as const, source: read.source, url: read.url, byTicker, partial: false };
   if (ladder) {
     const middle = impliedMiddle(spoken.filter((o) => o.strike != null).map((o) => ({ strike: o.strike as number, p: o.ours })));
     const splits = spoken.filter((o) => o.crowd >= 0.5 !== o.ours >= 0.5).sort((a, b) => Math.abs(b.ours - b.crowd) - Math.abs(a.ours - a.crowd));
     const split = splits[0] ? { label: splits[0].label, crowd: splits[0].crowd, ours: splits[0].ours } : null;
     // A source that speaks on rungs all on one side of even money gives no middle; it still says which side of each.
-    if (middle == null && !split) return { ...asCrowd, ...base, basis: "source" };
+    if (middle == null && !split) return { ...asCrowd, ...base, partial: true };
     return { ...base, kind: "middle", value: middle, label: null, chance: null, agrees: !split, split };
   }
   const top = [...spoken].sort((a, b) => b.ours - a.ours)[0];
@@ -90,6 +93,6 @@ export function ourPick(ladder: boolean, outcomes: PickOutcome[], reads: PickRea
   const coversFavorite = spoken.some((o) => same(o.label, crowdLabel));
   // The source names a different outcome only when it has also weighed the crowd's favourite, or gives its own
   // choice better than even money: a chance for one long shot alone does not make that long shot the pick.
-  if (!same(top.label, crowdLabel) && !coversFavorite && top.ours < 0.5) return { ...asCrowd, ...base, basis: "source" };
+  if (!same(top.label, crowdLabel) && !coversFavorite && top.ours < 0.5) return { ...asCrowd, ...base, partial: true };
   return { ...base, kind: "favorite", value: null, label: top.label, chance: top.ours, agrees: same(top.label, crowdLabel), split: null };
 }

@@ -3608,9 +3608,9 @@ function EconPicks({ event }: { event: EconEvent }) {
           <p className="text-xs uppercase tracking-wider text-muted">Our pick</p>
           <p className="mt-0.5 font-mono text-lg text-fg">{oursText}</p>
           <p className="text-xs text-muted">
-            {fromSource ? (ours.kind === "favorite" && ours.chance != null ? `${crowdPct(ours.chance)}, ` : "") : "same as the crowd"}
+            {!fromSource ? "same as the crowd" : ours.partial ? "same as the crowd; checked on some lines by " : ours.kind === "favorite" && ours.chance != null ? `${crowdPct(ours.chance)}, from ` : "from "}
             {fromSource && ours.source && ours.url ? (
-              <>from <a href={ours.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{ours.source}</a></>
+              <><a href={ours.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{ours.source}</a></>
             ) : null}
           </p>
         </div>
@@ -3618,8 +3618,10 @@ function EconPicks({ event }: { event: EconEvent }) {
       <p className="mt-2 text-xs text-muted">
         {!fromSource
           ? "No outside source states a chance for this release right now, and nothing tested here has beaten the price on economic releases, so our pick is the crowd's."
-          : ours.agrees
-            ? "The outside source and the crowd point the same way."
+          : ours.partial
+            ? "The outside source speaks on too few lines to name its own pick; on those lines it sits on the same side as the crowd."
+            : ours.agrees
+              ? "The outside source and the crowd point the same way."
             : ours.split
               ? `They differ on "${ours.split.label}": the crowd says ${crowdPct(ours.split.crowd)}, the source ${crowdPct(ours.split.ours)}.`
               : "The outside source and the crowd favour different outcomes."}

@@ -48,6 +48,8 @@ test("a chance for one long shot alone does not make it the pick", () => {
   assert.equal(p?.basis, "source");
   assert.equal(p?.agrees, true);
   assert.equal(p?.byTicker["F-K"], 0.05);
+  assert.equal(p?.partial, true);
+  assert.equal(ourPick(true, cpi, [src("Above 2.8%", 0.93, "cleveland")])?.partial, true);
 });
 
 test("ladder: the source's own middle, and the rung where it and the crowd split", () => {
