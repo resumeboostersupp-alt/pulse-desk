@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Continued testing: our models are now scored against the crowd every week",
+    changes: [
+      { kind: "model", text: "The mortgage-rate and gas-price models now sit a weekly exam. At a fixed hour each week, before the answer exists, the site writes down the crowd's prices and our chances for the same question, then scores both when it settles. The Model page shows the running score. Nothing is decided before 40 weeks; under 30 the test is void." },
+      { kind: "data", text: "A forward weather log began: once a day, at a fixed hour, the Weather Service's own station forecast and two other forecasts each name tomorrow's range beside the crowd's favourite. The Weather page shows the count. It needs 300 station-days before it says anything." },
+      { kind: "data", text: "Two props tests started collecting: a sportsbook's price for the same player line, and the exchange's prices six hours before each line closes, frozen for a fuller player model to be judged on. Both read 'running' until enough lines settle." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Two picks on every card: our own call, and the pick with the better record",
     changes: [
       { kind: "feature", text: "Every events card now shows both. Our pick stays our own call on how it ends, whatever the prices say. Under it, a new line names the pick with the better record on that page so far: ours only where the two have differed on at least 20 settled events and ours was right at least as often, and where our call has not lost a test against the crowd; otherwise the crowd's. It is recomputed as events settle and can change sides. The rule was written into the register before any page showed it." },

@@ -415,8 +415,10 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-02-mortgage-treasury-conditional": { ...notYetRun("2026-12-02-mortgage-treasury-conditional"), name: "Mortgage rates from this week's Treasury move" },
-  "2026-12-02-props-sportsbook-line": { ...notYetRun("2026-12-02-props-sportsbook-line"), name: "A sportsbook's price for the same player line" },
-  "2026-12-02-props-model-gate": { ...notYetRun("2026-12-02-props-model-gate"), name: "A fuller player model, mixed into the crowd's price" },
+  "2026-12-02-props-sportsbook-line": { file: "src/lib/props-sportsbook-line-results.ts", exportName: "propsSportsbookLine", name: "A sportsbook's price for the same player line", fields: ["registerId", "verdict", "headline"], read: async () => { const r = (await import("./props-sportsbook-line-results.ts")).propsSportsbookLine; return { registerId: r.registerId, verdict: r.verdict, said: r.headline }; } },
+  "2026-12-02-props-model-gate": { file: "src/lib/props-gate-results.ts", exportName: "propsGate", name: "A fuller player model, mixed into the crowd's price", fields: ["registerId", "verdict", "headline"], read: async () => { const r = (await import("./props-gate-results.ts")).propsGate; return { registerId: r.registerId, verdict: r.verdict, said: r.headline }; } },
+  "2026-12-02-cheap-stock-jump": { ...notYetRun("2026-12-02-cheap-stock-jump"), name: "Whether a fixed rule finds cheap stocks that jump" },
+  "2026-12-02-weather-forward-nbm": { ...notYetRun("2026-12-02-weather-forward-nbm"), name: "The Weather Service's own forecast as the weather pick, scored forward" },
   "2026-12-02-gas-weekly-3day": { ...notYetRun("2026-12-02-gas-weekly-3day"), name: "Weekly gas price, three days ahead" },
 };
 

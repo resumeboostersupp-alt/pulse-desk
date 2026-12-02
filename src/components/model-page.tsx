@@ -16,6 +16,8 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { KIND_MEANING, kindOf, type SourceKind } from "@/components/ui/source-kind";
 import { ENOUGH_QUESTIONS, NOT_YET } from "@/lib/outside-observe";
 import { STOP_BLOCKS } from "@/lib/outside-ledger";
+import { loadExams, type ExamRecord as ExamData } from "@/lib/exam-ledger.functions";
+import { ExamRecord } from "@/components/exam-record";
 
 // The site's predictive model on one page: how a prediction is made, how accurate the price has been, what the
 // registered tests found, every outside source's track record, the forward paper record and what data is missing.
@@ -176,6 +178,7 @@ export function ModelPage() {
 
       <HowSection />
       <AccuracySection tests={tests} />
+      <ExamSection />
       <TestsSection register={register} onRetry={retryRegister} />
       <TrackSection model={model} onRetry={retryModel} />
       <ForwardSection forward={forward} onRetry={retryForward} />
@@ -189,6 +192,16 @@ export function ModelPage() {
 // ------------------------------------------------------------------ (1) how a prediction is made
 
 const TIERS: Tier[] = ["thin or stale", "contested", "well supported", "price only"];
+
+/** The weekly exams of the site's own mortgage and gas models against the crowd, scored as each week settles. */
+function ExamSection() {
+  const fetchExams = useServerFn(loadExams);
+  const [exams, setExams] = useState<ExamData>();
+  useEffect(() => {
+    fetchExams().then(setExams).catch(() => setExams({ summaries: [], unavailable: "The exam record could not be loaded." }));
+  }, [fetchExams]);
+  return <ExamRecord summaries={exams?.summaries} unavailable={exams?.unavailable} />;
+}
 
 function HowSection() {
   const venues: Array<[string, AccuracyVenue]> = [["Polymarket", accuracy.polymarket], ["Kalshi", accuracy.kalshi]];

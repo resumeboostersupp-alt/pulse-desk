@@ -1,0 +1,145 @@
+// The fixed yardstick's freezer for register entry 2026-12-02-props-model-gate (plan item 8). Runs on the deployed
+// server only, inside the existing collector pass, and reads Kalshi only through the site's own queued reader.
+//
+// It replaces what scripts/backtest-props.mjs got wrong (that script is left as it was):
+//   - no .slice(0, 450) and no 14-page cap: every settled event of the three prop series is walked, a few a run;
+//   - "unmatched" players (most of them did not play) are kept and carry the exchange's settlement;
+//   - every unit records its game, so the error bar can be clustered by game;
+//   - a unit whose nearest-to-even quote is wider than 0.10 is still written, marked wide, so drops can be counted
+//     by week and stat;
+//   - the T-6h quotes are frozen as rows (kind "props-gate") and exported to data/props-crowd-2026.json by the script.
+// LEARN weeks (2026 weeks 9-12) are frozen at once. EXAM weeks (2026 week 13 to the Super Bowl, and the 2027
+// extension) are not read at all until a frozen model and b have been recorded under kv key "props-gate-frozen",
+// as the entry requires ("read only after b is frozen").
+import type { Sql } from "@/lib/db";
+import { REGISTER_ID, chooseNearEven, nextProbe, phaseOf, quoteAt, type Quote } from "@/lib/props-gate";
+import { gameKeyOf, nameKey, parseRung } from "@/lib/props-book-line";
+import { easternDay, nflWeekOf, type Stat } from "@/lib/props-score";
+
+const SERIES: Record<Stat, string> = { rush: "KXNFLRSHYDS", recyds: "KXNFLRECYDS", rec: "KXNFLREC" };
+/** Candle reads a run may spend; the rest waits for the next run. */
+export const MAX_CANDLES = 100;
+
+async function kalshiGet(path: string): Promise<unknown> {
+  const { kalshi } = await import("@/lib/odds.functions");
+  return kalshi(path);
+}
+
+type KEvent = { event_ticker?: string };
+type KMarket = { ticker?: string; title?: string; yes_sub_title?: string; result?: string; close_time?: string };
+
+async function frozenAt(sql: Sql): Promise<string | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = 'props-gate-frozen'`;
+  if (!row) return null;
+  const v = (typeof row.value === "string" ? JSON.parse(row.value) : row.value) as { frozenAt?: string; b?: number };
+  return typeof v?.frozenAt === "string" && typeof v?.b === "number" ? v.frozenAt : null;
+}
+
+/** One collector step. Never throws; returns a short note. */
+export async function collectPropsGate(sql: Sql, maxCandles = MAX_CANDLES, deadline = Date.now() + 45_000): Promise<string> {
+  try {
+    const examOpen = (await frozenAt(sql)) != null;
+    const doneEvents = new Set((await sql<{ subject: string }>`select subject from estimates where kind = 'props-gate-event'`).map((r) => r.subject));
+    let candles = 0;
+    let units = 0;
+    for (const stat of ["rush", "recyds", "rec"] as Stat[]) {
+      const events: string[] = [];
+      let cursor = "";
+      for (let page = 0; page < 10; page++) {
+        const data = (await kalshiGet(`/events?series_ticker=${SERIES[stat]}&status=settled&limit=200${cursor ? `&cursor=${cursor}` : ""}`)) as { events?: KEvent[]; cursor?: string };
+        events.push(...(data.events ?? []).map((e) => e.event_ticker ?? "").filter(Boolean));
+        cursor = data.cursor ?? "";
+        if (!cursor) break;
+      }
+      for (const eventTicker of events.sort()) {
+        if (doneEvents.has(eventTicker) || candles >= maxCandles || Date.now() > deadline) continue;
+        const m = eventTicker.match(/-(\d{2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(\d{2})[A-Z]+$/);
+        if (!m) continue;
+        const month = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"].indexOf(m[2]) + 1;
+        const day = `20${m[1]}-${String(month).padStart(2, "0")}-${m[3]}`;
+        const { season, week } = nflWeekOf(day);
+        const phase = phaseOf(season, week);
+        if (phase === "outside" || (phase !== "learn" && !examOpen)) continue;
+        const markets: KMarket[] = [];
+        let mc = "";
+        for (let page = 0; page < 10; page++) {
+          const data = (await kalshiGet(`/markets?event_ticker=${eventTicker}&limit=200${mc ? `&cursor=${mc}` : ""}`)) as { markets?: KMarket[]; cursor?: string };
+          markets.push(...(data.markets ?? []));
+          mc = data.cursor ?? "";
+          if (!mc) break;
+        }
+        const ladders = new Map<string, Array<{ ticker: string; threshold: number; name: string; result: string; close: string }>>();
+        for (const mk of markets) {
+          const r = parseRung(mk.yes_sub_title ?? mk.title);
+          if (!r || !mk.ticker || !mk.close_time) continue;
+          const key = nameKey(r.name);
+          ladders.set(key, [...(ladders.get(key) ?? []), { ticker: mk.ticker, threshold: r.threshold, name: r.name, result: String(mk.result ?? ""), close: mk.close_time }]);
+        }
+        const game = gameKeyOf(eventTicker);
+        const have = new Set((await sql<{ subject: string }>`select subject from estimates where kind = 'props-gate' and subject like ${`${game}|${stat}|%`}`).map((r) => r.subject));
+        let finished = true;
+        for (const [key, raw] of ladders) {
+          const subject = `${game}|${stat}|${key}`;
+          if (have.has(subject)) continue;
+          const ladder = [...raw].sort((a, b) => a.threshold - b.threshold);
+          const probed: Array<Quote | undefined> = ladder.map(() => undefined);
+          let next = nextProbe(ladder.length, probed);
+          while (next != null && candles < maxCandles && Date.now() <= deadline) {
+            const rung = ladder[next];
+            const when = Math.floor(Date.parse(rung.close) / 1000) - 6 * 3600;
+            candles += 1;
+            const data = (await kalshiGet(`/series/${SERIES[stat]}/markets/${rung.ticker}/candlesticks?start_ts=${when - 6 * 3600}&end_ts=${when}&period_interval=60`)) as { candlesticks?: Parameters<typeof quoteAt>[0] };
+            probed[next] = quoteAt(data.candlesticks ?? [], when);
+            next = nextProbe(ladder.length, probed);
+          }
+          if (next != null) {
+            finished = false;
+            break;
+          }
+          const pick = chooseNearEven(ladder.map((r) => r.threshold), probed);
+          // With no usable quote the unit is still written, marked wide, at the rung nearest even by its middle price.
+          let fallback = -1;
+          let fallbackDist = Infinity;
+          probed.forEach((pq, i) => {
+            if (!pq || !Number.isFinite(pq.bid) || !Number.isFinite(pq.ask)) return;
+            const dist = Math.abs((pq.bid + pq.ask) / 2 - 0.5);
+            if (dist < fallbackDist) {
+              fallback = i;
+              fallbackDist = dist;
+            }
+          });
+          const idx = pick?.index ?? (fallback >= 0 ? fallback : 0);
+          const rung = ladder[idx];
+          const q = probed[idx] ?? null;
+          const result = rung.result === "yes" || rung.result === "no" ? rung.result : rung.result || "unsettled";
+          const detail = {
+            registerId: REGISTER_ID, game, eventTicker, stat, player: rung.name, playerKey: key, season, week, phase,
+            kickoffDay: day, ticker: rung.ticker, threshold: rung.threshold, close: rung.close, at: "T-6h (contract close minus six hours, hourly candle closed at or before it)",
+            bid: q?.bid ?? null, ask: q?.ask ?? null, crowd: pick ? pick.mid : null, wide: !pick,
+            // A check, not a filter: T-6h must fall on or before the game's own Eastern date. If the exchange's close
+            // time sits days after the game, the quote would be priced after the outcome; the script counts these.
+            t6: new Date((Math.floor(Date.parse(rung.close) / 1000) - 6 * 3600) * 1000).toISOString(),
+            t6AfterGameDay: easternDay((Math.floor(Date.parse(rung.close) / 1000) - 6 * 3600) * 1000) > day,
+            ladder: ladder.map((r, i) => ({ threshold: r.threshold, ticker: r.ticker, quote: probed[i] === undefined ? "not read" : probed[i] })),
+            frozenOn: easternDay(Date.now()),
+          };
+          await sql.query(
+            "insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at, hit, outcome) values ($1, $2, 'T-6h', $3::timestamptz, $4::float8, $5::jsonb, now(), $6, $7::jsonb) on conflict (kind, subject, slot) do nothing",
+            ["props-gate", subject, rung.close, pick ? pick.mid : null, JSON.stringify(detail), result === "yes" ? true : result === "no" ? false : null, JSON.stringify({ result })],
+          );
+          units += 1;
+        }
+        if (finished) await sql.query("insert into estimates (kind, subject, slot, due_at, detail) values ('props-gate-event', $1, 'done', now(), $2::jsonb) on conflict (kind, subject, slot) do nothing", [eventTicker, JSON.stringify({ registerId: REGISTER_ID, stat, phase, players: ladders.size })]);
+      }
+    }
+    return `props-gate ${units} units frozen, ${candles} candles read${examOpen ? "" : " (exam weeks closed until the model and b are frozen)"}`;
+  } catch (error) {
+    return `props-gate failed: ${error instanceof Error ? error.message : "unknown"}`;
+  }
+}
+
+/** What scripts/backtest-props-gate.mjs reads (--from <file>): every frozen unit. */
+export async function exportPropsGate(sql: Sql): Promise<{ registerId: string; exportedAt: string; units: unknown[] }> {
+  const units = await sql`select subject, quoted, detail, hit, outcome from estimates where kind = 'props-gate' order by subject`;
+  return { registerId: REGISTER_ID, exportedAt: new Date().toISOString(), units };
+}

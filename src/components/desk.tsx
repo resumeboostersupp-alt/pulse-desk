@@ -13,6 +13,7 @@ import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
 import { betterPick } from "@/lib/pick-record";
+import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { pickLine } from "@/lib/pick-record";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
@@ -3394,6 +3395,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
       </section>
       <PickScore group="Weather" />
+      <WeatherForwardRecord />
       <p className="max-w-3xl text-sm text-muted">
         Tested on the past: on 834 station-days from May to November 2025, each priced a day and a half ahead, our forecast's likeliest range was right 273 times and the crowd's favourite 373. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
       </p>

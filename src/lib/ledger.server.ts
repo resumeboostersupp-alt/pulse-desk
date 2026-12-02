@@ -94,7 +94,7 @@ async function collectNfl(sql: Sql): Promise<string> {
       // The betting line's favorite and the chance it implies.
       const side = game.homeWin >= 0.5 ? "home" : "away";
       const due = new Date(Date.parse(game.when) + 4.5 * 3600 * 1000).toISOString();
-      rows.push(["game", game.id, "line", due, Math.max(game.homeWin, 1 - game.homeWin), JSON.stringify({ side, team: side === "home" ? game.home : game.away, game: `${game.away} at ${game.home}`, homeWin: game.homeWin })]);
+      rows.push(["game", game.id, "line", due, Math.max(game.homeWin, 1 - game.homeWin), JSON.stringify({ side, team: side === "home" ? game.home : game.away, game: `${game.away} at ${game.home}`, homeWin: game.homeWin, total: game.total, line: game.line, homeImplied: game.homeImplied, awayImplied: game.awayImplied })]);
     }
   }
   await writeEstimates(sql, rows);
@@ -834,12 +834,24 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("nfl", () => collectNfl(sql));
   await step("entries", () => collectEntries(sql, options.forceEntries === true));
   await step("crowd", () => collectCrowd(sql));
+  // Registered forward tests, each written before its outcome exists. Every one catches its own failures.
+  await step("exams", async () => (await import("@/lib/exam-ledger.server")).collectExams(Date.now()));
+  await step("weather forward", () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()));
+  await step("props book", async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql));
+  await step("props gate", async () => {
+    // The freezer lists settled events on the exchange, so it takes one turn every six hours, not one a pass.
+    const turn = await sql.query(`insert into kv (key, value, at) values ('props-gate-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - interval '6 hours' returning key`);
+    return turn.length ? (await import("@/lib/props-gate.server")).collectPropsGate(sql) : "props gate waits its turn";
+  });
   await step("scan", () => collectScreen(sql, options.forceScan === true));
   await step("spikes", () => collectSpikes(sql));
   await step("plays", () => collectPlays(sql, options.forcePlays === true));
   await step("grade plays", () => gradePlays(sql));
   await step("challenge", () => runChallenge(sql));
   await step("grade crowd", () => gradeCrowd(sql));
+  await step("grade exams", async () => (await import("@/lib/exam-ledger.server")).settleExams(Date.now()));
+  await step("settle weather forward", () => import("@/lib/weather-forward.server").then((m) => m.settleWeatherForward()));
+  await step("grade props book", async () => (await import("@/lib/props-book-line.server")).gradePropsBookLine(sql));
   await step("grade btc", () => gradeBtc(sql));
   await step("grade nfl", () => gradeNfl(sql));
   await step("grade entries", () => gradeEntries(sql));

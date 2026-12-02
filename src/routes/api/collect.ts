@@ -28,6 +28,8 @@ export const Route = createFileRoute("/api/collect")({
             return Response.json(result, { status: result.ok ? 200 : 207 });
           }
           // A read-only look at what was written down, for checking a record. Runs nothing.
+          if (params.get("only") === "props-book-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-book-line.server")).exportPropsBookLine(await getSql())); }
+          if (params.get("only") === "props-gate-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-gate.server")).exportPropsGate(await getSql())); }
           const show = params.get("show");
           if (show) {
             const { showEstimates } = await import("@/lib/ledger.server");
