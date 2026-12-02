@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadPicks } from "@/lib/bets.functions";
 import { BetDetailPanel } from "@/components/bet-detail";
-import { TIER_BADGE, TIER_MEANING, type OutsideEvidence, type Tier } from "@/lib/predict";
+import { atlasEvidence, TIER_BADGE, TIER_MEANING, type OutsideEvidence, type Tier } from "@/lib/predict";
+import { atlasCell } from "@/lib/atlas-lookup";
 import { accuracy } from "@/lib/accuracy-results";
 import { betsBacktest } from "@/lib/bets-backtest";
 import type { PicksBoard } from "@/lib/outside-ledger.server";
@@ -66,6 +67,10 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
               const audit = p.evidence.find((e) => e.kind === "audit");
               const sources = p.evidence.filter((e): e is OutsideEvidence => e.kind === "outside" && e.about === "pick" && e.comparable && e.chance != null);
               const tier = TIER[p.tier];
+              // Kalshi's record for bets like the pick: the cell for the pick's ticker at its "yes" price, stated for the pick's side.
+              const yesPrice = p.pick.yesSide ? p.price : 1 - p.price;
+              const cell = w.venue === "kalshi" && p.pick.outcomeId ? atlasCell({ venue: w.venue, id: p.pick.outcomeId, title: w.title, closesAt: w.closesAt, yesPrice, now: Date.now() }) : null;
+              const record = p.evidence.find((e) => e.kind === "atlas") ?? (cell ? atlasEvidence(cell, p.pick.yesSide) : null);
               return (
                 <li key={id} className={open === id ? "bg-surface-2/40" : ""}>
                   <button type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className="group block w-full px-4 py-3 text-left hover:bg-surface-2 sm:px-5">
@@ -92,6 +97,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                       {p.modelDisagrees && <span>a model disagrees</span>}
                     </span>
                     {audit && audit.kind === "audit" && <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(audit.came * 100).toFixed(0)} times in 100 ({audit.band.n.toLocaleString()} settled {VENUE[w.venue]} bets).</span>}
+                    {record && record.kind === "atlas" && <span className="mt-1 block text-[13px] text-muted" suppressHydrationWarning>Kalshi's record: {record.sentence}.</span>}
                   </button>
                   {open === id && (
                     <div className="mx-3 mb-3 overflow-hidden rounded-xl border border-border sm:mx-4">

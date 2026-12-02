@@ -11,6 +11,7 @@ import { fieldCoherence as fieldTables } from "./field-coherence-results.ts";
 import { admitMark, feeAt, MAX_SPREAD } from "./outside-ledger.ts";
 import type { OutsideRead } from "./outside/types.ts";
 import type { SureBand } from "./bets.ts";
+import type { ArchiveAtlasCell } from "./archive-atlas-results.ts";
 
 // ------------------------------------------------------------------ the rules, each one named
 
@@ -99,6 +100,12 @@ export type PredictInput = {
   outside?: OutsideInput[];
   /** The audit tables. Defaults to the generated results files; tests pass their own. */
   audit?: { accuracy?: typeof auditTables; fieldCoherence?: Pick<typeof fieldTables, "pass" | "enough" | "events">; record?: RecordInput };
+  /**
+   * Kalshi's record for bets like each outcome: the shown archive-atlas cell per outcome id, as atlasCell()
+   * (src/lib/atlas-lookup.ts) found it for that outcome's ticker, title, close and "yes" price; null or left out
+   * where there is none. Evidence only: it never changes the chance or the tier.
+   */
+  atlas?: Record<string, ArchiveAtlasCell | null | undefined>;
   now: number;
 };
 
@@ -160,7 +167,28 @@ export type RecordEvidence =
   | { kind: "record"; state: "unread" }
   | { kind: "record"; state: "enough"; band: SureBand }
   | { kind: "record"; state: "too few"; band: SureBand | null; since: string | null };
-export type Evidence = QuoteEvidence | OtherExchangeEvidence | OutsideEvidence | FieldEvidence | AuditEvidence | RecordEvidence;
+/**
+ * Kalshi's record for bets like this: one shown cell of the archive atlas (register entry
+ * 2026-12-02-archive-calibration-atlas), stated for the pick's side.
+ */
+export type AtlasEvidence = {
+  kind: "atlas";
+  /** The cell's id, category, horizon and band, as the results file has them. */
+  cell: string;
+  category: string;
+  horizon: string;
+  band: string;
+  /** How many past bets the cell holds. */
+  markets: number;
+  /** Their average price and the share that came true, both turned to the pick's side. */
+  price: number;
+  came: number;
+  /** Some of the cell's bets were used in an earlier test. */
+  seen: boolean;
+  /** The line the site-use notes fix: "Bets like this came true N in 100, priced P, M past bets". */
+  sentence: string;
+};
+export type Evidence = QuoteEvidence | OtherExchangeEvidence | OutsideEvidence | FieldEvidence | AuditEvidence | RecordEvidence | AtlasEvidence;
 
 export type Prediction = {
   venue: string;
@@ -226,6 +254,35 @@ export function auditedChance(venue: string, p: number, table: typeof auditTable
   return 1 / (1 + Math.exp(-(shift + c.b * Math.log(hold / (1 - hold)))));
 }
 
+// ------------------------------------------------------------------ Kalshi's record for bets like this
+
+/** A share as "N in 100": whole points, with one decimal near the ends so 0.4 is not shown as 0. */
+const per100 = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
+
+/**
+ * The atlas cell as evidence for the pick. The cell is stated for "yes" (the archive's price and came-true share are of
+ * the "yes" side). For a pick of "no", or of the second of two named sides, the same bets are stated for the pick's
+ * side: the share that came true becomes one minus it, and the price one minus the average price.
+ */
+export function atlasEvidence(cell: ArchiveAtlasCell, yesSide: boolean): AtlasEvidence | null {
+  if (!cell || typeof cell.cameTrue !== "number" || typeof cell.avgPrice !== "number" || !(cell.markets > 0)) return null;
+  const came = yesSide ? cell.cameTrue : 1 - cell.cameTrue;
+  const price = yesSide ? cell.avgPrice : 1 - cell.avgPrice;
+  const seen = cell.seen === true;
+  return {
+    kind: "atlas",
+    cell: cell.id,
+    category: cell.category,
+    horizon: cell.horizon,
+    band: cell.band,
+    markets: cell.markets,
+    price,
+    came,
+    seen,
+    sentence: `Bets like this came true ${per100(came)} in 100, priced ${per100(price)}, ${cell.markets.toLocaleString("en-US")} past bets${seen ? " (includes bets used in an earlier test)" : ""}`,
+  };
+}
+
 // ------------------------------------------------------------------ helpers
 
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
@@ -258,6 +315,8 @@ function weight(e: Evidence): number {
       return 70;
     case "audit":
       return 60;
+    case "atlas":
+      return 58;
     case "field":
       return 55;
     case "record":
@@ -378,6 +437,11 @@ export function predict(input: PredictInput): Prediction | null {
   // ---- the audit for this price band
   const band = auditedBand(venue, yesPrice, table);
   if (band) evidence.push({ kind: "audit", venue, band: band.band, from: band.venue.from, to: band.venue.to, came: turn(band.band.came), wide: Math.abs(band.band.z) >= AUDIT_Z, corrected });
+
+  // ---- Kalshi's record for bets like this (evidence only: read after the chance and never by the tier)
+  const cell = venue === "kalshi" && o.id != null && input.atlas && Object.prototype.hasOwnProperty.call(input.atlas, o.id) ? input.atlas[o.id] : null;
+  const atlas = cell ? atlasEvidence(cell, yesSide) : null;
+  if (atlas) evidence.push(atlas);
 
   // ---- this site's own record, by how sure the pick is
   const record = input.audit?.record;

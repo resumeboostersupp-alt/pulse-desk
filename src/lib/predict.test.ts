@@ -289,3 +289,50 @@ test("stamps: ISO, epoch, and the stored lists' UTC minute", () => {
   assert.equal(stampMs(""), null);
   assert.equal(stampMs("nonsense"), null);
 });
+
+// ------------------------------------------------------------------ Kalshi's record for bets like this (archive atlas)
+
+test("Kalshi's record for bets like this: the cell's sentence, stated for the pick's side, never moving the chance or tier", async () => {
+  const { archiveAtlas } = await import("./archive-atlas-results.ts");
+  const { atlasEvidence } = await import("./predict.ts");
+  const cells = archiveAtlas.cells.filter((c) => c.shown && c.avgPrice != null && c.cameTrue != null);
+  const seen = cells.find((c) => c.seen)!;
+  const unseen = cells.find((c) => !c.seen)!;
+  assert.ok(seen && unseen);
+  const per100 = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
+
+  // A "yes" pick at 70 with an unseen cell: the cell as it is, in the fixed words.
+  const base = yesNo({ venue: "kalshi" });
+  const without = predict(base)!;
+  const withCell = predict({ ...base, atlas: { a: unseen } })!;
+  const e = withCell.evidence.find((x) => x.kind === "atlas");
+  assert.ok(e && e.kind === "atlas");
+  assert.equal(e.markets, unseen.markets);
+  near(e.came, unseen.cameTrue as number);
+  near(e.price, unseen.avgPrice as number);
+  assert.equal(e.seen, false);
+  assert.equal(e.sentence, `Bets like this came true ${per100(unseen.cameTrue as number)} in 100, priced ${per100(unseen.avgPrice as number)}, ${unseen.markets.toLocaleString("en-US")} past bets`);
+  assert.equal(withCell.chance, without.chance);
+  assert.equal(withCell.tier, without.tier);
+  assert.deepEqual(withCell.why, without.why);
+  assert.equal(withCell.basis, without.basis);
+
+  // A "No" pick: the same bets stated for "no", the share and the price each one minus the cell's.
+  const longShot = yesNo({ venue: "kalshi", atlas: { a: seen } }, { price: 0.21, bid: 0.2, ask: 0.22 });
+  const noPick = predict(longShot)!;
+  const n = noPick.evidence.find((x) => x.kind === "atlas");
+  assert.ok(n && n.kind === "atlas");
+  near(n.came, 1 - (seen.cameTrue as number));
+  near(n.price, 1 - (seen.avgPrice as number));
+  assert.equal(n.sentence, `Bets like this came true ${per100(1 - (seen.cameTrue as number))} in 100, priced ${per100(1 - (seen.avgPrice as number))}, ${seen.markets.toLocaleString("en-US")} past bets (includes bets used in an earlier test)`);
+  const noWithout = predict({ ...longShot, atlas: undefined })!;
+  assert.equal(noPick.chance, noWithout.chance);
+  assert.equal(noPick.tier, noWithout.tier);
+  assert.deepEqual(atlasEvidence(seen, false), n);
+
+  // Only for Kalshi, only for the pick's own outcome, and nothing for a null cell.
+  assert.equal(predict({ ...yesNo(), atlas: { a: unseen } })!.evidence.some((x) => x.kind === "atlas"), false);
+  assert.equal(predict({ ...base, atlas: { b: unseen } })!.evidence.some((x) => x.kind === "atlas"), false);
+  assert.equal(predict({ ...base, atlas: { a: null } })!.evidence.some((x) => x.kind === "atlas"), false);
+  assert.equal(predict({ ...base, atlas: {} })!.evidence.some((x) => x.kind === "atlas"), false);
+});

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isFailed, loadBetOutside, loadBetRecord } from "@/lib/bets.functions";
 import { predict, TIER_BADGE, TIER_MEANING, type Evidence, type OutsideEvidence, type Prediction as Predicted, type PredictInput, type RecordInput, type Tier } from "@/lib/predict";
+import { atlasCell } from "@/lib/atlas-lookup";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import type { BetRecord } from "@/lib/bets.server";
 import type { OutsideRead } from "@/lib/outside/types";
@@ -17,6 +18,9 @@ const records = new Map<string, Promise<BetRecord | null>>();
 /** The question as plain data for the prediction engine. A quote is current when given just now, or stored within the engine's limit. */
 function predictionInput(detail: BetDetail, outside: OutsideRead[], record: RecordInput | undefined, now: number): PredictInput {
   const storedAt = detail.storedAt || (!detail.live ? detail.at : "");
+  const list = Array.isArray(detail.outcomes) ? detail.outcomes : [];
+  // Kalshi's record for bets like each outcome, from the archive atlas (null where there is no certain match).
+  const atlas = Object.fromEntries(list.map((o) => [o.id, atlasCell({ venue: detail.venue, id: o.id, title: detail.title, category: detail.category, closesAt: detail.closesAt, yesPrice: o.price, now })]));
   return {
     venue: detail.venue,
     title: detail.title,
@@ -32,6 +36,7 @@ function predictionInput(detail: BetDetail, outside: OutsideRead[], record: Reco
     }),
     outside,
     audit: record === undefined ? undefined : { record },
+    atlas,
     now,
   };
 }
@@ -82,6 +87,12 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
               : e.state === "enough"
                 ? `Of ${e.band.n.toLocaleString()} ${venue} predictions this site wrote down at ${Math.round(e.band.from * 100)} to ${Math.round(e.band.to * 100)} in 100 and has since seen settle, ${(e.band.right * 100).toFixed(0)}% came true, against ${(e.band.said * 100).toFixed(0)}% predicted.`
                 : `Too few ${venue} predictions at this level have settled since the record began${e.since ? ` on ${e.since}` : ""} to say how often they come true${e.band ? ` (${e.band.n} so far)` : ""}.`}
+        </li>
+      );
+    case "atlas":
+      return (
+        <li>
+          <span className="text-fg">Kalshi's record for bets like this.</span> {e.sentence}.
         </li>
       );
     case "outside":
