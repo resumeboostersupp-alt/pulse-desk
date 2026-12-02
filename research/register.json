@@ -486,6 +486,174 @@
       "placebo": "Wrong-station offsets. At every refit each station takes the offset o fitted for the next station in the fixed order NY, PHIL, MIA, CHI, AUS, DEN, LAX, NY (same season cell and fallback rule), keeping its own sd. Over the whole scoring period, CORRECTED must beat this placebo on log loss by at least 2 SE (same grouping). If not, the claim FAILS as a per-station claim even if the correction beat the uncorrected model. Reported beside it, not part of PASS: a POOLED variant (one offset and sd per season fitted over all stations' training days); if CORRECTED does not beat POOLED by 2 SE over the whole period, the result is labelled 'the shift is about the same at every station', and the site wording may not say the correction is station-specific.",
       "mustAlsoReport": "Each station's o, sd and training n at each monthly refit. ACIS-versus-outcome consistency rate per station (KMDW and KORD for CHI), series-dates dropped by each check, and stations excluded. Share of kept station-days with a complete F, per station. Log loss and Brier for CORRECTED, UNCORRECTED, CLIMATOLOGY, PLACEBO, POOLED and crowd, by half and by station. The same scores for: a station-only offset (no season); previous_day1 instead of previous_day2 (labelled: its last evening hours may come from runs published after the climate day began); the site's fixed DAY_AHEAD_SPREAD 2.5 instead of fitted spreads; and the 1%-99% clip the site would show. A 10-bin calibration table of CORRECTED, and the share of station-days whose settled high fell inside the corrected central 80% interval. The SE with Bartlett lag 3 and lag 14 beside the registered lag 7. State plainly: this tests the three-model deterministic blend (hourly-max over the standard-time day), not the live ensemble share, which has no day-ahead archive, and not the six-model average the 'open-meteo-models' row shows; 'picked' dropped one contract per day at random; previous_day2 puts each hour's forecast about 48 h before that hour, so the afternoon high comes from a run about two days old, older than what the live page reads; the crowd line covers only the archive's span (to about January 2026) and crowd prices are newer than the forecast.",
       "kill": "VOID, not fail, and re-run unchanged only when fixed: fewer than 90% of kept scoring station-days have a complete F; more than one station below 97% consistency (for CHI, the better of KMDW and KORD); any 429, 403 or bot challenge from data.rcc-acis.org or previous-runs-api.open-meteo.com during the build (stop that host at once, keep the cache, no retry, no other client). Any request to the IEM mesonet host during the build also voids the run. FAIL: open-meteo-ensemble and any corrected weather chance stay context only, out of the forward record. No other correction shape (other windows, seasons, models, leads or spreads) may be registered and judged on this same 2025-05-19..2026-09-30 period; a new attempt needs forward data collected after registration."
+    },
+    {
+      "id": "2026-12-02-archive-calibration-atlas",
+      "registered": "2026-12-02",
+      "planItem": 4,
+      "claim": "Descriptive only, with no pass or fail. For fixed cells (exchange x category x horizon x price band), report how often bets came true against their price at a forecast time fixed in advance. This becomes the site's record 'bets like this came true N times in 100' at 1, 7 and 30 days, game-day (G) and short (S) horizons, and the first audit of Kalshi prices.",
+      "why": "Kalshi prices have never been audited, because the API answered 429. Polymarket has a record only at 1 day out, in six broad categories. The Becker archive (unpacked under data/cache/becker/) holds every Kalshi trade from 2021-06-30 to 2025-11-25 and every Polymarket order-book fill from 2023-03-05 to 2026-01-25.",
+      "order": "Stage B of this entry runs only AFTER entry 2's confirm results are written and hashed.",
+      "frozenBeforeAnyResultIsRead": [
+        "k_classify.mjs, classify.mjs, blockts_step20.bin, with the sha256 values recorded at registration and copied into research/archive-atlas/.",
+        "The anchor parsers: anchors.mjs, holding the title/ticker date rules, the Polymarket kickoff rule and the question-date parser.",
+        "The kickoff lookup table built from Polymarket slugs, for use by Kalshi.",
+        "Each frozen file's sha256. Before freezing, 200 random parsed anchors per category are checked by eye against titles, without results.",
+        "An edit after any result is read voids the entry."
+      ],
+      "kalshi": {
+        "source": "trades/*.parquet joined to markets/*.parquet on ticker. Unmapped trades must number 0.",
+        "excluded": "Parlays (KXMVE...). close_time after 2025-11-25T22:00Z. result not 'yes' or 'no'. Status 'disputed' or 'determined'. Trades with yes_price 0 or 100, or with created_time after close_time. All drops are counted.",
+        "categories": "The k_classify top level. Sports are split into game winner by league (NFL, NCAAF, NBA, NHL, MLB, NCAAMB, tennis, soccer, other), spread, total, player prop, playoff series, and outrights by league (golf, NFL, MLB, other). A league or bet type with fewer than 30 clusters in a cell is pooled into 'other sports'."
+      },
+      "polymarket": {
+        "source": "trades/*.parquet, dropping summary rows (taker 0x4bfb41d5b3570defd03c39a9a4d8de6bd8b8982e or 0xc5d563a36ae78145c45a50134d48a1215220f80a, compared in lowercase). Time comes from blockts_step20.bin by interpolation. Each token is joined to markets.clob_token_ids index k. A token-1 fill counts as outcome 0 at 1-p.",
+        "resolved": "closed=true and outcome_prices exactly one '1' with the rest '0'. All-0.5 and near-final rows are dropped and counted.",
+        "excluded": "Legacy AMM trades. The 40 markets with 3 to 7 outcomes. Null end_date. Any anchor after 2025-12-19, because the accuracy audit saw 2025-12-20 onward.",
+        "categories": "classify.mjs subcategories. Crypto up/down 15m, 1h, 4h and daily are each their own category."
+      },
+      "anchors (the scheduled time horizons count back from; never a close that depends on the outcome)": [
+        "Kalshi scheduled categories (weather, economics, crypto, financial, by k_classify only): the first occurrence of the series' most common New York close clock at or after close_time. Hourly ladders: close_time rounded up to the whole hour.",
+        "Kalshi other non-sports series and outrights, text only: (a) a date after 'by', 'before', 'on' or 'in' in the title, at the series clock; else (b) a YYMMMDD code in event_ticker, at the series clock; else drop and count. close_time is NEVER used as an anchor.",
+        "Kalshi games, spreads, totals and props: the kickoff from the Polymarket lookup (league, ticker date, team pair) when there is one. Otherwise 00:00 New York on the ticker date, for NFL, NCAAF, NBA, NHL, NCAAMB and WNBA only. Other leagues, Kalshi MLB included, with no lookup: no G, 1d only.",
+        "Polymarket games (slug '<league>-<a>-<b>-YYYY-MM-DD'): kickoff = end_date if its New York date equals the slug date; else end_date - 7d if that New York date equals the slug date; else drop. Never end_date as a fallback. No slug date: drop.",
+        "Polymarket deadline, economics, politics, world, culture, tech and crypto-other: the date parsed from the question if there is one, else end_date. If the two differ by more than 1 day, use the question date and count it.",
+        "Polymarket interval markets (crypto and stock up/down, close-on-date, ladders) and weather daily highs: end_date, the interval end."
+      ],
+      "horizons": [
+        "1d: T = anchor - 24h, window [T-24h, T).",
+        "7d: T = anchor - 7d, window [T-72h, T).",
+        "30d: T = anchor - 30d, window [T-7d, T).",
+        "G (games): T = kickoff - 1h, window [T-24h, T). Where only the Kalshi 00:00 anchor exists, T = 00:00 New York on the game date.",
+        "S, Kalshi hourly crypto and financial: T = anchor - 30 min, window [T-30 min, T).",
+        "S, Polymarket up/down: T = interval start + half the interval, window [start, T). The start comes from the slug's unix time, else end_date minus the interval."
+      ],
+      "eligibility (only what is known at T)": [
+        "Kalshi: close_time > T.",
+        "At least 2 distinct transactions in the window (Polymarket tx hashes; Kalshi distinct created_time).",
+        "In-window volume of at least $100 maker-side USDC or 20 contracts.",
+        "Last fill no more than 24h before T (1d, G, S) or 72h before T (7d, 30d).",
+        "Volume before T of at least $500 or 100 contracts.",
+        "Never markets.volume, volume_24h or open_interest.",
+        "Polymarket rows whose question date is before T are kept, but in their own 'decided, awaiting settlement' row."
+      ],
+      "priceAtT": "Volume-weighted price over the window, in cents of 'yes' (Kalshi yes_price) or of outcome 0 (Polymarket). Fills in the same millisecond enter with their weights. The last-fill price and its age are kept as a second column.",
+      "bands": "[0,2) [2,5) [5,10) [10,20) [20,30) [30,40) [40,50) [50,60) [60,70) [70,80) [80,90) [90,95) [95,98) [98,100]",
+      "seenMark": "Kalshi markets in the series listed in src/lib/kalshi-fills-results.ts series[] are flagged 'outcomes seen by the fills test' in bands [2,20) and [80,98).",
+      "test": [
+        "INTEGRITY GATE, run first, Polymarket only. Take resolved markets with at least 5 fills in the 48h before their last fill. The VWAP of the last 10 fills on the outcome labelled winner must be at least 0.90 in 97% or more of markets, overall and within every top category, and the labelled loser at least 0.90 in 1% or fewer. A category that fails is not scored. If the gate fails overall, Polymarket scoring stops.",
+        "STAGE A, no results read. Write per-market rows (exchange, market, event key, cluster key, category, horizon, T, VWAP, window volume, distinct transactions, last fill and its age, taker VWAPs and counts per side in [T-24h, T), and the question-date-before-T flag), the drop counts, the per-category median anchor dates, and the power table (described in entry 2). Record their sha256 under snapshotFrozen BEFORE stage B.",
+        "STAGE B, per cell: n markets, events and clusters; the mean price; the share that came true; the gap (came minus said); its standard error and z; log loss and Brier.",
+        "Weights: Kalshi 1/(markets of that event_ticker in the cell). Polymarket 1.",
+        "Clusters: crypto, financial and stocks by ISO week of the anchor. Politics and world by calendar month. Everything else by category plus the New York date of the anchor. Kalshi also reports an event-only standard error.",
+        "A cell is shown only with at least 100 markets and 30 clusters."
+      ],
+      "passRule": "None. The table is descriptive and is published whatever it shows.",
+      "placebo": "Fixed seeds. Kalshi events whose market prices sum to 0.8 to 1.2 draw ONE winner per event, in proportion to price; other Kalshi markets draw independently. Polymarket draws through a cluster Gaussian copula with within-cluster correlation 0.3. Rerun stage B. If more than 10% of shown cells have |z| > 2, every z is shown with a warning that the error bars are too small.",
+      "mustAlsoReport": [
+        "Drop counts by category and step: no anchor, question date differs from end_date, kickoff not resolvable, stale, thin window, under the volume before T, void.",
+        "The share of scheduled-category Kalshi markets whose anchor differs from close_time.",
+        "Cells flagged 'seen'.",
+        "Event-only and cluster standard errors side by side.",
+        "Kalshi politics with and without 2024-10-15 to 2024-11-15.",
+        "The 'decided, awaiting settlement' rows separately.",
+        "Log loss and Brier by category and horizon."
+      ],
+      "kill": "If the integrity gate fails, no Polymarket cell is shown (or no cell in a failed category). If the placebo share is above 10%, cells are shown as counts only, with no z.",
+      "frozenFiles": "To be added, as a dated note with sha256 hashes, after the classification and anchor rules are frozen under scripts/atlas/ and BEFORE any result field is read."
+    },
+    {
+      "id": "2026-12-02-archive-discover-confirm",
+      "registered": "2026-12-02",
+      "planItem": 4,
+      "claim": "On each exchange, some cells of the atlas grid (category x horizon x price band) are mispriced in a fixed direction. The cells found on the earlier half of the archive show the same lean on the later half, and the lean survives buying at the price a taker actually paid, after fees.",
+      "why": "This is the owner's question: is anything easy to predict? Searching about 1,000 cells finds some by chance, so the search and the verdict use different data, and the bar pays for every cell carried forward.",
+      "order": "The FIRST scoring step after the integrity gate. The atlas stage B and entry 3 wait until the confirm results are written and hashed.",
+      "data": [
+        "Exactly entry 1's frozen stage-A snapshot: same anchors, horizons, eligibility, prices, bands and clusters.",
+        "Excluded: Kalshi fills-test series in bands below 20 and at 80 or above.",
+        "Excluded: Polymarket rows whose question date is before T.",
+        "Excluded: politics and world anchors from 2024-10-15 to 2024-11-15 on both exchanges; they are reported separately.",
+        "Split per exchange x category at the median anchor date of the eligible rows, a date fixed in stage A. DISCOVER = anchors before the median; CONFIRM = anchors from the median on.",
+        "Outer bounds: Kalshi 2021-07-01 to 2025-11-25; Polymarket 2023-03-05 to 2025-12-19."
+      ],
+      "test": [
+        "POWER GATE, stage A, prices only. For each cell, MDE = 2.58·sqrt(sum of w²·p·(1-p))/(sum of w) on its confirm-half rows. A cell may be carried only if its MDE is 8 points or less, and its confirm half has at least 40 events and 40 clusters.",
+        "DISCOVER: among cells that pass the power gate and have at least 100 markets and 40 clusters in the discover half, z = (came - said)/cluster SE.",
+        "Short list, per exchange: cells with |z| >= 2.5, ranked by |z| (ties go to more events, then to the cell id alphabetically). At most 3 per category and 1 per category x band (the highest-|z| horizon wins). Stop at 10. Each cell carries its sign: rate below price means side 'no'; rate above price means side 'yes'.",
+        "Write the short list, with its discover numbers, to research/archive-shortlist.json. Record its sha256 in the register BEFORE any confirm row is read.",
+        "CONFIRM (forecast): the same statistic on the confirm half, one-sided in the carried direction. The p-value comes from a wild cluster bootstrap (Rademacher weights on cluster residual sums, 9,999 draws, fixed seed).",
+        "CONFIRM (trade): per market, the volume-weighted taker price on the carried side in [T-24h, T).",
+        "  - Kalshi: taker_side 'yes' at yes_price, or 'no' at 100 - yes_price.",
+        "  - Polymarket: summary rows whose incoming order BOUGHT the carried token, priced as usdc/shares.",
+        "  - Markets with no such trade are skipped and counted.",
+        "Fees, two rules, and both must pass:",
+        "  - (i) Recorded: the Polymarket fee column, after a hand check of its unit on 100 rows before freezing; Kalshi's general 0.07 rule.",
+        "  - (ii) Conservative: Polymarket 0.05·P·(1-P); Kalshi ceil(0.07·20·P·(1-P) dollars to the cent)/20.",
+        "Return per dollar = (payout - P - fee)/(P + fee). In bands [0,5) and [95,100], also subtract 5% a year x (anchor - T).",
+        "Kalshi returns are event-weighted. The p-value comes from the wild cluster bootstrap."
+      ],
+      "passRule": [
+        "Holm step-down at one-sided family alpha 0.05 over the m cells carried on that exchange: the k-th smallest p is compared with 0.05/(m-k+1).",
+        "FORECAST-CONFIRMED: the forecast p clears its Holm bar in the carried direction, with at least 40 events (Kalshi event_tickers; Polymarket markets) and 40 clusters in the confirm half.",
+        "TRADE-CONFIRMED: forecast-confirmed, AND the taker return clears the same Holm bar above zero under BOTH fee rules, with at least 40 clusters of taker trades.",
+        "Every other carried cell reads 'found on early data, not repeated'.",
+        "If no cell reaches |z| >= 2.5, the verdict is 'nothing worth carrying'."
+      ],
+      "placebo": "200 fixed seeds of dependence-aware simulated outcomes (one winner per Kalshi event when its prices sum to 0.8 to 1.2; Polymarket cluster copula with correlation 0.3). Run the WHOLE pipeline on each seed: power gate, discover, short list, confirm forecast, confirm trade. Taker prices stay real; only payouts are simulated. If more than 20 of 200 seeds (10%) forecast-confirm ANY cell, entry 2 is void.",
+      "mustAlsoReport": [
+        "The top 30 of the discover ranking, and the short list with its discover numbers and MDE.",
+        "For every carried cell: confirm came vs said, p, events and clusters, taker return under each fee rule and at zero fee, and the hit rate.",
+        "The placebo counts.",
+        "The Kalshi election window and the Polymarket split at 2025-06-30, for carried cells.",
+        "Overlap with the accuracy-audit hints (politics 90+, sports under 10) and with Becker's published long-shot analysis. Agreement there is a replication, not a discovery.",
+        "The count of carried-cell markets whose window held exactly 2 transactions."
+      ],
+      "kill": [
+        "If nothing is trade-confirmed on an exchange, the site says that a search of N cells found no category where buying at the real price paid after fees.",
+        "If nothing is forecast-confirmed, the site says no category was mispriced on later data, and the price stays the only forecast.",
+        "A confirmed cell enters the forward tally as 'archive-lean:<cell id>' under 2026-12-02-outside-forward's rules, and is removed if that tally reaches NOTHING FOUND."
+      ],
+      "frozenFiles": "To be added, as a dated note with sha256 hashes, after the classification and anchor rules are frozen under scripts/atlas/ and BEFORE any result field is read."
+    },
+    {
+      "id": "2026-12-02-archive-same-question",
+      "registered": "2026-12-02",
+      "planItem": 4,
+      "claim": "On the same question priced on both exchanges at the same moment, one exchange's price predicts the result better than the other's. If neither does, their average does no worse than either.",
+      "why": "The site shows both exchanges. If one is reliably the better forecast on matched questions, it should lead the pick.",
+      "order": "Runs after entry 2's confirm results are hashed.",
+      "data": [
+        "(1) Game winners, 2025-01-01 to 2025-11-25, for NFL, NBA, NHL, MLB, NCAAF and NCAAMB.",
+        "  - A Kalshi game ticker (US-Eastern date plus team pair) is matched to a Polymarket slug '<league>-<a>-<b>-YYYY-MM-DD'. Team codes go through a frozen, hashed alias table built from titles and slugs only.",
+        "  - Exactly one candidate on each side, or the game is dropped and counted.",
+        "  - The Kalshi 'yes' of the team that is Polymarket outcome 0 is used, so each game counts once.",
+        "  - Ties and void (0.5) games are dropped.",
+        "(2) US Fed decisions, 2023-03 to 2025-11. A Kalshi FEDDECISION/KXFEDDECISION market is matched to the Polymarket market for the same meeting and the same move (cut 25 / hold / hike 25 / cut 50+), from title and slug.",
+        "Weather and crypto ladders are not matched: the stations, the settlement indexes and the strikes differ.",
+        "Forecast time: G = Polymarket kickoff (entry 1's rule) - 1h, the same T on both exchanges; plus 1d. The Fed uses 1d, 7d and 30d.",
+        "Both prices use entry 1's window and freshness rules, and both must pass, or the pair is dropped."
+      ],
+      "test": [
+        "Per pair: log loss of the Kalshi price minus log loss of the Polymarket price, with prices held between 1 and 99.",
+        "Also scored: the average of the two prices against each.",
+        "Mean difference, with SE clustered by New York date. The data are split into two halves by date.",
+        "Lead-lag, descriptive and with no results: 5-minute VWAP changes in the 6h before T, correlated at lags -3 to +3."
+      ],
+      "passRule": [
+        "One exchange is BETTER if its log loss is lower by 2 SE in BOTH halves, with at least 150 games and 40 dates in each half.",
+        "The average counts as no worse if neither exchange beats it by 1 SE in either half.",
+        "The Fed is reported, labelled 'too few to decide'."
+      ],
+      "placebo": "Swap the exchange labels at random per date, with 200 seeds. If more than 10% of seeds pass, the verdict is void.",
+      "mustAlsoReport": [
+        "Match counts and drops by league.",
+        "The distribution of the |price gap| at G, and the share at 5 points or more.",
+        "The lead-lag table.",
+        "The Fed rows."
+      ],
+      "kill": "If neither exchange is better, each tab keeps its own price, and the site says that on N matched 2025 games neither exchange was the better forecast.",
+      "frozenFiles": "To be added, as a dated note with sha256 hashes, after the classification and anchor rules are frozen under scripts/atlas/ and BEFORE any result field is read."
     }
   ]
 }
