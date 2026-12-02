@@ -1211,7 +1211,14 @@
       "power": "About 620 to 780 decisive disagreements are needed to tell a 55-45 edge from chance, more when rows move together.",
       "mustAlsoReport": "Per page: crowd right, shown pick right, model right (for reference), events deferred to the crowd, decisive counts each way, and the tally from before this rule kept visible.",
       "kill": "A voice with a say loses it (b back to 0, shown with the date and reason) if over its last 150 events the stacked pick's decisive record against the crowd falls to t <= -1. The 0.70 weather stand-down is scrapped if after 150 events the picks it overrode were right 40% of the time or more.",
-      "barNote": "A dated rule so later changes to how 'Our pick' is chosen are visible as amendments."
+      "barNote": "A dated rule so later changes to how 'Our pick' is chosen are visible as amendments.",
+      "amendment1": {
+        "date": "2026-12-02",
+        "written": "the same day as the rule, on the owner's instruction, before any event written under the rule had settled",
+        "change": "The owner defined the two picks: the crowd pick is what people are paying right now and can change in real time; our pick is what this site thinks the end result will be, regardless of the crowd. So 'Our pick' is again the site's own independent call wherever it has one: the weather model's likeliest range, the player model's side of each line, the outside source's call on Economy and Politics cards, and the bookmakers' consensus on NFL games. Where the site has no independent view it says so and shows the crowd's pick, labelled as such. The weight written on each ledger row is 1 where an independent call is shown and 0 where the pick is the crowd's.",
+        "keptFromTheRule": "The score panel on every page still shows how often each pick has been right and how often they differed, so a pick that has done worse than the crowd is visibly so (Weather today: where they differed the crowd was right 5 of 6, ours 0). The five tests registered beside the rule are unchanged; they now decide which model supplies our pick, not whether we show one.",
+        "notClaimed": "Showing our own call is not a claim that it beats the crowd. No model here has passed a registered test against the crowd on any events page."
+      }
     },
     {
       "id": "2026-12-02-weather-corrected-pick-hit",
