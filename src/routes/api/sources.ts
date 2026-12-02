@@ -12,8 +12,9 @@ export const Route = createFileRoute("/api/sources")({
         try {
           const { getSql } = await import("@/lib/db");
           const { runSourceWatch } = await import("@/lib/source-watch.server");
-          const verdict = await runSourceWatch(await getSql());
-          return Response.json(verdict, { status: verdict.ok || quiet ? 200 : 503, headers: { "cache-control": "no-store" } });
+          const { sources, ...verdict } = await runSourceWatch(await getSql());
+          const detail = new URL(request.url).searchParams.get("detail") === "1";
+          return Response.json(detail ? { ...verdict, sources } : verdict, { status: verdict.ok || quiet ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {
           return Response.json({ ok: false, alarms: [{ id: "watch", name: "The source watch", text: "The source watch itself could not run." }] }, { status: quiet ? 200 : 503, headers: { "cache-control": "no-store" } });
         }

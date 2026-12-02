@@ -41,7 +41,7 @@ async function storedAges(sql: Sql): Promise<Stored[]> {
   return out;
 }
 
-export async function runSourceWatch(sql: Sql, now: Date = new Date()): Promise<SourceWatch> {
+export async function runSourceWatch(sql: Sql, now: Date = new Date()): Promise<SourceWatch & { sources: Array<{ id: string; name: string; state: string; status: number | null; since: string; lastOk: string | null }> }> {
   const report = await checkConnections(sql);
   const [kept] = await sql<{ value: unknown }>`select value from kv where key = ${HISTORY_KEY}`;
   const history = updateHistory(kept ? asJson<SourceHistory>(kept.value) : {}, report);
@@ -57,7 +57,9 @@ export async function runSourceWatch(sql: Sql, now: Date = new Date()): Promise<
   for (const [key, value] of [[HISTORY_KEY, history], [WATCH_KEY, verdict]] as const) {
     await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   }
-  return verdict;
+  // Each source's state, for ?detail=1. Names, states and times only.
+  const sources = report.results.map((r) => ({ id: r.id, name: r.name, state: r.state, status: r.status, since: history[r.id]?.since ?? r.at, lastOk: history[r.id]?.lastOk ?? null }));
+  return { ...verdict, sources };
 }
 
 /** The last stored verdict, or null. */
