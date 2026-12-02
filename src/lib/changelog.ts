@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Three tests of when to buy",
+    changes: [
+      { kind: "model", text: "Open or close: across 224 stocks, stock funds, bond funds, commodity funds, futures and currencies, buying at the open or at the close made no clear difference. Coins read as better at the open, but that rests on one coin (TON) whose price history looks wrong, so it is not a finding to use." },
+      { kind: "model", text: "All at once or spread out: over 24 months, putting the money in at once ended ahead of spreading it over 3, 6 or 12 months in 45% to 72% of past starts. The lead held in both halves of history only for single stocks. Spreading did make the bad cases less bad for US stock funds, gold and commodities, and single stocks. Coins gave no answer." },
+      { kind: "model", text: "After an earnings jump: buying at the close after a stock moved 5% or more on its report was no better than the average stock over the next 20 sessions, up or down (9,033 jumps and 8,336 falls over five years). No edge either way. All three cards are on the Tests page." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Portfolio: a model stock portfolio run with fake money",
     changes: [
       { kind: "feature", text: "The Portfolio page now opens with a model stock portfolio: the 20 stocks one fixed rule holds, when each was bought, how long it has been held, how close it is to being sold, and the next review date. On history a holding stayed about 9 months. A pretend $100,000 follows the holdings, shown at live prices beside the same money spread across every stock, with every fake trade and its reason. No real money is involved and the site places no trades." },

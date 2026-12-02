@@ -15,6 +15,9 @@ import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
 import { betterPick } from "@/lib/pick-record";
 import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { ModelPortfolio } from "@/components/model-portfolio";
+import { EntryOpenClose } from "@/components/entry-open-close";
+import { EntrySpread } from "@/components/entry-spread";
+import { EntryEarnings } from "@/components/entry-earnings";
 import { CheapStocks } from "@/components/cheap-stocks";
 import { OptionsActivity } from "@/components/options-activity";
 import { LiveMonitorPage } from "@/components/live-monitor";
@@ -2210,6 +2213,13 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
         </p>
       </section>
       <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
+      <section className="rounded-xl border border-border bg-surface px-5 py-4">
+        <h2 className="text-base font-semibold">When to buy: three registered tests</h2>
+        <p className="mt-1 text-sm text-muted">Each rule was written down before its data was read. Short answers: the time of day made no clear difference for stocks and funds; going in all at once beat spreading it over months only for single stocks, though spreading softened the bad cases; and the day after a big earnings move was no better an entry than any other day.</p>
+      </section>
+      <EntryOpenClose />
+      <EntrySpread />
+      <EntryEarnings />
       <EntryTests />
       <CrowdTests />
       <PropsTests />
