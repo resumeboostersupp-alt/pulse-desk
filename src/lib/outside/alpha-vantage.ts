@@ -1,3 +1,4 @@
+import "./env-alias.ts";
 // Alpha Vantage (free key): the one extra market source worth adding beside Finnhub, Tiingo and the key-less Yahoo
 // reads, for two things none of them give:
 //  1. A company's WHOLE record of earnings against the forecast. Alpha Vantage's EARNINGS answer lists every quarter

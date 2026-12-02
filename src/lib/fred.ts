@@ -1,3 +1,4 @@
+import "./outside/env-alias.ts";
 // Reads a FRED series from a server, three ways, in order:
 //
 //   1. the official API, when FRED_API_KEY is set (works from any host);

@@ -1,3 +1,4 @@
+import "./env-alias.ts";
 // Reading a provider's key, and declaring a contact, from the server's environment. Shared by the keyed readers in
 // this folder (eia-energy.ts, bea-releases.ts, bls-keyed.ts, congress-bills.ts, fec-totals.ts) and sec-contact.ts.
 //

@@ -1,3 +1,4 @@
+import "./env-alias.ts";
 // The Odds API (the-odds-api.com, free key): every listed bookmaker's moneyline ("h2h") for one game, read from
 // one request per sport. For a question about who wins one upcoming game in a sport listed below, each bookmaker's
 // decimal odds are turned into chances with that bookmaker's margin taken out proportionally (1 ÷ odds for each

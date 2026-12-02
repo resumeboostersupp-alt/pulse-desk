@@ -1,3 +1,4 @@
+import "./outside/env-alias.ts";
 // The connection check: asks every outside source in CONNECTIONS once whether it answers, and keeps the whole
 // result in the kv table for 30 minutes so a page showing it never probes on every visit.
 //
@@ -24,7 +25,7 @@ import {
   type ConnResult,
 } from "@/lib/connections";
 
-const KV_KEY = "connections:v1";
+const KV_KEY = "connections:-v2";
 const KEEP_MINUTES = 30;
 const LIMIT_MS = 8000;
 const AT_ONCE = 6;

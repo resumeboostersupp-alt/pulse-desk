@@ -1,3 +1,4 @@
+import "./env-alias.ts";
 // CoinGecko (free "Demo" key) for crypto questions about MARKET VALUE, which every other crypto reader here leaves
 // out on purpose (deribit.ts, perps.ts and crypto-funding.ts all refuse titles with "dominance", "market cap", "FDV",
 // "flip" or a rank): Bitcoin's or Ether's share of all crypto market value ("Bitcoin dominance above 60%?"), the whole
