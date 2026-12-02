@@ -358,6 +358,12 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-02-fomc-week-swing": { ...notYetRun("2026-12-02-fomc-week-swing"), name: "Whether bond funds swing more in Fed-meeting weeks" },
   "2026-12-02-polymarket-onchain-atlas": { ...notYetRun("2026-12-02-polymarket-onchain-atlas"), name: "Polymarket's record, with outcomes read from the blockchain" },
   "2026-12-02-bet-price-range": { ...notYetRun("2026-12-02-bet-price-range"), name: "A day-ahead range for a bet's own price" },
+  "2026-12-02-our-pick-rule": { ...notYetRun("2026-12-02-our-pick-rule"), name: "The rule for what 'Our pick' shows" },
+  "2026-12-02-weather-corrected-pick-hit": { ...notYetRun("2026-12-02-weather-corrected-pick-hit"), name: "Whether the weather model's pick is right as often as the crowd's" },
+  "2026-12-02-mortgage-treasury-conditional": { ...notYetRun("2026-12-02-mortgage-treasury-conditional"), name: "Mortgage rates from this week's Treasury move" },
+  "2026-12-02-props-sportsbook-line": { ...notYetRun("2026-12-02-props-sportsbook-line"), name: "A sportsbook's price for the same player line" },
+  "2026-12-02-props-model-gate": { ...notYetRun("2026-12-02-props-model-gate"), name: "A fuller player model, mixed into the crowd's price" },
+  "2026-12-02-gas-weekly-3day": { ...notYetRun("2026-12-02-gas-weekly-3day"), name: "Weekly gas price, three days ahead" },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */
