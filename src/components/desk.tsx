@@ -3393,6 +3393,9 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
       </section>
       <PickScore group="Weather" />
+      <p className="max-w-3xl text-sm text-muted">
+        Tested on the past: on 834 station-days from May to November 2025, each priced a day and a half ahead, our forecast's likeliest range was right 273 times and the crowd's favourite 373. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
+      </p>
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (

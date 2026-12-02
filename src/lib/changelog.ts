@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Our own forecasts for mortgage rates and gas, and a weather test the model lost",
+    changes: [
+      { kind: "model", text: "Two new models of this site's own now supply our pick on their Economy cards. Mortgage rates: last week's published rate plus the share of this week's Treasury move that has historically carried through (fitted on 209 weeks; on later weeks held back from the fit it clearly beat assuming no change). Weekly gas: today's national average carried forward by part of last week's retail and wholesale drift (fitted on 782 weeks). Both were frozen before any crowd price was scored, and neither has yet been compared with the crowd: that record starts now." },
+      { kind: "model", text: "Lost: on 834 past station-days the weather forecast's likeliest range was right 273 times and the crowd's favourite 373, behind at every station and in every month. The Weather page says so above the picks. Our pick there is still our own forecast, because that is what the pick means." },
+      { kind: "fix", text: "Two corrections written into the record. The mortgage test's weekly crowd reading moves from Tuesday to Wednesday, because Tuesday's Treasury close is not published in time. The gas test admits its fit was frozen three minutes after a count that read archived prices (no outcome was read), and drops its archive arm, which would have selected on the crowd's own price." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Our pick is our own call again, whatever the crowd is paying",
     changes: [
       { kind: "model", text: "The two picks now mean two different things. The crowd pick is what people are paying right now and moves with the prices. Our pick is this site's own call on how it ends: the weather forecast's likeliest range, the player model's side of each line, the outside source's call on Economy and Politics, and the average of the bookmakers on NFL games. This replaces this morning's rule, which copied the crowd wherever our own call had not proven itself." },

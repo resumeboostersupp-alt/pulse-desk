@@ -1233,7 +1233,13 @@
       "power": "About 660 days per half; if picks differ on about 30% of days, SD of d is about 0.55 and the clustered SE per half about 0.025-0.03 (design effect about 1.5 assumed): about a 6-point gap is detectable. Smaller gaps read as TIE or LOSES, not as proof of no gap.",
       "mustAlsoReport": "Admitted and excluded counts; share of days the picks differ; decisive counts each way; by station and by month; boundary days (model centre within 0.5 F of a range edge) separately; the Brier gap on the same admitted days.",
       "kill": "If LOSES or TIE: no further day-ahead correction shape is judged against the crowd on any data dated before 2026-12-03; the next weather claim must come from the forward NBM log (planItem 10), and the page says the model ties at best.",
-      "barNote": "Designed in research/beat-the-crowd-plan-2026-12-02.md. Registered and pushed before any of the data it names was joined to an outcome for this purpose."
+      "barNote": "Designed in research/beat-the-crowd-plan-2026-12-02.md. Registered and pushed before any of the data it names was joined to an outcome for this purpose.",
+      "result": {
+        "date": "2026-12-02",
+        "verdict": "LOSES",
+        "said": "On 834 admitted station-days the corrected model's likeliest range was right 273 times and the crowd's top range 373. Mean difference -0.150 (t -3.99) in the first half and -0.090 (t -3.27) in the second; negative at every station and in every month. Both placebos behaved as required. The kill clause applies: no further day-ahead correction is judged against the crowd on data dated before 2026-12-03.",
+        "afterTheOwnerDefinition": "Under amendment 1 of 2026-12-02-our-pick-rule the Weather page still shows the model's range as our pick, because our pick is the site's own call. The page states this result beside it."
+      }
     },
     {
       "id": "2026-12-02-mortgage-treasury-conditional",
@@ -1248,7 +1254,14 @@
       "power": "At 40 events and a per-event gap SD near 0.06, SE is about 0.01: a gap of about 0.02 is detectable.",
       "mustAlsoReport": "Pick record where picks differ; the gap at Wednesday 20:00 UTC (report only); an archive arm, report only: old-series FRM events 2021-07 to 2024-02 not flagged seen, beta fitted on 1990-01 to 2021-06 only, at the archive's 1-day horizon, scored only after its settle rule is confirmed to match KXFRM; share of weeks with a 10-year move over 10 basis points.",
       "kill": "If it fails, the mortgage pick stays the crowd's, no other Treasury- or daily-index-conditioned PMMS model is judged on these events, and Mortgage News Daily is added as context only.",
-      "barNote": "Designed in research/beat-the-crowd-plan-2026-12-02.md. Registered and pushed before any of the data it names was joined to an outcome for this purpose."
+      "barNote": "Designed in research/beat-the-crowd-plan-2026-12-02.md. Registered and pushed before any of the data it names was joined to an outcome for this purpose.",
+      "amendment1": {
+        "date": "2026-12-02",
+        "written": "after the model was fitted and frozen (fit version faa7d83696966cd2) and before any crowd price for this question was read or stored",
+        "change": "The crowd read moves from Tuesday 20:00-21:00 UTC to WEDNESDAY 20:00-21:00 UTC. Reason: the Treasury posts Tuesday's 10-year close in the evening, after the Tuesday hour, so our chance could not have been computed then without using a figure newer than the crowd's price. The model is unchanged (this week's Monday and Tuesday closes, no refit). The crowd now has a day more information than our inputs, which makes the test harder for us, not easier. The claim's 'Tuesday 16:00 New York' is replaced by the Wednesday hour.",
+        "alsoSettled": "A week whose Tuesday close is missing (a market holiday) gives no chance and is counted as skipped, although the fit kept two such weeks using Monday alone. The settle rule is copied from the exchange's own rules text into each stored row by the deployed collector, since this machine does not read that exchange. The Wednesday read is the one read a week; the report-only Wednesday gap in mustAlsoReport is dropped as it is now the exam read.",
+        "notBuiltYet": "The exam scorer (4-week block bootstrap, decided at 40 events or 2027-12-31, VOID under 30) and the exact-hour collector row. Until the collector exists, the model's chances are stored once a day in the site's ordinary forward ledger, which is a record but not the registered exam."
+      }
     },
     {
       "id": "2026-12-02-props-sportsbook-line",
@@ -1293,7 +1306,14 @@
       "power": "About 40 events for a Brier gap near 0.02, assuming a per-event gap SD near 0.06.",
       "mustAlsoReport": "Arm counts; pick record where picks differ; the gap at 1 day before close (report only); shock weeks (refinery, hurricane) flagged.",
       "kill": "If it fails, gas stays context only and no other gas drift model is judged on these events; KXAAAGASM is not added to the page without its own entry.",
-      "barNote": "Designed in research/beat-the-crowd-plan-2026-12-02.md. Registered and pushed before any of the data it names was joined to an outcome for this purpose."
+      "barNote": "Designed in research/beat-the-crowd-plan-2026-12-02.md. Registered and pushed before any of the data it names was joined to an outcome for this purpose.",
+      "amendment1": {
+        "date": "2026-12-02",
+        "written": "after the fit and the arm-1 count, before any outcome was read",
+        "disclosure": "The entry says the fit is frozen before any crowd price is read. It was not, by three minutes: the arm-1 count read archived trade prices at 16:42 UTC and the fit was frozen at 16:45 UTC. The count printed totals only and read no outcome, and the fit reads no exchange data, so nothing leaked into the fit; but the order was wrong and is recorded here.",
+        "change": "ARM 1 IS DROPPED. Only 22 archived events qualify (30 needed), and every archived event has a single rung, so the 'priced rungs sum to at least 0.80' rule would have kept only events the crowd priced at 80 cents or more: a selection on the crowd's own price. The test is forward-only (arm 2), decided at 40 events or 2027-12-31, VOID under 30. Wholesale gasoline is New York Harbor conventional from EIA's public history page, not RBOB (the only RBOB series there is Los Angeles); chosen before fitting.",
+        "knownWeakness": "The wholesale term adds very little (held-out error 0.004269 with it, 0.004388 without), so if the model beats the crowd the shifted-wholesale placebo will probably also pass more than 5% of the time, which voids the entry as registered. The placebo stays as written. Errors at 1 to 6 days are scaled from the 7-day errors, not measured."
+      }
     }
   ]
 }

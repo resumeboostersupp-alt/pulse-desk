@@ -97,7 +97,11 @@ export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): P
       const when = priced.map((x) => x.m.close_time).filter((t): t is string => !!t).sort()[0] ?? null;
       const outcomes: PickOutcome[] = ordered.slice(0, 40).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, strike: ladder ? x.m.floor_strike! : null }));
       const rules = [priced[0].m.rules_primary, priced[0].m.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
-      const reads = await econReads({ title, closesAt: when, rules, outcomes: outcomes.map((o) => ({ label: o.label, price: o.crowd })) });
+      const outside = await econReads({ title, closesAt: when, rules, outcomes: outcomes.map((o) => ({ label: o.label, price: o.crowd })) });
+      // The site's own frozen models for the two weekly questions come first, so the card leads with our forecast.
+      const { modelReads } = await import("@/lib/econ-models.server");
+      const own = await modelReads(series, ordered.slice(0, 40).map((x) => ({ label: label(x.m), level: x.m.floor_strike ?? null })), when, Date.now());
+      const reads = [...own, ...outside];
       const ours = ourPick(ladder, outcomes, reads);
       out.push({
         id: soonest.event_ticker!,

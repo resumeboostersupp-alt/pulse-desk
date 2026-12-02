@@ -1,0 +1,36 @@
+{
+ "entry": "2026-12-02-gas-weekly-3day",
+ "arm": 1,
+ "countedAt": "2026-12-02T16:42:32.155Z",
+ "readColumns": {
+  "markets": [
+   "ticker",
+   "event_ticker",
+   "title",
+   "yes_sub_title",
+   "close_time",
+   "volume"
+  ],
+  "trades": [
+   "ticker",
+   "yes_price",
+   "created_time"
+  ]
+ },
+ "outcomeFieldsRead": false,
+ "series": "KXAAAGASW",
+ "marketsInArchive": 57,
+ "eventsInArchive": 57,
+ "eventsWithVolume": 57,
+ "closeClocksNewYork": {
+  "Sun 23:59": 56,
+  "Mon 09:56": 1
+ },
+ "excludedByLongshotEntry": false,
+ "window": "last fill per rung 60-84 hours before the event's close",
+ "minRungSum": 0.8,
+ "tradesOnDisk": true,
+ "count": 22,
+ "decision": "22 < 30: arm 1 is not run.",
+ "eventsWithFillInWindow": 56
+}
