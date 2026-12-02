@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Fifteen more open sources beside each bet",
+    changes: [
+      { kind: "data", text: "New beside each question, where it applies: the chance the options market itself puts on a coin price level (read from Deribit's option prices), soccer, tennis and hockey ratings, central-bank rates outside the US, Treasury yields and mortgage rates, TSA counts, earthquake, hurricane and launch feeds, the AI-model leaderboard, thirty years of same-date temperatures, and on Polymarket how much money stands behind the price and who holds it." },
+      { kind: "model", text: "Only the options-chain reading joins the forward record, since it is a market's own price for the same level and date; on 102 live questions it sat within 1.6 points of the exchange on average. Ratings, base rates and background are shown as context and labelled as such. Recorded as a dated amendment." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "The first correction to pass its test: station-corrected temperature forecasts",
     changes: [
       { kind: "model", text: "A per-station, per-season correction to the weather models' forecast high passed the test written down beforehand: on 17,454 settled Kalshi daily-high contracts it beat the uncorrected forecast in both halves, and beat the same corrections carried to the wrong city. It did not beat the market's own price, so it is shown beside the price, not in place of it." },

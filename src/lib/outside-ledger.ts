@@ -91,5 +91,11 @@ export function admitMark(read: { id: string; method?: string }, question: { tit
   if (id.startsWith("espn-")) return !PART_GAME.test(text);
   if (id === "smarkets") return !PART_GAME.test(text);
   if (id.startsWith("cleveland-") || id === "bls") return !DEADLINE.test(text);
-  return true;
+  // Amendment 2: the options-chain reading for coins is a market's own price for the same level and date.
+  if (id.startsWith("deribit-options-")) {
+    const hours = question.closesAt ? (Date.parse(question.closesAt) - now) / 3600000 : null;
+    return !!method && !TOUCH.test(question.title) && hours != null && hours >= 12;
+  }
+  // Anything else is a model, a base rate or background: shown beside the price, never written to the record.
+  return false;
 }

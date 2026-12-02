@@ -56,6 +56,8 @@ test("only reads comparable to the exchange's price are admitted to the record",
   assert.equal(admitMark({ id: "espn-moneyline" }, q("Knicks vs. Bulls"), now), true);
   assert.equal(admitMark({ id: "espn-moneyline" }, q("Knicks vs. Bulls", "Resolves to the team that covers the spread of 4.5 points."), now), false);
   assert.equal(admitMark({ id: "predictit" }, q("Who wins?"), now), false);
+  assert.equal(admitMark({ id: "deribit-options-btc", method: "the slope of call prices" }, q("Bitcoin above ___ on December 6?: 50,000"), now), true);
+  for (const id of ["open-meteo-corrected", "acis-climatology", "usgs-quakes", "treasury-par-yield-10y", "freddie-mac-pmms-30y", "tsa-checkpoint", "clubelo", "tennis-elo", "moneypuck", "some-new-reader"]) assert.equal(admitMark({ id, method: "x" }, q("Anything"), now), false, id);
 });
 
 test("at three hundred settled questions without a clear result, the verdict is no", () => {

@@ -459,6 +459,14 @@
           "A stopping rule: a source with 300 settled blocks and a result still under three standard errors is reported as NOTHING FOUND at this size."
         ],
         "unchanged": "The entry rule, the fees, the result per dollar and the thresholds of 100 blocks and three standard errors."
+      },
+      "amendment2": {
+        "dated": "2026-12-02, made before any outside mark settled and before the source it admits wrote a mark.",
+        "changes": [
+          "A new source is admitted: deribit-options (the chance read from Deribit's option prices at the question's own level and date, cross-checked two ways), under the same conditions as the earlier Deribit reading: a stated method, not a touch question, at least 12 hours before the close. On 102 live questions its chance was within 1.6 points of the exchange's price on average.",
+          "The rule for unlisted sources is reversed: a source not named in amendment 1 or here is NOT written. Fifteen sources added on this date (club, tennis and hockey ratings, central banks, Treasury yields, mortgage rates, TSA counts, earthquakes, hurricanes, launches, the AI leaderboard, climatology, Polymarket's own book and flow) and the station-corrected weather forecast are models, base rates or background and stay out."
+        ],
+        "unchanged": "Everything else."
       }
     },
     {
