@@ -9,6 +9,8 @@ import type { Prediction } from "@/lib/predict";
 
 /** The most questions one run may take on; the time budget usually ends a run first. */
 const PER_RUN = 150;
+/** Kalshi questions read live in one run of the collector: a run comes every fifteen minutes. */
+const KALSHI_PER_RUN = 10;
 /** Candidate questions looked at per run, in pages of searchQuestions (fifty to a page): the most traded and the soonest closing. */
 const VOLUME_PAGES = 15;
 const CLOSING_PAGES = 6;
@@ -66,7 +68,12 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
     const prior = (await sql.query(`select distinct venue, event_id from outside_seen where event_id = any($1::text[])`, [keys])) as unknown as Array<{ venue: string; event_id: string }>;
     for (const r of prior) everRead.add(seenKey(r.venue, r.event_id));
   }
-  const picked = orderOutside(rows, seenToday, everRead, Date.now(), PER_RUN);
+  // Each Kalshi question costs that exchange two requests, and Kalshi refuses bursts: only a few are read per run.
+  // Polymarket questions fill the rest of the run. Kalshi questions left out keep their turn for a later run.
+  let kalshiTaken = 0;
+  const picked = orderOutside(rows, seenToday, everRead, Date.now(), PER_RUN * 3)
+    .filter((c) => c.venue !== "kalshi" || ++kalshiTaken <= KALSHI_PER_RUN)
+    .slice(0, PER_RUN);
   if (!picked.length) return "outside: every question asked today";
   // An exchange that refused a request is not asked again this run; its questions keep their turn for a later run.
   const refused = new Set<string>();

@@ -5,8 +5,52 @@ import type { Bet } from "./bets.ts";
 
 // ------------------------------------------------------------------ requests
 
-/** After an exchange refuses (429 or 403), it is not asked again from this server for this long. */
-export const COOL_MS = 30 * 60000;
+/**
+ * After an exchange refuses (429 or 403), it is not asked again from this server for this long. Fifteen minutes,
+ * down from thirty: requests to Kalshi are now paced (PACE_MS below), which is what keeps refusals rare, so a shorter
+ * wait costs little and the stored prices are fresher after one.
+ */
+export const COOL_MS = 15 * 60000;
+
+/**
+ * The least time between two requests to a host from this server, in milliseconds. Kalshi refuses bursts; every
+ * request to it, from any part of the site, takes its turn in one queue. A host not named here is not paced.
+ */
+export const PACE_MS: Record<string, number> = { "api.elections.kalshi.com": 400 };
+/** An identical request to a paced host within this time is answered from the first one's answer, not sent again. */
+export const SAME_MS = 15000;
+const nextTurn = new Map<string, number>();
+
+/** When this request may go, and the wait until then. Pure: the clock is passed in. */
+export function turnFor(host: string, now: number, turns: Map<string, number> = nextTurn): { at: number; wait: number } {
+  const gap = PACE_MS[host];
+  if (!gap) return { at: now, wait: 0 };
+  const at = Math.max(now, turns.get(host) ?? 0);
+  turns.set(host, at + gap);
+  return { at, wait: at - now };
+}
+
+/**
+ * Waits for this request's turn at its host. Returns false, without waiting, when the turn is further off than
+ * `maxWaitMs`: the caller then carries on with what it has stored, and the queue is not lengthened.
+ */
+export async function hostTurn(url: string, maxWaitMs = 6000): Promise<boolean> {
+  const host = hostOf(url);
+  const gap = PACE_MS[host];
+  if (!gap) return true;
+  const now = Date.now();
+  const due = Math.max(now, nextTurn.get(host) ?? 0);
+  if (due - now > maxWaitMs) return false;
+  nextTurn.set(host, due + gap);
+  if (due > now) await new Promise((resolve) => setTimeout(resolve, due - now));
+  return true;
+}
+/** For tests: forget the queue. */
+export function forgetTurns(): void {
+  nextTurn.clear();
+  sameAnswers.clear();
+}
+const sameAnswers = new Map<string, { at: number; got: Promise<Got> }>();
 const refusedAt = new Map<string, number>();
 
 export const hostOf = (url: string): string => {
@@ -46,6 +90,27 @@ export async function getJson(url: string, init: { timeoutMs?: number; method?: 
   const host = hostOf(url);
   if (refusedSince(host) != null) return { status: 429, body: null, skipped: true };
   const ms = Math.max(500, Math.min(15000, Math.floor(init.timeoutMs ?? 15000)));
+  if (PACE_MS[host] && (init.method ?? "GET") === "GET") {
+    // The same question asked twice within a few seconds (two visitors opening one page) is sent once.
+    const kept = sameAnswers.get(url);
+    if (kept && Date.now() - kept.at < SAME_MS) return kept.got;
+    const got = sendPaced(url, init, ms);
+    sameAnswers.set(url, { at: Date.now(), got });
+    if (sameAnswers.size > 400) for (const [k, v] of sameAnswers) if (Date.now() - v.at >= SAME_MS) sameAnswers.delete(k);
+    return got;
+  }
+  return send(url, init, ms);
+}
+
+async function sendPaced(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }, ms: number): Promise<Got> {
+  // A request whose turn is further off than half its own time limit is not sent: the caller uses stored figures.
+  if (!(await hostTurn(url, Math.max(1000, ms / 2)))) return { status: 0, body: null, skipped: true };
+  if (refusedSince(hostOf(url)) != null) return { status: 429, body: null, skipped: true };
+  return send(url, init, ms);
+}
+
+async function send(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }, ms: number): Promise<Got> {
+  const host = hostOf(url);
   try {
     const res = await fetch(url, { method: init.method, body: init.body, headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0", ...(init.headers ?? {}) }, signal: AbortSignal.timeout(ms) });
     if (res.status === 429 || res.status === 403) noteRefusal(host);

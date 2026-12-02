@@ -208,3 +208,18 @@ test("a malformed question key is not found, never an error", () => {
   assert.equal(parseKey(undefined), null);
   assert.equal(parseKey(42), null);
 });
+
+import { PACE_MS, turnFor } from "./bets-guard.ts";
+
+test("requests to Kalshi take turns a fixed gap apart; other hosts are not paced", () => {
+  const turns = new Map<string, number>();
+  const host = "api.elections.kalshi.com";
+  const gap = PACE_MS[host];
+  assert.ok(gap >= 250);
+  assert.deepEqual(turnFor(host, 1000, turns), { at: 1000, wait: 0 });
+  assert.deepEqual(turnFor(host, 1000, turns), { at: 1000 + gap, wait: gap });
+  assert.deepEqual(turnFor(host, 1010, turns), { at: 1000 + 2 * gap, wait: 2 * gap - 10 });
+  // After a quiet spell the next request goes at once.
+  assert.deepEqual(turnFor(host, 1000 + 10 * gap, turns), { at: 1000 + 10 * gap, wait: 0 });
+  assert.deepEqual(turnFor("gamma-api.polymarket.com", 1000, turns), { at: 1000, wait: 0 });
+});

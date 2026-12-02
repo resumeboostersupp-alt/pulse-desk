@@ -27,16 +27,16 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** One request at a time, with a pause. The exchange answers 429 above a modest rate. */
 export async function kalshi(path: string): Promise<unknown> {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${KALSHI}${path}`, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15000) });
-    if (res.status === 429 && attempt < 2) {
-      await pause(1500 * (attempt + 1));
-      continue;
-    }
-    if (!res.ok) throw new Error(`Kalshi ${res.status}`);
-    await pause(150);
-    return res.json();
-  }
+  // Every request to Kalshi from this site takes its turn in one queue, and a refusal is not retried: the exchange
+  // is left alone until the cooling-off time has passed.
+  const { hostTurn, noteRefusal, refusedSince, hostOf } = await import("@/lib/bets-guard");
+  const url = `${KALSHI}${path}`;
+  if (refusedSince(hostOf(url)) != null) throw new Error("Kalshi is cooling off after a refusal");
+  if (!(await hostTurn(url, 8000))) throw new Error("Kalshi queue is full");
+  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15000) });
+  if (res.status === 429 || res.status === 403) noteRefusal(hostOf(url));
+  if (!res.ok) throw new Error(`Kalshi ${res.status}`);
+  return res.json();
 }
 
 /** Middle of a tight quote, else the last trade. null when neither is usable. */

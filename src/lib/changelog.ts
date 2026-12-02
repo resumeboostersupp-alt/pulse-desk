@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Kalshi is asked more gently, so its prices stay fresher",
+    changes: [
+      { kind: "fix", text: "Kalshi had been refusing this site's requests on and off, leaving its prices up to an hour old. Every request to Kalshi, from any part of the site, now takes its turn in one queue a fixed gap apart; two visitors asking the same thing within a few seconds share one answer; a refusal is no longer retried; and the collector reads at most ten Kalshi questions live per run where it had been allowed 150. After a refusal the site waits fifteen minutes, down from thirty." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "The exchange tabs audited and rebuilt, and one simple card for every market",
     changes: [
       { kind: "fix", text: "Every figure on thirty Polymarket questions was checked against Polymarket's own data at the same moment, and the faults found were fixed: the day's move shown for the wrong side of a two-sided bet, 'live' shown when no live quote had come back, a closing time that could differ between the list and the opened question, picks that could differ between the two on a tie, and questions above 98.5 dropped from search without a word. Stored prices are now marked as stored, with their time." },

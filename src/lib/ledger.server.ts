@@ -25,8 +25,18 @@ import { metricsAt, SCREENS, SCREEN_HORIZON, type ScreenId } from "@/lib/screens
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 
+async function kalshiGate(url: string): Promise<void> {
+  if (!url.includes("kalshi.com")) return;
+  const { hostTurn, refusedSince, hostOf } = await import("@/lib/bets-guard");
+  if (refusedSince(hostOf(url)) != null) throw new Error("Upstream cooling off after a refusal");
+  if (!(await hostTurn(url, 8000))) throw new Error("Upstream queue is full");
+}
+
 async function getJson(url: string, ms = 15000): Promise<unknown> {
+  // Kalshi requests take their turn in the site-wide queue and respect a refusal's cooling-off time.
+  await kalshiGate(url);
   const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) });
+  if ((res.status === 429 || res.status === 403) && url.includes("kalshi.com")) (await import("@/lib/bets-guard")).noteRefusal(new URL(url).host);
   if (!res.ok) throw new Error(`Upstream ${res.status}`);
   return res.json();
 }
