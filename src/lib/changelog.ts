@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Who to pick, and where the market may be wrong, at the top of the Kalshi and Polymarket tabs",
+    changes: [
+      { kind: "feature", text: "Each exchange tab now opens with two lists. 'Who to pick' names the favourite on the most traded questions closing within a month, with its chance, what a dollar returns if it is right, whether the quote is firm, and whether any outside source agrees or disagrees. Press a pick for the full prediction." },
+      { kind: "feature", text: "'Where the market may be wrong' lists bets an outside source puts at least 5 points better than the asking price after fees, biggest upside first. It is labelled unproven until the forward record shows a source beats the price." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A forward record of where outside sources disagree with the price",
     changes: [
       { kind: "feature", text: "The Kalshi and Polymarket tabs now list every bet where an outside source (options, futures, bookmakers, weather models, other forecasting sites) implies a chance at least 5 points better than the asking price after fees." },

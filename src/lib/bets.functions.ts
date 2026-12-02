@@ -148,3 +148,16 @@ export const loadOutsideRecord = createServerFn({ method: "POST" }).handler(asyn
     return null;
   }
 });
+
+/** The likeliest winners and the bets an outside source says are priced wrong, for the top of the exchange tabs. */
+export const loadPicks = createServerFn({ method: "POST" })
+  .validator((input: { venue?: string }) => input)
+  .handler(async ({ data }) => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { picksBoard } = await import("@/lib/outside-ledger.server");
+      return await picksBoard(await getSql(), data.venue);
+    } catch {
+      return null;
+    }
+  });

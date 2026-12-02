@@ -114,3 +114,95 @@ export async function outsideRecord(sql: Sql): Promise<OutsideRecord> {
   }).sort((a, b) => b.marks - a.marks);
   return { since: marks[0]?.at.slice(0, 10) ?? null, marks: marks.length, needed: NEEDED_BLOCKS, threshold: THRESHOLD, sources, all: tally([...bySource.values()].flatMap((s) => s.rows)), gaps: gaps.sort((a, b) => b.edge - a.edge).slice(0, 40) };
 }
+
+export type Pick = {
+  venue: string;
+  key: string;
+  title: string;
+  url: string;
+  closesAt: string | null;
+  /** Who or what to pick, its chance by the exchange's price, what a share costs and what a dollar staked returns if it is right. */
+  pick: string;
+  chance: number;
+  cost: number | null;
+  returns: number | null;
+  /** Buyers and sellers within three cents of each other. */
+  firm: boolean;
+  /** What outside sources read in the last two days say about the same outcome, as a chance for the pick. */
+  sources: Array<{ name: string; chance: number }>;
+  /** strong: firm quote and an outside source agrees, none disagrees. contested: a source differs by five points or more. price: nothing outside to check it against. */
+  strength: "strong" | "contested" | "price";
+};
+export type Upside = OutsideGap & { /** What a dollar staked returns if the source is right, after the fee. */ returns: number; /** The return to expect per dollar if the source's chance is the true one. */ expected: number };
+export type PicksBoard = { winners: Pick[]; wrong: Upside[]; marks: number; since: string | null };
+
+/**
+ * The two lists a visitor wants first: the likeliest winners among heavily traded questions closing within a
+ * month, each checked against whatever outside sources have said about it; and the bets where an outside source
+ * says the price is wrong, ordered by what they would return if the source is right. The first list is the
+ * exchange's own price, which the audit found accurate. The second is unproven until the forward record matures.
+ */
+export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard> {
+  const venue = venueIn === "kalshi" || venueIn === "polymarket" ? venueIn : undefined;
+  const { searchQuestions } = await import("@/lib/bets.server");
+  const { leaderOf } = await import("@/lib/bets");
+  const { feeAt } = await import("@/lib/outside-ledger");
+  const rows: Awaited<ReturnType<typeof searchQuestions>>["rows"] = [];
+  // The most traded questions, in order of trading; those with a clear favourite are kept below and shown surest first.
+  for (let offset = 0; offset < 900; offset += 60) {
+    const page = await searchQuestions(sql, { venue, offset });
+    rows.push(...page.rows);
+    if (page.rows.length < 60) break;
+  }
+  // One pick per family of questions: a ladder of "Bitcoin above ___" bets is one question asked many ways.
+  const families = new Set<string>();
+  const recent = await sql<{ venue: string; id: string; source: string; chance: number }>`
+    select distinct on (venue, id, source) venue, id, source, chance from outside_marks where at > now() - interval '2 days' order by venue, id, source, at desc`;
+  const byBet = new Map<string, Array<{ name: string; chance: number }>>();
+  for (const m of recent) {
+    const k = `${m.venue}|${m.id}`;
+    const name = NAMES[family(m.source)] ?? family(m.source);
+    if (!byBet.has(k)) byBet.set(k, []);
+    if (!byBet.get(k)!.some((x) => x.name === name)) byBet.get(k)!.push({ name, chance: Number(m.chance) });
+  }
+  const month = Date.now() + 30 * 86400000;
+  const winners: Pick[] = [];
+  for (const q of rows) {
+    if (winners.length >= 30) break;
+    if (!q.closesAt || Date.parse(q.closesAt) > month || Date.parse(q.closesAt) < Date.now()) continue;
+    const lead = leaderOf(q.top.map((t) => ({ ...t })) as Parameters<typeof leaderOf>[0], q.exclusive);
+    const top = q.top[0];
+    // Above 95 in 100 a pick is all but settled and pays almost nothing; below 60 there is no clear favourite.
+    if (!lead || !top || lead.chance < 0.6 || lead.chance > 0.95) continue;
+    const stem = `${q.venue}|${q.title.split(":")[0].replace(/\d[\d,.]*/g, "#").trim().toLowerCase()}`;
+    if (families.has(stem)) continue;
+    // A pick whose asking price is far from its chance has a stale or one-sided quote: its return would mislead.
+    if (lead.cost == null || Math.abs(lead.cost - lead.chance) > 0.06) continue;
+    families.add(stem);
+    const yesIsPick = q.exclusive && q.top.length > 1 ? true : !lead.against && !(top.other && lead.label === top.other);
+    const sources = (byBet.get(`${q.venue}|${top.id}`) ?? []).map((x) => ({ name: x.name, chance: yesIsPick ? x.chance : 1 - x.chance }));
+    const firm = top.bid != null && top.ask != null && top.ask - top.bid <= 0.03;
+    const off = sources.some((x) => Math.abs(x.chance - lead.chance) >= 0.05);
+    const agree = sources.some((x) => Math.abs(x.chance - lead.chance) < 0.05);
+    const fee = lead.cost != null ? feeAt(q.venue, lead.cost) : 0;
+    winners.push({
+      venue: q.venue, key: q.key, title: q.title, url: q.url, closesAt: q.closesAt,
+      pick: lead.named ? lead.label : lead.against ? "No" : "Yes",
+      chance: lead.chance, cost: lead.cost, returns: lead.cost != null && lead.cost > 0 ? (1 - lead.cost - fee) / (lead.cost + fee) : null,
+      firm, sources, strength: off ? "contested" : firm && agree ? "strong" : "price",
+    });
+  }
+  winners.sort((a, b) => b.chance - a.chance);
+  winners.splice(14);
+  const record = await outsideRecord(sql);
+  const wrong = record.gaps
+    .filter((g) => !venue || g.venue === venue)
+    .map((g) => {
+      const fee = feeAt(g.venue, g.price);
+      const side = g.side === "yes" ? g.chance : 1 - g.chance;
+      return { ...g, returns: (1 - g.price - fee) / (g.price + fee), expected: side / (g.price + fee) - 1 };
+    })
+    .sort((a, b) => b.expected - a.expected)
+    .slice(0, 12);
+  return { winners, wrong, marks: record.marks, since: record.since };
+}

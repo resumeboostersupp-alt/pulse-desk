@@ -8,6 +8,7 @@ import { betTrend } from "@/lib/bet-trend-results";
 import { BetForecastTests } from "@/components/bet-forecast-tests";
 import { BetGapsPanel } from "@/components/bet-gaps";
 import { OutsideLedger } from "@/components/outside-ledger";
+import { BetPicks } from "@/components/bet-picks";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
 import { propsResults } from "@/lib/props-results";
@@ -250,6 +251,8 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           </div>
         </details>
       </section>
+
+      <BetPicks only={only} />
 
       <section className="rounded-xl border border-border bg-surface">
         <div role="tablist" aria-label="Order" className="flex gap-1 overflow-x-auto border-b border-border px-3 py-2">
