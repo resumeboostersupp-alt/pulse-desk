@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A study of what comes before a sharp rise",
+    changes: [
+      { kind: "model", text: "New page under Find, Before a sharp rise. Thirty conditions were fixed in advance, searched on 2022 to 2024 and checked on 2025 to 2026. Thirteen repeated, and they mostly say one thing: the stock already swings hard, has fallen far, or trades at a low price. None of the 14 market-wide conditions (rates, the VIX, the dollar, oil, the month) repeated. A score built on the earlier years picked a top tenth that had a close 50% higher within 60 sessions 27.7% of the time against 8.0% for any stock. The same picks had a close 40% lower 18.3% of the time against 5.1%, and the typical pick ended no higher than the typical stock. So it finds stocks that move a lot, in both directions, not winners." },
+      { kind: "data", text: "Known flaws, stated on the page: companies that failed are missing, prices are adjusted for later splits (which makes some past winners look cheaper than they were), and five years is one market cycle. The score is history only and is not shown on any stock until it has been tested forward." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Three tests of when to buy",
     changes: [
       { kind: "model", text: "Open or close: across 224 stocks, stock funds, bond funds, commodity funds, futures and currencies, buying at the open or at the close made no clear difference. Coins read as better at the open, but that rests on one coin (TON) whose price history looks wrong, so it is not a finding to use." },
