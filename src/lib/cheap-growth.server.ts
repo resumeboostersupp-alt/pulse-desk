@@ -476,6 +476,7 @@ export async function collectCheapGrowth(sql: Sql, opts: { now?: Date; budgetMs?
   const sessionPending = !Number(have?.n) && writeWindowOpen(cheap.day, now);
   try {
     // While a session is waiting, the rotation gets half the budget, price-flagged stocks first.
+    notes.push(await (await import("@/lib/sec-check.server")).collectSecCheck(sql, cheap.priceFlagged, now).catch((e) => `sec check failed: ${e instanceof Error ? e.message : "unknown"}`));
     notes.push(await rotateFigures(sql, symbols, cheap.priceFlagged, started + (sessionPending ? budget / 2 : budget), now, opts.maxCompanies ?? MAX_COMPANIES));
     if (sessionPending) notes.push(await writeSession(sql, cheap, started + budget, now));
   } catch (error) {
@@ -685,8 +686,11 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     const figs = await loadPrefixed<StoredFigs>(sql, FIGS, want);
     const news = await loadPrefixed<StoredNews>(sql, NEWS, want);
     const markets = new Map(cheapUniverse.markets.map((m) => [m.s, m]));
+    const { SEC_FACTS } = await import("@/lib/sec-check.server");
+    const secOn = (await import("@/lib/outside/sec-contact")).secContact() != null;
+    const secs = secOn ? await loadPrefixed<{ facts: import("@/lib/outside/sec-facts").SecFacts | null }>(sql, SEC_FACTS, want) : null;
     for (const s of cheap.priceFlagged) {
-      const detail = businessNote({ symbol: s, name: names.get(s) ?? null, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null });
+      const detail = businessNote({ symbol: s, name: names.get(s) ?? null, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null, ...(secs && secs.has(s) ? { sec: secs.get(s)!.facts } : {}) });
       notes[s] = { symbol: s, name: names.get(s) ?? s, summary: noteSentence(detail), ageNote: detail.age, status: detail.status, detail };
     }
     const index = await figsIndex(sql);

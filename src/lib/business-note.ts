@@ -8,6 +8,7 @@
 // source is unreliable and then gives NO growth figure, saying why; (2) describes a company with no revenue from its
 // cash instead of saying there is nothing; (3) says cash use over four quarters, not one, before quoting a runway;
 // and (4) states amounts in dollars so a reader can check them against the company's own report.
+import { secView, type SecFacts } from "./outside/sec-facts.ts";
 import { GROWTH_RULE, computeFacts, daysBetween, newsLean, type Figures, type Lean, type NewsItem, type QuarterFig } from "./cheap-growth.ts";
 
 export type QuarterFlow = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null };
@@ -29,6 +30,8 @@ export type BusinessNote = {
   age: string | null;
   /** When the site last read the company's figures. */
   readAt: string | null;
+  /** What the company's own filing with the SEC says about the same quarter; null when it has not been read. */
+  check: string | null;
 };
 
 export function dollars(x: number): string {
@@ -148,6 +151,8 @@ export type NoteInput = {
   day: string;
   market: { sec: string; ind: string; cap: number } | null;
   stored: { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null } | null;
+  /** The SEC's copy of the company's quarterly revenue, when it has been read. */
+  sec?: SecFacts | null;
   news: { readAt: string; items: NewsItem[] } | null;
 };
 
@@ -159,16 +164,45 @@ export function businessNote(input: NoteInput): BusinessNote {
   const lean = news ? newsLean(about, news.readAt) : null;
   const headlines = [...about].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 2);
   const base = { symbol, what: what || null, headlines, headlineLean: leanWords(lean), readAt: stored?.readAt ?? null };
-  if (!stored) return { ...base, status: "unread", revenue: "The company's figures have not been read yet. Flagged stocks are read first, a few at each half-hourly pass.", cash: null, cautions: [], age: null };
+  const sec = input.sec ? secView(input.sec, day) : null;
+  const secUsable = sec != null && sec.ageDays <= GROWTH_RULE.maxFigureAgeDays;
+  /** The revenue sentence written from the SEC's figures, for when the usual source has nothing sound to offer. */
+  const fromSec = (): string => {
+    const v = sec!;
+    const cmp = v.yoy != null && v.yearAgo != null ? (Math.abs(v.yoy) < 0.005 ? ", level with a year earlier" : `, ${v.yoy > 0 ? "up" : "down"} ${pct(v.yoy)} on a year earlier (${dollars(v.yearAgo)})`) : "; no year-earlier quarter is on file to compare";
+    return `From the company's own filings with the SEC: revenue of ${dollars(v.revenue)} in the quarter to ${v.end}${cmp}.${v.filed ? ` Filed ${v.filed}.` : ""}`;
+  };
+  const secAge = sec ? `Figures for the quarter to ${sec.end}, ${sec.ageDays} days old.` : null;
+  if (!stored) return secUsable ? { ...base, status: "ok", revenue: fromSec(), cash: null, cautions: [], age: secAge, check: null } : { ...base, status: "unread", revenue: "The company's figures have not been read yet. Flagged stocks are read first, a few at each half-hourly pass.", cash: null, cautions: [], age: null, check: null };
   if (!stored.figures) {
+    if (secUsable) return { ...base, status: "ok", revenue: fromSec(), cash: null, cautions: [], age: secAge, check: null };
     return stored.status === "error"
-      ? { ...base, status: "error", revenue: "The source did not answer for this company; it is tried again within a day.", cash: null, cautions: [], age: null }
-      : { ...base, status: "none", revenue: "The source has no quarterly statements for this company. That is common for a company based abroad that reports twice a year.", cash: null, cautions: [], age: null };
+      ? { ...base, status: "error", revenue: "The source did not answer for this company; it is tried again within a day.", cash: null, cautions: [], age: null, check: null }
+      : { ...base, status: "none", revenue: "The source has no quarterly statements for this company. That is common for a company based abroad that reports twice a year.", cash: null, cautions: [], age: null, check: null };
   }
   const r = revenueLine(stored.figures, day);
   const cautions = r.status === "doubt" || r.status === "problem" ? figureDoubts(stored.figures, day) : [];
   if (stored.status === "error") cautions.push("the last attempt to re-read these figures failed, so they are from an earlier read");
-  return { ...base, status: r.status, revenue: r.text, cash: cashLine(stored.figures, day), cautions, age: r.age };
+  const cash = cashLine(stored.figures, day);
+  // The usual source is doubted, stale or shows no revenue, and the SEC has a recent quarter: the SEC's figures are shown instead.
+  if (r.status !== "ok" && secUsable && sec!.revenue > 0) {
+    const why = cautions.length ? ` Nasdaq's page was not used: ${cautions.join("; ")}.` : "";
+    return { ...base, status: "ok", revenue: fromSec(), cash, cautions: [], age: secAge, check: why.trim() || null };
+  }
+  let check: string | null = null;
+  let status = r.status;
+  const f = r.status === "ok" ? computeFacts(stored.figures, day) : null;
+  if (f && sec && Math.abs(daysBetween(sec.end, f.latestEnd)) <= 10 && f.revenue > 0 && sec.revenue > 0) {
+    // Nasdaq cuts large figures to the million, so a figure is taken to match within 3% or within its cut.
+    const agrees = Math.abs(sec.revenue / f.revenue - 1) <= 0.03 || (!f.exact && Math.abs(sec.revenue - f.revenue) <= 1e6);
+    if (agrees) check = `Checked against the company's own filing with the SEC${sec.filed ? `, filed ${sec.filed}` : ""}: the revenue figure matches.`;
+    else {
+      status = "doubt";
+      cautions.push(`the company's own filing with the SEC shows ${dollars(sec.revenue)} for this quarter, not ${dollars(f.revenue)}`);
+      return { ...base, status, revenue: fromSec(), cash, cautions, age: r.age, check: "The two sources disagree, so the SEC's figure is shown." };
+    }
+  } else if (f && input.sec !== undefined) check = input.sec && sec ? `The SEC's newest filed quarter is to ${sec.end}, so this quarter could not be checked against it.` : "No quarterly filing with the SEC was found to check this against.";
+  return { ...base, status, revenue: r.text, cash, cautions, age: r.age, check };
 }
 
 /** One sentence for a table cell. */

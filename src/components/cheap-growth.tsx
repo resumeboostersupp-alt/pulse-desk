@@ -214,6 +214,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                   {d.cautions.length > 0 && (
                     <p className="mt-1 text-xs text-down">Why: {d.cautions.join("; ")}.</p>
                   )}
+                  {d.check && <p className="mt-1 text-xs text-muted">{d.check}</p>}
                   {d.cash && <p className="mt-1">{d.cash}</p>}
                   <p className="mt-2 text-xs text-muted">{d.headlineLean}</p>
                   {d.headlines.length > 0 && (

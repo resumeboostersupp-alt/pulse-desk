@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Business notes can be checked against the company's own SEC filings",
+    changes: [
+      { kind: "data", text: "Under $10: for each flagged stock, the revenue figure can now be compared with the company's own quarterly filing with the SEC. When the two match, the card says so and gives the filing date. When they disagree, or the usual source's figures look wrong, the SEC's figure is shown instead, with the reason. This is off until a contact address is set on the host, which the SEC asks of every automated reader; it needs no key." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Under $10: the business notes are checked before they are shown",
     changes: [
       { kind: "fix", text: "One company was described as having revenue up 1153% on a year ago. The source's figures for it were wrong: a quarter was missing and another was far out of line with the quarters around it. Figures like that are now caught, no growth figure is given, and the reason is shown. The growth lists carry the same caution." },

@@ -1,0 +1,67 @@
+// Reads the SEC's own copy of the figures for the stocks the Under $10 price rules flagged, so the business notes can
+// be checked against the company's filings instead of resting on one source. Runs only when SEC_CONTACT is set.
+// kv: "sec-ciks" (ticker -> CIK for the cheap list, refreshed weekly), "sec-facts:<SYMBOL>" (one compact read per
+// company, re-read after 7 days), "sec-pause" (after a 403 or 429: no SEC read for 24 hours, nothing else is tried).
+import type { Sql } from "@/lib/db";
+import { SecRefused, fetchCompanyFacts, fetchTickers, type SecFacts } from "@/lib/outside/sec-facts";
+import { secContact } from "@/lib/outside/sec-contact";
+
+export const SEC_FACTS = "sec-facts:";
+const CIKS_KEY = "sec-ciks";
+const PAUSE_KEY = "sec-pause";
+const WEEK = 7 * 86400_000;
+const PER_PASS = 8;
+
+export type StoredSec = { readAt: string; status: "ok" | "none" | "no-cik"; facts: SecFacts | null };
+
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? JSON.parse(v) : v) as T;
+async function readKv<T>(sql: Sql, key: string): Promise<{ value: T; at: string } | null> {
+  const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${key}`;
+  return row ? { value: asJson<T>(row.value), at: row.at } : null;
+}
+const writeKv = (sql: Sql, key: string, value: unknown) => sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+
+export async function collectSecCheck(sql: Sql, symbols: string[], now: Date = new Date(), fetchImpl: typeof fetch = fetch): Promise<string> {
+  if (!secContact()) return "sec check: no contact set (SEC_CONTACT)";
+  const pause = (await readKv<{ until: string; status: number }>(sql, PAUSE_KEY))?.value;
+  if (pause && Date.parse(pause.until) > now.getTime()) return `sec check: paused until ${pause.until.slice(0, 16)}Z after a ${pause.status}`;
+  const until = Date.now() + 15_000;
+  try {
+    let ciks = await readKv<Record<string, string>>(sql, CIKS_KEY);
+    if (!ciks || now.getTime() - Date.parse(ciks.at) > WEEK) {
+      const { cheapUniverse } = await import("@/lib/cheap-universe-data");
+      const fresh = await fetchTickers(new Set(cheapUniverse.markets.map((m) => m.s.replace(/\./g, "-").toUpperCase())), fetchImpl);
+      if (fresh && Object.keys(fresh).length) {
+        await writeKv(sql, CIKS_KEY, fresh);
+        ciks = { value: fresh, at: now.toISOString() };
+      }
+    }
+    if (!ciks) return "sec check: the SEC's ticker list did not load";
+    let read = 0;
+    let none = 0;
+    for (const symbol of symbols) {
+      if (read + none >= PER_PASS || Date.now() >= until) break;
+      const have = await readKv<StoredSec>(sql, `${SEC_FACTS}${symbol}`);
+      if (have && now.getTime() - Date.parse(have.value.readAt) < WEEK) continue;
+      const cik = ciks.value[symbol.toUpperCase()];
+      if (!cik) {
+        await writeKv(sql, `${SEC_FACTS}${symbol}`, { readAt: now.toISOString(), status: "no-cik", facts: null } satisfies StoredSec);
+        none++;
+        continue;
+      }
+      const facts = await fetchCompanyFacts(cik, fetchImpl);
+      const usable = facts && facts.quarters.length ? facts : null;
+      await writeKv(sql, `${SEC_FACTS}${symbol}`, { readAt: now.toISOString(), status: usable ? "ok" : "none", facts: usable } satisfies StoredSec);
+      if (usable) read++;
+      else none++;
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return `sec check: ${read} read, ${none} with nothing usable`;
+  } catch (error) {
+    if (error instanceof SecRefused) {
+      await writeKv(sql, PAUSE_KEY, { status: error.status, until: new Date(now.getTime() + 86400_000).toISOString() });
+      return `sec check: paused for a day, ${error.message}`;
+    }
+    throw error;
+  }
+}
