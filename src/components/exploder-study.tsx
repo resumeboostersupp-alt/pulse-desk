@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { exploderResults, type ExploderCandidate, type ExploderCompare, type ExploderResults, type ExploderSide } from "@/lib/exploder-results";
+import { ExploderExits } from "@/components/exploder-exits";
+import { ExploderForward } from "@/components/exploder-forward";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 
@@ -619,6 +621,8 @@ export function ExploderStudy() {
       <DidNotRepeat />
       <MarketWide />
       <Score />
+      <ExploderForward />
+      <ExploderExits />
       <Research />
       <Limits />
       <Strongest />

@@ -39,3 +39,44 @@ test("the headline says VOID plainly and otherwise gives both sides and the flaw
   assert.match(text, /did not pass its registered test/);
   assert.match(text, /failed are missing/);
 });
+
+import { compare, fewInLast, fullUrl, keepComplete, missingMonths } from "./backtest-model-portfolio.mjs";
+
+test("the amendment asks for monthly prices from the earliest month, not range=max", () => {
+  const url = fullUrl("BRK-B", 1764700000);
+  assert.match(url, /^https:\/\/query1\.finance\.yahoo\.com\/v8\/finance\/chart\/BRK-B\?/);
+  assert.match(url, /interval=1mo&period1=0&period2=1764700000/);
+  assert.doesNotMatch(url, /range=/);
+});
+
+test("the monthly check counts stocks with fewer than 12 of the last 13 month-ends", () => {
+  const cal = Array.from({ length: 13 }, (_, k) => `2026-${String(k + 1).padStart(2, "0")}`.replace("2026-13", "2027-01"));
+  const full = new Map(cal.map((m) => [m, 1]));
+  const quarterly = new Map(cal.filter((_, k) => k % 3 === 0).map((m) => [m, 1]));
+  const oneGap = new Map(cal.slice(1).map((m) => [m, 1]));
+  assert.equal(fewInLast(new Map([["A", full], ["B", quarterly], ["C", oneGap]]), cal), 1);
+});
+
+test("a stock missing any month-end after its first is left out; a late listing is not", () => {
+  const cal = ["2000-01", "2000-02", "2000-03", "2000-04"];
+  const late = new Map([["2000-03", 1], ["2000-04", 1]]);
+  const holed = new Map([["2000-01", 1], ["2000-03", 1], ["2000-04", 1]]);
+  const stale = new Map([["2000-01", 1], ["2000-02", 1], ["2000-03", 1]]);
+  assert.equal(missingMonths(late, cal), false);
+  assert.equal(missingMonths(holed, cal), true);
+  assert.equal(missingMonths(stale, cal), true);
+  const { kept, left } = keepComplete(new Map([["L", late], ["H", holed], ["S", stale]]), cal);
+  assert.deepEqual([...kept.keys()], ["L"]);
+  assert.deepEqual(left, ["H", "S"]);
+});
+
+test("the comparison says in its first line when the verdicts disagree", () => {
+  const r = (verdict) => ({ verdict, why: "w", headline: "h", source: "s", stocks: 1, from: "2001-01", to: "2026-10", split: "2013-12", run: null, placebo: null });
+  const same = compare(r("NO EDGE"), 1000, r("NO EDGE"), 1500);
+  assert.equal(same.agree, true);
+  assert.match(same.firstLine, /same verdict: NO EDGE/);
+  const diff = compare(r("NO EDGE"), 1000, r("PASS"), 1500);
+  assert.equal(diff.agree, false);
+  assert.match(diff.firstLine, /disagree.*said NO EDGE.*says PASS/);
+  assert.equal(diff.second.avgRanked, 1500);
+});

@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Three more registered results: exit rules, the portfolio re-run, and a forward test of the sharp-rise score",
+    changes: [
+      { kind: "model", text: "Exit rules on the sharp-rise picks (trailing stop, fixed stop, profit target, selling half): none did better than simply holding for 60 sessions, in either half of history. The full table is on the study page." },
+      { kind: "model", text: "The model stock portfolio was run again on complete monthly prices, as its dated amendment required. The result is the same: no edge. It returned 29.6% a year against 18.4% for owning every stock, with a worst fall of 66% against 49%, but the gap was 1.59 and 1.97 standard errors in the two halves against the 2 needed in both. Both runs are shown side by side." },
+      { kind: "feature", text: "The sharp-rise score is now tested forward: each week its top tenth is written down before the next session opens and scored 60 sessions later against every eligible stock. It is judged once, at 26 scored weeks or on 2028-01-31. It is a test, not a buy list." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A full bug audit: 16 fixes",
     changes: [
       { kind: "fix", text: "Records: price levels for stocks, funds, futures and currencies were written again on Saturday and Sunday from Friday's prices, so Friday counted two or three times; that has stopped. Levels and the options test are no longer scored on a day that is still trading. Toncoin's levels were being built from the wrong token's history and are now left out. One delayed prediction-market question can no longer hold up the scoring of every other one, and the count of scored questions is now the true total." },

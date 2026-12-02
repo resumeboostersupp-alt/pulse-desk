@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useLivePrices } from "@/lib/use-live-prices";
+import { Fold } from "@/components/ui/fold";
 import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type ModelLoad } from "@/lib/model-portfolio.functions";
 import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
 import { PAPER_START, paperNow, type PaperAccount } from "@/lib/paper-account";
@@ -257,6 +258,51 @@ function Changes({ sells, buys, skipped, asOf, first }: { sells: LiveSell[]; buy
  * when it is next reviewed and what would make it leave, with the rule's record against owning every stock.
  * A description of what a rule holds, not advice. Pass `live` to use the caller's live price map.
  */
+function TwoRuns({ history }: { history: ModelLoad["history"] }) {
+  const { first, second } = history.comparedWithFirst;
+  const check = history.monthlyCheck;
+  const p = (v: number | null, d = 1) => (v == null ? "n/a" : pc(v, d));
+  const n = (v: number | null) => (v == null ? "n/a" : v.toFixed(2));
+  const rows: Array<[string, string, string]> = [
+    ["Result", first.verdict, second.verdict],
+    ["Period", `${first.from} to ${first.to}`, `${second.from} to ${second.to}`],
+    ["Stocks in the file", first.stocks.toLocaleString(), second.stocks.toLocaleString()],
+    ["Stocks ranked in an average month", Math.round(first.avgRanked).toLocaleString(), Math.round(second.avgRanked).toLocaleString()],
+    ["Portfolio a year / every stock a year", `${p(first.portfolioYearly)} / ${p(first.yardstickYearly)}`, `${p(second.portfolioYearly)} / ${p(second.yardstickYearly)}`],
+    ["Worst fall, portfolio / every stock", `${p(first.portfolioWorstFall, 0)} / ${p(first.yardstickWorstFall, 0)}`, `${p(second.portfolioWorstFall, 0)} / ${p(second.yardstickWorstFall, 0)}`],
+    ["Gap a month", p(first.gapPerMonth, 2), p(second.gapPerMonth, 2)],
+    ["Standard errors, earlier / later half (2 needed in both)", `${n(first.firstHalfT)} / ${n(first.secondHalfT)}`, `${n(second.firstHalfT)} / ${n(second.secondHalfT)}`],
+    ["Random portfolios beaten", p(first.placeboBeaten, 1), p(second.placeboBeaten, 1)],
+  ];
+  return (
+    <Fold summary="The two history runs side by side" className="mt-3">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[30rem] text-left text-sm">
+          <thead className="text-xs text-muted">
+            <tr>
+              <th className="py-1 pr-3 font-medium"></th>
+              <th className="py-1 pr-3 font-medium">First run</th>
+              <th className="py-1 font-medium">Second run (of record)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, a, b]) => (
+              <tr key={label} className="border-t border-border">
+                <td className="py-1 pr-3 text-muted">{label}</td>
+                <td className="py-1 pr-3 tabular-nums">{a}</td>
+                <td className="py-1 tabular-nums">{b}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        The first run's price file held prices only every third month for {check.firstRunFile.fewerThan12OfLast13.toLocaleString()} of its {check.firstRunFile.stocks.toLocaleString()} stocks, so those could not be ranked and were missing from the yardstick too. The second run read complete monthly prices for {check.used.toLocaleString()} stocks and left {check.leftOutMissingMonths} out. Sources: first, {first.source}; second, {second.source}.
+      </p>
+    </Fold>
+  );
+}
+
 export function ModelPortfolio({ live }: { live?: LivePrices }) {
   const fetchBoard = useServerFn(loadModelBoard);
   const [load, setLoad] = useState<ModelLoad | null | undefined>(undefined);
@@ -354,6 +400,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
           ) : (
             run && (
               <>
+                <p className={`mt-1 text-sm ${history.comparedWithFirst.agree ? "text-muted" : "font-semibold"}`}>{history.comparedWithFirst.firstLine}</p>
                 <p className="mt-1 text-sm">{history.headline}</p>
                 <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
                   <li>
@@ -402,6 +449,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
               </>
             )
           )}
+          {run && <TwoRuns history={history} />}
           <p className="mt-3 text-sm">
             <span className="text-muted">Forward record: </span>
             {forward ? (
@@ -423,7 +471,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
 
       {history && (
         <p className="text-xs text-muted">
-          Test registered {history.registerId.slice(0, 10)} before the rule was run. History: {history.stocks.toLocaleString()} stocks in the saved price file, though a stock whose saved prices are only every few months, as many of the oldest are, could never be ranked and is left out of the rule and of every stock alike; {history.from} to {history.to}, halves split at {history.split}; {history.source}. Run {history.generatedAt.slice(0, 10)}. Live rankings use the same monthly feed as the site's other stock lists, which does not fold in dividends.
+          Test registered {history.registerId.slice(0, 10)} before the rule was run. History: {history.stocks.toLocaleString()} stocks, all with complete monthly prices ({history.monthlyCheck.leftOutMissingMonths} more were left out for missing months); {history.from} to {history.to}, halves split at {history.split}; {history.source}. Run {history.generatedAt.slice(0, 10)}. Live rankings use the same monthly feed as the site's other stock lists, which does not fold in dividends.
         </p>
       )}
     </div>

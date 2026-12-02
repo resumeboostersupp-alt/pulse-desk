@@ -863,6 +863,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("scan", () => collectScreen(sql, options.forceScan === true));
   await step("cheap", async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }));
   await step("grade cheap", async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql));
+  await step("exploder forward", async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql));
+  await step("grade exploder forward", async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql));
   await step("cheap growth", async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql));
   await step("grade cheap growth", async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql));
   await step("options", async () => (await import("@/lib/options-activity.server")).collectOptions(sql));
