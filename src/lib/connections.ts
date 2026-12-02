@@ -75,6 +75,7 @@ export const CONNECTIONS: Connection[] = [
   { id: "deribit", name: "Deribit", host: "www.deribit.com", probe: "https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd", needsKey: null, file: "src/lib/outside/deribit.ts" },
   { id: "okx", name: "OKX (funding rates)", host: "www.okx.com", probe: "https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP", needsKey: null, file: "src/lib/outside/crypto-funding.ts" },
   { id: "coinbase", name: "Coinbase Exchange (candles)", host: "api.exchange.coinbase.com", probe: "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400", needsKey: null, file: "src/lib/outside/crypto-funding.ts" },
+  { id: "binance", name: "Binance (the settling price for crypto questions)", host: "data-api.binance.vision", probe: "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=1", needsKey: null, file: "src/lib/outside/binance.ts" },
   { id: "fear-greed", name: "Alternative.me Fear & Greed", host: "api.alternative.me", probe: "https://api.alternative.me/fng/?limit=1", needsKey: null, file: "src/lib/outside/crypto-sentiment.ts" },
   { id: "bitbo", name: "Bitbo (bitcoin ETF flows)", host: "bitbo.io", probe: "https://bitbo.io/treasuries/etf-flows/", needsKey: null, file: "src/lib/outside/etf-flows.ts" },
 

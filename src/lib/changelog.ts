@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A 12-month price target on every stock, and Binance's price on crypto questions",
+    changes: [
+      { kind: "model", text: "Every stock's page now shows a 12-month price target with a likely range, a wider range and the reasons. The ranges come from the stock's own monthly swing. The test written down beforehand passed: across 380,830 stock-months the narrower range held the price a year later 49% and 47% of the time in the two halves of history (it says 50%), and the wider one 76% and 80% (it says 80%). The single target number is much less exact: it missed by 19% at the median and by more than 36% one time in four. Some years were far worse: for ranges set in 2007 the wider range held only 40% of the time." },
+      { kind: "data", text: "Beside it, analysts' average target with its lowest and highest and how many analysts say buy, hold or sell, from Nasdaq. It is labelled as theirs and untested here; each one read is stored so it can be graded in a year." },
+      { kind: "data", text: "Crypto questions that settle on Binance now show Binance's own price for the pair in the rules (last finished minute and the 24-hour range), from Binance's public market-data address, which needs no key. Context only: it gives no chance and changes no forecast." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A Picks page, whose history test found no edge",
     changes: [
       { kind: "model", text: "Picks: a score re-learned each month from nine price readings ranks every stock, and the page lists the 20 it ranks highest and the 20 it ranks lowest. The test written down before any data was read found no edge for either list. On history the highest-ranked 20 returned 18.3% a year after costs against 17.2% for the average stock, with a worse worst fall (62% against 49%); 44% of picks trailed the average and 38% lost money. The lowest-ranked list did not trail the average either. The page says this first, and the list is headed \"What the model ranks highest\", not \"buy\"." },

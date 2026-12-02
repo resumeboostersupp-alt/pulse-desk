@@ -1,0 +1,10 @@
+export const PCTS: number[];
+export const SWING_MONTHS: number;
+export const HORIZON: number;
+export function swingOf(closes: number[]): number | null;
+export function quantile(sorted: number[], p: number): number;
+export function groupOf(s: number, cuts: [number, number] | number[]): 0 | 1 | 2;
+export function tercileCuts(swings: number[]): [number, number];
+export function yearScale(s: number): number;
+export function edges(close: number, s: number, zq: number[]): number[];
+export function pinball(y: number, q: number, p: number): number;

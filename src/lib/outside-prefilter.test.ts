@@ -47,6 +47,7 @@ const GATES: Record<string, string[]> = {
   "congress-bills.ts:matchBillQuestion": ["congress-bills.ts"],
   "fec-totals.ts:matchRace": ["fec-totals.ts"],
   "perps.ts:matchPerpCoin": ["perps.ts"],
+  "binance.ts:matchBinancePair": ["binance.ts"],
   "crypto-sentiment.ts:matchFngQuestion": ["crypto-sentiment.ts"],
   "model-usage.ts:matchUsageQuestion": ["model-usage.ts"],
   "ai-releases.ts:matchReleaseQuestion": ["ai-releases.ts"],

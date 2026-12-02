@@ -14,6 +14,7 @@ import readCboe from "./outside/cboe.ts";
 import readDeribit from "./outside/deribit.ts";
 import readDeribitOptions from "./outside/deribit-options.ts";
 import readCryptoFunding from "./outside/crypto-funding.ts";
+import readBinance from "./outside/binance.ts";
 import readFedFutures from "./outside/fed-futures.ts";
 import readClevelandNowcast from "./outside/cleveland-nowcast.ts";
 import readGdpNow from "./outside/gdpnow.ts";
@@ -98,6 +99,7 @@ export const PREFILTERS: Prefilter[] = [
   { file: "deribit-options.ts", reader: readDeribitOptions, test: (w) => COIN.test(w.title), from: "shapeQuestion → matchCoin: the title names bitcoin or ether" },
   { file: "deribit.ts", reader: readDeribit, test: (w) => COIN.test(w.title), from: "matchCoin: the title names bitcoin or ether" },
   { file: "crypto-funding.ts", reader: readCryptoFunding, test: (w) => COIN.test(w.title), from: "matchCoin (deribit.ts): the title names bitcoin or ether" },
+  { file: "binance.ts", reader: readBinance, test: (w) => /binance/i.test(w.rules), from: "matchBinancePair: the rules name Binance" },
   { file: "fed-futures.ts", reader: readFedFutures, test: (w) => /\b(hikes?|cuts?|raises?|lowers?|decision|bps|basis points?|rates?|hold|unchanged|pause)\b/i.test(w.title), from: "isFedDecisionQuestion: the title has a rate-decision word (DECISION_RE)" },
   { file: "espn.ts", reader: espnReader, test: (w) => /sport/i.test(w.category), from: "espnReader: the category is sports" },
   { file: "clubelo.ts", reader: clubEloReader, test: (w) => /sport|soccer|football/i.test(w.category), from: "mightApply: the category is sports, soccer or football" },

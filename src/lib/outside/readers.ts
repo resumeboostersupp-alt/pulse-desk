@@ -2,6 +2,7 @@ import type { OutsideReader } from "./types.ts";
 import readCboe from "./cboe.ts";
 import readDeribit from "./deribit.ts";
 import readCryptoFunding from "./crypto-funding.ts";
+import readBinance from "./binance.ts";
 import readFedFutures from "./fed-futures.ts";
 import readClevelandNowcast from "./cleveland-nowcast.ts";
 import readGdpNow from "./gdpnow.ts";
@@ -108,6 +109,7 @@ export const READERS: OutsideReader[] = [
   wikipediaPolls,
   fecTotalsReader,
   readCryptoFunding,
+  readBinance,
   readCoinGecko,
   postCounterReader,
   boxOfficeReader,

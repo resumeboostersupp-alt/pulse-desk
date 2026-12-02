@@ -16,6 +16,7 @@ import { betterPick } from "@/lib/pick-record";
 import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { ModelPortfolio } from "@/components/model-portfolio";
 import { Picks } from "@/components/picks";
+import { PriceTarget } from "@/components/price-target";
 import { ExploderStudy } from "@/components/exploder-study";
 import { EntryOpenClose } from "@/components/entry-open-close";
 import { EntrySpread } from "@/components/entry-spread";
@@ -990,6 +991,11 @@ export function Desk() {
                       onGo={(to) => setTab(to)}
                     />
                   </div>
+                  {selected.kind === "equity" && (
+                    <div className="mb-4">
+                      <PriceTarget symbol={selected.symbol} price={series?.price ?? selected.price} />
+                    </div>
+                  )}
                   <div className="mb-3 flex flex-wrap gap-2">
                     {([
                       [60, "3M"],
