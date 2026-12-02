@@ -2,12 +2,44 @@
 // reads the collectors' refusal records, lifts a never-ending hold after a week so the source gets one more try, and
 // stores the verdict in kv "source-watch" for the page and the daily alarm.
 import { checkConnections } from "@/lib/connections.server";
-import { judgeSources, PAUSE_KEYS, readPauses, updateHistory, type SourceHistory, type SourceWatch } from "@/lib/source-watch";
+import { judgeSources, PAUSE_KEYS, readPauses, updateHistory, type SourceHistory, type SourceWatch, type Stored } from "@/lib/source-watch";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const HISTORY_KEY = "source-history";
 export const WATCH_KEY = "source-watch";
+
+/**
+ * When each reader that the connection check does not probe last stored anything. Limits allow for a long weekend
+ * (these readers only work on trading days); short interest comes out twice a month and SEC figures are re-read weekly.
+ */
+const STORES: Array<{ id: string; name: string; limitHours: number; kv?: string; kvLike?: string; kind?: string; optional?: true }> = [
+  { id: "halts", name: "Trading halts (Nasdaq Trader)", limitHours: 100, kv: "halts-feed" },
+  { id: "analyst-insider", name: "Analyst forecasts and insider trades (Nasdaq)", limitHours: 100, kind: "analyst-insider" },
+  { id: "options-chains", name: "Option chains (Alpaca, Cboe)", limitHours: 100, kv: "options-chains" },
+  { id: "premarket", name: "The pre-market scan (Alpaca)", limitHours: 100, kv: "premarket-scan" },
+  { id: "short-interest", name: "Short interest (FINRA)", limitHours: 20 * 24, kv: "short-interest-index" },
+  { id: "sec-facts", name: "Company filings (SEC)", limitHours: 9 * 24, kvLike: "sec-facts:%", optional: true },
+];
+
+async function storedAges(sql: Sql): Promise<Stored[]> {
+  const out: Stored[] = [];
+  for (const s of STORES) {
+    try {
+      const [row] = s.kind
+        ? await sql<{ hours: number | null }>`select extract(epoch from (now() - max(made_at))) / 3600 as hours from estimates where kind = ${s.kind}`
+        : s.kvLike
+          ? await sql<{ hours: number | null }>`select extract(epoch from (now() - max(at))) / 3600 as hours from kv where key like ${s.kvLike}`
+          : await sql<{ hours: number | null }>`select extract(epoch from (now() - max(at))) / 3600 as hours from kv where key = ${s.kv ?? ""}`;
+      const hours = row?.hours == null ? null : Number(row.hours);
+      if (hours == null && s.optional) continue;
+      out.push({ id: s.id, name: s.name, hours, limitHours: s.limitHours });
+    } catch {
+      // A store that cannot be read is left out, not reported as stale.
+    }
+  }
+  return out;
+}
 
 export async function runSourceWatch(sql: Sql, now: Date = new Date()): Promise<SourceWatch> {
   const report = await checkConnections(sql);
@@ -21,7 +53,7 @@ export async function runSourceWatch(sql: Sql, now: Date = new Date()): Promise<
     await sql`delete from kv where key = ${p.key}`;
     lifted.push(`${p.source}: the hold from ${p.at.slice(0, 10)} was lifted so the reader gets one more try.`);
   }
-  const verdict = judgeSources(history, pauses.filter((p) => !p.retry), now.getTime(), lifted);
+  const verdict = judgeSources(history, pauses.filter((p) => !p.retry), now.getTime(), lifted, await storedAges(sql));
   for (const [key, value] of [[HISTORY_KEY, history], [WATCH_KEY, verdict]] as const) {
     await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   }

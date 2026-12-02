@@ -82,7 +82,10 @@ export type SourceWatch = { at: string; ok: boolean; counts: { total: number; ok
 const span = (hours: number) => (hours < 1 ? "under an hour" : hours < 48 ? `${Math.round(hours)} hours` : `${Math.round(hours / 24)} days`);
 const WORD: Partial<Record<ConnState, string>> = { down: "has not answered", refusing: "has refused requests", "cooling off": "has been left alone after a refusal" };
 
-export function judgeSources(history: SourceHistory, pauses: Pause[], now: number, lifted: string[] = []): SourceWatch {
+/** What a reader last stored, for sources the connection check does not probe. `hours` null: nothing stored yet. */
+export type Stored = { id: string; name: string; hours: number | null; limitHours: number };
+
+export function judgeSources(history: SourceHistory, pauses: Pause[], now: number, lifted: string[] = [], stored: Stored[] = []): SourceWatch {
   const alarms: WatchItem[] = [], watch: WatchItem[] = [];
   const counts = { total: 0, ok: 0, trouble: 0, needsKey: 0, notProbed: 0 };
   for (const [id, h] of Object.entries(history)) {
@@ -106,6 +109,10 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
       ? `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and does not start again by itself. It is given one more try ${RETRY_DAYS} days after the refusal.`
       : `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and tries again a day after it.`;
     (p.rule === "manual" && p.hours >= ALARM_HOURS ? alarms : watch).push({ id: p.key, name: p.source, text });
+  }
+  for (const s of stored) {
+    if (s.hours == null) watch.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing has been stored yet.` });
+    else if (s.hours > s.limitHours) alarms.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing new has been stored for ${span(s.hours)} (it should be no more than ${span(s.limitHours)}).` });
   }
   return { at: new Date(now).toISOString(), ok: alarms.length === 0, counts, alarms, watch, lifted };
 }

@@ -62,3 +62,10 @@ test("newestTime: finds the newest time in nested records, ignores other numbers
   assert.equal(newestTime({ until: NOW + 1000, status: 429 }), NOW + 1000);
   assert.equal(newestTime({ status: 403, n: 12 }), null);
 });
+
+test("stored: a reader that has stored nothing new past its limit is an alarm; nothing yet is only watched", () => {
+  const v = judgeSources({}, [], NOW, [], [{ id: "halts", name: "Halts", hours: 130, limitHours: 100 }, { id: "si", name: "Short interest", hours: 30, limitHours: 480 }, { id: "new", name: "New", hours: null, limitHours: 100 }]);
+  assert.deepEqual(v.alarms.map((a) => a.id), ["stored-halts"]);
+  assert.match(v.alarms[0].text, /nothing new has been stored for 5 days \(it should be no more than 4 days\)/);
+  assert.deepEqual(v.watch.map((a) => a.id), ["stored-new"]);
+});

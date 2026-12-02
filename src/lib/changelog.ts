@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A watch on every data source",
+    changes: [
+      { kind: "feature", text: "The site now keeps a record of whether each of its outside data sources is answering and for how long any has been down. Sources it cannot probe directly are judged by when their reader last stored anything. A daily job emails the owner when a source has been down, or a reader has stopped itself, for a day or more. The Tests page shows the watch's last verdict above the list of sources." },
+      { kind: "fix", text: "A reader that stopped itself for good after one refusal now gets one more try a week later, so a single refusal cannot switch a source off for ever unnoticed." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A 12-month price target on every stock, and Binance's price on crypto questions",
     changes: [
       { kind: "model", text: "Every stock's page now shows a 12-month price target with a likely range, a wider range and the reasons. The ranges come from the stock's own monthly swing. The test written down beforehand passed: across 380,830 stock-months the narrower range held the price a year later 49% and 47% of the time in the two halves of history (it says 50%), and the wider one 76% and 80% (it says 80%). The single target number is much less exact: it missed by 19% at the median and by more than 36% one time in four. Some years were far worse: for ranges set in 2007 the wider range held only 40% of the time." },
