@@ -12,6 +12,7 @@ import {
   parseQuotes,
   pickMarket,
   toRead,
+  yesLabel,
 } from "./smarkets.ts";
 
 // Trimmed from real api.smarkets.com/v3 responses (2026-12-01).
@@ -104,4 +105,17 @@ test("toRead says real money, the gap and the settlement caveat", () => {
   assert.match(read.detail, /14 points lower/);
   assert.match(read.detail, /settlement rules can differ/);
   assert.ok(read.method);
+});
+
+// Audit 2026-12-02: a one-outcome match-up question ("Mamdani vs. Cuomo" priced for "Mamdani") is not a yes/no
+// question, so a "Yes" choice elsewhere is never read as its chance.
+test("audit: a one-side match-up question is not read through a Yes choice", () => {
+  const side: OutsideQuestion = { ...multiQ, title: "Mamdani vs. Cuomo", outcomes: [{ label: "Mamdani", price: 0.8 }] };
+  assert.equal(yesLabel(side), null);
+  // Kalshi's "at" form is a match-up too (verifier, 2026-12-02).
+  assert.equal(yesLabel({ ...side, title: "Detroit at Atlanta", outcomes: [{ label: "Detroit", price: 0.55 }] }), null);
+  const event ={ id: "1", name: "Mamdani vs. Cuomo", fullSlug: "" };
+  const market = { id: "2", name: "Mamdani vs. Cuomo", description: "Mamdani vs. Cuomo" };
+  assert.deepEqual(matchContracts(side, event, market, [{ id: "y", name: "Yes" }, { id: "n", name: "No" }]), []);
+  assert.deepEqual(matchContracts(side, event, market, [{ id: "a", name: "Zohran Mamdani" }, { id: "b", name: "Andrew Cuomo" }]).map((h) => [h.outcome, h.contract.name]), [["Mamdani", "Zohran Mamdani"]]);
 });

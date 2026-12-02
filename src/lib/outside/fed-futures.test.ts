@@ -164,3 +164,44 @@ test("reader returns [] for a non-matching question without fetching", async () 
   const reads = await readFedFutures(q("Will it snow in Denver on Christmas?"), NOW);
   assert.deepEqual(reads, []);
 });
+
+// Audit 2026-12-01: faults found and fixed.
+
+test("meeting dates written with ordinals or 'to' are read", () => {
+  assert.deepEqual(parseMeeting(q("Fed decision in Dec 2026?", "the FOMC meeting concluding on December 9th, 2026."), NOW), { year: 2026, month: 11, day: 9 });
+  assert.deepEqual(parseMeeting(q("Fed decision in December?", "the Fed's December 2026 meeting, currently scheduled for December 8 to 9, 2026"), NOW), { year: 2026, month: 11, day: 9 });
+  assert.deepEqual(parseMeeting(q("Fed decision in December?", "the FOMC meeting on Dec. 8th-9th, 2026"), NOW), { year: 2026, month: 11, day: 9 });
+});
+
+async function withFeeds<T>(fn: () => Promise<T>): Promise<T> {
+  const real = globalThis.fetch;
+  // Live figures of 2026-12-01: EFFR 3.89 (range 3.75-4.00), December contract 95.923, January contract 95.82.
+  globalThis.fetch = (async (url: string | URL) => {
+    const u = String(url);
+    const body = u.includes("newyorkfed") ? EFFR : u.includes("ZQZ26") ? YAHOO.replace("95.92", "95.923") : u.includes("ZQF27") ? YAHOO.replace("ZQZ26", "ZQF27").replace("95.92", "95.82") : "{}";
+    return new Response(body, { status: 200 });
+  }) as typeof fetch;
+  try {
+    return await fn();
+  } finally {
+    globalThis.fetch = real;
+  }
+}
+
+test("no chance when the decision date cannot be found (the 84-where-95-was-right fault)", async () => {
+  const outcomes = ["Hike 25bps", "Hike >25bps", "Hold"];
+  const dated = await withFeeds(() => readFedFutures(q("Fed decision in Dec 2026?", "following the FOMC meeting scheduled for Dec 8-9, 2026", outcomes), NOW));
+  const hike = dated.find((r) => r.chanceFor === "Hike 25bps")!;
+  // (95.923 -> 4.077 average; 9 days at 3.89, 22 after -> 4.1535; +26.35 bp -> 94.6% for 25, 5.4% for 50.)
+  assert.ok(Math.abs(hike.chance! - 0.946) < 0.002, String(hike.chance));
+  for (const rules of ["", "If the Federal Reserve hikes at its December 2026 meeting, resolves Yes."]) {
+    const reads = await withFeeds(() => readFedFutures(q("Fed decision in Dec 2026?", rules, outcomes), NOW));
+    assert.equal(reads.length, 1, rules);
+    assert.equal(reads[0].chance, undefined);
+    assert.match(reads[0].detail, /do not give the decision date/);
+    assert.doesNotMatch(reads[0].detail, /84%/);
+  }
+  // Upper-bound questions without a date get no chance either.
+  const upper = await withFeeds(() => readFedFutures(q("Fed funds rate after Dec 2026 meeting?: Above 4.00%", "If the upper bound of the target range is above 4.00% after the December 2026 meeting", ["Above 4.00%"]), NOW));
+  assert.ok(upper.every((r) => r.chance === undefined));
+});

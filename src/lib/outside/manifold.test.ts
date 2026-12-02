@@ -139,3 +139,22 @@ test("reviewer: a deadline is not a single month, and a comma number is not a ye
   assert.equal(features("Will gold fall below 2,000 in 2026?").years.has("2000"), false);
   assert.equal(titlesAgree("Will the Fed cut rates by March 2026?", "Will the Fed cut rates by March 2026?"), true);
 });
+
+// Audit 2026-12-02: Polymarket stores a game result as one question titled "Pacers vs. Cavaliers" with the single
+// outcome "Pacers" (its price is for the Pacers). A Manifold yes/no market titled "Pacers vs. Cavaliers?" cannot
+// say which team its "yes" is, so it must not give a chance; a multiple-choice market pairs by team name.
+test("audit: a one-side match-up question is never matched by yes", () => {
+  const side: OutsideQuestion = { venue: "polymarket", title: "Pacers vs. Cavaliers", category: "Sports", closesAt: "2026-12-02T00:00:00Z", rules: "", outcomes: [{ label: "Pacers", price: 0.395 }] };
+  assert.equal(yesLabel(side), null);
+  const binary: ManifoldMarket = { id: "b", question: "Pacers vs. Cavaliers", url: "https://manifold.markets/x/b", outcomeType: "BINARY", probability: 0.7, uniqueBettorCount: 30, closeTime: Date.parse("2026-12-02T00:00:00Z") };
+  assert.equal(matchBinary(side, binary), null);
+  const multi: ManifoldMarket = { ...binary, outcomeType: "MULTIPLE_CHOICE", answers: [{ text: "Cavaliers", probability: 0.62 }, { text: "Pacers", probability: 0.38 }] };
+  assert.ok(multiCandidate(side, multi));
+  assert.deepEqual(matchMulti(side, multi).map((p) => [p.outcome, p.chance]), [["Pacers", 0.38]]);
+  // A spread on the same game is a different question and pairs with nothing.
+  assert.deepEqual(matchMulti({ ...side, title: "Pacers vs. Cavaliers: Spread -5.5", outcomes: [{ label: "Cavaliers", price: 0.475 }] }, multi), []);
+  // Kalshi's "at" form is a match-up too (verifier, 2026-12-02).
+  assert.equal(yesLabel({ ...side, title: "Detroit at Atlanta", outcomes: [{ label: "Detroit", price: 0.55 }] }), null);
+  // A plain yes/no question stays one.
+  assert.equal(yesLabel({ ...side, title: "Will the U.S. invade Iran before 2027?", outcomes: [{ label: "Will the U.S. invade Iran before 2027?", price: 0.04 }] }), "Will the U.S. invade Iran before 2027?");
+});

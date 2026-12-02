@@ -54,10 +54,40 @@ export function tally(rows: Array<{ block: string; result: number; won: boolean;
 }
 
 export const NEEDED_BLOCKS = 100;
+/** Amendment 1: with this many settled questions and still no result three standard errors above zero, the answer is no at this size. */
+export const STOP_BLOCKS = 300;
 /** The registered verdict for a tally. */
 export function verdictOf(t: Tally): "usable" | "nothing found" | "filling in" {
   if (t.blocks < NEEDED_BLOCKS) return "filling in";
   if (t.t >= 3) return "usable";
-  if (t.mean < t.se) return "nothing found";
+  if (t.mean < t.se || t.blocks >= STOP_BLOCKS) return "nothing found";
   return "filling in";
+}
+
+/** Sources whose figure is not a price anyone stands behind, or is known to lean one way: never written to the record. */
+const NEVER = [/^manifold$/, /^espn-predictor$/, /^open-meteo-ensemble$/, /^cboe-/];
+const PART_GAME = /spread|handicap|margin|by more than|total|over\/under|combined|half|quarter|period|\b[12]H\b|\b[1-4]Q\b|regulation|race to|first to score/i;
+const TOUCH = /\b(hit|reach|touch|dip|fall to|down to|up to)\b/i;
+const DEADLINE = /\b(by|before|any month|at any point)\b/i;
+
+/**
+ * Amendment 1 of 2026-12-02-outside-forward: whether a read may be written to the forward record. A read is kept
+ * out when its chance is not comparable to the exchange's price for that question, so that a loss in the record
+ * says something about the source and not about a mismatch.
+ */
+export function admitMark(read: { id: string; method?: string }, question: { title: string; rules: string; closesAt: string | null }, now: number): boolean {
+  const id = read.id;
+  const method = read.method ?? "";
+  const text = `${question.title} ${question.rules}`;
+  if (NEVER.some((re) => re.test(id))) return false;
+  if (id.startsWith("deribit-dvol-")) {
+    const hours = question.closesAt ? (Date.parse(question.closesAt) - now) / 3600000 : null;
+    return !!method && !/doubled/i.test(method) && !TOUCH.test(question.title) && hours != null && hours >= 12;
+  }
+  if (id === "fed-futures") return /before the decision/i.test(method);
+  if (id === "predictit") return !!method;
+  if (id.startsWith("espn-")) return !PART_GAME.test(text);
+  if (id === "smarkets") return !PART_GAME.test(text);
+  if (id.startsWith("cleveland-") || id === "bls") return !DEADLINE.test(text);
+  return true;
 }

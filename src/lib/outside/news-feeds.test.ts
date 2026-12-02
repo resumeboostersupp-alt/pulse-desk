@@ -46,3 +46,12 @@ test("aboutQuery rejects a headline that shares only a common word", () => {
   assert.equal(aboutQuery("BAAJA permitting bill speeds towards Trump's desk after crucial House vote", "House Democrats majority 2026"), false);
   assert.equal(aboutQuery("Model trains collectors gather", "Amazon AI model"), false);
 });
+
+test("audit 2026-12-01: a headline about another country is not about a one-country query", () => {
+  assert.equal(aboutQuery("Inflation in Canada eases in November", "November Inflation US - Annual"), false);
+  assert.equal(aboutQuery("US inflation holds steady in November", "November Inflation US - Annual"), true);
+  // A headline that names no country is still judged on its words.
+  assert.equal(aboutQuery("Inflation cools in November as gas prices fall", "November Inflation US - Annual"), true);
+  // A query with no country is unaffected.
+  assert.equal(aboutQuery("China's Huang visit lifts Nvidia shares", "Jensen Huang NVIDIA CEO"), true);
+});

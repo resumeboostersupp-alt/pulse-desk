@@ -80,6 +80,30 @@ export function topRange(shares: Array<{ label: string; share: number; count: nu
   return best;
 }
 
+/**
+ * The fixed standard-time zone of a US station, as an IANA "Etc/GMT+N" name (the sign is reversed by convention:
+ * New York is Etc/GMT+5). The Weather Service's daily climate report, which settles these questions, runs midnight to
+ * midnight local STANDARD time all year, so in summer its day starts at 1 a.m. daylight time; the models' daily high
+ * and low are asked for over that same day.
+ */
+export function standardZone(tz: string): string {
+  // Mid-January is standard time at every station in the table.
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "shortOffset" }).formatToParts(new Date(Date.UTC(2026, 0, 15, 12)));
+  const off = parts.find((p) => p.type === "timeZoneName")?.value ?? "";
+  const m = off.match(/^GMT([+-])(\d{1,2})$/);
+  if (!m) return off === "GMT" ? "Etc/GMT" : tz;
+  return `Etc/GMT${m[1] === "-" ? "+" : "-"}${Number(m[2])}`;
+}
+
+/**
+ * Whether the ensemble's share may be offered as a chance for a question about `date` when the station's local day is
+ * `today`. Only for a day still wholly ahead: on the day itself, part of the answer has already been recorded at the
+ * station, which the market knows and the model runs do not.
+ */
+export function chanceAllowed(date: string, today: string): boolean {
+  return date > today;
+}
+
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
 
 async function get(url: string): Promise<unknown> {
@@ -100,7 +124,7 @@ export const weatherModelsReader: OutsideReader = async (question, now) => {
     // Forecasts reach about two weeks ahead; beyond that there is nothing worth showing.
     if (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`) > 14 * 86400_000) return [];
     const where = `latitude=${station.lat}&longitude=${station.lon}`;
-    const common = `${where}&daily=${field(kind)}&temperature_unit=fahrenheit&timezone=auto&start_date=${date}&end_date=${date}`;
+    const common = `${where}&daily=${field(kind)}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(standardZone(station.tz))}&start_date=${date}&end_date=${date}`;
     const word = kind === "high" ? "high" : "low";
     const outcomes = question.outcomes ?? [];
     const reads: OutsideRead[] = [];
@@ -135,16 +159,21 @@ export const weatherModelsReader: OutsideReader = async (question, now) => {
     const top = topRange(shares);
     if (members.length >= 20 && shares.length >= 2 && top) {
       const listed = [...shares].filter((s) => s.count > 0).sort((a, b) => b.count - a.count).slice(0, 4);
+      const chanced = chanceAllowed(date, today);
       reads.push({
         id: "open-meteo-ensemble",
         source: "Open-Meteo (GFS and ECMWF ensembles)",
         url: `https://open-meteo.com/en/docs/ensemble-api?${where}&daily=${field(kind)}&temperature_unit=fahrenheit&timezone=auto`,
         label: `Share of ${members.length} ensemble runs in each range`,
         value: listed.map((s) => `${s.label}: ${pct(s.share)}`).join(", "),
-        detail: `An ensemble runs the same model many times with slightly different starting weather to show how sure it is. Ensembles are often too narrow for a single spot and run warm or cold at a given station, so read these shares as rough.${tail}`,
-        chance: Math.min(0.99, Math.max(0.01, top.share)),
-        chanceFor: top.label,
-        method: `The raw share of the ${members.length} GFS and ECMWF ensemble members whose forecast ${word}, rounded to a whole degree, falls in this range (held between 1% and 99%, since a few dozen model runs cannot rule an outcome in or out), not corrected for the station's usual bias; this site's own tests found model blends did not beat the crowd.`,
+        detail: `An ensemble runs the same model many times with slightly different starting weather to show how sure it is. Ensembles are often too narrow for a single spot and run warm or cold at a given station, so read these shares as rough.${chanced ? "" : " No chance is given for a day already under way: the station has recorded part of the answer, which these runs do not see."}${tail}`,
+        ...(chanced
+          ? {
+              chance: Math.min(0.99, Math.max(0.01, top.share)),
+              chanceFor: top.label,
+              method: `The raw share of the ${members.length} GFS and ECMWF ensemble members whose forecast ${word}, rounded to a whole degree, falls in this range (held between 1% and 99%, since a few dozen model runs cannot rule an outcome in or out), over the climate report's midnight-to-midnight standard-time day, not corrected for the station's usual bias; this site's own tests found model blends did not beat the crowd.`,
+            }
+          : {}),
         asOf,
       });
     }

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   americanToChance, compact, fairPair, findGame, findGameByTitle, titleSides, gameDateInText, leagueOf, looksLikeGame, namesTeam, outcomeTeam,
-  parseCoreOdds, parsePredictor, parseScoreboard, teamForLabel, type Game,
+  parseCoreOdds, parsePredictor, parseScoreboard, rulesAreGameWinner, startsNearClose, teamForLabel, type Game,
 } from "./espn.ts";
 import type { OutsideQuestion } from "./types.ts";
 
@@ -120,4 +120,59 @@ test("review: titles about something other than who wins are refused", () => {
     assert.ok(!looksLikeGame(t), t);
   }
   assert.ok(looksLikeGame("Will the Detroit Lions beat the Atlanta Falcons?"));
+});
+
+// Audit 2026-12-02 (live Polymarket sample): a part-game or margin question must never get the full-game chance.
+test("audit: Polymarket part-game markets and award fields are not a game winner", () => {
+  for (const t of [
+    "Pacers vs. Cavaliers: 1H Moneyline",
+    "Chiefs vs. Rams: 1Q Moneyline",
+    "Chiefs vs. Rams: 2Q Moneyline",
+    "Chiefs vs. Rams: 2H Moneyline",
+    "Pacers vs. Cavaliers: Race to 10",
+    "Ohio State Buckeyes vs. Michigan Wolverines: 1H Moneyline",
+    "Dallas at Seattle: Regulation Winner",
+    "NHL Vezina Trophy Winner",
+    "Pro Football: 2026-27 AP Offensive Rookie of the Year Winner",
+  ]) {
+    assert.ok(!looksLikeGame(t), t);
+  }
+  for (const t of ["Pacers vs. Cavaliers", "Chiefs vs. Rams", "76ers vs. Knicks", "Detroit at Atlanta", "Will the Detroit Lions beat the Atlanta Falcons?"]) {
+    assert.ok(looksLikeGame(t), t);
+  }
+});
+
+test("audit: rules that settle on a margin, a total or part of the game are not a game winner", () => {
+  // Real Polymarket rules (2026-12-01) and Kalshi-style spread wording.
+  assert.ok(rulesAreGameWinner('In the upcoming NBA game between Pacers and Cavaliers, originally scheduled for Tuesday, December 1, 2026 at 7:00 PM ET: If the Pacers win, the market will resolve to "Pacers".'));
+  assert.ok(rulesAreGameWinner(q({}).rules));
+  assert.ok(rulesAreGameWinner("If Dallas wins the Dallas at Seattle professional hockey game, including overtime and shootout, then the market resolves to Yes."));
+  for (const rules of [
+    'This market will resolve to "Cavaliers" if the Cavaliers win the game by 6 or more points.',
+    'This market will resolve to "Pacers" if the Pacers are winning at halftime.',
+    "If Detroit wins the Detroit at Atlanta professional football game by more than 3.5 points, then the market resolves to Yes.",
+    "If Detroit and Atlanta score more than 45.5 points combined, then the market resolves to Yes.",
+    "If Dallas wins in regulation time, then the market resolves to Yes.",
+    "This market will resolve to the team that leads after the first quarter.",
+  ]) {
+    assert.ok(!rulesAreGameWinner(rules), rules);
+  }
+});
+
+test("audit: a Kalshi sub-title in brackets still finds the game", () => {
+  assert.deepEqual(titleSides("Detroit at Atlanta (DET at ATL (Dec 6))"), ["Detroit", "Atlanta"]);
+  assert.equal(findGameByTitle(games, "Detroit at Atlanta (DET at ATL (Dec 6))")?.id, "401873098");
+  assert.equal(gameDateInText("Detroit at Atlanta (DET at ATL (Dec 6))", "2026-12-20"), "2026-12-06");
+});
+
+test("audit: with no stated date, only a game starting near the close is accepted (teams meeting twice)", () => {
+  // Dallas at Seattle on Dec 1 (02:40Z Dec 2) and again on Dec 3 (03:00Z Dec 4).
+  const first = { ...lions, date: "2026-12-02T02:40Z" };
+  const second = { ...lions, date: "2026-12-04T03:00Z" };
+  assert.ok(startsNearClose(first, "2026-12-02T02:40:00Z"));
+  assert.ok(!startsNearClose(first, "2026-12-04T03:00:00Z"));
+  assert.ok(startsNearClose(second, "2026-12-04T03:00:00Z"));
+  // A Kalshi question closing two weeks after the game must state its date.
+  assert.ok(!startsNearClose(second, "2026-12-18T00:00:00Z"));
+  assert.ok(!startsNearClose(second, null));
 });

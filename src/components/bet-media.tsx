@@ -41,7 +41,8 @@ export function BetMedia({ detail, venue, questionKey }: { detail: BetDetail; ve
       <p className="text-[11px] uppercase tracking-wider text-muted">What the media is predicting</p>
       {top ? (
         <p className="mt-0.5 text-sm">
-          <span className="font-medium">{top.label}</span> is the outcome headlines name most: {top.headlines} of {media.found} in the last {media.days} days{top.calls > 0 ? `, ${top.calls} of them making a call (words like "favored", "expected", "leads")` : ""}.{" "}
+          {/* The list is ranked by headlines that make a call first, so the leader is "named most" only when none makes a call. */}
+          <span className="font-medium">{top.label}</span> {top.calls > 0 ? `is the outcome most named in headlines that make a call (words like "favored", "expected", "leads"): ${top.calls}, out of ${top.headlines} of the ${media.found} headlines in the last ${media.days} days that name it` : `is the outcome headlines name most: ${top.headlines} of ${media.found} in the last ${media.days} days`}.{" "}
           {same === true ? "That is also the price's favourite." : same === false && favourite ? `The price's favourite is ${favourite}, so the coverage and the money point at different outcomes.` : ""}
         </p>
       ) : (

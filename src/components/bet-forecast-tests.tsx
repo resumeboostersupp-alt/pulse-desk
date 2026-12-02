@@ -58,10 +58,13 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
   const cheapAudit = { n: lowN, said: lowN ? low.reduce((a, b) => a + b.said * b.n, 0) / lowN : 0, came: lowN ? low.reduce((a, b) => a + b.came * b.n, 0) / lowN : 0 };
   const audited = accuracy.polymarket.use != null || accuracy.kalshi.use != null;
   const anyPass = poly.passed.length > 0 || shrinkResults.pass || cheapYes.pass || fieldCoherence.pass || audited;
+  // The accuracy audit chose its bets without regard to how heavily they traded. Where it saw no cheap-yes lean, the
+  // lean in the three earlier samples came from how those samples chose their bets.
+  const leanGone = cheapAudit.n >= 500 && cheapAudit.came <= cheapAudit.said;
   return (
     <details className="mt-3 rounded-xl border border-border bg-bg">
       <summary className="cursor-pointer px-4 py-3 text-sm">
-        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Five tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. One lean is being tracked forward at real asking prices.`}</span>
+        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Five tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. What outside sources say is now being tracked forward at real asking prices.`}</span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
         <div>
@@ -91,17 +94,20 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
             In both samples above, low-priced "yes" came true more often than its price. Seeing a thing twice after the fact is not a test, so it was written down as its own claim and tried on a third set ({cheapYes.from} to {cheapYes.to}). Of {cheapYes.scored} bets priced 2 to 20, the price said {pct(cheapYes.whole.said)} and {pct(cheapYes.whole.came)} came true: {cheapYes.first.t.toFixed(1)} and {cheapYes.second.t.toFixed(1)} standard errors in the two halves, where two were needed in both. Priced 2 to 10: said {pct(cheapYes.low.said)}, came true {pct(cheapYes.low.came)}. Priced 10 to 20: said {pct(cheapYes.high.said)}, came true {pct(cheapYes.high.came)}.
           </p>
           <p className="mt-1 text-muted">
-            So by the rule written down beforehand it is a fail, and it is recorded as one. It is also the only leaning of the price that pointed the same way in all three samples. All three used the middle of the quote, which nobody can buy at: a "yes" quoted at 15 may cost 20 or more. Whether there is money in it can only be settled at the asking price, going forward.
+            {leanGone
+              ? `So by the rule written down beforehand it is a fail, and it is recorded as one. It looked like the one leaning of the price that pointed the same way in all three samples, but the accuracy audit (test 5) found it was produced by how those samples chose their bets: chosen without that, cheap "yes" bets came true no more often than priced. There is no lean left to buy.`
+              : `So by the rule written down beforehand it is a fail, and it is recorded as one. It is also the only leaning of the price that pointed the same way in all three samples. All three used the middle of the quote, which nobody can buy at: a "yes" quoted at 15 may cost 20 or more. Whether there is money in it can only be settled at the asking price, going forward.`}
           </p>
           <div className="mt-2 rounded-lg border border-border px-3 py-2">
             <p className="text-[11px] uppercase tracking-wider text-muted">Forward tally: buying cheap "yes" at the asking price{record ? `, ${record.venue === "polymarket" ? "Polymarket" : "Kalshi"}` : ""}</p>
+            {leanGone && <p className="mt-1 text-xs text-muted">Kept running because it was written down before it started, but no longer a live question: the lean it tracks was shown above to come from how bets were chosen, and this tally has faults of its own, recorded when the outside-sources record replaced it (it picks each bet's mark after the result can be guessed, which over-counts "yes", takes no fee off, and does not group bets on one question).</p>}
             {!record ? (
               <p className="mt-1 text-sm text-muted">Shown on the Kalshi and Polymarket tabs, one exchange at a time.</p>
             ) : record.cheapYes.settled === 0 ? (
               <p className="mt-1 text-sm">No scored bet has settled yet. The tally counts bets whose price was written down from {record.cheapYes.since}, so the first results arrive over the coming days. It decides nothing until {record.cheapYes.needed} have settled.</p>
             ) : (
               <p className="mt-1 text-sm">
-                {record.cheapYes.settled} settled of the {record.cheapYes.needed} needed. Priced {pct(record.cheapYes.said)}, cost {pct(record.cheapYes.asked)} to buy, came true {pct(record.cheapYes.came)}. Result {record.cheapYes.result >= 0 ? "+" : "−"}{Math.abs(record.cheapYes.result * 100).toFixed(1)}¢ a share ({record.cheapYes.t.toFixed(1)} standard errors; three are needed, and bets on one question are not grouped, so the true uncertainty is wider).{record.cheapYes.settled < record.cheapYes.needed ? " Still filling in: this decides nothing yet." : record.cheapYes.t >= 3 ? " Passed." : " Not usable."}
+                {record.cheapYes.settled} settled of the {record.cheapYes.needed} needed. Priced {pct(record.cheapYes.said)}, cost {pct(record.cheapYes.asked)} to buy, came true {pct(record.cheapYes.came)}. Result {record.cheapYes.result >= 0 ? "+" : "−"}{Math.abs(record.cheapYes.result * 100).toFixed(1)}¢ a share ({record.cheapYes.t.toFixed(1)} standard errors; three are needed, and bets on one question are not grouped, so the true uncertainty is wider).{record.cheapYes.settled < record.cheapYes.needed ? " Still filling in: this decides nothing yet." : record.cheapYes.t >= 3 ? (leanGone ? " Over the bar its rule set, but for the faults above it is not used." : " Passed.") : " Not usable."}
               </p>
             )}
           </div>
@@ -128,7 +134,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
         </div>
 
         <p className="text-xs text-muted">
-          In the first four tests Kalshi could not be sampled. {kalshi.refused ? "Each day of its settled list opens with thousands of fifteen-minute crypto bets, the heavier read that needs was refused by the exchange, and it was not asked again." : `Only ${kalshi.bets} of its bets could be scored.`} A check on made-up bets showed the scoring finds nothing when the price is right and finds a moderate lean about one time in four, so a fail here means no lean large enough to see, not that the price is perfect. Each test and its pass rule were written down before its data was read.
+          {accuracy.kalshi.bets < 600 ? "In all five tests Kalshi could not be sampled." : "In the first four tests Kalshi could not be sampled."} {kalshi.refused ? "Each day of its settled list opens with thousands of fifteen-minute crypto bets, the heavier read that needs was refused by the exchange, and it was not asked again." : `Only ${kalshi.bets} of its bets could be scored.`} Checked afterwards, the first and third samples were too small to have had much chance of passing even if the lean they looked for were real, so a fail there means too few to tell, not that the price is perfect. Each test and its pass rule were written down before its data was read.
         </p>
       </div>
     </details>

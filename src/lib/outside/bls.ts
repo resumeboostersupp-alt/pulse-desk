@@ -68,6 +68,19 @@ const NOT_HEADLINE =
   /\b(food|energy|shelter|rent|owners'? equivalent|oer|gas(?:oline)?|fuel|electricity|airline|airfares?|used (?:cars?|vehicles?)|new (?:cars?|vehicles?)|apparel|medical|eggs?|beef|coffee|services|goods|supercore|super-core|transportation|tobacco|chained|c-cpi\w*|cpi-w|trimmed|median|sticky|ppi|producer|import prices?|export prices?)\b/i;
 const CORE_PHRASE = /\b(ex(?:cl(?:\.|uding)?)?|less|minus|without)\s+food\s+(?:and|&)\s+energy\b/gi;
 
+/** Every percentage written in a text: "Above 0.3%" and "≤-0.2%" give [0.3, -0.2]. */
+export function percents(text: string): number[] {
+  return [...text.replace(/−/g, "-").matchAll(/(-?\d+(?:\.\d+)?)\s*%/g)].map((m) => Number(m[1]));
+}
+
+/** Rules text without "the monthly BLS report" and the like ("monthly" there is how often it comes out, not the measure). */
+export function withoutMonthlyReport(rules: string): string {
+  return rules.replace(
+    /\bmonthly\s+(?:(?:bls|bea|bureau of labor statistics|bureau of economic analysis|cpi|pce|consumer price index|official|government)\s+(?:\([\w-]+\)\s+)?)*(?:news\s+)?(?:reports?|releases?|publications?|data)\b/gi,
+    "",
+  );
+}
+
 /** Which BLS series a question is about, or null. */
 export function matchBlsQuestion(q: OutsideQuestion): BlsMatch | null {
   const t = q.title;
@@ -83,9 +96,20 @@ export function matchBlsQuestion(q: OutsideQuestion): BlsMatch | null {
     const ty = YOY.test(t), tm = MOM.test(t);
     let measure: "mom" | "yoy" | null = ty !== tm ? (ty ? "yoy" : "mom") : null;
     if (!measure) {
-      const ry = YOY.test(q.rules), rm = MOM.test(q.rules);
+      // "The monthly BLS report" says how often the report comes out, not which change the question is about.
+      const rules = withoutMonthlyReport(q.rules);
+      const ry = YOY.test(rules), rm = MOM.test(rules);
       if (ry !== rm) measure = ry ? "yoy" : "mom";
     }
+    // The size of the question's percentages decides when the words do not: a monthly change is a fraction of a
+    // percent, a 12-month change a few percent. Still unknown, or the words and sizes disagree: say nothing rather
+    // than show the other change.
+    const xs = percents(`${t} ${(q.outcomes ?? []).map((o) => o.label).join(" ")}`);
+    const looksMom = xs.length > 0 && xs.every((x) => Math.abs(x) <= 1.2);
+    const looksYoy = xs.length > 0 && xs.every((x) => x >= 1.5);
+    if (!measure) measure = looksMom ? "mom" : looksYoy ? "yoy" : null;
+    else if ((measure === "mom" && looksYoy) || (measure === "yoy" && looksMom)) return null;
+    if (!measure) return null;
     const seriesId = measure === "yoy" ? (core ? SERIES_IDS.coreNsa : SERIES_IDS.cpiNsa) : core ? SERIES_IDS.coreSa : SERIES_IDS.cpiSa;
     return { topic: core ? "coreCpi" : "cpi", measure, seriesId };
   }

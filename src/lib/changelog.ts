@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "An audit of every outside figure: seventeen kinds of fault fixed",
+    changes: [
+      { kind: "fix", text: "Every outside reader was run over 1,256 live questions and each figure re-derived by hand. Faults fixed include: a Fed figure of 84 where 95 was right, 'will it touch' questions priced with the wrong method, a full-game win chance set against a spread, same-day temperatures that ignored readings already taken, and yes-or-no markets elsewhere matched to the wrong team. A reader that cannot be sure now says nothing." },
+      { kind: "model", text: "The forward record now admits only figures comparable to the exchange's price: play money, ESPN's rating model, raw weather-model shares and the plain bell curve on the S&P are kept out. Marks written before the audit are not scored. Recorded as a dated amendment before any bet settled." },
+      { kind: "fix", text: "Several sentences on the exchange tabs that later tests had overtaken were corrected, and every typed-in figure now reads from its results file." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Who to pick, and where the market may be wrong, at the top of the Kalshi and Polymarket tabs",
     changes: [
       { kind: "feature", text: "Each exchange tab now opens with two lists. 'Who to pick' names the favourite on the most traded questions closing within a month, with its chance, what a dollar returns if it is right, whether the quote is firm, and whether any outside source agrees or disagrees. Press a pick for the full prediction." },

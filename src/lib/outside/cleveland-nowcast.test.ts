@@ -12,6 +12,7 @@ import {
   readClevelandNowcast,
   round1,
   summariseNowcastFile,
+  withoutMonthlyReport,
 } from "./cleveland-nowcast.ts";
 import type { OutsideQuestion } from "./types.ts";
 
@@ -141,4 +142,17 @@ test("builds reads with context and chances", () => {
 
 test("reader returns [] for a non-matching question without fetching", async () => {
   assert.deepEqual(await readClevelandNowcast(q("Who wins the Super Bowl?", ["Chiefs"]), Date.now()), []);
+});
+
+test("audit 2026-12-01: deadlines are not one month's figure, and 'the monthly BLS report' does not set the measure", () => {
+  // "By March 2027" asks whether any release up to then crosses the line.
+  assert.equal(matchCpiQuestion(q("Will CPI inflation fall below 3% by March 2027?", ["Yes", "No"], "the 12-month change in CPI-U in any release")), null);
+  assert.equal(matchCpiQuestion(q("CPI above 0.3% in any month before June 2027?", ["Yes", "No"])), null);
+  // Live Polymarket wording for a 12-month question: the rules say "12-month" and "the monthly BLS report".
+  const rules = "This market will resolve to the percentage change in the Consumer Price Index (CPI) over the 12-month period ending in November 2026 according to the monthly Bureau of Labor Statistics (BLS) report.";
+  assert.equal(withoutMonthlyReport(rules).includes("monthly"), false);
+  assert.deepEqual(matchCpiQuestion(q("US CPI in November 2026?", ["Above 1.4%"], rules)), { series: "cpi", measure: "yoy", year: 2026, month: 10 });
+  // The live Polymarket titles still match as before.
+  assert.equal(matchCpiQuestion(q("November Inflation US - Annual", ["3.7%", "3.8%"], rules))?.measure, "yoy");
+  assert.equal(matchCpiQuestion(q("November Inflation US - Monthly", ["-0.1%", "0.0%"], "the one-month percent change in the seasonally adjusted CPI-U in November 2026 according to the monthly BLS report"))?.measure, "mom");
 });

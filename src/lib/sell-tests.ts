@@ -38,15 +38,18 @@ export function pastFlipRate(gap: number): { band: string; rate: number; months:
 }
 
 const FRESH_NAME: Record<string, string> = { E1: "Foreign stocks, 1976 to 1990", E2: "Commodities, 1938 to 1999", E3: "Long Treasuries, 1951 to 1999" };
-const cut = cutWinners.industries.arms[1];
+const cut = cutWinners.industries.arms.find((a) => a.id === "T");
+// On made-up paths with no memory the cut-winners yardstick still gave a call this often; above a few in a hundred it is not neutral.
+const cutBiased = (id: string) => (cutWinners.memoryless.arms.find((a) => a.id === id)?.falseCallShare ?? 0) > 0.1;
 const funds = belowLineSwing.samples[0];
 
 /** One line per test: what was asked, and what the tracker may say about it. */
-export const SELL_TESTS: Array<{ id: string; asked: string; found: string }> = [
+export const SELL_TESTS: Array<{ id: string; asked: string; found: string; pass: boolean }> = [
   {
     id: flipChance.registerId,
     asked: "Can the chance that this month's check turns a holding to sell be worked out from the distance to the level and the recent swing?",
     found: flipChance.pass ? "Yes: the worked-out chance matched what happened." : "No. The formula's chances ran too high on the funds, so no forecast chance is shown; only the plain past rate for the distance is.",
+    pass: flipChance.pass === true,
   },
   {
     id: belowLineSwing.registerId,
@@ -54,26 +57,33 @@ export const SELL_TESTS: Array<{ id: string; asked: string; found: string }> = [
     found: belowLineSwing.pass
       ? "They swung more in the month after, in both halves of the record."
       : `Not clearly. On the funds, the return over the next month and the next year after a close below the line was within about one standard error of the return after a close above it (${funds ? funds.halves.map((h) => `${Math.abs(h.returns.h1.t ?? 0).toFixed(1)} and ${Math.abs(h.returns.h12.t ?? 0).toFixed(1)}`).join("; ") : "—"}). An out is the rule's reading, not a forecast of a fall.`,
+    pass: belowLineSwing.pass === true,
   },
   {
     id: cutWinners.registerId,
     asked: "Is it better to sell at a 20% gain, or after a year, than to wait for the rule?",
-    found: `Selling after a year showed no clear difference from selling at a random time (${cut ? cut.halves.map((h) => Math.abs(h.vsPlacebo.t ?? 0).toFixed(1)).join(" and ") : "—"} standard errors). The test of selling at +20% could not tell that sale apart from a market with no memory, so it gives no answer.`,
+    found: cutBiased("P") && cutBiased("T")
+      ? `It gives no answer. The yardstick, a random sale held as long, was not neutral: on made-up markets with no memory it made a call on selling at +20% in ${pct(cutWinners.memoryless.arms.find((a) => a.id === "P")?.falseCallShare ?? 0)} of trials and on selling after a year in ${pct(cutWinners.memoryless.arms.find((a) => a.id === "T")?.falseCallShare ?? 0)}, so neither result can be told apart from what such a market would give.`
+      : `Selling after a year showed no clear difference from selling at a random time (${cut ? cut.halves.map((h) => Math.abs(h.vsPlacebo.t ?? 0).toFixed(1)).join(" and ") : "—"} standard errors). The test of selling at +20% could not tell that sale apart from a market with no memory, so it gives no answer.`,
+    pass: false,
   },
   {
     id: deepBreak.registerId,
     asked: "Should a deep fall below the line be sold mid-month, before the check?",
     found: `Too few cases to tell: ${deepBreak.industries.halves.map((h) => h.marketBreakEpisodes).join(" and ")} market-wide episodes in the two halves of a century, against the ${deepBreak.minEpisodes} needed. The tracker keeps to the month-end check.`,
+    pass: deepBreak.pass === true,
   },
   {
     id: trendAge.registerId,
     asked: "Does it matter whether a fund is bought at the start of an uptrend or months into one?",
     found: `No difference larger than ${pct(Math.max(...trendAge.halves.map((h) => h.smallestDetectable)), 1)} a month was found, and the same exit applies either way.`,
+    pass: trendAge.pass === true,
   },
   {
     id: volShare.registerId,
     asked: "Does holding less when swings are large add protection?",
     found: volShare.pass ? "Yes, in both halves." : `Too few cases to tell: fewer than the ${volShare.minStartYears} separate years of large falls the test needed in each half. No "hold about X%" figure is shown.`,
+    pass: volShare.pass === true,
   },
   {
     id: freshMarkets.registerId,
@@ -81,12 +91,14 @@ export const SELL_TESTS: Array<{ id: string; asked: string; found: string }> = [
     found: freshMarkets.pass
       ? "Yes, on at least one of them."
       : `Not shown on any. ${freshMarkets.classes.map((c) => `${FRESH_NAME[c.id] ?? c.id}: ${c.verdictKind === "decided nothing" ? "the test's own check failed, so it decided nothing" : `not shown (${c.halves.map((h) => (h.t ?? 0).toFixed(1)).join(" and ")} standard errors)`}`).join("; ")}.`,
+    pass: freshMarkets.pass === true,
   },
-  ...centuryTrend.rules.map((r, i) => ({ id: `${centuryTrend.registerId}-${i + 1}`, asked: i === 0 ? "Over a century and fifteen countries, did holding stocks only after a year that beat cash work?" : "Over a century and fifteen countries, did holding stocks only when the dividend yield was high work?", found: r.pass ? "Yes." : "The test decided nothing: on made-up histories with no edge in them it reported one too often, so its result cannot be trusted either way." })),
+  ...centuryTrend.rules.map((r, i) => ({ id: `${centuryTrend.registerId}-${i + 1}`, asked: i === 0 ? "Over a century and fifteen countries, did holding stocks only after a year that beat cash work?" : "Over a century and fifteen countries, did holding stocks only when the dividend yield was high work?", found: r.pass ? "Yes." : "The test decided nothing: on made-up histories with no edge in them it reported one too often, so its result cannot be trusted either way.", pass: r.pass === true })),
   {
     id: walkforward.registerId,
     asked: "Can the best rules be learned from history: each year, pick the top three of 34 fixed rules by their past record?",
     found: walkforward.pass ? "Yes, on at least one market it never saw." : (walkforward.siteSentence ?? "It did not beat holding the same asset at the same swing."),
+    pass: walkforward.pass === true,
   },
 ];
 

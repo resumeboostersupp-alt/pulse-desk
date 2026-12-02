@@ -46,8 +46,10 @@ test("arithmetic", () => {
 });
 
 test("matches questions and refuses others", () => {
-  assert.deepEqual(matchBlsQuestion(q("CPI in November 2026?")), { topic: "cpi", measure: null, seriesId: SERIES_IDS.cpiSa });
-  assert.deepEqual(matchBlsQuestion(q("Core CPI year-over-year in November?")), {
+  // No measure in the words: the size of "Above 0.3%" says month over month.
+  assert.deepEqual(matchBlsQuestion(q("CPI in November 2026?")), { topic: "cpi", measure: "mom", seriesId: SERIES_IDS.cpiSa });
+  // A 12-month question with a 12-month-sized line (the helper's default "Above 0.3%" is now refused as a clash).
+  assert.deepEqual(matchBlsQuestion({ ...q("Core CPI year-over-year in November?"), outcomes: [{ label: "Above 2.9%", price: null }] }), {
     topic: "coreCpi",
     measure: "yoy",
     seriesId: SERIES_IDS.coreNsa,
@@ -86,4 +88,22 @@ test("summaries", () => {
 
 test("reader returns [] for a non-matching question without fetching", async () => {
   assert.deepEqual(await readBls(q("Who wins the Super Bowl?"), Date.now()), []);
+});
+
+test("audit 2026-12-01: 'the monthly BLS report' does not make a 12-month question month over month", () => {
+  // Live Polymarket wording: the question is the 12-month change; "monthly" only names the report.
+  const howHigh: OutsideQuestion = {
+    ...q("How high will inflation get in 2026?: Above 4.5%", 'This market will resolve to "Yes" if the Consumer Price Index (CPI) increased by greater than the listed percent over the 12 month period ending with any month in 2026 according to the monthly Bureau of Labor Statistics (BLS) reports.'),
+    outcomes: [{ label: "Above 4.5%", price: 0.04 }],
+  };
+  assert.deepEqual(matchBlsQuestion(howHigh), { topic: "cpi", measure: "yoy", seriesId: SERIES_IDS.cpiNsa });
+  // No words either way: a 3% line is a 12-month figure.
+  const yoyBySize: OutsideQuestion = { ...q("Will November CPI be above 3%?", "Resolves on the BLS report."), outcomes: [{ label: "Yes", price: null }] };
+  assert.equal(matchBlsQuestion(yoyBySize)?.measure, "yoy");
+  // Nothing to go on: say nothing rather than show the monthly change by default.
+  const unknown: OutsideQuestion = { ...q("CPI in November 2026?", "Resolves on the BLS report."), outcomes: [{ label: "Yes", price: null }] };
+  assert.equal(matchBlsQuestion(unknown), null);
+  // Words and sizes disagree: nothing.
+  const clash: OutsideQuestion = { ...q("CPI month-over-month in November 2026?"), outcomes: [{ label: "Above 3.0%", price: null }] };
+  assert.equal(matchBlsQuestion(clash), null);
 });

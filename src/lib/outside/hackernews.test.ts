@@ -75,3 +75,13 @@ test("hnReads returns nothing when no headline names the search", () => {
   const p = parseHn(SAMPLE)!;
   assert.deepEqual(hnReads(["Anthropic"], p.total, p.hits.length, p.hits, Date.now()), []);
 });
+
+test("audit 2026-12-01: names that are also ordinary words need their capital", () => {
+  const hit = (title: string) => ({ title, points: 1, comments: 0, id: "1", createdAt: "2026-11-20T00:00:00Z", url: null });
+  // Live miss: "Alphabet" counted a story about a flag alphabet.
+  assert.deepEqual(matching([hit("Making a font for the Jamaican flag alphabet"), hit("Nvidia's share slide knocks it below Alphabet")], ["Alphabet"]).map((h) => h.title), ["Nvidia's share slide knocks it below Alphabet"]);
+  assert.equal(matching([hit("New intel on the outage")], ["Intel"]).length, 0);
+  assert.equal(matching([hit("A llama farm in Peru")], ["Llama"]).length, 0);
+  assert.equal(matching([hit("Python bites hiker")], ["Python"]).length, 1);
+  assert.equal(matching([hit("python bites hiker")], ["Python"]).length, 0);
+});

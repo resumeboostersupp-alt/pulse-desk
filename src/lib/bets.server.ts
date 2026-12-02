@@ -842,7 +842,7 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
   await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12)).catch(() => undefined);
   // Once checked, what can really be locked in decides the order: dollars after both fees, buying down both books,
   // less what the same money would earn in cash. A wide gap with one share behind it is worth a cent. Gaps that have closed go last.
-  const worth = (gap: CrossGap) => (!gap.live ? -9e9 : gap.live.walk && gap.live.walk.pairs > 0 ? gap.live.walk.profit - (gap.live.cash ?? 0) : gap.differs ? -8e9 : gap.live.net - 1e9);
+  const worth = (gap: CrossGap) => (!gap.live ? -9e9 : gap.differs ? -8e9 : gap.live.walk && gap.live.walk.pairs > 0 ? gap.live.walk.profit - (gap.live.cash ?? 0) : gap.live.net - 1e9);
   if (live.checked) listed.sort((a, b) => worth(b) - worth(a));
   const out: BetGaps = { ladders: ladder.gaps, laddersChecked: ladder.checked, liveAt: live.at, liveChecked: live.checked, liveNote: live.note, cross: listed, paired: rows.length, gapped: cross.length, netted: cross.filter((gap) => gap.net > 0).length, tooWide, fields, fieldsChecked: fieldRows.length, asOf: meta?.at ?? null, cash, log: null };
   if (live.checked) await recordGaps(sql, out).catch(() => undefined);
@@ -865,7 +865,8 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
   const rows: Array<{ key: string; kind: string; label: string; url: string; profit: number; outlay: number; beats: boolean }> = [];
   for (const gap of gaps.cross) {
     const walk = gap.live?.walk;
-    if (!walk || !(walk.pairs > 0)) continue;
+    // A pair set aside as not one bet (its rules name different last dates) is neither logged nor alerted on.
+    if (gap.differs || !walk || !(walk.pairs > 0)) continue;
     rows.push({ key: `cross|${gap.ids.kalshi}|${gap.ids.polymarket}`, kind: "cross", label: `${gap.outcome} · ${gap.question}`.slice(0, 200), url: gap.kalshi.url, profit: walk.profit, outlay: walk.outlay, beats: gap.live?.cash != null && walk.profit > gap.live.cash });
   }
   for (const gap of gaps.ladders) {

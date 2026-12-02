@@ -62,7 +62,7 @@ export function parseHn(json: unknown): { total: number; hits: HnHit[] } | null 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Names that are also ordinary words ("a robot arm", "the meta"): a headline must write them capitalised. */
-const COMMON_WORD = new Set(["Arm", "Rust", "Meta", "Steam", "Valve", "Chrome", "Windows", "Cursor", "Oracle", "Apple", "Amazon", "Discord", "Stripe", "Sora", "Veo", "Grok"]);
+const COMMON_WORD = new Set(["Arm", "Rust", "Meta", "Steam", "Valve", "Chrome", "Windows", "Cursor", "Oracle", "Apple", "Amazon", "Discord", "Stripe", "Sora", "Veo", "Grok", "Alphabet", "Intel", "Llama", "Python"]);
 
 export function isCommonWord(name: string): boolean {
   return COMMON_WORD.has(name);

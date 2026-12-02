@@ -28,6 +28,7 @@ export function OutsideLedger({ only }: { only?: string }) {
   if (!record) return null;
   const gaps = record.gaps.filter((g) => !only || g.venue === only);
   const usable = record.sources.filter((s) => s.verdict === "usable");
+  const failed = record.sources.filter((s) => s.verdict === "nothing found");
   return (
     <details className="mt-3 rounded-xl border border-border bg-bg" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer px-4 py-3 text-sm">
@@ -35,18 +36,18 @@ export function OutsideLedger({ only }: { only?: string }) {
         <span className="text-muted">
           {record.marks === 0
             ? "The record starts with the collector's next run."
-            : `${gaps.length} open now by 5 points or more after fees. ${usable.length ? `${usable.map((s) => s.name).join(", ")} has beaten the price so far.` : `Record since ${record.since}: ${record.all.entries} settled paper trades, nothing decided yet.`}`}
+            : `${gaps.length} open now by 5 points or more after fees. ${usable.length ? `${usable.map((s) => s.name).join(", ")} ${usable.length === 1 ? "has" : "have"} beaten the price so far.` : `Record since ${record.since}: ${record.all.entries} settled paper trades${failed.length ? `; ${failed.length} source${failed.length === 1 ? "" : "s"} tested forward did not beat the price, the rest are still filling in.` : ", nothing decided yet."}`}`}
         </span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
         <p className="text-muted">
-          Every rule fitted to past prices has failed here. What is left is a different estimate at the moment of decision: the options market, futures, bookmakers, weather models, other forecasting sites. Each time one of them implies a chance at least {pts(record.threshold)} points better than the exchange's asking price after the fee, that is written down as a paper trade at the price that could be bought, and scored when the bet settles. A source counts as usable only after {record.needed} separate questions and a result three standard errors above zero.
+          Every rule fitted to past prices has failed here. What is left is a different estimate at the moment of decision: the options market, futures, bookmakers, weather models, other forecasting sites. The first time one of them implies a chance at least {pts(record.threshold)} points better than the exchange's asking price after the fee, that is written down as a paper trade at the price that could be bought (one per bet and source), and scored when the bet settles. A source counts as usable only after {record.needed} separate questions and a result three standard errors above zero.
         </p>
 
         {gaps.length > 0 ? (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
-              <caption className="px-3 py-2 text-left text-xs text-muted">Open now, widest first. The source's chance was read when the row was written; the exchange's quote may have moved since.</caption>
+              <caption className="px-3 py-2 text-left text-xs text-muted">Open now, widest first, each at its source's latest reading. The source's chance and the exchange's quote are both from that moment; the quote may have moved since.</caption>
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-3 py-1.5 font-medium">Bet</th>
@@ -110,7 +111,7 @@ export function OutsideLedger({ only }: { only?: string }) {
           </div>
         )}
         <p className="text-xs text-muted">
-          A paper record, not advice, and the site places no trades. Quotes are the stored ones, up to fifteen minutes old, with no size, so a real order may fill worse. A source matched by words may be answering a slightly different question; that shows up here as losses. Fees: Kalshi's standard fee rounded up on a 20-share order; Polymarket at the highest rate it lists.
+          A paper record, not advice, and the site places no trades. Quotes are the exchange's best bid and ask, asked of it at the moment the source was read, with no size, so a real order may fill worse. A source matched by words may be answering a slightly different question; that shows up here as losses. Fees: Kalshi's standard fee rounded up on a 20-share order; Polymarket at the highest rate it lists.
         </p>
       </div>
     </details>

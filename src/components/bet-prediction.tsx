@@ -90,7 +90,11 @@ export function Prediction({ detail }: { detail: BetDetail }) {
           {!record ? "Loading…" : band && band.n >= 20 ? `Of ${band.n.toLocaleString()} ${VENUE[detail.venue]} predictions this site wrote down at ${Math.round(band.from * 100)} to ${Math.round(band.to * 100)} in 100 and has since seen settle, ${(band.right * 100).toFixed(0)}% came true, against ${(band.said * 100).toFixed(0)}% predicted.` : `Too few ${VENUE[detail.venue]} predictions at this level have settled since the record began${record.since ? ` on ${record.since}` : ""} to say how often they come true${band ? ` (${band.n} so far)` : ""}.`}
         </li>
         <li>
-          <span className="text-fg">News, polls and everything else.</span> Already in the price: it is what thousands of people with money at stake make of all of it. Ways of improving on it were tested here (its recent trend, shrinking it toward 50, correcting each price band, trading volume, cheap long shots, the rest of the question) and none passed, so no further adjustment is made. This is the best estimate available, not a certainty: at {pts(chance)} in 100 it is wrong about {Math.round((1 - chance) * 100)} times in 100.
+          <span className="text-fg">News, polls and everything else.</span> Already in the price: it is what people with money at stake make of all of it.{" "}
+          {adjusted != null || own != null
+            ? "The one adjustment above passed its test; every other way of improving on the price tried here did not, so nothing further is applied."
+            : "Ways of improving on it were tested here (its recent trend, shrinking it toward 50, correcting each price band, a correction for each category, trading volume, cheap long shots, the rest of the question) and none passed, so no adjustment is made."}{" "}
+          Outside sources are shown beside it but are still being tested. This is the best estimate this site has, not a certainty: at {pts(chance)} in 100 it is wrong about {Math.round((1 - chance) * 100)} times in 100.
         </li>
       </ul>
     </div>

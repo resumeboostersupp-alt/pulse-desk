@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { entryFor, feeAt, resultOf, tally, verdictOf } from "./outside-ledger.ts";
+import { admitMark, entryFor, feeAt, resultOf, tally, verdictOf } from "./outside-ledger.ts";
 
 test("Kalshi's fee is rounded up on a 20-share order; Polymarket is charged its highest rate", () => {
   assert.ok(Math.abs(feeAt("kalshi", 0.5) - 0.0175) < 1e-12);
@@ -39,4 +39,28 @@ test("a source with no edge is not called usable, and too few blocks decides not
   const same = tally(rows.slice(0, 40).map((r) => ({ ...r, block: "one" })));
   assert.equal(same.blocks, 1);
   assert.equal(same.t, 0);
+});
+
+test("only reads comparable to the exchange's price are admitted to the record", () => {
+  const now = Date.parse("2026-12-02T00:00:00Z");
+  const q = (title: string, rules = "", closesAt: string | null = "2026-12-09T00:00:00Z") => ({ title, rules, closesAt });
+  assert.equal(admitMark({ id: "manifold", method: "x" }, q("Anything"), now), false);
+  assert.equal(admitMark({ id: "espn-predictor" }, q("Knicks vs. Bulls"), now), false);
+  assert.equal(admitMark({ id: "open-meteo-ensemble", method: "x" }, q("Highest temperature in NYC"), now), false);
+  assert.equal(admitMark({ id: "cboe-vix9d", method: "x" }, q("S&P 500 close"), now), false);
+  assert.equal(admitMark({ id: "fed-futures", method: "removed the 9 days before the decision at today's rate" }, q("Fed Decision in December?"), now), true);
+  assert.equal(admitMark({ id: "fed-futures", method: "took next month's contract as the rate after the meeting" }, q("Fed Decision in December?"), now), false);
+  assert.equal(admitMark({ id: "deribit-dvol-btc", method: "A bell curve on log returns" }, q("Bitcoin above ___ on December 6?: 50,000"), now), true);
+  assert.equal(admitMark({ id: "deribit-dvol-btc", method: "doubled for the chance of touching" }, q("What price will Bitcoin hit in 2026?: 55,000"), now), false);
+  assert.equal(admitMark({ id: "deribit-dvol-btc", method: "A bell curve" }, q("Bitcoin above 60,000 today?", "", "2026-12-02T05:00:00Z"), now), false);
+  assert.equal(admitMark({ id: "espn-moneyline" }, q("Knicks vs. Bulls"), now), true);
+  assert.equal(admitMark({ id: "espn-moneyline" }, q("Knicks vs. Bulls", "Resolves to the team that covers the spread of 4.5 points."), now), false);
+  assert.equal(admitMark({ id: "predictit" }, q("Who wins?"), now), false);
+});
+
+test("at three hundred settled questions without a clear result, the verdict is no", () => {
+  const t = { entries: 400, blocks: 320, mean: 0.02, se: 0.01, t: 2, won: 0.5, paid: 0.5, fee: 0.01 };
+  assert.equal(verdictOf(t), "nothing found");
+  assert.equal(verdictOf({ ...t, blocks: 200 }), "filling in");
+  assert.equal(verdictOf({ ...t, t: 3.2 }), "usable");
 });

@@ -99,9 +99,31 @@ export function aboutQuery(title: string, query: string): boolean {
   if (!words.length) return false;
   const hits = words.filter((w) => has(title, w));
   if (hits.length < Math.min(2, words.length)) return false;
+  // A query about one country ("November Inflation US") is not answered by a headline about another ("Inflation in
+  // Canada eases in November"). Two-letter codes are too short to count as query words, so places are checked here.
+  const asked = PLACES.filter(([, re]) => re.test(query)).map(([p]) => p);
+  const named = PLACES.filter(([, re]) => re.test(title)).map(([p]) => p);
+  if (asked.length && named.length && !named.some((p) => asked.includes(p))) return false;
   const names = words.filter((w) => /^\p{Lu}/u.test(w));
   return !names.length || hits.some((w) => names.includes(w));
 }
+
+/** Countries and blocs a headline or query may name. Two-letter codes only in capitals, so "us" the word does not count. */
+const PLACES: Array<[string, RegExp]> = [
+  ["US", /\b(US|U\.S\.|USA)(?![\p{L}])|\bUnited States\b|\bAmerica(n)?\b/u],
+  ["UK", /\b(UK|U\.K\.)(?![\p{L}])|\bBritain\b|\bBritish\b|\bEngland\b/u],
+  ["EU", /\bEU\b|\beuro ?zone\b|\beuro area\b|\bEurope(an)?\b|\bECB\b/iu],
+  ["Canada", /\bCanad(a|ian)\b/i],
+  ["China", /\bChin(a|ese)\b/i],
+  ["Japan", /\bJapan(ese)?\b/i],
+  ["Germany", /\bGerman(y)?\b/i],
+  ["France", /\bFrance\b|\bFrench\b/i],
+  ["India", /\bIndia(n)?\b/i],
+  ["Mexico", /\bMexic(o|an)\b/i],
+  ["Brazil", /\bBrazil(ian)?\b/i],
+  ["Australia", /\bAustralia(n)?\b/i],
+  ["Russia", /\bRussia(n)?\b/i],
+];
 
 async function get(url: string): Promise<string | null> {
   try {

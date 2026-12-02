@@ -18,9 +18,11 @@ export function auditedBand(venue: string, yesPrice: number): { band: AccuracyBa
 export function auditedChance(venue: string, p: number): number | null {
   const v = venue === "kalshi" ? accuracy.kalshi : venue === "polymarket" ? accuracy.polymarket : null;
   const c = v?.corrections.find((x) => x.id === v.use && x.pass);
-  if (!v || !c) return null;
+  // Only a correction for the whole exchange can be applied here: one with a shift for each category would need the
+  // audit's own category of this question, which the page does not have.
+  if (!v || !c || c.shifts.all == null) return null;
   const hold = Math.min(0.995, Math.max(0.005, p));
-  const shift = c.shifts.all ?? c.shifts.rest ?? 0;
+  const shift = c.shifts.all;
   return 1 / (1 + Math.exp(-(shift + c.b * Math.log(hold / (1 - hold)))));
 }
 
@@ -76,7 +78,7 @@ function Venue({ id, v }: { id: string; v: AccuracyVenue }) {
         <span className="text-fg">{name}:</span> {v.bets.toLocaleString()} settled bets in {v.blocks.toLocaleString()} questions, {v.from} to {v.to}, each priced a day before its scheduled end and chosen without regard to how heavily it ended up trading.{" "}
         {used
           ? `A correction learned on the earliest third beat the price on both later thirds (${told(used)} standard errors; two were needed in both), so ${name} questions here show the corrected chance beside the exchange's price.`
-          : `Neither correction learned on the earliest third beat the price on both later thirds (one for the whole exchange: ${told(whole)} standard errors; one with a shift for each category: ${told(cats)}; two were needed in both). The prediction stays the exchange's price.`}
+          : `Neither correction learned on the earliest third beat the price on both later thirds (one for the whole exchange: ${told(whole)} standard errors; one with a shift for each category: ${told(cats)}; two above zero were needed in both, and below zero means worse than the price). The prediction stays the exchange's price.`}
         {v.refused ? ` The exchange refused part-way; ${v.dropped.unread.toLocaleString()} chosen bets were not read.` : ""}
       </p>
       <div className="overflow-x-auto rounded-lg border border-border">

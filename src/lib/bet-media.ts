@@ -44,7 +44,8 @@ export function parseFeed(xml: string): MediaItem[] {
 }
 
 const CALL = /\b(predict\w*|forecast\w*|project\w*|expect\w*|favou?r\w*|likely|unlikely|odds|poised|set to|on track|front-?runner|leads?|leading|ahead|poll\w*|bets? on|tipped|outlook)\b/i;
-const LIKELY = /\b(likely|expected to|set to|poised to|on track|will|favou?red to|odds-on|all but certain|imminent)\b/i;
+// "will" is left out: it opens nearly every question headline ("Will X win?") and says nothing about which way.
+const LIKELY = /\b(likely|expected to|set to|poised to|on track|favou?red to|odds-on|all but certain|imminent)\b/i;
 const UNLIKELY = /\b(unlikely|won'?t|will not|doubt\w*|rules? out|ruled out|no longer|long shot|slim|fading|off the table|not expected)\b/i;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

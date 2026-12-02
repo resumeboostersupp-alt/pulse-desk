@@ -197,3 +197,12 @@ test("readPolls finds nothing to match in an unrelated table", () => {
   const r = readPolls(firstTable(preclean(WIKITEXT))!, ["Kansas City Chiefs", "Philadelphia Eagles"], "2026")!;
   assert.equal(r.matched.length, 0);
 });
+
+test("audit 2026-12-01: a question about one state does not take nationwide polls", () => {
+  assert.equal(acceptArticle("Nationwide opinion polling for the 2028 Republican Party presidential primaries", "Who will win the 2028 Iowa Republican caucus?", "2028"), false);
+  assert.equal(acceptArticle("Nationwide opinion polling for the 2028 United States presidential election", "Who will win the 2028 presidential election in Georgia?", "2028"), false);
+  assert.equal(acceptArticle("Opinion polling for the 2028 United States presidential election in Georgia", "Who will win the 2028 presidential election in Georgia?", "2028"), true);
+  assert.equal(acceptArticle("Opinion polling for the 2025 New York City mayoral election", "Who will win the 2025 New York City mayoral election?", "2025"), true);
+  // Verifier 2026-12-01: the country Georgia's article is titled "Georgian"; the state guard must not refuse it.
+  assert.equal(acceptArticle("Opinion polling for the 2028 Georgian parliamentary election", "Georgia parliamentary election 2028 winner", "2028"), true);
+});

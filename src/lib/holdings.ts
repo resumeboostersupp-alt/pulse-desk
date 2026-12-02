@@ -179,12 +179,12 @@ export function sellCall(symbol: string, fund: SellFund | undefined, matched: { 
     return {
       state: "watch",
       headline: `The ten-month rule holds ${symbol} until its ${check} check, and today it is below the level`,
-      lines: [`Today's price is ${pct} below ${level}, the level that check uses. If the month ends below it, the rule's reading turns to sell at that close. Nothing was gained in testing by selling before the check.`, ...common],
+      lines: [`Today's price is ${pct} below ${level}, the level that check uses. If the month ends below it, the rule's reading turns to sell at that close. Checking every day instead of at month end did not do better in testing, and selling a deep fall mid-month could not be tested for want of cases.`, ...common],
     };
   }
   return {
     state: "in",
-    headline: `The ten-month rule holds ${symbol}: no sell`,
+    headline: `The ten-month rule holds ${symbol}: its reading is not to sell`,
     lines: [`Its next check is the ${check} close. It stays held if that close is above ${level}; today is ${pct} above it. The rule says sell only if a month ends below that level.`, ...common],
   };
 }

@@ -5,10 +5,12 @@
 //     rate = 100 - price;
 //   - when the question's rules give the decision date (day d of a month with N days), the rate after the meeting
 //     = (monthAverage x N - currentRate x d) / (N - d);
-//   - otherwise (or when the meeting is in the last week of its month, where that formula magnifies noise) the
-//     next month's contract is used as the post-meeting rate, which assumes no other meeting moves rates then;
+//   - when the meeting is in the last week of its month, where that formula magnifies noise, the next month's
+//     contract is used as the post-meeting rate, which assumes no other meeting moves rates then;
 //   - the priced-in change against today's effective rate, divided by 25 basis points, is the chance of a
 //     quarter-point move (and the part beyond 25, divided by 25 again, the chance of a half-point move).
+// When the decision date cannot be found in the title or rules, only the expected rate is shown and NO chance is
+// given: the next-month fallback then mixes in the next month's own meeting (it gave 84 where 95 was right).
 // The reader does not know the Fed's meeting calendar; it takes the meeting month from the question.
 // Requests per question: NY Fed (1) + one Yahoo contract (1) = 2.
 
@@ -173,7 +175,7 @@ export function parseMeeting(q: OutsideQuestion, now: number): Meeting | null {
   // Rules: "December 8-9, 2026" or "December 9, 2026" for the same month, but only when it is named as the
   // meeting or decision date (a release or settlement date in the same month must not be taken for it).
   for (const m of q.rules.matchAll(
-    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:\s*[-–]\s*(\d{1,2}))?,?\s+(\d{4})\b/gi,
+    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*(?:[-–]|to)\s*(\d{1,2})(?:st|nd|rd|th)?)?,?\s+(\d{4})\b/gi,
   )) {
     if (monthIndex(m[1]) !== month) continue;
     const at = m.index ?? 0;
@@ -341,12 +343,19 @@ export const readFedFutures: OutsideReader = async (question, now) => {
       "Futures prices also carry a small risk premium and can shift daily; " +
       (useFormula
         ? "the calculation uses the decision date in this question's rules."
-        : "the meeting date was not given, so this reads the following month's contract and assumes no other meeting moves rates in that month; if this month's meeting has already happened, today's rate already includes its decision and this read does not apply.");
+        : meeting.day !== null
+          ? "the meeting falls in the last week of its month, so this reads the following month's contract and assumes no meeting in that month moves rates, as on the Fed's usual calendar."
+          : "the meeting date was not given, so this reads the following month's contract, which also takes in any move at a meeting in that month; if this month's meeting has already happened, today's rate already includes its decision and this read does not apply.");
 
     const dirWord = changeBp >= 0 ? "above" : "below";
     // Only the next meeting's change can be read off against today's rate; for a later meeting the gap also holds
     // any moves at meetings in between, so it only prices the LEVEL of the rate (upper-bound questions).
     const nextMeeting = monthsAhead === 0;
+    // Without the decision date there is no chance at all. The fallback (the next month's contract as the rate
+    // after the meeting) also takes in the next month's own meeting: for December 2026 it read the January
+    // contract, which holds part of a January hike, and gave 84 in 100 for a 25-point hike where the December
+    // contract with the December 9 date gives 95. The rate read below stays, with its limits spelled out.
+    const dated = meeting.day !== null;
     const reads: OutsideRead[] = [
       {
         id: ID,
@@ -358,14 +367,16 @@ export const readFedFutures: OutsideReader = async (question, now) => {
           `Fed funds futures are contracts that pay out on the average overnight bank lending rate in a month, so their price shows where traders expect that rate to be (a basis point is 0.01 percentage point; a usual Fed move is 25). ` +
           (!nextMeeting
             ? `This gap also includes any moves at Fed meetings before the ${MONTH_NAMES[meeting.month]} one, so it is not a chance for that meeting alone. `
-            : chances
+            : !dated
+              ? "The question's rules do not give the decision date, so no chance is worked out from this. "
+              : chances
               ? `This works out to about a ${pc(chances.hold)} chance of no change, ${pc(chances.move25)} of a 25-point ${chances.direction}${chances.move50 > 0 ? ` and ${pc(chances.move50)} of a 50-point ${chances.direction}` : ""}. `
               : "The gap is too large to split into the usual quarter-point steps. ") +
           limits,
         asOf,
       },
     ];
-    if (!chances) return reads;
+    if (!chances || !dated) return reads;
 
     const upper = /\bupper bound\b/i.test(question.rules) ? effr.to : null;
     for (const oc of outcomeChances(question, chances, upper, nextMeeting).slice(0, 3)) {

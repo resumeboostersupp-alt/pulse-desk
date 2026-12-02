@@ -67,8 +67,23 @@ export function acceptArticle(articleTitle: string, questionText: string, year: 
       return false;
     }
   }
+  // The reverse: a question about one state ("Iowa caucus", "Pennsylvania winner") is not answered by nationwide
+  // polls, so every US state the question names must be in the article's title too. In the article the name may run
+  // on ("Georgian parliamentary election" for the country Georgia).
+  const articleFolded = fold(articleTitle);
+  for (const s of US_STATE_NAMES) {
+    if (new RegExp(`\\b${s}\\b`, "i").test(fold(questionText)) && !new RegExp(`\\b${s}`).test(articleFolded)) return false;
+  }
   return true;
 }
+
+const US_STATE_NAMES = [
+  "alabama", "alaska", "arizona", "arkansas", "california", "colorado", "connecticut", "delaware", "florida", "georgia", "hawaii", "idaho",
+  "illinois", "indiana", "iowa", "kansas", "kentucky", "louisiana", "maine", "maryland", "massachusetts", "michigan", "minnesota",
+  "mississippi", "missouri", "montana", "nebraska", "nevada", "new hampshire", "new jersey", "new mexico", "new york", "north carolina",
+  "north dakota", "ohio", "oklahoma", "oregon", "pennsylvania", "rhode island", "south carolina", "south dakota", "tennessee", "texas",
+  "utah", "vermont", "virginia", "washington", "west virginia", "wisconsin", "wyoming",
+];
 
 /** The words to search Wikipedia with: the question title without scaffolding. */
 export function searchText(title: string, year: string): string {

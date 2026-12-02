@@ -1,17 +1,27 @@
 // What the Bitcoin and Ethereum options market expects: Deribit's DVOL (the yearly swing options traders are
 // paying for) turned into the typical move by the question's close, and, where the question's leading outcome is
-// a price level or range, a bell-curve chance for it. Crypto trades every day, so time is counted in calendar days.
+// a level or range for the price at a set time, a bell-curve chance for it (not for "will it hit" questions, not
+// with under twelve hours left, not beyond three typical moves). Crypto trades every day, so time is counted in
+// calendar days.
 
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
-import { describeLevel, expectedMove, fmtNumber, fmtPercent, leadingLevel, levelChance, plausibleLevel, questionMode } from "./cboe.ts";
+import { describeLevel, expectedMove, fmtNumber, fmtPercent, leadingLevel, levelChance, plausibleLevel, questionMode, sdsAway } from "./cboe.ts";
 
 export type Coin = "BTC" | "ETH";
+
+/** Least time left, in days, for a chance to be given (twelve hours). */
+export const MIN_CHANCE_DAYS = 0.5;
+/** Most typical moves between the price and the level for a chance to be given. */
+// Verifier 2026-12-01: the audit first set 2, but on the live sample the 24 "price at a set time" reads between 2
+// and 3 typical moves were within 2 points of the exchange (average 1.3), so cutting them lost good reads. Beyond 3
+// the bell curve only says 0 or 100, a certainty its thin tails do not earn.
+export const MAX_SDS = 3;
 
 const BTC = /\b(bitcoin|btc)\b/i;
 const ETH = /\b(ethereum|ether|eth)\b/i;
 const OTHER_COIN = /\b(bitcoin cash|bch|bitcoin sv|bsv|bitcoin gold|ethereum classic|etc|ether\.fi|etherfi|ethena|lido|steth|wsteth|weth|wbtc|cbbtc|wrapped|solana|sol|xrp|ripple|doge|dogecoin|cardano|ada|bnb|litecoin|ltc|avax|polkadot|shib|tron|hype|sui|usdt|usdc|stablecoin|microstrategy|mstr|coinbase stock|coin stock)\b/i;
 const NOT_PRICE =
-  /\b(etf|etfs|flow|flows|inflow|inflows|outflow|outflows|dominance|market cap|reserve|treasury|hashrate|hash rate|halving|fee|fees|transaction|transactions|wallet|holdings|hold|buy|buys|bought|sell|sells|sold|mention|mentions|say|says|tweet|ban|legal tender|strategic|saylor|el salvador|airdrop|staking|gas|upgrade|flip|flips|flippening|vs\.?|versus|outperform|ratio|gold|dominate|adoption|supply|mined|miner|miners|stock|stocks|share|shares|fund|funds|ibit|fbtc|gbtc|etha|depot|futures volume|open interest)\b/i;
+  /\b(etf|etfs|flow|flows|inflow|inflows|outflow|outflows|dominance|market cap|reserve|treasury|hashrate|hash rate|halving|fee|fees|transaction|transactions|wallet|holdings|hold|buy|buys|bought|sell|sells|sold|mention|mentions|say|says|tweet|ban|legal tender|strategic|saylor|el salvador|airdrop|staking|gas|upgrade|flip|flips|flippening|vs\.?|versus|outperform|ratio|gold|dominate|adoption|supply|mined|miner|miners|stock|stocks|share|shares|fund|funds|ibit|fbtc|gbtc|etha|depot|futures volume|open interest|volatility|dvol)\b/i;
 const PRICE_WORD = /\b(price|above|below|between|range|close|hit|reach|dip|dips|fall|falls|drop|drops|up or down|higher|lower|over|under|all[- ]time high|ath|end|trade|trades)\b/i;
 
 /** Which coin's price the question is about, by strict word tests on its title; null when it is not plainly one. */
@@ -74,16 +84,25 @@ export function buildDeribitRead(args: { question: OutsideQuestion; coin: Coin; 
   };
   const lead = leadingLevel(question);
   const mode = questionMode(question.title);
-  if (spot && lead && mode && days <= 120 && plausibleLevel(lead.level, spot, 1 / 3, 3)) {
+  // No chance with under MIN_CHANCE_DAYS left: the question settles on one exchange's price (often Binance's
+  // BTC/USDT, which sat about 0.25% above Deribit's dollar index on 2026-12-01) and over a few hours that gap is a
+  // large share of the typical move, so near the price the bell curve was 20 points off the exchange. Nor for a
+  // level more than MAX_SDS typical moves away, where real prices have far fatter tails than a bell curve.
+  // Only for where the price ENDS. For "will it hit" questions the doubled bell curve was off the exchange in a
+  // set pattern on 2026-12-01 (41 live questions): too high for levels near the price, since DVOL carries a premium
+  // over the swings that follow, and too low for far falls, since real prices have fatter tails; 11 of the 41 were 5
+  // or more points off, against none of 66 questions on the price at a set time.
+  if (spot && lead && mode === "close" && days >= MIN_CHANCE_DAYS && days <= 120 && plausibleLevel(lead.level, spot, 1 / 3, 3) && sdsAway(lead.level, spot, move) <= MAX_SDS) {
     const p = levelChance(lead.level, spot, dvol.value / 100, years, mode);
     if (p != null) {
       read.chance = Math.round(p * 1000) / 1000;
       read.chanceFor = lead.label;
-      read.method =
-        mode === "close"
-          ? `A bell curve on log returns, starting from Deribit's ${name} index at $${fmtNumber(spot, 2)} with a yearly swing of ${fmtNumber(dvol.value, 1)}% (DVOL) scaled to the ${leftText(days)} left (calendar days out of 365), gives the chance it ends ${describeLevel(lead.level, "$")}; real markets have fatter tails than a bell curve, so far-off levels are likelier than this says.`
-          : `A bell curve on log returns, starting from Deribit's ${name} index at $${fmtNumber(spot, 2)} with a yearly swing of ${fmtNumber(dvol.value, 1)}% (DVOL) scaled to the ${leftText(days)} left (calendar days out of 365), gives the chance it ends beyond the level, doubled for the chance of touching it on the way; real markets have fatter tails than a bell curve, so far-off levels are likelier than this says.`;
+      read.method = `A bell curve on log returns, starting from Deribit's ${name} index at $${fmtNumber(spot, 2)} with a yearly swing of ${fmtNumber(dvol.value, 1)}% (DVOL) scaled to the ${leftText(days)} left (calendar days out of 365), gives the chance it ends ${describeLevel(lead.level, "$")}. It is given only for a level within ${MAX_SDS} typical moves of the price, since real markets have fatter tails than a bell curve, and is about Deribit's dollar index, not the exact price this question settles on.`;
     }
+  } else if (spot && lead && mode === "touch") {
+    read.detail += " No chance is given for whether the price touches a level on the way: a bell curve on DVOL overstates touches near the price and understates far ones.";
+  } else if (spot && lead && mode && days < MIN_CHANCE_DAYS) {
+    read.detail += ` With under ${fmtNumber(MIN_CHANCE_DAYS * 24)} hours left no chance is given: the small gap between Deribit's index and the price this question settles on is then a large part of the move.`;
   }
   return read;
 }

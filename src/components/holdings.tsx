@@ -168,7 +168,7 @@ function HoldingCard({
           </ul>
           {sell.state !== "none" && (
             <details className="mt-1.5">
-              <summary className="cursor-pointer text-xs text-primary">{SELL_TESTS.length} other ways to buy and sell were tested: none passed</summary>
+              <summary className="cursor-pointer text-xs text-primary">{SELL_TESTS.length} other ways to buy and sell were tested: {SELL_TESTS.some((t) => t.pass) ? `${SELL_TESTS.filter((t) => t.pass).length} passed` : "none passed"}</summary>
               <ul className="mt-1.5 space-y-1.5 text-xs text-muted">
                 {SELL_TESTS.map((t) => (
                   <li key={t.id}>
@@ -243,7 +243,18 @@ function HoldingCard({
                   );
                 })}
               </div>
-              <p className="mt-1 text-[11px] text-muted">Simply holding for the same {entryResults.horizon} sessions averaged {signed(read.scored.hold, 2)}. No stop-and-target plan beat that.</p>
+              <p className="mt-1 text-[11px] text-muted">
+                Simply holding for the same {entryResults.horizon} sessions averaged {signed(read.scored.hold, 2)}.{" "}
+                {(() => {
+                  const scored = read.scored;
+                  const name = (id: string) => read.plans.find((x) => x.id === id)?.label ?? id;
+                  const higher = scored.plans.filter((p) => p.average > scored.hold);
+                  const clear = higher.filter((p) => p.average - scored.hold > 2 * p.averageSe);
+                  if (!higher.length) return "No stop-and-target plan beat that.";
+                  if (!clear.length) return `${higher.map((p) => name(p.id)).join(" and ")} averaged a little more, by less than two standard errors, so no plan is shown to beat it.`;
+                  return `${clear.map((p) => name(p.id)).join(" and ")} averaged more by over two standard errors, though markets in a class move together, so that error is too narrow.`;
+                })()}
+              </p>
             </div>
           )}
 
@@ -337,7 +348,7 @@ export function HoldingsPage({
         <p className="text-xs uppercase tracking-wider text-muted">Holdings</p>
         <h1 className="mt-1 text-2xl font-semibold">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against what has been scored` : "What you hold, read against what has been scored"}</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card says one of four things. <span className="text-primary">On the list</span>: it is on the strongest-tenth list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the strongest-tenth list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago in a market where that has meant deeper falls. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
+          Each card says one of four things. <span className="text-primary">On the list</span>: it is on the strongest-tenth list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the strongest-tenth list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago, in a kind of market where holding only while above that level cut the worst fall. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
           {rule ? ` The list's rule keeps a name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
         </p>
         <p className="mt-2 max-w-3xl text-xs text-muted">

@@ -40,7 +40,22 @@ export function leagueOf(q: OutsideQuestion): League | null {
 }
 
 /** Titles about something other than who wins one game: spreads, totals, props, seasons, titles. */
-const NOT_A_GAME_WINNER = /spread|\btotal\b|over\/under|\bo\/u\b|\bpoints\b|\bruns\b|\bgoals\b|margin|\bby \d|\bby more than\b|first half|1st half|2nd half|second half|quarter|period|inning|\bmvp\b|series|championship|super bowl|finals|playoff|conference|division|season|draft|award|score first|touchdown|\btds?\b|yards|passing|rushing|receiving|sacks?\b|rebounds|assists|strikeouts|home run|\bhits\b|\bsaves\b|\bshots\b|overtime|\bot\b|extra innings|postpone|cancel|shutout|\bcover\b|first to|\blead\b|halftime|\btie\b|\bdraw\b|player|\bscores?\b/i;
+// Polymarket names its part-game markets "1H Moneyline", "1Q Moneyline", "2H Moneyline" and "Race to 10" beside the
+// full-game result, and a period result is not the game result, so those shorthands are refused here too.
+const NOT_A_GAME_WINNER = /spread|\btotal\b|over\/under|\bo\/u\b|\bpoints\b|\bruns\b|\bgoals\b|margin|\bby \d|\bby more than\b|first half|1st half|2nd half|second half|\bhalf\b|\b[1-4][hqp]\b|\bf5\b|first (?:five|5)|quarter|period|inning|regulation|race to|puck ?line|run ?line|handicap|odd\/even|\bmvp\b|series|champion|super bowl|finals|playoff|conference|division|season|draft|award|trophy|rookie|of the year|\bcup\b|score first|touchdown|\btds?\b|yards|passing|rushing|receiving|sacks?\b|rebounds|assists|strikeouts|home run|\bhits\b|\bsaves\b|\bshots\b|overtime|\bot\b|extra innings|postpone|cancel|shutout|\bcover\b|first to|\blead\b|halftime|\btie\b|\bdraw\b|player|\bscores?\b/i;
+
+/**
+ * Rules that settle on something other than the full-game winner: a winning margin, a combined score, the score at
+ * halftime or after one period, regulation time only, or who scores first. A title can leave these out (a spread
+ * question titled only "Detroit at Atlanta"), so the rules are read too. No full-game result's rules in the
+ * 2026-12-01 Polymarket sample (52 games) use any of these phrases.
+ */
+const RULES_NOT_GAME_WINNER = /\bwins? (?:the game )?by (?:more than |over |at least )?\d|\bby \d+(?:\.\d+)? or more points|\bby (?:more than|over) \d|winning by \d|combine[sd]? (?:to score|for)|points combined|combined (?:score|total|points)|at halftime|\bhalftime\b|after regulation|in regulation|regulation time|first (?:half|quarter|period|inning)|first to score|first team to score|\bmore than \d+(?:\.\d+)? (?:points|goals|runs)/i;
+
+/** Whether a question's rules settle on the full-game winner, as far as can be told from their wording. */
+export function rulesAreGameWinner(rules: string): boolean {
+  return !RULES_NOT_GAME_WINNER.test(rules ?? "");
+}
 
 /** Whether a title has the shape of a single game: "A vs B", "A at B", "A @ B", "Will A beat B", or "... winner". */
 export function looksLikeGame(title: string): boolean {
@@ -113,7 +128,12 @@ export function findGame(games: Game[], text: string): Game | null {
 
 /** A title split into its two sides: "Detroit at Atlanta", "Lions vs. Falcons", "Lions @ Falcons". */
 export function titleSides(title: string): [string, string] | null {
-  const core = (title ?? "").replace(/\?+\s*$/, "").replace(/\s*(winner|who wins|game)\s*:?\s*$/i, "").replace(/^\s*(winner|who wins|game)\s*:?\s*/i, "");
+  // Kalshi adds its sub-title in brackets: "Detroit at Atlanta (DET at ATL (Dec 6))". The brackets are dropped.
+  const core = (title ?? "")
+    .replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, "")
+    .replace(/\?+\s*$/, "")
+    .replace(/\s*(winner|who wins|game)\s*:?\s*$/i, "")
+    .replace(/^\s*(winner|who wins|game)\s*:?\s*/i, "");
   const parts = core.split(/\s+(?:vs\.?|v\.?|at|@)\s+/i);
   if (parts.length !== 2) return null;
   const a = parts[0].trim();
@@ -249,6 +269,17 @@ export function outcomeTeam(outcomes: Array<{ label: string }>, game: Game): { l
   return null;
 }
 
+/**
+ * When a question states no game date, the day it closes is all there is to go on, and two teams can meet twice in
+ * a week. Polymarket closes a game question at the start time, so the game is accepted only when it starts within
+ * twelve hours of the close; a question that closes days later (as Kalshi's do) must state its date.
+ */
+export function startsNearClose(game: Game, closesAt: string | null): boolean {
+  const start = Date.parse(game.date);
+  const close = closesAt ? Date.parse(closesAt) : NaN;
+  return Number.isFinite(start) && Number.isFinite(close) && Math.abs(start - close) <= 12 * 3600_000;
+}
+
 export const espnReader: OutsideReader = async (question, now) => {
   try {
     if (!/sport/i.test(question.category ?? "")) return [];
@@ -265,7 +296,9 @@ export const espnReader: OutsideReader = async (question, now) => {
     const games = parseScoreboard(await get(`https://site.api.espn.com/apis/site/v2/sports/${league.site}/scoreboard?dates=${day}&limit=300${groups}`));
     const game = findGame(games, text) ?? (league.key === "cfb" ? null : findGameByTitle(games, question.title ?? ""));
     if (!game || game.state !== "pre") return [];
-    const pick = outcomeTeam(question.outcomes ?? [], game);
+    if (!stated && !startsNearClose(game, question.closesAt)) return [];
+    // A question whose rules settle on a margin, a total or part of the game gets the game's figures as context only.
+    const pick = rulesAreGameWinner(question.rules ?? "") ? outcomeTeam(question.outcomes ?? [], game) : null;
     const url = game.link ?? `https://www.espn.com/${league.web}/game/_/gameId/${game.id}`;
     const matchup = `${game.away.displayName} at ${game.home.displayName}`;
     const base = `https://sports.core.api.espn.com/v2/sports/${league.core}/events/${game.id}/competitions/${game.id}`;

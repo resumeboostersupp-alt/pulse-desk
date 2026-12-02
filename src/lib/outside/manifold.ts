@@ -177,10 +177,29 @@ export function pairOutcomes(ours: string[], theirs: string[]): Array<{ ours: st
   return pairs;
 }
 
+/**
+ * True when a one-outcome question is a match-up ("Pacers vs. Cavaliers", "Lakers vs. Celtics: Spread -5.5") and
+ * its one outcome is one of the sides. The exchange's price is for that side, but a yes/no market elsewhere with
+ * the same title cannot say which side its "yes" is, so such a question is paired by name, never by "yes". A
+ * one-outcome question of the "<event>: <outcome>" form ("Pacers vs. Cavaliers: Donovan Mitchell: Points O/U
+ * 26.5") is a plain yes/no question about that outcome.
+ */
+export function namesOneSide(question: OutsideQuestion): boolean {
+  if (question.outcomes.length !== 1) return false;
+  const flat = (s: string) => normalizeText(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const title = flat(question.title);
+  const label = flat(question.outcomes[0].label);
+  if (!label || label === "yes" || label === title) return false;
+  // Kalshi writes its games "Detroit at Atlanta", so "at" marks a match-up too.
+  if (!/\s(?:vs\.?|v\.?|versus|@|at)\s/i.test(question.title)) return false;
+  if (!` ${title} `.includes(` ${label} `)) return false;
+  return !(title.endsWith(` ${label}`) && question.title.includes(":"));
+}
+
 /** For a yes/no question (or a question with a single outcome), the label that "yes" stands for; otherwise null. */
 export function yesLabel(question: OutsideQuestion): string | null {
   const labels = question.outcomes.map((o) => o.label);
-  if (labels.length === 1) return labels[0];
+  if (labels.length === 1) return namesOneSide(question) ? null : labels[0];
   const lower = labels.map((l) => l.trim().toLowerCase());
   if (lower.length && lower.every((l) => l === "yes" || l === "no")) {
     const index = lower.indexOf("yes");

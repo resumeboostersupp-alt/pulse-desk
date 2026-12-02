@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { OutsideQuestion } from "./types.ts";
-import { contractChance, matchFeed, matchMarket, parseFeed, toRead } from "./predictit.ts";
+import { contractChance, matchFeed, matchMarket, parseFeed, toRead, yesLabel } from "./predictit.ts";
 
 // Trimmed from a real https://www.predictit.org/api/marketdata/all/ response (2026-12-01).
 const FEED = JSON.parse(`{"markets":[
@@ -86,4 +86,38 @@ test("toRead names the source honestly and flags a gap over 5 points", () => {
   assert.match(read.detail, /real-money/);
   assert.match(read.detail, /33 points lower/);
   assert.ok(read.method);
+});
+
+// Audit 2026-12-02: the live feed gave "Marine Le Pen" a 50/66-cent quote and a 51-cent last trade, and "David
+// Lisnard" a 35-cent ask with no bid and a 30-cent last trade. A last trade is shown, never counted as a chance.
+test("audit: a last trade is held inside the quote and is context only, without a chance", () => {
+  const wide = { name: "Marine Le Pen", shortName: "Le Pen", lastTradePrice: 0.51, bestBuyYesCost: 0.66, bestSellYesCost: 0.5 };
+  assert.deepEqual(contractChance(wide), { chance: 0.51, how: "last" });
+  // A share on offer at 35 cents is not worth a 50-cent old trade; one bid at 40 is not worth a 20-cent one.
+  assert.deepEqual(contractChance({ ...wide, lastTradePrice: 0.5, bestBuyYesCost: 0.35, bestSellYesCost: null }), { chance: 0.35, how: "last" });
+  assert.deepEqual(contractChance({ ...wide, lastTradePrice: 0.2, bestBuyYesCost: null, bestSellYesCost: 0.4 }), { chance: 0.4, how: "last" });
+  const market = { id: 8766, name: "Who will win the next French presidential election?", url: "https://www.predictit.org/markets/detail/8766/x", contracts: [wide, { ...wide, name: "David Lisnard", shortName: "Lisnard" }] };
+  const question = q("Who will win the next French presidential election?", [{ label: "Marine Le Pen", price: 0.455 }]);
+  const read = toRead(question, market, { outcome: "Marine Le Pen", contract: wide }, { chance: 0.51, how: "last" }, 0);
+  assert.equal(read.chance, undefined);
+  assert.equal(read.chanceFor, undefined);
+  assert.match(read.value, /last traded at 51%/);
+  assert.match(read.detail, /not counted/);
+});
+
+// Audit 2026-12-02: Polymarket stores a game result as one question titled "Pacers vs. Cavaliers" with the single
+// outcome "Pacers". A single-contract market with the same title cannot say which side its "yes" is.
+test("audit: a one-side match-up question is never paired by yes", () => {
+  const side = q("Pacers vs. Cavaliers", [{ label: "Pacers", price: 0.4 }]);
+  assert.equal(yesLabel(side), null);
+  // Kalshi's "at" form is a match-up too (verifier, 2026-12-02).
+  assert.equal(yesLabel(q("Detroit at Atlanta", [{ label: "Detroit", price: 0.55 }])), null);
+  const single ={ id: 1, name: "Pacers vs. Cavaliers", url: "https://www.predictit.org/markets/detail/1/x", contracts: [{ name: "Pacers vs. Cavaliers", shortName: "Pacers vs. Cavaliers", lastTradePrice: 0.6, bestBuyYesCost: 0.61, bestSellYesCost: 0.59 }] };
+  assert.deepEqual(matchMarket(side, single), []);
+  // Two named contracts still pair by name.
+  const pair = { ...single, contracts: [{ ...single.contracts[0], name: "Pacers", shortName: "Pacers" }, { ...single.contracts[0], name: "Cavaliers", shortName: "Cavaliers" }] };
+  assert.deepEqual(matchMarket(side, pair).map((h) => [h.outcome, h.contract.name]), [["Pacers", "Pacers"]]);
+  // "<event>: <outcome>" with a yes/no outcome keeps its yes.
+  assert.equal(yesLabel(q("Pacers vs. Cavaliers: Donovan Mitchell: Points O/U 26.5", [{ label: "Donovan Mitchell: Points O/U 26.5", price: 0.5 }])), "Donovan Mitchell: Points O/U 26.5");
+  assert.equal(yesLabel(q("Will Trump leave office early?", [{ label: "Will Trump leave office early?", price: 0.4 }])), "Will Trump leave office early?");
 });

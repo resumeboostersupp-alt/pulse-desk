@@ -90,6 +90,32 @@ export function dateInText(text: string, ref: string): string | null {
   return best;
 }
 
+/**
+ * The day a question's rules are about, when the title gives none. Rules often name other dates too (when the
+ * report is issued, when the question closes), so a date is taken only when it is the only one written, or the
+ * only one written right after "for" or "on" ("recorded in Central Park for December 2, 2026"). Otherwise null.
+ */
+export function dayInRules(rules: string, ref: string): string | null {
+  const DATE = /\b(?:20\d\d-\d\d-\d\d|(?:january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)\b\.?\s+\d{1,2}(?:st|nd|rd|th)?\b(?:,?\s+20\d\d)?)/gi;
+  const all = new Set<string>();
+  const afterFor = new Set<string>();
+  const afterOn = new Set<string>();
+  for (const m of rules.matchAll(DATE)) {
+    const d = dateInText(m[0], ref);
+    if (!d) continue;
+    all.add(d);
+    const before = rules.slice(Math.max(0, (m.index ?? 0) - 24), m.index ?? 0);
+    if (/\bfor\s+(the\s+(day|date)\s+(of\s+)?)?$/i.test(before)) afterFor.add(d);
+    else if (/\bon\s+(the\s+(day|date)\s+(of\s+)?)?$/i.test(before)) afterOn.add(d);
+  }
+  if (all.size === 1) return [...all][0];
+  // "For <day>" names the day measured. "On" is also how rules say when the question closes or the report comes
+  // out ("for December 3 ... closes on December 4"), so an "on" date counts only when no "for" date is written.
+  if (afterFor.size === 1) return [...afterFor][0];
+  if (afterFor.size === 0 && afterOn.size === 1) return [...afterOn][0];
+  return null;
+}
+
 export type TempQuestion = { kind: TempKind; station: Station; date: string; note: string | null };
 
 /**
@@ -128,7 +154,7 @@ export function matchTempQuestion(q: OutsideQuestion, now: number): TempQuestion
   const today = localDate(now, station.tz);
   // The date must be written in the title or rules. The close time is not used: exchanges often close a day's
   // temperature question the next morning, so it can name the wrong day.
-  const date = dateInText(title, today) ?? dateInText(rules, today);
+  const date = dateInText(title, today) ?? dayInRules(rules, today);
   if (!date) return null;
   return { kind: high ? "high" : "low", station, date, note };
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildCboeRead,
   cboeCloseIso,
+  endsInUnopenedSession,
   expectedMove,
   leadingLevel,
   levelChance,
@@ -15,6 +16,7 @@ import {
   pickVix,
   plausibleLevel,
   questionMode,
+  sdsAway,
   tradingSessionsBetween,
 } from "./cboe.ts";
 import type { OutsideQuestion } from "./types.ts";
@@ -159,4 +161,50 @@ test("the built read carries a chance for the leading range only when it fits", 
   const ndx = buildCboeRead({ question: q({ title: "Nasdaq-100 close on Dec 5?" }), kind: "ndx", series: "VIX9D", gauge: { date: "2026-11-30", close: 22.89 }, sessions, closesAt, spot: null })!;
   assert.equal(ndx.chance, undefined);
   assert.match(ndx.detail, /Nasdaq-100/);
+});
+
+// Audit 2026-12-01 (live Polymarket questions): faults found and fixed.
+
+test("distance from the price in typical moves", () => {
+  assert.ok(Math.abs(sdsAway({ kind: "above", lo: 110 }, 100, 0.1) - Math.log(1.1) / 0.1) < 1e-12);
+  assert.equal(sdsAway({ kind: "between", lo: 95, hi: 105 }, 100, 0.1), 0);
+  assert.ok(Math.abs(sdsAway({ kind: "between", lo: 110, hi: 120 }, 100, 0.1) - Math.log(1.1) / 0.1) < 1e-12);
+  assert.equal(sdsAway({ kind: "below", hi: 90 }, 100, 0), Infinity);
+});
+
+test("a question settling inside a session not yet open is flagged (the overnight jump is not counted)", () => {
+  // Tue 2026-12-01 19:23 New York to Wed 10:00: only 30 minutes of session are counted, the overnight move is not.
+  const eve = Date.parse("2026-12-02T00:23:31Z");
+  assert.ok(Math.abs(tradingSessionsBetween(eve, Date.parse("2026-12-02T15:00:00Z")) - 0.5 / 6.5) < 1e-9);
+  assert.equal(endsInUnopenedSession(eve, Date.parse("2026-12-02T15:00:00Z")), true);
+  // Settling at the 16:00 close is a whole close-to-close session: fine.
+  assert.equal(endsInUnopenedSession(eve, Date.parse("2026-12-02T21:00:00Z")), false);
+  // Within the session already running: fine.
+  assert.equal(endsInUnopenedSession(Date.parse("2026-12-02T16:00:00Z"), Date.parse("2026-12-02T19:00:00Z")), false);
+  // Saturday to Monday 10:00: the weekend gap is not counted either.
+  assert.equal(endsInUnopenedSession(Date.parse("2026-12-05T15:00:00Z"), Date.parse("2026-12-07T15:00:00Z")), true);
+  // Before the open on the same day.
+  assert.equal(endsInUnopenedSession(Date.parse("2026-12-02T13:00:00Z"), Date.parse("2026-12-02T15:00:00Z")), true);
+});
+
+test("S&P 500: no chance for touch questions or levels beyond one typical move (VIX skew)", () => {
+  // Live 2026-12-01: index 7,404.20, VIX 21.96, 22 sessions to Dec 31. The doubled bell curve gave 23.3 in 100 for
+  // touching 8,000 (exchange 9.3) and 0.6 for touching 6,200 (exchange 11.4).
+  const now = Date.parse("2026-12-02T00:23:31Z");
+  const closesAt = Date.parse("2026-12-31T21:00:00Z");
+  const sessions = tradingSessionsBetween(now, closesAt);
+  assert.equal(sessions, 22);
+  const base = { kind: "spx" as const, series: "VIX" as const, gauge: { date: "2026-11-30", close: 21.96 }, sessions, closesAt, spot: { price: 7404.2, time: now } };
+  const touch = buildCboeRead({ ...base, question: q({ title: "What will S&P 500 (SPX) hit by end of December?: ↑ $8,000", outcomes: [{ label: "↑ $8,000", price: 0.093 }] }) })!;
+  assert.equal(touch.chance, undefined);
+  assert.match(touch.detail, /touches a level/);
+  const down = buildCboeRead({ ...base, question: q({ title: "What will S&P 500 (SPX) hit by end of December?: ↓ $6,200", outcomes: [{ label: "↓ $6,200", price: 0.114 }] }) })!;
+  assert.equal(down.chance, undefined);
+  // Ending above 8,000 is 1.19 typical moves away: no chance either.
+  const far = buildCboeRead({ ...base, question: q({ title: "Will the S&P 500 close above 8,000 on Dec 31?", outcomes: [{ label: "Yes", price: 0.05 }] }) })!;
+  assert.equal(far.chance, undefined);
+  // The year-end range 7,000-7,500 holds the index: chance given, 38.9 in 100 (re-derived by hand).
+  const range = buildCboeRead({ ...base, question: q({ title: "What will S&P 500 (SPX) close at end of 2026?", outcomes: [{ label: "$7,000-$7,500", price: 0.405 }] }) })!;
+  assert.equal(range.chanceFor, "$7,000-$7,500");
+  assert.ok(Math.abs(range.chance! - 0.389) < 0.002, String(range.chance));
 });

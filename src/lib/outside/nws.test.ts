@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  dateInText, durationHours, gridTemp, localDate, matchTempQuestion, observedDetail, parseClimateReport, parseRange, rangeHolding,
+  dateInText, dayInRules, durationHours, gridTemp, localDate, matchTempQuestion, observedDetail, parseClimateReport, parseRange, rangeHolding,
 } from "./nws.ts";
 import type { OutsideQuestion } from "./types.ts";
 
@@ -145,4 +145,27 @@ test("review: averages, records, months, years, same-named towns and undated tit
 test("review: a report for today is never marked final when its as-of line has another wording", () => {
   const odd = CLI_TODAY.replace("VALID TODAY AS OF 0400 PM LOCAL TIME.", "VALID AS OF 4 PM.");
   assert.equal(parseClimateReport(odd)?.final, false);
+});
+
+test("audit 2026-12-01: with no date in the title, rules naming two days are not read by their first date", () => {
+  // The first date here is when the report is issued, not the day the question is about.
+  const rules = "Settles on the climate report issued December 4, 2026 for the previous day, December 3, 2026, at Central Park.";
+  assert.equal(matchTempQuestion(q({ title: "Highest temperature in NYC tomorrow?", rules }), NOW), null);
+  // "for <date>" names the day when the other dates are the close or the report.
+  const kalshi = "If the highest temperature recorded in Central Park, New York for December 3, 2026 as reported by the National Weather Service's Climatological Report (Daily) is between 47-48°, the market resolves to Yes. The market closes December 4, 2026 at 10:00 AM ET.";
+  assert.equal(matchTempQuestion(q({ title: "Highest temperature in NYC tomorrow?", rules: kalshi }), NOW)?.date, "2026-12-03");
+  assert.equal(dayInRules("for December 2, 2026", "2026-12-01"), "2026-12-02");
+  assert.equal(dayInRules("issued December 4, 2026; closes December 5, 2026", "2026-12-01"), null);
+  // Verifier 2026-12-01: "closes on <next day>" must not cancel "for <day>"; "on <day>" alone still counts.
+  assert.equal(dayInRules("recorded for December 3, 2026 ... The market closes on December 4, 2026.", "2026-12-01"), "2026-12-03");
+  assert.equal(dayInRules("The high at Central Park on Dec 3, 2026 per the report issued Dec 4, 2026.", "2026-12-01"), "2026-12-03");
+  assert.equal(dayInRules("Opens on December 2, 2026 and closes on December 4, 2026.", "2026-12-01"), null);
+  // A dated title still wins over the rules.
+  assert.equal(matchTempQuestion(q({ title: "Highest temperature in NYC on Dec 2, 2026?", rules }), NOW)?.date, "2026-12-02");
+});
+
+test("audit 2026-12-01: live Polymarket temperature questions (METAR, tenths of a degree Celsius) are left alone", () => {
+  // They settle on hourly airport observations converted from Celsius, not on the climate report these readers use.
+  const rules = "This market will resolve to the temperature range that contains the highest temperature reported at LaGuardia Airport (KLGA) on 2 Dec '26. The qualifying value is the highest temperature reported in the hourly temperature remark of any routine (METAR) observation for LaGuardia Airport (KLGA) on that date, in tenths of a degree Celsius as reported.";
+  assert.equal(matchTempQuestion(q({ venue: "polymarket", title: "Highest temperature in NYC on December 2?", rules, outcomes: [{ label: "48-49°F", price: 0.3 }, { label: "50-51°F", price: 0.67 }] }), NOW), null);
 });

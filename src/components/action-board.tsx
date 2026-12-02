@@ -1,4 +1,5 @@
 import type { PortfolioNow } from "@/lib/portfolio.functions";
+import { betsBacktest } from "@/lib/bets-backtest";
 
 const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -23,7 +24,12 @@ function RoomBar({ room }: { room: number }) {
 export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | null | undefined; onGo: (tab: "works" | "bets" | "holdings" | "report") => void }) {
   const funds = portfolio?.funds ?? [];
   const rows = funds
-    .map((fund) => ({ fund, room: fund.line ? fund.price / fund.line - 1 : null }))
+    // The level that decides the next month-end check is the average of the nine finished month-end closes (the
+    // close must beat the average of itself and those nine), not last month's ten-month average.
+    .map((fund) => {
+      const level = fund.exit ?? fund.line;
+      return { fund, level, room: level ? fund.price / level - 1 : null };
+    })
     .sort((a, b) => Number(b.fund.up !== false) - Number(a.fund.up !== false) || (b.room ?? 0) - (a.room ?? 0));
   const held = rows.filter((row) => row.fund.up !== false);
   const out = rows.filter((row) => row.fund.up === false);
@@ -34,9 +40,9 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
     <section className="rounded-xl border border-primary/50 bg-surface">
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">What to do now</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">What the tested rule says now</p>
           <h2 className="mt-0.5 text-lg font-semibold tracking-tight">
-            {portfolio ? `Hold ${held.length} of ${funds.length} funds, ${out.length} in cash` : portfolio === null ? "Fund prices did not load" : "Reading the funds…"}
+            {portfolio ? `The rule holds ${held.length} of ${funds.length} funds, ${out.length} in cash` : portfolio === null ? "Fund prices did not load" : "Reading the funds…"}
           </h2>
         </div>
         {portfolio && <p className="font-mono text-[11px] text-muted">as of the {portfolio.asOf} close · checked at each month-end</p>}
@@ -46,7 +52,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
         <>
           {/* On a phone a six-column table runs off the edge, so each fund is two lines. */}
           <ul className="divide-y divide-border sm:hidden">
-            {rows.map(({ fund, room }) => {
+            {rows.map(({ fund, level, room }) => {
               const hold = fund.up !== false;
               return (
                 <li key={fund.symbol} className="px-4 py-2.5">
@@ -67,7 +73,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                   </div>
                   <p className="mt-1 text-xs text-muted">
                     {fund.name} · <span className="font-mono">{money(fund.price)}</span>
-                    {fund.line ? ` · ${hold ? "sell" : "buy back"} if a month ends ${hold ? "below" : "above"} about ${money(fund.line)}` : " · too new to read"}
+                    {level ? ` · the rule ${hold ? "sells" : "buys back"} if a month ends ${hold ? "below" : "above"} about ${money(level)}` : " · too new to read"}
                   </p>
                 </li>
               );
@@ -80,13 +86,13 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                   <th className="px-4 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">The rule says</th>
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
-                  <th className="px-2 py-2 text-right font-medium">Its line</th>
-                  <th className="px-2 py-2 font-medium">Distance from the line</th>
+                  <th className="px-2 py-2 text-right font-medium">Level at the next check</th>
+                  <th className="px-2 py-2 font-medium">Distance from that level</th>
                   <th className="px-4 py-2 font-medium">What would change it</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ fund, room }) => {
+                {rows.map(({ fund, level, room }) => {
                   const hold = fund.up !== false;
                   return (
                     <tr key={fund.symbol} className="border-t border-border">
@@ -101,7 +107,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                         </span>
                       </td>
                       <td className="px-2 py-2 text-right font-mono text-xs">{money(fund.price)}</td>
-                      <td className="px-2 py-2 text-right font-mono text-xs">{fund.line ? money(fund.line) : "—"}</td>
+                      <td className="px-2 py-2 text-right font-mono text-xs">{level ? money(level) : "—"}</td>
                       <td className="px-2 py-2">
                         {room == null ? (
                           <span className="text-xs text-muted">Too new to read</span>
@@ -113,7 +119,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                         )}
                       </td>
                       <td className="px-4 py-2 text-xs text-muted">
-                        {!fund.line ? "—" : hold ? `Sell if it ends a month below about ${money(fund.line)}` : `Buy back if it ends a month above about ${money(fund.line)}`}
+                        {!level ? "—" : hold ? `The rule sells if it ends a month below about ${money(level)}` : `The rule buys back if it ends a month above about ${money(level)}`}
                       </td>
                     </tr>
                   );
@@ -124,11 +130,11 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
           <div className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
             {close.length > 0 && (
               <p className="text-fg">
-                Watch at month end: {close.map((row) => `${row.fund.symbol} (${signed(row.room ?? 0)})`).join(", ")} {close.length === 1 ? "is" : "are"} within 2% of the line, so the next check could sell {close.length === 1 ? "it" : "them"}.
+                Watch at month end: {close.map((row) => `${row.fund.symbol} (${signed(row.room ?? 0)})`).join(", ")} {close.length === 1 ? "is" : "are"} within 2% of the level the next check uses, so that check could turn the rule's reading to sell.
               </p>
             )}
             <p>
-              This is the one buy and sell rule here that held up on these nine funds: hold each fund only while it is above its own ten-month average, checked once at month end. It fell less than holding everything, for a lower return. A stricter test on a hundred years of US stocks could not tell its smaller falls apart from simply holding less stock, so read it as a way of holding less in bad stretches, not as an edge. Tested again on markets this site had never used (foreign stocks, commodities and long Treasuries, back to 1938), it was again not shown to beat holding less, and choosing among 34 rules by their past record did no better. Each line moves a little every month, so the prices above are close, not exact. The same for everyone who opens this page; it does not know what you own or can afford to lose.
+              This is the one buy and sell rule here that held up on these nine funds: hold each fund only while it is above its own ten-month average, checked once at month end. It fell less than holding everything, for a lower return. A stricter test on a hundred years of US stocks could not tell its smaller falls apart from simply holding less stock, so read it as a way of holding less in bad stretches, not as an edge. Tested again on markets this site had never used (foreign stocks, commodities and long Treasuries, back to 1938), it was again not shown to beat holding less, and choosing among 34 rules by their past record did no better. Each level is the average of the last nine month-end closes, so it is fixed until the check and moves at each month end. The same for everyone who opens this page; it does not know what you own or can afford to lose.
             </p>
           </div>
         </>
@@ -143,7 +149,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
         <button type="button" onClick={() => onGo("bets")} className="bg-surface px-4 py-3 text-left hover:bg-surface-2">
           <p className="text-[11px] uppercase tracking-wider text-muted">Kalshi and Polymarket</p>
           <p className="mt-1 text-sm">A prediction on every bet, and prices that disagree</p>
-          <p className="mt-0.5 text-xs text-muted">The same bet priced differently on the two exchanges, with how many dollars each gap can lock in. Backing favourites did not pay. Open the list →</p>
+          <p className="mt-0.5 text-xs text-muted">The same bet priced differently on the two exchanges, with how many dollars each gap can lock in. {betsBacktest.paid.length === 0 ? "Buying the favourite did not pay in a test here." : ""} Open the list →</p>
         </button>
         <button type="button" onClick={() => onGo("holdings")} className="bg-surface px-4 py-3 text-left hover:bg-surface-2">
           <p className="text-[11px] uppercase tracking-wider text-muted">What you hold</p>

@@ -176,10 +176,29 @@ export function pairOutcomes(ours: string[], theirs: string[]): Array<{ ours: st
   return pairs;
 }
 
+/**
+ * True when a one-outcome question is a match-up ("Pacers vs. Cavaliers", "Lakers vs. Celtics: Spread -5.5") and
+ * its one outcome is one of the sides. The exchange's price is for that side, but a yes/no market elsewhere with
+ * the same title cannot say which side its "yes" is, so such a question is paired by name, never by "yes". A
+ * one-outcome question of the "<event>: <outcome>" form ("Pacers vs. Cavaliers: Donovan Mitchell: Points O/U
+ * 26.5") is a plain yes/no question about that outcome.
+ */
+export function namesOneSide(question: OutsideQuestion): boolean {
+  if (question.outcomes.length !== 1) return false;
+  const flat = (s: string) => normalizeText(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const title = flat(question.title);
+  const label = flat(question.outcomes[0].label);
+  if (!label || label === "yes" || label === title) return false;
+  // Kalshi writes its games "Detroit at Atlanta", so "at" marks a match-up too.
+  if (!/\s(?:vs\.?|v\.?|versus|@|at)\s/i.test(question.title)) return false;
+  if (!` ${title} `.includes(` ${label} `)) return false;
+  return !(title.endsWith(` ${label}`) && question.title.includes(":"));
+}
+
 /** For a yes/no question (or a question with a single outcome), the label that "yes" stands for; otherwise null. */
 export function yesLabel(question: OutsideQuestion): string | null {
   const labels = question.outcomes.map((o) => o.label);
-  if (labels.length === 1) return labels[0];
+  if (labels.length === 1) return namesOneSide(question) ? null : labels[0];
   const lower = labels.map((l) => l.trim().toLowerCase());
   if (lower.length && lower.every((l) => l === "yes" || l === "no")) {
     const index = lower.indexOf("yes");
@@ -252,8 +271,10 @@ export function parseFeed(json: unknown): PredictItMarket[] {
 }
 
 /**
- * A contract's chance: the middle of the best price to buy and to sell "yes" when those are no more than 10 cents
- * apart, otherwise the last trade; null when neither is there.
+ * A contract's price: the middle of the best price to buy and to sell "yes" when those are no more than 10 cents
+ * apart, otherwise the last trade held inside whatever quote there is (a share on offer at 35 cents is not worth
+ * the 50 someone once paid); null when neither is there. Only the middle of a tight quote is used as a chance: a
+ * last trade can be days old, so it is shown but not counted (see toRead).
  */
 export function contractChance(c: PredictItContract): { chance: number; how: "mid" | "last" } | null {
   const buy = c.bestBuyYesCost;
@@ -261,8 +282,12 @@ export function contractChance(c: PredictItContract): { chance: number; how: "mi
   if (buy != null && sell != null && buy >= sell && buy - sell <= 0.1 && sell >= 0 && buy <= 1) {
     return { chance: (buy + sell) / 2, how: "mid" };
   }
-  if (c.lastTradePrice != null && c.lastTradePrice > 0 && c.lastTradePrice < 1) return { chance: c.lastTradePrice, how: "last" };
-  return null;
+  const last = c.lastTradePrice;
+  if (last == null || !(last > 0 && last < 1)) return null;
+  let held = last;
+  if (buy != null && buy > 0 && buy < 1 && held > buy) held = buy;
+  if (sell != null && sell > 0 && sell < 1 && held < sell) held = sell;
+  return { chance: held, how: "last" };
 }
 
 /** Which of a market's contracts stand for which of our outcomes; empty unless the wording agrees. */
@@ -305,21 +330,35 @@ export function toRead(
   now: number,
 ): OutsideRead {
   const single = market.contracts.length === 1;
-  return {
+  const asked = `It asks "${market.name}"${single ? "" : ` (choice "${hit.contract.name}")`}, which may settle under different rules.`;
+  const base = {
     id: "predictit",
     source: "PredictIt (US prediction market)",
     url: market.url,
     label: single ? "PredictIt traders on the same question" : `PredictIt traders on "${hit.contract.name}"`,
+    asOf: new Date(now).toISOString(),
+  };
+  // With no tight quote the last trade may be days old, so it is shown as context and not offered as a chance.
+  if (price.how === "last") {
+    return {
+      ...base,
+      value: `last traded at ${pct(price.chance)} for "${hit.outcome}"`,
+      detail:
+        `PredictIt is a US real-money market where each trader's stake is capped, so prices can lean toward long shots. ` +
+        `There is no tight quote on this choice now, so this is the last traded price, which may be stale; it is not counted as PredictIt's chance. ` +
+        asked,
+    };
+  }
+  return {
+    ...base,
     value: `${pct(price.chance)} chance of "${hit.outcome}"`,
     detail:
       `PredictIt is a US real-money market where each trader's stake is capped, so prices can lean toward long shots. ` +
-      (price.how === "last" ? "There was no tight quote, so this is the last traded price, which may be stale. " : "") +
-      `It asks "${market.name}"${single ? "" : ` (choice "${hit.contract.name}")`}, which may settle under different rules.` +
+      asked +
       gapSentence(question, hit.outcome, price.chance),
     chance: price.chance,
     chanceFor: hit.outcome,
-    ...(price.how === "mid" ? { method: "The middle of PredictIt's best price to buy and to sell yes on this choice, read as a chance." } : {}),
-    asOf: new Date(now).toISOString(),
+    method: "The middle of PredictIt's best price to buy and to sell yes on this choice, read as a chance.",
   };
 }
 

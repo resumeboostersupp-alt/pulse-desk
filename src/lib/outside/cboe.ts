@@ -157,6 +157,18 @@ export function levelChance(level: Level, spot: number, sigma: number, years: nu
   return Math.min(1, 2 * (1 - normCdf(Math.abs(Math.log(k / spot)) / sd)));
 }
 
+/**
+ * How many typical moves (`sd`, one standard deviation of the log price over the time left) the level lies from
+ * the price: the nearer number for a range the price sits outside, 0 for a range it sits inside. A bell curve is
+ * only trusted near the price; beyond a couple of typical moves real prices have much fatter tails than it says.
+ */
+export function sdsAway(level: Level, spot: number, sd: number): number {
+  if (!(spot > 0) || !(sd > 0)) return Infinity;
+  const away = (k: number) => Math.abs(Math.log(k / spot)) / sd;
+  if (level.kind === "between") return spot >= level.lo && spot <= level.hi ? 0 : Math.min(away(level.lo), away(level.hi));
+  return away(level.kind === "above" ? level.lo : level.hi);
+}
+
 /** The typical move (one standard deviation, as a fraction) over `years`, from a yearly swing in percent. */
 export function expectedMove(annualPercent: number, years: number): number {
   return (annualPercent / 100) * Math.sqrt(Math.max(0, years));
@@ -272,6 +284,20 @@ export function tradingSessionsBetween(fromMs: number, toMs: number): number {
 
 export type VixSeries = "VIX1D" | "VIX9D" | "VIX";
 
+/**
+ * True when the question settles part-way through a trading session that has not opened yet (e.g. "at 10am" on
+ * tomorrow's session, asked this evening). The session count above then holds only the minutes after the open and
+ * misses the jump the index makes overnight, which is often bigger, so the expected move it gives is far too small.
+ */
+export function endsInUnopenedSession(fromMs: number, toMs: number): boolean {
+  const b = nyParts(toMs);
+  const wd = new Date(Date.UTC(b.y, b.m - 1, b.d)).getUTCDay();
+  if (wd === 0 || wd === 6 || b.minutes <= OPEN || b.minutes >= CLOSE) return false;
+  const a = nyParts(fromMs);
+  const sameDay = a.y === b.y && a.m === b.m && a.d === b.d;
+  return !sameDay || a.minutes < OPEN;
+}
+
 /** The gauge whose horizon best fits the sessions left: VIX1D for a day, VIX9D up to about nine, VIX beyond. */
 export function pickVix(sessions: number): VixSeries {
   return sessions <= 1 ? "VIX1D" : sessions <= 9 ? "VIX9D" : "VIX";
@@ -343,14 +369,19 @@ export function buildCboeRead(args: {
   const lead = leadingLevel(question);
   const mode = questionMode(question.title);
   if (spot && lead && mode && sessions <= 63 && plausibleLevel(lead.level, spot.price, 0.5, 2)) {
-    const p = levelChance(lead.level, spot.price, gauge.close / 100, sessions / 252, mode);
+    // S&P 500 options price falls dearer than rises (a put several percent below the index costs a much higher
+    // swing than a call the same distance above), and the VIX blends both and carries a premium for protection. One
+    // symmetric bell curve on the VIX therefore overstates rises and understates falls, more the further the level
+    // is from the index: on 2026-12-01 it gave 23 in 100 for touching 8,000 by December 31 where the exchange said
+    // 9, and under 1 for touching 6,200 where it said 11. So a chance is given only for where the index ENDS, and
+    // only for a level within one typical move of it; the expected move above stands either way.
+    const p = mode === "close" && sdsAway(lead.level, spot.price, move) <= 1 ? levelChance(lead.level, spot.price, gauge.close / 100, sessions / 252, mode) : null;
     if (p != null) {
       read.chance = Math.round(p * 1000) / 1000;
       read.chanceFor = lead.label;
-      read.method =
-        mode === "close"
-          ? `A bell curve on daily log returns, starting from the S&P 500 at ${fmtNumber(spot.price, 2)} (Yahoo) with a yearly swing of ${fmtNumber(gauge.close, 2)}% (${series}) scaled to the ${days} left, gives the chance it ends ${describeLevel(lead.level)}; real markets have fatter tails than a bell curve, so far-off levels are likelier than this says.`
-          : `A bell curve on daily log returns, starting from the S&P 500 at ${fmtNumber(spot.price, 2)} (Yahoo) with a yearly swing of ${fmtNumber(gauge.close, 2)}% (${series}) scaled to the ${days} left, gives the chance it ends beyond the level, doubled for the chance of touching it on the way; real markets have fatter tails than a bell curve, so far-off levels are likelier than this says.`;
+      read.method = `A bell curve on daily log returns, starting from the S&P 500 at ${fmtNumber(spot.price, 2)} (Yahoo) with a yearly swing of ${fmtNumber(gauge.close, 2)}% (${series}) scaled to the ${days} left, gives the chance it ends ${describeLevel(lead.level)}. It is given only for a level within one typical move of the index: further out, real markets have fatter tails than a bell curve and options price falls dearer than rises.`;
+    } else if (mode === "touch") {
+      read.detail += " No chance is given for whether the index touches a level on the way: options price falls dearer than rises, so a bell curve on the VIX would overstate rises and understate falls.";
     }
   }
   return read;
@@ -378,6 +409,8 @@ export const readCboe: OutsideReader = async (question, now) => {
     if (!Number.isFinite(closesAt)) return [];
     const sessions = tradingSessionsBetween(now, closesAt);
     if (sessions < 0.02 || sessions > 252) return [];
+    // Settling part-way through a session not yet open: the overnight jump is not in the count, so say nothing.
+    if (endsInUnopenedSession(now, closesAt)) return [];
     const series = pickVix(sessions);
     const csv = await getText(`https://cdn.cboe.com/api/global/us_indices/daily_prices/${series}_History.csv`, "text/csv,text/plain");
     const gauge = csv ? parseCboeCsv(csv) : null;

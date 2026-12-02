@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ensembleMembers, modelValues, rangeShares, topRange } from "./weather-models.ts";
+import { chanceAllowed, ensembleMembers, modelValues, rangeShares, standardZone, topRange } from "./weather-models.ts";
 
 // Trimmed from api.open-meteo.com/v1/forecast at Central Park (2026-12-01); the AI model had no daily figure.
 const FORECAST = `{"daily": {"time": ["2026-12-01", "2026-12-02"], "temperature_2m_max_ncep_hrrr_conus": [49.8, 48.3], "temperature_2m_max_ecmwf_aifs025": [null, null], "temperature_2m_max_ncep_nbm_conus": [47.0, 48.2], "temperature_2m_max_gfs_seamless": [49.8, 48.3], "temperature_2m_max_ecmwf_ifs025": [47.2, 47.3], "temperature_2m_max_icon_seamless": [48.6, 48.6]}}`;
@@ -37,4 +37,18 @@ test("members are rounded to whole degrees and counted per range", () => {
   assert.deepEqual(rangeShares([{ label: "Yes" }, { label: "No" }], members), []);
   assert.equal(topRange([]), null);
   assert.deepEqual(rangeShares(OUTCOMES, []), []);
+});
+
+test("audit 2026-12-01: no ensemble chance for a day already under way", () => {
+  // On 2026-12-01 at 6 p.m. in Austin the ensemble put 65% on 70-71°F; the station had already recorded 74-75°F.
+  assert.equal(chanceAllowed("2026-12-01", "2026-12-01"), false);
+  assert.equal(chanceAllowed("2026-11-30", "2026-12-01"), false);
+  assert.equal(chanceAllowed("2026-12-02", "2026-12-01"), true);
+});
+
+test("audit 2026-12-01: the models' day is the climate report's standard-time day", () => {
+  assert.equal(standardZone("America/New_York"), "Etc/GMT+5");
+  assert.equal(standardZone("America/Chicago"), "Etc/GMT+6");
+  assert.equal(standardZone("America/Denver"), "Etc/GMT+7");
+  assert.equal(standardZone("America/Los_Angeles"), "Etc/GMT+8");
 });

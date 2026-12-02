@@ -447,7 +447,19 @@
       "test": "Entry rule, fixed here. For each bet and each source, the FIRST mark at which the stored quote is two-sided and no wider than 10 cents and either (a) the source's chance less the ask less the fee is at least 5 points: buy 'yes' at the ask; or (b) the bid less the source's chance less the fee on the 'no' side is at least 5 points: buy 'no' at one dollar less the bid. One entry per bet per source. Fee per share: Kalshi 0.07 x price x (1 - price), rounded up to the cent on a 20-share order and divided by 20; Polymarket 0.05 x price x (1 - price), the highest rate it lists, since the rate of each listing is not stored. Result per dollar staked = (payout - price - fee) / (price + fee). All entries of one source on one question are one block. Per source and for all sources together: the mean result with a standard error across blocks.",
       "passRule": "USABLE for a source: mean result at least 3 standard errors above zero with at least 100 settled blocks. Three, not two, because the tally is looked at every day. NOTHING FOUND: at least 100 settled blocks and a mean result below one standard error above zero. Until either, the tally is shown as 'filling in' and decides nothing. A source that becomes usable is then shown as this site's lead on the questions it covers, with its record; it is still not advice and the site places no trades.",
       "mustAlsoReport": "For each source: marks written, entries, settled entries and blocks, how often entries won against the average price paid, average fee. The same result with a 3-point and a 10-point threshold, reported only. The log loss of the source's chance against the middle of the quote on every settled mark, entry or not. That stored quotes are up to fifteen minutes old and sizes are not recorded, so a real order may fill worse. That sources matched by words may be answering a slightly different question, which this tally will show as losses.",
-      "kill": "A source with nothing found is labelled 'tested forward: did not beat the price' wherever it is shown."
+      "kill": "A source with nothing found is labelled 'tested forward: did not beat the price' wherever it is shown.",
+      "amendment1": {
+        "dated": "2026-12-02, made before any outside mark settled.",
+        "reason": "An audit of all sixteen readers against 1,256 live and 77 made-up questions found faults in matching, timing and method that would have written marks measuring a reader's fault and not the source.",
+        "changes": [
+          "Marks carry the exchange's live best bid and ask at the moment of reading, written only for outcomes the live answer included and only when the reader's outcome label matches exactly one outcome. This replaces 'stored bid and ask'.",
+          "Marks are not written for manifold, espn-predictor, open-meteo-ensemble or any cboe- source. They are not written for deribit-dvol- sources within 12 hours of the close, on touch questions, or with no stated method; for fed-futures unless the decision-date method was used; for predictit without a quote-middle method; for espn-moneyline or smarkets on questions that settle on a margin, total, part of a game, regulation time or first to score; or for the inflation and jobs readers on deadline questions.",
+          "Every mark written before this amendment (rev 1 in the table) is excluded from scoring, because the earlier code could write stale quotes and faulty chances. Scored marks are rev 2 and keep how their chance was made.",
+          "The bookmakers' line is scored as its own source. The all-sources tally counts one block per question, not one per question and source.",
+          "A stopping rule: a source with 300 settled blocks and a result still under three standard errors is reported as NOTHING FOUND at this size."
+        ],
+        "unchanged": "The entry rule, the fees, the result per dollar and the thresholds of 100 blocks and three standard errors."
+      }
     },
     {
       "id": "2026-12-02-kalshi-longshot-fills",

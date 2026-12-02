@@ -24,6 +24,8 @@ export type DetailOutcome = {
   volumeDay: number;
   /** The same bet on the other exchange, when every word of question and outcome agrees. */
   elsewhere: { venue: string; bid: number | null; ask: number | null; url: string } | null;
+  /** True when the exchange's live answer included this outcome, so its quote is of this moment and not the stored one. */
+  fresh?: boolean;
 };
 export type BetDetail = {
   venue: string;
@@ -116,6 +118,7 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
       for (const o of outcomes) {
         const m = byId.get(o.id);
         if (!m) continue;
+        o.fresh = true;
         const bid = unit(m.yes_bid_dollars);
         const ask = unit(m.yes_ask_dollars);
         o.bid = bid != null && bid > 0 ? bid : null;
@@ -146,6 +149,7 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
       for (const o of outcomes) {
         const m = byId.get(o.id);
         if (!m) continue;
+        o.fresh = true;
         const bid = unit(m.bestBid);
         const ask = unit(m.bestAsk);
         o.bid = bid != null && bid > 0 ? bid : null;

@@ -193,6 +193,21 @@ export function monthAndYear(text: string): { month: number; year: number | null
   return found.find((f) => f.year !== null) ?? found[0];
 }
 
+/** "By March 2027", "before June", "until December", "in any month", "at any point": a deadline, not one month. */
+export const DEADLINE =
+  /\b(by|before|until|no later than)\s+(the\s+end\s+of\s+)?(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sep(t(ember)?)?|oct(ober)?|nov(ember)?|dec(ember)?)\b|\bany month\b|\bat any (point|time)\b/i;
+
+/**
+ * Rules text without "the monthly BLS report" and the like: "monthly" there names how often the report comes out,
+ * not the measure, and it otherwise makes a 12-month question look like a month-over-month one.
+ */
+export function withoutMonthlyReport(rules: string): string {
+  return rules.replace(
+    /\bmonthly\s+(?:(?:bls|bea|bureau of labor statistics|bureau of economic analysis|cpi|pce|consumer price index|official|government|personal income and outlays)\s+(?:\([\w-]+\)\s+)?)*(?:news\s+)?(?:reports?|releases?|publications?|data)\b/gi,
+    "",
+  );
+}
+
 /** Which nowcast series, measure and month a question is about, or null. */
 export function matchCpiQuestion(q: OutsideQuestion): CpiQuestion | null {
   const title = q.title;
@@ -211,13 +226,18 @@ export function matchCpiQuestion(q: OutsideQuestion): CpiQuestion | null {
   const core = /\bcore\b|\b(ex(?:cl(?:\.|uding)?)?|less|minus|without)\s+food\s+(?:and|&)\s+energy\b/i.test(title);
   const series: SeriesKey = family === "cpi" ? (core ? "coreCpi" : "cpi") : core ? "corePce" : "pce";
 
+  // A deadline ("by March 2027", "before June") or "any month" asks whether some release up to then crosses a line,
+  // not what one month's figure is, so one month's nowcast does not answer it.
+  if (DEADLINE.test(title)) return null;
+
   const YOY = /year[- ]over[- ]year|\byoy\b|12[- ]month|twelve[- ]month|annual(?!ized)|from a year (earlier|ago)|over the (last|past) year/i;
   const MOM = /month[- ]over[- ]month|\bm\/?o\/?m\b|monthly|one[- ]month|from the (previous|prior) month|month-to-month/i;
   let measure: Measure | null = null;
   const ty = YOY.test(title), tm = MOM.test(title);
   if (ty !== tm) measure = ty ? "yoy" : "mom";
   else {
-    const ry = YOY.test(q.rules), rm = MOM.test(q.rules);
+    const rules = withoutMonthlyReport(q.rules);
+    const ry = YOY.test(rules), rm = MOM.test(rules);
     if (ry !== rm) measure = ry ? "yoy" : "mom";
   }
   // Fall back on, and check against, the size of the thresholds.
