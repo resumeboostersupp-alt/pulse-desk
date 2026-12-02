@@ -30,6 +30,9 @@ export const GROUP_BY_PREFIX: Array<[prefix: string, group: GroupId]> = [
   ["smarkets", "markets"],
   ["predictit", "markets"],
   ["manifold", "markets"],
+  ["bovada-moneyline", "markets"],
+  ["football-data-", "markets"],
+  ["hyperliquid-outcomes", "markets"],
   // Models and base rates: a calculation from data, not a price.
   ["espn-predictor", "models"],
   ["clubelo", "models"],
@@ -38,6 +41,8 @@ export const GROUP_BY_PREFIX: Array<[prefix: string, group: GroupId]> = [
   ["dratings-", "models"],
   ["cleveland-nowcast", "models"],
   ["gdpnow", "models"],
+  ["nyfed-nowcast", "models"],
+  ["torvik-trank", "models"],
   ["nws-", "models"],
   ["open-meteo-", "models"],
   ["acis-climatology", "models"],

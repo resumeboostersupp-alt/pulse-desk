@@ -90,6 +90,9 @@ export function admitMark(read: { id: string; method?: string }, question: { tit
   if (id === "predictit") return !!method;
   if (id.startsWith("espn-")) return !PART_GAME.test(text);
   if (id === "smarkets") return !PART_GAME.test(text);
+  // Amendment 3: one sportsbook's current winner line, on the same terms as the two lines above. The twice-weekly
+  // soccer file (football-data-*) and Hyperliquid's outcome markets are shown and logged but not scored.
+  if (id === "bovada-moneyline") return !PART_GAME.test(text);
   if (id.startsWith("cleveland-") || id === "bls") return !DEADLINE.test(text);
   // Amendment 2: the options-chain reading for coins is a market's own price for the same level and date.
   if (id.startsWith("deribit-options-")) {

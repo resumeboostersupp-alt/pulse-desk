@@ -17,6 +17,22 @@ import readCryptoFunding from "./outside/crypto-funding.ts";
 import readFedFutures from "./outside/fed-futures.ts";
 import readClevelandNowcast from "./outside/cleveland-nowcast.ts";
 import readGdpNow from "./outside/gdpnow.ts";
+import readOtherVenues from "./outside/other-venues.ts";
+import readPolls from "./outside/polls-api.ts";
+import readNyNowcast from "./outside/nowcast-ny.ts";
+import readPerps from "./outside/perps.ts";
+import readCryptoSentiment from "./outside/crypto-sentiment.ts";
+import readModelUsage from "./outside/model-usage.ts";
+import readAiReleases from "./outside/ai-releases.ts";
+import rottenTomatoesReader from "./outside/rotten-tomatoes.ts";
+import gasPricesReader from "./outside/gas-prices.ts";
+import netflixTop10Reader from "./outside/netflix-top10.ts";
+import cdcCountsReader from "./outside/cdc-counts.ts";
+import joblessClaimsReader from "./outside/jobless-claims.ts";
+import steamChartsReader from "./outside/steam-charts.ts";
+import soccerOddsReader from "./outside/soccer-odds.ts";
+import bookmakerLinesReader from "./outside/bookmaker-lines.ts";
+import collegeHoopsReader from "./outside/college-hoops.ts";
 import readBls from "./outside/bls.ts";
 import smarketsReader from "./outside/smarkets.ts";
 import espnReader from "./outside/espn.ts";
@@ -48,6 +64,22 @@ const TEMP = /\b(highest|high|maximum|max|lowest|low|minimum|min)\s+temp/i;
 
 /** Reader → the cheapest test that every question it answers passes. */
 export const PREFILTERS: Prefilter[] = [
+  { file: "perps.ts", reader: readPerps, test: (w) => /\b(solana|sol|xrp|dogecoin|doge|hyperliquid|hype|zcash|zec|bnb|cardano|ada|litecoin|ltc|chainlink|avax|bitcoin cash|bch)\b/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchPerpCoin: every question it accepts has this in its title, rules or category" },
+  { file: "crypto-sentiment.ts", reader: readCryptoSentiment, test: (w) => /fear\s*(and|&|\/)\s*greed/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchFngQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "model-usage.ts", reader: readModelUsage, test: (w) => /openrouter/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchUsageQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "ai-releases.ts", reader: readAiReleases, test: (w) => /releas/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchReleaseQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "rotten-tomatoes.ts", reader: rottenTomatoesReader, test: (w) => /rotten tomatoes|tomatometer|popcornmeter/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchRtQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "gas-prices.ts", reader: gasPricesReader, test: (w) => /gas/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchGasQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "netflix-top10.ts", reader: netflixTop10Reader, test: (w) => /netflix/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchNetflixQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "cdc-counts.ts", reader: cdcCountsReader, test: (w) => /measles|whooping cough|pertussis|mpox|monkeypox/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchCdcQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "jobless-claims.ts", reader: joblessClaimsReader, test: (w) => /jobless claims|initial (?:jobless |unemployment )?claims|unemployment claims/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchClaimsQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "steam-charts.ts", reader: steamChartsReader, test: (w) => /concurrent|simultaneous|peak|player|ccu|playing/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchSteamQuestion: every question it accepts has this in its title, rules or category" },
+  { file: "soccer-odds.ts", reader: soccerOddsReader, test: (w) => /\s(?:vs\.?|v\.?|at|@)\s/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "mightApply: every question it accepts has this in its title, rules or category" },
+  { file: "bookmaker-lines.ts", reader: bookmakerLinesReader, test: (w) => /\s(?:vs\.?|v\.?|at|@)\s/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchTwoWay: every question it accepts has this in its title, rules or category" },
+  { file: "college-hoops.ts", reader: collegeHoopsReader, test: (w) => /\s(?:vs\.?|v\.?|at|@)\s/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchHoops: every question it accepts has this in its title, rules or category" },
+  { file: "other-venues.ts", reader: readOtherVenues, test: (w) => /\s(vs\.?|v\.?|at|@)\s|premier league|\bepl\b|champions league|\bucl\b|super bowl|\bnfl\b|\bnba\b|\b(fed|fomc|federal reserve)\b/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "round four reviewer: every question the reader's own tests accept has this in its title, rules or category" },
+  { file: "polls-api.ts", reader: readPolls, test: (w) => /approval|generic (congressional )?ballot|nominee|nomination|primary|senate|governor|gubernatorial/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "round four reviewer: every question the reader's own tests accept has this in its title, rules or category" },
+  { file: "nowcast-ny.ts", reader: readNyNowcast, test: (w) => /\bgdp\b|gross domestic product/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "round four reviewer: every question the reader's own tests accept has this in its title, rules or category" },
   { file: "cboe.ts", reader: readCboe, test: (w) => /\bs\s*&\s*p|\bspx\b|\bsp500\b|\bnasdaq[- ]?100\b|\bndx\b/i.test(w.title), from: "matchIndex: the title names the S&P 500 or the Nasdaq-100" },
   { file: "deribit-options.ts", reader: readDeribitOptions, test: (w) => COIN.test(w.title), from: "shapeQuestion → matchCoin: the title names bitcoin or ether" },
   { file: "deribit.ts", reader: readDeribit, test: (w) => COIN.test(w.title), from: "matchCoin: the title names bitcoin or ether" },

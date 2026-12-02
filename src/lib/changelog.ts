@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Seventeen more outside sources under each bet",
+    changes: [
+      { kind: "data", text: "New prices from real money elsewhere: Betfair Exchange and bookmaker-average odds for European league soccer (from football-data.co.uk, written about twice a week, and each read says how old it is), one sportsbook's current line for UFC, boxing, cricket, esports and soccer outside Europe's leagues, and Hyperliquid's outcome markets. New models: the New York Fed's growth nowcast and T-Rank for college basketball. New background figures on the questions that settle on them: AAA's national gas price, weekly jobless claims, Rotten Tomatoes scores, Netflix's weekly Top 10, Steam player counts, CDC case counts, poll averages, spot Bitcoin fund flows, prices and funding for eleven more coins, AI model release pages and usage share, and the crypto Fear and Greed index." },
+      { kind: "model", text: "Only one of the new sources is scored in the paper-trade record: the sportsbook's current line, on the same terms as the lines already scored. The soccer file can be four days old and Hyperliquid tracks Polymarket too closely to be an independent view, so both are shown and logged but not scored. That rule was written into the register before any of them produced a figure." },
+      { kind: "data", text: "Looked for and not added: upcoming tennis odds (no key-less source answers), RealClearPolling's approval average (it blocks automated readers), and four smaller prediction venues that were empty, unreachable or copies of Polymarket." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A crowd pick and our pick on every events page",
     changes: [
       { kind: "feature", text: "The same two boxes now sit on Politics, Weather, NFL and NFL props. Politics: the price's favourite beside an outside source's (polls, another market) where one states a chance, else the crowd's. Weather: the range the crowd favours beside the range the corrected three-model forecast favours, with a reminder that the crowd has scored better where they differ. NFL props: each line reads as a pick (Yes or No, with its chance) for the crowd and for the model, bold where they differ. NFL games: the line's favourite; this site has no tested model of who wins a game, so our pick there is the crowd's and the card says so." },

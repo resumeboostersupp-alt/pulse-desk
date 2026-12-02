@@ -44,6 +44,23 @@ import readOisCurves from "./ois-curves.ts";
 import readWorldData from "./world-data.ts";
 import readReleaseCalendar from "./release-calendar.ts";
 import readEarningsCalendar from "./earnings-calendar.ts";
+import readPerps from "./perps.ts";
+import readEtfFlows from "./etf-flows.ts";
+import readCryptoSentiment from "./crypto-sentiment.ts";
+import readModelUsage from "./model-usage.ts";
+import readAiReleases from "./ai-releases.ts";
+import rottenTomatoesReader from "./rotten-tomatoes.ts";
+import gasPricesReader from "./gas-prices.ts";
+import netflixTop10Reader from "./netflix-top10.ts";
+import cdcCountsReader from "./cdc-counts.ts";
+import joblessClaimsReader from "./jobless-claims.ts";
+import steamChartsReader from "./steam-charts.ts";
+import readOtherVenues from "./other-venues.ts";
+import readPolls from "./polls-api.ts";
+import readNyNowcast from "./nowcast-ny.ts";
+import soccerOddsReader from "./soccer-odds.ts";
+import bookmakerLinesReader from "./bookmaker-lines.ts";
+import collegeHoopsReader from "./college-hoops.ts";
 
 /** Every outside reader, in the order their reads are shown: market-implied figures, other forecasters, official forecasts and models, then background. */
 export const READERS: OutsideReader[] = [
@@ -52,6 +69,9 @@ export const READERS: OutsideReader[] = [
   readDeribit,
   readFedFutures,
   espnReader,
+  readOtherVenues,
+  soccerOddsReader,
+  bookmakerLinesReader,
   clubEloReader,
   tennisEloReader,
   hockeyModelReader,
@@ -60,6 +80,8 @@ export const READERS: OutsideReader[] = [
   manifoldReader,
   readClevelandNowcast,
   readGdpNow,
+  readNyNowcast,
+  collegeHoopsReader,
   readBls,
   readCentralBanks,
   readTreasuryYields,
@@ -91,5 +113,17 @@ export const READERS: OutsideReader[] = [
   readPolymarketBook,
   readPolymarketFlow,
   edgarSearch,
+  readPerps,
+  readEtfFlows,
+  readCryptoSentiment,
+  readModelUsage,
+  readAiReleases,
+  rottenTomatoesReader,
+  gasPricesReader,
+  netflixTop10Reader,
+  cdcCountsReader,
+  joblessClaimsReader,
+  steamChartsReader,
+  readPolls,
   hackerNews,
 ];
