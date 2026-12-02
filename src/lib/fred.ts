@@ -1,4 +1,4 @@
-import "./outside/env-alias.ts";
+import { ensureEnvAliases } from "./outside/env-alias.ts";
 // Reads a FRED series from a server, three ways, in order:
 //
 //   1. the official API, when FRED_API_KEY is set (works from any host);
@@ -15,6 +15,7 @@ const clean = (rows: Array<[string, string]>): Point[] =>
   rows.filter(([, v]) => v && v !== ".").map(([d, v]) => ({ d, v: Number(v) })).filter((point) => Number.isFinite(point.v));
 
 export async function fredSeries(id: string): Promise<FredRead> {
+  ensureEnvAliases();
   const key = process.env.FRED_API_KEY;
   if (key) {
     try {

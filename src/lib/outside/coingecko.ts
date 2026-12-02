@@ -1,4 +1,4 @@
-import "./env-alias.ts";
+import { ensureEnvAliases } from "./env-alias.ts";
 // CoinGecko (free "Demo" key) for crypto questions about MARKET VALUE, which every other crypto reader here leaves
 // out on purpose (deribit.ts, perps.ts and crypto-funding.ts all refuse titles with "dominance", "market cap", "FDV",
 // "flip" or a rank): Bitcoin's or Ether's share of all crypto market value ("Bitcoin dominance above 60%?"), the whole
@@ -255,6 +255,7 @@ export function resetCoinGecko(): void {
 }
 
 async function getJson(path: string, now: number): Promise<unknown | null> {
+  ensureEnvAliases();
   const key = process.env[COINGECKO_ENV];
   if (!key || stopped) return null;
   const hit = cache.get(path);
@@ -290,6 +291,7 @@ async function getJson(path: string, now: number): Promise<unknown | null> {
 
 export const readCoinGecko: OutsideReader = async (question, now) => {
   try {
+    ensureEnvAliases();
     if (!process.env[COINGECKO_ENV]) return [];
     if (question.closesAt && Date.parse(question.closesAt) < now) return [];
     const kind = matchCapQuestion(question);

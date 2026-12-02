@@ -1,4 +1,4 @@
-import "./env-alias.ts";
+import { ensureEnvAliases } from "./env-alias.ts";
 // Reading a provider's key, and declaring a contact, from the server's environment. Shared by the keyed readers in
 // this folder (eia-energy.ts, bea-releases.ts, bls-keyed.ts, congress-bills.ts, fec-totals.ts) and sec-contact.ts.
 //
@@ -14,6 +14,7 @@ import "./env-alias.ts";
 export function envKey(name: string): string | null {
   try {
     if (typeof process === "undefined" || !process.env) return null;
+    ensureEnvAliases();
     const raw = process.env[name];
     if (typeof raw !== "string") return null;
     const v = raw.trim();

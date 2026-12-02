@@ -1,5 +1,5 @@
 // The owner saved some keys in the host's settings under names of their own. Rather than have them renamed by
-// hand, this copies each one to the name the readers look for, once, when the server starts. Names only: no value
+// hand, this copies each one to the name the readers look for, once, the first time a key is read. Names only: no value
 // is logged or returned. A value already saved under the proper name always wins.
 export const ENV_ALIASES: Record<string, string[]> = {
   FRED_API_KEY: ["Fred_Saintlouis_Key"],
@@ -20,4 +20,10 @@ export function applyEnvAliases(env: Record<string, string | undefined>): void {
   }
 }
 
-if (typeof process !== "undefined" && process.env) applyEnvAliases(process.env);
+let done = false;
+/** Called by every place that reads a key. A bare import would be dropped by the bundler (sideEffects: false). */
+export function ensureEnvAliases(): void {
+  if (done) return;
+  done = true;
+  if (typeof process !== "undefined" && process.env) applyEnvAliases(process.env);
+}

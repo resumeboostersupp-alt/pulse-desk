@@ -1,4 +1,3 @@
-import "./env-alias.ts";
 import type { OutsideReader } from "./types.ts";
 import readCboe from "./cboe.ts";
 import readDeribit from "./deribit.ts";

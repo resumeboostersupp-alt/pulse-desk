@@ -1,4 +1,4 @@
-import "./env-alias.ts";
+import { ensureEnvAliases } from "./env-alias.ts";
 // The Odds API (the-odds-api.com, free key): every listed bookmaker's moneyline ("h2h") for one game, read from
 // one request per sport. For a question about who wins one upcoming game in a sport listed below, each bookmaker's
 // decimal odds are turned into chances with that bookmaker's margin taken out proportionally (1 ÷ odds for each
@@ -323,6 +323,7 @@ export function resetOddsApiState(): void {
 
 /** The key, from the server's environment only; null when it is not set. */
 export function oddsApiKey(): string | null {
+  ensureEnvAliases();
   const k = typeof process !== "undefined" ? process.env?.[ENV_NAME] : undefined;
   return typeof k === "string" && k.trim() ? k.trim() : null;
 }

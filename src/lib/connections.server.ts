@@ -1,4 +1,4 @@
-import "./outside/env-alias.ts";
+import { ensureEnvAliases } from "./outside/env-alias.ts";
 // The connection check: asks every outside source in CONNECTIONS once whether it answers, and keeps the whole
 // result in the kv table for 30 minutes so a page showing it never probes on every visit.
 //
@@ -34,6 +34,7 @@ const fills = new Map<string, Promise<ConnReport>>();
 
 const keyOf = (env: string | null): string | undefined => {
   if (!env) return undefined;
+  ensureEnvAliases();
   const v = process.env[env]?.trim();
   return v || undefined;
 };

@@ -1,3 +1,4 @@
+import { ensureEnvAliases } from "./env-alias.ts";
 // Headlines from the GNews search API, in the shape the headline box counts (MediaItem). Needs a free key in
 // GNEWS_API_KEY (https://gnews.io/register); with none set, it returns [] at once and sends nothing.
 //
@@ -44,6 +45,7 @@ export function parseGnews(body: unknown, query: string, key = ""): MediaItem[] 
 /** Recent GNews headlines about a query (last 14 days). Never throws; [] with no key, past the allowance, or on any failure. */
 export async function gnewsHeadlines(query: string, now: number = Date.now(), deps: NewsDeps = {}): Promise<MediaItem[]> {
   try {
+    ensureEnvAliases();
     const key = ((deps.env ?? process.env)[GNEWS_ENV] ?? "").trim();
     if (!key) return [];
     const q = plainQuery(query, 200);

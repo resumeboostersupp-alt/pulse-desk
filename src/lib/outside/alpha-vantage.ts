@@ -1,4 +1,4 @@
-import "./env-alias.ts";
+import { ensureEnvAliases } from "./env-alias.ts";
 // Alpha Vantage (free key): the one extra market source worth adding beside Finnhub, Tiingo and the key-less Yahoo
 // reads, for two things none of them give:
 //  1. A company's WHOLE record of earnings against the forecast. Alpha Vantage's EARNINGS answer lists every quarter
@@ -147,6 +147,7 @@ function take(now: number, forReader: boolean): boolean {
 
 /** One call. `params` never holds the key; it is added here and the URL is never kept. */
 async function call(cacheKey: string, params: Record<string, string>, keepMs: number, now: number, forReader: boolean, csv: boolean): Promise<unknown | null> {
+  ensureEnvAliases();
   const key = process.env[ALPHA_VANTAGE_ENV];
   if (!key || stopped) return null;
   const hit = cache.get(cacheKey);
@@ -216,6 +217,7 @@ export async function delistedAsOf(date?: string, now = Date.now()): Promise<Del
 
 export const readAlphaVantageEarnings: OutsideReader = async (question, now) => {
   try {
+    ensureEnvAliases();
     if (!process.env[ALPHA_VANTAGE_ENV]) return [];
     const closes = question.closesAt ? Date.parse(question.closesAt) : NaN;
     if (Number.isFinite(closes) && closes <= now) return [];
