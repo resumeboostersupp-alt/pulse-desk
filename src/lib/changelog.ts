@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A Picks page, whose history test found no edge",
+    changes: [
+      { kind: "model", text: "Picks: a score re-learned each month from nine price readings ranks every stock, and the page lists the 20 it ranks highest and the 20 it ranks lowest. The test written down before any data was read found no edge for either list. On history the highest-ranked 20 returned 18.3% a year after costs against 17.2% for the average stock, with a worse worst fall (62% against 49%); 44% of picks trailed the average and 38% lost money. The lowest-ranked list did not trail the average either. The page says this first, and the list is headed \"What the model ranks highest\", not \"buy\"." },
+      { kind: "feature", text: "Picks: from the next month-end the lists are written before the open, never edited, and graded a month later. Three pretend $100,000 accounts follow them (with stops, without stops, and the average stock). The forward record is judged once, at 36 graded months." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Three more free data sources: trading halts, short interest, analysts and insiders",
     changes: [
       { kind: "data", text: "Screener: a Trading halts section lists today's halts and pauses from Nasdaq Trader's public feed, with the reason for each and the time trading was set to restart." },
