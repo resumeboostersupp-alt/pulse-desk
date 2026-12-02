@@ -3654,11 +3654,11 @@ function CardReads({ reads }: { reads?: Array<{ id: string; source: string; url:
       <ul className="divide-y divide-border">
         {reads.map((r) => (
           <li key={`${r.id}-${r.label}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
-            <span className="min-w-0 flex-1 text-xs text-muted">
-              {r.label}{" "}
-              <a href={r.url} target="_blank" rel="noreferrer" className="whitespace-nowrap text-primary hover:underline">{r.source}</a>
+            <span className="min-w-0 flex-1 text-xs">
+              <span className="block text-fg">{r.label}</span>
+              <a href={r.url} target="_blank" rel="noreferrer" className="text-muted hover:text-primary hover:underline">{r.source}</a>
             </span>
-            <span className="font-mono text-sm text-fg">{r.value}</span>
+            <span className="max-w-[55%] text-right font-mono text-sm text-fg">{r.value}</span>
           </li>
         ))}
       </ul>
