@@ -352,6 +352,11 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, r.pass, r.candidates.map((c) => ({ label: c.label, ok: c.verdict === "CONFIRMED", verdict: c.verdict })), words(`${r.headline}.`, r.disclosures[0]));
     },
   },
+  "2026-12-02-devig-method": { ...notYetRun("2026-12-02-devig-method"), name: "Which way of removing a bookmaker's margin is most accurate" },
+  "2026-12-02-earnings-week-swing": { ...notYetRun("2026-12-02-earnings-week-swing"), name: "How far a stock moves in its earnings week" },
+  "2026-12-02-fomc-week-swing": { ...notYetRun("2026-12-02-fomc-week-swing"), name: "Whether bond funds swing more in Fed-meeting weeks" },
+  "2026-12-02-polymarket-onchain-atlas": { ...notYetRun("2026-12-02-polymarket-onchain-atlas"), name: "Polymarket's record, with outcomes read from the blockchain" },
+  "2026-12-02-bet-price-range": { ...notYetRun("2026-12-02-bet-price-range"), name: "A day-ahead range for a bet's own price" },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */
