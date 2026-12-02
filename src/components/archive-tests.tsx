@@ -31,12 +31,12 @@ export function ArchiveTests() {
             const [category, horizon] = key.split("|");
             return (
               <details key={key} className="rounded-lg border border-border">
-                <summary className="cursor-pointer px-3 py-2 text-xs">
+                <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-1 px-3 py-2 text-xs">
                   {category} <span className="text-muted">· {HORIZON[horizon] ?? horizon} · {cells.reduce((n, c) => n + c.markets, 0).toLocaleString()} bets</span>
                 </summary>
                 <div className="overflow-x-auto border-t border-border">
                   <table className="w-full text-left text-sm">
-                    <thead className="text-[11px] uppercase tracking-wider text-muted">
+                    <thead className="text-xs uppercase tracking-wider text-muted">
                       <tr>
                         <th className="px-3 py-1.5 font-medium">Priced at</th>
                         <th className="px-2 py-1.5 text-right font-medium">Bets</th>

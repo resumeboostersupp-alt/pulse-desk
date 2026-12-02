@@ -252,10 +252,59 @@ export const LEDGER: Record<string, LedgerSource> = {
       return r.verdict === "VOID" ? { registerId: r.registerId, verdict: "void", said: r.voidReason } : fromPass(r.registerId, r.pass, r.verdict);
     },
   },
-  "2026-12-02-levels-fill-odds": notYetRun("2026-12-02-levels-fill-odds"),
-  "2026-12-02-levels-wait-or-now": notYetRun("2026-12-02-levels-wait-or-now"),
-  "2026-12-02-stock-fund-range-repair": notYetRun("2026-12-02-stock-fund-range-repair"),
-  "2026-12-02-stock-weekly-ranges": notYetRun("2026-12-02-stock-weekly-ranges"),
+  "2026-12-02-levels-fill-odds": {
+    file: "src/lib/levels-fill-results.ts",
+    exportName: "levelsFill",
+    name: "Whether price levels' stated odds of trading hold",
+    fields: ["registerId", "pass", "void", "classes.*.label", "classes.*.verdict"],
+    read: async () => {
+      const r = (await import("./levels-fill-results.ts")).levelsFill;
+      const said = partsOf(r.classes.map((c) => ({ label: c.label, ok: false, verdict: c.verdict }))).not.map((g) => `${g.verdict}: ${g.items.join(", ")}`).join("; ");
+      if (r.void) return { registerId: r.registerId, verdict: "void", said };
+      // A class passes only when its odds hold; the file's own verdict words decide "too few to tell".
+      if (!r.pass && r.classes.length && r.classes.every((c) => c.verdict === "too few to tell")) return { registerId: r.registerId, verdict: "too few to tell", said };
+      return fromUnits(r.registerId, r.pass, r.classes.map((c) => ({ label: c.label, ok: c.verdict === "holds as stated", verdict: c.verdict })), said);
+    },
+  },
+  "2026-12-02-levels-wait-or-now": {
+    file: "src/lib/levels-wait-results.ts",
+    exportName: "levelsWait",
+    name: "Whether resting an order beats trading at once",
+    fields: ["registerId", "pass", "anyDirectionCalled", "classes.*.label", "classes.*.void", "classes.*.cells.*.side", "classes.*.cells.*.p", "classes.*.cells.*.verdict"],
+    read: async () => {
+      const r = (await import("./levels-wait-results.ts")).levelsWait;
+      // Its rule gives each class, side and level a verdict (waiting cost, waiting saved, no clear difference); the
+      // file's pass only says no class was voided. So the parts are the 36 cells, and a part "passes" where the rule
+      // called a direction.
+      if (r.classes.every((c) => c.void)) return { registerId: r.registerId, verdict: "void", said: r.passMeaning };
+      const units = r.classes.flatMap((c) => (c.void ? [] : c.cells.map((x) => ({ label: `${c.label}, ${x.side} at ${Math.round(x.p * 100)} in 100${x.verdict !== "no clear difference" ? ` (${x.verdict} at the stated cost)` : ""}`, ok: x.verdict !== "no clear difference", verdict: x.verdict }))));
+      const said = partsOf(units).not.map((g) => `${g.verdict}: ${g.items.length} of ${units.length} cells`).join("; ");
+      if (!units.some((u) => u.ok)) return { registerId: r.registerId, verdict: "did not pass", said: `No direction called. ${said}` };
+      return fromUnits(r.registerId, r.anyDirectionCalled, units, said);
+    },
+  },
+  "2026-12-02-stock-fund-range-repair": {
+    file: "src/lib/stock-fund-range-results.ts",
+    exportName: "stockFundRange",
+    name: "A repaired weekly range for stock funds",
+    fields: ["registerId", "pass", "arms.*.arm", "arms.*.label", "arms.*.verdict", "arms.*.calibrated", "arms.*.void"],
+    read: async () => {
+      const r = (await import("./stock-fund-range-results.ts")).stockFundRange;
+      if (r.arms.every((a) => a.void)) return { registerId: r.registerId, verdict: "void", said: "Its own check could not tell a stale forecast from a fresh one, so it decided nothing." };
+      return fromUnits(r.registerId, r.pass, r.arms.map((a) => ({ label: `${a.arm === "F" ? "Foreign stock funds (EFA, EEM)" : "US stock funds (SPY, IWM, VNQ)"}, tested on ${a.label}`, ok: a.calibrated === true && !a.void, verdict: a.verdict })));
+    },
+  },
+  "2026-12-02-stock-weekly-ranges": {
+    file: "src/lib/stock-ranges-results.ts",
+    exportName: "stockRanges",
+    name: "Weekly ranges for single large stocks",
+    fields: ["registerId", "pass", "verdict", "site.wording.card"],
+    read: async () => {
+      const r = (await import("./stock-ranges-results.ts")).stockRanges;
+      if (/void/i.test(r.verdict)) return { registerId: r.registerId, verdict: "void", said: r.verdict };
+      return fromPass(r.registerId, r.pass, r.site.wording.card);
+    },
+  },
   "2026-12-02-xasset-swing-within-v2": {
     file: "src/lib/swing-within-v2-results.ts",
     exportName: "swingWithinV2",

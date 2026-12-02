@@ -1,4 +1,5 @@
-import { entryResults } from "@/lib/entry-results";
+import { levelsFill } from "@/lib/levels-fill-results";
+import { levelsWait } from "@/lib/levels-wait-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { RULES } from "@/lib/portfolio";
 import type { PortfolioNow } from "@/lib/portfolio.functions";
@@ -23,7 +24,10 @@ const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits
 export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefined; onOpen: (pick: { symbol: string; name: string }) => void }) {
   const trendNow = now?.rules.find((rule) => rule.id === "trend");
   const parityNow = now?.rules.find((rule) => rule.id === "parityTrend");
-  const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
+  // The fill-odds verdicts, read from the results file: one phrase when every class reads the same.
+  const fillVerdicts = [...new Set(levelsFill.classes.map((c) => c.verdict))];
+  const FILL_SUMMARY = levelsFill.void ? "the test decided nothing" : fillVerdicts.length === 1 ? `${fillVerdicts[0]}, for every kind of market tested` : levelsFill.classes.map((c) => `${c.label}: ${c.verdict}`).join("; ");
+  const STOCK_WAIT = levelsWait.site.rows.find((r) => r.kind === "single-stocks" && r.side === "buy" && r.odds === 0.5) ?? null;
   const outside = outsideCheck();
   const passedSince = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves")).length;
   const held = (now?.funds ?? []).filter((fund) => fund.up !== false);
@@ -34,7 +38,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         <p className="text-xs uppercase tracking-wider text-muted">What works</p>
         <h1 className="mt-1 text-2xl font-semibold">What has passed a test here, and what it says today</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Three things on this site have held up when scored on history they were not built on. None of them is a way to pick winning stocks: {passedSince === 0 && signalResults.usable.length === 0 ? `all ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules tested on complete data failed since 2001` : `${passedSince + signalResults.usable.length} of ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules held on complete data since 2001`}. What held up is about which broad funds to hold, when to step aside, and how to place an order.
+          A few things on this site have held up when scored on history they were not built on. None of them is a way to pick winning stocks: {passedSince === 0 && signalResults.usable.length === 0 ? `all ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules tested on complete data failed since 2001` : `${passedSince + signalResults.usable.length} of ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules held on complete data since 2001`}. What held up is about which broad funds to hold and when to step aside. An earlier finding about how to place an order was never registered and is withdrawn; section 2 says what the registered tests found.
         </p>
       </section>
 
@@ -195,13 +199,10 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">2. How to enter: at the market, not at a dip</h2>
+          <h2 className="text-sm font-medium">2. Where an order could sit, and whether waiting for a better price helps</h2>
         </div>
         <p className="px-4 py-3 text-sm">
-          {stock
-            ? `In stocks and funds, waiting at a lower price with an even chance of filling made the average entry ${Math.abs(stock.improvement * 100).toFixed(2)}% ${stock.improvement < 0 ? "worse" : "better"} than buying at once, on ${stock.fills.n.toLocaleString()} cases the levels were not built on. When the order missed, the price had usually moved up without it.`
-            : "Entry levels have not been scored for stocks yet."}{" "}
-          Each chart shows three buy levels and three sell levels with odds of trading within five sessions, and those odds have matched what happened. They tell you how likely an order is to fill, not which way the price goes next.
+          Whether quoted odds of an order trading held up ({levelsFill.registerId}): {FILL_SUMMARY}, so no price levels with odds are shown on market or holding cards. Whether waiting at a level beat trading at the next open ({levelsWait.registerId}), for large US companies: {STOCK_WAIT?.siteSentence ?? "not shown."} Each market card gives the sentence for its own kind of market. The earlier figure that said waiting for a dip made the entry worse was never registered and is withdrawn.
         </p>
       </section>
 

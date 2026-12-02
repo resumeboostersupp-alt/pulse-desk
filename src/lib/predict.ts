@@ -10,7 +10,7 @@ import { accuracy as auditTables, type AccuracyBand, type AccuracyVenue } from "
 import { fieldCoherence as fieldTables } from "./field-coherence-results.ts";
 import { admitMark, feeAt, MAX_SPREAD } from "./outside-ledger.ts";
 import type { OutsideRead } from "./outside/types.ts";
-import type { SureBand } from "./bets.ts";
+import { byPriceThenName, type SureBand } from "./bets.ts";
 import type { ArchiveAtlasCell } from "./archive-atlas-results.ts";
 
 // ------------------------------------------------------------------ the rules, each one named
@@ -329,7 +329,8 @@ function weight(e: Evidence): number {
 /**
  * The prediction for one question. Null when no outcome has a price.
  *
- * The pick: in a field (exactly one of several outcomes wins), the highest-priced outcome. Otherwise the first
+ * The pick: in a field (exactly one of several outcomes wins), the highest-priced outcome (equal prices: the first by
+ * name, then id, whatever order they came in). Otherwise the first
  * priced outcome is the bet, and the pick is whichever side its price favours: "yes" at 50 or more, "no" below, so a
  * long shot at 3 reads as "No, 97 in 100". For two named sides, "no" is the second side by name.
  *
@@ -352,7 +353,9 @@ export function predict(input: PredictInput): Prediction | null {
 
   // ---- the pick
   const field = input.exclusive && priced.length > 1;
-  const o = field ? [...priced].sort((a, b) => (b.price as number) - (a.price as number))[0] : priced[0];
+  // Equal prices at the top are settled by name, then id, as leaderOf() does, so the pick never depends on the order
+  // the outcomes arrive in (the list and this panel read them from the database separately).
+  const o = field ? [...priced].sort(byPriceThenName((x: PredictOutcome) => x.label))[0] : priced[0];
   const p = o.price as number;
   const yesSide = field || p >= 0.5;
   const named = field || !!o.other;

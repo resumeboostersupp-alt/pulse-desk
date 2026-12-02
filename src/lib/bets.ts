@@ -328,25 +328,71 @@ export type Leader = {
   against: boolean;
   /** True when the leader is a named side, such as a team, and not a yes or a no. */
   named: boolean;
+  /**
+   * True when the leader is "yes" on the listed outcome whose price this is; false when it is the "No" side or the
+   * second of two named sides. A figure stated for the listed outcome's "yes" (its day move, say) is turned round
+   * for the leader when this is false. `against` alone misses the second named side.
+   */
+  yesSide: boolean;
+  /** The id of the listed outcome the leader was read from (for "No" or the second named side, the outcome it turns round). */
+  id: string;
 };
+
+/**
+ * Highest price first. Equal prices are put in order by name, then id, so the pick never depends on the order the
+ * outcomes arrive in: the list and the question panel each read them from the database, whose order for equal
+ * prices is not fixed, and they must name the same pick. Shared with predict() (src/lib/predict.ts).
+ */
+export function byPriceThenName<T extends { price: number | null; id?: string | null }>(label: (o: T) => string) {
+  return (a: T, b: T): number => {
+    const d = (b.price ?? -Infinity) - (a.price ?? -Infinity);
+    if (d !== 0) return d;
+    const byName = label(a).localeCompare(label(b), "en");
+    if (byName !== 0) return byName;
+    const ai = String(a.id ?? "");
+    const bi = String(b.id ?? "");
+    return ai < bi ? -1 : ai > bi ? 1 : 0;
+  };
+}
 
 /**
  * The most likely outcome of a question. For a "who wins?" question with
  * several outcomes it is the highest-priced one. For a single yes-or-no bet it
  * is whichever side the price favors, so a long shot at 0.1 cents reads as
- * "No, 99.9 in 100" and never as a pick of the long shot.
+ * "No, 99.9 in 100" and never as a pick of the long shot. Equal prices at the top of a field are settled by name
+ * (byPriceThenName), never by the order given.
  */
 export function leaderOf(outcomes: Outcome[], exclusive: boolean): Leader | null {
   const priced = outcomes.filter((o) => o.price != null);
   if (!priced.length) return null;
   if (exclusive && priced.length > 1) {
-    const top = [...priced].sort((a, b) => (b.price as number) - (a.price as number))[0];
-    return { label: top.outcome, chance: top.price as number, cost: top.ask, pays: top.ask != null ? 1 - top.ask : null, against: false, named: true };
+    const top = [...priced].sort(byPriceThenName((o: Outcome) => o.outcome))[0];
+    return { label: top.outcome, chance: top.price as number, cost: top.ask, pays: top.ask != null ? 1 - top.ask : null, against: false, named: true, yesSide: true, id: top.id };
   }
   const only = priced[0];
   const side = sureSide(only.price, only.bid, only.ask);
   if (!side) return null;
   // Two named sides: the likelier one is named outright.
-  if (only.other) return { label: side.side === "Yes" ? only.outcome : only.other, chance: side.chance, cost: side.cost, pays: side.pays, against: false, named: true };
-  return { label: side.side, chance: side.chance, cost: side.cost, pays: side.pays, against: side.side === "No", named: false };
+  if (only.other) return { label: side.side === "Yes" ? only.outcome : only.other, chance: side.chance, cost: side.cost, pays: side.pays, against: false, named: true, yesSide: side.side === "Yes", id: only.id };
+  return { label: side.side, chance: side.chance, cost: side.cost, pays: side.pays, against: side.side === "No", named: false, yesSide: side.side === "Yes", id: only.id };
+}
+
+/**
+ * What one line of the question list shows, from the list's top outcomes: the pick, its chance, the pick's OWN move
+ * over the day, and the runners-up. Kept here, beside leaderOf(), so the list line can be tested:
+ *  - the move is the move of the outcome the pick was read from, turned round when the pick is "No" or the second of
+ *    two named sides (a fall in the first side's price is a rise for the other);
+ *  - the runners-up leave out the pick itself. With two outcomes tied at the top, the database may list either one
+ *    first while leaderOf() settles the tie by name, so "the first in the list" is not always the pick.
+ */
+export type ListLine = { lead: Leader; pick: string; moved: number | null; next: Array<Outcome & { change?: number | null }> };
+export function listLine(top: Array<Outcome & { change?: number | null }>, exclusive: boolean): ListLine | null {
+  const lead = leaderOf(top, exclusive);
+  if (!lead) return null;
+  const from = top.find((o) => o.id === lead.id);
+  const change = from?.change ?? null;
+  const moved = change == null ? null : lead.yesSide ? change : -change;
+  const field = exclusive && top.filter((o) => o.price != null).length > 1;
+  const next = field ? top.filter((o) => o.price != null && o.id !== lead.id).sort(byPriceThenName((o: Outcome) => o.outcome)).slice(0, 2) : [];
+  return { lead, pick: lead.named ? lead.label : lead.against ? "No" : "Yes", moved, next };
 }

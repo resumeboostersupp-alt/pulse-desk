@@ -8,6 +8,8 @@ import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
+import { breakEven, chancePct, closesText, money, orderFee, storedWhen } from "@/components/ui/bet-format";
+import { leaderOf } from "@/lib/bets";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
@@ -17,7 +19,7 @@ const count = (x: number) => (!Number.isFinite(x) ? "—" : x >= 1e6 ? `${(x / 1
 export function quotedAt(at: string, live: boolean): string {
   const t = Date.parse(live ? at : `${at.replace(" ", "T")}Z`);
   if (!at || !Number.isFinite(t)) return live ? "just now" : "the last refresh";
-  return live ? new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }) : `${at} UTC`;
+  return live ? new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }) : storedWhen(at);
 }
 
 /** A day's move in points of chance, coloured only when it is a point or more. */
@@ -64,8 +66,10 @@ function History({ points: all, label }: { points: Array<{ t: number; p: number 
 /** What a stake buys on one side of one outcome, at the price on offer now. */
 function Cost({ detail }: { detail: BetDetail }) {
   const priced = detail.outcomes.filter((o) => o.ask != null || o.bid != null);
-  const [pick, setPick] = useState(priced[0]?.id ?? "");
-  const [side, setSide] = useState<"yes" | "no">("yes");
+  // It opens on the pick: the leader of a field, or whichever side of a yes-or-no bet the price favours.
+  const lead = leaderOf(priced, detail.exclusive);
+  const [pick, setPick] = useState(lead?.id ?? priced[0]?.id ?? "");
+  const [side, setSide] = useState<"yes" | "no">(lead && !lead.yesSide ? "no" : "yes");
   const [stake, setStake] = useState("100");
   const o = priced.find((x) => x.id === pick) ?? priced[0];
   if (detail.closed) return <p className="text-sm text-muted">This question has closed, so nothing can be bought on it now.</p>;
@@ -76,9 +80,10 @@ function Cost({ detail }: { detail: BetDetail }) {
   const available = side === "yes" ? o.askSize : o.bidSize;
   const dollars = Math.max(0, Number(stake) || 0);
   const shares = cost != null && cost > 0 ? dollars / cost : 0;
-  // Only Kalshi's fee is worked in: its formula is published. Polymarket's listed rate is stated beside the figures, not applied.
-  const rate = detail.venue === "kalshi" ? 0.07 : 0;
-  const fee = cost != null ? shares * rate * cost * (1 - cost) : 0;
+  // Kalshi's standard rate, rounded up to the cent on the order as Kalshi does; Polymarket's rate as it lists it for
+  // this question (none where it lists none), worked the same way this site works it everywhere else.
+  const rate = detail.venue === "kalshi" ? 0.07 : detail.feeRate ?? 0;
+  const fee = cost != null ? orderFee(detail.venue, rate, cost, shares) : 0;
   const win = shares - dollars - fee;
   const name = (x: DetailOutcome) => (x.other ? `${x.outcome} (against ${x.other})` : x.outcome);
   const input = "min-h-11 rounded-md border border-border bg-bg px-2 py-1.5 text-base sm:text-sm";
@@ -106,15 +111,15 @@ function Cost({ detail }: { detail: BetDetail }) {
         <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-lg border border-border bg-bg px-3 py-2"><dt className="text-xs text-muted">Costs a share</dt><dd className="font-mono text-lg">{cents(cost)}</dd></div>
           <div className="rounded-lg border border-border bg-bg px-3 py-2"><dt className="text-xs text-muted">Buys</dt><dd className="font-mono text-lg">{count(shares)} shares</dd></div>
-          <div className="rounded-lg border border-border bg-bg px-3 py-2"><dt className="text-xs text-muted">If right</dt><dd className="font-mono text-lg text-up">+${win.toFixed(2)}</dd></div>
-          <div className="rounded-lg border border-border bg-bg px-3 py-2"><dt className="text-xs text-muted">If wrong</dt><dd className="font-mono text-lg text-down">−${(dollars + fee).toFixed(2)}</dd></div>
+          <div className="rounded-lg border border-border bg-bg px-3 py-2"><dt className="text-xs text-muted">If right</dt><dd className="font-mono text-lg text-up">+{money(win)}</dd></div>
+          <div className="rounded-lg border border-border bg-bg px-3 py-2"><dt className="text-xs text-muted">If wrong</dt><dd className="font-mono text-lg text-down">−{money(dollars + fee)}</dd></div>
         </dl>
       )}
       {cost != null && (
         <p className="mt-3 text-sm text-muted">
-          Breaks even if right {Math.min(100, Math.ceil((cost + rate * cost * (1 - cost)) * 100))} times in 100.{" "}
-          {rate > 0 ? `Includes a fee of about $${fee.toFixed(2)}. ` : ""}
-          {stored ? `This is the stored quote from ${detail.storedAt ? `${detail.storedAt} UTC` : "the last refresh"}, not one asked of the exchange just now, so it may no longer be on offer. ` : ""}
+          Breaks even if right {breakEven(cost, rate * cost * (1 - cost))} times in 100.{" "}
+          {rate > 0 ? `Includes ${detail.venue === "kalshi" ? "Kalshi's standard fee" : `Polymarket's listed ${(rate * 100).toFixed(1)}% taker fee`} of about ${money(fee)}${detail.venue === "kalshi" ? " (some Kalshi series charge a different multiple)" : ", worked as the rate times the price times one less the price, a share; check the exchange's own figure before trading"}. ` : detail.venue === "polymarket" && detail.feeRate == null ? "No fee is included: Polymarket's listing did not say what this question charges. " : ""}
+          {stored ? `This is the stored quote from ${storedWhen(detail.storedAt)}, not one asked of the exchange just now, so it may no longer be on offer. ` : ""}
           {available == null ? "The exchange did not give the size on offer at this price." : shares > available ? `Only ${count(available)} shares stand at this price, so an order this size would fill part of the way at worse prices.` : `${count(available)} shares stand at this price, enough for this order.`}
         </p>
       )}
@@ -158,6 +163,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
   return (
     <div className="min-w-0 space-y-4 border-t border-border bg-bg px-3 py-4 sm:px-4">
       <p className="text-sm text-muted" suppressHydrationWarning>
+        {detail.closesAt && !detail.closed ? <span className="text-fg/80">{closesText(detail.closesAt)} ({detail.closesAt.slice(0, 16).replace("T", " ")} UTC, the exchange's stated time). </span> : null}
         {detail.closed ? <span className="text-down">This question has closed; the figures below are its last quotes and nothing is on offer. </span> : null}
         {detail.live ? `Asked of ${VENUE[detail.venue] ?? "the exchange"} at ${quotedAt(detail.at, true)}.` : detail.note || `These are the stored quotes from ${quotedAt(detail.storedAt || detail.at, false)}.`}
         {stale > 0 ? ` ${stale} of the ${outcomes.length} outcomes listed were not in its answer and show the stored quote from ${quotedAt(detail.storedAt, false)}, marked "stored".` : ""}
@@ -202,7 +208,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
                     {o.outcome}{o.other ? <span className="text-muted"> against {o.other}</span> : null}
                     {o.closed ? <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-muted">closed</span> : detail.live && !o.fresh ? <span className="ml-1 rounded bg-surface-2 px-1 text-xs text-muted">stored</span> : null}
                   </th>
-                  <td className="px-2 py-2 text-right">{o.price == null ? "—" : `${(o.price * 100).toFixed(o.price < 0.1 || o.price > 0.99 ? 1 : 0)}%`}</td>
+                  <td className="px-2 py-2 text-right">{chancePct(o.price, true)}</td>
                   <td className="px-2 py-2 text-right"><Move change={o.change} /></td>
                   <td className="px-2 py-2 text-right">{cents(o.ask)}{o.askSize != null && <span className="block text-xs text-muted">{count(o.askSize)} on offer</span>}</td>
                   <td className="px-2 py-2 text-right">{o.bid == null ? "—" : cents(1 - o.bid)}{o.bidSize != null && <span className="block text-xs text-muted">{count(o.bidSize)} on offer</span>}</td>

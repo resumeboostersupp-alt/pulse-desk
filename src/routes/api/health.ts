@@ -1,16 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 // A yes-or-no on whether the site is collecting as it should. Anyone may ask;
-// it reveals only ages and a ranking month. A watcher outside the site calls
+// it reveals only ages, counts and a ranking month. A watcher outside the site calls
 // it on a schedule and raises an alarm on anything but 200.
+// The "bets" block judges Kalshi and Polymarket each on its own (src/lib/bets-health.ts), so one exchange cannot
+// stay dead behind the other's fresh list; ?detail=1 adds the whole picture behind the findings.
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
         try {
           const { getSql } = await import("@/lib/db");
-          const { judgeHealth } = await import("@/lib/health");
+          const { judgeHealth, BETS_LIMIT_MIN } = await import("@/lib/health");
           const { lastFullMonth } = await import("@/lib/buy-window");
+          const { betsPicture } = await import("@/lib/bets-health.server");
+          const { judgeBets, listFresh, worst, VENUES, VENUE_NAME } = await import("@/lib/bets-health");
           const sql = await getSql();
           const [run] = await sql<{ age: number | null; ok: boolean | null }>`select extract(epoch from (now() - at)) / 60 as age, ok from collector_runs where note <> 'started' order by id desc limit 1`;
           const [price] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from price_points`;
@@ -28,7 +32,29 @@ export const Route = createFileRoute("/api/health")({
             hoursIntoMonth: (now.getUTCDate() - 1) * 24 + now.getUTCHours(),
             betsAgeMin: bets?.age == null ? null : Number(bets.age),
           });
-          return Response.json(health, { status: health.ok ? 200 : 503, headers: { "cache-control": "no-store" } });
+          // Each exchange's own list age. The combined "bets" check above stays for compatibility; either exchange
+          // past the same limit now makes the whole answer not ok.
+          const picture = await betsPicture(sql);
+          const findings = judgeBets(picture);
+          const exchanges = Object.fromEntries(
+            VENUES.map((venue) => {
+              const v = picture.venues[venue];
+              return [venue, { fresh: listFresh(picture, venue), ageMin: v.newestAgeMin == null ? null : Math.round(v.newestAgeMin), open: v.open, level: worst(findings.filter((f) => f.venue === venue)) }];
+            }),
+          );
+          for (const venue of VENUES) {
+            const age = picture.venues[venue].newestAgeMin;
+            const name = VENUE_NAME[venue];
+            health.checks.push({
+              id: `bets-${venue}`,
+              ok: listFresh(picture, venue),
+              text: picture.error ? `${name}'s list could not be checked: ${picture.error}` : age == null ? `No open ${name} bets are stored.` : `${name}'s list was last read ${Math.round(age)} minutes ago (limit ${BETS_LIMIT_MIN}).`,
+            });
+          }
+          const ok = health.checks.every((check) => check.ok);
+          const detail = new URL(request.url).searchParams.get("detail") === "1";
+          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) } };
+          return Response.json(body, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {
           return Response.json({ ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, headers: { "cache-control": "no-store" } });
         }

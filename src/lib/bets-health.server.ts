@@ -1,0 +1,263 @@
+// A picture of the whole Kalshi and Polymarket pipeline, each exchange on its own, read from the database only:
+// nothing here asks an exchange. Every query is bounded (counts, or a few hundred grouped rows at most), and each
+// one fails alone: a query that errors leaves its part of the picture empty rather than throwing. The rules that
+// judge the picture are in src/lib/bets-health.ts.
+import type { Sql } from "@/lib/db";
+import { parseKept, isCover, COOL_MS } from "@/lib/bets-guard";
+import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
+
+/** How far back the grading queue is counted: past the two-week void rule and the broken line of fifteen days. */
+const WAIT_WINDOW_DAYS = 45;
+const ISO = `'YYYY-MM-DD"T"HH24:MI:SS"Z"'`;
+const iso = (col: string) => `to_char((${col}) at time zone 'UTC', ${ISO})`;
+const num = (x: unknown): number => {
+  const n = Number(x);
+  return Number.isFinite(n) ? n : 0;
+};
+const numOrNull = (x: unknown): number | null => (x == null ? null : Number.isFinite(Number(x)) ? Number(x) : null);
+const strOrNull = (x: unknown): string | null => (typeof x === "string" && x ? x : null);
+
+/**
+ * Runs one query; an error gives no rows, so one broken part cannot take the rest of the picture with it. The
+ * names of the parts that failed are collected, so a failed read is never shown as an empty table.
+ */
+async function rows<T = Record<string, unknown>>(sql: Sql, text: string, params: unknown[] = [], failed?: string[], part = ""): Promise<T[]> {
+  try {
+    return (await sql.query<T>(text, params)) ?? [];
+  } catch {
+    if (failed && part) failed.push(part);
+    return [];
+  }
+}
+
+const emptyVenue = (venue: Venue): VenuePicture => ({
+  venue,
+  open: 0,
+  questions: 0,
+  newestSeen: null,
+  oldestSeen: null,
+  newestAgeMin: null,
+  oldestAgeMin: null,
+  seen30: 0,
+  seen120: 0,
+  seen1440: 0,
+  twoSided: 0,
+  bidAboveAsk: 0,
+  outsideUnit: 0,
+  emptyOutcome: 0,
+  closedListed: 0,
+  refusedAt: null,
+  refusedAgeMin: null,
+  coolingUntil: null,
+  gradedDay: 0,
+  voidDay: 0,
+  waiting: 0,
+  waitingOverDay: 0,
+  oldestWaitHours: null,
+  marksToday: 0,
+  lastMarkDay: null,
+  askedToday: 0,
+  missedOnce: 0,
+  missedTwice: 0,
+});
+
+export function emptyPicture(error: string | null = null): BetsPicture {
+  const now = new Date();
+  return {
+    at: now.toISOString(),
+    today: now.toISOString().slice(0, 10),
+    hoursIntoDay: now.getUTCHours() + now.getUTCMinutes() / 60,
+    error,
+    venues: { kalshi: emptyVenue("kalshi"), polymarket: emptyVenue("polymarket") },
+    refresh: { lastStoredAt: null, lastStoredAgeMin: null, lastTriedAt: null, lastTriedAgeMin: null, cover: null, kalshiMidPass: false, kalshiPassStartedAt: null },
+    gaps: { lastCheckAt: null, lastCheckAgeMin: null, checksDay: 0 },
+    forward: { rows: [], today: 0, all: 0, settled: 0, rev2All: 0, lastAt: null, lastAgeMin: null },
+    observations: { rows: [], today: 0, all: 0, lastAgeMin: null },
+    notes: [],
+    notesKept: false,
+  };
+}
+
+/** The picture. Never throws: a database that does not answer gives an empty picture carrying the reason. */
+export async function betsPicture(sql: Sql): Promise<BetsPicture> {
+  try {
+    const [clock] = await sql.query<{ at: string; today: string; hours: unknown; ms: unknown }>(
+      `select ${iso("now()")} as at, current_date::text as today, extract(epoch from (now() - current_date::timestamptz)) / 3600 as hours, extract(epoch from now()) * 1000 as ms`,
+    );
+    const p = emptyPicture();
+    p.at = clock?.at ?? p.at;
+    p.today = clock?.today ?? p.today;
+    p.hoursIntoDay = num(clock?.hours);
+    const nowMs = num(clock?.ms) || Date.now();
+
+    const failed: string[] = [];
+    const [list, questions, kv, graded, waiting, marks, seen, forward, forwardMeta, observations, obsMeta, gaps] = await Promise.all([
+      rows(
+        sql,
+        `select venue, count(*)::int as open,
+           ${iso("max(seen_at)")} as newest, ${iso("min(seen_at)")} as oldest,
+           extract(epoch from (now() - max(seen_at))) / 60 as newest_age, extract(epoch from (now() - min(seen_at))) / 60 as oldest_age,
+           count(*) filter (where seen_at > now() - interval '30 minutes')::int as seen30,
+           count(*) filter (where seen_at > now() - interval '120 minutes')::int as seen120,
+           count(*) filter (where seen_at > now() - interval '1440 minutes')::int as seen1440,
+           count(*) filter (where bid is not null and ask is not null)::int as two_sided,
+           count(*) filter (where bid is not null and ask is not null and bid > ask)::int as crossed,
+           count(*) filter (where price < 0 or price > 1 or bid < 0 or bid > 1 or ask < 0 or ask > 1)::int as outside_unit,
+           count(*) filter (where btrim(outcome) = '')::int as empty_outcome,
+           count(*) filter (where closes_at < now() - interval '1 day')::int as closed_listed
+         from bets group by venue`,
+        [],
+        failed,
+        "list",
+      ),
+      // Questions as the tabs count them (the same rule as FIELDS in bets.server.ts): a field of outcomes of which one
+      // wins is one question; any other bet is its own.
+      rows(
+        sql,
+        `with fields as (
+           select venue, event_id, (bool_or(exclusive) and count(*) >= 2) or (venue = 'kalshi' and count(*) >= 2 and sum(price) between 0.6 and 1.25) as field
+           from bets where closes_at is null or closes_at > now() group by venue, event_id)
+         select b.venue, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as n
+         from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id
+         where b.closes_at is null or b.closes_at > now() group by b.venue`,
+      ),
+      rows<{ key: string; value: unknown; at: string; age: unknown }>(
+        sql,
+        `select key, value, ${iso("at")} as at, extract(epoch from (now() - at)) / 60 as age from kv where key in ('bets-cover', 'bets-started', 'bets-cursor', 'bets-pass', 'exchange-refusals', 'bets-notes')`,
+      ),
+      rows(
+        sql,
+        `select venue, count(*)::int as n, count(*) filter (where yes is null)::int as void from bet_results where checked_at > now() - interval '1 day' group by venue`,
+      ),
+      // The same queue gradeBets works from: bets in either record that closed over two hours ago and have no result.
+      // Bounded to bets that closed in the last WAIT_WINDOW_DAYS (on the closes_at index), so the count does not scan
+      // the whole growing record on every health call; a wait longer than that is past the void rule many times over.
+      rows(
+        sql,
+        `select venue, count(*)::int as n, count(*) filter (where closed < now() - interval '1 day')::int as over_day, extract(epoch from (now() - min(closed))) / 3600 as oldest_hours
+         from (
+           select m.venue, m.id, min(m.closes_at) as closed
+           from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days'
+                 union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '${WAIT_WINDOW_DAYS} days') m
+           where m.closes_at < now() - interval '2 hours'
+             and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
+           group by m.venue, m.id) t
+         group by venue`,
+      ),
+      // Marks are written only for bets closing over six hours later, so every mark written today (and most of the
+      // recent days') closes after yesterday: the closes_at index bounds the read without losing any of today's.
+      rows(sql, `select venue, count(*) filter (where day = current_date)::int as today, max(day)::text as last from bet_marks where closes_at > now() - interval '1 day' group by venue`),
+      rows(
+        sql,
+        `select venue,
+           count(*) filter (where event_id not like '%#miss_')::int as asked,
+           count(*) filter (where event_id like '%#miss1')::int as miss1,
+           count(*) filter (where event_id like '%#miss2')::int as miss2
+         from outside_seen where day = current_date group by venue`,
+      ),
+      rows(
+        sql,
+        `select o.source, o.rev, count(*) filter (where o.day = current_date)::int as today, count(*)::int as n,
+           count(*) filter (where r.yes is not null)::int as settled
+         from outside_marks o left join bet_results r on r.venue = o.venue and r.id = o.id
+         group by o.source, o.rev order by count(*) desc limit 200`,
+      ),
+      rows(sql, `select ${iso("max(at)")} as last, extract(epoch from (now() - max(at))) / 60 as age from outside_marks`),
+      rows(
+        sql,
+        `select source, count(*) filter (where day = current_date)::int as today, count(*)::int as n from outside_observations group by source order by count(*) desc limit 200`,
+      ),
+      rows(sql, `select extract(epoch from (now() - max(at))) / 60 as age from outside_observations`),
+      rows(sql, `select ${iso("max(at)")} as last, extract(epoch from (now() - max(at))) / 60 as age, count(*) filter (where at > now() - interval '1 day')::int as day from gap_checks`),
+    ]);
+
+    // The stored list is the heart of the picture: if it could not be read, the exchanges cannot be judged at all,
+    // and an empty table must not be reported as "no bets stored".
+    if (failed.includes("list")) return { ...emptyPicture("The stored list of bets could not be read."), at: p.at, today: p.today, hoursIntoDay: p.hoursIntoDay };
+    const byVenue = <T extends Record<string, unknown>>(list: T[]) => new Map(list.filter((r) => r.venue === "kalshi" || r.venue === "polymarket").map((r) => [r.venue as Venue, r]));
+    const L = byVenue(list);
+    const Q = byVenue(questions);
+    const G = byVenue(graded);
+    const W = byVenue(waiting);
+    const M = byVenue(marks);
+    const S = byVenue(seen);
+    for (const venue of VENUES) {
+      const v = p.venues[venue];
+      const l = L.get(venue);
+      if (l) {
+        v.open = num(l.open);
+        v.newestSeen = strOrNull(l.newest);
+        v.oldestSeen = strOrNull(l.oldest);
+        v.newestAgeMin = numOrNull(l.newest_age);
+        v.oldestAgeMin = numOrNull(l.oldest_age);
+        v.seen30 = num(l.seen30);
+        v.seen120 = num(l.seen120);
+        v.seen1440 = num(l.seen1440);
+        v.twoSided = num(l.two_sided);
+        v.bidAboveAsk = num(l.crossed);
+        v.outsideUnit = num(l.outside_unit);
+        v.emptyOutcome = num(l.empty_outcome);
+        v.closedListed = num(l.closed_listed);
+      }
+      v.questions = num(Q.get(venue)?.n);
+      v.gradedDay = num(G.get(venue)?.n);
+      v.voidDay = num(G.get(venue)?.void);
+      v.waiting = num(W.get(venue)?.n);
+      v.waitingOverDay = num(W.get(venue)?.over_day);
+      v.oldestWaitHours = numOrNull(W.get(venue)?.oldest_hours);
+      v.marksToday = num(M.get(venue)?.today);
+      v.lastMarkDay = strOrNull(M.get(venue)?.last);
+      v.askedToday = num(S.get(venue)?.asked);
+      v.missedOnce = num(S.get(venue)?.miss1);
+      v.missedTwice = num(S.get(venue)?.miss2);
+    }
+
+    // kv: the refresh markers, the refusals still cooling off, and the bets step's notes if the collector keeps them.
+    const K = new Map(kv.map((r) => [r.key, r]));
+    const cover = K.get("bets-cover");
+    p.refresh.lastStoredAt = cover?.at ?? null;
+    p.refresh.lastStoredAgeMin = numOrNull(cover?.age);
+    p.refresh.cover = parseKept(cover?.value, isCover);
+    const tried = K.get("bets-started");
+    p.refresh.lastTriedAt = tried?.at ?? null;
+    p.refresh.lastTriedAgeMin = numOrNull(tried?.age);
+    const cursor = parseKept(K.get("bets-cursor")?.value, (x): x is string => typeof x === "string");
+    p.refresh.kalshiMidPass = !!cursor;
+    p.refresh.kalshiPassStartedAt = parseKept(K.get("bets-pass")?.value, (x): x is string => typeof x === "string") || null;
+    const refusals = parseKept(K.get("exchange-refusals")?.value, (x): x is Record<string, unknown> => x != null && typeof x === "object" && !Array.isArray(x)) ?? {};
+    for (const [host, at] of Object.entries(refusals)) {
+      const venue = venueOfHost(host);
+      if (!venue || typeof at !== "number" || !Number.isFinite(at)) continue;
+      const v = p.venues[venue];
+      // The latest refusal from any of the exchange's hosts.
+      if (v.refusedAt && Date.parse(v.refusedAt) >= at) continue;
+      v.refusedAt = new Date(at).toISOString();
+      v.refusedAgeMin = Math.max(0, (nowMs - at) / 60000);
+      v.coolingUntil = nowMs - at < COOL_MS && nowMs >= at ? new Date(at + COOL_MS).toISOString() : null;
+    }
+    const notes = parseKept(K.get("bets-notes")?.value, (x): x is unknown[] => Array.isArray(x));
+    p.notesKept = notes != null;
+    p.notes = (notes ?? [])
+      .filter((n): n is CollectorNote => n != null && typeof n === "object" && typeof (n as CollectorNote).note === "string")
+      .slice(0, 5)
+      .map((n) => ({ at: String(n.at ?? ""), ok: n.ok === true, note: n.note.slice(0, 600) }));
+
+    p.forward.rows = forward.map((r): SourceRow => ({ source: String(r.source), rev: num(r.rev), today: num(r.today), all: num(r.n), settled: num(r.settled) }));
+    p.forward.today = p.forward.rows.reduce((s, r) => s + r.today, 0);
+    p.forward.all = p.forward.rows.reduce((s, r) => s + r.all, 0);
+    p.forward.settled = p.forward.rows.reduce((s, r) => s + r.settled, 0);
+    p.forward.rev2All = p.forward.rows.filter((r) => r.rev >= 2).reduce((s, r) => s + r.all, 0);
+    p.forward.lastAt = strOrNull(forwardMeta[0]?.last);
+    p.forward.lastAgeMin = numOrNull(forwardMeta[0]?.age);
+    p.observations.rows = observations.map((r): ObservationRow => ({ source: String(r.source), today: num(r.today), all: num(r.n) }));
+    p.observations.today = p.observations.rows.reduce((s, r) => s + r.today, 0);
+    p.observations.all = p.observations.rows.reduce((s, r) => s + r.all, 0);
+    p.observations.lastAgeMin = numOrNull(obsMeta[0]?.age);
+    p.gaps.lastCheckAt = strOrNull(gaps[0]?.last);
+    p.gaps.lastCheckAgeMin = numOrNull(gaps[0]?.age);
+    p.gaps.checksDay = num(gaps[0]?.day);
+    return p;
+  } catch (error) {
+    return emptyPicture(error instanceof Error && /timeout|timed out/i.test(error.message) ? "The database took too long to answer." : "The database did not answer.");
+  }
+}

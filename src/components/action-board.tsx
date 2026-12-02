@@ -1,11 +1,11 @@
 import type { PortfolioNow } from "@/lib/portfolio.functions";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
-import { RangeLine } from "@/components/range-line";
+import { MarketCard } from "@/components/market-card";
 
 const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -42,6 +42,27 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
   // A held fund this close to its line could be sold at the next month-end check.
   const close = held.filter((row) => row.room != null && row.room < 0.02);
 
+  // One fund at a time opens onto the card: the four tested readings for that fund.
+  const [open, setOpen] = useState<string | null>(null);
+  const toggle = (symbol: string) => setOpen((cur) => (cur === symbol ? null : symbol));
+  const disclose = (symbol: string, where: "list" | "table") => (
+    <button
+      type="button"
+      onClick={() => toggle(symbol)}
+      aria-expanded={open === symbol}
+      aria-controls={open === symbol ? `readings-${where}-${symbol}` : undefined}
+      aria-label={`Show tested readings for ${symbol}`}
+      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-lg text-muted hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-primary"
+    >
+      <span aria-hidden="true" className={`inline-block transition-transform motion-reduce:transition-none ${open === symbol ? "rotate-90" : ""}`}>›</span>
+    </button>
+  );
+  const card = (fund: { symbol: string; name: string }, where: "list" | "table") => (
+    <div id={`readings-${where}-${fund.symbol}`} className="mt-2 overflow-hidden rounded-lg border border-border">
+      <MarketCard market={{ id: fund.symbol, symbol: fund.symbol, name: fund.name, kind: "equity" }} variant="compact" frame="embedded" as="h3" portfolio={portfolio} onGo={onGo} />
+    </div>
+  );
+
   const ruleSays = (hold: boolean) => <Pill tone={hold ? "up" : "muted"} dot>{hold ? "Rule: in" : "Rule: out"}</Pill>;
 
   return (
@@ -75,18 +96,21 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                       <span className="font-mono text-base font-semibold">{fund.symbol}</span>
                       {ruleSays(hold)}
                     </span>
-                    {room != null && (
-                      <span className="flex items-center gap-2">
-                        <span className="w-14"><RoomBar room={room} /></span>
-                        <span className={`w-14 text-right font-mono text-sm ${room >= 0 ? "text-up" : "text-down"}`}>{signed(room)}</span>
-                      </span>
-                    )}
+                    <span className="flex items-center gap-2">
+                      {room != null && (
+                        <>
+                          <span className="w-14"><RoomBar room={room} /></span>
+                          <span className={`w-14 text-right font-mono text-sm tabular-nums ${room >= 0 ? "text-up" : "text-down"}`}>{signed(room)}</span>
+                        </>
+                      )}
+                      {disclose(fund.symbol, "list")}
+                    </span>
                   </div>
                   <p className="mt-1 text-sm text-muted">
                     {fund.name} · <span className="font-mono text-fg">{money(fund.price)}</span>
                     {level ? ` · the rule ${hold ? "sells" : "buys back"} if a month ends ${hold ? "below" : "above"} about ${money(level)}` : " · too new to read"}
                   </p>
-                  <RangeLine market={fund.symbol} className="mt-2" />
+                  {open === fund.symbol && card(fund, "list")}
                 </li>
               );
             })}
@@ -100,7 +124,8 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
                   <th className="px-2 py-2 text-right font-medium">Level at the next check</th>
                   <th className="px-2 py-2 font-medium">Distance from that level</th>
-                  <th className="px-5 py-2 font-medium">What would change it</th>
+                  <th className="px-2 py-2 font-medium">What would change it</th>
+                  <th className="px-5 py-2 font-medium"><span className="sr-only">Tested readings</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -126,15 +151,18 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                           </span>
                         )}
                       </td>
-                      <td className="px-5 py-2.5 text-muted">
+                      <td className="px-2 py-2.5 text-muted">
                         {!level ? "—" : hold ? `The rule sells if it ends a month below about ${money(level)}` : `The rule buys back if it ends a month above about ${money(level)}`}
                       </td>
+                      <td className="px-5 py-1 text-right">{disclose(fund.symbol, "table")}</td>
                     </tr>
-                    <tr>
-                      <td colSpan={6} className="px-5 pb-3 pt-0">
-                        <RangeLine market={fund.symbol} />
-                      </td>
-                    </tr>
+                    {open === fund.symbol && (
+                      <tr>
+                        <td colSpan={7} className="px-5 pb-3 pt-0">
+                          {card(fund, "table")}
+                        </td>
+                      </tr>
+                    )}
                     </Fragment>
                   );
                 })}

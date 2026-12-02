@@ -109,11 +109,14 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   const cols = `id, event_id, event, outcome, other, category, price, bid, ask, change_day, volume_day, closes_at, url, exclusive, match_key, to_char(seen_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as seen`;
   const rows = (await sql.query(`select ${cols} from bets where venue = $1 and ${field ? "event_id" : "id"} = $2 order by price desc nulls last limit 60`, [venue, id])) as unknown as Row[];
   if (!rows.length) return null;
-  const [{ n: total }] = (await sql.query(`select count(*)::int as n from bets where venue = $1 and ${field ? "event_id" : "id"} = $2`, [venue, id])) as unknown as Array<{ n: number }>;
+  // The question's closing time is the earliest of its outcomes still open, the same rule the list uses, so the list
+  // row and the opened question name the same time. Once every outcome is past its time, the latest one stands.
+  const [{ n: total, open_close: openClose, last_close: lastClose }] = (await sql.query(`select count(*)::int as n, min(closes_at) filter (where closes_at > now()) as open_close, max(closes_at) as last_close from bets where venue = $1 and ${field ? "event_id" : "id"} = $2`, [venue, id])) as unknown as Array<{ n: number; open_close: string | Date | null; last_close: string | Date | null }>;
   const first = rows[0];
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
   const outcomes: DetailOutcome[] = rows.map((row) => ({ id: String(row.id), outcome: String(row.outcome ?? "") || String(row.event ?? ""), other: row.other ?? "", price: unit(num(row.price)), bid: unit(num(row.bid)), ask: unit(num(row.ask)), askSize: null, bidSize: null, change: num(row.change_day), volumeDay: Number(row.volume_day) || 0, elsewhere: null, fresh: false }));
-  const closeTime = first.closes_at == null ? NaN : new Date(first.closes_at).getTime();
+  const closeAt = openClose ?? lastClose ?? first.closes_at;
+  const closeTime = closeAt == null ? NaN : new Date(closeAt).getTime();
   const closesAt = Number.isFinite(closeTime) ? new Date(closeTime).toISOString() : null;
   const out: BetDetail = {
     venue,
@@ -238,10 +241,17 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       const rule = byId.get(lead.id) ?? markets[0];
       out.rules = typeof rule?.description === "string" ? rule.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
       const schedule = rule?.feeSchedule as { rate?: number } | undefined;
-      if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate >= 0 && schedule.rate < 1) {
+      if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1) {
         out.feeRate = schedule.rate;
-        out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%). It is not included in the figures here, so the real result is a little worse.`;
-      } else if (rule) out.fee = "Polymarket lists no trading fee on this question.";
+        out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%). The stake figures above work it in; the prediction's return uses Polymarket's highest listed rate, as everywhere on this site.`;
+      } else if (rule?.feesEnabled === true && !(typeof schedule?.rate === "number" && schedule.rate === 0)) {
+        // Fees switched on but no readable rate: unknown, so nothing is worked in and the page says so.
+        out.fee = "Polymarket marks this question as charging a fee but its listing gave no readable rate, so no fee is worked into the figures here.";
+      } else if (rule) {
+        // Fees switched off, or switched on at a listed rate of zero (H100 rental price, December 2026): no fee either way.
+        out.fee = "Polymarket lists no trading fee on this question.";
+        out.feeRate = 0;
+      }
       // Sizes at the best prices, for the outcomes most likely to be looked at. Extra: a failure leaves the listing's quotes.
       const wanted = outcomes.slice(0, 12).map((o) => token.get(o.id)).filter(Boolean) as string[];
       if (wanted.length && timeLeft(deadline) > 2000) {

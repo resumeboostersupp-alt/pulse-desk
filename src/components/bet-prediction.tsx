@@ -8,6 +8,7 @@ import type { BetRecord } from "@/lib/bets.server";
 import type { OutsideRead } from "@/lib/outside/types";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { storedWhen, wrongTimes } from "@/components/ui/bet-format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
@@ -50,7 +51,7 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
       return (
         <li>
           <span className="text-fg">{e.live ? "The live price." : e.closed || detail.closed ? "The last price." : "The stored price."}</span> {venue} {e.live ? "has" : "had"} it at {pts(p.price)}
-          {e.live ? "" : ` when it was last read (${detail.storedAt ? `${detail.storedAt} UTC` : "at the last refresh"}), so it may have moved since`}
+          {e.live ? "" : ` when it was last read (${detail.storedAt ? storedWhen(detail.storedAt) : "at the last refresh"}), so it may have moved since`}
           {w == null ? ", with no two-sided quote, so that figure is the last trade and may be stale." : e.firmness === "firm" ? `, and buyers and sellers are within ${pts(w)} of each other: a firm figure.` : e.firmness === "fairly firm" ? `, with buyers and sellers ${pts(w)} apart: fairly firm.` : `, but buyers and sellers are ${pts(w)} apart, so the true figure could sit anywhere in that range.`}
         </li>
       );
@@ -193,10 +194,10 @@ export function Prediction({ detail, questionKey }: { detail: BetDetail; questio
   return (
     <div className="rounded-lg border border-primary/40 bg-surface">
       <div className="px-4 py-3">
-        <p className="text-[11px] uppercase tracking-wider text-muted">Prediction</p>
+        <p className="text-xs uppercase tracking-wider text-muted">Prediction</p>
         <p className="mt-0.5 text-base font-medium">
           {what}: <span className="font-mono">{pts(p.chance)} in 100</span>
-          {p.range && <span className="ml-2 text-sm font-normal text-muted">somewhere from {pts(p.range.low)} to {pts(p.range.high)}</span>}
+          {p.range && <span className="ml-2 text-sm font-normal text-muted"> somewhere from {pts(p.range.low)} to {pts(p.range.high)}</span>}
         </p>
         <div className="mt-1.5 flex flex-wrap items-start gap-x-2 gap-y-1 text-xs text-muted">
           {outside === undefined ? (
@@ -214,7 +215,7 @@ export function Prediction({ detail, questionKey }: { detail: BetDetail; questio
         </div>
         {p.returns != null && p.cost != null && (
           <p className="mt-1 text-xs text-muted">
-            A share of the pick costs {pts(p.cost)}¢; a dollar on it returns +{(p.returns * 100).toFixed(0)}% after the fee if the pick is right. That is not what to expect.
+            A share of the pick costs {pts(p.cost)}¢; a dollar on it returns +{(p.returns * 100).toFixed(0)}% after the fee{detail.venue === "polymarket" ? " (taken at Polymarket's highest listed rate, whatever this question lists)" : ""} if the pick is right. That is not what to expect.
           </p>
         )}
         <ul className="mt-2 space-y-1 text-xs text-muted">
@@ -222,7 +223,7 @@ export function Prediction({ detail, questionKey }: { detail: BetDetail; questio
             <Line key={`${e.kind}-${i}`} e={e} p={p} detail={detail} />
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted">This is the best estimate this site has, not a certainty: at {pts(p.chance)} in 100 it is wrong about {Math.round((1 - p.chance) * 100)} times in 100.</p>
+        <p className="mt-2 text-xs text-muted">This is the best estimate this site has, not a certainty: at {pts(p.chance)} in 100 it is wrong {wrongTimes(p.chance)}. A price can be right on average and still lose on the day; "How often the market has been wrong", below the list, has the record.</p>
       </div>
       <Fold summary="How this number was made" hint={rest.length ? `${rest.length} more ${rest.length === 1 ? "check" : "checks"} and the rules` : "the rules"} className="border-t border-border">
         <ul className="space-y-1.5 text-xs text-muted">

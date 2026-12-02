@@ -16,7 +16,7 @@ function Bands({ bands, caption }: { bands: CalibrationBand[]; caption: string }
     <div className="overflow-x-auto rounded-lg border border-border">
       <table className="w-full text-left text-sm">
         <caption className="px-3 py-2 text-left text-xs text-muted">{caption}</caption>
-        <thead className="text-[11px] uppercase tracking-wider text-muted">
+        <thead className="text-xs uppercase tracking-wider text-muted">
           <tr>
             <th className="px-3 py-1.5 font-medium">Priced at</th>
             <th className="px-2 py-1.5 text-right font-medium">Bets</th>
@@ -65,8 +65,11 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
   const leanGone = cheapAudit.n >= 500 && cheapAudit.came <= cheapAudit.said;
   return (
     <details className="mt-3 rounded-xl border border-border bg-bg">
-      <summary className="cursor-pointer px-4 py-3 text-sm">
-        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Nine tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. What outside sources say is now being tracked forward at real asking prices.`}</span>
+      <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="fold-chev text-muted">›</span>
+        <span className="min-w-0 flex-1">
+        <span className="font-medium">Can anything predict these bets better than the price?</span> <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Nine tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. What outside sources say is now being tracked forward at real asking prices.`}</span>
+        </span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
         <div>
@@ -101,7 +104,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
               : `So by the rule written down beforehand it is a fail, and it is recorded as one. It is also the only leaning of the price that pointed the same way in all three samples. All three used the middle of the quote, which nobody can buy at: a "yes" quoted at 15 may cost 20 or more. Whether there is money in it can only be settled at the asking price, going forward.`}
           </p>
           <div className="mt-2 rounded-lg border border-border px-3 py-2">
-            <p className="text-[11px] uppercase tracking-wider text-muted">Forward tally: buying cheap "yes" at the asking price{record ? `, ${record.venue === "polymarket" ? "Polymarket" : "Kalshi"}` : ""}</p>
+            <p className="text-xs uppercase tracking-wider text-muted">Forward tally: buying cheap "yes" at the asking price{record ? `, ${record.venue === "polymarket" ? "Polymarket" : "Kalshi"}` : ""}</p>
             {leanGone && <p className="mt-1 text-xs text-muted">Kept running because it was written down before it started, but no longer a live question: the lean it tracks was shown above to come from how bets were chosen, and this tally has faults of its own, recorded when the outside-sources record replaced it (it picks each bet's mark after the result can be guessed, which over-counts "yes", takes no fee off, and does not group bets on one question).</p>}
             {!record ? (
               <p className="mt-1 text-sm text-muted">Shown on the Kalshi and Polymarket tabs, one exchange at a time.</p>
@@ -133,6 +136,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
           <div className="mt-2">
             <AccuracyAudit />
           </div>
+        </div>
 
         <div>
           <p className="font-medium">6. Kalshi's own trade history: cheap "yes" and resting "no" orders on favourites: neither held up</p>
@@ -145,7 +149,6 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
         </div>
 
         <ArchiveTests />
-        </div>
 
         <p className="text-xs text-muted">
           {accuracy.kalshi.bets < 600 ? "In all five tests Kalshi could not be sampled." : "In the first four tests Kalshi could not be sampled."} {kalshi.refused ? "Each day of its settled list opens with thousands of fifteen-minute crypto bets, the heavier read that needs was refused by the exchange, and it was not asked again." : `Only ${kalshi.bets} of its bets could be scored.`} Checked afterwards, the first and third samples were too small to have had much chance of passing even if the lean they looked for were real, so a fail there means too few to tell, not that the price is perfect. Each test and its pass rule were written down before its data was read.

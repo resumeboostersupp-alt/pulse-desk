@@ -1,12 +1,12 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, Gauge, LayoutGrid, Newspaper, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadGrowth, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type GrowthHit, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { entryLevels, entryVerdict, entryVol, exitLevels, planLevels, type EntryClass, type EntryLevel, type PlanLevel } from "@/lib/entry";
+import { entryVerdict } from "@/lib/entry";
 import { crowdResults } from "@/lib/crowd-results";
 import { entryResults } from "@/lib/entry-results";
 import { bandLabel } from "@/lib/events";
@@ -33,7 +33,10 @@ import { SpikesPanel } from "@/components/spikes";
 import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
-import { RangeLine } from "@/components/range-line";
+import { MarketCard } from "@/components/market-card";
+import { Fold } from "@/components/ui/fold";
+import { levelsWait } from "@/lib/levels-wait-results";
+import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
@@ -44,7 +47,7 @@ import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
 import { portfolioResults } from "@/lib/portfolio-results";
 import { PROP_INFO } from "@/lib/props";
-import { recommendAsset, recommendEvent, type Recommendation } from "@/lib/recommend";
+import { recommendEvent, type Recommendation } from "@/lib/recommend";
 import { loadProps, type PropBoard } from "@/lib/props.functions";
 import { propsResults } from "@/lib/props-results";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
@@ -152,7 +155,6 @@ export function Desk() {
   const [show20, setShow20] = useState(true);
   const [show50, setShow50] = useState(true);
   const [show200, setShow200] = useState(false);
-  const [showLevels, setShowLevels] = useState(true);
 
   async function refresh() {
     setBusy(true);
@@ -555,35 +557,6 @@ export function Desk() {
     [series, spyBars, btcBars],
   );
 
-  const entry = useMemo(() => {
-    if (!series) return null;
-    const scored = entryResults.classes.find((cls) => cls.kind === series.kind);
-    const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
-    const vol = entryVol(bars, bars.length - 1);
-    if (!scored || !vol) return null;
-    const last = bars[bars.length - 1].c;
-    return { scored, levels: entryLevels(scored.grid, last, vol), exits: exitLevels(scored.riseGrid, last, vol), plans: planLevels(last, vol) };
-  }, [series]);
-
-  const recommendation = useMemo(() => {
-    if (!series || !entry) return null;
-    const months = monthEnds(series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0).map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), c: bar.c }))).map((month) => month.c);
-    const up12 = TREND_RULES.find((rule) => rule.id === "mom12")?.up(months, months.length - 1) ?? null;
-    const pick = series.kind === "equity" ? plays?.plays?.lists.momentum?.find((row) => row.symbol === series.id) : undefined;
-    const lead = leadRecord();
-    return recommendAsset({
-      momentum: pick && pick.rank != null && plays?.plays ? { rank: pick.rank, of: plays.plays.stocks, gain: pick.score } : null,
-      momentumRecord: lead,
-      kind: series.kind,
-      symbol: series.symbol,
-      up12,
-      scored: entry.scored,
-      levels: entry.levels,
-      trend: trendResults.rows.find((row) => row.kind === series.kind && row.rule === "mom12"),
-      price: (n) => fmt(n, n < 20 ? 4 : 2),
-    });
-  }, [series, entry, plays]);
-
   // The live price for the open chart: the tape when it is streaming, else the last print.
   const livePrice = selected ? (board?.find((row) => row.id === selected.id)?.price ?? series?.price ?? null) : null;
   const status = useMemo(() => {
@@ -595,8 +568,6 @@ export function Desk() {
     const finished = months.filter((month) => month.m < thisMonth).map((month) => month.c);
     const list = plays?.plays?.lists.momentum ?? [];
     const pick = series.kind === "equity" ? list.find((row) => row.symbol === series.id) : undefined;
-    const half = entry?.scored.rows.find((row) => row.odds === 0.5);
-    const level = entry?.levels.find((l) => l.odds === 0.5);
     return marketStatus({
       kind: series.kind,
       symbol: series.symbol,
@@ -614,10 +585,10 @@ export function Desk() {
         const always = fundTrendResults.rows.find((row) => row.id === "always");
         return rule && always ? { rule: rule.all.worstFall, always: always.all.worstFall, from: fundTrendResults.from } : null;
       })(),
-      entry: half ? entryVerdict(half) : null,
-      entryLevel: level ? fmt(level.price, level.price < 20 ? 4 : 2) : undefined,
+      // The unregistered entry-level check is not read on a market page (2026-12-02-levels-fill-odds retired it).
+      entry: null,
     });
-  }, [series, selected, plays, entry, livePrice]);
+  }, [series, selected, plays, livePrice]);
 
   const chartData = useMemo(() => {
     const bars = series?.bars ?? [];
@@ -976,13 +947,17 @@ export function Desk() {
                     </p>
                   </div>
 
-                  {status && <StatusStrip status={status} price={livePrice ?? series?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />}
-                  <RangeLine market={selected.id} className="mb-4" />
-                  {recommendation && (
-                    <div className="mb-4">
-                      <Recommend rec={recommendation} />
-                    </div>
-                  )}
+                  <div className="mb-4">
+                    <MarketCard
+                      market={{ id: selected.id, symbol: selected.symbol, name: selected.name, kind: selected.kind }}
+                      variant="full"
+                      as="h2"
+                      held={holdings.some((h) => h.id === selected.id)}
+                      portfolio={portfolio}
+                      asOf={series && series.id === selected.id && series.bars.length ? new Date(series.bars[series.bars.length - 1].t).toISOString().slice(0, 10) : null}
+                      onGo={(to) => setTab(to)}
+                    />
+                  </div>
                   <div className="mb-3 flex flex-wrap gap-2">
                     {([
                       [60, "3M"],
@@ -997,7 +972,6 @@ export function Desk() {
                     <button type="button" onClick={() => setShow20((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
                     <button type="button" onClick={() => setShow50((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
                     <button type="button" onClick={() => setShow200((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
-                    <button type="button" onClick={() => setShowLevels((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${showLevels ? "border-primary text-fg" : "border-border text-muted"}`}>1.5× / 2.2×</button>
                   </div>
                   <div className="h-72 w-full">
                     {loadingSeries && <p className="text-sm text-muted">Loading history…</p>}
@@ -1019,15 +993,6 @@ export function Desk() {
                             }}
                             labelStyle={{ color: "var(--color-muted)" }}
                           />
-                          {showLevels && signal?.stop != null && (
-                            <ReferenceLine y={signal.stop} stroke="var(--color-down)" strokeDasharray="4 4" />
-                          )}
-                          {showLevels && signal?.target != null && (
-                            <ReferenceLine y={signal.target} stroke="var(--color-up)" strokeDasharray="4 4" />
-                          )}
-                          {showLevels && entry?.levels.map((level) => (
-                            <ReferenceLine key={level.odds} y={level.price} stroke="var(--color-primary)" strokeOpacity={0.55} strokeDasharray="2 6" />
-                          ))}
                           {show50 && <Line type="monotone" dataKey="sma50" stroke="var(--color-muted)" dot={false} strokeWidth={1} />}
                           {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
                           {show20 && <Line type="monotone" dataKey="sma20" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} />}
@@ -1036,12 +1001,18 @@ export function Desk() {
                       </ResponsiveContainer>
                     )}
                   </div>
-                  <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted accent entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
+                  <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}. Ten years of daily closes are loaded.</p>
 
-                  {entry && <EntryLevels levels={entry.levels} scored={entry.scored} />}
-                  {entry && <ExitLevels exits={entry.exits} plans={entry.plans} scored={entry.scored} />}
-                  {series && <TrendNote bars={series.bars} kind={series.kind} />}
-                  {signal && <Plan signal={signal} />}
+                  {status && (
+                    <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
+                      <StatusStrip status={{ ...status, checks: status.checks.filter((check) => check.id !== "entry") }} price={livePrice ?? series?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />
+                    </Fold>
+                  )}
+                  {series && (
+                    <Fold inset summary="Trend readings (descriptions; none told direction)" className="mt-3">
+                      <TrendNote bars={series.bars} kind={series.kind} />
+                    </Fold>
+                  )}
                   {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
                   {selected.kind === "fx" && (
                     <p className="mt-3 text-xs text-muted">FX quotes are spot levels. Change may be session-only.</p>
@@ -1461,45 +1432,6 @@ function NewsLean({ news, change20 }: { news: CompanyNews; change20: number | nu
 
 const KIND_NAME: Record<string, string> = { equity: "stocks and funds", crypto: "coins", fx: "currencies", futures: "futures" };
 
-function EntryLevels({ levels, scored }: { levels: EntryLevel[]; scored: EntryClass }) {
-  const mid = scored.rows.find((row) => row.odds === 0.5) ?? scored.rows[0];
-  const verdict = mid ? entryVerdict(mid) : "no difference";
-  const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
-  return (
-    <div className="mt-4 rounded-xl border border-primary/40 bg-surface-2 p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold uppercase tracking-wider text-primary">Entry levels, next {entryResults.horizon} sessions</p>
-        <Badge tone="scored">Fill odds scored</Badge>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {levels.map((level) => {
-          const row = scored.rows.find((r) => r.odds === level.odds);
-          return (
-            <div key={level.odds} className="rounded-xl border border-border bg-bg px-3 py-3">
-              <p className="text-xs uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to fill</p>
-              <p className="mt-1 font-mono text-lg">{fmt(level.price, level.price < 20 ? 4 : 2)}</p>
-              <p className="font-mono text-xs text-muted">
-                {level.below < 0.0005 ? "at the market" : `${(level.below * 100).toFixed(2)}% below`}
-                {row ? ` · filled ${((100 * row.fills.hits) / Math.max(1, row.fills.n)).toFixed(0)}% when scored` : ""}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-      {mid && (
-        <p className="mt-3 text-sm text-muted">
-          Scored on {scored.cases.toLocaleString()} cases across {scored.names} {KIND_NAME[scored.kind] ?? scored.kind} that the levels were not built on ({scored.from} to {scored.to}). These say how likely a price is to trade, not which way the market goes next.{" "}
-          {verdict === "costs"
-            ? `In ${KIND_NAME[scored.kind] ?? scored.kind}, waiting at the 50% level instead of buying at once made the average entry worse by ${signed(mid.improvement).slice(1)}: when the order did not fill, the market had usually moved up without it.`
-            : verdict === "pays"
-              ? `In ${KIND_NAME[scored.kind] ?? scored.kind}, waiting at the 50% level instead of buying at once improved the average entry by ${signed(mid.improvement).slice(1)} (give or take ${(mid.improvementSe * 100).toFixed(2)}%). That is one stretch of history and the margin is thin.`
-              : `In ${KIND_NAME[scored.kind] ?? scored.kind}, waiting at the 50% level instead of buying at once made no measurable difference to the average entry (${signed(mid.improvement)}, give or take ${(mid.improvementSe * 100).toFixed(2)}%).`}
-        </p>
-      )}
-    </div>
-  );
-}
-
 function TrendNote({ bars, kind }: { bars: Series["bars"]; kind: string }) {
   const months = monthEnds(bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0).map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), c: bar.c })));
   const closes = months.map((month) => month.c);
@@ -1581,72 +1513,6 @@ function TrendTests() {
   );
 }
 
-function ExitLevels({ exits, plans, scored }: { exits: EntryLevel[]; plans: PlanLevel[]; scored: EntryClass }) {
-  const digits = (price: number) => (price < 20 ? 4 : 2);
-  const pc = (hits: number, n: number) => `${Math.round((100 * hits) / Math.max(1, n))}%`;
-  const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
-  return (
-    <div className="mt-4 rounded-xl border border-border bg-surface-2 p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold uppercase tracking-wider text-primary">Exit levels, next {entryResults.horizon} sessions</p>
-        <Badge tone="scored">Odds scored</Badge>
-      </div>
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        {exits.map((level) => {
-          const row = scored.exits.find((r) => r.odds === level.odds);
-          return (
-            <div key={level.odds} className="rounded-xl border border-border bg-bg px-3 py-3">
-              <p className="text-xs uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to trade</p>
-              <p className="mt-1 font-mono text-lg">{fmt(level.price, digits(level.price))}</p>
-              <p className="font-mono text-xs text-muted">
-                {level.below > -0.0005 ? "at the market" : `${(-level.below * 100).toFixed(2)}% above`}
-                {row ? ` · traded ${pc(row.fills.hits, row.fills.n)} when scored` : ""}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-      <p className="mt-4 text-sm font-semibold uppercase tracking-wider text-primary">Stop and target, bought at this price</p>
-      <div className="mt-2 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-muted">
-            <tr>
-              <th className="py-1 pr-3 font-medium">Plan</th>
-              <th className="py-1 pr-3 font-medium">Stop</th>
-              <th className="py-1 pr-3 font-medium">Target</th>
-              <th className="py-1 pr-3 font-medium">Target first</th>
-              <th className="py-1 pr-3 font-medium">Stop first</th>
-              <th className="py-1 pr-3 font-medium">Neither</th>
-              <th className="py-1 font-medium">Average result</th>
-            </tr>
-          </thead>
-          <tbody className="font-mono text-xs">
-            {plans.map((plan) => {
-              const row = scored.plans.find((r) => r.id === plan.id);
-              if (!row) return null;
-              const none = row.target.n - row.target.hits - row.stop.hits;
-              return (
-                <tr key={plan.id} className="border-t border-border">
-                  <td className="py-2 pr-3 font-sans">{plan.label}</td>
-                  <td className="py-2 pr-3 text-down">{fmt(plan.stopPrice, digits(plan.stopPrice))}</td>
-                  <td className="py-2 pr-3 text-up">{fmt(plan.targetPrice, digits(plan.targetPrice))}</td>
-                  <td className="py-2 pr-3">{pc(row.target.hits, row.target.n)}</td>
-                  <td className="py-2 pr-3">{pc(row.stop.hits, row.stop.n)}</td>
-                  <td className="py-2 pr-3 text-muted">{pc(none, row.target.n)}</td>
-                  <td className="py-2">{signed(row.average)} ± {(row.averageSe * 100).toFixed(2)}%</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-3 text-sm text-muted">
-        The odds are what happened on {scored.cases.toLocaleString()} cases the levels were not built on. A session that touched both stop and target is counted as the stop. Simply holding {KIND_NAME[scored.kind] ?? scored.kind} for the same {entryResults.horizon} sessions averaged {signed(scored.hold)}, so a plan's average result only means something next to that: none of these plans picks a direction, they only cut the range of outcomes.
-      </p>
-    </div>
-  );
-}
-
 function CrowdTests() {
   const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${(x * 100).toFixed(digits)}%`);
   const h = crowdResults.headToHead;
@@ -1693,8 +1559,11 @@ function EntryTests() {
   const pc = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
   return (
     <section className="rounded-xl border border-border bg-surface px-5 py-4">
-      <p className="text-xs uppercase tracking-wider text-muted">Entry levels, scored</p>
+      <h3 className="text-xs uppercase tracking-wider text-muted">Price levels: an earlier check, not registered</h3>
       <p className="mt-2 text-sm">
+        The method was chosen on the same 2023-2026 data it was scored on, so these figures are not the site's standard and are not shown on market or holding cards. The registered tests are {levelsFill.registerId} (whether quoted fill odds held: {[...new Set(levelsFill.classes.map((c) => c.verdict))].join(" or ")}) and {levelsWait.registerId} (what waiting at a level costs or saves). The earlier waiting figures in the table below are withdrawn.
+      </p>
+      <p className="mt-2 text-sm text-muted">
         A level is quoted with a chance of trading in the next {entryResults.horizon} sessions. The first two columns should match. The last column is the average entry price against buying at once, when an order that never fills is bought at the final close instead. Run on {entryResults.generatedAt.slice(0, 10)}.
       </p>
       <div className="mt-3 overflow-x-auto">
@@ -1739,6 +1608,7 @@ function EntryTests() {
           {entryResults.classes.map((cls) => `${KIND_NAME[cls.kind] ?? cls.kind} ${pc(cls.regimes.calm.hits / Math.max(1, cls.regimes.calm.n), 0)} / ${pc(cls.regimes.middle.hits / Math.max(1, cls.regimes.middle.n), 0)} / ${pc(cls.regimes.wild.hits / Math.max(1, cls.regimes.wild.n), 0)}`).join(" · ")}{" "}
           in each market's calmest, middle and wildest thirds. All three should be near 50%.
         </li>
+        <li>Exit plans: a session that touched both stop and target is counted as the stop. A plan's average result only means something next to simply holding for the same {entryResults.horizon} sessions: none of these plans picks a direction, they only cut the range of outcomes.</li>
         <li>Re-run with <span className="font-mono">npm run backtest:entry</span>.</li>
       </ul>
       <p className="mt-4 text-xs uppercase tracking-wider text-muted">Exit levels and plans</p>
@@ -1772,56 +1642,6 @@ function EntryTests() {
         </table>
       </div>
     </section>
-  );
-}
-
-function Plan({ signal }: { signal: Signal }) {
-  const tone =
-    signal.stance === "enter" ? "text-up" : "text-primary";
-  const risk = signal.stop != null ? signal.last - signal.stop : null;
-  const reward = signal.target != null ? signal.target - signal.last : null;
-  const rr = risk && reward && risk > 0 ? reward / risk : null;
-  return (
-    <div className="mt-4 space-y-3">
-      <div className="grid grid-cols-3 gap-2">
-        <Level k="1.5× below" v={fmt(signal.stop)} tone="text-down" />
-        <Level k="Last close" v={fmt(signal.last)} tone="text-fg" />
-        <Level k="2.2× above" v={fmt(signal.target)} tone="text-up" />
-      </div>
-      <div className="rounded-xl bg-surface-2 p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className={`text-sm font-semibold uppercase tracking-wider ${tone}`}>{signal.title}</p>
-          <p className="font-mono text-xs text-muted">
-            {rr == null ? "R —" : `${rr.toFixed(1)}R`} · checklist {signal.score}/6, not a probability
-          </p>
-        </div>
-        <p className="mt-2 text-sm">{signal.why}</p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {(signal.reads ?? []).map((rd) => (
-            <div key={rd.name} className="rounded-lg border border-border bg-bg px-3 py-2">
-              <p className="text-xs uppercase tracking-wider text-muted">{rd.name}</p>
-              <p className={`font-mono text-xs ${rd.bias === "up" ? "text-up" : rd.bias === "down" ? "text-down" : "text-primary"}`}>
-                {rd.bias === "up" ? "Supports long" : rd.bias === "down" ? "Against long" : "Neutral"}
-              </p>
-              <p className="text-xs text-muted">{rd.detail}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-3 text-sm text-muted">
-          {signal.kept[0] ?? "Not enough later-half history to score the five-day read."}
-          {" "}The green line is not a forecast. It is the last close plus 2.2 times the average day-to-day move over the last 14 sessions. The red line is 1.5 times that move below the close. The entry test that used these lines did not replicate, so they are not prices to aim at.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function Level({ k, v, tone }: { k: string; v: string; tone: string }) {
-  return (
-    <div className="rounded-xl border border-border bg-bg px-3 py-3">
-      <p className="text-xs uppercase tracking-wider text-muted">{k}</p>
-      <p className={`mt-1 font-mono text-lg ${tone}`}>{v}</p>
-    </div>
   );
 }
 
@@ -2730,6 +2550,10 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
 }
 
 
+/** The registered waiting sentence for an order to buy large US company stock below the price (the 50-in-100 level). */
+const STOCK_WAIT = levelsWait.site.rows.find((r) => r.kind === "single-stocks" && r.side === "buy" && r.odds === 0.5) ?? null;
+const lowerFirstWord = (t: string) => (/^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+
 /** Every variable that was scored for picking or timing a stock, with what the test showed and whether the page uses it. */
 function variableChecks(): Array<{ name: string; found: string; used: "used" | "shown" | "dropped" }> {
   const pcm = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
@@ -2745,8 +2569,9 @@ function variableChecks(): Array<{ name: string; found: string; used: "used" | "
   out.push({ name: "How old the list is", found: fresh.length ? `In this site's history the edge cleared the bar only in month ${fresh.join(" and ")} after a list forms.` : "The edge did not clear the bar at any age.", used: "used" });
   const exit = playsCompare.holds.find((row) => row.id === "monthly");
   if (exit) out.push({ name: "When to sell", found: `Five exits scored on this site's history. ${exit.holds ? `Only selling when a name drops off kept the edge; names stayed ${exit.medianStay} months in the middle case.` : "None kept the edge."}`, used: exit.holds ? "used" : "dropped" });
-  const wait = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
-  if (wait) out.push({ name: "Waiting for a dip to buy", found: `Waiting at a level with an even chance of filling changed the average entry by ${pcm(wait.improvement)} on ${wait.fills.n.toLocaleString()} cases.`, used: wait.improvement < 0 ? "used" : "dropped" });
+  // Register 2026-12-02-levels-wait-or-now replaced the earlier, unregistered waiting figure (withdrawn).
+  const wait = STOCK_WAIT;
+  if (wait?.siteSentence) out.push({ name: "Waiting for a lower price to buy", found: `${wait.siteSentence} Registered test ${levelsWait.registerId}; the earlier unregistered waiting figure is withdrawn.`, used: "dropped" });
   const guarded = factorResults.rows.find((row) => row.id === "momentum+market");
   if (guarded) out.push({ name: "Whether the whole market is rising", found: `Holding winners only while the average stock is above its ten-month average: ${pcm(guarded.first.gap)} then ${pcm(guarded.second.gap)} a month. ${guarded.verdict === "holds in both halves" ? "Held." : "Did not clear the bar."}`, used: guarded.verdict === "holds in both halves" ? "used" : "dropped" });
   const spread = factorResults.rows.find((row) => row.id === "momentum+sectors");
@@ -2793,7 +2618,6 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const window = result?.plays ? buyWindow(result.plays.asOf, new Date()) : null;
   const checks = variableChecks();
   const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size && (!only || pick.six) && (!strong || !strongCount || isStrong(pick))).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
-  const stock = entryResults.classes.find((cls) => cls.kind === "equity")?.rows.find((row) => row.odds === 0.5);
   const rec = result?.record;
   const factor = FACTORS.find((f) => f.id === shown) ?? FACTORS[0];
   const other = result?.plays?.lists[factor.id] ?? [];
@@ -2830,7 +2654,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             </p>
             <p className="mt-1 text-sm text-muted">
               This list was ranked on the {window.formed} close. In this site's own history its edge showed only in the first month after a list forms, which runs to {window.closes}.{outside.confirmed ? "" : " On complete data the rule shows no edge since 2001, so the window marks when the list is current, not when buying is known to pay."}{" "}
-              {window.state === "open" && "Inside that month there is no better day: waiting for a dip made the average entry worse, so the tested entry is at the market."}
+              {window.state === "open" && `Inside that month no day is better than another. For large US companies, the registered waiting test found: ${lowerFirstWord(STOCK_WAIT?.siteSentence ?? "not shown.")}`}
               {window.state === "last" && "Anything bought today is bought on a list that is replaced tomorrow. The names that stay on the new list carry on; the ones that drop off lose the edge."}
               {window.state === "stale" && "A newer ranking should have replaced it. Until the collector stores one, treat these names as unranked."}
             </p>
@@ -2872,7 +2696,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <ul className="mt-4 list-disc space-y-1.5 pl-4 text-sm text-muted">
           {holdRule && <li>How long: in this site's own history, the only exit that kept the edge was the simplest one. {holdRule.label}, checked once a month. A name stayed on the list for {holdRule.medianStay} months in the middle case and {holdRule.meanStay.toFixed(1)} on average. Every longer hold tested below lost the edge.</li>}
-          {stock && <li>Timing: if buying, buy at the market. Waiting for a dip made the average entry {Math.abs(stock.improvement * 100).toFixed(2)}% worse in stocks, on {stock.fills.n.toLocaleString()} cases.</li>}
+          {STOCK_WAIT?.siteSentence && <li>Timing, from the registered waiting test on large US companies: {STOCK_WAIT.siteSentence}</li>}
           {guarded && <li>Holding winners only while the average stock is above its ten-month average: edge {pc(guarded.first.gap)} then {pc(guarded.second.gap)} a month, worst fall {pc(guarded.top.worstFall, 0)}. Verdict: {guarded.verdict}.</li>}
           <li>{factorResults.notes[0]}</li>
           <li>

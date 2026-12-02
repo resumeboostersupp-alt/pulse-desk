@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "The exchange tabs audited and rebuilt, and one simple card for every market",
+    changes: [
+      { kind: "fix", text: "Every figure on thirty Polymarket questions was checked against Polymarket's own data at the same moment, and the faults found were fixed: the day's move shown for the wrong side of a two-sided bet, 'live' shown when no live quote had come back, a closing time that could differ between the list and the opened question, picks that could differ between the two on a tie, and questions above 98.5 dropped from search without a word. Stored prices are now marked as stored, with their time." },
+      { kind: "feature", text: "Each exchange tab opens with a status line saying whether that exchange's prices are fresh, and why not when they are not. The health check now judges each exchange on its own, so one cannot hide behind the other." },
+      { kind: "feature", text: "One board for where the market is wrong, in three parts kept apart: prices that contradict each other, with the dollars they lock in after fees and against what cash would earn; other markets that disagree, which is unproven; and how often the market has been wrong, with the biggest upsets this site has seen settle. New checks look for deadlines priced the wrong way round and for one-winner questions that add up to less than a dollar." },
+      { kind: "model", text: "Four tests on entry and exit points. The odds that an order at a price level fills within a week did not hold up in any kind of market, so price levels with odds are no longer shown. Waiting for a lower price made no clear difference against buying now, which retires the earlier claim that waiting costs about 0.3%. Weekly ranges passed for foreign stock funds (EFA, EEM) and failed for US stock funds and single stocks." },
+      { kind: "feature", text: "One simple card now answers four questions for any market: hold or not, how far it might move this week, where an order could sit, and what waiting costs, with everything tested about it one tap away." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Stock markets swing more after the rule turns out: a second test passes",
     changes: [
       { kind: "model", text: "Redesigned and written down again before any real result was read, the test passed: on 23 foreign stock markets never used for this, the month after a month-end close below the ten-month line had daily moves about 1.4 times as large as the month after a close above it, in both halves of the history. It is about the size of moves, not their direction: an out reading means bigger moves are likely, not that a fall is likely." },

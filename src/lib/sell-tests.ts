@@ -18,6 +18,10 @@ import { flipRecal } from "./flip-recal-results.ts";
 import { swingSize } from "./swing-size-results.ts";
 import { rangeCalibration } from "./range-calibration-results.ts";
 import { portfolioComovement } from "./portfolio-comovement-results.ts";
+import { levelsFill } from "./levels-fill-results.ts";
+import { levelsWait } from "./levels-wait-results.ts";
+import { stockFundRange } from "./stock-fund-range-results.ts";
+import { stockRanges } from "./stock-ranges-results.ts";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 
@@ -128,6 +132,28 @@ export const SELL_TESTS: Array<{ id: string; asked: string; found: string; pass:
         : "Its result is in its results file; no tested chance is shown here yet.",
     pass: flipRecal.pass === true,
   },
+  {
+    id: levelsWait.registerId,
+    asked: "Once you have decided to buy or sell, does resting an order at a better price beat trading at once?",
+    // The registered site sentences are per class at the 50-in-100 level; the line names the classes, never a figure.
+    found: (() => {
+      // Local helpers: this list is built before the shared ones further down are defined.
+      const low = (label: string) => (/^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
+      const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+      const half = levelsWait.site.rows.filter((r) => r.odds === 0.5);
+      const plain = half.filter((r) => r.verdict === "no clear difference");
+      // The stock wait test covered only the 2004 Dow members, so it is named as large US companies.
+      const classes = [...new Set(plain.map((r) => (r.kind === "single-stocks" ? "large US companies" : low(r.label))))];
+      const called = half.filter((r) => r.verdict !== "no clear difference");
+      const head = levelsWait.classes.every((c) => c.void)
+        ? "The test's own check failed in every class, so it decided nothing."
+        : called.length === 0
+          ? `At the level a card would use, waiting made no clear difference on average for ${and(classes)}, counting the times the order never traded, after costs.`
+          : `At the level a card would use, waiting made no clear difference on average for ${and(classes)}; see the results file for the rest.`;
+      return `${head} The earlier figure that said waiting cost buyers money was never registered and is withdrawn. It says nothing about which way prices go.`;
+    })(),
+    pass: false,
+  },
 ];
 
 // ------------------------------------------------------------------ forecasts of how far, not rules for when
@@ -221,6 +247,43 @@ export const FORECAST_TESTS: Array<{ id: string; asked: string; found: string; p
       return out.join(" ");
     })(),
     pass: portfolioComovement.pass === true,
+  },
+  {
+    id: levelsFill.registerId,
+    asked: "Not a way to buy or sell, but a forecast: do price levels said to trade about 25, 50 or 75 times in 100 within a week trade that often?",
+    // No fill rate is quoted here: the card shows none, so neither does its list of tests.
+    found: (() => {
+      if (levelsFill.void) return "The test's own check failed, so it decided nothing. No price levels with odds are shown.";
+      const by = new Map<string, string[]>();
+      const name = (label: string) => (/^US index, long \((.+)\)$/.test(label) ? label.replace(/^US index, long \((.+)\)$/, "the US stock index $1") : lower(label));
+      for (const c of levelsFill.classes) by.set(c.verdict, [...(by.get(c.verdict) ?? []), name(c.label)]);
+      const few = by.get("too few to tell") ?? [];
+      const out: string[] = [];
+      if (few.length === levelsFill.classes.length) out.push(`Too few to tell for every market tested (${andList(few)}): the test's own check, on made-up histories where the stated odds were right by construction, did not pass often enough, so the real result cannot be read.`);
+      else for (const [verdict, list] of by) out.push(`${verdict[0].toUpperCase()}${verdict.slice(1)}: ${andList(list)}.`);
+      out.push(levelsFill.pass ? "Price levels with odds are shown only where they held." : "No price levels with odds are shown. The earlier, unregistered odds are retired.");
+      return out.join(" ");
+    })(),
+    pass: levelsFill.pass === true,
+  },
+  {
+    id: stockFundRange.registerId,
+    asked: "Not a way to buy or sell, but a forecast: does one fixed repair make weekly ranges for stock funds hold as often as they say?",
+    found: stockFundRange.site.classes
+      .map((c) => {
+        const who = c.cls === "us-stock-funds" ? "US stock funds" : "Foreign stock funds";
+        if (!c.showRange) return `${who} (${c.funds.join(", ")}): ${c.wording.card}`;
+        const h = c.heldOutOfSample;
+        return `${who} (${c.funds.join(", ")}): held as stated. 80-in-100 ranges held ${in100(h.coverage80)} in 100 on ${c.cls === "us-stock-funds" ? "49 US industry groups" : "8 foreign stock markets, mostly in local currency"}, ${h.years}, and ${in100(h.calm80)}/${in100(h.middling80)}/${in100(h.wild80)} in calm, middling and wild weeks${c.widthLabel ? `; ${c.widthLabel}` : ""}.`;
+      })
+      .join(" "),
+    pass: stockFundRange.pass === true,
+  },
+  {
+    id: stockRanges.registerId,
+    asked: "Not a way to buy or sell, but a forecast: do weekly ranges built the same way hold for single large US stocks?",
+    found: stockRanges.site.showRange ? "Yes, for large US companies." : stockRanges.site.wording.card,
+    pass: stockRanges.pass === true,
   },
 ];
 

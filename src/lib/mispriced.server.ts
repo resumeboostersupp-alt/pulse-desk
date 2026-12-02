@@ -1,0 +1,124 @@
+// The board "Where the market is wrong, and where it has been", assembled for one exchange tab. Three parts, strongest
+// evidence first, each with its own time budget: one that fails says so, and the others still show. Never throws.
+import type { Sql } from "@/lib/db";
+import { fromGapLog, disagreeRows, lockedHeadline, sortLocked, withCash, type DisagreeRow, type LockedRow } from "@/lib/mispriced";
+import { atlasRates, auditRates, upsetTally, type GradedLastMark, type UpsetTally, type VenueRates } from "@/lib/upsets";
+
+export type Part<T> = { ok: true; data: T } | { ok: false; failed: string };
+
+export type LockedPart = {
+  rows: LockedRow[];
+  headline: { count: number; profit: number; outlay: number; beatCash: number; cashKnown: number };
+  /** What cash earns, from the Treasury's bill rate, for comparison. null when it could not be read. */
+  cash: { rate: number; asOf: string } | null;
+  /** The related-question check run for this page: when it asked the exchanges, what it looked at, and any note. */
+  related: { liveAt: string | null; note: string; looked: { deadlineGroups: number; thresholdGroups: number; fields: number }; stored: number; asked: number; setAside: number; incomplete: number };
+  /** The regular quarter-hourly check of the existing contradictions: when it last ran, and how many checks in a week. */
+  log: { lastAt: string | null; checks: number } | null;
+};
+export type DisagreePart = { rows: DisagreeRow[]; total: number; since: string | null; marks: number; usable: string[] };
+export type PastPart = { rates: VenueRates[]; record: UpsetTally; floor: number; atlasNote: string };
+export type WrongBoard = { venue: string | null; at: string; locked: Part<LockedPart>; disagree: Part<DisagreePart>; past: Part<PastPart> };
+
+/** Waits at most `ms` for a part, and turns a failure or a timeout into a plain sentence. */
+async function part<T>(what: string, ms: number, run: () => Promise<T>): Promise<Part<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const data = await Promise.race([
+      run(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timeout")), ms);
+      }),
+    ]);
+    return { ok: true, data };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    return { ok: false, failed: /timeout|timed out|abort/i.test(message) ? `${what} took too long to answer.` : `${what} could not be read just now.` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function lockedPart(sql: Sql, venue: string | undefined, deadline: number): Promise<LockedPart> {
+  const { gapLog, relatedGaps, cashRate } = await import("@/lib/bets.server");
+  const [log, related, cash] = await Promise.all([gapLog(sql).catch(() => null), relatedGaps(sql, venue, deadline), cashRate(sql).catch(() => null)]);
+  const now = Date.now();
+  // The closing dates of the bets in the regular check's rows, read from the stored list (a bet gone from it has closed).
+  const closes: Record<string, string | null> = {};
+  const logRows = log?.rows ?? [];
+  const ids = [...new Set(logRows.flatMap((r) => r.key.split("|").slice(1)).filter((x) => x && x !== "kalshi" && x !== "polymarket"))].slice(0, 600);
+  if (ids.length) {
+    const found = (await sql.query(`select venue, id, to_char(closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes from bets where id = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; closes: string | null }>;
+    for (const r of found) closes[`${r.venue}|${r.id}`] = r.closes;
+  }
+  const rows = withCash(sortLocked([...related.rows, ...fromGapLog(logRows, log?.lastAt ?? null, closes, venue, now)]), cash?.rate ?? null);
+  return {
+    rows: rows.slice(0, 25),
+    headline: lockedHeadline(rows),
+    cash,
+    related: { liveAt: related.liveAt, note: related.note, looked: related.looked, stored: related.stored, asked: related.asked, setAside: related.setAside, incomplete: related.incomplete ?? 0 },
+    log: log ? { lastAt: log.lastAt, checks: log.checks } : null,
+  };
+}
+
+async function disagreePart(sql: Sql, venue: string | undefined): Promise<DisagreePart> {
+  const { outsideRecord } = await import("@/lib/outside-ledger.server");
+  const record = await outsideRecord(sql);
+  const { rows, total } = disagreeRows(record.gaps, record.sources, venue);
+  return { rows, total, since: record.since, marks: record.marks, usable: record.sources.filter((s) => s.verdict === "usable").map((s) => s.name) };
+}
+
+const FLOOR = 0.9;
+
+async function pastPart(sql: Sql, venue: string | undefined): Promise<PastPart> {
+  const [{ accuracy }, { archiveAtlas }] = await Promise.all([import("@/lib/accuracy-results"), import("@/lib/archive-atlas-results")]);
+  const k = archiveAtlas.archiveDateRange.kalshiAnchors;
+  const rates: VenueRates[] = [];
+  if (venue !== "kalshi") rates.push(auditRates("polymarket", accuracy.polymarket));
+  if (venue !== "polymarket") {
+    const audit = auditRates("kalshi", accuracy.kalshi);
+    rates.push(audit.sure ? audit : atlasRates(archiveAtlas.cells, "kalshi", k.firstAnchor, k.lastAnchor));
+  }
+  // Each graded bet once, at its last daily price written one to two days before it closed (the record writes one a
+  // day, for bets closing more than six hours ahead). Only the sure ends are read; the database does the rest.
+  const marks = (await sql.query(
+    `select r.venue, r.id, m.price, m.day::text as day, to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD') as closes, r.yes,
+       coalesce(b.event, o.event) as title, coalesce(b.outcome, o.outcome) as outcome
+     from bet_results r
+     join lateral (select day, price, closes_at from bet_marks x where x.venue = r.venue and x.id = r.id order by day desc limit 1) m on true
+     left join bets b on b.venue = r.venue and b.id = r.id
+     left join lateral (select event, outcome from outside_marks y where y.venue = r.venue and y.id = r.id limit 1) o on true
+     where r.yes is not null and ($1::text is null or r.venue = $1)
+       and m.day >= (m.closes_at at time zone 'UTC')::date - 2 and m.day <= (m.closes_at - interval '1 day')::date
+       and (m.price >= $2::float8 or m.price <= 1 - $2::float8)
+     order by m.closes_at desc
+     limit 50000`,
+    [venue ?? null, FLOOR - 1e-9],
+  )) as unknown as Array<{ venue: string; id: string; price: number; day: string; closes: string; yes: boolean; title: string | null; outcome: string | null }>;
+  const graded: GradedLastMark[] = marks.map((m) => ({ venue: m.venue, id: m.id, price: Number(m.price), day: String(m.day), closes: String(m.closes), yes: m.yes === true, title: m.title, outcome: m.outcome }));
+  return { rates, record: upsetTally(graded, FLOOR, 20), floor: FLOOR, atlasNote: archiveAtlas.verdict.polymarket };
+}
+
+/** One board per tab is kept this long, so opening the tab again does not ask the exchanges again. */
+const KEEP_MS = 90000;
+const kept = new Map<string, { at: number; p: Promise<WrongBoard> }>();
+
+export function wrongBoard(sql: Sql, venueIn?: string): Promise<WrongBoard> {
+  const venue = venueIn === "kalshi" || venueIn === "polymarket" ? venueIn : undefined;
+  const key = venue ?? "both";
+  const had = kept.get(key);
+  if (had && Date.now() - had.at < KEEP_MS) return had.p;
+  const p = build(sql, venue);
+  kept.set(key, { at: Date.now(), p });
+  return p;
+}
+
+async function build(sql: Sql, venue: string | undefined): Promise<WrongBoard> {
+  const started = Date.now();
+  const [locked, disagree, past] = await Promise.all([
+    part("The check for prices that contradict each other", 22000, () => lockedPart(sql, venue, started + 16000)),
+    part("The forward record of outside sources", 15000, () => disagreePart(sql, venue)),
+    part("The record of past results", 12000, () => pastPart(sql, venue)),
+  ]);
+  return { venue: venue ?? null, at: new Date().toISOString(), locked, disagree, past };
+}

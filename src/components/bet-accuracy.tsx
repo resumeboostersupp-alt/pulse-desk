@@ -1,4 +1,7 @@
 import { accuracy, type AccuracyBand, type AccuracyVenue } from "@/lib/accuracy-results";
+import { archiveAtlas } from "@/lib/archive-atlas-results";
+import { archiveDiscover } from "@/lib/archive-discover-results";
+import { favouriteRows, favouriteTotals } from "@/components/ui/wrong-record";
 
 const NAME: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const one = (x: number) => (x * 100).toFixed(1);
@@ -9,7 +12,7 @@ export { auditedBand, auditedChance } from "@/lib/predict";
 function Table({ bands }: { bands: AccuracyBand[] }) {
   return (
     <table className="w-full text-left text-sm">
-      <thead className="text-[11px] uppercase tracking-wider text-muted">
+      <thead className="text-xs uppercase tracking-wider text-muted">
         <tr>
           <th className="px-3 py-1.5 font-medium">Priced at</th>
           <th className="px-2 py-1.5 text-right font-medium">Bets</th>
@@ -66,7 +69,7 @@ function Venue({ id, v }: { id: string; v: AccuracyVenue }) {
       </div>
       {v.categories.filter((c) => c.bets >= 200).map((c) => (
         <details key={c.category} className="rounded-lg border border-border">
-          <summary className="cursor-pointer px-3 py-1.5 text-xs">
+          <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-1 px-3 py-1.5 text-xs">
             {c.category} <span className="text-muted">{c.bets.toLocaleString()} bets</span>
           </summary>
           <div className="overflow-x-auto border-t border-border">
@@ -86,6 +89,96 @@ export function AccuracyAudit() {
       <Venue id="kalshi" v={accuracy.kalshi} />
       <p className="text-xs text-muted">
         Written down on {accuracy.registered} before the data was read. A gap marked "more than chance" is wider than two standard errors for that row alone; with this many rows, one or two such marks are expected by luck. Prices are the middle of the quote or the last trade, which nobody can buy at, and no fee is taken off, so a gap here is about accuracy, not yet about money.
+      </p>
+    </div>
+  );
+}
+
+const HORIZON: Record<string, string> = { "1d": "a day ahead", "7d": "a week ahead", "30d": "a month ahead", G: "an hour before the game", S: "shortly before the close" };
+const band = (b: string) => b.replace(/[[\]()]/g, "").replace(",", " to ");
+
+/**
+ * How often, and where, the market has been wrong: the registered results re-read as "the favourite lost". It says
+ * three things in order: single prices are wrong all the time, which is what a chance means; on average they have
+ * been right; and the places where the record is off by more than luck have not, on later data, been a way to win.
+ */
+export function WrongRecord({ only }: { only?: string }) {
+  const poly = accuracy.polymarket;
+  const rows = favouriteRows(poly.bands);
+  const total = favouriteTotals(rows);
+  const byCat = poly.corrections.find((c) => c.id === "by-category");
+  const recal = poly.corrections.find((c) => c.id === "recalibrated");
+  const polyChecked = poly.categories.reduce((a, c) => a + c.bands.filter((b) => b.n >= 30).length, 0);
+  const polyOff = poly.categories.flatMap((c) => c.bands.filter((b) => b.n >= 30 && Math.abs(b.z) >= 2).map((b) => ({ category: c.category, ...b })));
+  const shown = archiveAtlas.cells.filter((c) => c.shown);
+  const off = shown.filter((c) => c.z != null && Math.abs(c.z) >= 2);
+  const biggest = [...off].sort((a, b) => Math.abs(b.z ?? 0) - Math.abs(a.z ?? 0)).slice(0, 5);
+  const luck = archiveAtlas.placebo.meanShareAbsZOver2;
+  const showPoly = only !== "kalshi" && poly.bets >= 600;
+  const showKalshi = only !== "polymarket" && shown.length > 0;
+  return (
+    <div className="space-y-4 text-sm">
+      {showPoly && (
+        <div>
+          <p className="font-medium">Polymarket: how often the favourite lost</p>
+          <p className="mt-1 text-muted">
+            Of {poly.bets.toLocaleString()} settled Polymarket bets, each priced a day before it closed ({poly.from} to {poly.to}), the side the price favoured lost {Math.round(total.lost).toLocaleString()} times. The prices themselves said it would lose about {Math.round(total.saidLose).toLocaleString()} times. So the market was wrong on single bets often, and about as often as its own prices said: that is what a chance of 90 in 100 means.
+          </p>
+          <div className="mt-2 overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th scope="col" className="px-3 py-1.5 font-medium">Favourite priced at</th>
+                  <th scope="col" className="px-2 py-1.5 text-right font-medium">Bets</th>
+                  <th scope="col" className="px-2 py-1.5 text-right font-medium">Price said it loses</th>
+                  <th scope="col" className="px-3 py-1.5 text-right font-medium">It lost</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {rows.map((r) => {
+                  const firm = Math.abs(r.z) >= 2 && r.n >= 30;
+                  return (
+                    <tr key={r.from} className="border-t border-border">
+                      <td className="px-3 py-1.5">{Math.round(r.from * 100)} to {Math.round(r.to * 100)} in 100</td>
+                      <td className="px-2 py-1.5 text-right">{r.n.toLocaleString()}</td>
+                      <td className="px-2 py-1.5 text-right">{one(r.saidLose)}%</td>
+                      <td className={`px-3 py-1.5 text-right ${firm ? "text-fg" : "text-muted"}`}>{one(r.lost)}%{firm ? " (more than chance)" : ""}{r.n < 30 ? " (too few)" : ""}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-1 text-xs text-muted">
+            A "yes" priced 0 to 10 is a "no" favourite at 90 to 100, so both are counted in the top row. Prices are the middle of the quote or the last trade a day ahead, with no fee taken off. "More than chance" marks a row whose gap is wider than two standard errors on its own; with {rows.length} rows, one can look like that by luck{recal ? `, and a correction of the whole price curve, learned on earlier bets, ${recal.pass ? "beat" : "did not beat"} the price on later ones` : ""}.
+          </p>
+          {polyOff.length > 0 && (
+            <p className="mt-2 text-muted">
+              Where the record is off by more than chance, by category: {polyOff.map((b) => `${b.category}, "yes" priced ${Math.round(b.from * 100)} to ${Math.round(b.to * 100)}: priced ${one(b.said)}%, came true ${one(b.came)}% (${b.n} bets)`).join("; ")}. With {polyChecked} category rows checked, luck alone would mark about {(polyChecked * 0.0455).toFixed(1)} of them (a gap of two standard errors happens about one time in 22 by chance){byCat ? `, and a correction for each category, learned on earlier bets, ${byCat.pass ? "beat" : byCat.check.t < 0 && byCat.test.t < 0 ? "did worse than" : "did not beat"} the price on later ones` : ""}.{byCat?.pass ? "" : " So none of these is a known way to beat the market."}
+            </p>
+          )}
+        </div>
+      )}
+      {showKalshi && (
+        <div>
+          <p className="font-medium">Kalshi: where its record has been off</p>
+          <p className="mt-1 text-muted">
+            In Kalshi's own trade history ({String(archiveAtlas.archiveDateRange.kalshiAnchors.firstAnchor).slice(0, 7)} to {String(archiveAtlas.archiveDateRange.kalshiAnchors.lastAnchor).slice(0, 7)}), {off.length} of {shown.length} rows of kind of question, time ahead and price came true more or less often than priced by over two standard errors. Luck alone would mark about {luck != null ? Math.round(luck * shown.length) : "—"} of them. The largest:
+          </p>
+          <ul className="mt-1 space-y-0.5 text-xs text-muted">
+            {biggest.map((c) => (
+              <li key={c.id}>
+                <span className="text-fg">{c.category}</span>, {HORIZON[c.horizon] ?? c.horizon}, priced {band(c.band)}: priced {c.avgPrice == null ? "—" : one(c.avgPrice)}%, came true {c.cameTrue == null ? "—" : one(c.cameTrue)}% ({c.markets.toLocaleString()} bets)
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-muted">
+            Being off on average is not the same as being beatable. {archiveDiscover.verdict.siteHeader ?? archiveDiscover.verdict.kalshi} The search used the price a buyer actually paid and the fee, found its candidates on the earlier half of the history and judged them only on the later half.
+          </p>
+        </div>
+      )}
+      <p className="text-xs text-muted">
+        These are records of the past, from registered tests whose rules were written down before the data was read. They do not say which open price is wrong today. The one kind of wrong this site can prove on the day is two prices that contradict each other, listed under "Prices that are provably wrong".
       </p>
     </div>
   );

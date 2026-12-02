@@ -12,6 +12,7 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Chance } from "@/components/ui/chance";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
+import { BetWrong } from "@/components/bet-wrong";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
@@ -24,9 +25,9 @@ const closes = (iso: string | null) => {
 const TIER: Record<Tier, { label: string; tone: PillTone }> = TIER_BADGE;
 
 /**
- * The first thing on an exchange tab: who is likeliest to win, and where an outside source says the price is
- * wrong. Both lists are the same for everyone and neither is advice. The first is the exchange's price, which the
- * audit found accurate. The second is unproven: it is the forward record's open paper trades.
+ * The first thing on an exchange tab: who is likeliest to win, and where the market is wrong (BetWrong: prices that
+ * provably contradict each other, outside markets that disagree, and how often the price has lost). Both are the same
+ * for everyone and neither is advice. The first is the exchange's price, which the audit found accurate.
  */
 export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   const fetchPicks = useServerFn(loadPicks);
@@ -44,11 +45,19 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   }, [fetchPicks, only]);
   if (board === undefined)
     return (
-      <Panel label="Who to pick">
-        <Status kind="loading">Working out the likeliest winners…</Status>
-      </Panel>
+      <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <Panel label="Who to pick">
+          <Status kind="loading">Working out the likeliest winners…</Status>
+        </Panel>
+        <BetWrong key="wrong" only={only} />
+      </section>
     );
-  if (!board) return null;
+  if (!board)
+    return (
+      <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        <BetWrong key="wrong" only={only} />
+      </section>
+    );
   // A row without a prediction (an answer from a server older than this page) is left out rather than breaking the list.
   const winners = (Array.isArray(board.winners) ? board.winners : []).filter((w) => w && w.prediction && Array.isArray(w.prediction.evidence));
   return (
@@ -130,44 +139,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
         </Fold>
       </Panel>
 
-      <Panel label="Where the market may be wrong">
-        <PanelHeader eyebrow="Where the market may be wrong" title="Bets an outside source says are mispriced, biggest upside first">
-          {board.marks === 0 ? "Unproven: the record starts with the next collector run." : board.usable.length ? `The record began ${board.since}; so far ${board.usable.join(", ")} ${board.usable.length === 1 ? "has" : "have"} beaten the price, and no other source has.` : `Unproven: the record began ${board.since}, and no source has yet shown it beats the price.`} A source matched by words may be answering a slightly different question.
-        </PanelHeader>
-        {board.wrong.length === 0 ? (
-          <Status kind="empty">No outside source is 5 points or more away from an asking price right now. Prices that contradict each other outright are in "Prices that are provably wrong" below.</Status>
-        ) : (
-          <ul className="divide-y divide-border">
-            {board.wrong.map((g, i) => (
-              <li key={`${g.venue}-${g.event}-${g.outcome}-${g.source}-${i}`} className="px-4 py-3 sm:px-5">
-                <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0">
-                    <a href={g.url} target="_blank" rel="noreferrer" className="block text-sm text-muted hover:underline">
-                      {g.event}
-                    </a>
-                    <span className="mt-0.5 block text-lg font-semibold leading-snug">
-                      {g.side === "yes" ? "Yes" : "No"} on "{g.outcome}"
-                    </span>
-                  </span>
-                  <Chance value={`+${(g.returns * 100).toFixed(0)}%`} note="if right" tone="up" />
-                </span>
-                <span className="mt-1 block text-sm">
-                  {g.source} said <span className="font-mono">{pts(g.side === "yes" ? g.chance : 1 - g.chance)} in 100</span> when it cost <span className="font-mono">{pts(g.price)}¢</span> ({g.at.slice(0, 10)}; the price may have moved since).{" "}
-                  <span className="text-muted">
-                    If the source is right about the odds, a dollar returns {g.expected >= 0 ? "+" : "−"}{Math.abs(g.expected * 100).toFixed(0)}% on average. If the exchange is right, it loses money. {only ? "" : `${VENUE[g.venue]}. `}
-                    <span suppressHydrationWarning>{closes(g.closesAt)}.</span>
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Fold summary="What counts as an outside source" className="border-t border-border">
-          <p className="text-muted">
-            An outside source (options, futures, bookmakers, weather models, other forecasting sites), at its latest reading, puts the chance at least 5 points better than the asking price after fees.
-          </p>
-        </Fold>
-      </Panel>
+      <BetWrong key="wrong" only={only} />
     </section>
   );
 }

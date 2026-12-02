@@ -23,7 +23,7 @@ function ReadRow({ r, quote }: { r: OutsideRead; quote: Quote }) {
     <li className="px-4 py-3 sm:px-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <a href={r.url} target="_blank" rel="noreferrer" className="text-sm font-medium text-fg underline decoration-border underline-offset-2 hover:decoration-fg">
+          <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm font-medium text-fg underline decoration-border underline-offset-2 hover:decoration-fg">
             {r.source}
           </a>
           <p className="text-xs text-muted">{r.label}</p>
