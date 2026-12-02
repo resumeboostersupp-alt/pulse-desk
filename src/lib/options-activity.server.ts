@@ -184,7 +184,9 @@ export async function collectOptions(sql: Sql, now: Date = new Date()): Promise<
   // Chains come from Alpaca when its two keys are set (see outside/alpaca.ts); otherwise from Cboe, unless it refused.
   const keys = alpacaKeys();
   if (keys) {
-    if (marketHours(now)) notes.push(await collectAlpaca(sql, now, keys));
+    // Outside market hours only the very first read is made, so a new connection shows it works without waiting for the open.
+    const any = Object.values((await readKv<Chains>(sql, CHAINS_KEY))?.value ?? {}).some((c) => c.source === "alpaca");
+    if (marketHours(now) || !any) notes.push(await collectAlpaca(sql, now, keys));
   } else if (refused[CBOE_HOST]) notes.push(`options: ${CBOE_HOST} refused on ${refused[CBOE_HOST].at.slice(0, 10)}, not asked again`);
   else if (marketHours(now)) notes.push(await collectCboe(sql, now));
   return notes.join("; ");

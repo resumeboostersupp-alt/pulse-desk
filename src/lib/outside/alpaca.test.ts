@@ -34,6 +34,7 @@ test("keys: both are needed, and blanks do not count", () => {
   assert.equal(alpacaKeys({ ALPACA_KEY_ID: "a" }), null);
   assert.equal(alpacaKeys({ ALPACA_KEY_ID: "a", ALPACA_SECRET_KEY: "  " }), null);
   assert.deepEqual(alpacaKeys({ ALPACA_KEY_ID: " a ", ALPACA_SECRET_KEY: "b" }), { id: "a", secret: "b" });
+  assert.deepEqual(alpacaKeys({ Alpaca_Key_Marketdata: "a", Alpaca_secret_key: "b" }), { id: "a", secret: "b" });
 });
 
 test("stock snapshots: price, previous close, time, bid and ask; unusable symbols are left out", () => {

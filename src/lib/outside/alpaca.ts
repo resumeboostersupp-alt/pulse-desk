@@ -18,8 +18,9 @@ export const ALPACA_KEY_NAMES = ["ALPACA_KEY_ID", "ALPACA_SECRET_KEY"] as const;
 export type AlpacaKeys = { id: string; secret: string };
 
 export function alpacaKeys(env: Record<string, string | undefined> = process.env): AlpacaKeys | null {
-  const id = env.ALPACA_KEY_ID?.trim();
-  const secret = env.ALPACA_SECRET_KEY?.trim();
+  // The second name in each pair is how the owner saved them on the host (names are case-sensitive there).
+  const id = (env.ALPACA_KEY_ID ?? env.Alpaca_Key_Marketdata)?.trim();
+  const secret = (env.ALPACA_SECRET_KEY ?? env.Alpaca_secret_key)?.trim();
   return id && secret ? { id, secret } : null;
 }
 
