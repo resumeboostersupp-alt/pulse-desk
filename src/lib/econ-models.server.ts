@@ -25,7 +25,7 @@ async function mortgageReads(rungs: Rung[], closesAt: string | null, now: number
   const closes = [...(lastYear ?? []), ...thisYear].map((r) => ({ date: r.date, y10: r.values["10"] as number })).filter((c) => Number.isFinite(c.y10));
   const res = mortgageRungChances({ lastPmms: last, closes, rungs: usable.map((r) => ({ level: r.level })), now, closesAt: closesAt ? Date.parse(closesAt) : null });
   if (!res.ok) return [];
-  const base = { id: "site-mortgage-model", source: "This site's mortgage model", url: "https://www.freddiemac.com/pmms", asOf: new Date(now).toISOString() };
+  const base = { id: "site-mortgage-model", source: "our mortgage model", url: "https://www.freddiemac.com/pmms", asOf: new Date(now).toISOString() };
   const method = `Last week's published rate (${last.rate30.toFixed(2)}%) plus ${MORTGAGE_FIT.beta.toFixed(2)} times the change in the 10-year Treasury yield from last week's Monday-to-Wednesday average to this week's Monday and Tuesday closes (${res.dT >= 0 ? "+" : ""}${res.dT.toFixed(3)} points), with the spread of past misses from ${MORTGAGE_FIT.n} weeks. Fit frozen before any crowd price was read.`;
   return [
     { ...base, label: "Our forecast of this week's 30-year mortgage rate", value: `${res.predicted.toFixed(2)}%`, detail: `${method} Not yet shown to beat the crowd; it is being scored week by week.` },
@@ -76,7 +76,7 @@ async function gasReads(rungs: Rung[], closesAt: string | null, now: number): Pr
   if (centre == null) return [];
   const chances = rungChances(usable.map((r) => r.level), input, GAS_FIT);
   if (chances.some((c) => c.chance == null)) return [];
-  const base = { id: "site-gas-model", source: "This site's gas model", url: "https://gasprices.aaa.com/", asOf: new Date(now).toISOString() };
+  const base = { id: "site-gas-model", source: "our gas model", url: "https://gasprices.aaa.com/", asOf: new Date(now).toISOString() };
   const method = `Today's AAA national average ($${aaa.current.toFixed(3)}) carried forward by part of the last seven days' change and of last week's change in wholesale gasoline (EIA, New York Harbor), with the spread of past misses from ${GAS_FIT.n} weeks. Fitted on EIA's survey, run on AAA's figure; the short-horizon spread is scaled from the 7-day one.`;
   return [
     { ...base, label: "Our forecast of the national gas price on the settle day", value: `$${centre.toFixed(3)} a gallon`, detail: `${method} Not yet shown to beat the crowd; it is being scored week by week.` },

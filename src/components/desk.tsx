@@ -3726,7 +3726,7 @@ function EconPicks({ event }: { event: EconEvent }) {
             : ours.agrees
               ? "The outside source and the crowd point the same way."
             : ours.split
-              ? `They differ on "${ours.split.label}": the crowd says ${crowdPct(ours.split.crowd)}, the source ${crowdPct(ours.split.ours)}.`
+              ? `They differ on "${ours.split.label}": the crowd says ${crowdPct(ours.split.crowd)}, ${ours.source?.startsWith("our ") ? "we say" : "the source"} ${crowdPct(ours.split.ours)}.`
               : "The outside source and the crowd favour different outcomes."}
         {fromSource ? " Our pick is the source's call, whatever today's prices say; it has not yet been shown to beat the crowd here, and both are written down daily so it can be scored." : ""}
       </p>
