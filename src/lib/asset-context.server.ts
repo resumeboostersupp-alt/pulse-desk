@@ -47,6 +47,14 @@ async function readersFor(kind: string): Promise<OutsideReader[]> {
   return [a.default, b.default];
 }
 
+/** The site's symbol as the positioning and filings readers know it: "GC=F" is the futures root GC, "EURUSD=X" the euro, "JPY=X" the yen. */
+export function contextSymbol(symbol: string, kind: string): string {
+  const s = symbol.toUpperCase();
+  if (kind === "futures") return s.replace(/=F$/, "");
+  if (kind === "fx") return /^EUR/.test(s) ? "EUR" : /JPY/.test(s) ? "JPY" : s.replace(/=X$/, "");
+  return s;
+}
+
 const capped = <T,>(p: Promise<T>, ms: number, fallback: T): Promise<T> => Promise.race([p.catch(() => fallback), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), ms))]);
 
 type Deps = {
@@ -68,7 +76,7 @@ export async function loadAssetContext(input: { symbol: string; kind: string; na
     (async () => {
       const { getSql } = await import("@/lib/db");
       const { holdingContext } = await import("@/lib/outside.server");
-      return (await holdingContext(await getSql(), symbol, kind, name)).lines;
+      return (await holdingContext(await getSql(), contextSymbol(symbol, kind), kind, name)).lines;
     });
   const [exchanges, readLists, contextLines] = await Promise.all([
     kind === "crypto" ? capped(stats(symbol, now), 9000, null) : Promise.resolve(null),

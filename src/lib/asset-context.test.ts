@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { binancePair, makeExchangeStats, parseBinance, parseCoinbase, venueGap } from "./outside/exchange-stats.ts";
-import { assetQuestion, loadAssetContext } from "./asset-context.server.ts";
+import { assetQuestion, contextSymbol, loadAssetContext } from "./asset-context.server.ts";
+import { marketFor } from "./outside/cftc.ts";
 import { listNotes } from "./stock-lists.server.ts";
 import { parseForecasts } from "./earnings-beat.ts";
 import { ruleFlags } from "./rule-flags.ts";
@@ -61,6 +62,8 @@ test("asset context: readers are asked one plain question; chances are marked; f
   const q = assetQuestion("BTC-USD", "crypto", "Bitcoin USD", 58900, now)!;
   assert.match(q.title, /^Will Bitcoin \(BTC\) be above \$58,900 on December 9\?$/);
   assert.equal(assetQuestion("BTC-USD", "crypto", "Bitcoin", null, now), null);
+  for (const [sym, kind] of [["GC=F", "futures"], ["ES=F", "futures"], ["CL=F", "futures"], ["EURUSD=X", "fx"], ["JPY=X", "fx"], ["BTC-USD", "crypto"]] as const) assert.ok(marketFor(contextSymbol(sym, kind)), `${sym} has a futures market to read positions for`);
+  assert.equal(contextSymbol("NVDA", "equity"), "NVDA");
   const titles: string[] = [];
   const base = { source: "S", url: "https://example.com", detail: "d", asOf: new Date(now).toISOString() };
   const good: OutsideReader = async (question) => {
