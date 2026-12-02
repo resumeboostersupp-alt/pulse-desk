@@ -23,7 +23,20 @@ export function impliedMiddle(rungs: Rung[]): number | null {
 }
 
 export type Outcome = { name: string; p: number; ticker?: string };
-export type Field = { venue: "Kalshi" | "Polymarket"; id: string; title: string; volume: number; closes: string | null; outcomes: Outcome[] };
+export type FieldPick = { label: string; chance: number };
+export type Field = {
+  venue: "Kalshi" | "Polymarket";
+  id: string;
+  title: string;
+  volume: number;
+  closes: string | null;
+  outcomes: Outcome[];
+  /** The question's own rules, used only to ask outside sources; not sent to the page. */
+  rules?: string;
+  /** What the prices favour, and what this site picks: an outside source's call, or the crowd's when none speaks. */
+  crowdPick?: FieldPick | null;
+  ourPick?: (FieldPick & { basis: "source" | "crowd"; source: string | null; url: string | null; agrees: boolean; partial: boolean }) | null;
+};
 
 /** A name reduced to what two venues would agree on: no accents, case, titles or punctuation. */
 export function nameKey(name: string): string {

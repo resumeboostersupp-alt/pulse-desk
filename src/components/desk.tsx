@@ -3416,6 +3416,18 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       {forecast.ensemble != null && city.shift != null ? ` · three models ${temp(forecast.ensemble)}` : ""}
                     </p>
                   </div>
+                  {crowdTop && (
+                    <div className="mt-2">
+                      <PickPair
+                        crowd={crowdTop.label}
+                        crowdSub={`${crowdPct(crowdTop.crowd)} at today's prices`}
+                        ours={forecast.settled || oursTop?.ours == null ? crowdTop.label : oursTop.label}
+                        oursSub={forecast.settled ? "same as the crowd: the day is all but decided" : oursTop?.ours == null ? "same as the crowd: no forecast for this day" : `${crowdPct(oursTop.ours)} by the corrected three-model forecast`}
+                        differs={!forecast.settled && oursTop?.ours != null && oursTop !== crowdTop}
+                        note={!forecast.settled && oursTop?.ours != null && oursTop !== crowdTop ? "They differ. On settled contracts the crowd has scored better than this forecast, so where the two disagree the crowd has usually been right." : undefined}
+                      />
+                    </div>
+                  )}
                   <div className="overflow-x-auto">
                     <table className="mt-2 w-full text-left text-sm">
                       <thead className="text-xs uppercase tracking-wider text-muted">
@@ -3457,6 +3469,9 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
     </div>
   );
 }
+
+/** A yes-or-no line as a pick: which side is likelier, and how likely. */
+const sidePick = (p: number) => `${p >= 0.5 ? "Yes" : "No"} ${crowdPct(Math.max(p, 1 - p))}`;
 
 function PropsPage({ board }: { board: PropBoard | null }) {
   const r = propsResults;
@@ -3508,8 +3523,8 @@ function PropsPage({ board }: { board: PropBoard | null }) {
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Player</th>
                     <th className="px-2 py-2 font-medium">Line</th>
-                    <th className="px-2 py-2 text-right font-medium">Crowd</th>
-                    <th className="px-2 py-2 text-right font-medium">Ours</th>
+                    <th className="px-2 py-2 text-right font-medium">Crowd pick</th>
+                    <th className="px-2 py-2 text-right font-medium">Our pick</th>
                     <th className="px-4 py-2 text-right font-medium">Season avg</th>
                   </tr>
                 </thead>
@@ -3521,8 +3536,8 @@ function PropsPage({ board }: { board: PropBoard | null }) {
                         {row.team ? <span className="ml-2 font-mono text-xs text-muted">{row.team}</span> : null}
                       </td>
                       <td className="px-2 py-2">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-xs text-muted">{PROP_INFO[row.stat].label}</span></td>
-                      <td className="px-2 py-2 text-right text-primary">{crowdPct(row.crowd)}</td>
-                      <td className="px-2 py-2 text-right">{row.ours == null ? <span className="text-muted">too few games</span> : crowdPct(row.ours)}</td>
+                      <td className="px-2 py-2 text-right text-primary">{sidePick(row.crowd)}</td>
+                      <td className={`px-2 py-2 text-right ${row.ours != null && row.ours >= 0.5 !== row.crowd >= 0.5 ? "font-semibold text-fg" : ""}`}>{row.ours == null ? <span className="text-muted">same as crowd (too few games)</span> : sidePick(row.ours)}</td>
                       <td className="px-4 py-2 text-right text-muted">{row.average == null ? "—" : `${row.average.toFixed(1)} in ${row.games}`}</td>
                     </tr>
                   ))}
@@ -3587,6 +3602,27 @@ function Economy({ events }: { events: EconEvent[] | null }) {
   );
 }
 
+/** The crowd's pick and this site's, side by side: the same two boxes on every events page. */
+function PickPair({ crowd, crowdSub, ours, oursSub, differs, note }: { crowd: ReactNode; crowdSub: ReactNode; ours: ReactNode; oursSub: ReactNode; differs: boolean; note?: ReactNode }) {
+  return (
+    <div className="mb-3">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-border px-3 py-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Crowd pick</p>
+          <p className="mt-0.5 break-words font-mono text-base text-primary">{crowd}</p>
+          <p className="text-xs text-muted">{crowdSub}</p>
+        </div>
+        <div className={`rounded-lg border px-3 py-2 ${differs ? "border-primary/60" : "border-border"}`}>
+          <p className="text-xs uppercase tracking-wider text-muted">Our pick</p>
+          <p className="mt-0.5 break-words font-mono text-base text-fg">{ours}</p>
+          <p className="text-xs text-muted">{oursSub}</p>
+        </div>
+      </div>
+      {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}
+    </div>
+  );
+}
+
 /** The two picks on an Economy card: what the prices favour, and what this site picks and on whose word. */
 function EconPicks({ event }: { event: EconEvent }) {
   const num = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
@@ -3641,6 +3677,25 @@ function FieldCard({ field }: { field: Field }) {
           {field.closes ? ` · closes ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}
         </p>
       </div>
+      {field.crowdPick && field.ourPick && (
+        <div className="px-4 pt-3">
+          <PickPair
+            crowd={field.crowdPick.label}
+            crowdSub={`${crowdPct(field.crowdPick.chance)} at today's prices`}
+            ours={field.ourPick.label}
+            oursSub={
+              field.ourPick.basis === "crowd" ? "same as the crowd" : (
+                <>
+                  {field.ourPick.partial ? "same as the crowd; checked by " : `${crowdPct(field.ourPick.chance)}, from `}
+                  {field.ourPick.url ? <a href={field.ourPick.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{field.ourPick.source}</a> : field.ourPick.source}
+                </>
+              )
+            }
+            differs={!field.ourPick.agrees}
+            note={field.ourPick.basis === "crowd" ? "No outside source states a chance for this question right now, so our pick is the crowd's." : field.ourPick.agrees ? "The outside source and the crowd favour the same outcome. The source has not been shown to beat the crowd here." : "The outside source and the crowd favour different outcomes. The source has not been shown to beat the crowd here, so read both before trusting either."}
+          />
+        </div>
+      )}
       <ul className="space-y-2 px-4 py-3">
         {field.outcomes.map((outcome) => (
           <OddsBar key={outcome.name} label={outcome.name} p={outcome.p} />
@@ -4019,10 +4074,16 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                 {" · "}{game.indoor ? "Indoors" : game.weather ?? (game.state === "post" ? "Outdoors" : "Outdoors, no forecast posted")}
               </p>
               {game.homeWin != null && (
-                <p className="mt-1 text-xs">
-                  The line makes {game.homeWin >= 0.5 ? game.home : game.away} the favorite at{" "}
-                  <span className="font-mono text-primary">{Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%</span> to win.
-                </p>
+                <div className="mt-2">
+                  <PickPair
+                    crowd={`${game.homeWin >= 0.5 ? game.home : game.away} to win`}
+                    crowdSub={`${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}% by the betting line, bookmaker's margin taken out`}
+                    ours={`${game.homeWin >= 0.5 ? game.home : game.away} to win`}
+                    oursSub="same as the crowd: this site has no tested model of who wins a game"
+                    differs={false}
+                    note="Our own picks in this game are the players below: the likeliest best back, receiver and tight end."
+                  />
+                </div>
               )}
               {game.state !== "pre" && <p className="mt-1 text-xs text-muted">These are rebuilt from season figures and today's injury list, not saved from before kickoff, so a player hurt in the game drops out of them. The picks as they stood before kickoff are on the Record tab.</p>}
             </div>

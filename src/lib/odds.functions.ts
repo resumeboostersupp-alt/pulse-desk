@@ -55,10 +55,10 @@ function priceOf(m: KMarket): number | null {
 const ECON_SERIES = ["KXFEDDECISION", "KXCPIYOY", "KXCPI", "KXCPICOREYOY", "KXU3", "KXPAYROLLS", "KXGDP", "KXPCECORE", "KXFRM", "KXAAAGASW"];
 
 /** What the outside sources say about one release, asked the same way the exchange tabs ask. Never throws. */
-async function econReads(question: { title: string; closesAt: string | null; rules: string; outcomes: Array<{ label: string; price: number | null }> }) {
+async function econReads(question: { title: string; closesAt: string | null; rules: string; outcomes: Array<{ label: string; price: number | null }>; venue?: string; category?: string }) {
   try {
     const [{ READERS }, { readersFor }, { outsideMemo, withFetchMemo }] = await Promise.all([import("@/lib/outside/readers"), import("@/lib/outside-prefilter"), import("@/lib/fetch-memo")]);
-    const q = { venue: "kalshi", category: "Economics", ...question };
+    const q = { ...question, venue: question.venue ?? "kalshi", category: question.category ?? "Economics" };
     const now = Date.now();
     const capped = <T,>(p: Promise<T>, fallback: T) => Promise.race([p.catch(() => fallback), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 10000))]);
     const settled = await withFetchMemo(outsideMemo, () => Promise.all(readersFor(READERS, q).map((reader) => capped(reader(q, now), []))));
@@ -135,6 +135,7 @@ async function kalshiPolitics(): Promise<Field[]> {
       if (p == null || !m.ticker) continue;
       outcomes.push({ name: (m.yes_sub_title || m.title || "Yes").replace(/\*\*/g, ""), p, ticker: m.ticker });
     }
+    const first = (event.markets ?? [])[0];
     if (!outcomes.length || !event.event_ticker) continue;
     fields.push({
       venue: "Kalshi",
@@ -143,6 +144,7 @@ async function kalshiPolitics(): Promise<Field[]> {
       volume: (event.markets ?? []).reduce((sum, m) => sum + (Number(m.volume_24h_fp) || 0), 0),
       closes: (event.markets ?? []).map((m) => m.close_time).filter((t): t is string => !!t).sort()[0] ?? null,
       outcomes: outcomes.sort((a, b) => b.p - a.p),
+      rules: [first?.rules_primary, first?.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500),
     });
   }
   return fields.sort((a, b) => b.volume - a.volume);
@@ -186,10 +188,30 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
   const [kalshiAll, polyAll] = await Promise.all([kalshiPolitics().catch(() => [] as Field[]), polyPolitics().catch(() => [] as Field[])]);
   // Matching looks at every event; the page then shows the busiest few from each venue.
   const matches = matchFields(kalshiAll, polyAll).slice(0, 8);
-  const trim = (field: Field): Field => ({ ...field, outcomes: field.outcomes.slice(0, 5) });
+  const trim = (field: Field): Field => ({ ...field, rules: undefined, outcomes: field.outcomes.slice(0, 5) });
+  // Each shown question gets the crowd's pick and ours. All of them are asked at once and the whole round is given
+  // twenty seconds: a question whose sources have not answered by then shows the crowd's pick as ours.
+  const picked = async (field: Field): Promise<Field> => {
+    const outcomes: PickOutcome[] = field.outcomes.slice(0, 40).map((o) => ({ label: o.name, crowd: o.p, ticker: o.ticker ?? o.name, strike: null }));
+    const crowd = crowdPick(false, outcomes);
+    const fill = (reads: Parameters<typeof ourPick>[2]): Field => {
+      const ours = ourPick(false, outcomes, reads);
+      return {
+        ...trim(field),
+        crowdPick: crowd && crowd.kind === "favorite" ? { label: crowd.label, chance: crowd.chance } : null,
+        ourPick: ours && ours.label != null && ours.chance != null ? { label: ours.label, chance: ours.chance, basis: ours.basis, source: ours.source, url: ours.url, agrees: ours.agrees, partial: ours.partial } : null,
+      };
+    };
+    const reads = await Promise.race([
+      econReads({ title: field.title, closesAt: field.closes, rules: field.rules ?? "", outcomes: outcomes.map((o) => ({ label: o.label, price: o.crowd })), venue: field.venue.toLowerCase(), category: "Politics" }),
+      new Promise<never[]>((resolve) => setTimeout(() => resolve([]), 20000)),
+    ]);
+    return fill(reads);
+  };
+  const [kalshiShown, polyShown] = await Promise.all([Promise.all(kalshiAll.slice(0, 12).map(picked)), Promise.all(polyAll.slice(0, 12).map(picked))]);
   const data: Politics = {
-    kalshi: kalshiAll.slice(0, 12).map(trim),
-    poly: polyAll.slice(0, 12).map(trim),
+    kalshi: kalshiShown,
+    poly: polyShown,
     matches: matches.map((match) => ({ kalshi: trim(match.kalshi), poly: trim(match.poly), shared: match.shared.slice(0, 6) })),
   };
   if (kalshiAll.length || polyAll.length) politicsCache = { at: Date.now(), data };
