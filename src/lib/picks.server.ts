@@ -632,6 +632,12 @@ async function assemble(sql: Sql, month: string, calendar: string[], list: Unive
     .map((s) => ({ symbol: s, sector: sectorName(info.get(s)!.sec), closes: series.get(s)! }));
   const priced = stocks.filter((s) => okNum(s.closes[i])).length;
   if (priced < minStocks) return `only ${priced} stocks had a ${month} month-end price (at least ${minStocks} needed)`;
+  // The tested buy and sell rules' forward record uses the same month-end closes. It can never stop the picks.
+  try {
+    await (await import("./rule-forward.server.ts")).stepRuleForward(sql, month, calendar, stocks);
+  } catch {
+    /* the rules' forward record waits for next month */
+  }
   const closes = stocks.map((s) => s.closes);
   const sectors = stocks.map((s) => s.sector);
 

@@ -98,3 +98,12 @@ export const loadConnections = createServerFn({ method: "GET" }).handler(async (
     return null;
   }
 });
+
+/** The forward record of the 34 tested buy and sell rules (register 2026-12-02-rule-sweep). Null when the store did not answer. */
+export const loadRuleForwardView = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    return await (await import("@/lib/rule-forward.server")).loadRuleForward();
+  } catch {
+    return null;
+  }
+});

@@ -1538,7 +1538,12 @@
       "mustAlsoReport": "For every rule: the gap a month in each half and in the latest 5 years, the share of flagged stocks that beat (buy) or trailed (sell) the average, the share of months ahead, the average number flagged, the worst fall of the buy list against the average stock's, and the same gap over the next 3 months. How many rules would pass by luck at the plain 2-in-both-halves bar.",
       "kill": "If no buy rule passes, the site names no buy targets from these rules and says so; the same for sell. A rule that passes is shown as passed on history only, with the survivor flaw beside it, and its flags are logged forward before being relied on.",
       "display": "A table of all 34 rules with each verdict and its figures, passed or not. Only rules that PASS may flag a stock on its page, as 'a rule that held up on history flags this stock', never as advice. The same for every reader; the site places no trades.",
-      "barNote": "Registered before any of the 34 rules was run. Earlier tests on this file (the model portfolio, the picks engine, the price range) used some of the same readings; none of these rules' results had been computed."
+      "barNote": "Registered before any of the 34 rules was run. Earlier tests on this file (the model portfolio, the picks engine, the price range) used some of the same readings; none of these rules' results had been computed.",
+      "forwardAmendment": {
+        "dated": "2026-12-02",
+        "madeAfter": "The history result was known (4 buy rules passed, no sell rule). No forward month had been stored or graded.",
+        "text": "From the first month-end the Picks step completes (December 2026), the flagged stocks of all 34 rules are stored before the next month's prices exist and graded one month later with the same gap as the history test (buy: flagged return less 0.10% on the share of new names, minus the average eligible stock; sell: the average minus the flagged). A month that is not graded straight after its flags is closed ungraded. Judged once, at 24 graded months: a rule that passed on history keeps its flag on stock pages only if its mean forward gap is above zero; a rule that did not pass on history gains nothing from its forward record without a new registered test."
+      }
     },
     {
       "id": "2026-12-02-earnings-beat",

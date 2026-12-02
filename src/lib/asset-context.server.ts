@@ -34,7 +34,10 @@ export function assetQuestion(symbol: string, kind: string, name: string, price:
     const coin = COIN_NAMES[base] ?? name;
     return { venue: "site", title: `Will ${coin} (${base}) be above $${level(price)} on ${day(closes)}?`, category: "Crypto", closesAt: new Date(closes).toISOString(), rules: `The price of ${coin} (${base}) in US dollars.`, outcomes: [{ label: "Yes", price: null }] };
   }
-  return { venue: "site", title: `Will ${name} close above ${level(price)} on ${day(closes)}?`, category: kind === "fx" ? "Financials" : kind === "futures" ? "Commodities" : "Financials", closesAt: new Date(closes).toISOString(), rules: `${name} (${symbol}).`, outcomes: [{ label: "Yes", price: null }] };
+  // The index readers know the indexes by name; the futures trade within a few points of them.
+  const index: Record<string, string> = { "ES=F": "the S&P 500", "^GSPC": "the S&P 500", "NQ=F": "the Nasdaq-100", "^NDX": "the Nasdaq-100" };
+  const what = index[symbol.toUpperCase()] ?? name;
+  return { venue: "site", title: `Will ${what} close above ${level(price)} on ${day(closes)}?`, category: kind === "fx" ? "Financials" : kind === "futures" ? "Commodities" : "Financials", closesAt: new Date(closes).toISOString(), rules: `${name} (${symbol}).`, outcomes: [{ label: "Yes", price: null }] };
 }
 
 async function readersFor(kind: string): Promise<OutsideReader[]> {

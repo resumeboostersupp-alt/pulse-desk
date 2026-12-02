@@ -1,4 +1,8 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
+import { loadRuleForwardView } from "@/lib/model.functions";
+import type { RuleForward } from "@/lib/rule-forward.server";
 import { Pill } from "@/components/ui/pill";
 import { ruleSweepResults as R } from "@/lib/rule-sweep-results";
 import { RULE_CAVEATS, SURVIVOR_PRONE, type RuleFlags } from "@/lib/rule-flags";
@@ -52,6 +56,22 @@ export function RuleFlagLines({ rules }: { rules: RuleFlags | null | undefined }
 
 /** Every tested rule with its verdict and figures, passed or not. */
 export function RuleSweepTable() {
+  const fetchForward = useServerFn(loadRuleForwardView);
+  const [forward, setForward] = useState<RuleForward | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    fetchForward()
+      .then((v) => alive && setForward(v))
+      .catch(() => alive && setForward(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchForward]);
+  const fwd = (id: string) => {
+    const f = forward?.rules[id];
+    if (!f || !f.graded) return "none yet";
+    return `${pc(f.meanGap, 2)} over ${f.graded} ${f.graded === 1 ? "month" : "months"}`;
+  };
   const buy = R.rules.filter((r) => r.side === "buy"), sell = R.rules.filter((r) => r.side === "sell");
   const table = (rows: typeof R.rules[number][], side: "buy" | "sell") => (
     <div className="mt-2 overflow-x-auto">
@@ -64,7 +84,8 @@ export function RuleSweepTable() {
             <th className="py-1 pr-2 text-right font-normal">Second half</th>
             <th className="py-1 pr-2 text-right font-normal">Last 5 years</th>
             <th className="py-1 pr-2 text-right font-normal">{side === "buy" ? "Flagged that beat" : "Flagged that trailed"}</th>
-            <th className="py-1 text-right font-normal">Stocks flagged</th>
+            <th className="py-1 pr-2 text-right font-normal">Stocks flagged</th>
+            <th className="py-1 text-right font-normal">Forward gap a month</th>
           </tr>
         </thead>
         <tbody>
@@ -76,7 +97,8 @@ export function RuleSweepTable() {
               <td className="py-1 pr-2 text-right font-mono">{pc(r.gap.second, 2)}</td>
               <td className="py-1 pr-2 text-right font-mono">{pc(r.gap.last5, 2)}</td>
               <td className="py-1 pr-2 text-right font-mono">{share(r.hitRate)}</td>
-              <td className="py-1 text-right font-mono">{r.avgFlagged}</td>
+              <td className="py-1 pr-2 text-right font-mono">{forward?.rules[r.id]?.flaggedNow ?? r.avgFlagged}</td>
+              <td className="py-1 text-right font-mono">{fwd(r.id)}</td>
             </tr>
           ))}
         </tbody>
@@ -99,6 +121,9 @@ export function RuleSweepTable() {
       <Fold summary="Sell rules" hint={`${sell.length} tested`} className="mt-2" inset>{table(sell, "sell")}</Fold>
       <div className="mt-3 space-y-1 text-xs text-muted">
         <p>Gap: for a buy rule, the flagged stocks' return the next month less a 0.10% trading cost, minus the average stock's; for a sell rule, the average stock's return minus the flagged stocks'. At the plain bar (2 standard errors in both halves) {R.plainPasses} rules pass; on shuffled returns {share(R.shuffleAnyPlain)} of runs had any rule pass it.</p>
+        <p>
+          Forward record: {forward === undefined ? "loading." : forward === null ? "did not load." : forward.firstMonth ? `every rule's flags have been stored at each month-end since ${forward.firstMonth}, before the next month's prices existed, and graded a month later.` : "nothing stored yet. Every rule's flags are stored at each month-end from the next one, before the following month's prices exist, and graded a month later."} A passed rule keeps its flag only if its forward gap is above zero after 24 graded months.
+        </p>
         {RULE_CAVEATS.map((c) => <p key={c}>{c}</p>)}
         <p>Register entry {R.registerId}.</p>
       </div>

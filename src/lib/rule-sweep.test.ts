@@ -97,3 +97,40 @@ test("ruleFlags: only passed rules flag, with the run's cuts; too little history
   const none = { rules: R.rules.map((r) => ({ ...r, verdict: "NO EDGE" })), live: R.live };
   assert.equal(ruleFlags(crash, "Technology", none as never), null, "nothing passed: nothing is flagged");
 });
+
+test("forward record: flags are stored before the month, graded a month later, and a repeat changes nothing", async () => {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const pg = new PGlite();
+  await pg.exec("create table estimates (id bigserial primary key, kind text not null, subject text not null, slot text not null, made_at timestamptz not null default now(), due_at timestamptz not null, quoted double precision, detail jsonb not null, graded_at timestamptz, hit boolean, outcome jsonb, unique (kind, subject, slot));");
+  const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    let text = strings[0];
+    values.forEach((_, i) => (text += "$" + (i + 1) + strings[i + 1]));
+    return (await pg.query(text, values)).rows;
+  }) as never;
+  const { stepRuleForward, loadRuleForward, flagsAt, gradeRule, RULE_KIND } = await import("./rule-forward.server.ts");
+  const rand = seeded(11);
+  const calendar = Array.from({ length: 40 }, (_, i) => monthAt(i));
+  const stocks = Array.from({ length: 150 }, (_, k) => {
+    let c = 40;
+    return { symbol: "F" + k, sector: k % 2 ? "Technology" : "Energy", closes: calendar.map(() => (c *= 1 + (rand() - 0.48) * 0.2 * (1 + (k % 5)))) as Array<number | null> };
+  });
+  const early = stocks.map((s) => ({ ...s, closes: s.closes.slice(0, 39) }));
+  const first = await stepRuleForward(sql, calendar[38], calendar.slice(0, 39), early);
+  assert.match(first, /34 rules stored over 150 stocks; 0 graded/);
+  await stepRuleForward(sql, calendar[38], calendar.slice(0, 39), early);
+  assert.equal((await pg.query<{ n: number }>("select count(*)::int as n from estimates where kind = $1", [RULE_KIND])).rows[0].n, 34, "a repeat stores nothing new");
+  const stored = flagsAt(early, 38);
+  assert.equal(stored.flags.B12.length, 15, "the wildest tenth of 150");
+  const second = await stepRuleForward(sql, calendar[39], calendar, stocks);
+  assert.match(second, /34 graded/);
+  const f = await loadRuleForward(sql);
+  assert.deepEqual([f.firstMonth, f.lastMonth], [calendar[38], calendar[39]]);
+  const ret = (s: string) => {
+    const c = stocks.find((x) => x.symbol === s)!.closes;
+    return (c[39] as number) / (c[38] as number) - 1;
+  };
+  const want = gradeRule("buy", stored.flags.B12, stored.eligible, 1, ret)!;
+  assert.ok(Math.abs((f.rules.B12.meanGap as number) - want.gap) < 1e-12);
+  assert.deepEqual([f.rules.B12.stored, f.rules.B12.graded], [2, 1]);
+  assert.equal(gradeRule("sell", ["a"], ["a", "b"], 0, () => 0.1), null, "fewer than 10 flagged: no grade");
+});
