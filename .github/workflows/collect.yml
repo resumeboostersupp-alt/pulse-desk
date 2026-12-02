@@ -30,6 +30,9 @@ jobs:
           curl -sS --max-time 120 -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/collect?only=bets" || true
           echo
+      - name: Keep the record of which data sources are answering current
+        run: |
+          curl -sS -o /dev/null --max-time 150 "https://pulse-desk-kappa-two.vercel.app/api/sources?quiet=1" || true
       - name: Ask the site whether it is healthy
         id: first
         run: |

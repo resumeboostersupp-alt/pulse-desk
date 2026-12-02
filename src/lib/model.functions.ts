@@ -77,6 +77,17 @@ export const loadRegister = createServerFn({ method: "GET" }).handler(async (): 
 });
 
 export type { ConnReport } from "@/lib/connections";
+export type { SourceWatch } from "@/lib/source-watch";
+
+/** The source watch's last verdict (which sources have been in trouble for a day or more); null before its first run. */
+export const loadSourceWatchView = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/source-watch").SourceWatch | null> => {
+  try {
+    const [{ getSql }, { loadSourceWatch }] = await Promise.all([import("@/lib/db"), import("@/lib/source-watch.server")]);
+    return await loadSourceWatch(await getSql());
+  } catch {
+    return null;
+  }
+});
 
 /** Which outside sources answer right now, which refuse, and which free keys are set. Kept 30 minutes; null with no database. */
 export const loadConnections = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/connections").ConnReport | null> => {

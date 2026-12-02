@@ -10,6 +10,9 @@ export const ENV_ALIASES: Record<string, string[]> = {
   ALPHA_VANTAGE_API_KEY: ["Alphaadvantage_API_Key"],
   COINGECKO_DEMO_API_KEY: ["Coingecko_Test_API"],
   GNEWS_API_KEY: ["Gnews_API_Key"],
+  ALPACA_KEY_ID: ["Alpaca_Key_Marketdata"],
+  ALPACA_SECRET_KEY: ["Alpaca_secret_key"],
+  SEC_CONTACT: ["SEC_DATA"],
 };
 
 export function applyEnvAliases(env: Record<string, string | undefined>): void {

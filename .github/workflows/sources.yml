@@ -1,0 +1,33 @@
+name: Sources
+
+# Once a day, asks the live site whether its outside data sources are running. The site answers 503 when a source
+# has been not answering or refusing for a day or more, or when a reader has held itself off a source for a day or
+# more. The job then fails, and GitHub emails the repository's owner; the printed answer names each source.
+on:
+  schedule:
+    - cron: "20 13 * * *"
+  workflow_dispatch:
+
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the site whether its data sources are running
+        run: |
+          code=$(curl -sS -o sources.json -w "%{http_code}" --max-time 240 https://pulse-desk-kappa-two.vercel.app/api/sources || echo 000)
+          python3 - <<'PY'
+          import json
+          try:
+              d = json.load(open("sources.json"))
+          except Exception:
+              print("The site gave no readable answer."); raise SystemExit(0)
+          c = d.get("counts", {})
+          print(f"{c.get('ok')} of {c.get('total')} sources answering; {c.get('trouble')} in trouble; {c.get('needsKey')} waiting for a key; {c.get('notProbed')} not probed.")
+          for title, key in (("NEEDS A PERSON", "alarms"), ("Being watched", "watch")):
+              rows = d.get(key) or []
+              print(f"\n{title} ({len(rows)}):")
+              for r in rows: print(" -", r.get("text"))
+          for line in d.get("lifted") or []: print("Lifted:", line)
+          PY
+          test "$code" = "200"

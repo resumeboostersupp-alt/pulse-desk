@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadConnections, loadModelRecord, loadRegister, type ConnReport, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
+import { loadConnections, loadSourceWatchView, type SourceWatch, loadModelRecord, loadRegister, type ConnReport, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
 import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
 import type { OutsideRecord } from "@/lib/outside-ledger.server";
 import { AGREE_WITHIN, AUDIT_MIN, AUDIT_Z, CLOSING_SOON_MS, EXCHANGES_AGREE, FAIR_SPREAD, FIRM_SPREAD, RECORD_MIN, STALE_QUOTE_MS, THIN_SPREAD, TIER_BADGE, TIER_MEANING, type Tier } from "@/lib/predict";
@@ -823,6 +823,15 @@ function Connections() {
       live = false;
     };
   }, [fetchConnections]);
+  const fetchWatch = useServerFn(loadSourceWatchView);
+  const [watch, setWatch] = useState<SourceWatch | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchWatch().then((w) => live && setWatch(w)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [fetchWatch]);
   if (report === undefined) return <Status kind="loading">Testing each source once (this can take half a minute the first time)…</Status>;
   if (!report) return <Status kind="empty">The connection check could not run just now.</Status>;
   const c = report.counts;
@@ -830,6 +839,24 @@ function Connections() {
   const unset = report.keyed.filter((k) => !k.set);
   return (
     <div className="space-y-3">
+      {watch && (
+        <div className="rounded-lg border border-border px-3 py-2 text-sm">
+          <p className="font-medium">
+            {watch.alarms.length ? `Source watch: ${watch.alarms.length} need${watch.alarms.length === 1 ? "s" : ""} a person` : "Source watch: nothing has been down for a day or more"}
+            <span className="font-normal text-muted"> · checked {watch.at.slice(0, 16).replace("T", " ")} UTC. Every source is rechecked through the day, and a daily job emails the owner if any stays down for a day.</span>
+          </p>
+          {watch.alarms.length > 0 && (
+            <ul className="mt-1 list-disc space-y-1 pl-5 text-down">
+              {watch.alarms.map((a) => (
+                <li key={a.id}>{a.text}</li>
+              ))}
+            </ul>
+          )}
+          {watch.lifted.map((l) => (
+            <p key={l} className="mt-1 text-xs text-muted">{l}</p>
+          ))}
+        </div>
+      )}
       <p className="text-sm">
         <span className="font-medium">{c.ok} of {c.total} sources connected.</span>{" "}
         <span className="text-muted">
