@@ -150,6 +150,11 @@ const MORE2: Array<[string, string]> = [
   ["XME", "Metals miners"], ["VIG", "Dividend growth"], ["SONY", "Sony"],
 ];
 
+// Yahoo files a few coins under a numbered symbol; the plain one is either empty or a different, dead token
+// (TON-USD there is "TON Token", not Toncoin). The board id stays the exchange's own (TON-USD on Coinbase).
+const YAHOO_COIN: Record<string, string> = { "TON-USD": "TON11419-USD", "UNI-USD": "UNI7083-USD", "APT-USD": "APT21794-USD", "SUI-USD": "SUI20947-USD" };
+export const yahooCoin = (id: string): string => YAHOO_COIN[id] ?? id;
+
 const COINS = [
   { symbol: "BTC-USD", label: "BTC", name: "Bitcoin" },
   { symbol: "ETH-USD", label: "ETH", name: "Ethereum" },
@@ -281,7 +286,7 @@ export const listBoard = createServerFn({ method: "GET" }).handler(async (): Pro
     ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
     ...MORE.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
     ...MORE2.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
-    ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: c.symbol })),
+    ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
     ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo })),
     ...FUTURES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol })),
   ];
@@ -308,7 +313,7 @@ export const listBoard = createServerFn({ method: "GET" }).handler(async (): Pro
 
 const SCAN = [
   ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
-  ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: c.symbol })),
+  ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
 ];
 
 export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Promise<Setup[]> => {
@@ -347,7 +352,7 @@ export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Pr
 export const loadSeries = createServerFn({ method: "POST" })
   .validator((input: { id: string; kind: Quote["kind"]; symbol: string; name: string }) => input)
   .handler(async ({ data }): Promise<Series> => {
-    const yahoo = data.kind === "crypto" ? data.id : data.kind === "fx" ? `${data.id}=X` : data.id;
+    const yahoo = data.kind === "crypto" ? yahooCoin(data.id) : data.kind === "fx" ? `${data.id}=X` : data.id;
     const parsed = yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y`));
     if (!parsed) throw new Error("No price history");
     return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, bars: parsed.bars };

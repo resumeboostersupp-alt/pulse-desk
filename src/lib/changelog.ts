@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Four coins were showing the wrong prices",
+    changes: [
+      { kind: "fix", text: "TON, UNI, APT and SUI on the Crypto page read their prices and history from the wrong place: TON showed a different, nearly dead token, and the other three often had no price. All four now read the right coin. The live prices from the exchange were always correct; the daily history and anything computed from it for these four were not." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A study of what comes before a sharp rise",
     changes: [
       { kind: "model", text: "New page under Find, Before a sharp rise. Thirty conditions were fixed in advance, searched on 2022 to 2024 and checked on 2025 to 2026. Thirteen repeated, and they mostly say one thing: the stock already swings hard, has fallen far, or trades at a low price. None of the 14 market-wide conditions (rates, the VIX, the dollar, oil, the month) repeated. A score built on the earlier years picked a top tenth that had a close 50% higher within 60 sessions 27.7% of the time against 8.0% for any stock. The same picks had a close 40% lower 18.3% of the time against 5.1%, and the typical pick ended no higher than the typical stock. So it finds stocks that move a lot, in both directions, not winners." },
