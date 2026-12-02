@@ -424,6 +424,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-02-entry-open-or-close": { ...notYetRun("2026-12-02-entry-open-or-close"), name: "Whether the open or the close is the better moment to buy" },
   "2026-12-02-entry-all-at-once-or-spread": { ...notYetRun("2026-12-02-entry-all-at-once-or-spread"), name: "Going in all at once against spreading it over months" },
   "2026-12-02-entry-after-earnings-gap": { ...notYetRun("2026-12-02-entry-after-earnings-gap"), name: "Whether the day after a strong earnings report is a better entry" },
+  "2026-12-02-exploder-anatomy": { ...notYetRun("2026-12-02-exploder-anatomy"), name: "What comes before a stock's sharp rise: 30 conditions searched, then checked" },
   "2026-12-02-weather-forward-nbm": { ...notYetRun("2026-12-02-weather-forward-nbm"), name: "The Weather Service's own forecast as the weather pick, scored forward" },
   "2026-12-02-gas-weekly-3day": { ...notYetRun("2026-12-02-gas-weekly-3day"), name: "Weekly gas price, three days ahead" },
 };
