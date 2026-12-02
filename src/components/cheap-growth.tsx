@@ -131,6 +131,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
   const board = load?.board ?? null;
   const anyPassed = board?.lists.some((l) => l.forward.verdict === "PASS") ?? false;
   const notes = board ? Object.values(board.notes) : [];
+  const complete = notes.filter((n) => n.status !== "unread" && n.status !== "error").length;
 
   return (
     <div className="space-y-4">
@@ -188,14 +189,49 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
       {board && notes.length > 0 && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-base font-semibold">The business behind today's price flags</h3>
-          <p className="mt-1 text-sm text-muted">The same plain-words facts for the stocks the two price rules flagged{board.priceDay ? ` on ${board.priceDay}` : ""}.</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {notes.map((n) => (
-              <li key={n.symbol} className="border-t border-border pt-2">
-                <span className="mr-2 font-mono">{n.symbol}</span>
-                <GrowthNote symbol={n.symbol} notes={board.notes} />
-              </li>
-            ))}
+          <p className="mt-1 text-sm text-muted">
+            What each stock the two price rules flagged{board.priceDay ? ` on ${board.priceDay}` : ""} actually does and what its last filed figures show, with amounts in dollars so they can be checked against the company's own report. {complete} of {notes.length} have figures read; the rest fill in over the next passes.
+          </p>
+          <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted">
+            <li>The figures come from Nasdaq's public company pages, which are sometimes wrong. When a quarter is missing or far out of line with the quarters around it, no growth figure is given and the reason is shown.</li>
+            <li>How long the cash lasts is the cash divided by one quarter's use. It ignores debt and any money the company could raise.</li>
+            <li>These are descriptions, not a finding and not advice.</li>
+          </ul>
+          <ul className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+            {notes.map((n) => {
+              const d = n.detail;
+              const now = live?.[n.symbol];
+              return (
+                <li key={n.symbol} className="rounded-lg border border-border p-3 text-sm">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                    <p>
+                      <span className="font-mono font-medium">{n.symbol}</span> <span className="text-muted">{n.name}</span>
+                    </p>
+                    {now && Number.isFinite(now.price) && now.price > 0 && <span className="font-mono text-xs text-muted">{money(now.price)}</span>}
+                  </div>
+                  {d.what && <p className="mt-0.5 text-xs text-muted">{d.what}</p>}
+                  <p className={`mt-2 ${d.status === "ok" || d.status === "no-revenue" ? "" : "text-muted"}`}>{d.revenue}</p>
+                  {d.cautions.length > 0 && (
+                    <p className="mt-1 text-xs text-down">Why: {d.cautions.join("; ")}.</p>
+                  )}
+                  {d.cash && <p className="mt-1">{d.cash}</p>}
+                  <p className="mt-2 text-xs text-muted">{d.headlineLean}</p>
+                  {d.headlines.length > 0 && (
+                    <ul className="mt-1 space-y-0.5 text-xs">
+                      {d.headlines.map((h) => (
+                        <li key={h.url}>
+                          <a href={h.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-2 hover:decoration-fg">
+                            {h.title}
+                          </a>{" "}
+                          <span className="text-muted">({h.date.slice(0, 10)})</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {(d.age || d.readAt) && <p className="mt-2 text-[11px] text-muted">{d.age}{d.readAt ? ` Read from the source on ${d.readAt.slice(0, 10)}.` : ""}</p>}
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}

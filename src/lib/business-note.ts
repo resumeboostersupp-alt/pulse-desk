@@ -1,0 +1,156 @@
+// What the page says about one company's business, for display only. It reads the same stored figures as the growth
+// lists (cheap-growth.ts) but never decides which stocks a list flags: the registered arms are untouched.
+//
+// Why it exists: the source (Nasdaq's public company pages) is sometimes wrong, and the old one-line summary repeated
+// it as fact. Seen on 2026-12-02: a company whose quarters read $0.17 million, $43.8 million, $9.1 million, (one
+// missing), $2.2 million, described as "revenue up 1153% on a year ago"; and a company with no sales yet but $64
+// million of cash described as "no quarterly figures on file". So this module (1) checks the figures for signs the
+// source is unreliable and then gives NO growth figure, saying why; (2) describes a company with no revenue from its
+// cash instead of saying there is nothing; (3) says cash use over four quarters, not one, before quoting a runway;
+// and (4) states amounts in dollars so a reader can check them against the company's own report.
+import { GROWTH_RULE, computeFacts, daysBetween, newsLean, type Figures, type Lean, type NewsItem, type QuarterFig } from "./cheap-growth.ts";
+
+export type QuarterFlow = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null };
+/** Stored figures; `flows` (every statement quarter's cash and operating cash flow) is present on reads from 2026-12-02 on. */
+export type NoteFigures = Figures & { flows?: QuarterFlow[] };
+
+export type NoteStatus = "ok" | "doubt" | "no-revenue" | "stale" | "none" | "unread" | "problem" | "error";
+export type BusinessNote = {
+  symbol: string;
+  status: NoteStatus;
+  /** Sector, industry and size, or null when the company is not in the list. */
+  what: string | null;
+  revenue: string;
+  cash: string | null;
+  /** Reasons the figures should not be trusted; when any is present no growth figure is given. */
+  cautions: string[];
+  headlines: Array<{ title: string; url: string; date: string }>;
+  headlineLean: string;
+  age: string | null;
+  /** When the site last read the company's figures. */
+  readAt: string | null;
+};
+
+export function dollars(x: number): string {
+  const a = Math.abs(x);
+  const sign = x < 0 ? "−" : "";
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(a >= 1e10 ? 0 : 1)} billion`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(a >= 1e7 ? 0 : 1)} million`;
+  if (a >= 1e3) return `${sign}$${Math.round(a / 1e3).toLocaleString("en-US")},000`;
+  return `${sign}$${Math.round(a)}`;
+}
+
+const pct = (x: number) => `${Math.round(Math.abs(x) * 100)}%`;
+const consecutive = (a: string, b: string) => {
+  const gap = daysBetween(a, b);
+  return gap >= 75 && gap <= 105;
+};
+
+/** How far out of line one quarter must be with BOTH its neighbours to be doubted. */
+export const SPIKE = 4;
+
+/**
+ * Signs that the source's revenue figures are wrong, over the five quarters the summary would quote. Empty when
+ * none. A steady ramp (each quarter a multiple of the last) is not doubted: only a quarter out of line with the
+ * quarters on both sides of it, or a missing quarter.
+ */
+export function figureDoubts(figs: Figures, day: string): string[] {
+  const out: string[] = [];
+  const qs = figs.quarters.filter((q) => q.end <= day).slice(-6);
+  const recent = qs.filter((q) => daysBetween(q.end, day) <= 365 + 200);
+  for (let k = 1; k < recent.length; k++) {
+    const gap = daysBetween(recent[k - 1].end, recent[k].end);
+    if (gap > 105) {
+      out.push(`the source has no figures for a quarter between ${recent[k - 1].end} and ${recent[k].end}`);
+      break;
+    }
+  }
+  const rev = (q: QuarterFig | undefined) => (q?.revenue && q.revenue.lo > 0 ? q.revenue.lo : null);
+  for (let k = 1; k < qs.length - 1; k++) {
+    const a = rev(qs[k - 1]);
+    const b = rev(qs[k]);
+    const c = rev(qs[k + 1]);
+    if (a == null || b == null || c == null) continue;
+    if (b > SPIKE * a && b > SPIKE * c) {
+      out.push(`the quarter to ${qs[k].end} is shown as ${dollars(b)}, several times the quarters on either side (${dollars(a)} and ${dollars(c)}), which usually means a yearly figure has been filed as a quarter`);
+      break;
+    }
+    if (b * SPIKE < a && b * SPIKE < c) {
+      out.push(`the quarter to ${qs[k].end} is shown as ${dollars(b)}, a fraction of the quarters on either side (${dollars(a)} and ${dollars(c)})`);
+      break;
+    }
+  }
+  if (figs.problem) out.push(figs.problem);
+  return out;
+}
+
+function cashLine(figs: NoteFigures, day: string): string | null {
+  const flows = (figs.flows ?? (figs.balance ? [figs.balance] : [])).filter((f) => f.end <= day).sort((a, b) => (a.end < b.end ? -1 : 1));
+  const last = flows[flows.length - 1];
+  if (!last || last.cash == null) return null;
+  const cash = last.cash + (last.shortTerm ?? 0);
+  const held = `${dollars(cash)} of cash${last.shortTerm ? " and short-term investments" : ""} at ${last.end}`;
+  if (last.ocf == null) return `${held}; no cash-flow figure.`;
+  // Four consecutive quarters ending at the newest, when the source has them.
+  const four = flows.slice(-4);
+  const haveYear = four.length === 4 && four.every((f, i) => f.ocf != null && (i === 0 || consecutive(four[i - 1].end, f.end)));
+  const year = haveYear ? four.reduce((s, f) => s + (f.ocf as number), 0) : null;
+  const q = last.ocf;
+  if (q >= 0) return `${held}. The business brought in ${dollars(q)} of cash in that quarter${year != null ? (year >= 0 ? ` and ${dollars(year)} over the last four` : `, but used ${dollars(-year)} over the last four`) : ""}.`;
+  if (year != null && year >= 0) return `${held}. The business used ${dollars(-q)} of cash in that quarter but brought in ${dollars(year)} over the last four, so one quarter's use says little about how long the cash lasts.`;
+  const runway = cash / -q;
+  const lasts = runway < 1 ? "less than one quarter" : runway > 40 ? "more than 40 quarters" : `about ${Math.round(runway)} quarter${Math.round(runway) === 1 ? "" : "s"}`;
+  return `${held}. The business used ${dollars(-q)} of cash in that quarter${year != null ? ` and ${dollars(-year)} over the last four` : ""}; at the latest quarter's rate the cash covers ${lasts}.`;
+}
+
+function revenueLine(figs: NoteFigures, day: string): { text: string; status: NoteStatus; age: string | null } {
+  const f = computeFacts(figs, day);
+  if (!f) {
+    const n = figs.quarters.filter((q) => q.end <= day).length;
+    return { text: `No revenue is shown in any of the ${n} quarter${n === 1 ? "" : "s"} on file. That is usual for a company still developing its product, but the source also leaves the figure blank when it simply does not have it.`, status: "no-revenue", age: figs.balance ? `Figures for the quarter to ${figs.balance.end}, ${daysBetween(figs.balance.end, day)} days old.` : null };
+  }
+  const age = `Figures for the quarter to ${f.latestEnd}, ${f.ageDays} days old.`;
+  if (f.ageDays > GROWTH_RULE.maxFigureAgeDays) return { text: `The newest revenue figure is for the quarter to ${f.latestEnd}, more than ${GROWTH_RULE.maxFigureAgeDays} days ago, so it is too old to describe the business now.`, status: "stale", age };
+  const doubts = figureDoubts(figs, day);
+  if (doubts.length) return { text: "The source's revenue figures look unreliable, so no growth figure is given.", status: figs.problem ? "problem" : "doubt", age };
+  const about = f.exact ? "" : "about ";
+  let text = f.revenue <= 0 ? `No revenue in the quarter to ${f.latestEnd}` : `Revenue of ${about}${dollars(f.revenue)} in the quarter to ${f.latestEnd}`;
+  if (f.firstRevenue) text += ", the first revenue the company has reported in the last four quarters";
+  else if (f.yoy != null && f.yearAgo != null && f.yearAgo > 0) text += Math.abs(f.yoy) < 0.005 ? ", level with a year earlier" : `, ${f.yoy > 0 ? "up" : "down"} ${about}${pct(f.yoy)} on a year earlier (${dollars(f.yearAgo)})`;
+  else if (f.yearAgo === 0) text += ", up from nothing a year earlier";
+  else text += "; the source has no year-earlier quarter to compare";
+  if (f.rises != null && f.steps > 0) text += `. It rose in ${f.rises} of the last ${f.steps} quarter${f.steps === 1 ? "" : "s"}`;
+  return { text: `${text}.`, status: "ok", age };
+}
+
+const leanWords = (lean: Lean | null): string =>
+  !lean ? "Headlines have not been read yet." : lean.count === 0 ? "No headlines in the last 14 days." : `${lean.count} headline${lean.count === 1 ? "" : "s"} in the last 14 days; by a crude count of good and bad words they lean ${lean.lean === "positive" ? "positive" : lean.lean === "negative" ? "negative" : "neither way"}.`;
+
+export type NoteInput = {
+  symbol: string;
+  day: string;
+  market: { sec: string; ind: string; cap: number } | null;
+  stored: { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null } | null;
+  news: { readAt: string; items: NewsItem[] } | null;
+};
+
+export function businessNote(input: NoteInput): BusinessNote {
+  const { symbol, day, market, stored, news } = input;
+  const what = market ? [market.sec, market.ind].filter((s) => s && s !== "n/a").join(" · ") + (market.cap > 0 ? `${market.sec || market.ind ? " · " : ""}worth about ${dollars(market.cap * 1e6)}` : "") : null;
+  const lean = news ? newsLean(news.items, news.readAt) : null;
+  const headlines = news ? [...news.items].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 2) : [];
+  const base = { symbol, what: what || null, headlines, headlineLean: leanWords(lean), readAt: stored?.readAt ?? null };
+  if (!stored) return { ...base, status: "unread", revenue: "The company's figures have not been read yet. Flagged stocks are read first, a few at each half-hourly pass.", cash: null, cautions: [], age: null };
+  if (!stored.figures) {
+    return stored.status === "error"
+      ? { ...base, status: "error", revenue: "The source did not answer for this company; it is tried again within a day.", cash: null, cautions: [], age: null }
+      : { ...base, status: "none", revenue: "The source has no quarterly statements for this company. That is common for a company based abroad that reports twice a year.", cash: null, cautions: [], age: null };
+  }
+  const r = revenueLine(stored.figures, day);
+  const cautions = r.status === "doubt" || r.status === "problem" ? figureDoubts(stored.figures, day) : [];
+  if (stored.status === "error") cautions.push("the last attempt to re-read these figures failed, so they are from an earlier read");
+  return { ...base, status: r.status, revenue: r.text, cash: cashLine(stored.figures, day), cautions, age: r.age };
+}
+
+/** One sentence for a table cell. */
+export const noteSentence = (n: BusinessNote): string => [n.revenue, n.cautions.length ? `Why: ${n.cautions.join("; ")}.` : "", n.cash ?? ""].filter(Boolean).join(" ");

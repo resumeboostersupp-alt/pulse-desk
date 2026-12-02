@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Under $10: the business notes are checked before they are shown",
+    changes: [
+      { kind: "fix", text: "One company was described as having revenue up 1153% on a year ago. The source's figures for it were wrong: a quarter was missing and another was far out of line with the quarters around it. Figures like that are now caught, no growth figure is given, and the reason is shown. The growth lists carry the same caution." },
+      { kind: "fix", text: "A company with no sales yet was shown as having no figures on file. It is now described from its cash: how much it holds, how much the business used in the latest quarter and over the last four, and how long the cash lasts at that rate." },
+      { kind: "feature", text: "Each flagged stock now has a card: what the company does and its size, revenue in dollars beside the year-earlier figure, cash and cash use, the two newest headlines with links, and when the figures were filed and read. A single quarter of cash use is no longer turned into a runway when the business brought cash in over the year." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A scan before the open each morning",
     changes: [
       { kind: "feature", text: "Screener: a new Before the open section. Each weekday from 8:00 a.m. New York time until the open, about every half hour, every stock's last pre-market trade is compared with its last close, and stocks that have moved at least 2.5 times their usual daily move are listed. The trades come from one exchange through Alpaca's free feed, so many stocks have no trade to read; the page says how many did. The after-close scan is unchanged: it can only run once a session has finished." },

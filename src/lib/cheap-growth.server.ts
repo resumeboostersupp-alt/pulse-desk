@@ -69,6 +69,7 @@ import {
   type NewsItem,
   type Tri,
 } from "@/lib/cheap-growth";
+import { businessNote, figureDoubts, noteSentence, type BusinessNote, type NoteFigures } from "@/lib/business-note";
 import { BASE_KIND as CHEAP_BASE_KIND, FORWARD_KINDS as CHEAP_KINDS } from "@/lib/cheap-forward";
 import type { BaseRecord, BaseTally } from "@/lib/cheap-forward";
 import type { Obs } from "@/lib/cheap-screen";
@@ -166,7 +167,7 @@ async function cooling(sql: Sql, host: string, now: Date): Promise<boolean> {
 /** The cheap list writes a share class with a dash (BRK-B); the Nasdaq pages use a dot. */
 const nasdaqSymbol = (s: string) => s.replace(/-/g, ".");
 
-type StoredFigs = { readAt: string; status: "ok" | "none" | "error"; figures: Figures | null; note?: string };
+type StoredFigs = { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null; note?: string };
 type StoredNews = { readAt: string; items: NewsItem[] };
 
 /** One company's figures from the two Nasdaq pages. Throws Refused. */
@@ -178,7 +179,8 @@ async function readFigures(symbol: string): Promise<StoredFigs> {
   await sleep(GAP_MS);
   const page = parseRevenuePage(await fetchFrom(NASDAQ, `${base}/revenue?limit=1`, NASDAQ_HEADERS, "json"));
   const figures = mergeFigures(statements, page);
-  return { readAt, status: figures ? "ok" : "none", figures };
+  // Every statement quarter's cash and operating cash flow is kept too, so the page can say cash use over a year.
+  return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf })) } : null };
 }
 
 /** One company's recent headlines (14 days, at most 20). Throws Refused. */
@@ -231,9 +233,9 @@ async function sparkSeries(symbols: string[]): Promise<Map<string, Dated>> {
 
 // ------------------------------------------------------------------ stored state
 
-async function figsIndex(sql: Sql): Promise<Map<string, { readAt: string; status: string }>> {
-  const rows = await sql<{ key: string; read_at: string | null; status: string | null }>`select key, value->>'readAt' as read_at, value->>'status' as status from kv where key like ${`${FIGS}%`}`;
-  return new Map(rows.map((r) => [r.key.slice(FIGS.length), { readAt: r.read_at ?? "", status: r.status ?? "" }]));
+async function figsIndex(sql: Sql): Promise<Map<string, { readAt: string; status: string; flows: boolean }>> {
+  const rows = await sql<{ key: string; read_at: string | null; status: string | null; flows: boolean | null }>`select key, value->>'readAt' as read_at, value->>'status' as status, (value->'figures'->'flows') is not null as flows from kv where key like ${`${FIGS}%`}`;
+  return new Map(rows.map((r) => [r.key.slice(FIGS.length), { readAt: r.read_at ?? "", status: r.status ?? "", flows: r.flows === true }]));
 }
 
 async function loadPrefixed<T>(sql: Sql, prefix: string, only?: Set<string>): Promise<Map<string, T>> {
@@ -274,9 +276,12 @@ async function rotateFigures(sql: Sql, members: string[], priority: string[], un
   const index = await figsIndex(sql);
   const weekAgo = now.getTime() - GROWTH_RULE.rereadDays * 86400000;
   const dayAgo = now.getTime() - 86400000;
+  const first = new Set(priority);
   const due = (s: string) => {
     const r = index.get(s);
     if (!r) return true;
+    // A flagged company read before the yearly cash figures were kept is read once more, so its note is complete.
+    if (first.has(s) && r.status === "ok" && !r.flows) return true;
     const t = Date.parse(r.readAt);
     if (!Number.isFinite(t)) return true;
     return r.status === "error" ? t < dayAgo : t < weekAgo;
@@ -599,7 +604,7 @@ async function judgeDue(sql: Sql, now: Date): Promise<string> {
 export type GrowthRow = { symbol: string; name: string; close: number; summary: string; ageNote: string | null; counted: boolean };
 
 /** What the page shows beside one price-flagged stock. */
-export type GrowthNoteData = { symbol: string; summary: string; ageNote: string | null; status: "ok" | "stale" | "none" | "unread" | "problem" };
+export type GrowthNoteData = { symbol: string; name: string; summary: string; ageNote: string | null; status: BusinessNote["status"]; detail: BusinessNote };
 
 export type GrowthBoard = {
   registerId: string;
@@ -657,13 +662,16 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
   const { cheapUniverse } = await import("@/lib/cheap-universe-data");
   const names = new Map(cheapUniverse.markets.map((m) => [m.s, m.n]));
   const closes = new Map(latest?.members ?? []);
+  const listed = new Set(latest ? (["G", "E", "N"] as const).flatMap((a) => latest.lists?.[a] ?? []) : []);
+  const listFigs = listed.size ? await loadPrefixed<StoredFigs>(sql, FIGS, listed) : new Map<string, StoredFigs>();
   const rowsFor = (arm: "G" | "E" | "N"): GrowthRow[] => {
     if (!latest) return [];
     const counted = new Set(latest.counted?.[arm] ?? []);
     return (latest.lists?.[arm] ?? []).map((s) => {
       const f = latest.facts?.[s] ?? null;
       const l = latest.news?.[s] ?? null;
-      return { symbol: s, name: todays.get(s)?.name ?? names.get(s) ?? s, close: closes.get(s) ?? NaN, summary: growthSummary(f, l), ageNote: f ? ageNote(f) : null, counted: counted.has(s) };
+      const doubts = latestRow && listFigs.get(s)?.figures ? figureDoubts(listFigs.get(s)!.figures!, latestRow.slot) : [];
+      return { symbol: s, name: todays.get(s)?.name ?? names.get(s) ?? s, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l)}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s) };
     });
   };
 
@@ -675,18 +683,10 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     const want = new Set(cheap.priceFlagged);
     const figs = await loadPrefixed<StoredFigs>(sql, FIGS, want);
     const news = await loadPrefixed<StoredNews>(sql, NEWS, want);
+    const markets = new Map(cheapUniverse.markets.map((m) => [m.s, m]));
     for (const s of cheap.priceFlagged) {
-      const stored = figs.get(s);
-      const n = news.get(s);
-      const lean = n ? newsLean(n.items, n.readAt) : null;
-      const f = stored?.figures ? computeFacts(stored.figures, cheap.day) : null;
-      const status: GrowthNoteData["status"] = !stored ? "unread" : !stored.figures || !f ? "none" : stored.figures.problem ? "problem" : usable(f, stored.figures) ? "ok" : "stale";
-      notes[s] = {
-        symbol: s,
-        summary: status === "ok" ? growthSummary(f, lean) : status === "unread" ? "Company figures not read yet." : status === "none" ? "No quarterly figures on file at the source." : status === "problem" ? "The source's figures disagree with each other, so they are not used." : `Figures too old to use (more than ${GROWTH_RULE.maxFigureAgeDays} days).`,
-        ageNote: f ? ageNote(f) : null,
-        status,
-      };
+      const detail = businessNote({ symbol: s, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null });
+      notes[s] = { symbol: s, name: names.get(s) ?? s, summary: noteSentence(detail), ageNote: detail.age, status: detail.status, detail };
     }
     const index = await figsIndex(sql);
     const weekAgo = now.getTime() - GROWTH_RULE.rereadDays * 86400000;
