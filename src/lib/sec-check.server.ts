@@ -4,7 +4,7 @@
 // company, re-read after 7 days), "sec-pause" (after a 403 or 429: no SEC read for 24 hours, nothing else is tried).
 import type { Sql } from "@/lib/db";
 import { SecRefused, fetchCompanyFacts, fetchTickers, type SecFacts } from "@/lib/outside/sec-facts";
-import { secContact } from "@/lib/outside/sec-contact";
+import { secContact, secContactUnusable } from "@/lib/outside/sec-contact";
 
 export const SEC_FACTS = "sec-facts:";
 const CIKS_KEY = "sec-ciks";
@@ -22,7 +22,7 @@ async function readKv<T>(sql: Sql, key: string): Promise<{ value: T; at: string 
 const writeKv = (sql: Sql, key: string, value: unknown) => sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
 
 export async function collectSecCheck(sql: Sql, symbols: string[], now: Date = new Date(), fetchImpl: typeof fetch = fetch): Promise<string> {
-  if (!secContact()) return "sec check: no contact set (SEC_CONTACT)";
+  if (!secContact()) return secContactUnusable() ? "sec check: the contact is set but holds no email address, so no request was made" : "sec check: no contact set (SEC_CONTACT)";
   const pause = (await readKv<{ until: string; status: number }>(sql, PAUSE_KEY))?.value;
   if (pause && Date.parse(pause.until) > now.getTime()) return `sec check: paused until ${pause.until.slice(0, 16)}Z after a ${pause.status}`;
   const until = Date.now() + 15_000;

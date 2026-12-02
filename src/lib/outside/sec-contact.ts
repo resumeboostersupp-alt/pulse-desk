@@ -22,7 +22,8 @@ const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 export function secContact(): string | null {
   try {
     if (typeof process === "undefined" || !process.env) return null;
-    const raw = process.env.SEC_CONTACT;
+    // SEC_DATA is the name the owner saved it under on the host; either works.
+    const raw = process.env.SEC_CONTACT ?? process.env.SEC_DATA;
     if (typeof raw !== "string") return null;
     const v = raw.trim().replace(/\s+/g, " ");
     if (v.length < 6 || v.length > 200) return null;
@@ -32,6 +33,12 @@ export function secContact(): string | null {
   } catch {
     return null;
   }
+}
+
+/** True when a contact variable is set but unusable (no email address in it). Says nothing about its value. */
+export function secContactUnusable(): boolean {
+  const raw = typeof process !== "undefined" ? process.env?.SEC_CONTACT ?? process.env?.SEC_DATA : undefined;
+  return typeof raw === "string" && raw.trim().length > 0 && secContact() == null;
 }
 
 /** Headers for a sec.gov request, or null when no contact is declared (then make no request). */
