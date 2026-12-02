@@ -7,7 +7,7 @@ import { PAPER_START, paperNow, type PaperAccount } from "@/lib/paper-account";
 import { Pill } from "@/components/ui/pill";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
-export type LivePrices = Record<string, { price: number; asOf: number | null }>;
+export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
@@ -156,7 +156,7 @@ function HoldingsTable({ rows, live, topTenth, topFifth, asOf, paper }: { rows: 
                 <td className={`py-1.5 pr-3 text-xs ${near?.tone ?? "text-muted"}`}>{near?.text ?? "n/a"}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">
                   {fresh ? (
-                    <span title={`Live${fresh.asOf != null ? `, ${time(fresh.asOf)}` : ""}.${r.close != null ? ` Month-end close ${money(r.close)}.` : ""}`}>
+                    <span title={`${fresh.live === false ? "Last price" : "Live"}${fresh.asOf != null ? `, ${time(fresh.asOf)}` : ""}.${r.close != null ? ` Month-end close ${money(r.close)}.` : ""}`}>
                       {money(fresh.price)}
                       {r.close != null && <span className={`block text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>}
                     </span>
@@ -178,7 +178,7 @@ function HoldingsTable({ rows, live, topTenth, topFifth, asOf, paper }: { rows: 
         </tbody>
       </table>
       <p className="mt-1 text-xs text-muted">
-        {live ? "Price is live where a live quote is in; the small figure is its change since the month-end close. Otherwise it is the month-end close." : "Price is the month-end close."} Rank is out of every stock the rule could rank at that month-end.
+        {live ? "Price is the latest quote where one is in (live in market hours, otherwise the last print; hover for its time); the small figure is its change since the month-end close. Otherwise it is the month-end close." : "Price is the month-end close."} Rank is out of every stock the rule could rank at that month-end.
       </p>
     </div>
   );
@@ -282,7 +282,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
   const liveMap = useMemo<LivePrices | undefined>(() => {
     if (live) return live;
     if (!hub.prices.size) return undefined;
-    return Object.fromEntries([...hub.prices].map(([symbol, v]) => [symbol, { price: v.price, asOf: v.asOf }]));
+    return Object.fromEntries([...hub.prices].map(([symbol, v]) => [symbol, { price: v.price, asOf: v.asOf, live: v.status === "live" }]));
   }, [live, hub.prices]);
 
   const h = history?.holding ?? null;

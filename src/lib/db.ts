@@ -94,6 +94,8 @@ function createNeonSql(): Promise<Sql> {
     types.setTypeParser(OID_DATE, identity);
     types.setTypeParser(OID_INTERVAL, identity);
     const pool = new Pool({ connectionString: databaseUrl });
+    // An idle connection the server drops raises "error" on the pool; with no listener that would end the process mid-run.
+    pool.on("error", (error) => console.error("[db] idle client error", error.message));
     return toSql(async <T>(text: string, params: unknown[]) => {
       const res = await pool.query(text, params);
       return res.rows as T[];

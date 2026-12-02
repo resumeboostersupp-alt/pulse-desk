@@ -201,15 +201,19 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
         }
         const fresh = new Set<string>();
         const rows = page.rows.map((row) => {
+          const quoted = new Set<string>();
           const top = row.top.map((o) => {
             const quote = now.quotes[`${row.venue}|${o.id}`];
-            if (quote) fresh.add(`${row.venue}|${row.key}`);
+            if (quote) quoted.add(String(o.id));
             if (!quote) return o;
             // The day's move comes from the stored list. Once the live price has left the stored one by a point or
             // more, that move is out of date (an in-play game can swing tens of points in minutes), so it is not shown.
             return { ...o, price: quote.price ?? o.price, bid: quote.bid, ask: quote.ask, change: moveBesideLive(o.price, quote.price, o.change) };
           });
           if (row.exclusive && top.length > 1) top.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+          // A question counts as live only when the outcome shown as its leader has a live quote: a batch cut short
+          // can quote some outcomes and not others, and a leader picked from mixed prices must not be called live.
+          if (top[0] && quoted.has(String(top[0].id))) fresh.add(`${row.venue}|${row.key}`);
           return { ...row, top };
         });
         // The stored price can be a couple of hours old. A question the live price shows to be all but settled is set

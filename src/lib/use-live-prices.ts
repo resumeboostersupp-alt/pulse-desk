@@ -361,7 +361,11 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
         const at = Date.now();
         for (const q of snap.quotes) {
           if (!wanted.has(q.id)) continue;
-          states.current.set(q.id, mergePrice(states.current.get(q.id), { price: q.price, asOf: null, base: q.open24h, session: null, source: "poll", receivedAt: at }));
+          const held = states.current.get(q.id);
+          const polled = { price: q.price, asOf: null, base: q.open24h, session: null, source: "poll" as const, receivedAt: at };
+          // A streamed tick that has gone stale (the socket dropped) gives way to the polled price; a merge would keep the old tick for ever.
+          const stale = held != null && held.asOf != null && at - held.asOf > LIVE_MS;
+          states.current.set(q.id, stale ? { ...held, ...polled, base: q.open24h ?? held.base } : mergePrice(held, polled));
         }
         dirty.current = true;
       } catch {

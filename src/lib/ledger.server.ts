@@ -60,7 +60,7 @@ const writeEstimates = (sql: Sql, rows: EstimateRow[]) =>
 
 async function collectPrices(sql: Sql): Promise<string> {
   const quotes = await listBoard();
-  const rows = quotes.filter((q) => q.asOf && Number.isFinite(q.price) && q.price > 0).map((q) => [q.feed ?? q.id, q.kind, new Date(q.asOf!).toISOString(), q.price]);
+  const rows = quotes.filter((q) => q.asOf && Number.isFinite(q.price) && q.price > 0).map((q) => [q.feed ?? (q.kind === "crypto" ? `${q.id}@coinbase` : q.id), q.kind, new Date(q.asOf!).toISOString(), q.price]);
   // The quote's own time is the key, so a closed market adds nothing on a repeat run.
   await insertMany(sql, "insert into price_points (symbol, kind, at, price)", "on conflict do nothing", 4, rows, ["", "", "::timestamptz", "::float8"]);
   return `prices ${rows.length}`;
@@ -210,7 +210,10 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const day = sessionDay(now);
   const seen = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'exit' and slot like ${`${day}|%`}`;
   if (seen[0]?.n) return "entries done for this session";
-  const quotes = (await listBoard()).filter((q) => q.feed);
+  // On a Saturday or Sunday session only coins have a new bar; every other market's last bar is still Friday's,
+  // and writing it again would count Friday's levels two or three times.
+  const weekend = [0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay());
+  const quotes = (await listBoard()).filter((q) => q.feed && (!weekend || q.kind === "crypto"));
   const history = await recentRanges(quotes.map((q) => q.feed!));
   // Five sessions can span a weekend and a holiday.
   const due = new Date(now.getTime() + 8 * 86400000).toISOString();
@@ -517,13 +520,21 @@ async function gradeCrowd(sql: Sql): Promise<string> {
   const tickers = [...new Set(open.map((row) => row.subject))].slice(0, 60);
   for (const ticker of tickers) {
     let market: { result?: string; status?: string; expiration_value?: string } | undefined;
+    let failed = false;
     try {
       market = ((await getJson(`https://api.elections.kalshi.com/trade-api/v2/markets/${encodeURIComponent(ticker)}`)) as { market?: typeof market }).market;
     } catch {
+      failed = true;
+    }
+    if (!failed) await new Promise((resolve) => setTimeout(resolve, 150));
+    if (market?.result !== "yes" && market?.result !== "no") {
+      // A contract with no yes or no two weeks past its due time is closed without a score, as entry rows are,
+      // so one delayed or voided event cannot fill the grading window and hold every other contract back.
+      for (const row of open.filter((r) => r.subject === ticker)) {
+        if (Date.now() - Date.parse(row.due_at) > 14 * 86400000) await settle(sql, row.id, null, { result: market?.result ?? null, unsettled: true });
+      }
       continue;
     }
-    await new Promise((resolve) => setTimeout(resolve, 150));
-    if (market?.result !== "yes" && market?.result !== "no") continue;
     for (const row of open.filter((r) => r.subject === ticker)) {
       await settle(sql, row.id, market.result === "yes", { result: market.result, value: market.expiration_value ?? null });
       done += 1;
@@ -583,6 +594,12 @@ async function gradeEntries(sql: Sql): Promise<string> {
           low: Math.min(quote?.low?.[k] ?? Infinity, quote?.close?.[k] ?? Infinity),
           high: Math.max(quote?.high?.[k] ?? -Infinity, quote?.close?.[k] ?? -Infinity),
         })).filter((bar) => Number.isFinite(bar.low) && Number.isFinite(bar.high));
+        // Today's bar is unfinished until the close (and a coin's until midnight UTC): a level touched later in the
+        // day would be scored as a miss, so it is left out until it is final.
+        const clock = new Date();
+        const today = clock.toISOString().slice(0, 10);
+        const final = !/-USD$/.test(symbol) && clock.getUTCHours() >= 21;
+        if (!final) bars = bars.filter((bar) => bar.day < today);
       } catch {
         return;
       }
@@ -972,6 +989,7 @@ export async function trackRecord(): Promise<TrackRecord> {
   const settled = await sql<{ quoted: number; hit: boolean; ours: number | null; grp: string | null }>`
     select quoted, hit, (detail->>'ours')::float8 as ours, detail->>'group' as grp from estimates where kind = 'crowd' and hit is not null order by graded_at desc limit 8000`;
   const [{ n: crowdPending }] = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'crowd' and graded_at is null`;
+  const [{ n: crowdGraded }] = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'crowd' and hit is not null`;
   const bands = PRICE_BANDS.map((_, band) => ({ band, n: 0, yes: 0, sum: 0 }));
   const paired = new Map<string, { n: number; crowd: number; ours: number }>();
   for (const row of settled) {
@@ -999,7 +1017,7 @@ export async function trackRecord(): Promise<TrackRecord> {
     btc: { graded: btc?.graded ?? 0, hits: btc?.hits ?? 0, quoted: btc?.quoted ?? null, inRange: btc?.in_range ?? 0, pending: btc?.pending ?? 0 },
     games: { graded: games?.graded ?? 0, hits: games?.hits ?? 0, quoted: games?.quoted ?? null, pending: games?.pending ?? 0 },
     crowd: {
-      graded: settled.length,
+      graded: crowdGraded,
       pending: crowdPending,
       bands: bands.map((b) => ({ band: b.band, n: b.n, yes: b.yes, price: b.n ? b.sum / b.n : null })),
       paired: [...paired.entries()].map(([group, cell]) => ({ group, n: cell.n, crowd: cell.crowd / cell.n, ours: cell.ours / cell.n })),

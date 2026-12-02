@@ -417,8 +417,13 @@ export async function gradeOptions(sql: Sql, now: Date = new Date()): Promise<st
     }
     throw error;
   }
+  // Today's bar is unfinished until the close; a 5-session return must not end on it.
+  const todayUtc = now.toISOString().slice(0, 10);
+  const todayFinal = now.getUTCHours() >= 21;
   for (const s of batch) {
-    const one = series.get(s.replace(/\./g, "-"));
+    const raw = series.get(s.replace(/\./g, "-"));
+    const cutAt = raw && !todayFinal ? raw.days.findIndex((d) => d >= todayUtc) : -1;
+    const one = raw && cutAt >= 0 ? { days: raw.days.slice(0, cutAt), closes: raw.closes.slice(0, cutAt) } : raw;
     stage.rets[s] = Object.fromEntries(days.map((d) => [d, forwardReturn(one, d)]));
   }
   stage.todo = stage.todo.slice(batch.length);
@@ -505,6 +510,13 @@ export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsB
         if (typeof o.mean === "number" && Array.isArray(o.rets)) pool.set(b.slot, o.rets.map((r) => r - o.mean!));
       }
       t = armTally(arm, graded, written[arm], today, REGISTERED_ON, pool, missing);
+      // A day still waiting to be graded, on or before the day the count was reached, could change the decision
+      // set: no verdict is shown until it is graded or closed.
+      const through = t.decidedThrough;
+      const [waiting] = through
+        ? await sql<{ n: number; first: string | null }>`select count(*) as n, min(slot) as first from estimates where kind in (${FLAG_KINDS[arm]}, ${BASE_KIND}) and graded_at is null and due_at < now() and slot <= ${through}`
+        : [undefined];
+      if (waiting?.n) t = { ...t, status: "collecting", decidedThrough: null, placeboPassShare: null, note: `Waiting for ${waiting.first ?? "an earlier day"} to be graded before the test is judged` };
     }
     arms.push(t);
   }

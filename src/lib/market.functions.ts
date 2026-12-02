@@ -245,7 +245,7 @@ async function coinbaseBars(id: string): Promise<{ price: number; change: number
   if (bars.length < 2) return null;
   const last = bars[bars.length - 1].c;
   const prev = bars[bars.length - 2].c;
-  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Date.now(), bars };
+  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Math.floor(Date.now() / 60000) * 60000, bars };
 }
 
 /** A market's daily bars from the source that actually carries it. */
@@ -332,7 +332,8 @@ export const listBoard = createServerFn({ method: "GET" }).handler(async (): Pro
   const part = await Promise.all(items.map(async (item) => {
     const fromExchange = COINBASE_BARS.has(item.yahoo) ? await coinbaseBars(item.yahoo).catch(() => null) : null;
     const q = fromExchange ?? (COINBASE_BARS.has(item.yahoo) ? null : latest.get(item.yahoo) ?? (await quoteOf(item.yahoo)));
-    return q ? { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: item.yahoo } : null;
+    return q ? { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: COINBASE_BARS.has(item.yahoo) ? undefined : item.yahoo } : null;
+    // No Yahoo feed is handed out for a coin Yahoo does not carry, so nothing downstream reads the wrong token's history.
   }));
   rows.push(...part.filter((row): row is NonNullable<(typeof part)[number]> => row != null));
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol));

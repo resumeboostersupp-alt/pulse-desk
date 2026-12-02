@@ -12,14 +12,16 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Chance } from "@/components/ui/chance";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
+import { closesText } from "@/components/ui/bet-format";
 import { BetWrong } from "@/components/bet-wrong";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
+// The same wording as the opened question, so one question never shows two different closing times.
 const closes = (iso: string | null) => {
   if (!iso) return "";
-  const days = Math.round((Date.parse(iso) - Date.now()) / 86400000);
-  return days <= 0 ? "closes today" : days === 1 ? "closes tomorrow" : `closes in ${days} days`;
+  const text = closesText(iso);
+  return text.charAt(0).toLowerCase() + text.slice(1);
 };
 /** The confidence tier, as the prediction box on each question shows it: both come from src/lib/predict.ts. */
 const TIER: Record<Tier, { label: string; tone: PillTone }> = TIER_BADGE;

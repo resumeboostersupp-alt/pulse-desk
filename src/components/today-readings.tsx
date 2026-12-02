@@ -102,8 +102,8 @@ export function TodayReadings({
   const funds = portfolio?.funds ?? [];
   const out = funds.filter((fund) => fund.up === false);
   const near = funds
-    .filter((fund) => fund.up !== false && fund.line)
-    .map((fund) => ({ fund, room: fund.price / (fund.line as number) - 1 }))
+    .filter((fund) => fund.up !== false && (fund.exit ?? fund.line))
+    .map((fund) => ({ fund, room: fund.price / ((fund.exit ?? fund.line) as number) - 1 }))
     .sort((a, b) => a.room - b.room)[0];
   const spikeRows = spikes?.rows ?? [];
   const describe = (state: string) => {

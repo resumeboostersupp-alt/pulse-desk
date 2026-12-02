@@ -119,6 +119,8 @@ export function Desk() {
   const [setups, setSetups] = useState<Setup[] | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [board, setBoard] = useState<Quote[] | null>(null);
+  const boardRef = useRef<Quote[] | null>(null);
+  boardRef.current = board;
   const [boardError, setBoardError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Quote | null>(null);
   const [series, setSeries] = useState<Series | null>(null);
@@ -148,7 +150,10 @@ export function Desk() {
   };
   const [now, setNow] = useState(() => Date.now());
 
-  function takeBoard(rows: Quote[]) {
+  function takeBoard(fresh: Quote[], keepMissing = false) {
+    // A poll that lost part of the list (one upstream batch failed) must not drop those markets from the board.
+    const got = new Set(fresh.map((row) => row.id));
+    const rows = keepMissing ? [...fresh, ...(boardRef.current ?? []).filter((row) => !got.has(row.id))].sort((a, b) => a.symbol.localeCompare(b.symbol)) : fresh;
     for (const row of rows) {
       if (row.kind !== "crypto") continue;
       const prev = priorCloseOf(row);
@@ -406,7 +411,7 @@ export function Desk() {
       polling.current = true;
       void fetchBoard()
         .then((rows) => {
-          if (rows.length) takeBoard(rows);
+          if (rows.length) takeBoard(rows, true);
         })
         .catch(() => {})
         .finally(() => {
@@ -1747,7 +1752,11 @@ function PriceAlerts({ quotes }: { quotes: Quote[] }) {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    window.localStorage.setItem("pulse-desk-alerts", JSON.stringify(alerts));
+    try {
+      window.localStorage.setItem("pulse-desk-alerts", JSON.stringify(alerts));
+    } catch {
+      /* storage is blocked: the alerts last until the page closes */
+    }
   }, [alerts, ready]);
   const add = () => {
     const price = Number(level);

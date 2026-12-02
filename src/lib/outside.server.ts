@@ -85,7 +85,8 @@ export type HoldingContext = { lines: Array<{ source: string; url: string; text:
  */
 export async function holdingContext(sql: Sql, symbol: string, kind: string, name: string): Promise<HoldingContext> {
   const clean = symbol.toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 12);
-  const id = `holding-context:${clean}`;
+  // The stored sentence uses the caller's name and kind, so both are part of the key: one caller cannot set another's text.
+  const id = `holding-context:${clean}:${kind.toLowerCase().replace(/[^a-z]/g, "").slice(0, 12)}:${name.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim().slice(0, 80)}`;
   return sharedFill(fills as Map<string, Promise<HoldingContext>>, id, () => fillHolding(sql, id, clean, kind, name));
 }
 

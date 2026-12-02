@@ -17,7 +17,7 @@ export const Route = createFileRoute("/api/health")({
           const { judgeBets, listFresh, worst, VENUES, VENUE_NAME } = await import("@/lib/bets-health");
           const sql = await getSql();
           const [run] = await sql<{ age: number | null; ok: boolean | null }>`select extract(epoch from (now() - at)) / 60 as age, ok from collector_runs where note <> 'started' order by id desc limit 1`;
-          const [price] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from price_points`;
+          const [price] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from price_points where symbol not like '%@coinbase'`;
           const [scan] = await sql<{ age: number | null }>`select (current_date - max(day)) as age from screen_days`;
           const [plays] = await sql<{ as_of: string | null }>`select value->>'asOf' as as_of from kv where key = 'plays'`;
           const [bets] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(seen_at))) / 60 as age from bets`;

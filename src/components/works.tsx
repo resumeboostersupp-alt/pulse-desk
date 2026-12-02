@@ -108,7 +108,9 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
               </thead>
               <tbody className="font-mono text-xs">
                 {now.funds.map((fund) => {
-                  const room = fund.line ? fund.price / fund.line - 1 : null;
+                  // The level the next month-end close must beat, the same one the action board uses; the plain average is the fallback.
+                  const level = fund.exit ?? fund.line;
+                  const room = level ? fund.price / level - 1 : null;
                   return (
                     <tr key={fund.symbol} className="border-t border-border">
                       <td className="px-4 py-2">
@@ -118,7 +120,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                       </td>
                       <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up === false ? "Out: in cash" : fund.up ? "Held" : "Held, too new to read"}</td>
                       <td className="px-2 py-2">{money(fund.price)}</td>
-                      <td className="px-2 py-2">{fund.line ? money(fund.line) : "—"}</td>
+                      <td className="px-2 py-2">{level ? money(level) : "—"}</td>
                       <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null ? "—" : signed(room)}</td>
                       <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
                       <td className="px-4 py-2">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>

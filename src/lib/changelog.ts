@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A full bug audit: 16 fixes",
+    changes: [
+      { kind: "fix", text: "Records: price levels for stocks, funds, futures and currencies were written again on Saturday and Sunday from Friday's prices, so Friday counted two or three times; that has stopped. Levels and the options test are no longer scored on a day that is still trading. Toncoin's levels were being built from the wrong token's history and are now left out. One delayed prediction-market question can no longer hold up the scoring of every other one, and the count of scored questions is now the true total." },
+      { kind: "fix", text: "Pages: the What works and Today pages measured a fund's room against the wrong line and could disagree with the action board; all three now use the same level. A price shown out of market hours is called the last price, not live. A coin whose stream drops now falls back to a polled price instead of freezing. A question on the Kalshi and Polymarket pages is marked live only when its leading outcome has a live quote, and its closing time reads the same in the list and when opened. A partly failed refresh no longer makes markets vanish from the board. The price-alert box no longer crashes where the browser blocks storage." },
+      { kind: "fix", text: "Behind the scenes: a dropped database connection can no longer end a collector run midway, the health check no longer reads as fine on one coin's price alone, and a cached note about a holding can no longer be set by one request for everyone else. Fourteen other reported problems were checked and found not to be bugs." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Four coins were showing the wrong prices",
     changes: [
       { kind: "fix", text: "TON, UNI, APT and SUI on the Crypto page read their prices and history from the wrong place: TON showed a different, nearly dead token, and the other three often had no price. All four now read the right coin. Toncoin's history comes from the exchange's own daily candles and goes back about a year, shorter than the other coins'. The live prices from the exchange were always correct; the daily history and anything computed from it for these four were not." },
