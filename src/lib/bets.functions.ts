@@ -1,7 +1,23 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { BetGaps, BetPage, BetQuery, BetRecord, QuestionPage } from "@/lib/bets.server";
+import type { BetDetail } from "@/lib/bet-detail.server";
+import type { MediaRead } from "@/lib/bet-media";
+import type { OutsideReads } from "@/lib/outside.server";
+import type { OutsideRecord } from "@/lib/outside-record";
 
 export type BetsResult = BetPage & { unavailable: string | null };
+
+/**
+ * What a panel gets when its server call failed, as opposed to finding nothing: a plain reason it can show with a
+ * retry. Only the panels in this file's own components receive it; the lists keep their own shapes.
+ */
+export type Failed = { failed: string };
+export const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
+const failedWith = (error: unknown, what: string): Failed => {
+  const message = error instanceof Error ? error.message : "";
+  // A database or network message is not for a visitor; a timeout is worth naming.
+  return { failed: /timeout|timed out|abort/i.test(message) ? `${what} took too long to answer.` : `${what} could not be read just now.` };
+};
 
 /** One page of the stored prediction-market bets, filtered and sorted as asked. */
 export const loadBets = createServerFn({ method: "POST" })
@@ -56,7 +72,9 @@ export const loadLiveQuotes = createServerFn({ method: "POST" })
   .validator((input: { kalshi: string[]; polymarket: string[] }) => input)
   .handler(async ({ data }) => {
     try {
-      const { liveQuotes } = await import("@/lib/bets.server");
+      const { liveQuotes, loadRefusals } = await import("@/lib/bets.server");
+      // Refusals other server instances saw, so an exchange that refused is not asked again from here either.
+      await import("@/lib/db").then(async ({ getSql }) => loadRefusals(await getSql())).catch(() => undefined);
       return await liveQuotes({ kalshi: Array.isArray(data.kalshi) ? data.kalshi : [], polymarket: Array.isArray(data.polymarket) ? data.polymarket : [] });
     } catch {
       return null;
@@ -78,50 +96,50 @@ export const loadQuestions = createServerFn({ method: "POST" })
     }
   });
 
-/** One question in full, with live quotes, sizes, rules and a month of price. null when it is not in the stored list. */
+/** One question in full, with live quotes, sizes, rules and a month of price. null when it is not in the stored list; a reason when the read failed. */
 export const loadBetDetail = createServerFn({ method: "POST" })
   .validator((input: { venue: string; key: string }) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<BetDetail | Failed | null> => {
     try {
       const { getSql } = await import("@/lib/db");
       const { betDetail } = await import("@/lib/bet-detail.server");
-      return await betDetail(await getSql(), String(data.venue), String(data.key));
-    } catch {
-      return null;
+      return await betDetail(await getSql(), String(data?.venue ?? ""), String(data?.key ?? ""));
+    } catch (error) {
+      return failedWith(error, "This question");
     }
   });
 
 /** What recent headlines say about one question. The title and outcome names come from the stored question, not from the caller. */
 export const loadBetMedia = createServerFn({ method: "POST" })
   .validator((input: { venue: string; key: string }) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<MediaRead | Failed | null> => {
     try {
       const { getSql } = await import("@/lib/db");
       const { betDetail } = await import("@/lib/bet-detail.server");
       const { betMedia } = await import("@/lib/bet-media.server");
       const sql = await getSql();
-      const detail = await betDetail(sql, String(data.venue), String(data.key));
+      const detail = await betDetail(sql, String(data?.venue ?? ""), String(data?.key ?? ""));
       if (!detail) return null;
       const labels = detail.outcomes.slice(0, 30).flatMap((o) => [o.outcome, o.other]).filter(Boolean);
       return await betMedia(sql, detail.venue, String(data.key), detail.title, labels);
-    } catch {
-      return null;
+    } catch (error) {
+      return failedWith(error, "The news search");
     }
   });
 
 /** What outside sources say about one question. The question is read from the stored list, not from the caller. */
 export const loadBetOutside = createServerFn({ method: "POST" })
   .validator((input: { venue: string; key: string }) => input)
-  .handler(async ({ data }) => {
+  .handler(async ({ data }): Promise<OutsideReads | Failed | null> => {
     try {
       const { getSql } = await import("@/lib/db");
       const { betDetail } = await import("@/lib/bet-detail.server");
       const { outsideFor } = await import("@/lib/outside.server");
       const sql = await getSql();
-      const detail = await betDetail(sql, String(data.venue), String(data.key));
+      const detail = await betDetail(sql, String(data?.venue ?? ""), String(data?.key ?? ""));
       return detail ? await outsideFor(sql, String(data.key), detail) : null;
-    } catch {
-      return null;
+    } catch (error) {
+      return failedWith(error, "The outside sources");
     }
   });
 
@@ -138,14 +156,14 @@ export const loadHoldingContext = createServerFn({ method: "POST" })
     }
   });
 
-/** The forward record of outside sources against the exchanges' prices, and the gaps open now. */
-export const loadOutsideRecord = createServerFn({ method: "POST" }).handler(async () => {
+/** The forward record of outside sources against the exchanges' prices, and the gaps open now. A reason when it could not be read. */
+export const loadOutsideRecord = createServerFn({ method: "POST" }).handler(async (): Promise<OutsideRecord | Failed> => {
   try {
     const { getSql } = await import("@/lib/db");
     const { outsideRecord } = await import("@/lib/outside-ledger.server");
     return await outsideRecord(await getSql());
-  } catch {
-    return null;
+  } catch (error) {
+    return failedWith(error, "The forward record");
   }
 });
 

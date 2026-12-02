@@ -4,6 +4,7 @@ import { shrinkResults } from "@/lib/shrink-results";
 import { cheapYes } from "@/lib/cheap-yes-results";
 import { fieldCoherence } from "@/lib/field-coherence-results";
 import { accuracy } from "@/lib/accuracy-results";
+import { kalshiFills } from "@/lib/kalshi-fills-results";
 import { AccuracyAudit } from "@/components/bet-accuracy";
 import type { BetRecord } from "@/lib/bets.server";
 
@@ -64,7 +65,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
   return (
     <details className="mt-3 rounded-xl border border-border bg-bg">
       <summary className="cursor-pointer px-4 py-3 text-sm">
-        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Five tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. What outside sources say is now being tracked forward at real asking prices.`}</span>
+        Can anything predict these bets better than the price? <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Six tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. What outside sources say is now being tracked forward at real asking prices.`}</span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
         <div>
@@ -131,6 +132,16 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
           <div className="mt-2">
             <AccuracyAudit />
           </div>
+
+        <div>
+          <p className="font-medium">6. Kalshi's own trade history: cheap "yes" and resting "no" orders on favourites: neither held up</p>
+          <p className="mt-1 text-muted">
+            {kalshiFills.archive.tradeRows.toLocaleString()} recorded Kalshi trades to {kalshiFills.archive.lastTrade.slice(0, 10)}, on daily weather, coin and economic-release questions, each fill at least a day before the close. "Yes" bought at 2 to 15 cents did not come true less often than its price in a way that held up: before May 2025 it came true more often, by {((kalshiFills.armA.halves.pre.mean ?? 0) * 100).toFixed(1)} cents a contract ({kalshiFills.armA.halves.pre.events.toLocaleString()} questions); after, slightly less often, but within chance ({Math.abs(kalshiFills.armA.halves.post.t ?? 0).toFixed(1)} standard errors).
+          </p>
+          <p className="mt-1 text-muted">
+            A resting "no" order filled at 85 to 98 cents lost {Math.abs((kalshiFills.armB.fullFee.pre.mean ?? 0) * 100).toFixed(1)} cents per dollar after fees before May 2025, and made {((kalshiFills.armB.fullFee.post.mean ?? 0) * 100).toFixed(1)} cents per dollar from May to November 2025, but not steadily: the first half of that stretch did not clear the bar. By the rule written down beforehand that is a fail, so this site does not claim resting orders on favourites pay. A newcomer's order also waits behind the ones in this record, and one wrong favourite at 91 cents wipes out about ten wins. The trades are a third party's collection, not checked against the exchange.
+          </p>
+        </div>
         </div>
 
         <p className="text-xs text-muted">

@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadBetMedia } from "@/lib/bets.functions";
+import { isFailed, loadBetMedia, type Failed } from "@/lib/bets.functions";
 import { leaderOf } from "@/lib/bets";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import type { MediaRead } from "@/lib/bet-media";
 
 const ago = (iso: string) => {
-  const days = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "date not given";
+  const days = Math.floor((Date.now() - t) / 86400000);
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 };
 
@@ -17,23 +19,35 @@ const ago = (iso: string) => {
  */
 export function BetMedia({ detail, venue, questionKey }: { detail: BetDetail; venue: string; questionKey: string }) {
   const fetchMedia = useServerFn(loadBetMedia);
-  const [media, setMedia] = useState<MediaRead | null | undefined>(undefined);
+  const [media, setMedia] = useState<MediaRead | Failed | null | undefined>(undefined);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     setMedia(undefined);
     fetchMedia({ data: { venue, key: questionKey } })
-      .then((m) => live && setMedia(m))
-      .catch(() => live && setMedia(null));
+      .then((m) => live && setMedia(m ?? null))
+      .catch(() => live && setMedia({ failed: "The news search could not be read just now." }));
     return () => {
       live = false;
     };
-  }, [fetchMedia, venue, questionKey]);
+  }, [fetchMedia, venue, questionKey, attempt]);
 
   if (media === undefined) return <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">Looking for what the media is saying about this…</p>;
-  if (!media || media.found === 0) return <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">What the media is predicting: no headlines about this question were found in the last two weeks.</p>;
+  if (isFailed(media))
+    return (
+      <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">
+        What the media is predicting: {media.failed}{" "}
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="text-primary hover:underline">Try again</button>
+      </p>
+    );
+  // null is the news search not answering with nothing found before, which is not the same as no headlines.
+  if (!media) return <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">What the media is predicting: the news search did not answer, so nothing can be said about coverage right now.</p>;
+  if (media.found === 0) return <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">What the media is predicting: no headlines about this question were found in the last two weeks.</p>;
 
   const lead = leaderOf(detail.outcomes, detail.exclusive);
-  const top = media.named[0];
+  const named = Array.isArray(media.named) ? media.named : [];
+  const headlines = Array.isArray(media.headlines) ? media.headlines : [];
+  const top = named[0];
   const favourite = lead?.named ? lead.label : null;
   const same = top && favourite ? top.label.toLowerCase() === favourite.toLowerCase() : null;
   return (
@@ -50,14 +64,14 @@ export function BetMedia({ detail, venue, questionKey }: { detail: BetDetail; ve
           {media.found} headlines from {media.outlets} outlets in the last {media.days} days. {media.likely + media.unlikely === 0 ? "None uses a word that says which way it will go." : `${media.likely} use words that say it is likely ("expected to", "set to", "likely") and ${media.unlikely} words that say it is not ("unlikely", "won't", "doubt").`}
         </p>
       )}
-      {media.named.length > 1 && (
+      {named.length > 1 && (
         <p className="mt-1 text-xs text-muted">
-          Then: {media.named.slice(1).map((n) => `${n.label} (${n.headlines}${n.calls ? `, ${n.calls} calls` : ""})`).join(", ")}.
+          Then: {named.slice(1).map((n) => `${n.label} (${n.headlines}${n.calls ? `, ${n.calls} calls` : ""})`).join(", ")}.
         </p>
       )}
       <ul className="mt-2 space-y-1 text-xs">
-        {media.headlines.map((h) => (
-          <li key={h.url}>
+        {headlines.map((h, i) => (
+          <li key={`${h.url}-${i}`}>
             <a href={h.url} target="_blank" rel="noreferrer" className="hover:underline">
               {h.title}
             </a>{" "}

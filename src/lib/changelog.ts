@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A simpler dashboard, sturdier exchange pages, and Kalshi's own trade history tested",
+    changes: [
+      { kind: "feature", text: "The dashboard is redesigned for phones first: a bottom bar for Today, Kalshi, Polymarket and Holdings, one headline answer at the top of each page, the pick and its chance first in every row, and a light theme that follows the device. Caveats are folded away, not removed." },
+      { kind: "fix", text: "The Kalshi and Polymarket pages now hold up when an exchange refuses or answers oddly: stored quotes are labelled as stored with their age, a refused or partial answer can no longer record a wrong result or empty a list, bad prices from an exchange are dropped, and failed panels say so with a retry." },
+      { kind: "model", text: "72 million recorded Kalshi trades were tested by a rule written down beforehand. Cheap 'yes' bets did not come true less often than priced, and resting 'no' orders on favourites lost money before May 2025 and made a little after, unsteadily. Both fail; the site does not claim either pays." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "An audit of every outside figure: seventeen kinds of fault fixed",
     changes: [
       { kind: "fix", text: "Every outside reader was run over 1,256 live questions and each figure re-derived by hand. Faults fixed include: a Fed figure of 84 where 95 was right, 'will it touch' questions priced with the wrong method, a full-game win chance set against a spread, same-day temperatures that ignored readings already taken, and yes-or-no markets elsewhere matched to the wrong team. A reader that cannot be sure now says nothing." },

@@ -1,10 +1,17 @@
 import type { Sql } from "@/lib/db";
 import { READERS } from "@/lib/outside/readers";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
-import { admitMark, entryFor, resultOf, tally, verdictOf, NEEDED_BLOCKS, THRESHOLD, type Tally } from "@/lib/outside-ledger";
+import { admitMark } from "@/lib/outside-ledger";
+import { family, NAMES, recordBuilder, type Mark, type OutsideGap, type OutsideRecord } from "@/lib/outside-record";
 
 const PER_RUN = 12;
 const BUDGET_MS = 22000;
+
+/** Waits for a promise for at most `ms`, then gives `fallback`; the timer is cleared either way. */
+function capped<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p.catch(() => fallback), new Promise<T>((resolve) => { timer = setTimeout(() => resolve(fallback), Math.max(0, ms)); })]).finally(() => clearTimeout(timer));
+}
 
 /**
  * One pass of the forward record (2026-12-02-outside-forward): takes the most traded questions closing in the
@@ -12,14 +19,18 @@ const BUDGET_MS = 22000;
  * rules), asks every outside reader about it, and writes down each chance a source implies beside the bid and
  * ask of that moment. Rows are never edited.
  */
-export async function markOutside(sql: Sql): Promise<string> {
+export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Promise<string> {
   const started = Date.now();
-  const { searchQuestions } = await import("@/lib/bets.server");
+  // Each question takes an exchange request and up to twelve seconds of outside sources: with less left, wait for the next run.
+  if (deadline - started < 16000) return "outside: skipped, too little time left in this run";
+  const { searchQuestions, claim } = await import("@/lib/bets.server");
+  // Two nudges at once would ask the same questions twice; the second stands down.
+  if (!(await claim(sql, "outside-run", 4))) return "outside: a run is already going";
   const { betDetail } = await import("@/lib/bet-detail.server");
   const seen = new Set((await sql<{ venue: string; event_id: string }>`select venue, event_id from outside_seen where day = current_date`).map((r) => `${r.venue}|${r.event_id}`));
   const soon = (iso: string | null) => iso != null && Date.parse(iso) > Date.now() + 3600000 && Date.parse(iso) < Date.now() + 14 * 86400000;
   const picked: Array<{ venue: string; key: string }> = [];
-  for (let offset = 0; offset < 900 && picked.length < PER_RUN; offset += 60) {
+  for (let offset = 0; offset < 900 && picked.length < PER_RUN && deadline - Date.now() > 16000; offset += 60) {
     const page = await searchQuestions(sql, { offset, decided: true, floor: "any" });
     if (!page.rows.length) break;
     for (const q of page.rows) if (picked.length < PER_RUN && soon(q.closesAt) && !seen.has(`${q.venue}|${q.key}`) && !seen.has(`${q.venue}|${q.key}#miss2`)) picked.push({ venue: q.venue, key: q.key });
@@ -28,18 +39,18 @@ export async function markOutside(sql: Sql): Promise<string> {
   // The exchanges are asked one question at a time; the outside sources are then asked several at once.
   const details = new Map<string, Awaited<ReturnType<typeof betDetail>>>();
   for (const q of picked) {
-    if (Date.now() - started > 9000) break;
-    details.set(`${q.venue}|${q.key}`, await betDetail(sql, q.venue, q.key).catch(() => null));
+    if (Date.now() - started > 9000 || deadline - Date.now() < 15000) break;
+    details.set(`${q.venue}|${q.key}`, await betDetail(sql, q.venue, q.key, Math.min(Date.now() + 8000, deadline - 14000)).catch(() => null));
   }
   let asked = 0;
   let written = 0;
-  for (let i = 0; i < picked.length && Date.now() - started < BUDGET_MS; i += 4) {
+  for (let i = 0; i < picked.length && Date.now() - started < BUDGET_MS && deadline - Date.now() > 4000; i += 4) {
     await Promise.all(
       picked.slice(i, i + 4).map(async (q) => {
         const detail = details.get(`${q.venue}|${q.key}`);
         // Only a question the exchange answered just now is written down: its quotes are of this moment and its
         // rules are in hand. One that did not answer is left for a later run.
-        if (!detail || !detail.live) {
+        if (!detail || !detail.live || detail.closed) {
           // A question its exchange would not answer is tried once more today and then left until tomorrow, so
           // that a run of unanswered questions cannot hold the front of the queue.
           if (details.has(`${q.venue}|${q.key}`)) await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${`${q.key}#miss${seen.has(`${q.venue}|${q.key}#miss1`) ? 2 : 1}`}, current_date) on conflict do nothing`;
@@ -47,8 +58,9 @@ export async function markOutside(sql: Sql): Promise<string> {
         }
         await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${q.key}, current_date) on conflict do nothing`;
         const question: OutsideQuestion = { venue: detail.venue, title: detail.title, category: detail.category, closesAt: detail.closesAt, rules: detail.rules, outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })) };
-        const late = new Promise<OutsideRead[]>((resolve) => setTimeout(() => resolve([]), 12000));
-        const reads = (await Promise.all(READERS.map((reader) => Promise.race([reader(question, Date.now()).catch(() => [] as OutsideRead[]), late])))).flat();
+        // One slow source cannot hold up the rest, and none can run past the run's own deadline.
+        const wait = Math.min(12000, deadline - Date.now() - 2000);
+        const reads = (await Promise.all(READERS.map((reader) => capped(reader(question, Date.now()), wait, [] as OutsideRead[])))).flat().filter((r): r is OutsideRead => r != null && typeof r === "object");
         asked += 1;
         for (const read of reads) {
           if (typeof read.chance !== "number" || !(read.chance >= 0 && read.chance <= 1) || !read.chanceFor) continue;
@@ -56,7 +68,7 @@ export async function markOutside(sql: Sql): Promise<string> {
           // outcome the live answer left out keeps its stored quote, which may be hours old.
           const named = detail.outcomes.filter((o) => o.outcome.toLowerCase() === String(read.chanceFor).toLowerCase());
           const row = named.length === 1 ? named[0] : null;
-          if (!row || !row.fresh) continue;
+          if (!row || !row.fresh || row.closed) continue;
           // Amendment 1: only a chance that is comparable to the exchange's price is written, and how it was made is kept.
           if (!admitMark(read, { title: detail.title, rules: detail.rules, closesAt: detail.closesAt }, Date.now())) continue;
           await sql`insert into outside_marks (venue, id, source, day, event_id, event, outcome, url, chance, bid, ask, closes_at, rev, method, source_as_of)
@@ -70,69 +82,46 @@ export async function markOutside(sql: Sql): Promise<string> {
   return `outside: asked about ${asked} question${asked === 1 ? "" : "s"}, wrote ${written} mark${written === 1 ? "" : "s"}`;
 }
 
-/** Readers that are the same source under several ids are scored together. */
-const family = (source: string) => source.replace(/^(cboe)-.*$/, "$1").replace(/^(deribit)-.*$/, "$1").replace(/^(cleveland)-.*$/, "$1").replace(/-(btc|eth)$/, "");
-const NAMES: Record<string, string> = { cboe: "Cboe options (S&P 500)", deribit: "Deribit options (coins)", "fed-futures": "Fed funds futures", "espn-moneyline": "Bookmakers' line (via ESPN)", "espn-predictor": "ESPN model", cleveland: "Cleveland Fed nowcast", predictit: "PredictIt", smarkets: "Smarkets", manifold: "Manifold (play money)", "weather-models": "Weather model ensembles", "open-meteo-ensemble": "Weather model ensembles" };
+export type { OutsideGap, OutsideSource, OutsideRecord } from "@/lib/outside-record";
 
-export type OutsideGap = { venue: string; event: string; outcome: string; url: string; source: string; chance: number; bid: number | null; ask: number | null; side: "yes" | "no"; price: number; edge: number; closesAt: string | null; at: string };
-export type OutsideSource = { source: string; name: string; marks: number; open: number; settled: Tally; verdict: "usable" | "nothing found" | "filling in"; /** Log loss of the source and of the quote's middle on settled marks: lower is better. */ sourceLoss: number | null; priceLoss: number | null; scored: number };
-export type OutsideRecord = { since: string | null; marks: number; needed: number; threshold: number; sources: OutsideSource[]; all: Tally; gaps: OutsideGap[] };
-
-type Mark = { venue: string; id: string; source: string; at: string; event_id: string; event: string; outcome: string; url: string; chance: number; bid: number | null; ask: number | null; closes_at: string | null; yes: boolean | null; settled: boolean };
+/** Marks read per page. The record reads every mark, in the order written, a page at a time. */
+const PAGE = 5000;
+/** The record changes at most once a collector run; two lists opened together share one read for this long. */
+const RECORD_MS = 60000;
+let lastRecord: { at: number; p: Promise<OutsideRecord> } | null = null;
 
 /** The forward record so far: per source, the paper trades the registered rule made and how the settled ones did; and the gaps open now. */
-export async function outsideRecord(sql: Sql): Promise<OutsideRecord> {
-  const marks = await sql<Mark>`
-    select m.venue, m.id, m.source, to_char(m.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, m.event_id, m.event, m.outcome, m.url, m.chance, m.bid, m.ask,
-      to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, r.yes, (r.venue is not null) as settled
-    from outside_marks m left join bet_results r on r.venue = m.venue and r.id = m.id
-    where m.rev >= 2
-    order by m.at limit 400000`;
-  // The first mark of each bet and source that triggers the rule is the entry; later marks of that pair are ignored.
-  const entered = new Set<string>();
-  const bySource = new Map<string, { marks: number; open: number; rows: Array<{ block: string; result: number; won: boolean; price: number; fee: number }>; sLoss: number; pLoss: number; scored: number }>();
-  // What is open now is read from the latest mark of each bet and source, not from the entry, whose quote may be days old.
-  const latest = new Map<string, Mark>();
-  const hold = (x: number) => Math.min(0.995, Math.max(0.005, x));
+export function outsideRecord(sql: Sql): Promise<OutsideRecord> {
+  if (lastRecord && Date.now() - lastRecord.at < RECORD_MS) return lastRecord.p;
+  const p = readRecord(sql);
+  lastRecord = { at: Date.now(), p };
+  p.catch(() => {
+    if (lastRecord?.p === p) lastRecord = null;
+  });
+  return p;
+}
+
+async function readRecord(sql: Sql): Promise<OutsideRecord> {
+  const build = recordBuilder();
   const now = Date.now();
-  for (const m of marks) {
-    const source = family(m.source);
-    const s = bySource.get(source) ?? { marks: 0, open: 0, rows: [], sLoss: 0, pLoss: 0, scored: 0 };
-    bySource.set(source, s);
-    s.marks += 1;
-    if (m.settled && m.yes != null && m.bid != null && m.ask != null && m.ask > m.bid) {
-      const mid = (Number(m.bid) + Number(m.ask)) / 2;
-      s.sLoss += -Math.log(m.yes ? hold(Number(m.chance)) : 1 - hold(Number(m.chance)));
-      s.pLoss += -Math.log(m.yes ? hold(mid) : 1 - hold(mid));
-      s.scored += 1;
-    }
-    const key = `${m.venue}|${m.id}|${source}`;
-    latest.set(key, m);
-    if (entered.has(key)) continue;
-    const entry = entryFor(m.venue, Number(m.chance), m.bid == null ? null : Number(m.bid), m.ask == null ? null : Number(m.ask));
-    if (!entry) continue;
-    entered.add(key);
-    if (m.settled) {
-      if (m.yes == null) continue;
-      const result = resultOf(entry, m.yes);
-      s.rows.push({ block: `${source}|${m.venue}|${m.event_id}`, result, won: result > 0, price: entry.price, fee: entry.fee });
-    } else if (!m.closes_at || Date.parse(m.closes_at) > now) {
-      s.open += 1;
-    }
+  // Read in pages, in the order the marks were written (ties broken by bet and source), so no mark is left out
+  // however large the table grows and no page has to hold them all. The same rows in the same order as one read.
+  let after: { at: string; venue: string; id: string; source: string } | null = null;
+  for (let page = 0; page < 10000; page++) {
+    const rows = (await sql.query(
+      `select m.venue, m.id, m.source, to_char(m.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, m.at::text as at_key, m.event_id, m.event, m.outcome, m.url, m.chance, m.bid, m.ask,
+         to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, r.yes, (r.venue is not null) as settled
+       from outside_marks m left join bet_results r on r.venue = m.venue and r.id = m.id
+       where m.rev >= 2 and ($1::timestamptz is null or (m.at, m.venue, m.id, m.source) > ($1::timestamptz, $2::text, $3::text, $4::text))
+       order by m.at, m.venue, m.id, m.source limit ${PAGE}`,
+      [after?.at ?? null, after?.venue ?? "", after?.id ?? "", after?.source ?? ""],
+    )) as unknown as Array<Mark & { at_key: string }>;
+    for (const m of rows) build.add(m, now);
+    if (rows.length < PAGE) break;
+    const last = rows[rows.length - 1];
+    after = { at: last.at_key, venue: last.venue, id: last.id, source: last.source };
   }
-  const gaps: OutsideGap[] = [];
-  for (const m of latest.values()) {
-    if (m.settled || (m.closes_at && Date.parse(m.closes_at) <= now)) continue;
-    const entry = entryFor(m.venue, Number(m.chance), m.bid == null ? null : Number(m.bid), m.ask == null ? null : Number(m.ask));
-    if (!entry) continue;
-    const source = family(m.source);
-    gaps.push({ venue: m.venue, event: m.event, outcome: m.outcome, url: m.url, source: NAMES[source] ?? source, chance: Number(m.chance), bid: m.bid, ask: m.ask, side: entry.side, price: entry.price, edge: entry.edge, closesAt: m.closes_at, at: m.at });
-  }
-  const sources = [...bySource.entries()].map(([source, s]) => {
-    const settled = tally(s.rows);
-    return { source, name: NAMES[source] ?? source, marks: s.marks, open: s.open, settled, verdict: verdictOf(settled), sourceLoss: s.scored ? s.sLoss / s.scored : null, priceLoss: s.scored ? s.pLoss / s.scored : null, scored: s.scored };
-  }).sort((a, b) => b.marks - a.marks);
-  return { since: marks[0]?.at.slice(0, 10) ?? null, marks: marks.length, needed: NEEDED_BLOCKS, threshold: THRESHOLD, sources, all: tally([...bySource.values()].flatMap((s) => s.rows.map((r) => ({ ...r, block: r.block.slice(r.block.indexOf("|") + 1) })))), gaps: gaps.sort((a, b) => b.edge - a.edge).slice(0, 40) };
+  return build.finish(now);
 }
 
 export type Pick = {

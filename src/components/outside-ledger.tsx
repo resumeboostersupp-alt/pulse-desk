@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadOutsideRecord } from "@/lib/bets.functions";
+import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
 import type { OutsideRecord } from "@/lib/outside-ledger.server";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -14,21 +14,31 @@ const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixe
  */
 export function OutsideLedger({ only }: { only?: string }) {
   const fetchRecord = useServerFn(loadOutsideRecord);
-  const [record, setRecord] = useState<OutsideRecord | null | undefined>(undefined);
+  const [record, setRecord] = useState<OutsideRecord | Failed | undefined>(undefined);
   const [open, setOpen] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
+    setRecord(undefined);
     fetchRecord()
-      .then((r) => live && setRecord(r))
-      .catch(() => live && setRecord(null));
+      .then((r) => live && setRecord(r ?? { failed: "The forward record could not be read just now." }))
+      .catch(() => live && setRecord({ failed: "The forward record could not be read just now." }));
     return () => {
       live = false;
     };
-  }, [fetchRecord]);
-  if (!record) return null;
-  const gaps = record.gaps.filter((g) => !only || g.venue === only);
-  const usable = record.sources.filter((s) => s.verdict === "usable");
-  const failed = record.sources.filter((s) => s.verdict === "nothing found");
+  }, [fetchRecord, attempt]);
+  if (record === undefined) return <p className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm text-muted">Reading the forward record of outside sources…</p>;
+  if (isFailed(record))
+    return (
+      <p className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm text-muted">
+        Where an outside source disagrees with the price: {record.failed}{" "}
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="text-primary hover:underline">Try again</button>
+      </p>
+    );
+  const gaps = (Array.isArray(record.gaps) ? record.gaps : []).filter((g) => !only || g.venue === only);
+  const sources = Array.isArray(record.sources) ? record.sources : [];
+  const usable = sources.filter((s) => s.verdict === "usable");
+  const failed = sources.filter((s) => s.verdict === "nothing found");
   return (
     <details className="mt-3 rounded-xl border border-border bg-bg" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary className="cursor-pointer px-4 py-3 text-sm">
@@ -36,7 +46,7 @@ export function OutsideLedger({ only }: { only?: string }) {
         <span className="text-muted">
           {record.marks === 0
             ? "The record starts with the collector's next run."
-            : `${gaps.length} open now by 5 points or more after fees. ${usable.length ? `${usable.map((s) => s.name).join(", ")} ${usable.length === 1 ? "has" : "have"} beaten the price so far.` : `Record since ${record.since}: ${record.all.entries} settled paper trades${failed.length ? `; ${failed.length} source${failed.length === 1 ? "" : "s"} tested forward did not beat the price, the rest are still filling in.` : ", nothing decided yet."}`}`}
+            : `${gaps.length} open now by 5 points or more after fees. ${usable.length ? `${usable.map((s) => s.name).join(", ")} ${usable.length === 1 ? "has" : "have"} beaten the price so far.` : `Record since ${record.since ?? "the first mark"}: ${record.all.entries} settled paper trades${failed.length ? `; ${failed.length} source${failed.length === 1 ? "" : "s"} tested forward did not beat the price, the rest are still filling in.` : ", nothing decided yet."}`}`}
         </span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
@@ -81,7 +91,7 @@ export function OutsideLedger({ only }: { only?: string }) {
           <p className="text-muted">{record.marks === 0 ? "Nothing has been written down yet." : "No source is 5 points or more away from an asking price right now."}</p>
         )}
 
-        {record.sources.length > 0 && (
+        {sources.length > 0 && (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
               <caption className="px-3 py-2 text-left text-xs text-muted">The record by source. "Result" is the average return per dollar staked on settled paper trades, after fees.</caption>
@@ -96,7 +106,7 @@ export function OutsideLedger({ only }: { only?: string }) {
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
-                {record.sources.map((s) => (
+                {sources.map((s) => (
                   <tr key={s.source} className="border-t border-border">
                     <td className="px-3 py-1 font-sans">{s.name}</td>
                     <td className="px-2 py-1 text-right">{s.marks}</td>

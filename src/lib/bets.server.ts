@@ -4,6 +4,7 @@
 import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
+import { asOfFor, cleanBets, eventsRead, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiResult, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, polymarketResult, refusalsNow, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -15,9 +16,32 @@ export const BETS_EVERY_HOURS = 0.5;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function getJson(url: string): Promise<{ status: number; body: unknown }> {
-  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, signal: AbortSignal.timeout(15000) });
-  return { status: res.status, body: res.ok ? await res.json() : null };
+/** Never throws; a refused host is not asked again while it cools off (see bets-guard). */
+const getJson = (url: string, timeoutMs = 15000) => fetchJson(url, { timeoutMs });
+
+/** Reads the refusals other server instances wrote down, so this one keeps away from that exchange too. */
+export async function loadRefusals(sql: Sql): Promise<void> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = 'exchange-refusals'`.catch(() => [] as Array<{ value: unknown }>);
+  const kept = parseKept(row?.value, (x): x is Record<string, unknown> => x != null && typeof x === "object" && !Array.isArray(x));
+  for (const [host, at] of Object.entries(kept ?? {})) if (typeof at === "number") noteRefusal(host, at);
+}
+/** Writes down the refusals this instance has seen, for the others. */
+export async function saveRefusals(sql: Sql): Promise<void> {
+  const now = refusalsNow();
+  if (!Object.keys(now).length) return;
+  await sql`insert into kv (key, value, at) values ('exchange-refusals', ${JSON.stringify(now)}::jsonb, now()) on conflict (key) do update set value = case when jsonb_typeof(kv.value) = 'object' then kv.value || excluded.value else excluded.value end, at = excluded.at`.catch(() => undefined);
+}
+
+/**
+ * Takes a turn at a job that must not run twice at once: true for the one caller that moved the marker, false for
+ * every other caller until the marker is `minutes` old. One statement, so two visitors arriving together cannot both win.
+ */
+export async function claim(sql: Sql, key: string, minutes: number): Promise<boolean> {
+  const rows = (await sql.query(
+    `insert into kv (key, value, at) values ($1, 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - make_interval(secs => $2) returning key`,
+    [key, Math.max(1, minutes * 60)],
+  )) as unknown[];
+  return rows.length > 0;
 }
 
 /**
@@ -25,33 +49,35 @@ async function getJson(url: string): Promise<{ status: number; body: unknown }> 
  * last one stopped (`from`) and reports where it stopped in turn. Over a few
  * refreshes every market is covered; reaching the end starts again from the top.
  */
-async function kalshiBets(deadline: number, from: string): Promise<{ bets: Bet[]; pages: number; whole: boolean; refused: boolean; next: string }> {
+async function kalshiBets(deadline: number, from: string): Promise<{ bets: Bet[]; pages: number; whole: boolean; refused: boolean; next: string; failed: boolean; ended: boolean }> {
   const bets: Bet[] = [];
   let cursor = from;
   let pages = 0;
-  for (; pages < 120 && Date.now() < deadline; pages++) {
-    const { status, body } = await getJson(`${KALSHI}/events?status=open&limit=200&with_nested_markets=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
-    // Told to slow down or go away: stop, and keep what was read. Never retry around a refusal.
-    if (status === 429 || status === 403) return { bets, pages, whole: false, refused: true, next: cursor };
-    const data = body as { events?: unknown[]; cursor?: string } | null;
+  for (; pages < 120 && timeLeft(deadline) > 1000; pages++) {
+    const { status, body } = await getJson(`${KALSHI}/events?status=open&limit=200&with_nested_markets=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, timeLeft(deadline));
+    const step = kalshiStep(status, body);
+    // Told to slow down or go away: stop, and keep what was read and the place. Never retry around a refusal.
+    if (step.kind === "refused") return { bets, pages, whole: false, refused: true, next: cursor, failed: false, ended: false };
+    // A timeout or an error page says nothing about the place: keep it and carry on from it next time.
+    if (step.kind === "failed") return { bets, pages, whole: false, refused: false, next: cursor, failed: true, ended: false };
     // A cursor the exchange no longer recognises: start again from the top next time.
-    if (!data?.events) return { bets, pages, whole: false, refused: false, next: "" };
-    for (const event of data.events) bets.push(...fromKalshi(event as Parameters<typeof fromKalshi>[0]));
-    cursor = data.cursor ?? "";
+    if (step.kind === "restart") return { bets, pages, whole: false, refused: false, next: "", failed: false, ended: false };
+    for (const event of step.events) bets.push(...fromKalshi(event as Parameters<typeof fromKalshi>[0]));
     // The end of the list. It is the whole list only if this pass began at the top.
-    if (!cursor) return { bets, pages: pages + 1, whole: !from, refused: false, next: "" };
+    if (step.kind === "end") return { bets, pages: pages + 1, whole: !from, refused: false, next: "", failed: false, ended: true };
+    cursor = step.next;
     await sleep(350);
   }
-  return { bets, pages, whole: false, refused: false, next: cursor };
+  return { bets, pages, whole: false, refused: false, next: cursor, failed: false, ended: false };
 }
 
 async function polymarketBets(deadline: number): Promise<{ bets: Bet[]; pages: number; refused: boolean }> {
   const bets: Bet[] = [];
   let pages = 0;
   // The feed is very large, so it is read most-traded first, fifty events at a time, until the time runs out.
-  for (; pages < 12 && Date.now() < deadline; pages++) {
-    const { status, body } = await getJson(`${POLYMARKET}/events?closed=false&active=true&limit=50&offset=${pages * 50}&order=volume24hr&ascending=false`);
-    if (status === 429 || status === 403) return { bets, pages, refused: true };
+  for (; pages < 12 && timeLeft(deadline) > 1000; pages++) {
+    const { status, body } = await getJson(`${POLYMARKET}/events?closed=false&active=true&limit=50&offset=${pages * 50}&order=volume24hr&ascending=false`, timeLeft(deadline));
+    if (isRefusal(status)) return { bets, pages, refused: true };
     if (!Array.isArray(body) || !body.length) break;
     for (const event of body) bets.push(...fromPolymarket(event as Parameters<typeof fromPolymarket>[0]));
     await sleep(250);
@@ -60,26 +86,37 @@ async function polymarketBets(deadline: number): Promise<{ bets: Bet[]; pages: n
 }
 
 /** Refreshes the stored bets when the last refresh is old enough. Returns a line for the collector's log. */
-export async function refreshBets(sql: Sql, force = false): Promise<string> {
+export async function refreshBets(sql: Sql, force = false, deadline = Date.now() + BUDGET_MS + 10000): Promise<string> {
   if (!force) {
     const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(seen_at))) / 3600 as age from bets`;
     if (last?.age != null && Number(last.age) < BETS_EVERY_HOURS) return "bets fresh";
   }
-  // If a refresh was cut off by the host before it could finish, do not start another on every run:
-  // one attempt every two hours at most, whatever happened to the last.
-  const [tried] = await sql<{ age: number | null }>`select extract(epoch from (now() - at)) / 3600 as age from kv where key = 'bets-started'`;
-  if (!force && tried?.age != null && Number(tried.age) < 1 / 3) return "bets refresh tried recently";
-  await sql`insert into kv (key, value, at) values ('bets-started', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at`;
+  if (timeLeft(deadline) < 8000) return "bets refresh skipped: too little time left in this run";
+  // If a refresh was cut off by the host before it could finish, do not start another on every run: one attempt
+  // every twenty minutes at most, whatever happened to the last. Taken in one statement, so two visitors' nudges
+  // arriving together cannot both start one.
+  if (force) await sql`insert into kv (key, value, at) values ('bets-started', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at`;
+  else if (!(await claim(sql, "bets-started", 20))) return "bets refresh tried recently";
+  await loadRefusals(sql);
   const started = Date.now();
+  const [startedAt] = await sql<{ at: string }>`select now()::text as at`;
   // The two are read one after the other, each with half the time.
+  const budget = Math.min(BUDGET_MS, timeLeft(deadline) - 5000);
   const [place] = await sql<{ value: unknown }>`select value from kv where key = 'bets-cursor'`;
   const from = typeof place?.value === "string" ? place.value.replace(/^"|"$/g, "") : "";
-  const kalshi = await kalshiBets(started + BUDGET_MS / 2, from);
-  await sql`insert into kv (key, value, at) values ('bets-cursor', ${JSON.stringify(kalshi.next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
-  const poly = await polymarketBets(Date.now() + BUDGET_MS / 2);
-  // A market can appear under two events, or on two pages if the list shifts while it is read. Keep one.
-  const all = [...new Map([...kalshi.bets, ...poly.bets].map((bet) => [`${bet.venue}|${bet.id}`, bet])).values()];
-  if (!all.length) return `bets: nothing read${kalshi.refused || poly.refused ? " (an exchange refused the request)" : ""}`;
+  // A pass of Kalshi's whole list starts when a refresh begins at the top; its start is kept until it reaches the end.
+  if (!from) await sql`insert into kv (key, value, at) values ('bets-pass', ${JSON.stringify(startedAt?.at ?? "")}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  const kalshi = await kalshiBets(started + budget / 2, from);
+  const poly = await polymarketBets(Date.now() + budget / 2);
+  const saveCursor = () => sql`insert into kv (key, value, at) values ('bets-cursor', ${JSON.stringify(kalshi.next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  // A market can appear under two events, or on two pages if the list shifts while it is read. Keep one, and only
+  // what can be shown: a price from 0 to 1, a bid below the ask, an outcome with a name.
+  const all = cleanBets([...kalshi.bets, ...poly.bets]);
+  await saveRefusals(sql);
+  if (!all.length) {
+    await saveCursor();
+    return `bets: nothing read${kalshi.refused || poly.refused ? " (an exchange refused the request)" : kalshi.failed ? " (Kalshi did not answer)" : ""}; the stored list is kept`;
+  }
   // One statement per two thousand rows: the rows travel as a single piece of JSON.
   for (let i = 0; i < all.length; i += 2000) {
     const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey, change_day: b.changeDay }));
@@ -91,15 +128,39 @@ export async function refreshBets(sql: Sql, force = false): Promise<string> {
       [JSON.stringify(chunk)],
     );
   }
+  // The place in Kalshi's list moves on only once what was read up to it is stored.
+  await saveCursor();
+  // Within an event read just now, a bet that was not in the answer has closed or settled: the exchanges list only
+  // open markets. It is taken off now rather than shown as open for two more days.
+  const read = eventsRead(all);
+  let closed = 0;
+  for (const venue of ["kalshi", "polymarket"] as const) {
+    if (!read[venue].length) continue;
+    const gone = (await sql.query(`delete from bets where venue = $1 and event_id = any($2::text[]) and seen_at < $3::timestamptz returning id`, [venue, read[venue], startedAt?.at])) as unknown[];
+    closed += gone.length;
+  }
+  // A whole pass of Kalshi's list has reached its end: an event it did not see has closed (Kalshi lists open events only).
+  const endOfPass = kalshi.ended;
+  if (endOfPass) {
+    const [pass] = await sql<{ value: unknown }>`select value from kv where key = 'bets-pass'`;
+    const passStart = typeof pass?.value === "string" && pass.value.replace(/^"|"$/g, "") ? pass.value.replace(/^"|"$/g, "") : null;
+    if (passStart) {
+      const [n] = (await sql.query(`select count(*) filter (where seen_at >= $1::timestamptz)::int as seen, count(*) filter (where seen_at < $1::timestamptz)::int as old from bets where venue = 'kalshi'`, [passStart])) as unknown as Array<{ seen: number; old: number }>;
+      if (mayPrunePass({ whole: true, refused: false, seenInPass: Number(n?.seen ?? 0), notSeen: Number(n?.old ?? 0) })) {
+        const gone = (await sql.query(`delete from bets where venue = 'kalshi' and seen_at < $1::timestamptz returning id`, [passStart])) as unknown[];
+        closed += gone.length;
+      }
+    }
+  }
   // What this refresh covered, so the page can say whether the list is whole.
-  const cover = { kalshiWhole: kalshi.whole || (!kalshi.next && !kalshi.refused), kalshiPages: kalshi.pages, polymarketEvents: poly.pages * 50, refused: kalshi.refused || poly.refused };
+  const cover = { kalshiWhole: kalshi.whole || endOfPass, kalshiPages: kalshi.pages, polymarketEvents: poly.pages * 50, refused: kalshi.refused || poly.refused };
   await sql`insert into kv (key, value, at) values ('bets-cover', ${JSON.stringify(cover)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   // Write down today's price for the actively traded bets that settle soon, once a day. These are graded later.
   const marked = await markBets(sql);
   // A bet that has not been seen for two days has closed or been delisted.
   await sql`delete from bets where seen_at < now() - interval '2 days'`;
   const note = `${kalshi.bets.length} Kalshi (${kalshi.pages} pages${kalshi.whole ? ", all" : ", partial"}) and ${poly.bets.length} Polymarket (${poly.pages * 50} most traded events)`;
-  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
+  return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
 }
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; category: string; price: number | null; bid: number | null; ask: number | null; volumeDay: number; volume: number; closesAt: string | null; url: string };
@@ -126,6 +187,17 @@ const SORTS: Record<string, string> = {
 };
 /** Price bands a visitor can filter on, as [low, high). */
 const BANDS: Record<string, [number, number]> = { long: [0, 0.1], lean_no: [0.1, 0.4], toss: [0.4, 0.6], lean_yes: [0.6, 0.9], sure: [0.9, 1.01] };
+
+/**
+ * How old the stored list is, and what the last refresh covered. For one exchange, that exchange's last read; for
+ * both, the older of the two, so a list one exchange has stopped answering for is never dated by the other's.
+ * A cover entry that is not the expected shape is treated as missing rather than breaking the page.
+ */
+async function listMeta(sql: Sql, venue?: string): Promise<{ asOf: string | null; cover: BetCover | null }> {
+  const latest = await sql<{ venue: string; at: string | null }>`select venue, to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets group by venue`;
+  const [coverRow] = await sql<{ value: unknown }>`select value from kv where key = 'bets-cover'`;
+  return { asOf: asOfFor(latest, venue === "kalshi" || venue === "polymarket" ? venue : undefined), cover: parseKept(coverRow?.value, isCover) };
+}
 
 /** One page of stored bets. Every value from the visitor is passed as a parameter; only the sort is chosen from a fixed list. */
 export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
@@ -162,16 +234,14 @@ export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
     params,
   )) as unknown as BetRow[];
   const [count] = (await sql.query(`select count(*)::int as n from bets where ${cond}`, params)) as unknown as Array<{ n: number }>;
-  const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
+  const { asOf, cover } = await listMeta(sql, query.venue);
   const counts = await sql<{ venue: string; n: number }>`select venue, count(*)::int as n from bets group by venue order by venue`;
   const categories = await sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' group by venue, category having count(*) >= 5 order by count(*) desc limit 60`;
-  const [coverRow] = await sql<{ value: BetCover | string }>`select value from kv where key = 'bets-cover'`;
-  const cover = coverRow?.value == null ? null : ((typeof coverRow.value === "string" ? JSON.parse(coverRow.value) : coverRow.value) as BetCover);
   return {
     cover,
     rows: rows.map((row) => ({ ...row, price: row.price == null ? null : Number(row.price), bid: row.bid == null ? null : Number(row.bid), ask: row.ask == null ? null : Number(row.ask), volumeDay: Number(row.volumeDay), volume: Number(row.volume) })),
     total: Number(count?.n ?? 0),
-    asOf: meta?.at ?? null,
+    asOf,
     counts: counts.map((c) => ({ venue: c.venue, n: Number(c.n) })),
     categories: categories.map((c) => ({ venue: c.venue, category: c.category, n: Number(c.n) })),
   };
@@ -200,59 +270,73 @@ async function markBets(sql: Sql): Promise<string> {
 
 /**
  * Looks up how closed bets settled, a few hundred at a time. Called on its own
- * schedule; stops at once if an exchange refuses. A bet with no result two
- * weeks after it closed is recorded as void so it is not asked about again.
+ * schedule. Each exchange is asked on its own: a refusal from one stops that one
+ * and never the other. A bet with no result two weeks after it closed is recorded
+ * as void so it is not asked about again, but only when the exchange answered the
+ * request that asked about it; a refusal, a timeout or an error page writes nothing.
  */
-export async function gradeBets(sql: Sql): Promise<string> {
+export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promise<string> {
+  // Each exchange gets its own share of the queue, so bets one exchange will not answer about cannot fill it.
   const due = await sql<{ venue: string; id: string; old: boolean }>`
-    select m.venue, m.id, bool_or(m.closes_at < now() - interval '14 days') as old
-    from (select venue, id, closes_at from bet_marks union all select venue, id, closes_at from outside_marks where closes_at is not null) m
-    where m.closes_at < now() - interval '2 hours'
-      and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
-    group by m.venue, m.id order by min(m.closes_at) limit 600`;
+    select venue, id, old from (
+      select m.venue, m.id, bool_or(m.closes_at < now() - interval '14 days') as old,
+        row_number() over (partition by m.venue order by min(m.closes_at)) as n
+      from (select venue, id, closes_at from bet_marks union all select venue, id, closes_at from outside_marks where closes_at is not null) m
+      where m.closes_at < now() - interval '2 hours'
+        and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
+      group by m.venue, m.id) t
+    where n <= 300`;
   if (!due.length) return "no closed bets to grade";
+  await loadRefusals(sql);
   const found = new Map<string, boolean>();
-  let refused = false;
+  const answered = new Set<string>();
+  const refused = { kalshi: false, polymarket: false };
+  let failed = 0;
   const kalshi = due.filter((d) => d.venue === "kalshi").map((d) => d.id);
-  for (let i = 0; i < kalshi.length && !refused; i += 60) {
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.slice(i, i + 60).map(encodeURIComponent).join(",")}`);
-    if (status === 429 || status === 403) {
-      refused = true;
+  for (let i = 0; i < kalshi.length && timeLeft(deadline) > 2000; i += 60) {
+    const batch = kalshi.slice(i, i + 60);
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, timeLeft(deadline));
+    if (isRefusal(status)) {
+      refused.kalshi = true;
       break;
     }
-    for (const m of ((body as { markets?: Array<{ ticker?: string; result?: string }> } | null)?.markets ?? [])) {
-      if (m.ticker && (m.result === "yes" || m.result === "no")) found.set(`kalshi|${m.ticker}`, m.result === "yes");
+    const markets = (body as { markets?: unknown } | null)?.markets;
+    if (status !== 200 || !Array.isArray(markets)) {
+      failed += 1;
+      continue;
+    }
+    for (const id of batch) answered.add(`kalshi|${id}`);
+    for (const m of markets as Array<{ ticker?: string; result?: string }>) {
+      const yes = kalshiResult(m);
+      if (m?.ticker && yes != null) found.set(`kalshi|${m.ticker}`, yes);
     }
     await sleep(350);
   }
   const poly = due.filter((d) => d.venue === "polymarket").map((d) => d.id);
-  for (let i = 0; i < poly.length && !refused; i += 40) {
-    const { status, body } = await getJson(`${POLYMARKET}/markets?closed=true&limit=100&${poly.slice(i, i + 40).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
-    if (status === 429 || status === 403) {
-      refused = true;
+  for (let i = 0; i < poly.length && timeLeft(deadline) > 2000; i += 40) {
+    const batch = poly.slice(i, i + 40);
+    const { status, body } = await getJson(`${POLYMARKET}/markets?closed=true&limit=100&${batch.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
+    if (isRefusal(status)) {
+      refused.polymarket = true;
       break;
     }
-    for (const m of (Array.isArray(body) ? (body as Array<{ id?: string | number; closed?: boolean; outcomePrices?: unknown }>) : [])) {
-      if (m.id == null || m.closed !== true) continue;
-      let prices: unknown = m.outcomePrices;
-      try {
-        if (typeof prices === "string") prices = JSON.parse(prices);
-      } catch {
-        continue;
-      }
-      const first = Array.isArray(prices) ? Number(prices[0]) : NaN;
+    if (status !== 200 || !Array.isArray(body)) {
+      failed += 1;
+      continue;
+    }
+    for (const id of batch) answered.add(`polymarket|${id}`);
+    for (const m of body as Array<{ id?: string | number; closed?: boolean; outcomePrices?: unknown; umaResolutionStatus?: unknown }>) {
       // A resolved market pays one side in full. Anything in between has not been resolved yet.
-      if (first >= 0.99) found.set(`polymarket|${m.id}`, true);
-      else if (first <= 0.01) found.set(`polymarket|${m.id}`, false);
+      const yes = m && m.id != null ? polymarketResult(m) : null;
+      if (yes != null) found.set(`polymarket|${m.id}`, yes);
+      // A market still being resolved (proposed or disputed) has a result coming: it is asked about again later,
+      // never written as void because two weeks have passed.
+      else if (m && m.id != null && typeof m.umaResolutionStatus === "string" && m.umaResolutionStatus && m.umaResolutionStatus.toLowerCase() !== "resolved") answered.delete(`polymarket|${m.id}`);
     }
     await sleep(350);
   }
-  const rows: Array<{ venue: string; id: string; yes: boolean | null }> = [];
-  for (const d of due) {
-    const key = `${d.venue}|${d.id}`;
-    if (found.has(key)) rows.push({ venue: d.venue, id: d.id, yes: found.get(key)! });
-    else if (d.old && !refused) rows.push({ venue: d.venue, id: d.id, yes: null });
-  }
+  await saveRefusals(sql);
+  const rows = gradeRows(due, found, answered);
   if (rows.length) {
     await sql.query(
       `insert into bet_results (venue, id, yes) select venue, id, yes from jsonb_to_recordset($1::jsonb) as x(venue text, id text, yes boolean) on conflict (venue, id) do nothing`,
@@ -260,7 +344,8 @@ export async function gradeBets(sql: Sql): Promise<string> {
     );
   }
   const settled = rows.filter((r) => r.yes != null).length;
-  return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${refused ? "; an exchange refused a request" : ""}`;
+  const why = [refused.kalshi ? "Kalshi refused a request" : "", refused.polymarket ? "Polymarket refused a request" : "", failed ? `${failed} request${failed === 1 ? "" : "s"} went unanswered` : ""].filter(Boolean).join(", ");
+  return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${why ? `; ${why}` : ""}`;
 }
 
 const seriesRate = new Map<string, number>();
@@ -268,15 +353,15 @@ const seriesRate = new Map<string, number>();
  * Kalshi's fee rate for each market: seven cents on the dollar of price times one less price, times the
  * multiplier its series publishes. Read once per series and kept; the standard rate when it cannot be read.
  */
-async function kalshiRates(tickers: string[]): Promise<Map<string, number>> {
+async function kalshiRates(tickers: string[], deadline = Date.now() + 10000): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   let asked = 0;
   let refused = false;
   for (const ticker of tickers) {
     const series = ticker.split("-")[0];
-    if (!seriesRate.has(series) && asked < 12 && !refused) {
+    if (!seriesRate.has(series) && asked < 12 && !refused && timeLeft(deadline) > 1500) {
       asked += 1;
-      const { status, body } = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`).catch(() => ({ status: 0, body: null }));
+      const { status, body } = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}`, Math.min(5000, timeLeft(deadline)));
       if (status === 429 || status === 403) refused = true;
       const multiplier = Number((body as { series?: { fee_multiplier?: number } } | null)?.series?.fee_multiplier);
       if (status === 200 && Number.isFinite(multiplier) && multiplier >= 0 && multiplier <= 3) seriesRate.set(series, 0.07 * multiplier);
@@ -299,11 +384,11 @@ export type CashRate = { rate: number; asOf: string };
  * own figures, read once a day. A gap that locks in less than this over the time the money is tied up is not a gain.
  */
 export async function cashRate(sql: Sql): Promise<CashRate | null> {
-  const [kept] = await sql<{ value: CashRate | string; age: number }>`select value, extract(epoch from (now() - at)) / 3600 as age from kv where key = 'cash-rate'`;
-  const stored = kept ? ((typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as CashRate) : null;
+  const [kept] = await sql<{ value: unknown; age: number }>`select value, extract(epoch from (now() - at)) / 3600 as age from kv where key = 'cash-rate'`;
+  const stored = parseKept(kept?.value, (x): x is CashRate => x != null && typeof x === "object" && typeof (x as CashRate).rate === "number" && typeof (x as CashRate).asOf === "string");
   if (stored && Number(kept.age) < 24) return stored;
   try {
-    const { status, body } = await getJson("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?filter=security_desc:eq:Treasury%20Bills&sort=-record_date&page%5Bsize%5D=1");
+    const { status, body } = await getJson("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?filter=security_desc:eq:Treasury%20Bills&sort=-record_date&page%5Bsize%5D=1", 6000);
     const row = (body as { data?: Array<{ record_date?: string; avg_interest_rate_amt?: string }> } | null)?.data?.[0];
     const rate = Number(row?.avg_interest_rate_amt) / 100;
     if (status === 200 && row?.record_date && rate > 0 && rate < 0.25) {
@@ -324,8 +409,9 @@ const DEPTH_READS = 12;
  * For the pairs with a gap it then reads Kalshi's full book too, and buys down both books a pair at a time for
  * as long as a pair still pays after both fees. A refusal stops it; the stored figures are then all there is.
  */
-async function checkLive(pairs: CrossGap[], cash: CashRate | null): Promise<{ at: string | null; checked: number; note: string }> {
+async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Date.now() + 30000): Promise<{ at: string | null; checked: number; note: string }> {
   if (!pairs.length) return { at: null, checked: 0, note: "" };
+  if (timeLeft(deadline) < 4000) return { at: null, checked: 0, note: "There was no time left in this run for the live check, so the figures below are the stored ones." };
   const size = (x: unknown) => {
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
     return Number.isFinite(v) && v > 0 ? v : 0;
@@ -337,14 +423,16 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null): Promise<{ at
   const day = (x: unknown) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}/.test(x) ? x.slice(0, 10) : null);
   type Side = { bid: number | null; bidSize: number | null; ask: number | null; askSize: number | null; rules: string; closes: string | null; early: boolean; rate: number; buyYes: Level[] | null; buyNo: Level[] | null };
   const kalshi = new Map<string, Side>();
-  const k = await getJson(`${KALSHI}/markets?limit=100&tickers=${pairs.map((pair) => encodeURIComponent(pair.ids.kalshi)).join(",")}`);
-  if (k.status === 429 || k.status === 403) return { at: null, checked: 0, note: "Kalshi refused the live check, so the figures below are the stored ones." };
+  const k = await getJson(`${KALSHI}/markets?limit=100&tickers=${pairs.map((pair) => encodeURIComponent(pair.ids.kalshi)).join(",")}`, Math.min(12000, timeLeft(deadline)));
+  if (isRefusal(k.status)) return { at: null, checked: 0, note: k.status === 429 && (k as { skipped?: boolean }).skipped ? "Kalshi refused a request a short while ago and is not asked again until that has cooled off, so the figures below are the stored ones." : "Kalshi refused the live check, so the figures below are the stored ones." };
+  if (k.status !== 200 || !Array.isArray((k.body as { markets?: unknown } | null)?.markets)) return { at: null, checked: 0, note: "Kalshi did not answer the live check in time, so the figures below are the stored ones." };
   for (const m of (k.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
     if (m.status !== "active" && m.status !== "open") continue;
     kalshi.set(String(m.ticker), { bid: unit(m.yes_bid_dollars), bidSize: size(m.yes_bid_size_fp) || null, ask: unit(m.yes_ask_dollars), askSize: size(m.yes_ask_size_fp) || null, rules: [m.rules_primary, m.rules_secondary].filter((x) => typeof x === "string" && x).join(" "), closes: day(m.close_time), early: m.can_close_early === true, rate: 0.07, buyYes: null, buyNo: null });
   }
-  const g = await getJson(`${POLYMARKET}/markets?limit=100&${pairs.map((pair) => `id=${encodeURIComponent(pair.ids.polymarket)}`).join("&")}`);
-  if (g.status === 429 || g.status === 403) return { at: null, checked: 0, note: "Polymarket refused the live check, so the figures below are the stored ones." };
+  const g = await getJson(`${POLYMARKET}/markets?limit=100&${pairs.map((pair) => `id=${encodeURIComponent(pair.ids.polymarket)}`).join("&")}`, Math.min(12000, timeLeft(deadline)));
+  if (isRefusal(g.status)) return { at: null, checked: 0, note: "Polymarket refused the live check, so the figures below are the stored ones." };
+  if (g.status !== 200 || !Array.isArray(g.body)) return { at: null, checked: 0, note: "Polymarket did not answer the live check in time, so the figures below are the stored ones." };
   const token = new Map<string, string>();
   const poly = new Map<string, Side>();
   for (const m of Array.isArray(g.body) ? (g.body as Array<Record<string, unknown>>) : []) {
@@ -359,9 +447,9 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null): Promise<{ at
     poly.set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null, rules: typeof m.description === "string" ? m.description : "", closes: day(m.endDate), early: false, rate: polymarketRate(m), buyYes: null, buyNo: null });
   }
   // The books give every price level with the size standing at it, and a fresher price than the listing.
-  if (token.size) {
-    const res = await fetch("https://clob.polymarket.com/books", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "PulseDesk/1.0" }, body: JSON.stringify([...token.keys()].map((id) => ({ token_id: id }))), signal: AbortSignal.timeout(15000) }).catch(() => null);
-    const books = res && res.ok ? ((await res.json().catch(() => null)) as Array<{ asset_id?: string; bids?: Array<{ price: string; size: string }>; asks?: Array<{ price: string; size: string }> }> | null) : null;
+  if (token.size && timeLeft(deadline) > 3000) {
+    const res = await fetchJson("https://clob.polymarket.com/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([...token.keys()].map((id) => ({ token_id: id }))), timeoutMs: Math.min(10000, timeLeft(deadline)) });
+    const books = res.status === 200 ? (res.body as Array<{ asset_id?: string; bids?: Array<{ price: string; size: string }>; asks?: Array<{ price: string; size: string }> }> | null) : null;
     for (const book of Array.isArray(books) ? books : []) {
       const id = token.get(String(book.asset_id ?? ""));
       const side = id ? poly.get(id) : null;
@@ -378,7 +466,7 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null): Promise<{ at
       side.buyNo = bids.map((level) => ({ price: 1 - level.price, size: level.size }));
     }
   }
-  const rates = await kalshiRates(pairs.map((pair) => pair.ids.kalshi).filter((id) => kalshi.has(id)));
+  const rates = await kalshiRates(pairs.map((pair) => pair.ids.kalshi).filter((id) => kalshi.has(id)), deadline);
   for (const [id, side] of kalshi) side.rate = rates.get(id) ?? 0.07;
   type Way = { cheap: "kalshi" | "polymarket"; yesAsk: number; noBid: number; yesSize: number | null; noSize: number | null };
   const ways = new Map<CrossGap, Way>();
@@ -401,9 +489,10 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null): Promise<{ at
   // Kalshi's full book, for the gaps worth most at the top of the book. One request each, so a short list, and a refusal ends it.
   const deep = [...ways.entries()].filter(([, way]) => way.noBid - way.yesAsk > 0).sort((x, y) => (y[1].noBid - y[1].yesAsk) * Math.min(y[1].yesSize ?? 1, y[1].noSize ?? 1) - (x[1].noBid - x[1].yesAsk) * Math.min(x[1].yesSize ?? 1, x[1].noSize ?? 1)).slice(0, DEPTH_READS);
   for (const [pair] of deep) {
+    if (timeLeft(deadline) < 2000) break;
     const side = kalshi.get(pair.ids.kalshi) as Side;
-    const { status, body } = await getJson(`${KALSHI}/markets/${encodeURIComponent(pair.ids.kalshi)}/orderbook?depth=25`).catch(() => ({ status: 0, body: null }));
-    if (status === 429 || status === 403) break;
+    const { status, body } = await getJson(`${KALSHI}/markets/${encodeURIComponent(pair.ids.kalshi)}/orderbook?depth=25`, Math.min(5000, timeLeft(deadline)));
+    if (isRefusal(status)) break;
     const book = (body as { orderbook_fp?: { yes_dollars?: Array<[string, string]>; no_dollars?: Array<[string, string]> } } | null)?.orderbook_fp;
     if (book) {
       // Kalshi lists bids for "yes" and bids for "no". Buying "yes" takes the "no" bids, at one dollar less each, and the other way round.
@@ -449,7 +538,7 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null): Promise<{ at
  * The one-winner questions, asked again now. Betting against every outcome with a bid costs one dollar less each
  * bid, plus the fee on each, and pays at least one dollar fewer than the number of outcomes. Two requests in all.
  */
-async function checkFields(fields: FieldGap[]): Promise<void> {
+async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): Promise<void> {
   const unit = (x: unknown) => {
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
     return Number.isFinite(v) && v > 0 && v < 1 ? v : null;
@@ -461,16 +550,16 @@ async function checkFields(fields: FieldGap[]): Promise<void> {
   const now = new Map<string, { bid: number | null; size: number | null; rate: number }>();
   const ids = (venue: string) => [...new Set(fields.filter((field) => field.venue === venue).flatMap((field) => field.ids))].slice(0, 100);
   const k = ids("kalshi");
-  if (k.length) {
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`);
+  if (k.length && timeLeft(deadline) > 2000) {
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`, Math.min(10000, timeLeft(deadline)));
     if (status === 200) {
-      const rates = await kalshiRates(k);
+      const rates = await kalshiRates(k, deadline);
       for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) now.set(`kalshi|${String(m.ticker)}`, { bid: m.status === "active" || m.status === "open" ? unit(m.yes_bid_dollars) : null, size: size(m.yes_bid_size_fp), rate: rates.get(String(m.ticker)) ?? 0.07 });
     }
   }
   const p = ids("polymarket");
-  if (p.length) {
-    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
+  if (p.length && timeLeft(deadline) > 2000) {
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, Math.min(10000, timeLeft(deadline)));
     if (status === 200) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) now.set(`polymarket|${String(m.id)}`, { bid: m.closed === true || m.active === false ? null : unit(m.bestBid), size: null, rate: polymarketRate(m) });
   }
   for (const field of fields) {
@@ -492,43 +581,49 @@ export type LiveQuote = { price: number | null; bid: number | null; ask: number 
  * what order; this replaces the prices beside them with the exchange's own at this moment. A refusal returns
  * what was read and says so, and the stored prices stay.
  */
-export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean }> {
+export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean }> {
   const quotes: Record<string, LiveQuote> = {};
-  let refused = false;
+  // Each exchange on its own: Kalshi refusing must not leave the Polymarket prices unasked.
+  const refused = { kalshi: false, polymarket: false };
   const unit = (x: unknown) => {
     const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
     return Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
   };
+  // A closed market keeps its stored quote; a bid above the ask is a book caught mid-change and is not a quote.
+  const quote = (bidIn: number | null, askIn: number | null, last: number | null): LiveQuote => {
+    let bid = bidIn != null && bidIn > 0 ? bidIn : null;
+    let ask = askIn != null && askIn < 1 ? askIn : null;
+    if (bid != null && ask != null && bid > ask) bid = ask = null;
+    return { price: quoteOf(bid, ask, last), bid, ask };
+  };
   const clean = (list: string[]) => [...new Set(list.filter((id) => typeof id === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(id)))].slice(0, 200);
   const kalshi = clean(ids.kalshi);
-  for (let i = 0; i < kalshi.length && !refused; i += 100) {
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.slice(i, i + 100).map(encodeURIComponent).join(",")}`);
-    if (status === 429 || status === 403) {
-      refused = true;
+  for (let i = 0; i < kalshi.length && timeLeft(deadline) > 1500; i += 100) {
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.slice(i, i + 100).map(encodeURIComponent).join(",")}`, timeLeft(deadline));
+    if (isRefusal(status)) {
+      refused.kalshi = true;
       break;
     }
     for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
-      const bid = unit(m.yes_bid_dollars);
-      const ask = unit(m.yes_ask_dollars);
-      quotes[`kalshi|${String(m.ticker)}`] = { price: quoteOf(bid, ask, unit(m.last_price_dollars)), bid: bid != null && bid > 0 ? bid : null, ask: ask != null && ask < 1 ? ask : null };
+      if (!m || !openOnExchange("kalshi", m)) continue;
+      quotes[`kalshi|${String(m.ticker)}`] = quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars));
     }
     if (i + 100 < kalshi.length) await sleep(300);
   }
   const poly = clean(ids.polymarket);
-  for (let i = 0; i < poly.length && !refused; i += 100) {
-    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${poly.slice(i, i + 100).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
-    if (status === 429 || status === 403) {
-      refused = true;
+  for (let i = 0; i < poly.length && timeLeft(deadline) > 1500; i += 100) {
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${poly.slice(i, i + 100).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
+    if (isRefusal(status)) {
+      refused.polymarket = true;
       break;
     }
     for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) {
-      const bid = unit(m.bestBid);
-      const ask = unit(m.bestAsk);
-      quotes[`polymarket|${String(m.id)}`] = { price: quoteOf(bid, ask, unit(m.lastTradePrice)), bid: bid != null && bid > 0 ? bid : null, ask: ask != null && ask < 1 ? ask : null };
+      if (!m || !openOnExchange("polymarket", m)) continue;
+      quotes[`polymarket|${String(m.id)}`] = quote(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice));
     }
     if (i + 100 < poly.length) await sleep(250);
   }
-  return { at: new Date().toISOString(), quotes, refused };
+  return { at: new Date().toISOString(), quotes, refused: refused.kalshi || refused.polymarket };
 }
 
 /**
@@ -537,7 +632,7 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
  * "yes" on the harder one can be sold for, buying the first and betting against the second pays at least a dollar
  * for less than a dollar. Found in the stored list, then the listed ones are asked of the exchange again.
  */
-async function ladderGaps(sql: Sql): Promise<{ gaps: LadderGap[]; checked: number }> {
+async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ gaps: LadderGap[]; checked: number }> {
   const rows = await sql<{ venue: string; id: string; event_id: string; event: string; outcome: string; bid: number; ask: number; url: string }>`
     select venue, id, event_id, event, outcome, bid, ask, url from bets
     where not exclusive and bid is not null and ask is not null and ask >= bid
@@ -585,14 +680,14 @@ async function ladderGaps(sql: Sql): Promise<{ gaps: LadderGap[]; checked: numbe
   const now = new Map<string, { bid: number | null; ask: number | null; bidSize: number | null; askSize: number | null; rate: number }>();
   const ids = (venue: string) => [...new Set(listed.filter((gap) => gap.venue === venue).flatMap((gap) => [gap.easy.id, gap.hard.id]))].slice(0, 100);
   const k = ids("kalshi");
-  if (k.length) {
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`);
-    if (status !== 429 && status !== 403) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp), rate: 0.07 });
+  if (k.length && timeLeft(deadline) > 2000) {
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${k.map(encodeURIComponent).join(",")}`, Math.min(10000, timeLeft(deadline)));
+    if (status === 200) for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) if (m && openOnExchange("kalshi", m)) now.set(`kalshi|${String(m.ticker)}`, { bid: unit(m.yes_bid_dollars), ask: unit(m.yes_ask_dollars), bidSize: size(m.yes_bid_size_fp), askSize: size(m.yes_ask_size_fp), rate: 0.07 });
   }
   const p = ids("polymarket");
-  if (p.length) {
-    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`);
-    if (status !== 429 && status !== 403) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) now.set(`polymarket|${String(m.id)}`, { bid: unit(m.bestBid), ask: unit(m.bestAsk), bidSize: null, askSize: null, rate: polymarketRate(m) });
+  if (p.length && timeLeft(deadline) > 2000) {
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, Math.min(10000, timeLeft(deadline)));
+    if (status === 200) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) if (m && openOnExchange("polymarket", m)) now.set(`polymarket|${String(m.id)}`, { bid: unit(m.bestBid), ask: unit(m.bestAsk), bidSize: null, askSize: null, rate: polymarketRate(m) });
   }
   for (const gap of listed) {
     const easy = now.get(`${gap.venue}|${gap.easy.id}`);
@@ -760,7 +855,8 @@ const SAME_BET_LIMIT = 0.1;
  * Both are read from stored quotes, which are hours old, with no knowledge of how many shares stand
  * at those prices. Only rows read within two hours of each other are compared.
  */
-export async function betGaps(sql: Sql): Promise<BetGaps> {
+export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<BetGaps> {
+  await loadRefusals(sql);
   const rows = await sql<Record<string, unknown>>`
     with poly as (
       select * from bets
@@ -835,11 +931,12 @@ export async function betGaps(sql: Sql): Promise<BetGaps> {
     .sort((a, b) => b.net - a.net)
     .slice(0, 40);
   const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
-  const ladder = await ladderGaps(sql).catch(() => ({ gaps: [] as LadderGap[], checked: 0 }));
+  const ladder = await ladderGaps(sql, Math.min(deadline, Date.now() + 12000)).catch(() => ({ gaps: [] as LadderGap[], checked: 0 }));
   const listed = cross.slice(0, 60);
   const cash = await cashRate(sql).catch(() => null);
-  const live = await checkLive(listed, cash).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
-  await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12)).catch(() => undefined);
+  const live = await checkLive(listed, cash, deadline - 6000).catch((error: unknown) => ({ at: null, checked: 0, note: error instanceof Error ? error.message : "The live check failed." }));
+  await checkFields(fields.filter((field) => field.ids.length <= 60).slice(0, 12), deadline).catch(() => undefined);
+  await saveRefusals(sql);
   // Once checked, what can really be locked in decides the order: dollars after both fees, buying down both books,
   // less what the same money would earn in cash. A wide gap with one share behind it is worth a cent. Gaps that have closed go last.
   const worth = (gap: CrossGap) => (!gap.live ? -9e9 : gap.differs ? -8e9 : gap.live.walk && gap.live.walk.pairs > 0 ? gap.live.walk.profit - (gap.live.cash ?? 0) : gap.live.net - 1e9);
@@ -862,6 +959,8 @@ const SPELL_MINUTES = 50;
 async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
   const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from gap_checks`;
   if (last?.age != null && Number(last.age) < 5) return;
+  // Two lists opened at once must not both write a check: that would count every open gap twice.
+  if (!(await claim(sql, "gaps-recorded", 4.5))) return;
   const rows: Array<{ key: string; kind: string; label: string; url: string; profit: number; outlay: number; beats: boolean }> = [];
   for (const gap of gaps.cross) {
     const walk = gap.live?.walk;
@@ -879,9 +978,8 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
     const sets = Math.max(1, field.live.sets ?? 1);
     rows.push({ key: `field|${field.venue}|${field.ids.slice().sort()[0]}`, kind: "field", label: field.event.slice(0, 200), url: field.url, profit: sets * field.live.net, outlay: sets * field.live.outlay, beats: false });
   }
-  await sql`insert into gap_checks (at, found, beat_cash) values (now(), ${rows.length}, ${rows.filter((row) => row.beats).length})`;
-  if (!rows.length) return;
-  await sql.query(
+  // The gaps first and the check after: a run cut off between the two leaves no check that claims to have seen nothing.
+  if (rows.length) await sql.query(
     `insert into gap_log (key, kind, label, url, profit, outlay, best_profit, beats_cash)
      select key, kind, label, url, profit, outlay, profit, beats from jsonb_to_recordset($1::jsonb) as x(key text, kind text, label text, url text, profit double precision, outlay double precision, beats boolean)
      on conflict (key) do update set
@@ -892,6 +990,7 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
        last_seen = now(), label = excluded.label, url = excluded.url, profit = excluded.profit, outlay = excluded.outlay, beats_cash = excluded.beats_cash`,
     [JSON.stringify(rows)],
   );
+  await sql`insert into gap_checks (at, found, beat_cash) values (now(), ${rows.length}, ${rows.filter((row) => row.beats).length})`;
 }
 
 export type GapLogRow = { key: string; kind: string; label: string; url: string; first: string; minutes: number; checks: number; profit: number; outlay: number; beats: boolean };
@@ -921,10 +1020,13 @@ export async function gapLog(sql: Sql): Promise<GapLog> {
 }
 
 /** The regular check, run by the collector: compares the exchanges and writes down what is open, unless a check was written in the last twelve minutes. */
-export async function watchGaps(sql: Sql): Promise<string> {
+export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promise<string> {
   const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) / 60 as age from gap_checks`;
   if (last?.age != null && Number(last.age) < 12) return "gaps checked recently";
-  const gaps = await betGaps(sql);
+  if (timeLeft(deadline) < 10000) return "gaps not checked: too little time left in this run";
+  // Two nudges arriving together must not both ask the exchanges.
+  if (!(await claim(sql, "gaps-watch", 10))) return "gaps check already running";
+  const gaps = await betGaps(sql, deadline);
   return gaps.liveChecked ? `gaps: ${gaps.log?.rows.length ?? 0} open` : `gaps not checked: ${gaps.liveNote || "no pairs"}`;
 }
 
@@ -1091,18 +1193,16 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
     select * from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""}`;
   const rows = (await sql.query(`${grouped} order by ${order}, key limit 50 offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;
   const [count] = (await sql.query(`select count(*)::int as n from (${grouped}) t`, params)) as unknown as Array<{ n: number }>;
-  const [meta] = await sql<{ at: string | null }>`select to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets`;
+  const { asOf, cover } = await listMeta(sql, query.venue);
   const counts = (await sql.query(
     `with ${FIELDS} select b.venue, count(*)::int as bets, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as questions
      from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where b.closes_at is null or b.closes_at > now() group by b.venue order by b.venue`,
   )) as unknown as Array<{ venue: string; bets: number; questions: number }>;
   const categories = await sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' group by venue, category having count(*) >= 5 order by count(*) desc limit 60`;
-  const [coverRow] = await sql<{ value: BetCover | string }>`select value from kv where key = 'bets-cover'`;
-  const cover = coverRow?.value == null ? null : ((typeof coverRow.value === "string" ? JSON.parse(coverRow.value) : coverRow.value) as BetCover);
-  const n = (x: unknown) => (x == null ? null : Number(x));
+  const n = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
   return {
     rows: rows.map((row) => {
-      const top = (typeof row.top === "string" ? JSON.parse(row.top) : row.top) as Array<Record<string, unknown>>;
+      const top = (parseKept(row.top, Array.isArray) ?? []) as Array<Record<string, unknown>>;
       const first = top?.[0];
       const exclusive = row.exclusive === true && Number(row.outcomes) > 1;
       return {
@@ -1123,7 +1223,7 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
       };
     }),
     total: Number(count?.n ?? 0),
-    asOf: meta?.at ?? null,
+    asOf,
     cover,
     counts: counts.map((c) => ({ venue: c.venue, bets: Number(c.bets), questions: Number(c.questions) })),
     categories: categories.map((c) => ({ venue: c.venue, category: c.category, n: Number(c.n) })),

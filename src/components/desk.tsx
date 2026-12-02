@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Area, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Activity, Newspaper, RefreshCw, Search, Star } from "lucide-react";
+import { Activity, Gauge, LayoutGrid, Newspaper, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadGrowth, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type GrowthHit, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, type Signal } from "@/lib/signals";
 import { backtest, type TestRow } from "@/lib/backtest-results";
@@ -34,6 +34,8 @@ import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { TodayReadings } from "@/components/today-readings";
 import { BetsPage } from "@/components/bets";
+import { Panel, PanelLink } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
 import { marketStatus } from "@/lib/status";
 import { CombineNote } from "@/components/combine-note";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
@@ -95,6 +97,8 @@ export function Desk() {
   const [watch, setWatch] = useState<WatchItem[]>([]);
   const [holdings, setHoldings] = useState<Holding[]>([]);
   const [showFeeds, setShowFeeds] = useState(false);
+  /** The phone's list of every page, opened from More on the bottom bar. */
+  const [moreOpen, setMoreOpen] = useState(false);
   const [setups, setSetups] = useState<Setup[] | null>(null);
   const [setupError, setSetupError] = useState<string | null>(null);
   const [board, setBoard] = useState<Quote[] | null>(null);
@@ -643,86 +647,103 @@ export function Desk() {
     ["FX", shownQuotes.filter((quote) => quote.kind === "fx")],
   ];
 
+  /** Opening a section from the navigation starts it at the top and closes the phone's page list. */
+  const go = (next: Tab) => {
+    setMoreOpen(false);
+    if (next !== tab) {
+      setTab(next);
+      window.scrollTo({ top: 0 });
+    }
+  };
+  useEffect(() => {
+    if (!moreOpen) return;
+    const shut = (event: KeyboardEvent) => event.key === "Escape" && setMoreOpen(false);
+    window.addEventListener("keydown", shut);
+    return () => window.removeEventListener("keydown", shut);
+  }, [moreOpen]);
+  const here = NAV.find((group) => group.items.some((item) => item.id === tab));
+  const tapeLine = liveIds.length ? `${liveIds.length} markets streaming` : tape === "live" ? "Connected · markets closed" : "No live tape";
+  const failed = health.filter((line) => line.endsWith("failed"));
+  const feeds = (
+    <>
+      <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex min-h-9 w-full items-center justify-between text-xs text-muted hover:text-fg">
+        <span>{failed.length ? <span className="text-down">{failed.length} feeds failed</span> : health.length >= 17 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 17`}</span>
+        <span className="font-mono">{showFeeds ? "hide" : "show"}</span>
+      </button>
+      {showFeeds && (
+        <ul className="mt-2 space-y-1">
+          {health.map((line) => (
+            <li key={line} className={`font-mono text-xs ${line.endsWith("failed") ? "text-down" : "text-muted"}`}>{line}</li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[232px_1fr]">
-      <aside className="border-b border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:border-b-0 lg:border-r">
-        <button type="button" onClick={() => setTab("today")} className="flex w-full items-center gap-3 px-4 py-4 text-left">
+    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[240px_1fr]">
+      {/* On a computer the sections sit in a side column; on a phone they move to a bar at the bottom, under the thumb. */}
+      <aside className="hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <button type="button" onClick={() => go("today")} className="flex w-full items-center gap-3 px-4 py-4 text-left">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-ink">
             <Activity size={18} />
           </span>
           <span>
             <span className="block text-base font-semibold tracking-tight">Pulse Desk</span>
-            <span className="block font-mono text-[11px] text-muted">
-              {liveIds.length ? `${liveIds.length} markets streaming` : tape === "live" ? "Connected · markets closed" : "No live tape"}
-            </span>
+            <span className="block font-mono text-xs text-muted">{tapeLine}</span>
           </span>
         </button>
-        {/* On a phone the sections are two short rows, the group and then its pages, in place of one long strip. */}
-        <nav aria-label="Sections" className="px-3 pb-3 lg:hidden">
-          <div className="flex gap-1 overflow-x-auto">
-            {NAV.map((group) => (
-              <TabButton key={group.label || "home"} active={group.items.some((item) => item.id === tab)} onClick={() => setTab(group.items[0].id)} label={group.short ?? (group.label || "Today")} />
-            ))}
-          </div>
-          {(NAV.find((group) => group.items.some((item) => item.id === tab))?.items.length ?? 0) > 1 && (
-            <div className="mt-2 flex gap-1 overflow-x-auto border-t border-border pt-2">
-              {NAV.find((group) => group.items.some((item) => item.id === tab))!.items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setTab(item.id)}
-                  aria-current={tab === item.id ? "page" : undefined}
-                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs ${tab === item.id ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}
-                >
-                  {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </nav>
-        <nav aria-label="Sections" className="hidden gap-1 px-3 pb-3 lg:flex lg:flex-1 lg:flex-col lg:overflow-y-auto">
+        <nav aria-label="Sections" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3">
           {NAV.map((group) => (
             <Fragment key={group.label || "home"}>
-              {group.label && <p className="hidden px-3 pb-1 pt-4 text-[10px] uppercase tracking-wider text-muted lg:block">{group.label}</p>}
+              {group.label && <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-muted">{group.label}</p>}
               {group.items.map((item) => (
                 <TabButton
                   key={item.id}
                   active={tab === item.id}
-                  onClick={() => setTab(item.id)}
+                  onClick={() => go(item.id)}
                   label={item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
                 />
               ))}
             </Fragment>
           ))}
         </nav>
-        <div className="hidden border-t border-border px-4 py-3 lg:block">
-          <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex w-full items-center justify-between text-xs text-muted hover:text-fg">
-            <span>
-              {health.some((line) => line.endsWith("failed")) ? <span className="text-down">{health.filter((line) => line.endsWith("failed")).length} feeds failed</span> : health.length >= 17 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 17`}
-            </span>
-            <span className="font-mono text-[11px]">{showFeeds ? "hide" : "show"}</span>
-          </button>
-          {showFeeds && (
-            <ul className="mt-2 space-y-1">
-              {health.map((line) => (
-                <li key={line} className={`font-mono text-[11px] ${line.endsWith("failed") ? "text-down" : "text-muted"}`}>{line}</li>
-              ))}
-            </ul>
-          )}
-        </div>
+        <div className="border-t border-border px-4 py-3">{feeds}</div>
       </aside>
-      <div className="min-w-0">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border bg-bg/90 px-4 py-3 backdrop-blur lg:px-8">
-          <div className="min-w-0 max-w-xl flex-1">
-            <MarketSearch board={board ?? []} onPick={openMarket} />
+      <div className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <header className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
+          <div className="flex items-center gap-2 px-4 py-2.5 lg:gap-3 lg:px-8 lg:py-3">
+            <button type="button" onClick={() => go("today")} aria-label="Pulse Desk, back to Today" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-ink lg:hidden">
+              <Activity size={20} />
+            </button>
+            <div className="min-w-0 max-w-xl flex-1">
+              <MarketSearch board={board ?? []} onPick={openMarket} />
+            </div>
+            <span className="hidden items-center gap-2 font-mono text-xs text-muted sm:flex">
+              <span className={`h-2 w-2 rounded-full ${liveIds.length ? "bg-up" : "bg-muted"}`} />
+              {liveIds.length ? "Live" : "Closed"}
+            </span>
+            <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border text-muted hover:text-fg">
+              <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+            </button>
           </div>
-          <span className="hidden items-center gap-2 font-mono text-[11px] text-muted sm:flex">
-            <span className={`h-2 w-2 rounded-full ${liveIds.length ? "bg-up" : "bg-muted"}`} />
-            {liveIds.length ? "Live" : "Closed"}
-          </span>
-          <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="rounded-md border border-border p-2 text-muted hover:text-fg">
-            <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
-          </button>
+          {/* Where you are, and the pages beside it, for any page that is not on the bottom bar. */}
+          {!PRIMARY.some((item) => item.id === tab) && here && here.items.length > 1 && (
+            <nav aria-label={here.label || "Pages"} className="flex items-center gap-1.5 overflow-x-auto border-t border-border px-4 py-1.5 lg:hidden">
+              <span className="shrink-0 pr-1 text-xs font-semibold uppercase tracking-wider text-muted">{here.short ?? here.label}</span>
+              {here.items.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => go(item.id)}
+                  aria-current={tab === item.id ? "page" : undefined}
+                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm ${tab === item.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted hover:text-fg"}`}
+                >
+                  {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                </button>
+              ))}
+            </nav>
+          )}
         </header>
         <main className="px-4 py-5 lg:px-8">
         {tab === "today" && (
@@ -738,10 +759,10 @@ export function Desk() {
             now={now}
             watch={watch}
             plays={plays}
-            onGo={setTab}
+            onGo={go}
             onOpen={openMarket}
-            board0={<ActionBoard portfolio={portfolio} onGo={setTab} />}
-            readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={setTab} onOpen={openMarket} />}
+            board0={<ActionBoard portfolio={portfolio} onGo={go} />}
+            readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
         {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} now={now} />}
@@ -850,8 +871,8 @@ export function Desk() {
         ) : tab === "report" ? (
           <Report record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-            <aside className="order-2 rounded-xl border border-border bg-surface lg:order-1">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+            <aside className="order-2 min-w-0 rounded-xl border border-border bg-surface lg:order-1">
               <p className="border-b border-border px-4 py-3 text-xs font-medium uppercase tracking-wider text-muted">
                 Prices
               </p>
@@ -860,7 +881,7 @@ export function Desk() {
                   value={quoteQuery}
                   onChange={(event) => setQuoteQuery(event.target.value)}
                   placeholder="Filter symbol or name"
-                  className="w-full rounded-md border border-border bg-bg px-3 py-2 text-sm outline-none"
+                  className="min-h-11 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm"
                 />
               </div>
               {boardError && <p className="px-4 py-6 text-sm text-down">{boardError}</p>}
@@ -870,7 +891,7 @@ export function Desk() {
                 {quoteGroups.map(([label, rows]) =>
                   rows.length ? (
                     <div key={label}>
-                      <p className="px-4 pt-3 text-[11px] uppercase tracking-wider text-muted">{label}</p>
+                      <p className="px-4 pt-3 text-xs uppercase tracking-wider text-muted">{label}</p>
                       <ul>
                         {rows.map((q) => (
                           <li key={q.id}>
@@ -901,7 +922,7 @@ export function Desk() {
               </div>
             </aside>
 
-            <section className="order-1 rounded-xl border border-border bg-surface p-4 lg:order-2">
+            <section className="order-1 min-w-0 rounded-xl border border-border bg-surface p-4 lg:order-2">
               {!selected && <p className="text-sm text-muted">Pick a market.</p>}
               {selected && (
                 <>
@@ -917,12 +938,12 @@ export function Desk() {
                           aria-pressed={watch.some((item) => item.id === selected.id)}
                           aria-label={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
                           title={watch.some((item) => item.id === selected.id) ? "Remove from watchlist" : "Add to watchlist"}
-                          className="ml-3 inline-flex align-middle text-muted hover:text-primary"
+                          className="ml-1 inline-grid h-11 w-11 place-items-center align-middle text-muted hover:text-primary sm:ml-2 sm:h-auto sm:w-auto"
                         >
                           <Star size={18} className={watch.some((item) => item.id === selected.id) ? "fill-primary text-primary" : ""} />
                         </button>
                         {holdings.some((h) => h.id === selected.id) ? (
-                          <button type="button" onClick={() => setTab("holdings")} className="ml-3 rounded-full border border-up/50 px-2.5 py-0.5 align-middle text-xs font-normal text-up hover:bg-surface-2">
+                          <button type="button" onClick={() => setTab("holdings")} className="ml-1 inline-flex min-h-11 items-center rounded-full border border-up/50 px-3 align-middle sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 text-xs font-normal text-up hover:bg-surface-2">
                             In your holdings →
                           </button>
                         ) : (
@@ -934,7 +955,7 @@ export function Desk() {
                               setTab("holdings");
                             }}
                             title="Adds it to your holdings at the current price. You can correct the price you paid there."
-                            className="ml-3 rounded-full border border-border px-2.5 py-0.5 align-middle text-xs font-normal text-muted hover:border-primary hover:text-primary disabled:opacity-50"
+                            className="ml-1 inline-flex min-h-11 items-center rounded-full border border-border px-3 align-middle text-xs sm:ml-3 sm:min-h-0 sm:px-2.5 sm:py-0.5 font-normal text-muted hover:border-primary hover:text-primary disabled:opacity-50"
                           >
                             I hold this
                           </button>
@@ -966,12 +987,12 @@ export function Desk() {
                       [1260, "5Y"],
                       [2520, "10Y"],
                     ] as const).map(([days, label]) => (
-                      <button key={label} type="button" onClick={() => setSpan(days)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>{label}</button>
+                      <button key={label} type="button" onClick={() => setSpan(days)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>{label}</button>
                     ))}
-                    <button type="button" onClick={() => setShow20((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
-                    <button type="button" onClick={() => setShow50((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
-                    <button type="button" onClick={() => setShow200((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
-                    <button type="button" onClick={() => setShowLevels((v) => !v)} className={`rounded-md border px-2 py-1 font-mono text-[11px] ${showLevels ? "border-primary text-fg" : "border-border text-muted"}`}>1.5× / 2.2×</button>
+                    <button type="button" onClick={() => setShow20((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
+                    <button type="button" onClick={() => setShow50((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
+                    <button type="button" onClick={() => setShow200((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
+                    <button type="button" onClick={() => setShowLevels((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${showLevels ? "border-primary text-fg" : "border-border text-muted"}`}>1.5× / 2.2×</button>
                   </div>
                   <div className="h-72 w-full">
                     {loadingSeries && <p className="text-sm text-muted">Loading history…</p>}
@@ -986,31 +1007,31 @@ export function Desk() {
                           <YAxis domain={["auto", "auto"]} hide />
                           <Tooltip
                             contentStyle={{
-                              background: "#181e1a",
-                              border: "1px solid #2c352f",
+                              background: "var(--color-surface)",
+                              border: "1px solid var(--color-border)",
                               borderRadius: 8,
                               fontSize: 12,
                             }}
-                            labelStyle={{ color: "#8d988f" }}
+                            labelStyle={{ color: "var(--color-muted)" }}
                           />
                           {showLevels && signal?.stop != null && (
-                            <ReferenceLine y={signal.stop} stroke="#e15d4f" strokeDasharray="4 4" />
+                            <ReferenceLine y={signal.stop} stroke="var(--color-down)" strokeDasharray="4 4" />
                           )}
                           {showLevels && signal?.target != null && (
-                            <ReferenceLine y={signal.target} stroke="#3cbe78" strokeDasharray="4 4" />
+                            <ReferenceLine y={signal.target} stroke="var(--color-up)" strokeDasharray="4 4" />
                           )}
                           {showLevels && entry?.levels.map((level) => (
-                            <ReferenceLine key={level.odds} y={level.price} stroke="#d6f25c" strokeOpacity={0.55} strokeDasharray="2 6" />
+                            <ReferenceLine key={level.odds} y={level.price} stroke="var(--color-primary)" strokeOpacity={0.55} strokeDasharray="2 6" />
                           ))}
-                          {show50 && <Line type="monotone" dataKey="sma50" stroke="#8d988f" dot={false} strokeWidth={1} />}
+                          {show50 && <Line type="monotone" dataKey="sma50" stroke="var(--color-muted)" dot={false} strokeWidth={1} />}
                           {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
-                          {show20 && <Line type="monotone" dataKey="sma20" stroke="#d6f25c" dot={false} strokeWidth={1.5} />}
-                          <Area type="monotone" dataKey="c" stroke="#e7efe8" fill="#e7efe8" fillOpacity={0.06} strokeWidth={2} />
+                          {show20 && <Line type="monotone" dataKey="sma20" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} />}
+                          <Area type="monotone" dataKey="c" stroke="var(--color-fg)" fill="var(--color-fg)" fillOpacity={0.06} strokeWidth={2} />
                         </ComposedChart>
                       </ResponsiveContainer>
                     )}
                   </div>
-                  <p className="mt-2 font-mono text-[11px] text-muted">White price{show20 ? " · lime 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted lime entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
+                  <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showLevels ? " · green 2.2× move · red 1.5× move · dotted accent entry levels" : ""}. Ten years of daily closes are loaded. The green line is not a price target.</p>
 
                   {entry && <EntryLevels levels={entry.levels} scored={entry.scored} />}
                   {entry && <ExitLevels exits={entry.exits} plans={entry.plans} scored={entry.scored} />}
@@ -1030,6 +1051,55 @@ export function Desk() {
         )}
         </main>
       </div>
+
+      {/* The phone's bar: the four places most visits are for, and everything else one tap away under More. */}
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <ul className="mx-auto grid max-w-lg grid-cols-5">
+          {PRIMARY.map(({ id, label, Icon }) => {
+            const on = tab === id && !moreOpen;
+            return (
+              <li key={id}>
+                <button type="button" onClick={() => go(id)} aria-current={on ? "page" : undefined} className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs ${on ? "font-semibold text-primary" : "text-muted hover:text-fg"}`}>
+                  <span className={`grid h-7 w-12 place-items-center rounded-full ${on ? "bg-primary/15" : ""}`}><Icon size={19} aria-hidden="true" /></span>
+                  {label}
+                </button>
+              </li>
+            );
+          })}
+          <li>
+            <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="more-sheet" className={`flex h-16 w-full flex-col items-center justify-center gap-1 text-xs ${moreOpen || !PRIMARY.some((item) => item.id === tab) ? "font-semibold text-primary" : "text-muted hover:text-fg"}`}>
+              <span className={`grid h-7 w-12 place-items-center rounded-full ${moreOpen || !PRIMARY.some((item) => item.id === tab) ? "bg-primary/15" : ""}`}>{moreOpen ? <X size={19} aria-hidden="true" /> : <LayoutGrid size={19} aria-hidden="true" />}</span>
+              {!moreOpen && !PRIMARY.some((item) => item.id === tab) ? <span className="max-w-full truncate px-1">{NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? "More"}</span> : "More"}
+            </button>
+          </li>
+        </ul>
+      </nav>
+      {moreOpen && (
+        <div className="fixed inset-0 z-20 lg:hidden">
+          <button type="button" aria-label="Close the list of pages" onClick={() => setMoreOpen(false)} className="absolute inset-0 bg-bg/70 backdrop-blur-sm" />
+          <div id="more-sheet" role="dialog" aria-label="Every page" className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface px-4 pb-4 pt-3">
+            {NAV.filter((group) => group.label).map((group) => (
+              <section key={group.label} className="py-2">
+                <h2 className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">{group.label}</h2>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {group.items.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => go(item.id)}
+                      aria-current={tab === item.id ? "page" : undefined}
+                      className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm ${tab === item.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-border bg-bg hover:bg-surface-2"}`}
+                    >
+                      {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <div className="mt-2 rounded-xl border border-border bg-bg px-4 py-3">{feeds}</div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1046,20 +1116,27 @@ function loadWatch(): WatchItem[] {
   }
 }
 
-const NAV: Array<{ label: string; /** A shorter name for the phone's group row. */ short?: string; items: Array<{ id: Tab; label: string }> }> = [
+const NAV: Array<{ label: string; /** A shorter name where space is tight. */ short?: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }] },
+  { label: "Prediction markets", short: "Bets", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }] },
   { label: "Markets", items: [{ id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }] },
-  { label: "Events", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }, { id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
+  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
   { label: "Tested, nothing held", short: "Tested", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
   { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
+];
+/** The phone's bottom bar. Everything else is under More. */
+const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
+  { id: "today", label: "Today", Icon: Sun },
+  { id: "kalshi", label: "Kalshi", Icon: Target },
+  { id: "polymarket", label: "Polymarket", Icon: Gauge },
+  { id: "holdings", label: "Holdings", Icon: Wallet },
 ];
 const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
 
 /** How much a figure has earned: scored on unseen history, scored and found empty, or still waiting. */
 function Badge({ tone, children }: { tone: "scored" | "none" | "pending"; children: ReactNode }) {
-  const look = tone === "scored" ? "border-up/40 text-up" : tone === "pending" ? "border-primary/40 text-primary" : "border-border text-muted";
-  return <span className={`inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${look}`}>{children}</span>;
+  return <Pill tone={tone === "scored" ? "up" : tone === "pending" ? "accent" : "muted"} dot>{children}</Pill>;
 }
 
 /** The recommendation field: what the scored evidence supports, and why. */
@@ -1076,8 +1153,8 @@ function Recommend({ rec, compact = false }: { rec: Recommendation; compact?: bo
   return (
     <div className={`${compact ? "mt-2" : "mt-4"} rounded-xl border ${edge} bg-surface-2 ${compact ? "px-3 py-2" : "p-4"}`}>
       <p className="flex flex-wrap items-center gap-2">
-        <span className={`text-[11px] font-semibold uppercase tracking-wider ${mark}`}>Recommendation</span>
-        <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${edge} ${mark}`}>{rec.headline}</span>
+        <span className={`text-xs font-semibold uppercase tracking-wider ${mark}`}>Recommendation</span>
+        <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${edge} ${mark}`}>{rec.headline}</span>
       </p>
       <p className={`mt-1 ${compact ? "text-sm" : "text-base"}`}>{rec.text}</p>
       {compact ? (
@@ -1087,7 +1164,7 @@ function Recommend({ rec, compact = false }: { rec: Recommendation; compact?: bo
         </details>
       ) : (
         <>
-          <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Why</p>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-muted">Why</p>
           {reasons}
         </>
       )}
@@ -1097,25 +1174,21 @@ function Recommend({ rec, compact = false }: { rec: Recommendation; compact?: bo
 
 function Card({ title, badge, action, onAction, children }: { title: string; badge?: ReactNode; action?: string; onAction?: () => void; children: ReactNode }) {
   return (
-    <section className="flex flex-col rounded-xl border border-border bg-surface">
+    <Panel className="flex flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-        <h2 className="text-sm font-medium">{title}</h2>
+        <h2 className="min-w-0 text-base font-semibold tracking-tight">{title}</h2>
         {badge}
       </div>
-      <div className="flex-1 px-4 py-3">{children}</div>
-      {action && onAction && (
-        <button type="button" onClick={onAction} className="border-t border-border px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
-          {action} →
-        </button>
-      )}
-    </section>
+      <div className="min-w-0 flex-1 px-4 py-3">{children}</div>
+      {action && onAction && <PanelLink onClick={onAction}>{action}</PanelLink>}
+    </Panel>
   );
 }
 
 function QuoteRow({ symbol, name, price, change, onClick }: { symbol: string; name: string; price: number | null; change: number | null; onClick: () => void }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex w-full items-baseline justify-between gap-3 py-1.5 text-left hover:text-primary">
+      <button type="button" onClick={onClick} className="flex min-h-11 w-full items-center justify-between gap-3 py-1.5 text-left hover:text-primary">
         <span className="min-w-0 truncate">
           <span className="font-mono text-sm">{symbol}</span>
           <span className="ml-2 text-xs text-muted">{name}</span>
@@ -1185,7 +1258,7 @@ function Today({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-What the tested rule says to hold, then what you hold and watch, what is moving and what is coming up. A green badge means a figure was scored on history it was not built on; grey means it was scored and showed nothing.
+          What the tested rule says to hold, then what you hold and watch, what is moving and what is coming up.
         </p>
       </div>
 
@@ -1193,7 +1266,11 @@ What the tested rule says to hold, then what you hold and watch, what is moving 
 
       {readings}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="pt-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Around the desk</h2>
+        <p className="mt-0.5 text-sm text-muted">A green badge means a figure was scored on history it was not built on; grey means it was scored and showed nothing.</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
           {!record && <p className="text-sm text-muted">Loading…</p>}
           {record && !rec && <p className="text-sm text-down">No database is attached, so nothing is being recorded.</p>}
@@ -1258,7 +1335,7 @@ What the tested rule says to hold, then what you hold and watch, what is moving 
               const market = screener?.names[row.symbol];
               return (
                 <li key={row.symbol}>
-                  <button type="button" onClick={() => onOpen({ id: row.symbol, symbol: row.symbol, name: market?.n ?? row.symbol, kind: "equity", price: row.close, change: row.ret1 })} className="flex w-full items-baseline justify-between gap-3 py-1.5 text-left hover:text-primary">
+                  <button type="button" onClick={() => onOpen({ id: row.symbol, symbol: row.symbol, name: market?.n ?? row.symbol, kind: "equity", price: row.close, change: row.ret1 })} className="flex min-h-11 w-full items-center justify-between gap-3 py-1.5 text-left hover:text-primary">
                     <span className="min-w-0 truncate">
                       <span className="font-mono text-sm">{row.symbol}</span>
                       <span className="ml-2 text-xs text-muted">{market?.n ?? ""}</span>
@@ -1282,7 +1359,7 @@ What the tested rule says to hold, then what you hold and watch, what is moving 
               <li key={game.id}>
                 <p className="text-sm font-medium">
                   {game.away} at {game.home}
-                  <span className="ml-2 font-mono text-[11px] font-normal text-muted" suppressHydrationWarning>
+                  <span className="ml-2 font-mono text-xs font-normal text-muted" suppressHydrationWarning>
                     {new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
                   </span>
                 </p>
@@ -1311,7 +1388,7 @@ What the tested rule says to hold, then what you hold and watch, what is moving 
             {soon.map((row) => (
               <li key={`${row.when}-${row.name}`} className="flex items-baseline justify-between gap-3 text-sm">
                 <span>{row.name}</span>
-                <span className="shrink-0 font-mono text-[11px] text-muted">{row.when}</span>
+                <span className="shrink-0 font-mono text-xs text-muted">{row.when}</span>
               </li>
             ))}
           </ul>
@@ -1343,7 +1420,7 @@ function TabButton({ active, onClick, label }: { active: boolean; onClick: () =>
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm lg:w-full ${active ? "bg-primary text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
+      className={`w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm ${active ? "bg-primary font-medium text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
     >
       {label}
     </button>
@@ -1394,9 +1471,9 @@ function EntryLevels({ levels, scored }: { levels: EntryLevel[]; scored: EntryCl
           const row = scored.rows.find((r) => r.odds === level.odds);
           return (
             <div key={level.odds} className="rounded-xl border border-border bg-bg px-3 py-3">
-              <p className="text-[11px] uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to fill</p>
+              <p className="text-xs uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to fill</p>
               <p className="mt-1 font-mono text-lg">{fmt(level.price, level.price < 20 ? 4 : 2)}</p>
-              <p className="font-mono text-[11px] text-muted">
+              <p className="font-mono text-xs text-muted">
                 {level.below < 0.0005 ? "at the market" : `${(level.below * 100).toFixed(2)}% below`}
                 {row ? ` · filled ${((100 * row.fills.hits) / Math.max(1, row.fills.n)).toFixed(0)}% when scored` : ""}
               </p>
@@ -1434,7 +1511,7 @@ function TrendNote({ bars, kind }: { bars: Series["bars"]; kind: string }) {
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         {readings.map(({ rule, up }) => (
-          <span key={rule.id} className={`rounded-md border border-border bg-bg px-2 py-1 font-mono text-[11px] ${up ? "text-up" : "text-down"}`}>
+          <span key={rule.id} className={`rounded-md border border-border bg-bg px-2 py-1 font-mono text-xs ${up ? "text-up" : "text-down"}`}>
             {rule.label}: {up ? "yes" : "no"}
           </span>
         ))}
@@ -1463,7 +1540,7 @@ function TrendTests() {
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Class</th>
               <th className="py-1 pr-3 font-medium">Rule</th>
@@ -1514,9 +1591,9 @@ function ExitLevels({ exits, plans, scored }: { exits: EntryLevel[]; plans: Plan
           const row = scored.exits.find((r) => r.odds === level.odds);
           return (
             <div key={level.odds} className="rounded-xl border border-border bg-bg px-3 py-3">
-              <p className="text-[11px] uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to trade</p>
+              <p className="text-xs uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance to trade</p>
               <p className="mt-1 font-mono text-lg">{fmt(level.price, digits(level.price))}</p>
-              <p className="font-mono text-[11px] text-muted">
+              <p className="font-mono text-xs text-muted">
                 {level.below > -0.0005 ? "at the market" : `${(-level.below * 100).toFixed(2)}% above`}
                 {row ? ` · traded ${pc(row.fills.hits, row.fills.n)} when scored` : ""}
               </p>
@@ -1527,7 +1604,7 @@ function ExitLevels({ exits, plans, scored }: { exits: EntryLevel[]; plans: Plan
       <p className="mt-4 text-sm font-semibold uppercase tracking-wider text-primary">Stop and target, bought at this price</p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Plan</th>
               <th className="py-1 pr-3 font-medium">Stop</th>
@@ -1579,7 +1656,7 @@ function CrowdTests() {
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Priced</th>
               <th className="py-1 pr-3 font-medium">Average price</th>
@@ -1617,7 +1694,7 @@ function EntryTests() {
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Class</th>
               <th className="py-1 pr-3 font-medium">Quoted</th>
@@ -1662,7 +1739,7 @@ function EntryTests() {
       <p className="mt-4 text-xs uppercase tracking-wider text-muted">Exit levels and plans</p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Class</th>
               <th className="py-1 pr-3 font-medium">Exit 75 / 50 / 25 traded</th>
@@ -1717,7 +1794,7 @@ function Plan({ signal }: { signal: Signal }) {
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {(signal.reads ?? []).map((rd) => (
             <div key={rd.name} className="rounded-lg border border-border bg-bg px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wider text-muted">{rd.name}</p>
+              <p className="text-xs uppercase tracking-wider text-muted">{rd.name}</p>
               <p className={`font-mono text-xs ${rd.bias === "up" ? "text-up" : rd.bias === "down" ? "text-down" : "text-primary"}`}>
                 {rd.bias === "up" ? "Supports long" : rd.bias === "down" ? "Against long" : "Neutral"}
               </p>
@@ -1737,7 +1814,7 @@ function Plan({ signal }: { signal: Signal }) {
 function Level({ k, v, tone }: { k: string; v: string; tone: string }) {
   return (
     <div className="rounded-xl border border-border bg-bg px-3 py-3">
-      <p className="text-[11px] uppercase tracking-wider text-muted">{k}</p>
+      <p className="text-xs uppercase tracking-wider text-muted">{k}</p>
       <p className={`mt-1 font-mono text-lg ${tone}`}>{v}</p>
     </div>
   );
@@ -1848,13 +1925,13 @@ function PriceAlerts({ quotes }: { quotes: Quote[] }) {
           add();
         }}
       >
-        <input value={symbol} onChange={(event) => setSymbol(event.target.value)} placeholder="Symbol" className="w-28 rounded-md border border-border bg-bg px-2 py-1.5 font-mono text-sm outline-none" />
-        <select value={side} onChange={(event) => setSide(event.target.value === "below" ? "below" : "above")} className="rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
+        <input value={symbol} onChange={(event) => setSymbol(event.target.value)} placeholder="Symbol" aria-label="Symbol" className="min-h-11 w-28 rounded-md border border-border bg-bg px-2 py-1.5 font-mono text-sm" />
+        <select value={side} onChange={(event) => setSide(event.target.value === "below" ? "below" : "above")} aria-label="Above or below" className="min-h-11 rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
           <option value="above">Above</option>
           <option value="below">Below</option>
         </select>
-        <input value={level} onChange={(event) => setLevel(event.target.value)} inputMode="decimal" placeholder="Price" className="w-28 rounded-md border border-border bg-bg px-2 py-1.5 font-mono text-sm outline-none" />
-        <button type="submit" className="rounded-md bg-primary px-3 py-1.5 text-sm text-primary-ink">Set alert</button>
+        <input value={level} onChange={(event) => setLevel(event.target.value)} inputMode="decimal" placeholder="Price" aria-label="Price" className="min-h-11 w-28 rounded-md border border-border bg-bg px-2 py-1.5 font-mono text-sm" />
+        <button type="submit" className="min-h-11 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-ink">Set alert</button>
       </form>
       {!alerts.length && <p className="px-4 pb-3 text-sm text-muted">No alerts yet.</p>}
       {!!alerts.length && (
@@ -1931,8 +2008,8 @@ function PriceBook({
           </p>
         </div>
         <div className="flex gap-2">
-          <button type="button" onClick={() => setMovers(false)} className={`rounded-md border px-2 py-1 text-xs ${movers ? "border-border text-muted" : "border-primary text-primary"}`}>A–Z</button>
-          <button type="button" onClick={() => setMovers(true)} className={`rounded-md border px-2 py-1 text-xs ${movers ? "border-primary text-primary" : "border-border text-muted"}`}>Biggest move</button>
+          <button type="button" onClick={() => setMovers(false)} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${movers ? "border-border text-muted" : "border-primary text-primary"}`}>A–Z</button>
+          <button type="button" onClick={() => setMovers(true)} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${movers ? "border-primary text-primary" : "border-border text-muted"}`}>Biggest move</button>
         </div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -1956,37 +2033,47 @@ function PriceBook({
         value={query}
         onChange={(event) => onQuery(event.target.value)}
         placeholder="Filter by symbol or name"
-        className="mt-3 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm outline-none"
+        aria-label="Filter by symbol or name"
+        className="mt-3 min-h-11 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
       />
       <PriceAlerts quotes={allQuotes} />
       {error && <p className="mt-3 text-sm text-down">{error}</p>}
       {!loading && ordered.map(([label, rows]) => (
         <div key={label} className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
           <h2 className="border-b border-border px-4 py-2 text-xs uppercase tracking-wider text-muted">{label} · {rows.length}</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted">
-                <th className="px-4 py-2 font-medium">Symbol</th>
-                <th className="px-4 py-2 font-medium">Name</th>
-                <th className="px-4 py-2 font-medium">Status</th>
-                <th className="px-4 py-2 text-right font-medium">Last print</th>
-                <th className="px-4 py-2 text-right font-medium">Vs prior close</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((quote) => (
-                <tr key={quote.id} className="border-b border-border last:border-0">
-                  <td className="px-4 py-2">
-                    <button type="button" onClick={() => onOpen(quote)} className="font-mono font-medium hover:underline">{quote.symbol}</button>
-                  </td>
-                  <td className="px-4 py-2 text-muted">{quote.name}</td>
-                  <td className="px-4 py-2 font-mono text-xs">{quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf) / 1000))}s</span> : <span className="text-muted">Last print · {quote.asOf ? new Date(quote.asOf).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "no print"}</span>}</td>
-                  <td className="px-4 py-2 text-right font-mono">{fmt(quote.price)}</td>
-                  <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{pct(quote.change)}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
+                  <th className="px-4 py-2 font-medium">Symbol</th>
+                  <th className="hidden px-4 py-2 font-medium sm:table-cell">Name</th>
+                  <th className="hidden px-4 py-2 font-medium sm:table-cell">Status</th>
+                  <th className="px-4 py-2 text-right font-medium">Last print</th>
+                  <th className="px-4 py-2 text-right font-medium">Vs prior close</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((quote) => (
+                  <tr key={quote.id} className="border-b border-border last:border-0">
+                    <td className="px-4 py-2">
+                      <button type="button" onClick={() => onOpen(quote)} className="-my-2 flex min-h-11 min-w-11 flex-col items-start justify-center text-left hover:underline">
+                        <span className="font-mono font-medium text-primary">{quote.symbol}</span>
+                        {/* On a phone the name column is hidden, so the name rides under the symbol. */}
+                        <span className="max-w-[9rem] truncate text-xs text-muted sm:hidden">
+                          {quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · </span> : null}
+                          {quote.name}
+                        </span>
+                      </button>
+                    </td>
+                    <td className="hidden px-4 py-2 text-muted sm:table-cell">{quote.name}</td>
+                    <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf) / 1000))}s</span> : <span className="text-muted">Last print · {quote.asOf ? new Date(quote.asOf).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "no print"}</span>}</td>
+                    <td className="px-4 py-2 text-right font-mono">{fmt(quote.price)}</td>
+                    <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{pct(quote.change)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!rows.length && <p className="px-4 py-3 text-sm text-muted">Nothing matches.</p>}
         </div>
       ))}
@@ -2006,7 +2093,7 @@ function CatalystList({ rows }: { rows: Catalyst[] | null }) {
       <ul>
         {(rows ?? []).map((row) => (
           <li key={`${row.when}-${row.name}`} className="border-b border-border px-4 py-3 last:border-0">
-            <p className="font-mono text-[11px] text-muted">{row.when}</p>
+            <p className="font-mono text-xs text-muted">{row.when}</p>
             <p className="text-sm font-medium">{row.name}</p>
             <p className="mt-1 text-xs text-muted">{row.detail}</p>
           </li>
@@ -2044,7 +2131,7 @@ function CallBoard({ cards }: { cards: BoardCard[] | null }) {
       </div>
       <section className="space-y-3">
         <h2 className="text-xs uppercase tracking-wider text-muted">{disagreements.length ? "Forecast cheaper than the crowd favorite" : "No cheap disagreement right now"}</h2>
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {(disagreements.length ? disagreements : reads).slice(0, 4).map(({ card, forecast, favorite, gap }) => (
             <article key={`read-${card.id}`} className="rounded-xl border border-primary/40 bg-surface p-4">
               <p className="text-sm font-medium">{card.title}</p>
@@ -2062,27 +2149,27 @@ function CallBoard({ cards }: { cards: BoardCard[] | null }) {
         return (
           <section key={group} className="space-y-3">
             <h2 className="text-xs uppercase tracking-wider text-muted">{group}</h2>
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {rows.map((card) => (
                 <article key={card.id} className="rounded-xl border border-border bg-surface p-4">
                   <div className="flex items-baseline justify-between gap-3">
                     <p className="text-sm font-medium">{card.title}</p>
                     {card.forecastF != null && <p className="font-mono text-sm text-primary">{card.forecastF}°F</p>}
                   </div>
-                  {card.when ? <p className="font-mono text-[11px] text-muted">{card.when} UTC</p> : null}
+                  {card.when ? <p className="font-mono text-xs text-muted">{card.when} UTC</p> : null}
                   <ul className="mt-3 space-y-2">
                     {card.rows.map((row) => (
                       <li key={row.label} className={`flex items-center gap-3 ${row.forecast ? "rounded-md bg-primary/10 px-2 py-1" : ""}`}>
                         <span className="min-w-0 flex-1 text-sm">
                           {row.label}
-                          {row.forecast ? <span className="mt-0.5 block text-[10px] uppercase tracking-wider text-primary">Forecast</span> : null}
+                          {row.forecast ? <span className="mt-0.5 block text-xs uppercase tracking-wider text-primary">Forecast</span> : null}
                         </span>
                         <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-border">
                           <span className={`block h-full rounded-full ${row.forecast ? "bg-primary" : "bg-up/70"}`} style={{ width: `${Math.round(row.crowd * 100)}%` }} />
                         </span>
                         <span className="w-12 text-right font-mono text-sm text-up">{crowdPct(row.crowd)}</span>
                         {row.ours != null && (
-                          <span className="w-16 text-right font-mono text-[11px] text-muted" title="What 81 ensemble forecasts say">
+                          <span className="w-16 text-right font-mono text-xs text-muted" title="What 81 ensemble forecasts say">
                             ours {crowdPct(row.ours)}
                           </span>
                         )}
@@ -2108,7 +2195,7 @@ function ContextStrip({ cards }: { cards: ContextCard[] | null }) {
     <div className="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((card) => (
         <article key={card.label} className="rounded-xl border border-border bg-surface px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-muted">{card.label}</p>
+          <p className="text-xs uppercase tracking-wider text-muted">{card.label}</p>
           <p className="mt-1 font-mono text-lg">{card.value}</p>
           <p className="text-xs text-muted">{card.detail}</p>
         </article>
@@ -2153,7 +2240,7 @@ function StatsContext() {
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Group</th>
               <th className="py-1 pr-3 font-medium">State</th>
@@ -2206,7 +2293,7 @@ function PropsTests() {
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-[11px] uppercase tracking-wider text-muted">
+          <thead className="text-xs uppercase tracking-wider text-muted">
             <tr>
               <th className="py-1 pr-3 font-medium">Raw model said</th>
               <th className="py-1 pr-3 font-medium">On average</th>
@@ -2376,15 +2463,15 @@ function BtcCard({ price, pulse, now }: { price: number | null; pulse: BtcPulse 
         <>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted">Estimated close</p>
+              <p className="text-xs uppercase tracking-wider text-muted">Estimated close</p>
               <p className="font-mono text-3xl font-semibold tracking-tight">{fmt(est.mid)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted">80% range</p>
+              <p className="text-xs uppercase tracking-wider text-muted">80% range</p>
               <p className="font-mono text-lg">{fmt(est.low)} to {fmt(est.high)}</p>
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-wider text-muted">Closes above its open</p>
+              <p className="text-xs uppercase tracking-wider text-muted">Closes above its open</p>
               <p className={`font-mono text-lg ${est.pAbove >= 0.5 ? "text-up" : "text-down"}`}>{Math.round(est.pAbove * 100)}%</p>
             </div>
           </div>
@@ -2465,7 +2552,7 @@ function MarketSearch({ board, onPick }: { board: Quote[]; onPick: (quote: Quote
         }}
         placeholder="Search any stock, coin, currency or future"
         aria-label="Search any stock, coin, currency or future"
-        className="w-full rounded-md border border-border bg-surface py-2 pl-9 pr-3 text-sm outline-none focus:border-primary"
+        className="min-h-11 w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-sm focus:border-primary"
       />
       {text && (
         <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-96 overflow-auto rounded-md border border-border bg-surface shadow-xl">
@@ -2474,7 +2561,7 @@ function MarketSearch({ board, onPick }: { board: Quote[]; onPick: (quote: Quote
           <ul className="divide-y divide-border">
             {results.map((quote) => (
               <li key={quote.id}>
-                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => pick(quote)} className="flex w-full items-baseline justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2">
+                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => pick(quote)} className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2">
                   <span className="min-w-0 truncate">
                     <span className="font-mono text-sm">{quote.symbol}</span>
                     <span className="ml-2 text-sm">{quote.name}</span>
@@ -2510,7 +2597,7 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
       </section>
 
       {board && board.day && (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {SCREENS.map((screen) => {
             const rows = board.rows
               .filter((row) => row[column[screen.id]])
@@ -2551,11 +2638,11 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                           <span className="min-w-0">
                             <span className="font-mono text-sm">{row.symbol}</span>
                             <span className="ml-2 truncate text-xs text-muted">{market.n}</span>
-                            <span className="block text-[11px] text-muted">{market.sec}{market.cap ? ` · $${market.cap >= 1000 ? `${(market.cap / 1000).toFixed(0)}B` : `${market.cap}M`}` : ""}</span>
+                            <span className="block text-xs text-muted">{market.sec}{market.cap ? ` · $${market.cap >= 1000 ? `${(market.cap / 1000).toFixed(0)}B` : `${market.cap}M`}` : ""}</span>
                           </span>
                           <span className="text-right font-mono text-xs">
                             <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{signed(row.ret1)}</span>
-                            <span className="block text-[11px] text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}× usual` : ""} · 20d {signed(row.ret20, 0)}</span>
+                            <span className="block text-xs text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}× usual` : ""} · 20d {signed(row.ret20, 0)}</span>
                           </span>
                         </button>
                       </li>
@@ -2622,19 +2709,17 @@ function OpportunityStrip({ plays, onGo, onOpen }: { plays: PlaysResult | null; 
               <span className="min-w-0">
                 <span className="font-mono text-sm font-medium">{pick.symbol}</span>
                 <span className="ml-2 truncate text-xs text-muted">{pick.name}</span>
-                <span className="block text-[11px] text-muted">{pick.sector} · {capText(pick.cap)} · rank {pick.rank}{pick.months != null ? (pick.months === 1 ? " · new this month" : ` · month ${Math.min(pick.months, 13)} on the list`) : ""}</span>
+                <span className="block text-xs text-muted">{pick.sector} · {capText(pick.cap)} · rank {pick.rank}{pick.months != null ? (pick.months === 1 ? " · new this month" : ` · month ${Math.min(pick.months, 13)} on the list`) : ""}</span>
               </span>
               <span className="shrink-0 text-right">
                 <span className="block font-mono text-lg text-up">{gainText(pick.score)}</span>
-                <span className="block text-[10px] uppercase tracking-wider text-muted">{(plays?.plays && gainSpan(plays.plays.asOf)) ?? "Ranked gain"}</span>
+                <span className="block text-xs uppercase tracking-wider text-muted">{(plays?.plays && gainSpan(plays.plays.asOf)) ?? "Ranked gain"}</span>
               </span>
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" onClick={() => onGo("plays")} className="w-full px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
-        {all.length ? `See all ${all.length} candidates and why they are here →` : "Open opportunities →"}
-      </button>
+      <PanelLink onClick={() => onGo("plays")}>{all.length ? `See all ${all.length} candidates and why they are here` : "Open opportunities"}</PanelLink>
     </section>
   );
 }
@@ -2724,14 +2809,14 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </p>
         {outside.equal && !outside.confirmed && (
           <div className="mt-4 rounded-xl border border-down/50 bg-down/10 px-4 py-3">
-            <p className="text-[11px] uppercase tracking-wider text-down">Checked against complete data: not confirmed</p>
+            <p className="text-xs uppercase tracking-wider text-down">Checked against complete data: not confirmed</p>
             <p className="mt-1 text-sm">{outside.note}</p>
             <p className="mt-1 text-xs text-muted">The table is further down this page, under "The same rule on complete data". Read every figure from this site's own history, including the ones just below, with that in mind.</p>
           </div>
         )}
         {window && (
           <div className={`mt-4 rounded-xl border px-4 py-3 ${window.state === "open" ? "border-up/50 bg-up/10" : window.state === "last" ? "border-primary/50 bg-primary/10" : "border-down/50 bg-down/10"}`}>
-            <p className="text-[11px] uppercase tracking-wider text-muted">Buy window</p>
+            <p className="text-xs uppercase tracking-wider text-muted">Buy window</p>
             <p className="mt-1 text-lg font-semibold">
               {window.state === "open" && `Open: ${window.daysLeft} day${window.daysLeft === 1 ? "" : "s"} left`}
               {window.state === "last" && "Last day: a new list forms at tonight's close"}
@@ -2749,26 +2834,26 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         {lead && (
           <div className="mt-4 grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-border bg-bg px-4 py-3">
-              <p className="text-[11px] uppercase tracking-wider text-muted">Why they are here</p>
+              <p className="text-xs uppercase tracking-wider text-muted">Why they are here</p>
               <p className="mt-1 font-mono text-2xl text-primary">{Math.round(lead.winMonths * 100)}%</p>
               <p className="text-xs text-muted">of {lead.months} months, the past year's top tenth beat the average stock, by {pc(pooled(lead))} a month.</p>
             </div>
             <div className="rounded-xl border border-border bg-bg px-4 py-3">
-              <p className="text-[11px] uppercase tracking-wider text-muted">How sure</p>
+              <p className="text-xs uppercase tracking-wider text-muted">How sure</p>
               <p className={`mt-1 font-mono text-2xl ${proven ? "text-up" : "text-fg"}`}>{proven ? "Held up" : "Not proven"}</p>
               <p className="text-xs text-muted">
                 Edge of {pc(lead.first.gap)} a month in the first half of history ({lead.first.t.toFixed(1)} standard errors) and {pc(lead.second.gap)} in the second ({lead.second.t.toFixed(1)}). The bar is 2.0 in both.
               </p>
             </div>
             <div className="rounded-xl border border-border bg-bg px-4 py-3">
-              <p className="text-[11px] uppercase tracking-wider text-muted">The risk</p>
+              <p className="text-xs uppercase tracking-wider text-muted">The risk</p>
               <p className="mt-1 font-mono text-2xl text-down">{pc(lead.top.worstFall, 0)}</p>
               <p className="text-xs text-muted">worst fall for the top tenth, against {pc(lead.all.worstFall, 0)} for every stock. Winners fall hard when the market turns.</p>
             </div>
           </div>
         )}
         <div className="mt-4 rounded-xl border border-border bg-bg px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-muted">Two checks on that result</p>
+          <p className="text-xs uppercase tracking-wider text-muted">Two checks on that result</p>
           <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm">
             {lead?.recent && (
               <li>
@@ -2843,22 +2928,22 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <span className="min-w-0">
                   <span className="font-mono text-sm font-medium">{pick.symbol}</span>
                   <span className="ml-2 text-sm">{pick.name}</span>
-                  <span className="mt-0.5 block text-[11px] text-muted">{pick.sector}{pick.cap ? ` · ${capText(pick.cap)}` : ""}</span>
+                  <span className="mt-0.5 block text-xs text-muted">{pick.sector}{pick.cap ? ` · ${capText(pick.cap)}` : ""}</span>
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
-                    <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
-                    <span className="rounded-full border border-up/40 px-2 py-0.5 text-[10px] uppercase tracking-wider text-up">Above its level a year ago</span>
-                    {isStrong(pick) && <span className="rounded-full border border-primary/60 bg-primary/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">Strongest twentieth</span>}
-                    {pick.months != null && <span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-muted">{pick.months === 1 ? "New this month" : pick.months > 12 ? "On the list over a year" : `On the list ${pick.months} months`}</span>}
-                    {pick.six && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">Also a six-month winner</span>}
+                    <span className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
+                    <span className="rounded-full border border-up/40 px-2 py-0.5 text-xs uppercase tracking-wider text-up">Above its level a year ago</span>
+                    {isStrong(pick) && <span className="rounded-full border border-primary/60 bg-primary/10 px-2 py-0.5 text-xs uppercase tracking-wider text-primary">Strongest twentieth</span>}
+                    {pick.months != null && <span className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wider text-muted">{pick.months === 1 ? "New this month" : pick.months > 12 ? "On the list over a year" : `On the list ${pick.months} months`}</span>}
+                    {pick.six && <span className="rounded-full border border-primary/50 px-2 py-0.5 text-xs uppercase tracking-wider text-primary">Also a six-month winner</span>}
                     {pick.month1 != null && (
-                      <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${pick.month1 >= 0 ? "border-border text-muted" : "border-down/40 text-down"}`}>Last month {gainText(pick.month1)}</span>
+                      <span className={`rounded-full border px-2 py-0.5 text-xs uppercase tracking-wider ${pick.month1 >= 0 ? "border-border text-muted" : "border-down/40 text-down"}`}>Last month {gainText(pick.month1)}</span>
                     )}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-mono text-xl text-up">{gainText(pick.score)}</span>
-                  <span className="block text-[10px] uppercase tracking-wider text-muted">{(result?.plays && gainSpan(result.plays.asOf)) ?? "Ranked gain"}</span>
-                  <span className="mt-1 block text-[11px] text-primary">Chart and levels →</span>
+                  <span className="block text-xs uppercase tracking-wider text-muted">{(result?.plays && gainSpan(result.plays.asOf)) ?? "Ranked gain"}</span>
+                  <span className="mt-1 block text-xs text-primary">Chart and levels →</span>
                 </span>
               </button>
             </li>
@@ -2880,7 +2965,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Years and weighting</th>
                 <th className="px-2 py-2 font-medium">Edge, first half</th>
@@ -2896,7 +2981,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <tr key={`${row.weight}-${row.span}`} className="border-t border-border">
                   <td className="px-4 py-2 font-sans">
                     {row.spanLabel}
-                    <span className="block text-[11px] text-muted">{row.weightLabel}. {row.from} to {row.to}.</span>
+                    <span className="block text-xs text-muted">{row.weightLabel}. {row.from} to {row.to}.</span>
                   </td>
                   <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                   <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
@@ -2934,7 +3019,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Rule</th>
                 <th className="px-2 py-2 font-medium">Since 2001, each half</th>
@@ -2957,11 +3042,11 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <tr key={rule.id} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">
                       {rule.label}
-                      <span className="block text-[11px] text-muted">{rule.blurb} {rule.need === "filings" ? "Needs company filings to rank." : "Can be ranked from prices."}</span>
+                      <span className="block text-xs text-muted">{rule.blurb} {rule.need === "filings" ? "Needs company filings to rank." : "Can be ranked from prices."}</span>
                     </td>
                     <td className="px-2 py-2">{ours ? <>{pc(ours.first.gap, 2)} <span className="text-muted">({ours.first.t.toFixed(1)})</span>, {pc(ours.second.gap, 2)} <span className="text-muted">({ours.second.t.toFixed(1)})</span></> : "—"}</td>
                     <td className={`px-2 py-2 font-sans ${tone(ours?.verdict)}`}>{short(ours?.verdict)}</td>
-                    <td className="px-2 py-2">{all ? <>{pc(all.first.gap, 2)} <span className="text-muted">({all.first.t.toFixed(1)})</span>, {pc(all.second.gap, 2)} <span className="text-muted">({all.second.t.toFixed(1)})</span><span className="block text-[11px] text-muted">from {all.from.slice(0, 4)}</span></> : "—"}</td>
+                    <td className="px-2 py-2">{all ? <>{pc(all.first.gap, 2)} <span className="text-muted">({all.first.t.toFixed(1)})</span>, {pc(all.second.gap, 2)} <span className="text-muted">({all.second.t.toFixed(1)})</span><span className="block text-xs text-muted">from {all.from.slice(0, 4)}</span></> : "—"}</td>
                     <td className={`px-2 py-2 font-sans ${tone(all?.verdict)}`}>{short(all?.verdict)}</td>
                     <td className="px-2 py-2">{ours ? pc(ours.recent.gap, 2) : "—"}</td>
                     <td className="px-4 py-2 font-sans text-muted">{sized.map((row) => short(row?.verdict)).join(" since 2001, ")} overall</td>
@@ -2988,7 +3073,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Signal</th>
                 <th className="px-2 py-2 font-medium">Weighted by size, each half</th>
@@ -3005,7 +3090,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <tr key={row.id} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">
                       {row.id === "composite" ? "All eight together" : row.id}
-                      <span className="block text-[11px] text-muted">{row.what}</span>
+                      <span className="block text-xs text-muted">{row.what}</span>
                     </td>
                     <td className="px-2 py-2">{cell(row.sized)}</td>
                     <td className="px-2 py-2">about {(needed * 100).toFixed(0)}% a year</td>
@@ -3046,7 +3131,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         <ul className="divide-y divide-border">
           {checks.map((check) => (
             <li key={check.name} className="flex gap-3 px-4 py-2.5 text-sm">
-              <span className={`mt-0.5 h-fit w-16 shrink-0 rounded-full border px-2 py-0.5 text-center text-[10px] uppercase tracking-wider ${check.used === "used" ? "border-up/50 text-up" : check.used === "shown" ? "border-primary/50 text-primary" : "border-border text-muted"}`}>{check.used === "used" ? "Used" : check.used === "shown" ? "Marker" : "Dropped"}</span>
+              <span className={`mt-0.5 h-fit w-16 shrink-0 rounded-full border px-2 py-0.5 text-center text-xs uppercase tracking-wider ${check.used === "used" ? "border-up/50 text-up" : check.used === "shown" ? "border-primary/50 text-primary" : "border-border text-muted"}`}>{check.used === "used" ? "Used" : check.used === "shown" ? "Marker" : "Dropped"}</span>
               <span>
                 <span className="font-medium">{check.name}.</span> <span className="text-muted">{check.found}</span>
               </span>
@@ -3084,7 +3169,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Exit</th>
                 <th className="px-2 py-2 font-medium">Typical hold</th>
@@ -3100,7 +3185,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <tr key={row.id} className="border-t border-border">
                   <td className="px-4 py-2 font-sans">
                     {row.label}
-                    <span className="block text-[11px] text-muted">{row.blurb} About {row.size} held at a time.</span>
+                    <span className="block text-xs text-muted">{row.blurb} About {row.size} held at a time.</span>
                   </td>
                   <td className="px-2 py-2">{row.medianStay} months <span className="text-muted">(mean {row.meanStay.toFixed(1)})</span></td>
                   <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
@@ -3127,7 +3212,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Group</th>
                 <th className="px-2 py-2 font-medium">Against the average, first half</th>
@@ -3141,7 +3226,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <tr key={row.id} className="border-t border-border">
                   <td className="px-4 py-2 font-sans">
                     {row.label}
-                    <span className="block text-[11px] text-muted">{row.blurb} About {row.size.toLocaleString()} stocks.</span>
+                    <span className="block text-xs text-muted">{row.blurb} About {row.size.toLocaleString()} stocks.</span>
                   </td>
                   <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                   <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
@@ -3169,7 +3254,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Kept</th>
                 <th className="px-2 py-2 font-medium">Against the list, first half</th>
@@ -3185,7 +3270,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <tr key={row.id} className="border-t border-border">
                   <td className="px-4 py-2 font-sans">
                     {row.label}
-                    <span className="block text-[11px] text-muted">{row.blurb} About {row.size} stocks.</span>
+                    <span className="block text-xs text-muted">{row.blurb} About {row.size} stocks.</span>
                   </td>
                   <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                   <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
@@ -3225,12 +3310,12 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             One month's list followed into later months, each against the average stock over the same month. About {Math.round(playsCompare.carried * 100)}% of a list is still on the next month's list. {outside.confirmed ? "" : SURVIVOR_NOTE}
           </p>
         </div>
-        <div className="grid gap-px bg-border sm:grid-cols-5">
+        <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-5">
           {playsCompare.decay.map((d) => (
             <div key={d.lag} className="bg-surface px-4 py-3">
-              <p className="text-[11px] uppercase tracking-wider text-muted">{d.lag === 1 ? "First month" : `Month ${d.lag}`}</p>
+              <p className="text-xs uppercase tracking-wider text-muted">{d.lag === 1 ? "First month" : `Month ${d.lag}`}</p>
               <p className={`mt-1 font-mono text-lg ${d.holds ? "text-up" : "text-muted"}`}>{pc(d.first.gap, 2)} · {pc(d.second.gap, 2)}</p>
-              <p className="text-[11px] text-muted">{d.first.t.toFixed(2)} and {d.second.t.toFixed(2)} standard errors against a bar of 2. {d.holds ? "Holds." : "Does not clear the bar."}</p>
+              <p className="text-xs text-muted">{d.first.t.toFixed(2)} and {d.second.t.toFixed(2)} standard errors against a bar of 2. {d.holds ? "Holds." : "Does not clear the bar."}</p>
             </div>
           ))}
         </div>
@@ -3251,7 +3336,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Rule</th>
                 <th className="px-2 py-2 font-medium">Edge, first half</th>
@@ -3269,7 +3354,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <tr key={row.id} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">
                       {f?.label ?? (row.id === "momentum+sectors" ? "Twelve-month winners, spread across sectors" : "Twelve-month winners, market in an uptrend")}
-                      <span className="block text-[11px] text-muted">{f?.blurb ?? (row.id === "momentum+sectors" ? "The top tenth inside each sector, so the list is not all one industry." : "The same rule, held only while the average stock is above its ten-month average.")}</span>
+                      <span className="block text-xs text-muted">{f?.blurb ?? (row.id === "momentum+sectors" ? "The top tenth inside each sector, so the list is not all one industry." : "The same rule, held only while the average stock is above its ten-month average.")}</span>
                     </td>
                     <td className="px-2 py-2">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                     <td className="px-2 py-2">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
@@ -3367,7 +3452,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Rule</th>
                 <th className="px-2 py-2 font-medium">A year</th>
@@ -3385,7 +3470,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                   <tr key={row.id} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">
                       {rule?.label}
-                      <span className="block text-[11px] text-muted">{rule?.blurb}</span>
+                      <span className="block text-xs text-muted">{rule?.blurb}</span>
                     </td>
                     <td className="px-2 py-2">{pc(row.all.yearly)}</td>
                     <td className="px-2 py-2">{pc(row.all.swing)}</td>
@@ -3410,7 +3495,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
         {now && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">Trend</th>
@@ -3477,7 +3562,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
       </section>
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (
           <section key={city.series} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
@@ -3502,24 +3587,26 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       {forecast.ensemble != null && city.shift != null ? ` · three models ${temp(forecast.ensemble)}` : ""}
                     </p>
                   </div>
-                  <table className="mt-2 w-full text-left text-sm">
-                    <thead className="text-[11px] uppercase tracking-wider text-muted">
-                      <tr>
-                        <th className="py-1 pr-3 font-medium">Range</th>
-                        <th className="py-1 pr-3 text-right font-medium">Crowd</th>
-                        <th className="py-1 text-right font-medium">Ours</th>
-                      </tr>
-                    </thead>
-                    <tbody className="font-mono text-xs">
-                      {forecast.rows.map((row) => (
-                        <tr key={row.ticker} className="border-t border-border">
-                          <td className="py-1.5 pr-3 font-sans">{row.label}</td>
-                          <td className={`py-1.5 pr-3 text-right ${row === crowdTop ? "text-primary" : ""}`} title={row.loose ? "The bid and the ask are far apart, so this is a rough middle and not an agreed price." : undefined}>{row.loose ? "about " : ""}{crowdPct(row.crowd)}</td>
-                          <td className={`py-1.5 text-right ${row === oursTop ? "text-fg" : "text-muted"}`}>{row.ours == null ? "—" : crowdPct(row.ours)}</td>
+                  <div className="overflow-x-auto">
+                    <table className="mt-2 w-full text-left text-sm">
+                      <thead className="text-xs uppercase tracking-wider text-muted">
+                        <tr>
+                          <th className="py-1 pr-3 font-medium">Range</th>
+                          <th className="py-1 pr-3 text-right font-medium">Crowd</th>
+                          <th className="py-1 text-right font-medium">Ours</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="font-mono text-xs">
+                        {forecast.rows.map((row) => (
+                          <tr key={row.ticker} className="border-t border-border">
+                            <td className="py-1.5 pr-3 font-sans">{row.label}</td>
+                            <td className={`py-1.5 pr-3 text-right ${row === crowdTop ? "text-primary" : ""}`} title={row.loose ? "The bid and the ask are far apart, so this is a rough middle and not an agreed price." : undefined}>{row.loose ? "about " : ""}{crowdPct(row.crowd)}</td>
+                            <td className={`py-1.5 text-right ${row === oursTop ? "text-fg" : "text-muted"}`}>{row.ours == null ? "—" : crowdPct(row.ours)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                   <Recommend
                     compact
                     rec={recommendEvent({
@@ -3577,18 +3664,18 @@ function PropsPage({ board }: { board: PropBoard | null }) {
       </section>
       {!board && <p className="text-sm text-muted">Loading open prop contracts…</p>}
       {board && !board.games.length && <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(board?.games ?? []).map((game) => (
           <section key={game.key} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-sm font-medium">{game.label}</h2>
-              <p className="font-mono text-[11px] text-muted" suppressHydrationWarning>
+              <p className="font-mono text-xs text-muted" suppressHydrationWarning>
                 {game.when ? `Kicks off ${new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : game.day}
               </p>
             </div>
             <div className="max-h-[30rem] overflow-auto">
               <table className="w-full text-left text-sm">
-                <thead className="sticky top-0 bg-surface text-[11px] uppercase tracking-wider text-muted">
+                <thead className="sticky top-0 bg-surface text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Player</th>
                     <th className="px-2 py-2 font-medium">Line</th>
@@ -3602,9 +3689,9 @@ function PropsPage({ board }: { board: PropBoard | null }) {
                     <tr key={row.ticker} className="border-t border-border">
                       <td className="px-4 py-2 font-sans">
                         {row.player}
-                        {row.team ? <span className="ml-2 font-mono text-[11px] text-muted">{row.team}</span> : null}
+                        {row.team ? <span className="ml-2 font-mono text-xs text-muted">{row.team}</span> : null}
                       </td>
-                      <td className="px-2 py-2">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-[11px] text-muted">{PROP_INFO[row.stat].label}</span></td>
+                      <td className="px-2 py-2">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-xs text-muted">{PROP_INFO[row.stat].label}</span></td>
                       <td className="px-2 py-2 text-right text-primary">{crowdPct(row.crowd)}</td>
                       <td className="px-2 py-2 text-right">{row.ours == null ? <span className="text-muted">too few games</span> : crowdPct(row.ours)}</td>
                       <td className="px-4 py-2 text-right text-muted">{row.average == null ? "—" : `${row.average.toFixed(1)} in ${row.games}`}</td>
@@ -3628,7 +3715,7 @@ function OddsBar({ label, p, note }: { label: string; p: number; note?: string }
         <span className="block h-full rounded-full bg-up/70" style={{ width: `${Math.round(p * 100)}%` }} />
       </span>
       <span className="w-10 shrink-0 text-right font-mono text-sm text-up">{crowdPct(p)}</span>
-      {note ? <span className="w-20 shrink-0 text-right font-mono text-[11px] text-muted">{note}</span> : null}
+      {note ? <span className="w-20 shrink-0 text-right font-mono text-xs text-muted">{note}</span> : null}
     </li>
   );
 }
@@ -3649,12 +3736,12 @@ function Economy({ events }: { events: EconEvent[] | null }) {
       </section>
       {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
       {events && !events.length && <p className="text-sm text-down">No economic contracts loaded.</p>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {(events ?? []).map((event) => (
           <section key={event.id} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-sm font-medium">{event.title}</h2>
-              <p className="mt-0.5 font-mono text-[11px] text-muted" suppressHydrationWarning>{when(event.when)}</p>
+              <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}</p>
             </div>
             <div className="px-4 py-3">
               {event.middle != null && (
@@ -3686,7 +3773,7 @@ function FieldCard({ field }: { field: Field }) {
     <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
         <h3 className="text-sm font-medium">{field.title}</h3>
-        <p className="mt-0.5 font-mono text-[11px] text-muted" suppressHydrationWarning>
+        <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>
           {field.venue}
           {field.closes ? ` · closes ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}
         </p>
@@ -3721,37 +3808,39 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           <p className="text-xs text-muted">Paired by the names they list and the words in their titles, not by reading the rules. The two questions are worded differently and can settle differently, so a gap is a prompt to read both, not free money.</p>
         </div>
         {!data.matches.length && <p className="px-4 py-6 text-sm text-muted">No pair of events shares three names right now.</p>}
-        <div className="grid gap-x-8 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
           {data.matches.map((match) => (
             <div key={`${match.kalshi.id}-${match.poly.id}`} className="border-b border-border px-4 py-3">
               <p className="text-sm font-medium">{match.kalshi.title}</p>
               <p className="text-xs text-muted">Polymarket: {match.poly.title}</p>
-              <table className="mt-2 w-full text-left text-sm">
-                <thead className="text-[11px] uppercase tracking-wider text-muted">
-                  <tr>
-                    <th className="py-1 pr-3 font-medium">Name</th>
-                    <th className="py-1 pr-3 text-right font-medium">Kalshi</th>
-                    <th className="py-1 pr-3 text-right font-medium">Polymarket</th>
-                    <th className="py-1 text-right font-medium">Gap</th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono text-xs">
-                  {match.shared.map((row) => (
-                    <tr key={row.name} className="border-t border-border">
-                      <td className="py-1.5 pr-3 font-sans">{row.name}</td>
-                      <td className="py-1.5 pr-3 text-right">{crowdPct(row.kalshi)}</td>
-                      <td className="py-1.5 pr-3 text-right">{crowdPct(row.poly)}</td>
-                      <td className={`py-1.5 text-right ${Math.abs(row.gap) >= 0.05 ? "text-primary" : "text-muted"}`}>{row.gap >= 0 ? "+" : "−"}{Math.abs(row.gap * 100).toFixed(0)} pts</td>
+              <div className="overflow-x-auto">
+                <table className="mt-2 w-full text-left text-sm">
+                  <thead className="text-xs uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="py-1 pr-3 font-medium">Name</th>
+                      <th className="py-1 pr-3 text-right font-medium">Kalshi</th>
+                      <th className="py-1 pr-3 text-right font-medium">Polymarket</th>
+                      <th className="py-1 text-right font-medium">Gap</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="font-mono text-xs">
+                    {match.shared.map((row) => (
+                      <tr key={row.name} className="border-t border-border">
+                        <td className="py-1.5 pr-3 font-sans">{row.name}</td>
+                        <td className="py-1.5 pr-3 text-right">{crowdPct(row.kalshi)}</td>
+                        <td className="py-1.5 pr-3 text-right">{crowdPct(row.poly)}</td>
+                        <td className={`py-1.5 text-right ${Math.abs(row.gap) >= 0.05 ? "text-primary" : "text-muted"}`}>{row.gap >= 0 ? "+" : "−"}{Math.abs(row.gap * 100).toFixed(0)} pts</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-3">
           <h2 className="text-xs uppercase tracking-wider text-muted">Kalshi, busiest today</h2>
           {!data.kalshi.length && <p className="text-sm text-down">Nothing loaded from Kalshi.</p>}
@@ -3774,28 +3863,30 @@ function PoliticsPage({ data }: { data: Politics | null }) {
 function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: string }) {
   const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
   return (
-    <table className="w-full text-left text-sm">
-      <thead className="text-[11px] uppercase tracking-wider text-muted">
-        <tr className="border-b border-border">
-          <th className="px-4 py-2 font-medium">What</th>
-          <th className="px-4 py-2 font-medium">{quotedHead}</th>
-          <th className="px-4 py-2 font-medium">Happened</th>
-          <th className="px-4 py-2 font-medium">Graded</th>
-          <th className="px-4 py-2 font-medium">Waiting</th>
-        </tr>
-      </thead>
-      <tbody className="font-mono text-xs">
-        {rows.map((row) => (
-          <tr key={`${row.group}-${row.label}`} className="border-t border-border">
-            <td className="px-4 py-2 font-sans">{row.group === "nfl" ? POSITION_NAME[row.label as Pos] ?? row.label : `${KIND_NAME[row.group] ?? row.group}, ${row.label}`}</td>
-            <td className="px-4 py-2 text-muted">{row.quoted != null ? `${Math.round(row.quoted * 100)}%` : "best in game"}</td>
-            <td className="px-4 py-2 text-primary">{share(row.hits, row.graded)}</td>
-            <td className="px-4 py-2">{row.graded.toLocaleString()}</td>
-            <td className="px-4 py-2 text-muted">{row.pending.toLocaleString()}</td>
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead className="text-xs uppercase tracking-wider text-muted">
+          <tr className="border-b border-border">
+            <th className="px-4 py-2 font-medium">What</th>
+            <th className="px-4 py-2 font-medium">{quotedHead}</th>
+            <th className="px-4 py-2 font-medium">Happened</th>
+            <th className="px-4 py-2 font-medium">Graded</th>
+            <th className="px-4 py-2 font-medium">Waiting</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody className="font-mono text-xs">
+          {rows.map((row) => (
+            <tr key={`${row.group}-${row.label}`} className="border-t border-border">
+              <td className="px-4 py-2 font-sans">{row.group === "nfl" ? POSITION_NAME[row.label as Pos] ?? row.label : `${KIND_NAME[row.group] ?? row.group}, ${row.label}`}</td>
+              <td className="px-4 py-2 text-muted">{row.quoted != null ? `${Math.round(row.quoted * 100)}%` : "best in game"}</td>
+              <td className="px-4 py-2 text-primary">{share(row.hits, row.graded)}</td>
+              <td className="px-4 py-2">{row.graded.toLocaleString()}</td>
+              <td className="px-4 py-2 text-muted">{row.pending.toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -3809,7 +3900,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         <p className="mt-2 max-w-3xl text-sm text-muted">
           The collector is built and scheduled, but this host has nowhere to keep what it collects. Attach a Postgres database to the project (it must provide DATABASE_URL) and redeploy. From then on every price and every estimate is stored and graded here.
         </p>
-        <p className="mt-2 font-mono text-[11px] text-muted">{result.unavailable}</p>
+        <p className="mt-2 font-mono text-xs text-muted">{result.unavailable}</p>
       </section>
     );
   }
@@ -3833,7 +3924,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         )}
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Metric
           label="Price points stored"
           value={record.prices.points.toLocaleString()}
@@ -3884,26 +3975,28 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
           <p className="text-xs text-muted">Every event contract on the board is written down once a day with its price, and read back when it settles. {record.crowd.pending.toLocaleString()} waiting.</p>
         </div>
         {record.crowd.graded ? (
-          <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Priced</th>
-                <th className="px-4 py-2 font-medium">Average price</th>
-                <th className="px-4 py-2 font-medium">Happened</th>
-                <th className="px-4 py-2 font-medium">Contracts</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {record.crowd.bands.filter((band) => band.n).map((band) => (
-                <tr key={band.band} className="border-t border-border">
-                  <td className="px-4 py-2">{bandLabel(band.band)}</td>
-                  <td className="px-4 py-2 text-muted">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "—"}</td>
-                  <td className="px-4 py-2 text-primary">{share(band.yes, band.n)}</td>
-                  <td className="px-4 py-2">{band.n.toLocaleString()}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Priced</th>
+                  <th className="px-4 py-2 font-medium">Average price</th>
+                  <th className="px-4 py-2 font-medium">Happened</th>
+                  <th className="px-4 py-2 font-medium">Contracts</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {record.crowd.bands.filter((band) => band.n).map((band) => (
+                  <tr key={band.band} className="border-t border-border">
+                    <td className="px-4 py-2">{bandLabel(band.band)}</td>
+                    <td className="px-4 py-2 text-muted">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "—"}</td>
+                    <td className="px-4 py-2 text-primary">{share(band.yes, band.n)}</td>
+                    <td className="px-4 py-2">{band.n.toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <p className="px-4 py-6 text-sm text-muted">None settled yet. Daily weather contracts settle the next morning.</p>
         )}
@@ -3932,7 +4025,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         </div>
         <ul className="divide-y divide-border">
           {record.runs.map((run) => (
-            <li key={run.at} className="px-4 py-2 font-mono text-[11px]">
+            <li key={run.at} className="px-4 py-2 font-mono text-xs">
               <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · {run.note}
             </li>
           ))}
@@ -3963,12 +4056,12 @@ function NflPlayer({ pick, rank }: { pick: NflPick; rank: number }) {
     <li className="flex items-baseline justify-between gap-3 py-2">
       <span className="min-w-0">
         <span className={`text-sm ${rank === 0 ? "font-semibold" : ""}`}>{pick.name}</span>
-        <span className="ml-2 font-mono text-[11px] text-muted">{pick.team}</span>
-        {pick.status && <span className="ml-2 text-[11px] text-down">{pick.status}</span>}
-        <span className="mt-0.5 block font-mono text-[11px] text-muted">
+        <span className="ml-2 font-mono text-xs text-muted">{pick.team}</span>
+        {pick.status && <span className="ml-2 text-xs text-down">{pick.status}</span>}
+        <span className="mt-0.5 block font-mono text-xs text-muted">
           {pick.looks.toFixed(1)} looks a game{pick.share != null ? ` (${Math.round(pick.share * 100)}% of his team's at the position, among those expected to play)` : ""} · {pick.redZone.toFixed(1)} inside the 20 · {pick.games} games
         </span>
-        <span className="block font-mono text-[11px] text-muted">
+        <span className="block font-mono text-xs text-muted">
           defense {tilt(pick.defense)} · game {tilt(pick.gameTotal)}{pick.absence >= 0.3 ? ` · teammate out +${pick.absence.toFixed(1)}` : ""}
         </span>
       </span>
@@ -4006,28 +4099,30 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               Weeks {scores.fromWeek} to {scores.toWeek}. In each game the projected best player at a position was compared with who really was best, among players who took the field.
             </p>
           </div>
-          <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Position</th>
-                <th className="px-4 py-2 font-medium">Was the best</th>
-                <th className="px-4 py-2 font-medium">In the top two</th>
-                <th className="px-4 py-2 font-medium">Picking at random</th>
-                <th className="px-4 py-2 font-medium">Games</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {POSITIONS.map((p) => (
-                <tr key={p} className="border-t border-border">
-                  <td className="px-4 py-2 font-sans">{POSITION_NAME[p]}</td>
-                  <td className="px-4 py-2 text-primary">{share(used.top1[p])}</td>
-                  <td className="px-4 py-2">{share(used.top2[p])}</td>
-                  <td className="px-4 py-2 text-muted">{Math.round(scores.random1[p] * 100)}% / {Math.round(scores.random2[p] * 100)}%</td>
-                  <td className="px-4 py-2 text-muted">{used.top1[p].n}</td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="px-4 py-2 font-medium">Position</th>
+                  <th className="px-4 py-2 font-medium">Was the best</th>
+                  <th className="px-4 py-2 font-medium">In the top two</th>
+                  <th className="px-4 py-2 font-medium">Picking at random</th>
+                  <th className="px-4 py-2 font-medium">Games</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {POSITIONS.map((p) => (
+                  <tr key={p} className="border-t border-border">
+                    <td className="px-4 py-2 font-sans">{POSITION_NAME[p]}</td>
+                    <td className="px-4 py-2 text-primary">{share(used.top1[p])}</td>
+                    <td className="px-4 py-2">{share(used.top2[p])}</td>
+                    <td className="px-4 py-2 text-muted">{Math.round(scores.random1[p] * 100)}% / {Math.round(scores.random2[p] * 100)}%</td>
+                    <td className="px-4 py-2 text-muted">{used.top1[p].n}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="border-t border-border px-4 py-3">
             <p className="text-xs text-muted">Average miss per player, by method (lower is better):</p>
             <ul className="mt-1 grid gap-x-6 font-mono text-xs sm:grid-cols-2">
@@ -4045,13 +4140,13 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
       )}
 
       {!board.games.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {board.games.map((game) => (
           <section key={game.id} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-semibold">{game.away} at {game.home}</h2>
-                <p className="font-mono text-[11px] text-muted" suppressHydrationWarning>
+                <p className="font-mono text-xs text-muted" suppressHydrationWarning>
                   {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
                 </p>
               </div>
@@ -4068,10 +4163,10 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               )}
               {game.state !== "pre" && <p className="mt-1 text-xs text-muted">These are rebuilt from season figures and today's injury list, not saved from before kickoff, so a player hurt in the game drops out of them. The picks as they stood before kickoff are on the Record tab.</p>}
             </div>
-            <div className="grid gap-x-6 px-4 py-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-6 px-4 py-2 sm:grid-cols-3">
               {POSITIONS.map((p) => (
                 <div key={p}>
-                  <p className="pt-2 text-[11px] uppercase tracking-wider text-muted">{POSITION_NAME[p]}</p>
+                  <p className="pt-2 text-xs uppercase tracking-wider text-muted">{POSITION_NAME[p]}</p>
                   {game.picks[p].length ? (
                     <ul className="divide-y divide-border">
                       {game.picks[p].map((pick, i) => (
@@ -4154,7 +4249,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
           {(readings ?? []).map((reading) => {
             const active = reading.states.filter((state) => state.on);
             return (
-              <li key={reading.id} className="grid gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-baseline">
+              <li key={reading.id} className="grid grid-cols-1 gap-1 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-baseline">
                 <span>
                   <span className="text-sm font-medium">{reading.name}</span>
                   <span className="mt-1 block text-xs text-muted">
@@ -4163,7 +4258,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
                 </span>
                 <span className="text-right font-mono text-sm">
                   {reading.unit === "$" ? "$" : ""}{reading.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}{reading.unit && reading.unit !== "$" ? ` ${reading.unit}` : ""}
-                  <span className="block text-[11px] text-muted">{reading.date}</span>
+                  <span className="block text-xs text-muted">{reading.date}</span>
                 </span>
               </li>
             );
@@ -4200,7 +4295,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr>
                 <th className="px-4 py-2 font-medium">State</th>
                 {MACRO_TARGETS.map(([symbol]) => (
@@ -4403,14 +4498,14 @@ function Setups({
       <StatsContext />
       {error && <p className="text-sm text-down">{error}</p>}
       {setups && (
-        <section className="grid gap-3 sm:grid-cols-2">
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <TestMetric id="pullTarget" label="Pullback: up 2.2 moves before down 1.5" />
           <TestMetric id="breakDrop" label="Trend break: down 1 move before up 1.2" />
         </section>
       )}
     <div className="space-y-3">
       <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. No name here is a buy or a sell.</p>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <SetupGroup title={`Trend break (${exits.length})`} hint="A description, not a sell. Each row shows how often a break was followed by a drop, against any day." rows={exits} onOpen={onOpen} />
         <SetupGroup title={`Stand aside (${waits.length})`} hint="No entry and no exit" rows={waits} onOpen={onOpen} />
       </div>
@@ -4464,7 +4559,7 @@ function SetupGroup({
               </span>
               <span className="text-right">
                 <span className="block font-mono text-sm">{fmt(s.last)}</span>
-                <span className="mt-1 block font-mono text-[11px] text-muted">
+                <span className="mt-1 block font-mono text-xs text-muted">
                   {s.stance === "exit" && s.exitHitRate != null && s.exitBaseRate != null
                     ? `Dropped first ${Math.round(s.exitHitRate * 100)}% of ${s.exitSamples} · any day ${Math.round(s.exitBaseRate * 100)}%`
                     : s.upOdds != null && s.above50
@@ -4486,7 +4581,7 @@ function Events({ events }: { events: Headline[] | null }) {
       <div className="flex items-center gap-2 border-b border-border px-4 py-3">
         <Newspaper size={16} className="text-primary" />
         <h2 className="text-sm font-medium">BBC Business headlines</h2>
-        <span className="ml-auto font-mono text-[11px] text-muted">In the BBC's order, not by time</span>
+        <span className="ml-auto font-mono text-xs text-muted">In the BBC's order, not by time</span>
       </div>
       {!events && <p className="px-4 py-6 text-sm text-muted">Scanning public news…</p>}
       {events && !events.length && <p className="px-4 py-6 text-sm text-muted">The BBC feed did not answer. Nothing to show.</p>}
@@ -4495,7 +4590,7 @@ function Events({ events }: { events: Headline[] | null }) {
           <li key={e.url} className="border-b border-border last:border-0">
             <a href={e.url} target="_blank" rel="noreferrer" className="block px-4 py-3 hover:bg-surface-2">
               <p className="text-sm font-medium">{e.title}</p>
-              <p className="mt-1 font-mono text-[11px] text-muted">
+              <p className="mt-1 font-mono text-xs text-muted">
                 {e.source}
                 {e.date && Number.isFinite(Date.parse(e.date)) ? <span suppressHydrationWarning>{` · ${new Date(e.date).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}</span> : ""}
               </p>

@@ -4,6 +4,8 @@
 // and the same bet's price on the other exchange where it is listed there too.
 import { kalshiFee, quoteOf } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
+import { loadRefusals, saveRefusals } from "@/lib/bets.server";
+import { getJson as fetchJson, isRefusal, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const GAMMA = "https://gamma-api.polymarket.com";
@@ -26,6 +28,8 @@ export type DetailOutcome = {
   elsewhere: { venue: string; bid: number | null; ask: number | null; url: string } | null;
   /** True when the exchange's live answer included this outcome, so its quote is of this moment and not the stored one. */
   fresh?: boolean;
+  /** True when the exchange's live answer says this outcome has stopped trading: its quote is the last one, not one on offer. */
+  closed?: boolean;
 };
 export type BetDetail = {
   venue: string;
@@ -44,9 +48,16 @@ export type BetDetail = {
   /** The exchange's trading fee in plain words, and the rate for this question when it publishes one. */
   fee: string;
   feeRate: number | null;
-  /** True when the exchange answered now; false leaves the stored quotes, with their time. */
+  /** True when the exchange answered now for at least one outcome; false leaves the stored quotes, with their time. */
   live: boolean;
+  /** When the quotes are from: an ISO time when live, else the stored list's time as "YYYY-MM-DD HH:MM" (UTC). */
   at: string;
+  /** When the stored quotes were read, as "YYYY-MM-DD HH:MM" UTC, for the outcomes the live answer left out. */
+  storedAt: string;
+  /** How many listed outcomes still show a stored quote because the live answer left them out. */
+  stale: number;
+  /** True when the exchange says every listed outcome has stopped trading, or the stored closing time has passed and no outcome was quoted as trading just now. */
+  closed: boolean;
   note: string;
 };
 
@@ -58,27 +69,57 @@ const size = (x: unknown) => {
   const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
   return Number.isFinite(v) && v > 0 ? v : null;
 };
-async function getJson(url: string, init?: RequestInit): Promise<{ status: number; body: unknown }> {
-  const res = await fetch(url, { ...init, headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0", ...(init?.headers ?? {}) }, signal: AbortSignal.timeout(12000) });
-  return { status: res.status, body: res.ok ? await res.json() : null };
+/** Opening one question asks for it three times (the panel, its headlines, its outside sources): they share one answer for this long. */
+const SHARE_MS = 30000;
+const recent = new Map<string, { at: number; p: Promise<BetDetail | null> }>();
+
+/**
+ * One question, from the stored list with the exchange's live quotes laid over it. Visitors asking for the same
+ * question within half a minute share one answer, so the exchange is asked once. `deadline` caps how long the
+ * exchange may take; past it the stored quotes stand and say so.
+ */
+export function betDetail(sql: Sql, venueIn: string, key: string, deadline?: number): Promise<BetDetail | null> {
+  // The collector passes its own deadline and wants quotes of this moment, not a visitor's from half a minute ago.
+  if (deadline !== undefined) return readDetail(sql, venueIn, key, deadline);
+  const id = `${venueIn === "polymarket" ? "polymarket" : "kalshi"}|${key}`;
+  const now = Date.now();
+  for (const [k, v] of recent) if (now - v.at > SHARE_MS) recent.delete(k);
+  const kept = recent.get(id);
+  if (kept) return kept.p;
+  const p = readDetail(sql, venueIn, key, deadline ?? now + 15000);
+  recent.set(id, { at: now, p });
+  // A failure is not shared: the next caller asks again.
+  p.catch(() => recent.delete(id));
+  // An answer that fell back to stored quotes is shared only for a few seconds after it arrives: long enough for
+  // the headlines and outside-source panels opened with it, short enough that "Ask again" really asks again.
+  p.then((d) => {
+    if (d && !d.live && recent.get(id)?.p === p) recent.set(id, { at: Date.now() - SHARE_MS + 8000, p });
+  }, () => undefined);
+  return p;
 }
 
-export async function betDetail(sql: Sql, venueIn: string, key: string): Promise<BetDetail | null> {
+async function readDetail(sql: Sql, venueIn: string, key: string, deadline: number): Promise<BetDetail | null> {
   const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
-  const id = key.slice(2, 122);
-  const field = key.startsWith("e:");
+  // A key the list could not have written, or one for a question no longer stored, is "not found", never an error.
+  const parsed = parseKey(key);
+  if (!parsed) return null;
+  const { id, field } = parsed;
+  const getJson = (url: string, init: { method?: string; headers?: Record<string, string>; body?: string } = {}) => fetchJson(url, { ...init, timeoutMs: Math.min(12000, timeLeft(deadline)) });
   type Row = { id: string; event_id: string; event: string; outcome: string; other: string; category: string; price: number | null; bid: number | null; ask: number | null; change_day: number | null; volume_day: number; closes_at: string | null; url: string; exclusive: boolean; match_key: string; seen: string | null };
   const cols = `id, event_id, event, outcome, other, category, price, bid, ask, change_day, volume_day, closes_at, url, exclusive, match_key, to_char(seen_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as seen`;
   const rows = (await sql.query(`select ${cols} from bets where venue = $1 and ${field ? "event_id" : "id"} = $2 order by price desc nulls last limit 60`, [venue, id])) as unknown as Row[];
   if (!rows.length) return null;
   const [{ n: total }] = (await sql.query(`select count(*)::int as n from bets where venue = $1 and ${field ? "event_id" : "id"} = $2`, [venue, id])) as unknown as Array<{ n: number }>;
   const first = rows[0];
-  const outcomes: DetailOutcome[] = rows.map((row) => ({ id: row.id, outcome: row.outcome, other: row.other ?? "", price: row.price, bid: row.bid, ask: row.ask, askSize: null, bidSize: null, change: row.change_day, volumeDay: Number(row.volume_day) || 0, elsewhere: null }));
+  const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+  const outcomes: DetailOutcome[] = rows.map((row) => ({ id: String(row.id), outcome: String(row.outcome ?? "") || String(row.event ?? ""), other: row.other ?? "", price: unit(num(row.price)), bid: unit(num(row.bid)), ask: unit(num(row.ask)), askSize: null, bidSize: null, change: num(row.change_day), volumeDay: Number(row.volume_day) || 0, elsewhere: null, fresh: false }));
+  const closeTime = first.closes_at == null ? NaN : new Date(first.closes_at).getTime();
+  const closesAt = Number.isFinite(closeTime) ? new Date(closeTime).toISOString() : null;
   const out: BetDetail = {
     venue,
     title: field || first.other ? first.event : first.outcome === first.event || first.outcome.startsWith(first.event) ? first.outcome : `${first.event}: ${first.outcome}`,
     category: first.category ?? "",
-    closesAt: first.closes_at == null ? null : new Date(first.closes_at).toISOString(),
+    closesAt,
     url: first.url ?? "",
     // The list gathers bets under one key only when it has judged them a one-winner field, so the key says so.
     exclusive: field && rows.length > 1,
@@ -91,6 +132,9 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
     feeRate: null,
     live: false,
     at: first.seen ?? "",
+    storedAt: first.seen ?? "",
+    stale: outcomes.length,
+    closed: closesAt != null && Date.parse(closesAt) <= Date.now(),
     note: "",
   };
 
@@ -101,62 +145,88 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
     const byKey = new Map(others.filter((o) => Number(o.same) === 1).map((o) => [o.match_key, o]));
     rows.forEach((row, k) => {
       const hit = row.match_key ? byKey.get(row.match_key) : undefined;
-      if (hit) outcomes[k].elsewhere = { venue: hit.venue, bid: hit.bid, ask: hit.ask, url: hit.url ?? "" };
+      if (hit) outcomes[k].elsewhere = { venue: hit.venue, bid: unit(num(hit.bid)), ask: unit(num(hit.ask)), url: hit.url ?? "" };
     });
   }
+
+  // A stored bid above the ask (a book caught mid-change) is not a quote either way.
+  for (const o of outcomes) if (o.bid != null && o.ask != null && o.bid > o.ask) o.bid = o.ask = null;
 
   const now = Math.floor(Date.now() / 1000);
   const from = now - 30 * 86400;
   const lead = outcomes.find((o) => o.price != null) ?? outcomes[0];
   out.historyOf = out.exclusive || lead.other ? lead.outcome : "Yes";
-  try {
-    if (venue === "kalshi") {
-      const live = await getJson(`${KALSHI}/markets?limit=100&tickers=${outcomes.map((o) => encodeURIComponent(o.id)).join(",")}`);
-      if (live.status === 429 || live.status === 403) throw new Error("refused");
-      const markets = (live.body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? [];
-      const byId = new Map(markets.map((m) => [String(m.ticker), m]));
+  const host = hostOf(venue === "kalshi" ? KALSHI : GAMMA);
+  await loadRefusals(sql);
+  const cooling = refusedSince(host);
+  // A quote from the live answer, kept only where it is a quote: an ask of a dollar or a bid of nothing is none,
+  // and a bid above the ask is a book caught mid-change. A market the exchange says has stopped trading keeps its
+  // last figures but is marked closed and not fresh, so nothing treats them as on offer.
+  const apply = (o: DetailOutcome, open: boolean, bidIn: number | null, askIn: number | null, last: number | null) => {
+    if (!open) {
+      o.closed = true;
+      return;
+    }
+    let bid = bidIn != null && bidIn > 0 ? bidIn : null;
+    let ask = askIn != null && askIn < 1 ? askIn : null;
+    if (bid != null && ask != null && bid > ask) bid = ask = null;
+    o.fresh = true;
+    o.bid = bid;
+    o.ask = ask;
+    o.price = quoteOf(bid, ask, last) ?? o.price;
+  };
+  let failed: "refused" | "cooling" | "silent" | null = null;
+  if (cooling != null) failed = "cooling";
+  else if (timeLeft(deadline) < 1500) failed = "silent";
+  else if (venue === "kalshi") {
+    const live = await getJson(`${KALSHI}/markets?limit=100&tickers=${outcomes.map((o) => encodeURIComponent(o.id)).join(",")}`);
+    const markets = (live.body as { markets?: unknown } | null)?.markets;
+    if (isRefusal(live.status)) failed = "refused";
+    else if (live.status !== 200 || !Array.isArray(markets)) failed = "silent";
+    else {
+      const list = (markets as Array<Record<string, unknown> | null>).filter((m): m is Record<string, unknown> => m != null && typeof m === "object");
+      const byId = new Map(list.map((m) => [String(m.ticker), m]));
       for (const o of outcomes) {
         const m = byId.get(o.id);
         if (!m) continue;
-        o.fresh = true;
-        const bid = unit(m.yes_bid_dollars);
-        const ask = unit(m.yes_ask_dollars);
-        o.bid = bid != null && bid > 0 ? bid : null;
-        o.ask = ask != null && ask < 1 ? ask : null;
-        o.price = quoteOf(bid, ask, unit(m.last_price_dollars)) ?? o.price;
+        apply(o, openOnExchange("kalshi", m), unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars));
+        if (!o.fresh) continue;
         o.bidSize = o.bid != null ? size(m.yes_bid_size_fp) : null;
         o.askSize = o.ask != null ? size(m.yes_ask_size_fp) : null;
         const before = quoteOf(unit(m.previous_yes_bid_dollars), unit(m.previous_yes_ask_dollars), null);
-        if (o.price != null && before != null) o.change = o.price - before;
+        o.change = o.price != null && before != null ? o.price - before : null;
       }
-      const rule = byId.get(lead.id) ?? markets[0];
+      const rule = byId.get(lead.id) ?? list[0];
       out.rules = [rule?.rules_primary, rule?.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
-      out.live = markets.length > 0;
-      const series = String(first.event_id).split("-")[0];
-      const candles = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}/markets/${encodeURIComponent(lead.id)}/candlesticks?start_ts=${from}&end_ts=${now}&period_interval=1440`);
-      for (const c of (candles.body as { candlesticks?: Array<Record<string, { close_dollars?: string } | number>> } | null)?.candlesticks ?? []) {
-        const bid = unit((c.yes_bid as { close_dollars?: string })?.close_dollars);
-        const ask = unit((c.yes_ask as { close_dollars?: string })?.close_dollars);
-        const p = quoteOf(bid, ask, unit((c.price as { close_dollars?: string })?.close_dollars));
-        if (p != null && typeof c.end_period_ts === "number") out.history.push({ t: c.end_period_ts, p });
+      // The month of price is extra: if it fails, the quotes above still stand.
+      if (timeLeft(deadline) > 2000) {
+        const series = String(first.event_id).split("-")[0];
+        const candles = await getJson(`${KALSHI}/series/${encodeURIComponent(series)}/markets/${encodeURIComponent(lead.id)}/candlesticks?start_ts=${from}&end_ts=${now}&period_interval=1440`);
+        const list = (candles.body as { candlesticks?: unknown } | null)?.candlesticks;
+        for (const c of Array.isArray(list) ? (list as Array<Record<string, { close_dollars?: string } | number> | null>) : []) {
+          if (!c) continue;
+          const bid = unit((c.yes_bid as { close_dollars?: string } | undefined)?.close_dollars);
+          const ask = unit((c.yes_ask as { close_dollars?: string } | undefined)?.close_dollars);
+          const p = quoteOf(bid, ask, unit((c.price as { close_dollars?: string } | undefined)?.close_dollars));
+          if (p != null && typeof c.end_period_ts === "number") out.history.push({ t: c.end_period_ts, p });
+        }
       }
-    } else {
-      const live = await getJson(`${GAMMA}/markets?limit=100&${outcomes.map((o) => `id=${encodeURIComponent(o.id)}`).join("&")}`);
-      if (live.status === 429 || live.status === 403) throw new Error("refused");
-      const markets = Array.isArray(live.body) ? (live.body as Array<Record<string, unknown>>) : [];
+    }
+  } else {
+    const live = await getJson(`${GAMMA}/markets?limit=100&${outcomes.map((o) => `id=${encodeURIComponent(o.id)}`).join("&")}`);
+    if (isRefusal(live.status)) failed = "refused";
+    else if (live.status !== 200 || !Array.isArray(live.body)) failed = "silent";
+    else {
+      const markets = (live.body as Array<Record<string, unknown> | null>).filter((m): m is Record<string, unknown> => m != null && typeof m === "object");
       const byId = new Map(markets.map((m) => [String(m.id), m]));
       const token = new Map<string, string>();
       for (const o of outcomes) {
         const m = byId.get(o.id);
         if (!m) continue;
-        o.fresh = true;
-        const bid = unit(m.bestBid);
-        const ask = unit(m.bestAsk);
-        o.bid = bid != null && bid > 0 ? bid : null;
-        o.ask = ask != null && ask < 1 ? ask : null;
-        o.price = quoteOf(bid, ask, unit(m.lastTradePrice)) ?? o.price;
-        const change = typeof m.oneDayPriceChange === "number" ? m.oneDayPriceChange : null;
-        if (change != null && Math.abs(change) <= 1) o.change = change;
+        apply(o, openOnExchange("polymarket", m), unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice));
+        if (!o.fresh) continue;
+        const change = typeof m.oneDayPriceChange === "number" && Number.isFinite(m.oneDayPriceChange) ? m.oneDayPriceChange : null;
+        o.change = change != null && Math.abs(change) <= 1 ? change : null;
         let tokens: unknown = m.clobTokenIds;
         try {
           if (typeof tokens === "string") tokens = JSON.parse(tokens);
@@ -168,29 +238,31 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
       const rule = byId.get(lead.id) ?? markets[0];
       out.rules = typeof rule?.description === "string" ? rule.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
       const schedule = rule?.feeSchedule as { rate?: number } | undefined;
-      if (rule?.feesEnabled === true && typeof schedule?.rate === "number") {
+      if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate >= 0 && schedule.rate < 1) {
         out.feeRate = schedule.rate;
         out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%). It is not included in the figures here, so the real result is a little worse.`;
       } else if (rule) out.fee = "Polymarket lists no trading fee on this question.";
-      out.live = markets.length > 0;
-      // Sizes at the best prices, for the outcomes most likely to be looked at.
+      // Sizes at the best prices, for the outcomes most likely to be looked at. Extra: a failure leaves the listing's quotes.
       const wanted = outcomes.slice(0, 12).map((o) => token.get(o.id)).filter(Boolean) as string[];
-      if (wanted.length) {
-        const res = await getJson(`${CLOB}/books`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(wanted.map((t) => ({ token_id: t }))) }).catch(() => null);
+      if (wanted.length && timeLeft(deadline) > 2000) {
+        const res = await getJson(`${CLOB}/books`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(wanted.map((t) => ({ token_id: t }))) });
         const back = new Map([...token.entries()].map(([oid, t]) => [t, oid]));
-        for (const book of Array.isArray(res?.body) ? (res.body as Array<{ asset_id?: string; bids?: Array<{ price: string; size: string }>; asks?: Array<{ price: string; size: string }> }>) : []) {
+        for (const book of res.status === 200 && Array.isArray(res.body) ? (res.body as Array<{ asset_id?: string; bids?: Array<{ price: string; size: string }>; asks?: Array<{ price: string; size: string }> } | null>) : []) {
+          if (!book) continue;
           const o = outcomes.find((x) => x.id === back.get(String(book.asset_id ?? "")));
-          if (!o) continue;
+          if (!o || !o.fresh) continue;
           const best = (levels: Array<{ price: string; size: string }> | undefined, better: (a: number, b: number) => boolean) => {
             let top: { price: number; size: number | null } | null = null;
-            for (const level of levels ?? []) {
-              const price = Number(level.price);
-              if (price > 0 && price < 1 && (!top || better(price, top.price))) top = { price, size: size(level.size) };
+            for (const level of Array.isArray(levels) ? levels : []) {
+              const price = Number(level?.price);
+              if (price > 0 && price < 1 && (!top || better(price, top.price))) top = { price, size: size(level?.size) };
             }
             return top;
           };
           const bid = best(book.bids, (a, b) => a > b);
           const ask = best(book.asks, (a, b) => a < b);
+          // A crossed book is not taken over the listing's quote.
+          if (bid && ask && bid.price > ask.price) continue;
           if (bid) {
             o.bid = bid.price;
             o.bidSize = bid.size;
@@ -199,19 +271,35 @@ export async function betDetail(sql: Sql, venueIn: string, key: string): Promise
             o.ask = ask.price;
             o.askSize = ask.size;
           }
+          if (o.bid != null && o.ask != null && o.bid > o.ask) o.bid = o.ask = null;
           o.price = quoteOf(o.bid, o.ask, o.price) ?? o.price;
         }
       }
       const leadToken = token.get(lead.id);
-      if (leadToken) {
-        const hist = await getJson(`${CLOB}/prices-history?market=${leadToken}&interval=1m&fidelity=720`);
-        for (const point of (hist.body as { history?: Array<{ t: number; p: number }> } | null)?.history ?? []) if (point.p > 0 && point.p < 1) out.history.push({ t: point.t, p: point.p });
+      if (leadToken && timeLeft(deadline) > 2000) {
+        const hist = await getJson(`${CLOB}/prices-history?market=${encodeURIComponent(leadToken)}&interval=1m&fidelity=720`);
+        const points = (hist.body as { history?: unknown } | null)?.history;
+        for (const point of Array.isArray(points) ? (points as Array<{ t?: unknown; p?: unknown } | null>) : []) {
+          if (point && typeof point.t === "number" && typeof point.p === "number" && point.p > 0 && point.p < 1) out.history.push({ t: point.t, p: point.p });
+        }
       }
     }
-    if (out.live) out.at = new Date().toISOString();
-  } catch (error) {
-    out.note = error instanceof Error && error.message === "refused" ? "The exchange refused the live check, so these are the stored quotes." : "The exchange did not answer, so these are the stored quotes.";
   }
+  if (failed === "refused") await saveRefusals(sql);
+  const state = liveState(outcomes);
+  out.live = state.live;
+  out.stale = state.stale;
+  if (out.live) out.at = new Date().toISOString();
+  // Every listed outcome has stopped trading on the exchange: the question has closed, whatever its stored closing time.
+  if (outcomes.length && outcomes.every((o) => o.closed)) out.closed = true;
+  // The exchange's own word beats the stored closing time: Polymarket's end date is an estimate, and a market past it
+  // often still trades until it is resolved. An outcome quoted as trading just now means the question is open.
+  else if (out.live) out.closed = false;
+  const seen = out.storedAt ? `${out.storedAt} UTC` : "the last refresh";
+  if (failed === "cooling") out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} refused a request from this site a short while ago, so it is not asked again yet. These are the stored quotes from ${seen}.`;
+  else if (failed === "refused") out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} refused the live check, so these are the stored quotes from ${seen}.`;
+  else if (failed === "silent") out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} did not answer in time, so these are the stored quotes from ${seen}.`;
+  else if (!out.live) out.note = out.closed ? `The exchange no longer lists this question as trading; these are the last stored quotes, from ${seen}.` : `The exchange's answer did not include this question, so these are the stored quotes from ${seen}. It may have closed.`;
   // With live prices the order may have changed.
   if (out.exclusive) out.outcomes.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
   return out;

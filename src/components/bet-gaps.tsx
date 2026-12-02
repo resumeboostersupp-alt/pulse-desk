@@ -110,7 +110,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
         </div>
       </div>
       {open && gaps === undefined && <p className="border-t border-border px-4 py-3 text-sm text-muted">Asking both exchanges for their order books…</p>}
-      {open && gaps === null && <p className="border-t border-border px-4 py-3 text-sm text-down">The comparison did not load.</p>}
+      {open && gaps === null && <p className="border-t border-border px-4 py-3 text-sm text-down">The comparison did not load: the database or the exchanges did not answer in time. "Check again now" asks once more.</p>}
       {open && gaps && (
         <div className="border-t border-border">
           <div className="grid gap-3 px-4 py-3 sm:grid-cols-3">
@@ -269,8 +269,8 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                         <span className="ml-1 text-[11px] text-muted">{VENUE[gap.venue]}</span>
                         <span className="block text-[11px] text-muted">"{gap.easy.label}" happens whenever "{gap.hard.label}" does, so it cannot be worth less.</span>
                       </td>
-                      <td className="px-2 py-1.5 font-mono">{gap.easy.label} {cents(live ? live.easyAsk : gap.easy.ask)}</td>
-                      <td className="px-2 py-1.5 font-mono">{gap.hard.label} {live ? (live.hardBid == null ? "—" : cents(1 - live.hardBid)) : cents(1 - gap.hard.bid)}</td>
+                      <td className="px-2 py-1.5 font-mono">{gap.easy.label} {cents(live ? live.easyAsk : gap.easy.ask)}{!live && <span className="block font-sans text-[11px] text-muted">stored</span>}</td>
+                      <td className="px-2 py-1.5 font-mono">{gap.hard.label} {live ? (live.hardBid == null ? "—" : cents(1 - live.hardBid)) : cents(1 - gap.hard.bid)}{!live && <span className="block font-sans text-[11px] text-muted">stored</span>}</td>
                       <td className={`px-2 py-1.5 font-mono ${net != null && net > 0 ? "text-up" : ""}`}>
                         {!live ? <span className="font-sans">not checked live: {gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢ stored` : "nothing after fees"}</span> : live.gap == null || live.gap <= 0 ? <span className="font-sans">gone</span> : live.net != null && live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : <span className="font-sans">eaten by fees</span>}
                       </td>

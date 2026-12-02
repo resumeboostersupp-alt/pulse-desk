@@ -21,11 +21,18 @@ const records = new Map<string, Promise<BetRecord | null>>();
  */
 export function Prediction({ detail }: { detail: BetDetail }) {
   const fetchRecord = useServerFn(loadBetRecord);
-  const [record, setRecord] = useState<BetRecord | null>(null);
+  // undefined while it loads, null when it could not be read.
+  const [record, setRecord] = useState<BetRecord | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
-    if (!records.has(detail.venue)) records.set(detail.venue, fetchRecord({ data: { venue: detail.venue } }).catch(() => null));
-    records.get(detail.venue)?.then((r) => live && setRecord(r));
+    setRecord(undefined);
+    const venue = detail.venue;
+    if (!records.has(venue)) records.set(venue, fetchRecord({ data: { venue } }).catch(() => null));
+    records.get(venue)?.then((r) => {
+      // A failed read is not kept for the visit: the next question opened asks again.
+      if (!r) records.delete(venue);
+      if (live) setRecord(r ?? null);
+    });
     return () => {
       live = false;
     };
@@ -53,9 +60,11 @@ export function Prediction({ detail }: { detail: BetDetail }) {
   const ownYes = adjusted == null ? auditedChance(detail.venue, yesPrice) : null;
   const own = ownYes == null ? null : !field && flipped ? 1 - ownYes : ownYes;
   const chance = adjusted ?? own ?? lead.chance;
-  const band = record?.bands.find((b) => lead.chance >= b.from && lead.chance < b.to) ?? null;
+  const band = (Array.isArray(record?.bands) ? record.bands : []).find((b) => lead.chance >= b.from && lead.chance < b.to) ?? null;
   const what = lead.named ? lead.label : lead.against ? "No, it will not happen" : "Yes, it will happen";
   const wide = low != null && high != null ? high - low : null;
+  // A price the exchange gave just now is "live"; one it left out of its answer is the stored one, and says so.
+  const fresh = detail.live && o.fresh === true && !o.closed;
 
   return (
     <div className="rounded-lg border border-primary/40 bg-surface px-4 py-3">
@@ -66,11 +75,11 @@ export function Prediction({ detail }: { detail: BetDetail }) {
       </p>
       <ul className="mt-2 space-y-1 text-xs text-muted">
         <li>
-          <span className="text-fg">The live price.</span> {VENUE[detail.venue]} has it at {pts(lead.chance)}{wide == null ? ", with no two-sided quote, so that figure is the last trade and may be stale." : wide <= 0.02 ? `, and buyers and sellers are within ${pts(wide)} of each other: a firm figure.` : wide <= 0.06 ? `, with buyers and sellers ${pts(wide)} apart: fairly firm.` : `, but buyers and sellers are ${pts(wide)} apart, so the true figure could sit anywhere in that range.`}
+          <span className="text-fg">{fresh ? "The live price." : detail.closed ? "The last price." : "The stored price."}</span> {VENUE[detail.venue] ?? "The exchange"} {fresh ? "has" : "had"} it at {pts(lead.chance)}{fresh ? "" : ` when it was last read (${detail.storedAt ? `${detail.storedAt} UTC` : "at the last refresh"}), so it may have moved since`}{wide == null ? ", with no two-sided quote, so that figure is the last trade and may be stale." : wide <= 0.02 ? `, and buyers and sellers are within ${pts(wide)} of each other: a firm figure.` : wide <= 0.06 ? `, with buyers and sellers ${pts(wide)} apart: fairly firm.` : `, but buyers and sellers are ${pts(wide)} apart, so the true figure could sit anywhere in that range.`}
         </li>
         {there != null && (
           <li>
-            <span className="text-fg">The other exchange.</span> {VENUE[other]} has the same bet at {pts(there)}. {Math.abs(there - lead.chance) <= 0.02 ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(there - lead.chance))}; the middle of the two is ${pts((there + lead.chance) / 2)}. Check that both settle on the same rules before reading anything into it.`}
+            <span className="text-fg">The other exchange.</span> {VENUE[other]}'s stored quote for the same bet is {pts(there)}. {Math.abs(there - lead.chance) <= 0.02 ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(there - lead.chance))}; the middle of the two is ${pts((there + lead.chance) / 2)}. Check that both settle on the same rules before reading anything into it.`}
           </li>
         )}
         {field && sum != null && (
@@ -87,7 +96,7 @@ export function Prediction({ detail }: { detail: BetDetail }) {
         )}
         <li>
           <span className="text-fg">The track record.</span>{" "}
-          {!record ? "Loading…" : band && band.n >= 20 ? `Of ${band.n.toLocaleString()} ${VENUE[detail.venue]} predictions this site wrote down at ${Math.round(band.from * 100)} to ${Math.round(band.to * 100)} in 100 and has since seen settle, ${(band.right * 100).toFixed(0)}% came true, against ${(band.said * 100).toFixed(0)}% predicted.` : `Too few ${VENUE[detail.venue]} predictions at this level have settled since the record began${record.since ? ` on ${record.since}` : ""} to say how often they come true${band ? ` (${band.n} so far)` : ""}.`}
+          {record === undefined ? "Loading…" : record === null ? "The record could not be read just now; it will be asked for again when another question is opened." : band && band.n >= 20 ? `Of ${band.n.toLocaleString()} ${VENUE[detail.venue]} predictions this site wrote down at ${Math.round(band.from * 100)} to ${Math.round(band.to * 100)} in 100 and has since seen settle, ${(band.right * 100).toFixed(0)}% came true, against ${(band.said * 100).toFixed(0)}% predicted.` : `Too few ${VENUE[detail.venue]} predictions at this level have settled since the record began${record.since ? ` on ${record.since}` : ""} to say how often they come true${band ? ` (${band.n} so far)` : ""}.`}
         </li>
         <li>
           <span className="text-fg">News, polls and everything else.</span> Already in the price: it is what people with money at stake make of all of it.{" "}

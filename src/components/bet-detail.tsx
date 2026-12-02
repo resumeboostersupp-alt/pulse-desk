@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadBetDetail } from "@/lib/bets.functions";
+import { isFailed, loadBetDetail, type Failed } from "@/lib/bets.functions";
 import { Prediction } from "@/components/bet-prediction";
 import { BetMedia } from "@/components/bet-media";
 import { BetOutside } from "@/components/bet-outside";
 import type { BetDetail, DetailOutcome } from "@/lib/bet-detail.server";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
-const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
-const count = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `${(x / 1e3).toFixed(0)}K` : Math.floor(x).toLocaleString());
+const cents = (x: number | null) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
+const count = (x: number) => (!Number.isFinite(x) ? "—" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `${(x / 1e3).toFixed(0)}K` : Math.floor(x).toLocaleString());
+
+/** When the quotes are from, in words: a clock time for a live answer, the stored list's own UTC time otherwise. */
+export function quotedAt(at: string, live: boolean): string {
+  const t = Date.parse(live ? at : `${at.replace(" ", "T")}Z`);
+  if (!at || !Number.isFinite(t)) return live ? "just now" : "the last refresh";
+  return live ? new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }) : `${at} UTC`;
+}
 
 /** A day's move in points of chance, coloured only when it is a point or more. */
 export function Move({ change }: { change: number | null }) {
@@ -19,7 +26,8 @@ export function Move({ change }: { change: number | null }) {
 }
 
 /** The leader's price over the last month as a line, with the scale it is drawn on. */
-function History({ points, label }: { points: Array<{ t: number; p: number }>; label: string }) {
+function History({ points: all, label }: { points: Array<{ t: number; p: number }>; label: string }) {
+  const points = (Array.isArray(all) ? all : []).filter((x) => x && Number.isFinite(x.t) && Number.isFinite(x.p)).sort((a, b) => a.t - b.t);
   if (points.length < 3) return <p className="text-xs text-muted">The exchange gave too little price history to draw.</p>;
   const w = 560;
   const h = 96;
@@ -57,7 +65,10 @@ function Cost({ detail }: { detail: BetDetail }) {
   const [side, setSide] = useState<"yes" | "no">("yes");
   const [stake, setStake] = useState("100");
   const o = priced.find((x) => x.id === pick) ?? priced[0];
+  if (detail.closed) return <p className="text-xs text-muted">This question has closed, so nothing can be bought on it now.</p>;
   if (!o) return <p className="text-xs text-muted">No outcome has a quote to buy at.</p>;
+  // A quote the exchange did not give just now is the stored one: it may no longer be on offer.
+  const stored = !o.fresh;
   const cost = side === "yes" ? o.ask : o.bid != null ? 1 - o.bid : null;
   const available = side === "yes" ? o.askSize : o.bidSize;
   const dollars = Math.max(0, Number(stake) || 0);
@@ -100,6 +111,7 @@ function Cost({ detail }: { detail: BetDetail }) {
         <p className="mt-2 text-xs text-muted">
           Breaks even if right {Math.min(100, Math.ceil((cost + rate * cost * (1 - cost)) * 100))} times in 100.{" "}
           {rate > 0 ? `Includes a fee of about $${fee.toFixed(2)}. ` : ""}
+          {stored ? `This is the stored quote from ${detail.storedAt ? `${detail.storedAt} UTC` : "the last refresh"}, not one asked of the exchange just now, so it may no longer be on offer. ` : ""}
           {available == null ? "The exchange did not give the size on offer at this price." : shares > available ? `Only ${count(available)} shares stand at this price, so an order this size would fill part of the way at worse prices.` : `${count(available)} shares stand at this price, enough for this order.`}
         </p>
       )}
@@ -110,29 +122,49 @@ function Cost({ detail }: { detail: BetDetail }) {
 /** One question opened up: every outcome with what it costs now and how much is on offer, the rules, a month of price, and a cost calculator. */
 export function BetDetailPanel({ venue, questionKey }: { venue: string; questionKey: string }) {
   const fetchDetail = useServerFn(loadBetDetail);
-  const [detail, setDetail] = useState<BetDetail | null | undefined>(undefined);
+  const [detail, setDetail] = useState<BetDetail | Failed | null | undefined>(undefined);
   const [all, setAll] = useState(false);
+  // Asking again is a deliberate click; nothing here asks on its own after a failure.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     setDetail(undefined);
+    setAll(false);
     fetchDetail({ data: { venue, key: questionKey } })
-      .then((d) => live && setDetail(d))
-      .catch(() => live && setDetail(null));
+      .then((d) => live && setDetail(d ?? null))
+      .catch(() => live && setDetail({ failed: "This question could not be read just now." }));
     return () => {
       live = false;
     };
-  }, [fetchDetail, venue, questionKey]);
+  }, [fetchDetail, venue, questionKey, attempt]);
 
   if (detail === undefined) return <p className="px-4 py-4 text-sm text-muted">Asking {VENUE[venue] ?? "the exchange"} for this question now…</p>;
-  if (detail === null) return <p className="px-4 py-4 text-sm text-down">This question could not be loaded. It may have closed.</p>;
-  const shown = all ? detail.outcomes : detail.outcomes.slice(0, 8);
-  const cross = detail.outcomes.some((o) => o.elsewhere);
+  if (detail === null) return <p className="px-4 py-4 text-sm text-muted">This question is no longer in the stored list. It has most likely closed or been settled.</p>;
+  if (isFailed(detail))
+    return (
+      <p className="px-4 py-4 text-sm text-down">
+        {detail.failed} Nothing is wrong with the question itself.{" "}
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="text-primary hover:underline">Try again</button>
+      </p>
+    );
+  const outcomes = Array.isArray(detail.outcomes) ? detail.outcomes : [];
+  const shown = all ? outcomes : outcomes.slice(0, 8);
+  const cross = outcomes.some((o) => o.elsewhere);
   const other = detail.venue === "kalshi" ? "polymarket" : "kalshi";
+  const stale = detail.live ? outcomes.filter((o) => !o.fresh).length : 0;
   return (
     <div className="space-y-4 border-t border-border bg-bg px-4 py-4">
       <p className="text-xs text-muted" suppressHydrationWarning>
-        {detail.live ? `Asked of ${VENUE[detail.venue]} at ${new Date(detail.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" })}.` : `${detail.note} Stored at ${detail.at} UTC.`}
-        {detail.total > detail.outcomes.length ? ` The ${detail.outcomes.length} likeliest of ${detail.total} outcomes are listed.` : ""}
+        {detail.closed ? <span className="text-down">This question has closed; the figures below are its last quotes and nothing is on offer. </span> : null}
+        {detail.live ? `Asked of ${VENUE[detail.venue] ?? "the exchange"} at ${quotedAt(detail.at, true)}.` : detail.note || `These are the stored quotes from ${quotedAt(detail.storedAt || detail.at, false)}.`}
+        {stale > 0 ? ` ${stale} of the ${outcomes.length} outcomes listed were not in its answer and show the stored quote from ${quotedAt(detail.storedAt, false)}, marked "stored".` : ""}
+        {detail.total > outcomes.length ? ` The ${outcomes.length} likeliest of ${detail.total} outcomes are listed.` : ""}
+        {!detail.live && !detail.closed ? (
+          <>
+            {" "}
+            <button type="button" onClick={() => setAttempt((n) => n + 1)} className="text-primary hover:underline">Ask again</button>
+          </>
+        ) : null}
       </p>
 
       <Prediction detail={detail} />
@@ -158,7 +190,10 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
           <tbody className="font-mono text-xs">
             {shown.map((o) => (
               <tr key={o.id} className="border-t border-border">
-                <td className="px-3 py-1.5 font-sans">{o.outcome}{o.other ? <span className="text-muted"> against {o.other}</span> : null}</td>
+                <td className="px-3 py-1.5 font-sans">
+                  {o.outcome}{o.other ? <span className="text-muted"> against {o.other}</span> : null}
+                  {o.closed ? <span className="ml-1 rounded bg-surface-2 px-1 text-[10px] text-muted">closed</span> : detail.live && !o.fresh ? <span className="ml-1 rounded bg-surface-2 px-1 text-[10px] text-muted">stored</span> : null}
+                </td>
                 <td className="px-2 py-1.5 text-right">{o.price == null ? "—" : `${(o.price * 100).toFixed(o.price < 0.1 || o.price > 0.99 ? 1 : 0)}%`}</td>
                 <td className="px-2 py-1.5 text-right"><Move change={o.change} /></td>
                 <td className="px-2 py-1.5 text-right">{cents(o.ask)}{o.askSize != null && <span className="block text-[10px] text-muted">{count(o.askSize)} on offer</span>}</td>
@@ -176,9 +211,9 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
             ))}
           </tbody>
         </table>
-        {detail.outcomes.length > 8 && (
+        {outcomes.length > 8 && (
           <button type="button" onClick={() => setAll((open) => !open)} className="w-full border-t border-border px-3 py-2 text-left text-xs text-primary hover:bg-surface-2">
-            {all ? "Show the top eight" : `Show all ${detail.outcomes.length}`}
+            {all ? "Show the top eight" : `Show all ${outcomes.length}`}
           </button>
         )}
       </div>
@@ -187,7 +222,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
       </p>
 
       <div className="rounded-lg border border-border px-3 py-3">
-        <p className="text-[11px] uppercase tracking-wider text-muted">What a stake buys, at the price on offer now</p>
+        <p className="text-[11px] uppercase tracking-wider text-muted">{detail.live ? "What a stake buys, at the price on offer now" : "What a stake would have bought, at the stored quote"}</p>
         <div className="mt-2"><Cost detail={detail} /></div>
         <p className="mt-2 text-[11px] text-muted">{detail.fee} This is arithmetic on the exchange's quote, the same for anyone; it is not a suggestion to bet, and the site cannot place one.</p>
       </div>

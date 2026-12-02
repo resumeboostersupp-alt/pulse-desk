@@ -11,9 +11,36 @@
   --color-primary: #d6f25c;
   --color-primary-ink: #1a2208;
   --color-up: #3cbe78;
-  --color-down: #e15d4f;
+  /* Lifted from #e15d4f so small red text clears 4.5:1 on the cards. */
+  --color-down: #ef6a5b;
   --color-border: #2c352f;
   --radius: 0.875rem;
+}
+
+:root {
+  --page-glow: #1c2618;
+  color-scheme: dark;
+}
+
+/*
+ * A light reading for phones and computers set to light. Every colour on the site comes from these tokens, so
+ * the whole desk follows. The lime accent becomes a deep olive so text drawn in it keeps its contrast on white.
+ */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-bg: #f4f6f2;
+    --color-surface: #ffffff;
+    --color-surface-2: #eef2ec;
+    --color-fg: #142018;
+    --color-muted: #525d55;
+    --color-primary: #4a6b00;
+    --color-primary-ink: #ffffff;
+    --color-up: #18794a;
+    --color-down: #c23a2b;
+    --color-border: #d6ddd7;
+    --page-glow: #e6efd9;
+    color-scheme: light;
+  }
 }
 
 @layer base {
@@ -24,12 +51,39 @@
     font-family: var(--font-sans);
     min-height: 100%;
   }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
   button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  [role="button"]:not(:disabled),
+  summary {
     cursor: pointer;
   }
   body {
     line-height: 1.5;
-    background-image: radial-gradient(circle at 0 0, #1c2618 0, transparent 28rem);
+    /* Figures line up in columns everywhere, not only in the monospaced ones. */
+    font-variant-numeric: tabular-nums;
+    background-image: radial-gradient(circle at 0 0, var(--page-glow) 0, transparent 28rem);
+  }
+  /* The turning chevron on a fold: only the fold's own summary, so a fold inside an open fold stays shut-looking. */
+  .fold-chev {
+    display: inline-block;
+    transition: transform 0.15s;
+  }
+  details[open] > summary .fold-chev {
+    transform: rotate(90deg);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  /* A phone zooms into any field smaller than 16px when it is tapped, so fields are 16px there. */
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
   }
 }
