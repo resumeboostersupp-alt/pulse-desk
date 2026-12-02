@@ -124,7 +124,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
   for (const event of await loadEconomy().catch(() => [])) {
     for (const row of event.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: null, hoursLeft: hoursTo(row.closes!) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!) })]);
     }
   }
   for (const city of await loadWeather().catch(() => [])) {

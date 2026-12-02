@@ -1,10 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { eventKey } from "@/lib/feed-math";
 import { impliedMiddle, matchFields, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
+import { crowdPick, ourPick, type CrowdPick, type OurPick, type PickOutcome } from "@/lib/econ-pick";
 
 export type { Field, FieldMatch, Outcome } from "@/lib/odds";
 
-export type EconRow = { label: string; crowd: number; ticker: string; closes: string | null };
+export type EconRow = { label: string; crowd: number; ticker: string; closes: string | null; /** The outside source's chance for this row, when one speaks on it. */ ours: number | null };
 export type EconEvent = {
   id: string;
   series: string;
@@ -17,9 +18,12 @@ export type EconEvent = {
   favorite: string | null;
   volume: number;
   rows: EconRow[];
+  /** What the prices favour, and what this site picks (an outside source's call, or the crowd's when none speaks). */
+  crowdPick: CrowdPick | null;
+  ourPick: OurPick | null;
 };
 
-type KMarket = { ticker?: string; yes_sub_title?: string; title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; volume_fp?: string; volume_24h_fp?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null };
+type KMarket = { ticker?: string; yes_sub_title?: string; title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; volume_fp?: string; volume_24h_fp?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; rules_primary?: string; rules_secondary?: string };
 type KEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; markets?: KMarket[] };
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
@@ -50,6 +54,20 @@ function priceOf(m: KMarket): number | null {
 // Monthly and weekly US releases, the Fed, and two prices people feel directly.
 const ECON_SERIES = ["KXFEDDECISION", "KXCPIYOY", "KXCPI", "KXCPICOREYOY", "KXU3", "KXPAYROLLS", "KXGDP", "KXPCECORE", "KXFRM", "KXAAAGASW"];
 
+/** What the outside sources say about one release, asked the same way the exchange tabs ask. Never throws. */
+async function econReads(question: { title: string; closesAt: string | null; rules: string; outcomes: Array<{ label: string; price: number | null }> }) {
+  try {
+    const [{ READERS }, { readersFor }, { outsideMemo, withFetchMemo }] = await Promise.all([import("@/lib/outside/readers"), import("@/lib/outside-prefilter"), import("@/lib/fetch-memo")]);
+    const q = { venue: "kalshi", category: "Economics", ...question };
+    const now = Date.now();
+    const capped = <T,>(p: Promise<T>, fallback: T) => Promise.race([p.catch(() => fallback), new Promise<T>((resolve) => setTimeout(() => resolve(fallback), 10000))]);
+    const settled = await withFetchMemo(outsideMemo, () => Promise.all(readersFor(READERS, q).map((reader) => capped(reader(q, now), []))));
+    return settled.flatMap((r) => (Array.isArray(r) ? r : []));
+  } catch {
+    return [];
+  }
+}
+
 let econCache: { at: number; rows: EconEvent[] } | null = null;
 
 export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): Promise<EconEvent[]> => {
@@ -72,15 +90,23 @@ export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): P
         start = Math.max(0, Math.min((cross < 0 ? ordered.length : cross) - 2, ordered.length - 5));
       }
       const label = (m: KMarket) => (m.yes_sub_title || m.title || "Contract").replace(/\*\*/g, "");
+      const title = `${soonest.title ?? series}${soonest.sub_title && !String(soonest.title).includes(soonest.sub_title) ? ` (${soonest.sub_title})` : ""}`;
+      const when = priced.map((x) => x.m.close_time).filter((t): t is string => !!t).sort()[0] ?? null;
+      const outcomes: PickOutcome[] = ordered.slice(0, 40).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, strike: ladder ? x.m.floor_strike! : null }));
+      const rules = [priced[0].m.rules_primary, priced[0].m.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
+      const reads = await econReads({ title, closesAt: when, rules, outcomes: outcomes.map((o) => ({ label: o.label, price: o.crowd })) });
+      const ours = ourPick(ladder, outcomes, reads);
       out.push({
         id: soonest.event_ticker!,
         series,
-        title: `${soonest.title ?? series}${soonest.sub_title && !String(soonest.title).includes(soonest.sub_title) ? ` (${soonest.sub_title})` : ""}`,
-        when: priced.map((x) => x.m.close_time).filter((t): t is string => !!t).sort()[0] ?? null,
+        title,
+        when,
         middle,
         favorite: ladder ? null : label(ordered[0].m),
         volume: (soonest.markets ?? []).reduce((sum, m) => sum + (Number(m.volume_fp) || 0), 0),
-        rows: ordered.slice(start, start + 5).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, closes: x.m.close_time ?? null })),
+        rows: ordered.slice(start, start + 5).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, closes: x.m.close_time ?? null, ours: ours?.byTicker[x.m.ticker!] ?? null })),
+        crowdPick: crowdPick(ladder, outcomes),
+        ourPick: ours,
       });
     } catch { /* one series can fail or not exist */ }
   }

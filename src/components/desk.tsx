@@ -3560,7 +3560,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
         </div>
         <h1 className="mt-1 text-2xl font-semibold">What is coming out, when, and what the crowd expects</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card is the next release of one number, in the order they arrive, with the prices people are paying on it. For a ladder of "above X" contracts the crowd's middle is the value it puts even money on. This desk makes no forecast of its own here. On weather contracts the same crowd was well calibrated; these prices are being written down so the same check can be made on economic releases.
+          Each card is the next release of one number, in the order they arrive, with the prices people are paying on it. For a ladder of "above X" contracts the crowd's middle is the value it puts even money on. Each card shows the crowd's pick and ours. Ours comes from a named outside source where one states a chance for the release (a central-bank nowcast, rate futures); where none does it is the crowd's. On weather contracts the same crowd was well calibrated; these prices are being written down so the same check can be made on economic releases.
         </p>
       </section>
       {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
@@ -3573,26 +3573,58 @@ function Economy({ events }: { events: EconEvent[] | null }) {
               <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}</p>
             </div>
             <div className="px-4 py-3">
-              {event.middle != null && (
-                <p className="mb-3 text-sm">
-                  Crowd's middle: <span className="font-mono text-lg text-primary">{event.middle.toLocaleString(undefined, { maximumFractionDigits: Math.abs(event.middle) >= 1000 ? 0 : 2 })}</span>
-                  <span className="ml-2 text-xs text-muted">as likely to come in above as below</span>
-                </p>
-              )}
-              {event.favorite && (
-                <p className="mb-3 text-sm">
-                  Crowd's favorite: <span className="font-medium text-primary">{event.favorite}</span>
-                </p>
-              )}
+              <EconPicks event={event} />
               <ul className="space-y-2">
                 {event.rows.map((row) => (
-                  <OddsBar key={row.ticker} label={row.label} p={row.crowd} />
+                  <OddsBar key={row.ticker} label={row.label} p={row.crowd} note={row.ours == null ? undefined : `ours ${crowdPct(row.ours)}`} />
                 ))}
               </ul>
             </div>
           </section>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** The two picks on an Economy card: what the prices favour, and what this site picks and on whose word. */
+function EconPicks({ event }: { event: EconEvent }) {
+  const num = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
+  const crowd = event.crowdPick;
+  const ours = event.ourPick;
+  if (!crowd || !ours) return null;
+  const crowdText = crowd.kind === "middle" ? num(crowd.value) : crowd.label;
+  const oursText = ours.kind === "middle" ? (ours.value != null ? num(ours.value) : crowdText) : (ours.label ?? crowdText);
+  const fromSource = ours.basis === "source";
+  return (
+    <div className="mb-3">
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-lg border border-border px-3 py-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Crowd pick</p>
+          <p className="mt-0.5 font-mono text-lg text-primary">{crowdText}</p>
+          <p className="text-xs text-muted">{crowd.kind === "middle" ? "as likely above as below" : `${crowdPct(crowd.chance)} at today's prices`}</p>
+        </div>
+        <div className={`rounded-lg border px-3 py-2 ${fromSource && !ours.agrees ? "border-primary/60" : "border-border"}`}>
+          <p className="text-xs uppercase tracking-wider text-muted">Our pick</p>
+          <p className="mt-0.5 font-mono text-lg text-fg">{oursText}</p>
+          <p className="text-xs text-muted">
+            {fromSource ? (ours.kind === "favorite" && ours.chance != null ? `${crowdPct(ours.chance)}, ` : "") : "same as the crowd"}
+            {fromSource && ours.source && ours.url ? (
+              <>from <a href={ours.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{ours.source}</a></>
+            ) : null}
+          </p>
+        </div>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        {!fromSource
+          ? "No outside source states a chance for this release right now, and nothing tested here has beaten the price on economic releases, so our pick is the crowd's."
+          : ours.agrees
+            ? "The outside source and the crowd point the same way."
+            : ours.split
+              ? `They differ on "${ours.split.label}": the crowd says ${crowdPct(ours.split.crowd)}, the source ${crowdPct(ours.split.ours)}.`
+              : "The outside source and the crowd favour different outcomes."}
+        {fromSource ? " The source's call has not yet been shown to beat the crowd here; both are written down daily so it can be scored." : ""}
+      </p>
     </div>
   );
 }
