@@ -6,6 +6,7 @@ import { CHEAP_RULE, ARMS, type ArmId } from "@/lib/cheap-screen";
 import type { ArmTally, BaseTally } from "@/lib/cheap-forward";
 import type { CheapArmResult, CheapStocksResults } from "@/lib/cheap-stocks-results";
 import { Pill } from "@/components/ui/pill";
+import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null }>;
@@ -139,6 +140,7 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
     };
   }, [fetchBoard]);
 
+  const growth = useCheapGrowth();
   const history = load?.history ?? null;
   const board = load?.board ?? null;
   // Live prices for today's flagged stocks only, unless the caller supplies its own map.
@@ -191,6 +193,7 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
           const b = board?.arms.find((a) => a.id === arm.id) ?? null;
           return <ArmBlock key={arm.id} id={arm.id} label={arm.label} blurb={arm.blurb} rows={b?.rows ?? []} live={liveMap} day={board?.day ?? null} history={history} forward={b?.forward ?? null} base={board?.base ?? null} />;
         })}
+      <CheapGrowthLists live={liveMap} load={growth} />
       {history && (
         <p className="text-xs text-muted">
           Test registered {history.registerId.slice(0, 10)} before any cheap-stock history was read. History: {history.listed.toLocaleString()} listed stocks, {history.noHistory.toLocaleString()} with no usable history; {history.source}. Run {history.generatedAt.slice(0, 10)}.

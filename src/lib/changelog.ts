@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Under $10: is the business growing, and is the news good?",
+    changes: [
+      { kind: "feature", text: "The Under $10 page now reads each cheap company's last quarters and recent headlines. Three lists: growing revenue (up 25% on a year ago and rising in 3 of the last 4 quarters), early revenue (sales just starting or doubling, with cash for at least four more quarters), and either of those with headlines leaning positive. Each stock gets one plain sentence. Customer numbers are not in any free filing data, so revenue stands in for them. Figures are read for about 40 companies a pass, so the lists fill over days and weeks. Nothing here has passed a test: each list is judged forward, at 200 flagged stocks." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Options activity for every US stock",
     changes: [
       { kind: "feature", text: "New page, Options: each day's call and put volume for about 4,400 stocks, from the options clearing house's own daily file. It lists the most active, and stocks trading at least three times their own usual volume (that list fills once ten sessions are on record), with the lean between calls and puts. For a short watch list it adds the largest contracts and the move the options imply, 15 minutes delayed, if that source answers the server. This is end-of-day data, not live flow, and heavy call volume is often hedging, not a bet on a rise." },
