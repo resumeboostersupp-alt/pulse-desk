@@ -11,6 +11,8 @@ import { crowdResults } from "@/lib/crowd-results";
 import { entryResults } from "@/lib/entry-results";
 import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
+import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
+import { pickLine } from "@/lib/pick-record";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
 import { FACTORS } from "@/lib/factors";
@@ -3390,6 +3392,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         </p>
         <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
       </section>
+      <PickScore group="Weather" />
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (
@@ -3506,6 +3509,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         />
         {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString()} contracts with a tight quote are open.</p>}
       </section>
+      <PickScore group="Props" />
       {!board && <p className="text-sm text-muted">Loading open prop contracts…</p>}
       {board && !board.games.length && <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
@@ -3578,6 +3582,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           Each card is the next release of one number, in the order they arrive, with the prices people are paying on it. For a ladder of "above X" contracts the crowd's middle is the value it puts even money on. Each card shows the crowd's pick and ours. Ours comes from a named outside source where one states a chance for the release (a central-bank nowcast, rate futures); where none does it is the crowd's. On weather contracts the same crowd was well calibrated; these prices are being written down so the same check can be made on economic releases.
         </p>
       </section>
+      <PickScore group="Economy" />
       {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
       {events && !events.length && <p className="text-sm text-down">No economic contracts loaded.</p>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -3599,6 +3604,41 @@ function Economy({ events }: { events: EconEvent[] | null }) {
         ))}
       </div>
     </div>
+  );
+}
+
+/** The running score of the two picks on one events page, from the site's own forward record. */
+function PickScore({ group }: { group: string }) {
+  const fetchPicks = useServerFn(loadPickRecord);
+  const [tallies, setTallies] = useState<PickTally[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchPicks().then((t) => live && setTallies(t)).catch(() => live && setTallies([]));
+    return () => {
+      live = false;
+    };
+  }, [fetchPicks]);
+  if (!tallies) return null;
+  const t = tallies.find((x) => x.group === group);
+  const ahead = t && t.differed >= 30 && t.oursRightWhenDiffered > t.crowdRightWhenDiffered;
+  return (
+    <section className={`rounded-xl border bg-surface px-5 py-4 ${ahead ? "border-primary/60" : "border-border"}`}>
+      <p className="text-xs uppercase tracking-wider text-muted">Score so far: crowd pick against our pick</p>
+      {t && t.events > 0 && (
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:max-w-md">
+          <div className="rounded-lg border border-border px-3 py-2">
+            <p className="text-xs text-muted">Crowd pick right</p>
+            <p className="font-mono text-lg text-primary">{Math.round((100 * t.crowdRight) / t.events)}%</p>
+          </div>
+          <div className="rounded-lg border border-border px-3 py-2">
+            <p className="text-xs text-muted">Our pick right</p>
+            <p className="font-mono text-lg text-fg">{Math.round((100 * t.oursRight) / t.events)}%</p>
+          </div>
+        </div>
+      )}
+      <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
+      <p className="mt-1 max-w-3xl text-xs text-muted">Counted from this site's own record: each pick was written down before its outcome existed, once per event, on the first day it appeared. It updates as events settle.</p>
+    </section>
   );
 }
 

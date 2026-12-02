@@ -14,3 +14,19 @@ export const loadRecord = createServerFn({ method: "GET" }).handler(async (): Pr
     return { record: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
   }
 });
+
+export type { PickTally } from "@/lib/pick-record";
+
+/** How the crowd's pick and this site's have done on settled events, by events page. Empty when there is no database. */
+export const loadPickRecord = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/pick-record").PickTally[]> => {
+  try {
+    const [{ getSql }, { pickRecord }] = await Promise.all([import("@/lib/db"), import("@/lib/pick-record")]);
+    const sql = await getSql();
+    const rows = await sql<{ grp: string | null; title: string | null; slot: string; label: string | null; crowd: number; ours: number | null; hit: boolean }>`
+      select detail->>'group' as grp, detail->>'title' as title, slot, detail->>'label' as label, quoted as crowd, (detail->>'ours')::float8 as ours, hit
+      from estimates where kind = 'crowd' and hit is not null and detail->>'ours' is not null order by graded_at desc limit 20000`;
+    return pickRecord(rows.filter((r) => r.grp && r.title && r.label).map((r) => ({ group: r.grp as string, title: r.title as string, slot: String(r.slot), label: r.label as string, crowd: Number(r.crowd), ours: r.ours == null ? null : Number(r.ours), hit: r.hit })));
+  } catch {
+    return [];
+  }
+});
