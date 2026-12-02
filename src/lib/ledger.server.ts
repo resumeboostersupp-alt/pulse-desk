@@ -861,6 +861,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     return turn.length ? (await import("@/lib/props-gate.server")).collectPropsGate(sql) : "props gate waits its turn";
   });
   await step("scan", () => collectScreen(sql, options.forceScan === true));
+  await step("premarket", async () => (await import("@/lib/premarket.server")).collectPremarket(sql));
   await step("cheap", async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }));
   await step("grade cheap", async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql));
   await step("exploder forward", async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql));

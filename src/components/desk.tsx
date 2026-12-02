@@ -65,6 +65,7 @@ import { propsResults } from "@/lib/props-results";
 import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { SCREENS } from "@/lib/screens";
 import { screenResults } from "@/lib/screen-results";
+import { nyClock, PREMARKET_MULTIPLE } from "@/lib/premarket";
 import { loadScreener, searchUniverse, type Found, type ScreenerResult } from "@/lib/screener.functions";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
@@ -2438,6 +2439,52 @@ function MarketSearch({ board, onPick }: { board: Quote[]; onPick: (quote: Quote
   );
 }
 
+function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerResult["premarket"]; names: ScreenerResult["names"]; onOpen: (market: Found, price: number, change: number) => void }) {
+  const scan = premarket.scan;
+  const today = nyClock(Date.now()).day;
+  const fresh = scan != null && scan.day === today;
+  const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+  const time = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="text-sm font-medium">Before the open</h2>
+          <span className="text-xs text-muted">{fresh ? `${scan.rows.length} flagged · read ${time(scan.at)} New York time` : "not run yet today"}</span>
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          Each weekday from 8:00 a.m. New York time until the open, about every half hour, each stock's last pre-market trade is compared with its last close. A stock is listed when that gap is at least {PREMARKET_MULTIPLE} times its own usual daily move. The trades come from one exchange (IEX, through Alpaca's free feed), which sees a small share of pre-market trading: many stocks have no trade to read, and one small trade can sit far from where the stock opens. A split or dividend overnight can look like a gap. This is a list of what moved, not of what to buy: the after-close version of this flag showed no edge.
+        </p>
+        {!premarket.connected && <p className="mt-2 text-xs text-down">Alpaca is not connected on this host, so this scan cannot run.</p>}
+        {premarket.connected && !fresh && <p className="mt-2 text-xs text-muted">Today's scan has not run yet{scan ? `; the last one was for ${scan.day}` : ""}. Outside those hours the lists below, from the last finished session, are the newest there is.</p>}
+        {fresh && <p className="mt-2 text-xs text-muted">{scan.traded.toLocaleString()} of {scan.asked.toLocaleString()} stocks had a pre-market trade to read. Gaps are measured from the close of {scan.closeDay ?? "the last session"}.</p>}
+      </div>
+      {fresh && scan.rows.length > 0 && (
+        <ul className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-y-0">
+          {scan.rows.map((row) => {
+            const market = names[row.symbol];
+            return (
+              <li key={row.symbol}>
+                <button type="button" disabled={!market} onClick={() => market && onOpen(market, row.price, row.gap)} className="flex w-full items-baseline justify-between gap-3 px-4 py-2 text-left hover:bg-bg">
+                  <span className="min-w-0">
+                    <span className="font-mono text-sm">{row.symbol}</span>
+                    <span className="ml-2 truncate text-xs text-muted">{market?.n ?? ""}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className={`text-sm tabular-nums ${row.gap >= 0 ? "text-up" : "text-down"}`}>{signed(row.gap)}</span>
+                    <span className="ml-2 text-xs text-muted">{Math.abs(row.multiple).toFixed(1)}× usual · {row.price.toFixed(2)} at {time(row.tradedAt)}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {fresh && scan.rows.length === 0 && <p className="px-4 py-3 text-sm text-muted">No stock with a pre-market trade has moved that far this morning.</p>}
+    </section>
+  );
+}
+
 function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void }) {
   if (!result) return <p className="text-sm text-muted">Loading the latest scan…</p>;
   const board = result.board;
@@ -2456,6 +2503,8 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
         </p>
         {result.unavailable && <p className="mt-3 text-sm text-down">No database is attached, so scans cannot be stored. {result.unavailable}</p>}
       </section>
+
+      <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />
 
       {board && board.day && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

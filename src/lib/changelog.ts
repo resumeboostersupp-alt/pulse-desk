@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A scan before the open each morning",
+    changes: [
+      { kind: "feature", text: "Screener: a new Before the open section. Each weekday from 8:00 a.m. New York time until the open, about every half hour, every stock's last pre-market trade is compared with its last close, and stocks that have moved at least 2.5 times their usual daily move are listed. The trades come from one exchange through Alpaca's free feed, so many stocks have no trade to read; the page says how many did. The after-close scan is unchanged: it can only run once a session has finished." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Alpaca's free market data is wired in, waiting for its keys",
     changes: [
       { kind: "data", text: "Options: the largest contracts and the implied move for the watch list can now be read from Alpaca's free option feed (15 minutes late, no open interest), once an hour in market hours. Cboe refuses this site, so this section has been empty; it fills once the two Alpaca keys are added on the host. The page says whether Alpaca is connected and whether its last read was accepted." },

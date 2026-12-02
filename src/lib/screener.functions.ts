@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ScreenBoard } from "@/lib/ledger.server";
+import type { PremarketScan } from "@/lib/premarket";
 
 export type { ScreenBoard, ScreenRow, ScreenTally } from "@/lib/ledger.server";
 
@@ -10,6 +11,8 @@ export type ScreenerResult = {
   /** Name, sector and size for every flagged symbol, keyed by symbol. */
   names: Record<string, Found>;
   universe: { markets: number; listed: number; builtAt: string };
+  /** The newest before-the-open scan, and whether its data source is connected on this host. */
+  premarket: { scan: PremarketScan | null; connected: boolean };
 };
 
 export const loadScreener = createServerFn({ method: "GET" }).handler(async (): Promise<ScreenerResult> => {
@@ -18,12 +21,13 @@ export const loadScreener = createServerFn({ method: "GET" }).handler(async (): 
   try {
     const { screenBoard } = await import("@/lib/ledger.server");
     const board = await screenBoard();
-    const wanted = new Set(board.rows.map((row) => row.symbol));
+    const premarket = await (await import("@/lib/premarket.server")).loadPremarket().catch(() => ({ scan: null, connected: false }));
+    const wanted = new Set([...board.rows.map((row) => row.symbol), ...(premarket.scan?.rows ?? []).map((row) => row.symbol)]);
     const names: Record<string, Found> = {};
     for (const market of universe.markets) if (wanted.has(market.s)) names[market.s] = market;
-    return { board, unavailable: null, names, universe: size };
+    return { board, unavailable: null, names, universe: size, premarket };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", names: {}, universe: size };
+    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", names: {}, universe: size, premarket: { scan: null, connected: false } };
   }
 });
 
