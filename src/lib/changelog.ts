@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "What is predictable across asset classes: how far, not which way",
+    changes: [
+      { kind: "model", text: "Eight tests written down beforehand. A forecast of how much a market will move over the next week beat two plain yardsticks in both halves for US stock funds, bond funds, commodity funds, coins, and long US and foreign stock histories. Monthly forecasts, foreign stock funds and currencies had too little history to tell." },
+      { kind: "model", text: "Weekly 80-in-100 ranges built from those forecasts held about as often as stated on later data for bond funds (79 in 100), commodity funds (81) and currencies (81). Stock-fund ranges did not, and coins had too little history, so no range is shown for them." },
+      { kind: "model", text: "How closely two asset classes move together next quarter is forecast better by blending last quarter with the long-run figure than by the long-run figure alone: found on 1988 to 2007 and found again on 2007 to 2026. It repeats a well-known result. No lead from one market to another was usable, the options market's swing figures were neither clearly better nor worse than the model, and tracking recent correlations did not improve a portfolio's swing forecast." },
+      { kind: "model", text: "Two tests on foreign stock indexes stopped at their own safety checks before reading any result and decide nothing; they need to be corrected and written down again." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Both exchanges' trade history tested: nothing confirmed mispriced, and Kalshi's first accuracy record",
     changes: [
       { kind: "model", text: "Three tests on years of recorded trades, with every rule frozen and hashed before any outcome was read. A search for mispriced kinds of bet on Kalshi, tested on later data at the price buyers actually paid and after fees, confirmed none. On 3,182 games listed on both exchanges, neither was the better forecast and the prices were usually within a point of each other." },
