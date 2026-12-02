@@ -1,10 +1,11 @@
 import type { PortfolioNow } from "@/lib/portfolio.functions";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { betsBacktest } from "@/lib/bets-backtest";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
+import { RangeLine } from "@/components/range-line";
 
 const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -85,6 +86,7 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                     {fund.name} · <span className="font-mono text-fg">{money(fund.price)}</span>
                     {level ? ` · the rule ${hold ? "sells" : "buys back"} if a month ends ${hold ? "below" : "above"} about ${money(level)}` : " · too new to read"}
                   </p>
+                  <RangeLine market={fund.symbol} className="mt-2" />
                 </li>
               );
             })}
@@ -105,7 +107,8 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                 {rows.map(({ fund, level, room }) => {
                   const hold = fund.up !== false;
                   return (
-                    <tr key={fund.symbol} className="border-t border-border">
+                    <Fragment key={fund.symbol}>
+                    <tr className="border-t border-border">
                       <td className="px-5 py-2.5">
                         <span className="font-mono font-semibold">{fund.symbol}</span>
                         <span className="ml-2 text-sm text-muted">{fund.name}</span>
@@ -127,6 +130,12 @@ export function ActionBoard({ portfolio, onGo }: { portfolio: PortfolioNow | nul
                         {!level ? "—" : hold ? `The rule sells if it ends a month below about ${money(level)}` : `The rule buys back if it ends a month above about ${money(level)}`}
                       </td>
                     </tr>
+                    <tr>
+                      <td colSpan={6} className="px-5 pb-3 pt-0">
+                        <RangeLine market={fund.symbol} />
+                      </td>
+                    </tr>
+                    </Fragment>
                   );
                 })}
               </tbody>

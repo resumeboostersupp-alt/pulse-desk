@@ -1,4 +1,6 @@
-// What six registered tests of other ways to sell found, put in the words the holdings tracker may use.
+// What the registered tests of other ways to buy and sell found, put in the words the holdings tracker may use, and,
+// apart from them, what the tests of forecasting how far prices move found (a forecast of size is not a rule for when
+// to buy or sell, so those lines are kept out of SELL_TESTS and its count).
 // Every figure is read from a results file written by its script; nothing here is typed in by hand.
 import { belowLineSwing } from "./below-line-swing-results.ts";
 import { flipChance } from "./flip-chance-results.ts";
@@ -9,6 +11,11 @@ import { trendAge } from "./trend-age-results.ts";
 import { freshMarkets } from "./fresh-markets-results.ts";
 import { centuryTrend } from "./century-trend-results.ts";
 import { walkforward } from "./walkforward-results.ts";
+import { swingWithin } from "./swing-within-results.ts";
+import { flipRecal } from "./flip-recal-results.ts";
+import { swingSize } from "./swing-size-results.ts";
+import { rangeCalibration } from "./range-calibration-results.ts";
+import { portfolioComovement } from "./portfolio-comovement-results.ts";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 
@@ -99,6 +106,107 @@ export const SELL_TESTS: Array<{ id: string; asked: string; found: string; pass:
     asked: "Can the best rules be learned from history: each year, pick the top three of 34 fixed rules by their past record?",
     found: walkforward.pass ? "Yes, on at least one market it never saw." : (walkforward.siteSentence ?? "It did not beat holding the same asset at the same swing."),
     pass: walkforward.pass === true,
+  },
+  {
+    id: swingWithin.registerId,
+    asked: `On ${swingWithin.inputs.indexes.length} foreign stock markets, does a market swing more in the month after the rule turns it out?`,
+    // VOID is not FAIL: no ratio and no "not shown to differ" sentence, only that nothing was decided.
+    found:
+      swingWithin.verdict === "VOID" && swingWithin.pass === false
+        ? `A check of this on ${swingWithin.inputs.indexes.length} foreign stock markets did not finish: the test's own check of its method failed, so nothing was decided. It is to be fixed and registered again.`
+        : "Its result is in its results file; nothing from it is shown here yet.",
+    pass: swingWithin.pass === true,
+  },
+  {
+    id: flipRecal.registerId,
+    asked: `Can a corrected chance that this month's check turns a holding to sell be confirmed on ${flipRecal.inputs.indexes.length} foreign stock markets?`,
+    found:
+      flipRecal.verdict === "VOID" && flipRecal.pass === false
+        ? "A tested chance for this check is not shown: the test's own check of its method failed before any foreign result was read, so it decided nothing. It is to be fixed and registered again."
+        : "Its result is in its results file; no tested chance is shown here yet.",
+    pass: flipRecal.pass === true,
+  },
+];
+
+// ------------------------------------------------------------------ forecasts of how far, not rules for when
+
+const FRENCH = new Set(["us-long", "foreign-long"]);
+const lower = (label: string) => (/^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const year = (d: string | null | undefined) => String(d ?? "").slice(0, 4);
+const in100 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "—" : String(Math.round(x * 100)));
+const semiList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("; ")}; and ${xs[xs.length - 1]}`);
+
+/** The weekly swing forecast, class by class, from swing-size-results.ts (the French classes are evidence only, never a card). */
+function swingWords(): string {
+  const cells = swingSize.cells.filter((c) => !FRENCH.has(c.cls));
+  const weekPass = cells.filter((c) => c.horizon === "week" && c.pass);
+  const weekFew = cells.filter((c) => c.horizon === "week" && !c.pass && c.verdict === "too few to tell");
+  const weekNo = cells.filter((c) => c.horizon === "week" && !c.pass && c.verdict !== "too few to tell");
+  const month = cells.filter((c) => c.horizon === "month");
+  const out: string[] = [];
+  if (weekPass.length) out.push(`Weekly, this week's swing forecast beat both last week's swing and the long-run average on ${andList(weekPass.map((c) => `${lower(c.label)} (${year(c.halves[0]?.from)}-${year(c.halves[1]?.to)})`))} history.`);
+  if (weekFew.length) out.push(`For ${andList(weekFew.map((c) => lower(c.label)))} there was too little clean history to tell whether it beats plain yardsticks.`);
+  if (weekNo.length) out.push(`For ${andList(weekNo.map((c) => lower(c.label)))} it was no better than plain yardsticks.`);
+  if (month.length && month.every((c) => c.verdict === "too few to tell")) out.push("Monthly, there was too little clean history to tell for every class.");
+  else if (month.some((c) => c.pass)) out.push(`Monthly, it beat them on ${andList(month.filter((c) => c.pass).map((c) => lower(c.label)))}.`);
+  // The registered wording adds each passing class's touchedBy: these histories were not unseen.
+  const touched = weekPass.filter((c) => c.touchedBy);
+  if (touched.length) out.push(`Earlier work had already read parts of these histories (${touched.map((c) => `${lower(c.label)}: ${c.touchedBy.replace(/\.$/, "")}`).join("; ")}).`);
+  return out.join(" ");
+}
+
+/** The ranges, class by class, from range-calibration-results.ts. Held share: the site's model, else HAR (EWMA where HAR is too few). */
+function rangeWords(): string {
+  const cells = rangeCalibration.cells.filter((c) => !FRENCH.has(c.cls));
+  const model = (c: (typeof cells)[number]) => (c.siteModel ? c.models[c.siteModel as "har" | "ewma"] : c.models.har.verdict === "too few to tell" ? c.models.ewma : c.models.har);
+  const at = (c: (typeof cells)[number]) => in100(model(c).pooled[1].coverage[0]);
+  const years = (c: (typeof cells)[number]) => `${year(model(c).halves?.[0]?.from)}-${year(model(c).halves?.[1]?.to)}`;
+  const series = (c: (typeof cells)[number]) => {
+    const h = c.horizon === "week" ? 0 : 1;
+    return rangeCalibration.site.markets.filter((m) => m.cls === c.cls && m.card === true && m.horizons[h]?.showRange).map((m) => m.series.replace(/=X$/, ""));
+  };
+  const name = (c: (typeof cells)[number]) => `${lower(c.label)} ${c.horizon === "week" ? "weekly" : "monthly"}`;
+  const held = cells.filter((c) => c.verdict === "calibrated");
+  const notHeld = cells.filter((c) => c.verdict === "not calibrated");
+  const few = cells.filter((c) => c.verdict === "too few to tell");
+  const out: string[] = [];
+  if (held.length) out.push(`80-in-100 ranges held ${semiList(held.map((c) => `${at(c)} in 100 on ${name(c)}${series(c).length ? ` (${series(c).join(", ")})` : ""} history this forecast never scored (${years(c)})${c.widthLabel ? `, ${c.widthLabel}` : ""}`))}.`);
+  if (notHeld.length) out.push(`Ranges for ${andList(notHeld.map((c) => `${name(c)} (held ${at(c)} in 100${c.partlySeenLabel ? `; ${c.partlySeenLabel}` : ""})`))} did not hold as often as stated on past data, so no range is shown there.`);
+  if (few.length) out.push(`Too little clean history to test for ${andList(few.map(name))}; no range shown.`);
+  return out.join(" ");
+}
+
+/**
+ * What the tests of forecasting how far prices move found. A forecast of size is not a rule for when to buy or sell,
+ * so these are kept apart from SELL_TESTS and are never counted among the ways to buy and sell that passed.
+ */
+export const FORECAST_TESTS: Array<{ id: string; asked: string; found: string; pass: boolean }> = [
+  {
+    id: swingSize.registerId,
+    asked: "Not a way to buy or sell, but a forecast: can the size of next week's move be forecast, and do ranges built on it hold as often as they say?",
+    found: `${swingWords()} ${rangeWords()} Big moves bunch together; this says how far, not which way, and it is not a rule for when to buy or sell.`,
+    // The swing forecast passed for some classes (see the words above); the ranges are a separate test, 2026-12-02-range-calibration.
+    pass: swingSize.pass === true,
+  },
+  {
+    id: portfolioComovement.registerId,
+    asked: "Not a way to buy or sell, but a forecast: does forecasting how closely funds move together make a forecast of a mix's swing better?",
+    found: (() => {
+      const p = portfolioComovement;
+      if (p.helpsByHorizon.weekly || p.helpsByHorizon.monthly) return "It helped at one horizon at least; see its results file.";
+      const ew = p.comovement[0];
+      const out = [
+        "How closely funds move together was not forecastable beyond its usual level.",
+        `On ${year(ew.halves[0]?.from)}-${year(ew.halves[1]?.to)} history, a forecast that let fund correlations change week to week did no better than one that held them at their usual level (equal-weight mix, both halves: t ${ew.tC1VsC2.map((t) => (t == null ? "—" : t.toFixed(1))).join(" and ")}).`,
+      ];
+      if (p.siteUse.every((u) => u.trackerRange === "none")) {
+        out.push(p.ranges[5]?.verdict === "not calibrated" ? `No range shown for your holdings: the tested ranges did not hold as stated for the 60/40 mix (80-in-100 ranges held ${in100(p.ranges[5].levels[1].pooled.coverage.mean)} in 100).` : "No range shown for your holdings.");
+        if (p.ranges[2]?.verdict === "too few to tell" && p.ranges[6]?.verdict === "too few to tell") out.push("Monthly: too little clean history to test; no range shown.");
+      }
+      return out.join(" ");
+    })(),
+    pass: portfolioComovement.pass === true,
   },
 ];
 

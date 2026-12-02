@@ -9,7 +9,7 @@ import { loadPortfolio, type FundState } from "@/lib/portfolio.functions";
 import { loadHoldingContext } from "@/lib/bets.functions";
 import type { HoldingContext } from "@/lib/outside.server";
 import { matchedRisk } from "@/lib/matched-risk-results";
-import { SELL_TESTS, freshLabel, pastFlipRate } from "@/lib/sell-tests";
+import { FORECAST_TESTS, SELL_TESTS, freshLabel, pastFlipRate } from "@/lib/sell-tests";
 import { playsCompare } from "@/lib/plays-compare";
 import { outsideCheck } from "@/lib/outside-check";
 import type { PlaysResult } from "@/lib/plays.functions";
@@ -17,6 +17,8 @@ import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { HoldingsTogether } from "@/components/holdings-together";
+import { fundCardLine } from "@/lib/together";
 
 type Candidate = { id: string; symbol: string; name: string; kind: Quote["kind"] };
 
@@ -127,6 +129,8 @@ function HoldingCard({
   // The level and the check day are the rule's own inputs, written the way its headline writes them.
   const level = sell && sell.state !== "none" && fund?.exit != null ? exitWords(fund.exit) : null;
   const checkDay = sell && sell.state !== "none" && fund?.checkOn ? dayWords(fund.checkOn) : null;
+  // One co-movement line for a fund in the record (2026-12-02-xasset-comovement-record).
+  const together = fundCardLine(holding.symbol, holding.kind);
   return (
     <li className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
@@ -199,6 +203,16 @@ function HoldingCard({
         </div>
       )}
 
+      {together && (
+        <div className="border-t border-border px-4 py-3 text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">With US stocks</p>
+          <p className="mt-1">
+            {together.sentence} <span className="text-xs text-muted">({together.bands}{together.layerNote ? `; ${together.layerNote}` : ""})</span>
+          </p>
+          {together.decades && <p className="mt-0.5 text-xs text-muted">{together.decades.sentence}</p>}
+        </div>
+      )}
+
       <div className="divide-y divide-border border-t border-border">
         {sell && (sell.lines.length > 0 || flip) && (
           <Fold summary="The sell reading in full" hint={`${sell.lines.length + (flip ? 1 : 0)} notes`}>
@@ -216,6 +230,7 @@ function HoldingCard({
         )}
 
         {sell && sell.state !== "none" && (
+          <>
           <Fold summary={`${SELL_TESTS.length} other ways to buy and sell were tested`} hint={SELL_TESTS.some((t) => t.pass) ? `${SELL_TESTS.filter((t) => t.pass).length} passed` : "none passed"}>
             <ul className="space-y-1.5 text-sm text-muted">
               {SELL_TESTS.map((t) => (
@@ -225,6 +240,16 @@ function HoldingCard({
               ))}
             </ul>
           </Fold>
+          <Fold summary={`${FORECAST_TESTS.length} forecasts of how far, not which way, were tested`} hint={FORECAST_TESTS.some((t) => t.pass) ? `${FORECAST_TESTS.filter((t) => t.pass).length} passed` : "none passed"}>
+            <ul className="space-y-1.5 text-sm text-muted">
+              {FORECAST_TESTS.map((t) => (
+                <li key={t.id}>
+                  <span className="text-fg">{t.asked}</span> {t.found}
+                </li>
+              ))}
+            </ul>
+          </Fold>
+          </>
         )}
 
         {read && (read.exits.length > 0 || read.plans.length > 0 || read.adds.length > 0) && read.scored && (
@@ -425,6 +450,8 @@ export function HoldingsPage({
           Nothing here yet. Add what you hold and each position gets a hold, exit, caution or no-rule reading, with the price levels and the reasons.
         </section>
       )}
+
+      <HoldingsTogether holdings={holdings} series={series} />
 
       <ul className="grid min-w-0 gap-4 xl:grid-cols-2">
         {holdings.map((holding) => (

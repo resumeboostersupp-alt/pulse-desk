@@ -1,0 +1,316 @@
+// The ledger of registered tests: register id → the generated results file that scores it, the fields read from it,
+// and the verdict those fields give. Nothing here is an opinion typed in: every verdict is read from a results file
+// (its pass flags and its own per-part verdicts) or, for a forward record or a withdrawn entry, from the register.
+// Kept free of server and bundler imports, so a node test can check it against the register and the files.
+
+/**
+ * passed: the register's pass rule is met and every part of it passed. passed in part: the rule is met for some
+ * parts (classes, horizons, candidates) and not others; which ones is in `parts`. did not pass: the rule is not met.
+ * too few to tell: the file says it had too little data to decide. void: the test's own check of its method failed,
+ * so it decided nothing. withdrawn: a later register entry found a fault in its measure and withdrew its result.
+ * descriptive record: published whatever it shows, with no pass or fail. running: a forward record that fills over
+ * time in the database. see results file: the file alone cannot settle the rule (or could not be read).
+ */
+export type Verdict = "passed" | "passed in part" | "did not pass" | "too few to tell" | "void" | "withdrawn" | "descriptive record" | "running" | "see results file";
+
+export const VERDICTS: readonly Verdict[] = ["passed", "passed in part", "did not pass", "too few to tell", "void", "withdrawn", "descriptive record", "running", "see results file"];
+
+/** For a test that passed in part: what passed, and what did not, grouped by the file's own verdict words. */
+export type Parts = { passed: string[]; not: Array<{ verdict: string; items: string[] }> };
+
+export type Outcome = { registerId: string; verdict: Verdict; said?: string | null; parts?: Parts | null };
+
+export type RegisterEntry = { id: string; registered?: unknown; claim?: unknown; passRule?: unknown; faultFound?: unknown; [k: string]: unknown };
+
+export type LedgerSource = {
+  /** The generated results file, or null for a forward record or a withdrawn entry. */
+  file: string | null;
+  /** The export the mapping reads from that file. */
+  exportName: string | null;
+  /** Dotted paths into the export that the mapping reads; "*" walks every element of an array. */
+  fields: string[];
+  /** A few plain words naming the test, for places where the registered claim is too long to quote. */
+  name?: string;
+  read: (register: RegisterEntry[]) => Promise<Outcome>;
+};
+
+const words = (...xs: Array<string | null | undefined | false>) => xs.filter((x): x is string => typeof x === "string" && x.length > 0).join(" ") || null;
+
+/** The verdict a plain pass flag gives; a fail the file itself calls "too few" reads as too few to tell. */
+export function fromPass(registerId: string, pass: boolean | null, said: string | null = null): Outcome {
+  if (pass == null) return { registerId, verdict: "see results file", said };
+  if (pass) return { registerId, verdict: "passed", said };
+  return { registerId, verdict: /too few/i.test(said ?? "") ? "too few to tell" : "did not pass", said };
+}
+
+type Unit = { label: string; ok: boolean; verdict: string };
+
+/** Group the parts that did not pass by the file's verdict words (with any bracketed figures dropped). */
+export function partsOf(units: Unit[]): Parts {
+  const not = new Map<string, string[]>();
+  for (const u of units.filter((x) => !x.ok)) {
+    const v = u.verdict.replace(/\s*\(.*\)\s*$/, "").trim() || "did not pass";
+    not.set(v, [...(not.get(v) ?? []), u.label]);
+  }
+  return { passed: units.filter((u) => u.ok).map((u) => u.label), not: [...not].map(([verdict, items]) => ({ verdict, items })) };
+}
+
+/** A test scored part by part: passed when every part did, passed in part when some did, else from the flag. */
+export function fromUnits(registerId: string, pass: boolean, units: Unit[], said: string | null = null): Outcome {
+  if (!pass || !units.some((u) => u.ok)) return fromPass(registerId, false, said);
+  if (units.every((u) => u.ok)) return { registerId, verdict: "passed", said };
+  return { registerId, verdict: "passed in part", said, parts: partsOf(units) };
+}
+
+/** A forward record: the register's own rule says it shows "filling in" until it decides. */
+function running(id: string): LedgerSource {
+  return {
+    file: null,
+    exportName: null,
+    fields: [],
+    read: async (register) => {
+      const e = register.find((x) => x.id === id);
+      const rule = typeof e?.passRule === "string" ? e.passRule : "";
+      return /filling in/i.test(rule)
+        ? { registerId: id, verdict: "running", said: "A forward record that fills over time; its tally is kept in the database, not in a results file, and it decides nothing until its rule's count is reached." }
+        : { registerId: id, verdict: "see results file", said: null };
+    },
+  };
+}
+
+/** A test written down but not yet run: it has no results file, so it reads as running. */
+function notYetRun(id: string): LedgerSource {
+  return { file: null, exportName: null, fields: [], read: async () => ({ registerId: id, verdict: "running", said: "Written down in advance; not yet run." }) };
+}
+
+/** A test whose result a later register entry withdrew; the withdrawing entry is found by its faultFound naming this id. */
+function withdrawn(id: string): LedgerSource {
+  return {
+    file: null,
+    exportName: null,
+    fields: [],
+    read: async (register) => {
+      const by = register.find((x) => typeof x.faultFound === "string" && x.faultFound.includes(id) && /withdrawn/i.test(x.faultFound));
+      if (!by) return { registerId: id, verdict: "see results file", said: null };
+      const first = String(by.faultFound).match(/^(.+?[.?!])(?:\s|$)/)?.[1] ?? String(by.faultFound);
+      return { registerId: id, verdict: "withdrawn", said: `${first} Measured again, without the fault, as ${by.id}.` };
+    },
+  };
+}
+
+const cellLabel = (c: { label: string; horizon: string }) => `${c.label}, ${c.horizon}`;
+
+/**
+ * The two long research indexes (the "French" series) are evidence only, never a fund card: their label is glossed
+ * so a part-pass on them is never read as a stock fund's. `from` is the first date the cell's history starts.
+ */
+const LONG_INDEX: Record<string, string> = { "us-long": "US stocks", "foreign-long": "Foreign stocks" };
+const partLabel = (c: { cls: string; label: string; horizon: string }, from?: string | null) =>
+  LONG_INDEX[c.cls] ? `${LONG_INDEX[c.cls]}${from ? ` since ${String(from).slice(0, 4)}` : ""} (a long research index, evidence only, not a fund), ${c.horizon}` : cellLabel(c);
+
+export const LEDGER: Record<string, LedgerSource> = {
+  "2026-11-30-published-signals": { file: "src/lib/signal-results.ts", exportName: "signalResults", fields: ["registerId", "usable"], read: async () => { const r = (await import("./signal-results.ts")).signalResults; return fromPass(r.registerId, r.usable.length > 0); } },
+  "2026-11-30-likelier-side": { file: "src/lib/bets-backtest.ts", exportName: "betsBacktest", fields: ["registerId", "paid"], read: async () => { const r = (await import("./bets-backtest.ts")).betsBacktest; return fromPass(r.registerId, r.paid.length > 0); } },
+  "2026-11-30-fund-entry-exit": { file: "src/lib/fund-timing-results.ts", exportName: "fundTiming", fields: ["registerId", "pullback.pass", "dailyPass", "stopPass"], read: async () => { const r = (await import("./fund-timing-results.ts")).fundTiming; return fromPass(r.registerId, r.pullback.pass || r.dailyPass || r.stopPass); } },
+  "2026-11-30-pullback-repeat": withdrawn("2026-11-30-pullback-repeat"),
+  // Its rule needs ORIGINAL HOLDS (not in this file) AND a repeat of REPEATED or PARTLY: "not repeated" alone settles
+  // it as not passed; any other repeat verdict cannot be settled from this file.
+  "2026-11-30-pullback-corrected": { file: "src/lib/pullback-repeat-results.ts", exportName: "pullbackRepeat", fields: ["registerId", "verdict"], read: async () => { const r = (await import("./pullback-repeat-results.ts")).pullbackRepeat; return fromPass(r.registerId, r.verdict === "not repeated" ? false : null, r.verdict); } },
+  "2026-12-01-short-horizon-signals": { file: "src/lib/short-signal-results.ts", exportName: "shortSignalResults", fields: ["registerId", "usable"], read: async () => { const r = (await import("./short-signal-results.ts")).shortSignalResults; return fromPass(r.registerId, r.usable.length > 0); } },
+  "2026-12-01-bet-trend-attention": { file: "src/lib/bet-trend-results.ts", exportName: "betTrend", fields: ["registerId", "passed"], read: async () => { const r = (await import("./bet-trend-results.ts")).betTrend; return fromPass(r.registerId, r.passed.length > 0); } },
+  "2026-12-01-better-than-price": { file: "src/lib/calibration-results.ts", exportName: "calibration", fields: ["registerId", "polymarket.passed", "kalshi.passed"], read: async () => { const r = (await import("./calibration-results.ts")).calibration; return fromPass(r.registerId, r.polymarket.passed.length + r.kalshi.passed.length > 0); } },
+  "2026-12-01-polymarket-shrink": { file: "src/lib/shrink-results.ts", exportName: "shrinkResults", fields: ["registerId", "pass"], read: async () => { const r = (await import("./shrink-results.ts")).shrinkResults; return fromPass(r.registerId, r.pass); } },
+  "2026-12-01-polymarket-cheap-yes": { file: "src/lib/cheap-yes-results.ts", exportName: "cheapYes", fields: ["registerId", "pass"], read: async () => { const r = (await import("./cheap-yes-results.ts")).cheapYes; return fromPass(r.registerId, r.pass); } },
+  "2026-12-01-cheap-yes-forward": running("2026-12-01-cheap-yes-forward"),
+  "2026-12-01-field-coherence": { file: "src/lib/field-coherence-results.ts", exportName: "fieldCoherence", fields: ["registerId", "pass"], read: async () => { const r = (await import("./field-coherence-results.ts")).fieldCoherence; return fromPass(r.registerId, r.pass); } },
+  "2026-12-01-turn-of-month": { file: "src/lib/turn-of-month-results.ts", exportName: "turnOfMonth", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./turn-of-month-results.ts")).turnOfMonth; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-derisking-matched-risk": { file: "src/lib/matched-risk-results.ts", exportName: "matchedRisk", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./matched-risk-results.ts")).matchedRisk; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-lowvar-alpha": { file: "src/lib/lowvar-results.ts", exportName: "lowvar", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./lowvar-results.ts")).lowvar; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-accuracy-audit": { file: "src/lib/accuracy-results.ts", exportName: "accuracy", fields: ["registerId", "polymarket.corrections", "kalshi.corrections"], read: async () => { const r = (await import("./accuracy-results.ts")).accuracy; return fromPass(r.registerId, [...r.polymarket.corrections, ...r.kalshi.corrections].some((c) => c.pass)); } },
+  "2026-12-01-below-line-swing": { file: "src/lib/below-line-swing-results.ts", exportName: "belowLineSwing", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./below-line-swing-results.ts")).belowLineSwing; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-check-flip-chance": { file: "src/lib/flip-chance-results.ts", exportName: "flipChance", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./flip-chance-results.ts")).flipChance; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-volshare-episodes": { file: "src/lib/volshare-results.ts", exportName: "volShare", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./volshare-results.ts")).volShare; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-cut-winners": { file: "src/lib/cut-winners-results.ts", exportName: "cutWinners", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./cut-winners-results.ts")).cutWinners; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-deep-break-exit": { file: "src/lib/deep-break-results.ts", exportName: "deepBreak", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./deep-break-results.ts")).deepBreak; return fromPass(r.registerId, r.pass, r.verdictText ?? r.verdict); } },
+  "2026-12-01-trend-age": { file: "src/lib/trend-age-results.ts", exportName: "trendAge", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./trend-age-results.ts")).trendAge; return fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-01-ten-month-fresh-markets": {
+    file: "src/lib/fresh-markets-results.ts",
+    exportName: "freshMarkets",
+    fields: ["registerId", "pass", "classes.*.verdictKind", "classes.*.verdict"],
+    read: async () => {
+      const r = (await import("./fresh-markets-results.ts")).freshMarkets;
+      const said = r.classes.map((c) => `${c.id}: ${c.verdict}`).join("; ");
+      // Every class decided nothing: the test's own check failed everywhere, so it is void, not a fail.
+      if (!r.pass && r.classes.length && r.classes.every((c) => c.verdictKind === "decided nothing")) return { registerId: r.registerId, verdict: "void", said };
+      return fromPass(r.registerId, r.pass, said);
+    },
+  },
+  "2026-12-01-century-trend-yearly": {
+    file: "src/lib/century-trend-results.ts",
+    exportName: "centuryTrend",
+    fields: ["registerId", "pass", "rules.*.pass", "rules.*.verdict", "rules.*.id"],
+    read: async () => {
+      const r = (await import("./century-trend-results.ts")).centuryTrend;
+      const said = r.rules.map((x) => `${x.id}: ${x.verdict}`).join("; ");
+      if (!r.pass && r.rules.length && r.rules.every((x) => /^decided nothing/i.test(x.verdict))) return { registerId: r.registerId, verdict: "void", said };
+      return fromPass(r.registerId, r.pass, said);
+    },
+  },
+  "2026-12-01-walkforward-family": { file: "src/lib/walkforward-results.ts", exportName: "walkforward", fields: ["registerId", "pass", "siteSentence"], read: async () => { const r = (await import("./walkforward-results.ts")).walkforward; return fromPass(r.registerId, r.pass, r.siteSentence); } },
+  "2026-12-02-outside-forward": running("2026-12-02-outside-forward"),
+  "2026-12-02-kalshi-longshot-fills": { file: "src/lib/kalshi-fills-results.ts", exportName: "kalshiFills", fields: ["registerId", "armA.pass", "armB.pass", "armA.verdict", "armB.verdict"], read: async () => { const r = (await import("./kalshi-fills-results.ts")).kalshiFills; return fromPass(r.registerId, r.armA.pass || r.armB.pass, words(r.armA.verdict && `(A) ${r.armA.verdict}`, r.armB.verdict && `(B) ${r.armB.verdict}`)); } },
+  "2026-12-02-weather-bias-correction": { file: "src/lib/weather-bias-results.ts", exportName: "weatherBias", fields: ["registerId", "pass", "verdict", "kill.void"], read: async () => { const r = (await import("./weather-bias-results.ts")).weatherBias; return r.kill.void ? { registerId: r.registerId, verdict: "void", said: r.verdict } : fromPass(r.registerId, r.pass, r.verdict); } },
+  "2026-12-02-archive-calibration-atlas": {
+    file: "src/lib/archive-atlas-results.ts",
+    exportName: "archiveAtlas",
+    fields: ["registerId", "verdict.passRule", "verdict.kalshi", "verdict.polymarket", "integrityGate.overallPass"],
+    read: async () => {
+      const r = (await import("./archive-atlas-results.ts")).archiveAtlas;
+      return { registerId: r.registerId, verdict: "descriptive record", said: words(r.verdict.kalshi, r.verdict.polymarket) };
+    },
+  },
+  "2026-12-02-archive-discover-confirm": {
+    file: "src/lib/archive-discover-results.ts",
+    exportName: "archiveDiscover",
+    fields: ["registerId", "verdict.kalshi", "verdict.polymarket", "verdict.entryVoid", "confirm.cells.*.forecast.confirmed"],
+    read: async () => {
+      const r = (await import("./archive-discover-results.ts")).archiveDiscover;
+      const said = words(r.verdict.kalshi, r.verdict.polymarket);
+      if (r.verdict.entryVoid) return { registerId: r.registerId, verdict: "void", said };
+      return fromPass(r.registerId, r.confirm.cells.some((c) => c.forecast.confirmed), said);
+    },
+  },
+  "2026-12-02-archive-same-question": {
+    file: "src/lib/archive-same-question-results.ts",
+    exportName: "archiveSameQuestion",
+    fields: ["registerId", "verdict.void", "verdict.game", "verdict.oneDay", "verdict.headline"],
+    read: async () => {
+      const r = (await import("./archive-same-question-results.ts")).archiveSameQuestion;
+      const said = words(r.verdict.game, r.verdict.oneDay);
+      if (r.verdict.void) return { registerId: r.registerId, verdict: "void", said };
+      // The rule: one exchange BETTER by 2 SE in both halves. The file's words say whether either was.
+      // The deciding horizon is the headline's; the other horizon's "too few" is reported, not deciding.
+      return { ...fromPass(r.registerId, !/neither exchange/i.test(r.verdict.headline), r.verdict.headline), said };
+    },
+  },
+  "2026-12-02-swing-size-forecast": {
+    file: "src/lib/swing-size-results.ts",
+    exportName: "swingSize",
+    name: "Forecasting how much a market moves",
+    fields: ["registerId", "pass", "placeboVoid", "cells.*.cls", "cells.*.label", "cells.*.horizon", "cells.*.pass", "cells.*.verdict", "cells.*.halves.*.from"],
+    read: async () => {
+      const r = (await import("./swing-size-results.ts")).swingSize;
+      if (r.placeboVoid) return { registerId: r.registerId, verdict: "void", said: "Its own check on made-up histories failed, so it decided nothing." };
+      return fromUnits(r.registerId, r.pass, r.cells.map((c) => ({ label: partLabel(c, c.halves[0]?.from), ok: c.pass === true, verdict: c.verdict })));
+    },
+  },
+  "2026-12-02-range-calibration": {
+    file: "src/lib/range-calibration-results.ts",
+    exportName: "rangeCalibration",
+    name: "Ranges of how far a market may move",
+    fields: ["registerId", "pass", "placeboVoid", "cells.*.cls", "cells.*.label", "cells.*.horizon", "cells.*.verdict", "cells.*.widthLabel", "cells.*.siteModel"],
+    read: async () => {
+      const r = (await import("./range-calibration-results.ts")).rangeCalibration;
+      if (r.placeboVoid) return { registerId: r.registerId, verdict: "void", said: "Its own check with stale forecasts failed, so it decided nothing." };
+      return fromUnits(
+        r.registerId,
+        r.pass,
+        r.cells.map((c) => {
+          const from = c.models[(c.siteModel ?? "har") as "har" | "ewma"]?.halves?.[0]?.from ?? null;
+          const label = partLabel(c, from);
+          return { label: c.widthLabel ? `${label} (${c.widthLabel})` : label, ok: c.verdict === "calibrated", verdict: c.verdict };
+        }),
+      );
+    },
+  },
+  "2026-12-02-options-implied-swing": {
+    file: "src/lib/options-swing-results.ts",
+    exportName: "optionsSwing",
+    fields: ["registerId", "pass", "placeboVoid", "cells.*.market", "cells.*.horizon", "cells.*.verdict"],
+    read: async () => {
+      const r = (await import("./options-swing-results.ts")).optionsSwing;
+      const said = partsOf(r.cells.map((c) => ({ label: `${c.market} ${c.horizon}`, ok: false, verdict: c.verdict }))).not.map((g) => `${g.verdict}: ${g.items.join(", ")}`).join("; ");
+      if (r.placeboVoid) return { registerId: r.registerId, verdict: "void", said };
+      return fromPass(r.registerId, r.pass, said);
+    },
+  },
+  "2026-12-02-portfolio-comovement": {
+    file: "src/lib/portfolio-comovement-results.ts",
+    exportName: "portfolioComovement",
+    fields: ["registerId", "pass", "verdict", "placebo.void"],
+    read: async () => {
+      const r = (await import("./portfolio-comovement-results.ts")).portfolioComovement;
+      return r.placebo.void ? { registerId: r.registerId, verdict: "void", said: r.verdict } : fromPass(r.registerId, r.pass, r.verdict);
+    },
+  },
+  "2026-12-02-xasset-swing-within": {
+    file: "src/lib/swing-within-results.ts",
+    exportName: "swingWithin",
+    fields: ["registerId", "pass", "verdict", "voidReason"],
+    read: async () => {
+      const r = (await import("./swing-within-results.ts")).swingWithin;
+      return r.verdict === "VOID" ? { registerId: r.registerId, verdict: "void", said: r.voidReason } : fromPass(r.registerId, r.pass, r.verdict);
+    },
+  },
+  "2026-12-02-xasset-swing-within-v2": notYetRun("2026-12-02-xasset-swing-within-v2"),
+  "2026-12-02-xasset-flip-recal-v2": notYetRun("2026-12-02-xasset-flip-recal-v2"),
+  "2026-12-02-xasset-flip-recal": {
+    file: "src/lib/flip-recal-results.ts",
+    exportName: "flipRecal",
+    fields: ["registerId", "pass", "verdict", "voidReason"],
+    read: async () => {
+      const r = (await import("./flip-recal-results.ts")).flipRecal;
+      return r.verdict === "VOID" ? { registerId: r.registerId, verdict: "void", said: r.voidReason } : fromPass(r.registerId, r.pass, r.verdict);
+    },
+  },
+  "2026-12-02-xasset-comovement-record": {
+    file: "src/lib/comovement-record-results.ts",
+    exportName: "comovementRecord",
+    fields: ["registerId", "pass", "passMeaning"],
+    read: async () => {
+      const r = (await import("./comovement-record-results.ts")).comovementRecord;
+      return r.pass == null ? { registerId: r.registerId, verdict: "descriptive record", said: `No pass or fail (${r.passMeaning}).` } : fromPass(r.registerId, r.pass);
+    },
+  },
+  "2026-12-02-xasset-comovement-discover-confirm": {
+    file: "src/lib/comovement-search-results.ts",
+    exportName: "comovementSearch",
+    name: "Ten candidates for how markets move together",
+    fields: ["registerId", "pass", "headline", "placeboP2.entryVoid", "candidates.*.id", "candidates.*.label", "candidates.*.verdict", "disclosures"],
+    read: async () => {
+      const r = (await import("./comovement-search-results.ts")).comovementSearch;
+      if (r.placeboP2.entryVoid) return { registerId: r.registerId, verdict: "void", said: r.headline };
+      return fromUnits(r.registerId, r.pass, r.candidates.map((c) => ({ label: c.label, ok: c.verdict === "CONFIRMED", verdict: c.verdict })), words(`${r.headline}.`, r.disclosures[0]));
+    },
+  },
+};
+
+/** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */
+export function valuesAt(obj: unknown, path: string): unknown[] {
+  let at: unknown[] = [obj];
+  for (const key of path.split(".")) {
+    const next: unknown[] = [];
+    for (const v of at) {
+      if (key === "*") {
+        if (Array.isArray(v)) next.push(...v);
+        else next.push(undefined);
+      } else next.push(v != null && typeof v === "object" ? (v as Record<string, unknown>)[key] : undefined);
+    }
+    at = next;
+  }
+  return at;
+}
+
+/** Read one register entry's verdict through the ledger; a missing mapping or an unreadable file shows "see results file". */
+export async function verdictFor(id: string, register: RegisterEntry[]): Promise<Outcome & { file: string | null; name: string | null }> {
+  const src = LEDGER[id];
+  if (!src) return { registerId: id, verdict: "see results file", said: null, file: null, name: null };
+  try {
+    const out = await src.read(register);
+    // A file that names another test is not this test's result.
+    if (out.registerId !== id) return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
+    return { ...out, file: src.file, name: src.name ?? null };
+  } catch {
+    return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
+  }
+}

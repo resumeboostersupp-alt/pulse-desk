@@ -33,6 +33,7 @@ import { SpikesPanel } from "@/components/spikes";
 import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
+import { RangeLine } from "@/components/range-line";
 import { TodayReadings } from "@/components/today-readings";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
@@ -976,6 +977,7 @@ export function Desk() {
                   </div>
 
                   {status && <StatusStrip status={status} price={livePrice ?? series?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />}
+                  <RangeLine market={selected.id} className="mb-4" />
                   {recommendation && (
                     <div className="mb-4">
                       <Recommend rec={recommendation} />
@@ -3493,7 +3495,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What each rule holds now</h2>
-          <p className="text-xs text-muted">{now ? `From closes through ${now.asOf}. The expected swing is what these weights would have done over the last 60 sessions, as a yearly figure.` : now === null ? "The fund prices did not load." : "Loading fund prices…"}</p>
+          <p className="text-xs text-muted">{now ? `From closes through ${now.asOf}. The swing shown is how much these weights moved over the past 60 days, as a yearly figure: a description, not a forecast.` : now === null ? "The fund prices did not load." : "Loading fund prices…"}</p>
         </div>
         {now && (
           <div className="overflow-x-auto">
@@ -3502,7 +3504,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                 <tr className="border-b border-border">
                   <th className="px-4 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">Trend</th>
-                  <th className="px-2 py-2 text-right font-medium">Swing</th>
+                  <th className="px-2 py-2 text-right font-medium">Past 60 days' swing</th>
                   {RULES.map((rule) => (
                     <th key={rule.id} className="px-2 py-2 text-right font-medium">{rule.label}</th>
                   ))}
@@ -3529,7 +3531,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                   ))}
                 </tr>
                 <tr className="border-t border-border text-primary">
-                  <td className="px-4 py-2 font-sans" colSpan={3}>Expected yearly swing</td>
+                  <td className="px-4 py-2 font-sans" colSpan={3}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
                   {now.rules.map((rule) => (
                     <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
                   ))}

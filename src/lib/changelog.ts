@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Weekly ranges on the funds that earned them, and how your holdings move together",
+    changes: [
+      { kind: "feature", text: "TLT, IEF, GLD, DBC and the major currency pairs now show this week's 80-in-100 range, issued live by exactly the tested recipe, with how often ranges like it held on later data. Stock funds say plainly that their ranges did not hold as often as stated, and show none." },
+      { kind: "feature", text: "Holdings has a new panel on how what you hold moves together: which pair moves most alike and which least, by decade, over the last year, and in calm and stressed stretches." },
+      { kind: "fix", text: "The Model page's list of tests is complete again and now separates passed, passed in part, did not pass, too few to tell, void and still running. The portfolio page's swing figure is relabelled as a description of the past 60 days, not a forecast." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "What is predictable across asset classes: how far, not which way",
     changes: [
       { kind: "model", text: "Eight tests written down beforehand. A forecast of how much a market will move over the next week beat two plain yardsticks in both halves for US stock funds, bond funds, commodity funds, coins, and long US and foreign stock histories. Monthly forecasts, foreign stock funds and currencies had too little history to tell." },

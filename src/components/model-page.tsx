@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadModelRecord, loadRegister, type ModelRecord, type RegisteredTest, type SourceRecord } from "@/lib/model.functions";
+import { loadModelRecord, loadRegister, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
 import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
 import type { OutsideRecord } from "@/lib/outside-ledger.server";
 import { AGREE_WITHIN, AUDIT_MIN, AUDIT_Z, CLOSING_SOON_MS, EXCHANGES_AGREE, FAIR_SPREAD, FIRM_SPREAD, RECORD_MIN, STALE_QUOTE_MS, THIN_SPREAD, TIER_BADGE, TIER_MEANING, type Tier } from "@/lib/predict";
 import { accuracy, type AccuracyBand, type AccuracyCorrection, type AccuracyVenue } from "@/lib/accuracy-results";
 import { fieldCoherence } from "@/lib/field-coherence-results";
 import { kalshiFills } from "@/lib/kalshi-fills-results";
+import { archiveAtlas } from "@/lib/archive-atlas-results";
 import { SOURCES_MISSING, SOURCES_USED, type SourceGap } from "@/lib/sources";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
@@ -35,6 +36,51 @@ type Loaded<T> = T | undefined | "failed";
 
 /** The audit read enough settled bets on this exchange, and was not cut short, to say anything. */
 const kalshiAudited = (v: AccuracyVenue) => v.bets >= AUDIT_MIN && !v.refused;
+
+const ATLAS_HORIZON: Record<string, string> = { "1d": "A day ahead", "7d": "A week ahead", "30d": "A month ahead", G: "An hour before the game", S: "Shortly before the close" };
+const ATLAS_ORDER = ["S", "G", "1d", "7d", "30d"];
+const rank = (h: string) => (ATLAS_ORDER.includes(h) ? ATLAS_ORDER.indexOf(h) : ATLAS_ORDER.length);
+
+/**
+ * Kalshi's record from its own trade history (the archive atlas, a descriptive record with no pass or fail): its
+ * category-by-horizon rows pooled, weighted by rows, so every figure is the file's own arithmetic. A bet can appear
+ * at more than one horizon, so these are price-and-outcome rows, not separate bets.
+ */
+const KALSHI_RECORD = (() => {
+  const rows = archiveAtlas.mustAlsoReport.logLossAndBrierByCategoryAndHorizon.filter((r) => r.exchange === "kalshi" && r.markets > 0 && r.brier != null && r.logLoss != null);
+  const by = new Map<string, { rows: number; brier: number; logLoss: number }>();
+  for (const r of rows) {
+    const h = by.get(r.horizon) ?? { rows: 0, brier: 0, logLoss: 0 };
+    h.rows += r.markets;
+    h.brier += (r.brier ?? 0) * r.markets;
+    h.logLoss += (r.logLoss ?? 0) * r.markets;
+    by.set(r.horizon, h);
+  }
+  const horizons = [...by]
+    .map(([horizon, h]) => ({ horizon, rows: h.rows, brier: h.brier / h.rows, logLoss: h.logLoss / h.rows }))
+    .sort((a, b) => rank(a.horizon) - rank(b.horizon));
+  const total = horizons.reduce((a, h) => a + h.rows, 0);
+  const shown = archiveAtlas.cells.filter((c) => c.shown && c.exchange === "kalshi");
+  return {
+    rows: total,
+    brier: total ? horizons.reduce((a, h) => a + h.brier * h.rows, 0) / total : NaN,
+    logLoss: total ? horizons.reduce((a, h) => a + h.logLoss * h.rows, 0) / total : NaN,
+    horizons,
+    from: archiveAtlas.archiveDateRange.kalshiAnchors.firstAnchor,
+    to: archiveAtlas.archiveDateRange.kalshiAnchors.lastAnchor,
+    shown: shown.length,
+    wide: shown.filter((c) => c.z != null && Math.abs(c.z) >= 2).length,
+    luck: archiveAtlas.placebo.meanShareAbsZOver2,
+  };
+})();
+
+/** The line that Polymarket's archive failed its data check and was not scored, from the atlas's integrity gate. */
+const polymarketArchiveLine = () => {
+  const g = archiveAtlas.integrityGate;
+  return g.overallPass
+    ? null
+    : `Polymarket's archive failed its data check and was not scored: in ${(100 * (1 - g.winnerShare)).toFixed(1)}% of ${whole(g.markets)} settled Polymarket markets the last trades did not clearly match the declared winner (the labelled winner traded at 90 cents or more at the end in ${(100 * g.winnerShare).toFixed(1)}%), short of the standard fixed before any outcome was read.`;
+};
 
 /** One server read with loading, failed and retry; `ok` decides whether the answer is usable. */
 function useRead<T>(read: () => Promise<T>, ok: (x: T) => boolean): [Loaded<T>, () => void] {
@@ -95,7 +141,6 @@ export function ModelPage() {
   const [forward, retryForward] = useRead<OutsideRecord | Failed>(fetchForward, (x) => x != null && !isFailed(x));
 
   const tests = Array.isArray(register) ? register : null;
-  const passed = tests ? tests.filter((t) => t.verdict === "passed") : [];
   const poly = accuracy.polymarket;
 
   return (
@@ -105,16 +150,13 @@ export function ModelPage() {
           {[accuracy.polymarket, accuracy.kalshi].some((v) => v.corrections.some((c) => c.id === v.use && c.pass && c.shifts.all != null)) || fieldCoherence.pass
             ? "The stated chance on every question starts from the exchange's price, adjusted only where a correction passed a registered test."
             : "The stated chance on every question is the exchange's own price."}{" "}
-          {tests ? (
-            <>
-              Of {tests.length} tests registered before their data was read, {passed.length} passed
-              {passed.length ? `: ${passed.map((t) => t.claim.replace(/\.$/, "")).join("; ")}.` : "."}
-            </>
-          ) : (
-            "The register of tests is loading below."
-          )}{" "}
+          {tests ? ledgerSummary(tests) : "The register of tests is loading below."}{" "}
           On {whole(poly.bets)} settled Polymarket bets the price scored a Brier of {num(poly.brier)}
-          {kalshiAudited(accuracy.kalshi) ? `; on ${whole(accuracy.kalshi.bets)} settled Kalshi bets, ${num(accuracy.kalshi.brier)}.` : "; Kalshi's prices are not yet audited."}
+          {kalshiAudited(accuracy.kalshi)
+            ? `; on ${whole(accuracy.kalshi.bets)} settled Kalshi bets, ${num(accuracy.kalshi.brier)}.`
+            : KALSHI_RECORD.rows
+              ? `; on ${whole(KALSHI_RECORD.rows)} Kalshi price-and-outcome rows from its own trade history (bets dated ${KALSHI_RECORD.from.slice(0, 7)} to ${KALSHI_RECORD.to.slice(0, 7)}), ${num(KALSHI_RECORD.brier)}.`
+              : "; Kalshi's prices are not yet audited."}
         </PanelHeader>
         <nav aria-label="Sections" className="flex flex-wrap gap-x-1 px-2 py-1 text-sm sm:px-3">
           {[
@@ -279,6 +321,8 @@ function AccuracySection({ tests }: { tests: RegisteredTest[] | null }) {
   const fills = kalshiFills;
   const fillsPass = fills.armA.pass || fills.armB.pass;
   const kAudited = kalshiAudited(k);
+  const kr = KALSHI_RECORD;
+  const polyArchive = polymarketArchiveLine();
   const readable = p.bands.filter((b) => b.n >= AUDIT_MIN);
   const wideBands = readable.filter((b) => Math.abs(b.z) >= AUDIT_Z).length;
   return (
@@ -286,13 +330,23 @@ function AccuracySection({ tests }: { tests: RegisteredTest[] | null }) {
       id="model-accuracy"
       eyebrow="2 · Accuracy"
       title="How accurate the price has been"
-      headline={`On ${whole(p.bets)} settled Polymarket bets (${day(p.from)} to ${day(p.to)}), the price scored a Brier of ${num(p.brier)}; in ${readable.length - wideBands} of ${readable.length} price bands with ${AUDIT_MIN}+ bets, how often bets came true was within chance of their price. Kalshi ${kAudited ? `was audited on ${whole(k.bets)} bets.` : "is not yet audited."}`}
+      headline={`On ${whole(p.bets)} settled Polymarket bets (${day(p.from)} to ${day(p.to)}), the price scored a Brier of ${num(p.brier)}; in ${readable.length - wideBands} of ${readable.length} price bands with ${AUDIT_MIN}+ bets, how often bets came true was within chance of their price. ${
+        kAudited
+          ? `Kalshi was audited on ${whole(k.bets)} bets.`
+          : kr.rows
+            ? `Kalshi's own trade history gives ${whole(kr.rows)} price-and-outcome rows (bets dated ${kr.from.slice(0, 7)} to ${kr.to.slice(0, 7)}), where its price scored a Brier of ${num(kr.brier)}.`
+            : "Kalshi is not yet audited."
+      }`}
     >
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <Figure label="Polymarket bets" value={whole(p.bets)} note={`${day(p.from)} to ${day(p.to)}`} />
         <Figure label="Brier score" value={num(p.brier)} note="0 is perfect" />
         <Figure label="Log loss" value={num(p.priceLogLoss)} note="lower is better" />
-        <Figure label="Kalshi bets read" value={whole(k.bets)} note={k.refused ? "audit cut short" : undefined} />
+        {kAudited || !kr.rows ? (
+          <Figure label="Kalshi bets read" value={whole(k.bets)} note={k.refused ? "audit cut short" : undefined} />
+        ) : (
+          <Figure label="Kalshi Brier, its archive" value={num(kr.brier)} note={`${whole(kr.rows)} rows`} />
+        )}
       </div>
       <Fold summary="What the scores mean" inset>
         <p>
@@ -316,16 +370,47 @@ function AccuracySection({ tests }: { tests: RegisteredTest[] | null }) {
         <p className="mt-1 text-muted">
           {kAudited
             ? `Audited on ${whole(k.bets)} settled bets, ${day(k.from)} to ${day(k.to)}.`
-            : `Not yet audited: the audit read ${whole(k.bets)} settled ${k.bets === 1 ? "bet" : "bets"}${k.refused ? ` before ${k.refused}` : ""}, too few to say anything.`}{" "}
-          {kalshiTest ? (
+            : `The live audit read ${whole(k.bets)} settled ${k.bets === 1 ? "bet" : "bets"}${k.refused ? ` before ${k.refused}` : ""}, too few to say anything.`}{" "}
+          {kr.rows ? (
             <>
-              An audit on Kalshi's own trade history is registered ({kalshiTest.date}): "{kalshiTest.claim}"{" "}
-              {kalshiTest.verdict === "see results file" ? "Its results are not in yet." : kalshiTest.verdict === "passed" ? "It passed." : "It did not pass."}
+              Its record comes from its own trade history instead{kalshiTest ? `, registered ${kalshiTest.date} as ${kalshiTest.verdict === "descriptive record" ? "a descriptive record with no pass or fail" : `a test (${kalshiTest.verdict})`}` : ""}: on {whole(kr.rows)} price-and-outcome rows, bets whose scheduled date (the game's start, or the date the question names) fell from {day(kr.from)} to {day(kr.to)}, the price read a fixed time before that date scored a Brier of {num(kr.brier)} and a log loss of {num(kr.logLoss)}. A bet can be read at more than one time before that date, so rows are not separate bets.
+            </>
+          ) : kalshiTest ? (
+            <>
+              An audit on Kalshi's own trade history is registered ({kalshiTest.date}): "{kalshiTest.claim}" {kalshiTest.verdict === "see results file" ? "Its results are not in yet." : `It reads: ${kalshiTest.verdict}.`}
             </>
           ) : tests ? (
             "An audit on Kalshi's own trade history is registered; its entry could not be read here."
           ) : null}
         </p>
+        {kr.rows > 0 && (
+          <Fold summary="Kalshi: by how far ahead the price was read" hint={`${kr.horizons.length} horizons`} className="-mx-4 mt-1">
+            <table className="w-full table-fixed text-left text-sm">
+              <caption className="pb-2 text-left text-xs text-muted">Brier and log loss of the price, pooled over every kind of question, weighted by rows. Lower is better.</caption>
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="w-2/5 py-1 pr-2 font-medium">Read</th>
+                  <th className="py-1 pr-2 text-right font-medium">Rows</th>
+                  <th className="py-1 pr-2 text-right font-medium">Brier</th>
+                  <th className="py-1 text-right font-medium">Log loss</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {kr.horizons.map((h) => (
+                  <tr key={h.horizon} className="border-t border-border">
+                    <td className="py-1.5 pr-2 font-sans">{ATLAS_HORIZON[h.horizon] ?? h.horizon}</td>
+                    <td className="py-1.5 pr-2 text-right">{whole(h.rows)}</td>
+                    <td className="py-1.5 pr-2 text-right">{num(h.brier)}</td>
+                    <td className="py-1.5 text-right">{num(h.logLoss)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-2 text-xs text-muted">
+              Of the {kr.shown} groups shown (a kind of question, how far ahead, and a price band), {kr.wide} had a gap between price and how often bets came true wider than two standard errors{kr.luck != null ? `; on made-up outcomes drawn at exactly the price, ${(kr.luck * 100).toFixed(1)}% of groups would by luck alone` : ""}. Each group's table is under "Can anything predict these bets better than the price?" on the betting tabs. The trades are a third party's collection, not checked against the exchange. Registered as {archiveAtlas.registerId}; results generated {day(archiveAtlas.generatedAt)}.
+            </p>
+          </Fold>
+        )}
         <Fold summary="A related test on Kalshi trades" hint={fillsPass ? "passed" : "did not pass"} className="-mx-4 mt-1">
           <p>
             Registered {fills.registered}. Read {whole(fills.archive.tradeRows)} Kalshi trades from {day(fills.archive.firstTrade)} to {day(fills.archive.lastTrade)}, asking whether cheap "yes" fills come true less often than their price, and whether the other side of them pays after fees.
@@ -334,32 +419,84 @@ function AccuracySection({ tests }: { tests: RegisteredTest[] | null }) {
           <p className="mt-2 text-muted">(B) {fills.armB.verdict}</p>
         </Fold>
       </div>
+      {polyArchive && <p className="text-xs text-muted">{polyArchive}</p>}
     </Section>
   );
 }
 
 // ------------------------------------------------------------------ (3) the registered tests
 
-type Bucket = "passed" | "failed" | "too few" | "open";
+type Bucket = "passed" | "part" | "failed" | "too few" | "void" | "record" | "open";
 const BUCKETS: Array<{ id: Bucket | "all"; label: string }> = [
   { id: "all", label: "All" },
   { id: "passed", label: "Passed" },
+  { id: "part", label: "Passed in part" },
   { id: "failed", label: "Did not pass" },
   { id: "too few", label: "Too few to tell" },
-  { id: "open", label: "Not settled yet" },
+  { id: "void", label: "Void or withdrawn" },
+  { id: "record", label: "Records" },
+  { id: "open", label: "Running" },
 ];
-const BUCKET_PILL: Record<Bucket, { tone: PillTone; label: string }> = {
-  passed: { tone: "up", label: "Passed" },
-  failed: { tone: "muted", label: "Did not pass" },
-  "too few": { tone: "accent", label: "Too few to tell" },
-  open: { tone: "muted", label: "Not settled yet" },
+/** Each verdict's list and pill; the verdict itself is read from the test's results file through the ledger. */
+const VERDICT_PILL: Record<Verdict, { bucket: Bucket; tone: PillTone; label: string }> = {
+  passed: { bucket: "passed", tone: "up", label: "Passed" },
+  "passed in part": { bucket: "part", tone: "up", label: "Passed in part" },
+  "did not pass": { bucket: "failed", tone: "muted", label: "Did not pass" },
+  "too few to tell": { bucket: "too few", tone: "accent", label: "Too few to tell" },
+  void: { bucket: "void", tone: "muted", label: "Void: decided nothing" },
+  withdrawn: { bucket: "void", tone: "muted", label: "Withdrawn" },
+  "descriptive record": { bucket: "record", tone: "accent", label: "Record, no pass or fail" },
+  running: { bucket: "open", tone: "muted", label: "Running" },
+  "see results file": { bucket: "open", tone: "muted", label: "Not settled yet" },
+};
+const VERDICT_MEANING: Partial<Record<Verdict, string>> = {
+  "passed in part": "Its pass rule was met for some parts (asset classes, horizons or candidates) and not others; which ones is listed here, from its results file.",
+  void: "Its own check of its method failed, so it decided nothing either way.",
+  withdrawn: "A later entry found a fault in its measure and withdrew its result.",
+  "descriptive record": "Published whatever it shows: a record with no pass or fail.",
+  running: "A forward record: it fills over time and decides nothing until its count is reached.",
 };
 
-/** Which list a test belongs in. "Too few" only when its own results file says so. */
-function bucketOf(t: RegisteredTest): Bucket {
-  if (t.verdict === "passed") return "passed";
-  if (t.verdict === "did not pass") return /too few/i.test(t.said ?? "") ? "too few" : "failed";
-  return /too few/i.test(t.said ?? "") ? "too few" : "open";
+const bucketOf = (t: RegisteredTest): Bucket => VERDICT_PILL[t.verdict]?.bucket ?? "open";
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "A and B" / "A, B and C". */
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** The register in one sentence: each verdict counted, passes named, and for each part-pass the parts that passed. */
+function ledgerSummary(tests: RegisteredTest[]): string {
+  const of = (v: Verdict) => tests.filter((t) => t.verdict === v);
+  const passed = of("passed");
+  const part = of("passed in part");
+  const rest = [
+    of("did not pass").length ? `${of("did not pass").length} did not pass` : "",
+    of("too few to tell").length ? `${plural(of("too few to tell").length, "was", "were")} too few to tell` : "",
+    of("void").length ? `${of("void").length} decided nothing (void: the test's own check failed)` : "",
+    of("withdrawn").length ? `${plural(of("withdrawn").length, "was", "were")} withdrawn` : "",
+    of("descriptive record").length ? `${plural(of("descriptive record").length, "is a descriptive record", "are descriptive records")} with no pass or fail` : "",
+    of("running").length ? `${plural(of("running").length, "is a forward record", "are forward records")} still running` : "",
+    of("see results file").length ? `${of("see results file").length} cannot be settled from ${of("see results file").length === 1 ? "its file" : "their files"}` : "",
+  ].filter(Boolean);
+  const parts = [
+    passed.length ? `${passed.length} passed (${passed.map((t) => t.name ?? t.claim.replace(/\.$/, "")).join("; ")})` : "none passed outright",
+    part.length ? `${part.length} passed in part (${part.map((t) => `${t.name ?? t.claim.replace(/\.$/, "")}: for ${t.parts?.passed.join("; ") ?? "see the test"} only`).join(". ")})` : "",
+  ].filter(Boolean);
+  return `Of ${tests.length} tests registered before their data was read, ${parts.join("; ")}; ${andList(rest)}.`;
+}
+
+function PartsLine({ parts }: { parts: Parts }) {
+  return (
+    <div className="mt-2 space-y-1">
+      <p>
+        <span className="font-medium text-up">Passed for:</span> {parts.passed.join("; ")}.
+      </p>
+      {parts.not.map((g) => (
+        <p key={g.verdict} className="text-muted">
+          <span className="font-medium">{g.verdict.charAt(0).toUpperCase() + g.verdict.slice(1)}:</span> {g.items.join("; ")}.
+        </p>
+      ))}
+    </div>
+  );
 }
 
 function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[] | null>; onRetry: () => void }) {
@@ -367,12 +504,13 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
   const tests = Array.isArray(register) ? register : null;
   const ordered = useMemo(() => {
     if (!tests) return [];
-    // Newest first (the register keeps newest last), with any pass pinned to the top.
+    // Newest first (the register keeps newest last), with passes, then part-passes, pinned to the top.
     const rows = tests.map((t, i) => ({ t, i, b: bucketOf(t) }));
-    return rows.sort((a, b) => (a.b === "passed" ? 0 : 1) - (b.b === "passed" ? 0 : 1) || b.t.date.localeCompare(a.t.date) || b.i - a.i);
+    const pin = (b: Bucket) => (b === "passed" ? 0 : b === "part" ? 1 : 2);
+    return rows.sort((a, b) => pin(a.b) - pin(b.b) || b.t.date.localeCompare(a.t.date) || b.i - a.i);
   }, [tests]);
   const counts = useMemo(() => {
-    const c: Record<Bucket, number> = { passed: 0, failed: 0, "too few": 0, open: 0 };
+    const c: Record<Bucket, number> = { passed: 0, part: 0, failed: 0, "too few": 0, void: 0, record: 0, open: 0 };
     for (const r of ordered) c[r.b] += 1;
     return c;
   }, [ordered]);
@@ -399,7 +537,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
       id="model-tests"
       eyebrow="3 · Tests"
       title="What has passed, and what has not"
-      headline={`${tests.length} registered, ${counts.passed} passed. Each test was written down, with its pass rule, before its data was read.`}
+      headline={`${tests.length} registered: ${counts.passed} passed, ${counts.part} passed in part, ${counts.failed} did not pass, ${counts["too few"]} too few to tell, ${counts.void} void or withdrawn, ${counts.record} ${counts.record === 1 ? "record" : "records"} with no pass or fail, ${tests.filter((t) => t.verdict === "running").length} running${tests.some((t) => t.verdict === "see results file") ? `, ${tests.filter((t) => t.verdict === "see results file").length} not settled from ${tests.filter((t) => t.verdict === "see results file").length === 1 ? "its file" : "their files"}` : ""}. Each test was written down, with its pass rule, before its data was read.`}
     >
       <div role="group" aria-label="Show tests" className="flex flex-wrap gap-2">
         {BUCKETS.map((b) => {
@@ -423,21 +561,24 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {visible.map(({ t, b }) => (
-            <li key={t.id} className={b === "passed" ? "bg-up/5" : undefined}>
+            <li key={t.id} className={b === "passed" || b === "part" ? "bg-up/5" : undefined}>
               <Fold
                 summary={
                   <span className="flex flex-col gap-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <Pill tone={BUCKET_PILL[b].tone} dot>
-                        {BUCKET_PILL[b].label}
+                      <Pill tone={VERDICT_PILL[t.verdict].tone} dot>
+                        {VERDICT_PILL[t.verdict].label}
                       </Pill>
                       <span className="font-mono text-xs text-muted">{t.date}</span>
                     </span>
                     <span>{t.claim}</span>
+                    {t.parts && <span className="text-xs text-muted">Passed for {t.parts.passed.join("; ")} only.</span>}
                   </span>
                 }
               >
                 <p className="font-mono text-xs text-muted break-all">{t.id}</p>
+                {VERDICT_MEANING[t.verdict] && <p className="mt-2 text-xs text-muted">{VERDICT_MEANING[t.verdict]}</p>}
+                {t.parts && <PartsLine parts={t.parts} />}
                 {t.said && <p className="mt-2">Its results say: {t.said}</p>}
                 {t.verdict === "see results file" && !t.said && <p className="mt-2 text-muted">{t.resultsFile ? "Its results file cannot settle the pass rule on its own; see the file." : "No results file is scored for it yet: a forward record that fills over time, or a test still to run."}</p>}
                 {t.resultsFile && <p className="mt-2 text-xs text-muted">Results file: {t.resultsFile}</p>}
