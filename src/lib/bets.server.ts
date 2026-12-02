@@ -206,7 +206,7 @@ async function markBets(sql: Sql): Promise<string> {
 export async function gradeBets(sql: Sql): Promise<string> {
   const due = await sql<{ venue: string; id: string; old: boolean }>`
     select m.venue, m.id, bool_or(m.closes_at < now() - interval '14 days') as old
-    from bet_marks m
+    from (select venue, id, closes_at from bet_marks union all select venue, id, closes_at from outside_marks where closes_at is not null) m
     where m.closes_at < now() - interval '2 hours'
       and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
     group by m.venue, m.id order by min(m.closes_at) limit 600`;

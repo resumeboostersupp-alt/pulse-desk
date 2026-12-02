@@ -770,7 +770,9 @@ export async function runBets(force = false): Promise<{ ok: boolean; note: strin
     const graded = await bets.gradeBets(sql).catch((error: unknown) => `grading failed: ${error instanceof Error ? error.message : "unknown"}`);
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
     const watched = await bets.watchGaps(sql).catch((error: unknown) => `gap check failed: ${error instanceof Error ? error.message : "unknown"}`);
-    return { ok: true, note: `${refreshed} · ${graded} · ${watched}` };
+    // The forward record of outside sources: a few questions a run, each asked about once a day.
+    const outside = await import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql)).catch((error: unknown) => `outside marks failed: ${error instanceof Error ? error.message : "unknown"}`);
+    return { ok: true, note: `${refreshed} · ${graded} · ${watched} · ${outside}` };
   } catch (error) {
     return { ok: false, note: `bets failed: ${error instanceof Error ? error.message : "unknown"}` };
   }

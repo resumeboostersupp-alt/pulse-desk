@@ -8,6 +8,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-02",
+    title: "A forward record of where outside sources disagree with the price",
+    changes: [
+      { kind: "feature", text: "The Kalshi and Polymarket tabs now list every bet where an outside source (options, futures, bookmakers, weather models, other forecasting sites) implies a chance at least 5 points better than the asking price after fees." },
+      { kind: "model", text: "Each such gap is written down as a paper trade at the price that could be bought and scored when the bet settles. The rule was fixed before the first mark was written. A source counts as usable only after 100 separate questions and a result three standard errors above zero; until then the record decides nothing." },
+    ],
+  },
+  {
     date: "2026-12-01",
     title: "A century of market history was searched for buy and sell rules: none was shown to work",
     changes: [

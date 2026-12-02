@@ -137,3 +137,14 @@ export const loadHoldingContext = createServerFn({ method: "POST" })
       return null;
     }
   });
+
+/** The forward record of outside sources against the exchanges' prices, and the gaps open now. */
+export const loadOutsideRecord = createServerFn({ method: "POST" }).handler(async () => {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { outsideRecord } = await import("@/lib/outside-ledger.server");
+    return await outsideRecord(await getSql());
+  } catch {
+    return null;
+  }
+});

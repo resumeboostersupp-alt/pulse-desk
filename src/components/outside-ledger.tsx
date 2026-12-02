@@ -1,0 +1,118 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadOutsideRecord } from "@/lib/bets.functions";
+import type { OutsideRecord } from "@/lib/outside-ledger.server";
+
+const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
+const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
+const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+
+/**
+ * Where an outside source and the exchange disagree by enough to cover the cost of buying, and the running
+ * record of what taking the outside source's side would have returned. A forward paper record at stored asking
+ * prices, registered before the first mark was written. It decides nothing until enough bets have settled.
+ */
+export function OutsideLedger({ only }: { only?: string }) {
+  const fetchRecord = useServerFn(loadOutsideRecord);
+  const [record, setRecord] = useState<OutsideRecord | null | undefined>(undefined);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetchRecord()
+      .then((r) => live && setRecord(r))
+      .catch(() => live && setRecord(null));
+    return () => {
+      live = false;
+    };
+  }, [fetchRecord]);
+  if (!record) return null;
+  const gaps = record.gaps.filter((g) => !only || g.venue === only);
+  const usable = record.sources.filter((s) => s.verdict === "usable");
+  return (
+    <details className="mt-3 rounded-xl border border-border bg-bg" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer px-4 py-3 text-sm">
+        Where an outside source disagrees with the price{" "}
+        <span className="text-muted">
+          {record.marks === 0
+            ? "The record starts with the collector's next run."
+            : `${gaps.length} open now by 5 points or more after fees. ${usable.length ? `${usable.map((s) => s.name).join(", ")} has beaten the price so far.` : `Record since ${record.since}: ${record.all.entries} settled paper trades, nothing decided yet.`}`}
+        </span>
+      </summary>
+      <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
+        <p className="text-muted">
+          Every rule fitted to past prices has failed here. What is left is a different estimate at the moment of decision: the options market, futures, bookmakers, weather models, other forecasting sites. Each time one of them implies a chance at least {pts(record.threshold)} points better than the exchange's asking price after the fee, that is written down as a paper trade at the price that could be bought, and scored when the bet settles. A source counts as usable only after {record.needed} separate questions and a result three standard errors above zero.
+        </p>
+
+        {gaps.length > 0 ? (
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-left text-sm">
+              <caption className="px-3 py-2 text-left text-xs text-muted">Open now, widest first. The source's chance was read when the row was written; the exchange's quote may have moved since.</caption>
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-3 py-1.5 font-medium">Bet</th>
+                  <th className="px-2 py-1.5 font-medium">Source</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Source says</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Costs</th>
+                  <th className="px-3 py-1.5 text-right font-medium">Gap after fee</th>
+                </tr>
+              </thead>
+              <tbody className="text-xs">
+                {gaps.map((g, i) => (
+                  <tr key={`${g.venue}-${g.event}-${g.outcome}-${g.source}-${i}`} className="border-t border-border align-top">
+                    <td className="px-3 py-1.5">
+                      <a href={g.url} target="_blank" rel="noreferrer" className="hover:underline">
+                        {g.event}
+                      </a>
+                      <span className="block text-muted">
+                        {g.side === "yes" ? "Yes" : "No"} on "{g.outcome}" · {VENUE[g.venue] ?? g.venue}
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5 text-muted">{g.source}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{pts(g.side === "yes" ? g.chance : 1 - g.chance)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono">{pts(g.price)}¢</td>
+                    <td className="px-3 py-1.5 text-right font-mono">+{pts(g.edge)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-muted">{record.marks === 0 ? "Nothing has been written down yet." : "No source is 5 points or more away from an asking price right now."}</p>
+        )}
+
+        {record.sources.length > 0 && (
+          <div className="overflow-x-auto rounded-lg border border-border">
+            <table className="w-full text-left text-sm">
+              <caption className="px-3 py-2 text-left text-xs text-muted">The record by source. "Result" is the average return per dollar staked on settled paper trades, after fees.</caption>
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-3 py-1.5 font-medium">Source</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Read</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Open</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Settled</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Result</th>
+                  <th className="px-3 py-1.5 font-medium">Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {record.sources.map((s) => (
+                  <tr key={s.source} className="border-t border-border">
+                    <td className="px-3 py-1 font-sans">{s.name}</td>
+                    <td className="px-2 py-1 text-right">{s.marks}</td>
+                    <td className="px-2 py-1 text-right">{s.open}</td>
+                    <td className="px-2 py-1 text-right">{s.settled.entries} in {s.settled.blocks}</td>
+                    <td className="px-2 py-1 text-right">{s.settled.entries ? `${signed(s.settled.mean)}${s.settled.se > 0 ? ` (${s.settled.t.toFixed(1)} se)` : ""}` : "—"}</td>
+                    <td className={`px-3 py-1 font-sans ${s.verdict === "usable" ? "text-up" : "text-muted"}`}>{s.verdict === "usable" ? "Has beaten the price" : s.verdict === "nothing found" ? "Tested forward: did not beat the price" : `Filling in: ${s.settled.blocks} of ${record.needed} questions`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <p className="text-xs text-muted">
+          A paper record, not advice, and the site places no trades. Quotes are the stored ones, up to fifteen minutes old, with no size, so a real order may fill worse. A source matched by words may be answering a slightly different question; that shows up here as losses. Fees: Kalshi's standard fee rounded up on a 20-share order; Polymarket at the highest rate it lists.
+        </p>
+      </div>
+    </details>
+  );
+}

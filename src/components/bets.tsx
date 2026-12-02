@@ -7,6 +7,7 @@ import { betsBacktest } from "@/lib/bets-backtest";
 import { betTrend } from "@/lib/bet-trend-results";
 import { BetForecastTests } from "@/components/bet-forecast-tests";
 import { BetGapsPanel } from "@/components/bet-gaps";
+import { OutsideLedger } from "@/components/outside-ledger";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
 import { propsResults } from "@/lib/props-results";
@@ -492,6 +493,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           </div>
         </details>
         <BetGapsPanel only={only} gaps={gaps} open={gapsOpen} onToggle={() => { if (!gapsOpen) setGaps(undefined); setGapsOpen((open) => !open); }} onReload={() => setGaps(undefined)} />
+        <OutsideLedger only={only} />
         {(!only || only === "kalshi") && (
           <details className="mt-3 rounded-xl border border-border bg-bg">
             <summary className="cursor-pointer px-4 py-3 text-sm">How prices like these have turned out, on {crowdResults.contracts.toLocaleString()} settled Kalshi weather contracts</summary>
