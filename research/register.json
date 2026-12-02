@@ -1175,6 +1175,21 @@
       "mustAlsoReport": "Coverage at 50/80/95 by price band, time left, category and settled-in-window flag. The 7-day arm where powered. The 2026 Polymarket printed-price repeat (sign of model minus Y1, labelled as a different price kind). Share of units skipped for one-sided hours.",
       "kill": "If it fails, the bet card shows only the theoretical bound p(1-p) labelled as an upper bound. No other EWMA-type bet-price range may then be registered and judged on Kalshi 2024-2025. Kalshi display stays blocked until a live hourly Kalshi price source exists.",
       "barNote": "This entry's pass bar was fixed on 2026-12-02 before the false-discovery ledger proposed in research/unturned-stones-2026-12-02.md existed; it is not adjusted by that ledger."
+    },
+    {
+      "id": "2026-12-02-live-scorecard-tier-test",
+      "registered": "2026-12-02",
+      "planItem": 6,
+      "claim": "Bets whose quote is THIN at the time of their mark (spread over 10 cents) come true less in line with their price than actively quoted bets in the same exchange, category and price band: the 'thin or stale' badge marks prices that are measurably less accurate.",
+      "why": "The site sorts bets into confidence tiers (src/lib/predict.ts) but has never shown that the tiers sort accuracy. Wide spreads mean the midpoint is a rough figure. The record half of this entry (accuracy by exchange, category and days to close) replaces hand-written model-card figures with a continuous score. From research/unturned-stones-2026-12-02.md, study 3.",
+      "data": "bet_marks joined to bet_results in the site's database, marks from 2026-12-02 onward only (the day migration 0016 added marked_at, the time of the mark; earlier marks have a date only and are excluded from the deciding test). The scheduled close is closes_at on a bet's FIRST mark and is never updated. Spread is ask minus bid as stored on the mark. Marks are written only from a two-sided quote, so every mark's price is a midpoint; the 'last-trade fallback' arm of the design therefore has no rows and THIN is defined by spread alone (a departure from the design, declared here before any row is read). Void or unanswered results are excluded and counted.",
+      "test": "RECORD (descriptive, decides nothing): one score per bet per days-left bucket (<1d, 1-3d, 3-7d, 7-14d, 14-45d) at its first mark in that bucket, measured to the scheduled close; Brier and log loss with the calibration / sharpness / uncertainty split; standard errors clustered by event; a cell is shown only at 30 or more events. TIER TEST (decides): unit = one event's first mark at least 24 hours before its scheduled close. Groups: THIN = spread over 10 cents, against the rest. Score: surprise S = (y - p)^2 - p(1 - p), compared within exchange x category x price-band strata (bands 0-10, 10-25, 25-50, 50-75, 75-90, 90-100 on the yes price); the statistic is the stratum-weighted mean difference THIN minus active. SE clustered by event and close date.",
+      "passRule": "THIN worse (difference above zero) at t >= 2 in BOTH time halves (events split at the median scheduled close). Decided once, at 1,500 events with at least 300 THIN, or on 2027-06-30, whichever comes first; not read for a verdict before then. A forward record, filling in over time.",
+      "placebo": "The tier label shuffled within stratum (500 shuffles): the pass rule may fire in at most 5% of them.",
+      "power": "Stated at the decision point from the realised counts and the spread of S, before the difference is computed.",
+      "mustAlsoReport": "Counts by exchange and category; the share of marks that are THIN; early-resolved bets in their own row; the same contrast at a 6-cent spread (report only).",
+      "kill": "If the tier test fails at its decision point, the 'thin or stale' badge is reworded to say it describes the quote, not accuracy, and no other spread threshold may be judged on marks from before the decision date.",
+      "barNote": "Bar fixed on 2026-12-02 before the false-discovery ledger proposed in research/unturned-stones-2026-12-02.md existed."
     }
   ]
 }

@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Six new tests written down, in areas the site had never studied",
+    changes: [
+      { kind: "model", text: "A research run went through every kind of prediction the site makes and listed what had never been tested; a skeptic then tried to knock down each idea. Eight ideas were thrown out with reasons. Six tests were written into the register before any of their data was read: which way of removing a bookmaker's margin is most accurate; how far a stock moves in its earnings week; whether bond funds swing more in Fed-meeting weeks; Polymarket's record with outcomes read from the blockchain; a day-ahead range for a bet's own price; and whether thinly quoted bets are less accurate. The first five are running now. The sixth fills in as bets settle, and the time of day of each daily mark is now kept for it." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Seventeen more outside sources under each bet",
     changes: [
       { kind: "data", text: "New prices from real money elsewhere: Betfair Exchange and bookmaker-average odds for European league soccer (from football-data.co.uk, written about twice a week, and each read says how old it is), one sportsbook's current line for UFC, boxing, cricket, esports and soccer outside Europe's leagues, and Hyperliquid's outcome markets. New models: the New York Fed's growth nowcast and T-Rank for college basketball. New background figures on the questions that settle on them: AAA's national gas price, weekly jobless claims, Rotten Tomatoes scores, Netflix's weekly Top 10, Steam player counts, CDC case counts, poll averages, spot Bitcoin fund flows, prices and funding for eleven more coins, AI model release pages and usage share, and the crypto Fear and Greed index." },
