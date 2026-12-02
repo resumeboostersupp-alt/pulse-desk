@@ -22,7 +22,7 @@ export async function markOutside(sql: Sql): Promise<string> {
   for (let offset = 0; offset < 900 && picked.length < PER_RUN; offset += 60) {
     const page = await searchQuestions(sql, { offset, decided: true, floor: "any" });
     if (!page.rows.length) break;
-    for (const q of page.rows) if (picked.length < PER_RUN && soon(q.closesAt) && !seen.has(`${q.venue}|${q.key}`)) picked.push({ venue: q.venue, key: q.key });
+    for (const q of page.rows) if (picked.length < PER_RUN && soon(q.closesAt) && !seen.has(`${q.venue}|${q.key}`) && !seen.has(`${q.venue}|${q.key}#miss2`)) picked.push({ venue: q.venue, key: q.key });
   }
   if (!picked.length) return "outside: every question asked today";
   // The exchanges are asked one question at a time; the outside sources are then asked several at once.
@@ -39,7 +39,12 @@ export async function markOutside(sql: Sql): Promise<string> {
         const detail = details.get(`${q.venue}|${q.key}`);
         // Only a question the exchange answered just now is written down: its quotes are of this moment and its
         // rules are in hand. One that did not answer is left for a later run.
-        if (!detail || !detail.live) return;
+        if (!detail || !detail.live) {
+          // A question its exchange would not answer is tried once more today and then left until tomorrow, so
+          // that a run of unanswered questions cannot hold the front of the queue.
+          if (details.has(`${q.venue}|${q.key}`)) await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${`${q.key}#miss${seen.has(`${q.venue}|${q.key}#miss1`) ? 2 : 1}`}, current_date) on conflict do nothing`;
+          return;
+        }
         await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${q.key}, current_date) on conflict do nothing`;
         const question: OutsideQuestion = { venue: detail.venue, title: detail.title, category: detail.category, closesAt: detail.closesAt, rules: detail.rules, outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })) };
         const late = new Promise<OutsideRead[]>((resolve) => setTimeout(() => resolve([]), 12000));
