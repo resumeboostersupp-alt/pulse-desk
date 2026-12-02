@@ -34,7 +34,7 @@ export type WeatherCity = {
 };
 
 const CITIES: Array<[string, number, number, "high" | "low", string, string]> = [
-  ["KXHIGHCHI", 41.98, -87.9, "high", "Chicago O'Hare", "KORD"],
+  ["KXHIGHCHI", 41.79, -87.75, "high", "Chicago Midway", "KMDW"],
   ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International", "KMIA"],
   ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom", "KAUS"],
   ["KXHIGHTBOS", 42.37, -71.01, "high", "Boston Logan", "KBOS"],

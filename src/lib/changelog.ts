@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "The first correction to pass its test: station-corrected temperature forecasts",
+    changes: [
+      { kind: "model", text: "A per-station, per-season correction to the weather models' forecast high passed the test written down beforehand: on 17,454 settled Kalshi daily-high contracts it beat the uncorrected forecast in both halves, and beat the same corrections carried to the wrong city. It did not beat the market's own price, so it is shown beside the price, not in place of it." },
+      { kind: "feature", text: "Daily-high questions two and three days ahead now show the corrected forecast and the chance it puts on each temperature range. It stays out of the forward record until a further amendment admits it." },
+      { kind: "fix", text: "Chicago's daily high was being read at O'Hare. The contracts settle on Midway: O'Hare agreed with the settled outcomes only 55% of the time, Midway every time. The weather pages now use Midway." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A simpler dashboard, sturdier exchange pages, and Kalshi's own trade history tested",
     changes: [
       { kind: "feature", text: "The dashboard is redesigned for phones first: a bottom bar for Today, Kalshi, Polymarket and Holdings, one headline answer at the top of each page, the pick and its chance first in every row, and a light theme that follows the device. Caveats are folded away, not removed." },

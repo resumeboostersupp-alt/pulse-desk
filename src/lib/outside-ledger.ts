@@ -65,7 +65,9 @@ export function verdictOf(t: Tally): "usable" | "nothing found" | "filling in" {
 }
 
 /** Sources whose figure is not a price anyone stands behind, or is known to lean one way: never written to the record. */
-const NEVER = [/^manifold$/, /^espn-predictor$/, /^open-meteo-ensemble$/, /^cboe-/];
+// The corrected weather forecast passed its own test against the raw models but not against the market, and may be
+// admitted only under a further amendment registered before its first mark.
+const NEVER = [/^manifold$/, /^espn-predictor$/, /^open-meteo-ensemble$/, /^open-meteo-corrected$/, /^cboe-/];
 const PART_GAME = /spread|handicap|margin|by more than|total|over\/under|combined|half|quarter|period|\b[12]H\b|\b[1-4]Q\b|regulation|race to|first to score/i;
 const TOUCH = /\b(hit|reach|touch|dip|fall to|down to|up to)\b/i;
 const DEADLINE = /\b(by|before|any month|at any point)\b/i;

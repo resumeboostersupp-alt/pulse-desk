@@ -12,6 +12,7 @@ import predictItReader from "./predictit.ts";
 import espnReader from "./espn.ts";
 import nwsReader from "./nws.ts";
 import weatherModelsReader from "./weather-models.ts";
+import weatherCorrectedReader from "./weather-corrected.ts";
 import wikipediaPolls from "./wikipedia-polls.ts";
 import edgarSearch from "./edgar-search.ts";
 import hackerNews from "./hackernews.ts";
@@ -29,6 +30,7 @@ export const READERS: OutsideReader[] = [
   readGdpNow,
   readBls,
   nwsReader,
+  weatherCorrectedReader,
   weatherModelsReader,
   wikipediaPolls,
   readCryptoFunding,

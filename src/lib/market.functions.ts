@@ -833,7 +833,7 @@ async function soonTempEvent(series: string): Promise<string | null> {
 async function climateCards(): Promise<BoardCard[]> {
   const out: BoardCard[] = [];
   const temps: Array<[string, number, number, "high" | "low", string, string]> = [
-    ["KXHIGHCHI", 41.98, -87.9, "high", "Chicago O'Hare Airport (ORD), 41.98°N 87.90°W", "KORD"],
+    ["KXHIGHCHI", 41.79, -87.75, "high", "Chicago Midway Airport (MDW), 41.79°N 87.75°W", "KMDW"],
     ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International Airport (MIA), 25.80°N 80.29°W", "KMIA"],
     ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom Airport (AUS), 30.19°N 97.67°W", "KAUS"],
     ["KXHIGHTBOS", 42.37, -71.01, "high", "Boston Logan Airport (BOS), 42.37°N 71.01°W", "KBOS"],
