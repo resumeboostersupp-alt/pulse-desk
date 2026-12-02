@@ -3596,6 +3596,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
             </div>
             <div className="px-4 py-3">
               <EconPicks event={event} />
+              <CardReads reads={event.reads} />
               <ul className="space-y-2">
                 {event.rows.map((row) => (
                   <OddsBar key={row.ticker} label={row.label} p={row.crowd} note={row.ours == null ? undefined : `ours ${crowdPct(row.ours)}`} />
@@ -3641,6 +3642,27 @@ function PickScore({ group }: { group: string }) {
       <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
       <p className="mt-1 max-w-3xl text-xs text-muted">From 2 December 2026 the pick shown as ours is the crowd's until our model passes a test written down in advance; the model's own call is still recorded and scored here. Counted from this site's own record: each pick was written down before its outcome existed, once per event, on the first day it appeared. It updates as events settle.</p>
     </section>
+  );
+}
+
+/** Outside figures about a card's question: each source's own number, named and linked. Context, never a pick. */
+function CardReads({ reads }: { reads?: Array<{ id: string; source: string; url: string; label: string; value: string; asOf: string }> }) {
+  if (!reads?.length) return null;
+  return (
+    <div className="mb-3 rounded-lg border border-border">
+      <p className="border-b border-border px-3 py-1.5 text-xs uppercase tracking-wider text-muted">What outside sources say</p>
+      <ul className="divide-y divide-border">
+        {reads.map((r) => (
+          <li key={`${r.id}-${r.label}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-1.5">
+            <span className="min-w-0 flex-1 text-xs text-muted">
+              {r.label}{" "}
+              <a href={r.url} target="_blank" rel="noreferrer" className="whitespace-nowrap text-primary hover:underline">{r.source}</a>
+            </span>
+            <span className="font-mono text-sm text-fg">{r.value}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -3738,6 +3760,7 @@ function FieldCard({ field }: { field: Field }) {
           />
         </div>
       )}
+      {field.reads?.length ? <div className="px-4 pt-3"><CardReads reads={field.reads} /></div> : null}
       <ul className="space-y-2 px-4 py-3">
         {field.outcomes.map((outcome) => (
           <OddsBar key={outcome.name} label={outcome.name} p={outcome.p} />
@@ -4125,6 +4148,12 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                     differs={false}
                     note="Our own picks in this game are the players below: the likeliest best back, receiver and tight end."
                   />
+                  {game.books && (
+                    <p className="-mt-1 mb-2 rounded-lg border border-border px-3 py-2 text-xs text-muted">
+                      <span className="text-fg">Bookmakers' consensus:</span>{" "}
+                      <span className="font-mono text-fg">{game.books.home >= 0.5 ? game.home : game.away} {Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}%</span>, the average of {game.books.books} books with each margin taken out (they range from {Math.round((game.books.home >= 0.5 ? game.books.low : 1 - game.books.high) * 100)}% to {Math.round((game.books.home >= 0.5 ? game.books.high : 1 - game.books.low) * 100)}%). Context only; it is being scored against the crowd before it may move a pick.
+                    </p>
+                  )}
                 </div>
               )}
               {game.state !== "pre" && <p className="mt-1 text-xs text-muted">These are rebuilt from season figures and today's injury list, not saved from before kickoff, so a player hurt in the game drops out of them. The picks as they stood before kickoff are on the Record tab.</p>}

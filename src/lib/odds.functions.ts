@@ -1,3 +1,4 @@
+import { cardReads, type CardRead } from "@/lib/card-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { eventKey } from "@/lib/feed-math";
 import { impliedMiddle, matchFields, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
@@ -21,6 +22,8 @@ export type EconEvent = {
   /** What the prices favour, and what this site picks (an outside source's call, or the crowd's when none speaks). */
   crowdPick: CrowdPick | null;
   ourPick: OurPick | null;
+  /** Up to four outside figures about this release, for the card. */
+  reads: CardRead[];
 };
 
 type KMarket = { ticker?: string; yes_sub_title?: string; title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; volume_fp?: string; volume_24h_fp?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; rules_primary?: string; rules_secondary?: string };
@@ -107,6 +110,7 @@ export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): P
         rows: ordered.slice(start, start + 5).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, closes: x.m.close_time ?? null, ours: ours?.byTicker[x.m.ticker!] ?? null })),
         crowdPick: crowdPick(ladder, outcomes),
         ourPick: ours,
+        reads: cardReads(reads),
       });
     } catch { /* one series can fail or not exist */ }
   }
@@ -194,10 +198,11 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
   const picked = async (field: Field): Promise<Field> => {
     const outcomes: PickOutcome[] = field.outcomes.slice(0, 40).map((o) => ({ label: o.name, crowd: o.p, ticker: o.ticker ?? o.name, strike: null }));
     const crowd = crowdPick(false, outcomes);
-    const fill = (reads: Parameters<typeof ourPick>[2]): Field => {
+    const fill = (reads: Awaited<ReturnType<typeof econReads>>): Field => {
       const ours = ourPick(false, outcomes, reads);
       return {
         ...trim(field),
+        reads: cardReads(reads),
         crowdPick: crowd && crowd.kind === "favorite" ? { label: crowd.label, chance: crowd.chance } : null,
         ourPick: ours && ours.label != null && ours.chance != null ? { label: ours.label, chance: ours.chance, basis: ours.basis, source: ours.source, url: ours.url, agrees: ours.agrees, partial: ours.partial } : null,
       };

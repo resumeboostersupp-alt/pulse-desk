@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "The new sources now show on the cards, and the bookmakers' consensus is being scored",
+    changes: [
+      { kind: "data", text: "Eight keys are live: FRED, The Odds API, EIA, BEA, BLS, Alpha Vantage, CoinGecko and GNews. Macro series now come from FRED's official API." },
+      { kind: "feature", text: "Each Economy and Politics card has a short list, 'What outside sources say': up to four figures about that question, each with its source named and linked, such as the official gas price, the latest GDP release or a central-bank nowcast." },
+      { kind: "feature", text: "Each NFL game shows the bookmakers' consensus: the average of every listed book's winner line with each margin taken out, and how far the books are apart." },
+      { kind: "model", text: "Whether any of this improves the picks is not known yet, and nothing here moves a pick. The bookmakers' consensus was admitted to the scored forward record by a dated amendment written before any of its reads was scored, so it will be compared with the crowd as games settle. The other new sources state figures, not chances; they feed the tests already written down (weekly gas uses EIA)." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Our pick now follows the crowd until a model has earned a say",
     changes: [
       { kind: "model", text: "On Weather, Props, Economy and Politics the pick shown as ours is now the crowd's, because nothing tested here has beaten the crowd on those pages: on weather, where the two differed, the crowd was right 5 times of 6 and our forecast none. Our model's own call is still shown beside it, for reference, and still scored. A model can move the pick only after passing a test written down before its data is read, and then only by a weight fitted on settled events." },

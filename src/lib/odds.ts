@@ -35,6 +35,8 @@ export type Field = {
   rules?: string;
   /** What the prices favour, and what this site picks: an outside source's call, or the crowd's when none speaks. */
   crowdPick?: FieldPick | null;
+  /** Up to four outside figures about this question, for the card. */
+  reads?: import("./card-reads").CardRead[];
   ourPick?: (FieldPick & { basis: "source" | "crowd"; source: string | null; url: string | null; agrees: boolean; partial: boolean }) | null;
 };
 

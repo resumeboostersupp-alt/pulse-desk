@@ -34,6 +34,8 @@ export type NflGame = {
   indoor: boolean;
   /** Home team's chance to win from the betting line, with the bookmaker's margin removed. */
   homeWin: number | null;
+  /** The same chance averaged over every listed bookmaker, with the spread across them. Null without the key or a match. */
+  books: import("./book-consensus").BookLine | null;
   picks: Record<Pos, NflPick[]>;
   /** Projected players left out because they are listed as out or doubtful. */
   missing: string[];
@@ -72,7 +74,7 @@ type Event = {
   competitions?: Array<{
     venue?: { indoor?: boolean };
     odds?: Array<{ details?: string; overUnder?: number; spread?: number; pointSpread?: { home?: { close?: { line?: string } } }; moneyline?: { home?: { close?: { odds?: string } }; away?: { close?: { odds?: string } } } }>;
-    competitors?: Array<{ homeAway?: string; team?: { id?: string; abbreviation?: string } }>;
+    competitors?: Array<{ homeAway?: string; team?: { id?: string; abbreviation?: string; displayName?: string } }>;
   }>;
 };
 
@@ -128,12 +130,16 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
   const variant: Variant = nflSeason.scores?.best ?? "season-average";
   const games: NflGame[] = [];
   const events = slate.events ?? [];
+  const { nflBooks, bookLine } = await import("./book-consensus");
+  const bookList = await nflBooks(Date.now());
   for (let i = 0; i < events.length; i += 4) {
     await Promise.all(events.slice(i, i + 4).map(async (event) => {
       const comp = event.competitions?.[0];
       const home = comp?.competitors?.find((c) => c.homeAway === "home")?.team?.abbreviation;
       const away = comp?.competitors?.find((c) => c.homeAway === "away")?.team?.abbreviation;
       if (!home || !away) return;
+      const homeName = comp?.competitors?.find((c) => c.homeAway === "home")?.team?.displayName;
+      const awayName = comp?.competitors?.find((c) => c.homeAway === "away")?.team?.displayName;
       const odds = comp?.odds?.[0];
       const total = odds?.overUnder ?? null;
       // The home side's spread, negative when it is favored. The closing line names the home side outright;
@@ -206,6 +212,7 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
         weather: event.weather?.displayValue ? `${event.weather.displayValue}${event.weather.temperature != null ? `, ${event.weather.temperature}°F` : ""}` : null,
         indoor: comp?.venue?.indoor === true,
         homeWin: fairHomeChance(odds?.moneyline?.home?.close?.odds, odds?.moneyline?.away?.close?.odds),
+        books: bookList && homeName && awayName && state !== "post" ? bookLine(bookList.events, homeName, awayName, event.date, bookList.at) : null,
         picks,
         missing,
         notes,
