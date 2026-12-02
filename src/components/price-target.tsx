@@ -5,6 +5,7 @@ import { Pill } from "@/components/ui/pill";
 import { loadPriceTargetView, type PriceTargetView } from "@/lib/price-target.functions";
 import { money, monthWords, reasons, TARGET_CAVEATS } from "@/lib/price-target";
 import { priceTargetResults as R } from "@/lib/price-target-results";
+import { RuleFlagLines } from "@/components/rule-sweep";
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
 
@@ -83,6 +84,7 @@ export function PriceTarget({ symbol, price }: { symbol: string; price?: number 
           <p className="mt-3 text-xs text-muted">{R.headline} Register entry {R.registerId}.</p>
         </Fold>
       )}
+      {view !== undefined && <RuleFlagLines rules={view?.rules} />}
       <div className="mt-3 space-y-1 text-xs text-muted">
         {TARGET_CAVEATS.map((c) => (
           <p key={c}>{c}</p>

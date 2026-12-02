@@ -2,10 +2,11 @@
 // when a person opens a stock, kept for hours, and silent for a day after any refusal by either host (including a
 // refusal recorded by the site's other readers of the same host). No other host is tried.
 import { ownTarget, parseNasdaqTarget, parseYahooMonthly, type AnalystTarget, type OwnTarget } from "./price-target.ts";
+import { ruleFlags, type RuleFlags } from "./rule-flags.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 type Fetcher = typeof fetch;
-export type PriceTargetView = { symbol: string; own: OwnTarget | null; ownNote: string | null; analyst: AnalystTarget | null; analystNote: string | null; price: number | null };
+export type PriceTargetView = { symbol: string; own: OwnTarget | null; ownNote: string | null; analyst: AnalystTarget | null; analystNote: string | null; price: number | null; rules?: RuleFlags | null };
 
 const UA = "Mozilla/5.0 (compatible; PulseDesk/1.0)";
 const DAY = 86400_000;
@@ -41,6 +42,15 @@ async function get(url: string, fetchImpl: Fetcher): Promise<Got> {
   }
 }
 
+let sectors: Promise<Map<string, string>> | null = null;
+/** The stock's sector as the site's stock lists give it, or null. */
+async function sectorOf(symbol: string): Promise<string | null> {
+  sectors ??= Promise.all([import("./universe-data.ts"), import("./cheap-universe-data.ts")])
+    .then(([{ universe }, { cheapUniverse }]) => new Map([...cheapUniverse.markets, ...universe.markets].map((m) => [m.s, m.sec] as [string, string])))
+    .catch(() => new Map<string, string>());
+  return (await sectors).get(symbol) ?? null;
+}
+
 /** The card's data for one stock. Never throws. `sqlIn` null means no database: nothing is kept or logged. */
 export async function loadPriceTarget(symbolIn: string, now: Date = new Date(), fetchImpl: Fetcher = fetch, sqlIn?: Sql | null): Promise<PriceTargetView> {
   const symbol = String(symbolIn ?? "").trim().toUpperCase();
@@ -72,6 +82,7 @@ export async function loadPriceTarget(symbolIn: string, now: Date = new Date(), 
     else {
       const bars = parseYahooMonthly(got.json, now.toISOString().slice(0, 7));
       view.own = ownTarget(bars);
+      view.rules = ruleFlags(bars, await sectorOf(symbol));
       const live = (got.json as { chart?: { result?: Array<{ meta?: { regularMarketPrice?: unknown } }> } })?.chart?.result?.[0]?.meta?.regularMarketPrice;
       view.price = typeof live === "number" && live > 0 ? live : null;
       if (!view.own) view.ownNote = "No range: it needs three full years of monthly prices with no gaps, and this stock does not have them.";

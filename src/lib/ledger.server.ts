@@ -879,6 +879,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   await step("grade model portfolio", async () => (await import("@/lib/model-portfolio.server")).gradeModelPortfolio(sql));
   await step("picks", async () => (await import("@/lib/picks.server")).stepPicks(sql));
   await step("grade picks", async () => (await import("@/lib/picks.server")).gradePicks(sql));
+  await step("grade earnings beat", async () => (await import("@/lib/earnings-outlook.server")).gradeEarningsBeat(sql));
   await step("grade plays", () => gradePlays(sql));
   await step("challenge", () => runChallenge(sql));
   await step("grade crowd", () => gradeCrowd(sql));

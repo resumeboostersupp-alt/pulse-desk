@@ -18,6 +18,7 @@ import { ModelPortfolio } from "@/components/model-portfolio";
 import { Picks } from "@/components/picks";
 import { PriceTarget } from "@/components/price-target";
 import { StockFactsCard } from "@/components/stock-facts";
+import { EarningsOutlook, NoEarnings } from "@/components/earnings-outlook";
 import { ExploderStudy } from "@/components/exploder-study";
 import { EntryOpenClose } from "@/components/entry-open-close";
 import { EntrySpread } from "@/components/entry-spread";
@@ -997,6 +998,7 @@ export function Desk() {
                       <PriceTarget symbol={selected.symbol} price={series?.price ?? selected.price} />
                     </div>
                   )}
+                  <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
                   {selected.kind === "equity" && (
                     <div className="mb-4">
                       <StockFactsCard symbol={selected.symbol} />

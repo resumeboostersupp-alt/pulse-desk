@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "34 buy and sell rules tested, and a chance of beating earnings on every company",
+    changes: [
+      { kind: "model", text: "34 buy and sell rules, written down before any was run, were tested together on 23 years of month-end prices, with the pass bar set for the whole set so a rule cannot pass by being the luckiest of many. Four buy rules passed: the wildest tenth of stocks, stocks down 50% or more from their high, the weakest tenth over the two years before last, and strong stocks after a down month. No sell rule passed, so the site names no sell targets from rules. In every passing rule fewer than half the flagged stocks beat the average stock; a few very large winners carried the rest, and three of the four pick wild or fallen stocks, where failed companies missing from the history flatter the result most. The full table, passed or not, is at the foot of the Picks page." },
+      { kind: "feature", text: "Each stock's page now says which of the passed rules flag it, with each rule's history and its flaw beside it." },
+      { kind: "model", text: "Will a company beat analysts' profit forecast next quarter? Tested on 550 of the 600 largest companies, those with four reports on record: those that beat in all three earlier quarters beat again 91% of the time, those with none or one beat 49%. Four in five of all reports beat, so a beat is the usual result. The test has one quarter of outcomes; every chance shown is stored before the report and graded after it." },
+      { kind: "feature", text: "Each company's page now shows the chance it beats at its next report, the expected date, analysts' forecast and how they have moved it in four weeks, and its last four results. It is worked out when the page opens. Funds, futures, currencies and coins say plainly that they have no earnings." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A data audit: two fixes",
     changes: [
       { kind: "fix", text: "Under $10: short interest was missing from most cards because the reader kept only stocks worth $1 billion or more. It now keeps the Under $10 list's stocks as well, and re-reads the two latest reports to fill them in." },

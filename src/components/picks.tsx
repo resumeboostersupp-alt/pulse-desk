@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { PicksHistory } from "@/components/picks-history";
+import { RuleSweepTable } from "@/components/rule-sweep";
 import { StockFactsFor } from "@/components/stock-facts";
 import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type PicksBoard, type PicksLoad } from "@/lib/picks.functions";
 import { PICKS_RULE, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
@@ -429,6 +430,7 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
       <Balances plain={board?.plain ?? null} stops={board?.stops ?? null} />
       <Record board={board} history={history} />
       <PicksHistory results={history} />
+      <RuleSweepTable />
     </div>
   );
 }

@@ -1,0 +1,11 @@
+export type Readings = { r1: number; r3: number; r6: number; r12: number; m12_1: number; m6_1: number; m3_1: number; lt: number; hi: number; lo: number; ma10: number; ma3: number; vol: number; ups: number; rel: number | null };
+export type Cuts = Record<string, { p10: number; p33: number; p50: number; p67: number; p90: number }>;
+export type Rule = { id: string; side: "buy" | "sell"; label: string; test: (r: Readings, q: Cuts) => boolean };
+export const WINDOW: number;
+export const RANKED: string[];
+export const RULES: Rule[];
+export function readings(c: number[]): Readings | null;
+export function quantile(sorted: number[], p: number): number;
+export function monthCuts(rows: Readings[]): Cuts;
+export function tStat(x: number[]): { n: number; mean: number; t: number };
+export function seeded(seed: number): () => number;
