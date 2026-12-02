@@ -155,7 +155,7 @@ test("only the newest six dates are kept; the dropped date's rows are deleted an
   assert.ok(await kv(sql, siDateKey("2026-11-30")));
   assert.ok(!asked.some((a) => a.date <= "2026-08-31"));
   const [{ n }] = await sql<{ n: number }>`select count(*)::int as n from kv where key like 'short-interest%'`;
-  assert.equal(n, 7);
+  assert.equal(n, 8); // six dates, the index, and the kept-list revision marker
 });
 
 test("a hanging answer is cut off inside the run budget and tried again next run", async () => {

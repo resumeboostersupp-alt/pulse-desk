@@ -174,7 +174,17 @@ export const loadPicks = createServerFn({ method: "POST" })
     try {
       const { getSql } = await import("@/lib/db");
       const { picksBoard } = await import("@/lib/outside-ledger.server");
-      return await picksBoard(await getSql(), data.venue);
+      const sql = await getSql();
+      // Building this board reads up to 900 stored questions and took about 18 seconds a visit. Every quote on it is
+      // a stored one from lists refreshed about every half hour (the board states their time), so one build is kept
+      // for ten minutes and shared by every visitor.
+      const venue = data.venue === "kalshi" || data.venue === "polymarket" ? data.venue : "both";
+      const key = `bet-picks-board:${venue}`;
+      const [kept] = await sql<{ value: unknown; age: number }>`select value, extract(epoch from (now() - at)) / 60 as age from kv where key = ${key}`;
+      if (kept && Number(kept.age) < 10) return (typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as Awaited<ReturnType<typeof picksBoard>>;
+      const board = await picksBoard(sql, data.venue);
+      await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(board)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+      return board;
     } catch {
       return null;
     }

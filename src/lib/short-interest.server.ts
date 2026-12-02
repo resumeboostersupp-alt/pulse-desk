@@ -60,11 +60,15 @@ async function readIndex(sql: Sql): Promise<SiIndex> {
   return v && Array.isArray(v.dates) ? { dates: v.dates, probes: v.probes ?? {} } : emptyIndex();
 }
 
+const KEEP_REV = 2;
+const KEEP_REV_KEY = "short-interest-keep-rev";
 let universeMemo: Promise<{ keep: Set<string>; names: Map<string, string> }> | null = null;
 /** The site's stocks, spelled the way the stored rows are keyed (normSymbol). */
 function siteStocks(): Promise<{ keep: Set<string>; names: Map<string, string> }> {
-  universeMemo ??= import("./universe-data.ts").then(({ universe }) => {
-    const names = new Map(universe.markets.map((m) => [normSymbol(m.s), m.n] as [string, string]));
+  // Both of the site's lists: stocks worth $1 billion or more, and the Under $10 page's list (worth $100 million or
+  // more), so a cheap stock's card can show its short interest too.
+  universeMemo ??= Promise.all([import("./universe-data.ts"), import("./cheap-universe-data.ts")]).then(([{ universe }, { cheapUniverse }]) => {
+    const names = new Map([...cheapUniverse.markets, ...universe.markets].map((m) => [normSymbol(m.s), m.n] as [string, string]));
     return { keep: new Set(names.keys()), names };
   });
   return universeMemo;
@@ -98,6 +102,13 @@ export async function collectShortInterest(
   if (paused) return `short interest: ${FINRA_SI_HOST} paused ${paused.until ? `until ${paused.until.slice(0, 16)}Z` : "until cleared by hand"} after ${paused.reason}`;
   const { keep } = await siteStocks();
   let index = await readIndex(sql);
+  // The list of stocks kept grew (KEEP_REV 2 added the Under $10 list). Reports already read are read once more from
+  // the start so the added stocks get their rows; a stock already stored keeps its first values and first-seen time.
+  if ((await readKv<number>(sql, KEEP_REV_KEY)) !== KEEP_REV) {
+    index = { ...index, dates: index.dates.map((d) => ({ ...d, complete: false, nextOffset: 0 })) };
+    await writeKv(sql, SI_INDEX_KEY, index);
+    await writeKv(sql, KEEP_REV_KEY, KEEP_REV);
+  }
   const rowsByDate = new Map<string, DateRows>();
   const seenSec = Math.floor(nowMs / 1000);
   let requests = 0;

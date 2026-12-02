@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A data audit: two fixes",
+    changes: [
+      { kind: "fix", text: "Under $10: short interest was missing from most cards because the reader kept only stocks worth $1 billion or more. It now keeps the Under $10 list's stocks as well, and re-reads the two latest reports to fill them in." },
+      { kind: "fix", text: "Kalshi, Polymarket and Both exchanges: the \"Who to pick\" block took about 18 seconds to appear on every visit. It is now built once and kept for ten minutes. Its prices were already stored ones, and the block still states their time." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Every stock's recorded facts now sit beside its prediction",
     changes: [
       { kind: "feature", text: "Each stock's page, every stock on the Picks page and every business note on Under $10 now shows what the site has on record for that stock: any trading halt this week, the move the options market prices in, how many shares are sold short and how that changed, and what analysts and insiders did. These are facts beside the prediction, not part of it: none is used by any rule or ranking, and none has been tested as a sign of where the price goes." },
