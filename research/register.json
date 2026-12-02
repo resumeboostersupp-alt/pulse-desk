@@ -590,6 +590,20 @@
         },
         "departures": "Where the frozen code is more exact than the entry's words, the code governs; every such place is listed in scripts/atlas/README.md items 1 to 9 (among them: which Kalshi categories may date a question from its close clock, the time of day taken from 'before' or 'by' in a title, tickers and titles that give no usable date and are left out, the Polymarket kickoff rule and its one-hour daylight-saving caveat, and the checker's corrections of two look-ahead leaks). Anchors were checked by eye on up to 200 markets per category; every category ended under 2% errors. The Polymarket fee is paid in the asset the order's owner receives, at rate x min(p, 1-p) x tokens.",
         "checked": "A second agent grepped every frozen file for any read of a result field and found none; archive-io.mjs refuses those fields by name."
+      },
+      "snapshotFrozen": {
+        "dated": "2026-12-02. Stage A's snapshot, built with no outcome read and checked by a second agent, who re-derived prices by hand and fixed a rounding slip at band edges in 71 rows before any outcome was joined.",
+        "files": {
+          "data/cache/atlas/median-dates.json": "504d30e7a61d914211366b3f4854df7b7055016d517a9c41fe982e0ec9d10547",
+          "data/cache/atlas/kalshi-snapshot.tsv": "21cc1200de9620b0e58a8c25ac9e8a4509927f24e4e44f45131c0171679822fe",
+          "data/cache/atlas/kalshi-rows.tmp.tsv": "81ca8bf562dafba6ac03947cd220a0a4bec09da8b67da57d9391675f0491639c",
+          "data/cache/atlas/drop-counts.json": "fbc5b69760e6edf77c050f8842d907466816aed49a2886fec02e920dddcdf8c8",
+          "data/cache/atlas/power-table.tsv": "33c64269730bb437f720309b1f677f4c1e105e0584c49bbaf0838a01d26a1a70",
+          "data/cache/atlas/polymarket-snapshot.tsv": "146e02d6dcf3e052c2f8eee713783f998fe9ff9f191dc083c6757e74d841e77a",
+          "data/cache/atlas/matched-questions.tsv": "b0d44a246e1ebe97b50225ab95823a58ad4c77b47ddcebccfac52c93d88ee422",
+          "data/cache/atlas/polymarket-rows.tmp.tsv": "a988f49ec9287d06d45bd29b3e1c5c6a255ab5813f512da6b896e78718d9c49b",
+          "data/cache/atlas/matched-leadlag.json": "815c4eb357ede9428daa3af1fa579815f4de175828f5ff0309b665a0e42c35f0"
+        }
       }
     },
     {
@@ -666,6 +680,27 @@
         },
         "departures": "Where the frozen code is more exact than the entry's words, the code governs; every such place is listed in scripts/atlas/README.md items 1 to 9 (among them: which Kalshi categories may date a question from its close clock, the time of day taken from 'before' or 'by' in a title, tickers and titles that give no usable date and are left out, the Polymarket kickoff rule and its one-hour daylight-saving caveat, and the checker's corrections of two look-ahead leaks). Anchors were checked by eye on up to 200 markets per category; every category ended under 2% errors. The Polymarket fee is paid in the asset the order's owner receives, at rate x min(p, 1-p) x tokens.",
         "checked": "A second agent grepped every frozen file for any read of a result field and found none; archive-io.mjs refuses those fields by name."
+      },
+      "snapshotFrozen": {
+        "dated": "2026-12-02. Stage A's snapshot, built with no outcome read and checked by a second agent, who re-derived prices by hand and fixed a rounding slip at band edges in 71 rows before any outcome was joined.",
+        "files": {
+          "data/cache/atlas/median-dates.json": "504d30e7a61d914211366b3f4854df7b7055016d517a9c41fe982e0ec9d10547",
+          "data/cache/atlas/kalshi-snapshot.tsv": "21cc1200de9620b0e58a8c25ac9e8a4509927f24e4e44f45131c0171679822fe",
+          "data/cache/atlas/kalshi-rows.tmp.tsv": "81ca8bf562dafba6ac03947cd220a0a4bec09da8b67da57d9391675f0491639c",
+          "data/cache/atlas/drop-counts.json": "fbc5b69760e6edf77c050f8842d907466816aed49a2886fec02e920dddcdf8c8",
+          "data/cache/atlas/power-table.tsv": "33c64269730bb437f720309b1f677f4c1e105e0584c49bbaf0838a01d26a1a70",
+          "data/cache/atlas/polymarket-snapshot.tsv": "146e02d6dcf3e052c2f8eee713783f998fe9ff9f191dc083c6757e74d841e77a",
+          "data/cache/atlas/matched-questions.tsv": "b0d44a246e1ebe97b50225ab95823a58ad4c77b47ddcebccfac52c93d88ee422",
+          "data/cache/atlas/polymarket-rows.tmp.tsv": "a988f49ec9287d06d45bd29b3e1c5c6a255ab5813f512da6b896e78718d9c49b",
+          "data/cache/atlas/matched-leadlag.json": "815c4eb357ede9428daa3af1fa579815f4de175828f5ff0309b665a0e42c35f0"
+        }
+      },
+      "shortListAndConfirm": {
+        "dated": "2026-12-02. The short list was written from the discover half alone before any confirm-half outcome was joined; the confirm results followed.",
+        "research/archive-shortlist.json": "6a510d94ccc9a404c4673deeb0a5149ab859c3a63745bfa8cc34acb274891b3a",
+        "src/lib/archive-confirm-results.ts": "ef18d7f31799f6187b6946df948784891f39187bfbf67231716a0b767750f0d2",
+        "src/lib/archive-discover-results.ts": "e2cb7bcb0a798c373cd10aa9d58f13f443dd58cb7fdb8d4f89f62a2fc71470c5",
+        "polymarket": "Not scored. The registered integrity gate failed: in the archive the labelled winner was priced 90 or more at the last trades in 86.9% of settled markets, against the 97% required, so by the entry's own rule all Polymarket scoring stops."
       }
     },
     {
@@ -727,6 +762,20 @@
         },
         "departures": "Where the frozen code is more exact than the entry's words, the code governs; every such place is listed in scripts/atlas/README.md items 1 to 9 (among them: which Kalshi categories may date a question from its close clock, the time of day taken from 'before' or 'by' in a title, tickers and titles that give no usable date and are left out, the Polymarket kickoff rule and its one-hour daylight-saving caveat, and the checker's corrections of two look-ahead leaks). Anchors were checked by eye on up to 200 markets per category; every category ended under 2% errors. The Polymarket fee is paid in the asset the order's owner receives, at rate x min(p, 1-p) x tokens.",
         "checked": "A second agent grepped every frozen file for any read of a result field and found none; archive-io.mjs refuses those fields by name."
+      },
+      "snapshotFrozen": {
+        "dated": "2026-12-02. Stage A's snapshot, built with no outcome read and checked by a second agent, who re-derived prices by hand and fixed a rounding slip at band edges in 71 rows before any outcome was joined.",
+        "files": {
+          "data/cache/atlas/median-dates.json": "504d30e7a61d914211366b3f4854df7b7055016d517a9c41fe982e0ec9d10547",
+          "data/cache/atlas/kalshi-snapshot.tsv": "21cc1200de9620b0e58a8c25ac9e8a4509927f24e4e44f45131c0171679822fe",
+          "data/cache/atlas/kalshi-rows.tmp.tsv": "81ca8bf562dafba6ac03947cd220a0a4bec09da8b67da57d9391675f0491639c",
+          "data/cache/atlas/drop-counts.json": "fbc5b69760e6edf77c050f8842d907466816aed49a2886fec02e920dddcdf8c8",
+          "data/cache/atlas/power-table.tsv": "33c64269730bb437f720309b1f677f4c1e105e0584c49bbaf0838a01d26a1a70",
+          "data/cache/atlas/polymarket-snapshot.tsv": "146e02d6dcf3e052c2f8eee713783f998fe9ff9f191dc083c6757e74d841e77a",
+          "data/cache/atlas/matched-questions.tsv": "b0d44a246e1ebe97b50225ab95823a58ad4c77b47ddcebccfac52c93d88ee422",
+          "data/cache/atlas/polymarket-rows.tmp.tsv": "a988f49ec9287d06d45bd29b3e1c5c6a255ab5813f512da6b896e78718d9c49b",
+          "data/cache/atlas/matched-leadlag.json": "815c4eb357ede9428daa3af1fa579815f4de175828f5ff0309b665a0e42c35f0"
+        }
       }
     }
   ]

@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Both exchanges' trade history tested: nothing confirmed mispriced, and Kalshi's first accuracy record",
+    changes: [
+      { kind: "model", text: "Three tests on years of recorded trades, with every rule frozen and hashed before any outcome was read. A search for mispriced kinds of bet on Kalshi, tested on later data at the price buyers actually paid and after fees, confirmed none. On 3,182 games listed on both exchanges, neither was the better forecast and the prices were usually within a point of each other." },
+      { kind: "data", text: "Kalshi now has an accuracy record by kind of question and how far ahead, on about 171,000 past bets. It is a record, not a test. Polymarket's part of the archive failed the data check fixed beforehand and was not scored." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "The platform rebuilt around its prediction model",
     changes: [
       { kind: "model", text: "One prediction engine now decides every pick, its chance and how far to trust it, for both the prediction box and the picks board. Each pick carries one of four fixed labels: well supported, contested, price only, or thin or stale. The chance is still the exchange's price; no blend is invented." },

@@ -38,7 +38,7 @@ import { compressors } from "hyparquet-compressors";
 import { REPO, KALSHI as KDIR, POLY, readRows, ms, nyDate, addDays, DAY, HOUR, MIN } from "./atlas/archive-io.mjs";
 import { classifyKalshiSeries, atlasCategory, SCHEDULED_CATS } from "./atlas/kalshi-classify.mjs";
 import { classify } from "./atlas/polymarket-classify.mjs";
-import { kalshiAnchor, polymarketAnchor, kalshiSeriesTable, kalshiGameKey, parsePolyGameSlug, teamAliases, decidedBeforeT, POLY_LEAGUE_OF } from "./atlas/anchors.mjs";
+import { kalshiAnchor, polymarketAnchor, kalshiSeriesTable, kalshiGameKey, parsePolyGameSlug, parseTickerDate, teamAliases, decidedBeforeT, POLY_LEAGUE_OF } from "./atlas/anchors.mjs";
 import { blockTimeLookup, sha256File, TABLE_PATH } from "./atlas/block-times.mjs";
 import {
   KALSHI, POLYMARKET, polymarketAnchorInRange, polymarketCategory, horizonsFor, horizonWindow, WINDOW, priceAtT, ineligibleReason,
@@ -195,16 +195,27 @@ const POLY_LG = Object.fromEntries(Object.entries(POLY_LEAGUE_OF).map(([k, v]) =
 const words = (x) => String(x ?? "").toLowerCase().normalize("NFD").replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length >= 3);
 {
   const kByKey = new Map();
+  // Kalshi-side drops are counted once per GAME (event), not once per market: a game event has a
+  // market for each team (review 2026-12-02; the first count was per market). Events whose team
+  // letters do not split into two known codes are counted too (they were skipped silently).
+  const kDropped = new Map(); // event -> reason
   for (const i of kGameMarkets) {
     if (!K.ok[i]) continue;
-    const g = kalshiGameKey(K.event[i]); if (!g || !LEAGUES3.has(g.league)) continue;
+    const g = kalshiGameKey(K.event[i]);
+    if (!g) {
+      const lg = (K.series[i].match(/^KX(NFL|NBA|NHL|MLB|NCAAF|NCAAMB)GAME$/) || [])[1], td = parseTickerDate(K.event[i]);
+      if (lg && LEAGUES3.has(lg) && td && td.precision === "day" && td.date >= SAME_QUESTION.from && td.date <= SAME_QUESTION.to) kDropped.set(K.event[i], `${lg}: Kalshi team letters do not split into two known codes`);
+      continue;
+    }
+    if (!LEAGUES3.has(g.league)) continue;
     if (g.date < SAME_QUESTION.from || g.date > SAME_QUESTION.to) continue;
-    if (!g.polyPair) { bump(PAIR_DROPS.games, `${g.league}: Kalshi team code not in the alias table`); continue; }
+    if (!g.polyPair) { kDropped.set(K.event[i], `${g.league}: Kalshi team code not in the alias table`); continue; }
     const key = `${g.league}|${g.date}|${[...g.polyPair].sort().join("|")}`;
     let e = kByKey.get(key); if (!e) { e = { events: new Map() }; kByKey.set(key, e); }
     if (!e.events.has(K.event[i])) e.events.set(K.event[i], { pair: g.pair, polyPair: g.polyPair, markets: [] });
     e.events.get(K.event[i]).markets.push(i);
   }
+  for (const why of kDropped.values()) bump(PAIR_DROPS.games, why);
   const pByKey = new Map();
   for (let i = 0; i < P.id.length; i++) {
     const g = parsePolyGameSlug(P.slug[i]); if (!g || g.suffix || !POLY_LG[g.league]) continue;
@@ -365,7 +376,10 @@ if (existsSync(K_PASS) && existsSync(K_TMP) && !TIME_SAMPLE) {
       const r = evalSlot(h, T, from);
       if (r.why) { slotDrop("kalshi", cat, h, r.why); continue; }
       slotOk("kalshi", cat, h);
-      const v = r.p.vwap, ad = nyDate(a0);
+      // The price is rounded to the 6 decimals written in the row BEFORE the band, seen and
+      // discover marks are taken, so a VWAP of exactly 50 that floating point gives as 49.9999999
+      // lands in [50,60) and the band always agrees with the price written (review 2026-12-02).
+      const v = +r.p.vwap.toFixed(6), ad = nyDate(a0);
       addDate("kalshi", cat, ad);
       out.push([
         "kalshi", K.ticker[mi], K.event[mi], series, cat, cat, clean(K.rule[mi]), h, a0, ad, T, from, clean(clusterKey(cat, a0)),
@@ -543,7 +557,10 @@ if (existsSync(P_PASS) && existsSync(P_TMP)) {
     for (let s = pStart[m]; s < pStart[m + 1]; s++) {
       const h = HS[pAll.h[s]], T = pAll.T[s], from = pAll.from[s], o = s * NF;
       const n = acc[o + FI.wN];
-      const vw = n > 0 ? acc[o + FI.wWP] / acc[o + FI.wW] : null;
+      // Rounded to the 6 decimals written in the row before the band is taken (see the Kalshi pass):
+      // token-weighted sums of usdc/tokens put 71 VWAPs of exactly 2, 5, 10, ... 50 ... 98 a hair
+      // below the edge, in the band beneath (review 2026-12-02).
+      const vw = n > 0 ? +(acc[o + FI.wWP] / acc[o + FI.wW]).toFixed(6) : null;
       const lastT = n > 0 ? acc[o + FI.lastT] : -Infinity;
       const sInfo = { exchange: "polymarket", horizon: AGE_KEY[h], T, distinctTx: acc[o + FI.wTx], windowUsdc: acc[o + FI.wUsdc], windowContracts: acc[o + FI.wW], lastFillMs: lastT, beforeTUsdc: acc[o + FI.bUsdc], beforeTContracts: acc[o + FI.bW] };
       let why = n > 0 && acc[o + FI.wW] > 0 ? ineligibleReason(sInfo) : "no fill in window";

@@ -1,0 +1,238 @@
+{
+ "registerId": "2026-12-02-archive-discover-confirm",
+ "note": "Entry 2 short list, written by scripts/backtest-archive-discover.mjs from the discover half only, before any confirm-half outcome was joined. The entry names research/archive-shortlist.json; this run may write only under data/cache/atlas/, so the file is here and its sha256 still has to be recorded in the register.",
+ "rule": {
+  "minAbsZ": 2.5,
+  "maxPerCategory": 3,
+  "maxPerCategoryBand": 1,
+  "maxCells": 10,
+  "tieBreak": [
+   "|z| descending",
+   "events descending",
+   "cell id ascending"
+  ],
+  "side": "rate below price -> 'no'; rate above price -> 'yes'"
+ },
+ "snapshot": [
+  {
+   "path": "data/cache/atlas/kalshi-snapshot.tsv",
+   "sha256": "21cc1200de9620b0e58a8c25ac9e8a4509927f24e4e44f45131c0171679822fe"
+  },
+  {
+   "path": "data/cache/atlas/polymarket-snapshot.tsv",
+   "sha256": "146e02d6dcf3e052c2f8eee713783f998fe9ff9f191dc083c6757e74d841e77a"
+  },
+  {
+   "path": "data/cache/atlas/matched-questions.tsv",
+   "sha256": "b0d44a246e1ebe97b50225ab95823a58ad4c77b47ddcebccfac52c93d88ee422"
+  },
+  {
+   "path": "data/cache/atlas/matched-leadlag.json",
+   "sha256": "815c4eb357ede9428daa3af1fa579815f4de175828f5ff0309b665a0e42c35f0"
+  },
+  {
+   "path": "data/cache/atlas/drop-counts.json",
+   "sha256": "fbc5b69760e6edf77c050f8842d907466816aed49a2886fec02e920dddcdf8c8"
+  },
+  {
+   "path": "data/cache/atlas/median-dates.json",
+   "sha256": "504d30e7a61d914211366b3f4854df7b7055016d517a9c41fe982e0ec9d10547"
+  },
+  {
+   "path": "data/cache/atlas/power-table.tsv",
+   "sha256": "33c64269730bb437f720309b1f677f4c1e105e0584c49bbaf0838a01d26a1a70"
+  }
+ ],
+ "kalshi": {
+  "cellsSearched": 9,
+  "ranking": [
+   {
+    "rank": 1,
+    "id": "kalshi|entertainment and culture|1d|[2,5)",
+    "category": "entertainment and culture",
+    "horizon": "1d",
+    "band": "[2,5)",
+    "markets": 134,
+    "events": 104,
+    "clusters": 90,
+    "said": 0.032521,
+    "came": 0,
+    "gap": -0.032521,
+    "se": 0.000885,
+    "z": -36.741931,
+    "mde": 6.0724,
+    "side": "no",
+    "carried": true
+   },
+   {
+    "rank": 2,
+    "id": "kalshi|weather|1d|[50,60)",
+    "category": "weather",
+    "horizon": "1d",
+    "band": "[50,60)",
+    "markets": 561,
+    "events": 560,
+    "clusters": 445,
+    "said": 0.542636,
+    "came": 0.586607,
+    "gap": 0.043971,
+    "se": 0.020021,
+    "z": 2.196227,
+    "mde": 6.8368,
+    "side": "yes",
+    "carried": false
+   },
+   {
+    "rank": 3,
+    "id": "kalshi|sports / game winner / MLB|G|[50,60)",
+    "category": "sports / game winner / MLB",
+    "horizon": "G",
+    "band": "[50,60)",
+    "markets": 747,
+    "events": 699,
+    "clusters": 85,
+    "said": 0.550789,
+    "came": 0.520744,
+    "gap": -0.030045,
+    "se": 0.021787,
+    "z": -1.379005,
+    "mde": 4.6761,
+    "side": "no",
+    "carried": false
+   },
+   {
+    "rank": 4,
+    "id": "kalshi|weather|1d|[20,30)",
+    "category": "weather",
+    "horizon": "1d",
+    "band": "[20,30)",
+    "markets": 2658,
+    "events": 1887,
+    "clusters": 971,
+    "said": 0.249196,
+    "came": 0.257331,
+    "gap": 0.008135,
+    "se": 0.008882,
+    "z": 0.915857,
+    "mde": 2.6541,
+    "side": "yes",
+    "carried": false
+   },
+   {
+    "rank": 5,
+    "id": "kalshi|weather|1d|[30,40)",
+    "category": "weather",
+    "horizon": "1d",
+    "band": "[30,40)",
+    "markets": 2357,
+    "events": 1890,
+    "clusters": 985,
+    "said": 0.346626,
+    "came": 0.355556,
+    "gap": 0.008929,
+    "se": 0.009814,
+    "z": 0.909879,
+    "mde": 2.6834,
+    "side": "yes",
+    "carried": false
+   },
+   {
+    "rank": 6,
+    "id": "kalshi|sports / game winner / MLB|G|[60,70)",
+    "category": "sports / game winner / MLB",
+    "horizon": "G",
+    "band": "[60,70)",
+    "markets": 316,
+    "events": 315,
+    "clusters": 84,
+    "said": 0.639095,
+    "came": 0.61746,
+    "gap": -0.021635,
+    "se": 0.02726,
+    "z": -0.793648,
+    "mde": 7.2567,
+    "side": "no",
+    "carried": false
+   },
+   {
+    "rank": 7,
+    "id": "kalshi|sports / game winner / MLB|G|[40,50)",
+    "category": "sports / game winner / MLB",
+    "horizon": "G",
+    "band": "[40,50)",
+    "markets": 696,
+    "events": 695,
+    "clusters": 85,
+    "said": 0.453955,
+    "came": 0.471223,
+    "gap": 0.017268,
+    "se": 0.02313,
+    "z": 0.746558,
+    "mde": 4.6819,
+    "side": "yes",
+    "carried": false
+   },
+   {
+    "rank": 8,
+    "id": "kalshi|sports / game winner / MLB|G|[30,40)",
+    "category": "sports / game winner / MLB",
+    "horizon": "G",
+    "band": "[30,40)",
+    "markets": 273,
+    "events": 273,
+    "clusters": 81,
+    "said": 0.361255,
+    "came": 0.373626,
+    "gap": 0.012372,
+    "se": 0.028772,
+    "z": 0.429999,
+    "mde": 7.8442,
+    "side": "yes",
+    "carried": false
+   },
+   {
+    "rank": 9,
+    "id": "kalshi|weather|1d|[40,50)",
+    "category": "weather",
+    "horizon": "1d",
+    "band": "[40,50)",
+    "markets": 1185,
+    "events": 1106,
+    "clusters": 720,
+    "said": 0.444797,
+    "came": 0.447559,
+    "gap": 0.002762,
+    "se": 0.014816,
+    "z": 0.18642,
+    "mde": 3.8817,
+    "side": "yes",
+    "carried": false
+   }
+  ],
+  "shortList": [
+   {
+    "rank": 1,
+    "id": "kalshi|entertainment and culture|1d|[2,5)",
+    "category": "entertainment and culture",
+    "horizon": "1d",
+    "band": "[2,5)",
+    "markets": 134,
+    "events": 104,
+    "clusters": 90,
+    "said": 0.032521,
+    "came": 0,
+    "gap": -0.032521,
+    "se": 0.000885,
+    "z": -36.741931,
+    "mde": 6.0724,
+    "side": "no",
+    "carried": true,
+    "shortListRank": 1
+   }
+  ]
+ },
+ "polymarket": {
+  "scored": false,
+  "note": "Not scored: the Polymarket integrity gate failed overall (entry 1: 'If the gate fails overall, Polymarket scoring stops')."
+ }
+}
