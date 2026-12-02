@@ -6,6 +6,7 @@
 // afterwards except to record that outcome, so the Record tab is a forward
 // test, not a backtest.
 import { dbSource, getSql, type Sql } from "@/lib/db";
+import * as LIMITS from "@/lib/function-limits";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt, type VolBar } from "@/lib/volume";
@@ -765,23 +766,27 @@ export async function showEstimates(kind: string, limit = 200): Promise<unknown[
  * How long one nudge may spend on the exchanges, all steps together. The host stops a function after its time
  * limit; a run cut off half-way leaves a step's claim taken and nothing written, so every step is given a share of
  * this and stops asking when its share is spent, and a step that would start with too little left is skipped.
+ * Every figure here comes from src/lib/function-limits.ts, which also sets the host's limit in the build.
  */
-export const BETS_RUN_MS = 55000;
+export const BETS_RUN_MS = LIMITS.BETS_RUN_MS;
 
 export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS): Promise<{ ok: boolean; note: string }> {
   const sql = await getSql();
-  const left = () => deadline - Date.now();
+  // Never plan past the host's limit, whatever a caller passes.
+  const end = Math.min(deadline, Date.now() + BETS_RUN_MS);
+  const left = () => end - Date.now();
+  const share = (ms: number) => Math.min(end, Date.now() + ms);
   const failed = (what: string) => (error: unknown) => `${what} failed: ${error instanceof Error ? error.message : "unknown"}`;
   try {
     const bets = await import("@/lib/bets.server");
     // Each step fails alone: a refresh that throws must not stop grading or the record.
-    const refreshed = await bets.refreshBets(sql, force, Math.min(deadline, Date.now() + 32000)).catch(failed("refresh"));
+    const refreshed = await bets.refreshBets(sql, force, share(LIMITS.BETS_SHARES.refresh)).catch(failed("refresh"));
     // Grading is separate from refreshing: it runs a few hundred closed bets at a time, at most once every five minutes.
-    const graded = left() < 6000 ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, Math.min(deadline, Date.now() + 12000)).catch(failed("grading"));
+    const graded = left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"));
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
-    const watched = await bets.watchGaps(sql, Math.min(deadline, Date.now() + 30000)).catch(failed("gap check"));
-    // The forward record of outside sources: a few questions a run, each asked about once a day.
-    const outside = await import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, deadline)).catch(failed("outside marks"));
+    const watched = await bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check"));
+    // The forward record of outside sources: as many questions as its share of the run allows, each once a day.
+    const outside = await import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, end)).catch(failed("outside marks"));
     return { ok: true, note: `${refreshed} · ${graded} · ${watched} · ${outside}` };
   } catch (error) {
     return { ok: false, note: `bets failed: ${error instanceof Error ? error.message : "unknown"}` };

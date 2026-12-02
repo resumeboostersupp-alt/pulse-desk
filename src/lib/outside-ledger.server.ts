@@ -1,11 +1,21 @@
+import { observeOutside } from "@/lib/outside-observe.server";
 import type { Sql } from "@/lib/db";
 import { READERS } from "@/lib/outside/readers";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
 import { admitMark } from "@/lib/outside-ledger";
+import { missId, orderOutside, pipeline, seenKey, SKIP } from "@/lib/outside-collect";
 import { family, NAMES, recordBuilder, type Mark, type OutsideGap, type OutsideRecord } from "@/lib/outside-record";
+import type { Prediction } from "@/lib/predict";
 
-const PER_RUN = 12;
-const BUDGET_MS = 22000;
+/** The most questions one run may take on; the time budget usually ends a run first. */
+const PER_RUN = 150;
+/** Candidate questions looked at per run, in pages of searchQuestions (fifty to a page): the most traded and the soonest closing. */
+const VOLUME_PAGES = 15;
+const CLOSING_PAGES = 6;
+/** Questions whose outside sources are read at the same time, while the next one is asked of its exchange. */
+const READ_WIDTH = 6;
+/** The longest any one question's sources are waited for. */
+const READ_WAIT_MS = 12000;
 
 /** Waits for a promise for at most `ms`, then gives `fallback`; the timer is cleared either way. */
 function capped<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
@@ -14,72 +24,101 @@ function capped<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 }
 
 /**
- * One pass of the forward record (2026-12-02-outside-forward): takes the most traded questions closing in the
- * next fourteen days that have not been asked about today, reads each one live from its exchange (quotes and
- * rules), asks every outside reader about it, and writes down each chance a source implies beside the bid and
- * ask of that moment. Rows are never edited.
+ * One pass of the forward record (2026-12-02-outside-forward): takes questions closing in the next fourteen days that
+ * have not been asked about today (never-read ones first, closing soonest first; then the most traded), reads each
+ * one live from its exchange (quotes and rules), asks the outside readers that could apply to it, and writes down
+ * each chance a source implies beside the bid and ask of that moment. Rows are never edited.
+ *
+ * The exchanges are asked one question at a time; the outside sources for several questions are read meanwhile,
+ * through one shared memory of source pages (src/lib/fetch-memo.ts), so a feed read for one question is not fetched
+ * again for the next. The run stops starting new questions when its share of the time is nearly spent.
  */
 export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Promise<string> {
   const started = Date.now();
+  const { OUTSIDE_RUN_MS } = await import("@/lib/function-limits");
+  const end = Math.min(deadline, started + OUTSIDE_RUN_MS);
   // Each question takes an exchange request and up to twelve seconds of outside sources: with less left, wait for the next run.
-  if (deadline - started < 16000) return "outside: skipped, too little time left in this run";
+  if (end - started < 16000) return "outside: skipped, too little time left in this run";
   const { searchQuestions, claim } = await import("@/lib/bets.server");
   // Two nudges at once would ask the same questions twice; the second stands down.
   if (!(await claim(sql, "outside-run", 4))) return "outside: a run is already going";
   const { betDetail } = await import("@/lib/bet-detail.server");
-  const seen = new Set((await sql<{ venue: string; event_id: string }>`select venue, event_id from outside_seen where day = current_date`).map((r) => `${r.venue}|${r.event_id}`));
-  const soon = (iso: string | null) => iso != null && Date.parse(iso) > Date.now() + 3600000 && Date.parse(iso) < Date.now() + 14 * 86400000;
-  const picked: Array<{ venue: string; key: string }> = [];
-  for (let offset = 0; offset < 900 && picked.length < PER_RUN && deadline - Date.now() > 16000; offset += 60) {
-    const page = await searchQuestions(sql, { offset, decided: true, floor: "any" });
-    if (!page.rows.length) break;
-    for (const q of page.rows) if (picked.length < PER_RUN && soon(q.closesAt) && !seen.has(`${q.venue}|${q.key}`) && !seen.has(`${q.venue}|${q.key}#miss2`)) picked.push({ venue: q.venue, key: q.key });
+  const { readersFor } = await import("@/lib/outside-prefilter");
+  const { withFetchMemo, outsideMemo } = await import("@/lib/fetch-memo");
+  const seenToday = new Set((await sql<{ venue: string; event_id: string }>`select venue, event_id from outside_seen where day = current_date`).map((r) => seenKey(r.venue, r.event_id)));
+  // Candidates: the most traded, then the soonest closing. Listing stops early if it is eating the run's time.
+  const rows: Array<{ venue: string; key: string; closesAt: string | null; volumeDay: number }> = [];
+  const listUntil = started + Math.min(15000, (end - started) / 4);
+  for (const [sort, pages] of [["volume", VOLUME_PAGES], ["closing", CLOSING_PAGES]] as const) {
+    // The next page starts where this one ended, whatever size searchQuestions gives a page (50 today): a fixed
+    // step of 60 skipped rows, and a "fewer than 60" test stopped every list after its first page.
+    for (let page = 0, offset = 0; page < pages && Date.now() < listUntil; page++) {
+      const found = await searchQuestions(sql, { offset, decided: true, floor: "any", sort });
+      if (!found.rows.length) break;
+      rows.push(...found.rows.map((q) => ({ venue: q.venue, key: q.key, closesAt: q.closesAt, volumeDay: q.volumeDay })));
+      offset += found.rows.length;
+    }
   }
+  // Which candidates were read on some earlier day (misses do not count as reads).
+  const keys = [...new Set(rows.map((r) => r.key))];
+  const everRead = new Set<string>();
+  if (keys.length) {
+    const prior = (await sql.query(`select distinct venue, event_id from outside_seen where event_id = any($1::text[])`, [keys])) as unknown as Array<{ venue: string; event_id: string }>;
+    for (const r of prior) everRead.add(seenKey(r.venue, r.event_id));
+  }
+  const picked = orderOutside(rows, seenToday, everRead, Date.now(), PER_RUN);
   if (!picked.length) return "outside: every question asked today";
-  // The exchanges are asked one question at a time; the outside sources are then asked several at once.
-  const details = new Map<string, Awaited<ReturnType<typeof betDetail>>>();
-  for (const q of picked) {
-    if (Date.now() - started > 9000 || deadline - Date.now() < 15000) break;
-    details.set(`${q.venue}|${q.key}`, await betDetail(sql, q.venue, q.key, Math.min(Date.now() + 8000, deadline - 14000)).catch(() => null));
-  }
+  // An exchange that refused a request is not asked again this run; its questions keep their turn for a later run.
+  const refused = new Set<string>();
   let asked = 0;
   let written = 0;
-  for (let i = 0; i < picked.length && Date.now() - started < BUDGET_MS && deadline - Date.now() > 4000; i += 4) {
-    await Promise.all(
-      picked.slice(i, i + 4).map(async (q) => {
-        const detail = details.get(`${q.venue}|${q.key}`);
-        // Only a question the exchange answered just now is written down: its quotes are of this moment and its
-        // rules are in hand. One that did not answer is left for a later run.
-        if (!detail || !detail.live || detail.closed) {
-          // A question its exchange would not answer is tried once more today and then left until tomorrow, so
-          // that a run of unanswered questions cannot hold the front of the queue.
-          if (details.has(`${q.venue}|${q.key}`)) await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${`${q.key}#miss${seen.has(`${q.venue}|${q.key}#miss1`) ? 2 : 1}`}, current_date) on conflict do nothing`;
-          return;
-        }
-        await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${q.key}, current_date) on conflict do nothing`;
-        const question: OutsideQuestion = { venue: detail.venue, title: detail.title, category: detail.category, closesAt: detail.closesAt, rules: detail.rules, outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })) };
-        // One slow source cannot hold up the rest, and none can run past the run's own deadline.
-        const wait = Math.min(12000, deadline - Date.now() - 2000);
-        const reads = (await Promise.all(READERS.map((reader) => capped(reader(question, Date.now()), wait, [] as OutsideRead[])))).flat().filter((r): r is OutsideRead => r != null && typeof r === "object");
-        asked += 1;
-        for (const read of reads) {
-          if (typeof read.chance !== "number" || !(read.chance >= 0 && read.chance <= 1) || !read.chanceFor) continue;
-          // The outcome must be named exactly once, and its quote must be the one the exchange gave just now: an
-          // outcome the live answer left out keeps its stored quote, which may be hours old.
-          const named = detail.outcomes.filter((o) => o.outcome.toLowerCase() === String(read.chanceFor).toLowerCase());
-          const row = named.length === 1 ? named[0] : null;
-          if (!row || !row.fresh || row.closed) continue;
-          // Amendment 1: only a chance that is comparable to the exchange's price is written, and how it was made is kept.
-          if (!admitMark(read, { title: detail.title, rules: detail.rules, closesAt: detail.closesAt }, Date.now())) continue;
-          await sql`insert into outside_marks (venue, id, source, day, event_id, event, outcome, url, chance, bid, ask, closes_at, rev, method, source_as_of)
-            values (${detail.venue}, ${row.id}, ${String(read.id).slice(0, 60)}, current_date, ${q.key}, ${detail.title}, ${row.outcome}, ${detail.url}, ${read.chance}, ${row.bid}, ${row.ask}, ${detail.closesAt}, 2, ${String(read.method ?? "").slice(0, 600)}, ${String(read.asOf ?? "").slice(0, 40)})
-            on conflict do nothing`;
-          written += 1;
-        }
-      }),
-    );
-  }
-  return `outside: asked about ${asked} question${asked === 1 ? "" : "s"}, wrote ${written} mark${written === 1 ? "" : "s"}`;
+  const done = await pipeline<(typeof picked)[number], { detail: Awaited<ReturnType<typeof betDetail>> }>(picked, {
+    concurrency: READ_WIDTH,
+    // A new question needs time for its exchange request, its sources and its writes.
+    mayFetch: () => end - Date.now() > 16000,
+    fetch: async (q) => {
+      if (refused.has(q.venue)) return SKIP;
+      const detail = await betDetail(sql, q.venue, q.key, Math.min(Date.now() + 8000, end - 14000)).catch(() => null);
+      if (detail && !detail.live && /refused/i.test(detail.note ?? "")) refused.add(q.venue);
+      return { detail };
+    },
+    read: async (q, { detail }) => {
+      // Only a question the exchange answered just now is written down: its quotes are of this moment and its
+      // rules are in hand. One that did not answer is tried once more today and then left until tomorrow, so
+      // that a run of unanswered questions cannot hold the front of the queue.
+      if (!detail || !detail.live || detail.closed) {
+        await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${missId(q, seenToday)}, current_date) on conflict do nothing`;
+        return;
+      }
+      await sql`insert into outside_seen (venue, event_id, day) values (${q.venue}, ${q.key}, current_date) on conflict do nothing`;
+      const question: OutsideQuestion = { venue: detail.venue, title: detail.title, category: detail.category, closesAt: detail.closesAt, rules: detail.rules, outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })) };
+      // One slow source cannot hold up the rest, and none can run past the run's own end. Readers that could not
+      // apply to this question (src/lib/outside-prefilter.ts) are not asked.
+      const wait = Math.min(READ_WAIT_MS, end - Date.now() - 2000);
+      const reads = (await withFetchMemo(outsideMemo, () => Promise.all(readersFor(READERS, question).map((reader) => capped(reader(question, Date.now()), wait, [] as OutsideRead[])))))
+        .flat()
+        .filter((r): r is OutsideRead => r != null && typeof r === "object");
+      asked += 1;
+      for (const read of reads) {
+        if (typeof read.chance !== "number" || !(read.chance >= 0 && read.chance <= 1) || !read.chanceFor) continue;
+        // The outcome must be named exactly once, and its quote must be the one the exchange gave just now: an
+        // outcome the live answer left out keeps its stored quote, which may be hours old.
+        const named = detail.outcomes.filter((o) => o.outcome.toLowerCase() === String(read.chanceFor).toLowerCase());
+        const row = named.length === 1 ? named[0] : null;
+        if (!row || !row.fresh || row.closed) continue;
+        // Amendment 1: only a chance that is comparable to the exchange's price is written, and how it was made is kept.
+        if (!admitMark(read, { title: detail.title, rules: detail.rules, closesAt: detail.closesAt }, Date.now())) continue;
+        await sql`insert into outside_marks (venue, id, source, day, event_id, event, outcome, url, chance, bid, ask, closes_at, rev, method, source_as_of)
+          values (${detail.venue}, ${row.id}, ${String(read.id).slice(0, 60)}, current_date, ${q.key}, ${detail.title}, ${row.outcome}, ${detail.url}, ${read.chance}, ${row.bid}, ${row.ask}, ${detail.closesAt}, 2, ${String(read.method ?? "").slice(0, 600)}, ${String(read.asOf ?? "").slice(0, 40)})
+          on conflict do nothing`;
+        written += 1;
+      }
+      // Every checkable figure any reader stated is written down too, apart from the paper record, so each source earns a track record.
+      await observeOutside(sql, detail, reads, q.key);
+    },
+  });
+  const secs = Math.round((Date.now() - started) / 1000);
+  return `outside: asked about ${asked} question${asked === 1 ? "" : "s"} of ${picked.length} due in ${secs}s, wrote ${written} mark${written === 1 ? "" : "s"}${done.skipped ? `, ${done.skipped} left for later (exchange refused)` : ""}`;
 }
 
 export type { OutsideGap, OutsideSource, OutsideRecord } from "@/lib/outside-record";
@@ -130,22 +169,21 @@ export type Pick = {
   title: string;
   url: string;
   closesAt: string | null;
-  /** Who or what to pick, its chance by the exchange's price, what a share costs and what a dollar staked returns if it is right. */
-  pick: string;
-  chance: number;
-  /** True when the pick is the "yes" side of the bet the exchange lists, false when it is "no" (or the second of two named sides). */
-  yesSide: boolean;
-  cost: number | null;
-  returns: number | null;
-  /** Buyers and sellers within three cents of each other. */
-  firm: boolean;
-  /** What outside sources read in the last two days say about the same outcome, as a chance for the pick. */
-  sources: Array<{ name: string; chance: number }>;
-  /** strong: firm quote and an outside source agrees, none disagrees. contested: a source differs by five points or more. price: nothing outside to check it against. */
-  strength: "strong" | "contested" | "price";
+  /**
+   * The prediction for the question, built by the same engine as the prediction box on the question itself
+   * (src/lib/predict.ts): the pick, its chance, its quote, what a dollar returns if right after the fee, the
+   * evidence (forward-record sources from the last two days, the audited band) and the confidence tier.
+   */
+  prediction: Prediction;
 };
 export type Upside = OutsideGap & { /** What a dollar staked returns if the source is right, after the fee. */ returns: number; /** The return to expect per dollar if the source's chance is the true one. */ expected: number };
 export type PicksBoard = { winners: Pick[]; wrong: Upside[]; marks: number; since: string | null; /** Sources the forward record has found usable so far. */ usable: string[] };
+
+/** Above this a favourite is all but settled and pays almost nothing; below the floor there is no clear favourite. */
+const PICK_FLOOR = 0.6;
+const PICK_CEILING = 0.95;
+/** A pick whose asking price is further than this from its chance has a stale or one-sided quote: its return would mislead. */
+const COST_DRIFT = 0.06;
 
 /**
  * The two lists a visitor wants first: the likeliest winners among heavily traded questions closing within a
@@ -156,55 +194,68 @@ export type PicksBoard = { winners: Pick[]; wrong: Upside[]; marks: number; sinc
 export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard> {
   const venue = venueIn === "kalshi" || venueIn === "polymarket" ? venueIn : undefined;
   const { searchQuestions } = await import("@/lib/bets.server");
-  const { leaderOf } = await import("@/lib/bets");
   const { feeAt } = await import("@/lib/outside-ledger");
+  const { predict } = await import("@/lib/predict");
   const rows: Awaited<ReturnType<typeof searchQuestions>>["rows"] = [];
+  // The stored lists' time: every quote on this board is a stored one, current only while that time is recent.
+  let asOf: string | null = null;
   // The most traded questions, in order of trading; those with a clear favourite are kept below and shown surest first.
-  for (let offset = 0; offset < 900; offset += 60) {
+  // searchQuestions returns 50 questions a page.
+  for (let offset = 0; offset < 900; offset += 50) {
     const page = await searchQuestions(sql, { venue, offset });
+    if (offset === 0) asOf = page.asOf;
     rows.push(...page.rows);
-    if (page.rows.length < 60) break;
+    if (page.rows.length < 50) break;
   }
   // One pick per family of questions: a ladder of "Bitcoin above ___" bets is one question asked many ways.
   const families = new Set<string>();
-  const recent = await sql<{ venue: string; id: string; source: string; chance: number }>`
-    select distinct on (venue, id, source) venue, id, source, chance from outside_marks where rev >= 2 and at > now() - interval '2 days' order by venue, id, source, at desc`;
-  const byBet = new Map<string, Array<{ name: string; chance: number }>>();
+  // Only rows written under Amendment 1 (rev 2), which admitMark let through: each is comparable to the price.
+  const recent = await sql<{ venue: string; id: string; source: string; chance: number; at: string }>`
+    select distinct on (venue, id, source) venue, id, source, chance, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at
+    from outside_marks where rev >= 2 and at > now() - interval '2 days' order by venue, id, source, at desc`;
+  const byBet = new Map<string, Array<{ id: string; name: string; chance: number; at: string }>>();
   for (const m of recent) {
     const k = `${m.venue}|${m.id}`;
     const name = NAMES[family(m.source)] ?? family(m.source);
     if (!byBet.has(k)) byBet.set(k, []);
-    if (!byBet.get(k)!.some((x) => x.name === name)) byBet.get(k)!.push({ name, chance: Number(m.chance) });
+    if (!byBet.get(k)!.some((x) => x.name === name)) byBet.get(k)!.push({ id: m.source, name, chance: Number(m.chance), at: m.at });
   }
-  const month = Date.now() + 30 * 86400000;
+  const now = Date.now();
+  const month = now + 30 * 86400000;
+  const due = rows.filter((q) => q.closesAt && Date.parse(q.closesAt) <= month && Date.parse(q.closesAt) >= now);
+  // When each listed outcome's stored quote was last read. The list's own time is the newest read of the whole
+  // exchange (and, with both exchanges, the older of the two), so a row the last refresh skipped, or one exchange
+  // falling behind, would otherwise pass for current: the prediction box on the question reads its own row's time.
+  const seenAt = new Map<string, string>();
+  const ids = [...new Set(due.flatMap((q) => (Array.isArray(q.top) ? q.top : []).map((t) => t.id)))];
+  if (ids.length) {
+    const seen = (await sql.query(`select venue, id, to_char(seen_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as seen from bets where id = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; seen: string | null }>;
+    for (const r of seen) if (r.seen) seenAt.set(`${r.venue}|${r.id}`, r.seen);
+  }
   const winners: Pick[] = [];
-  for (const q of rows) {
+  for (const q of due) {
     if (winners.length >= 30) break;
-    if (!q.closesAt || Date.parse(q.closesAt) > month || Date.parse(q.closesAt) < Date.now()) continue;
-    const lead = leaderOf(q.top.map((t) => ({ ...t })) as Parameters<typeof leaderOf>[0], q.exclusive);
-    const top = q.top[0];
-    // Above 95 in 100 a pick is all but settled and pays almost nothing; below 60 there is no clear favourite.
-    if (!lead || !top || lead.chance < 0.6 || lead.chance > 0.95) continue;
+    const top = Array.isArray(q.top) ? q.top : [];
+    const prediction = predict({
+      venue: q.venue,
+      title: q.title,
+      category: q.category,
+      closesAt: q.closesAt,
+      exclusive: q.exclusive,
+      total: q.outcomes,
+      outcomes: top.map((t) => ({ id: t.id, label: t.outcome, other: t.other || null, price: t.price, bid: t.bid, ask: t.ask, fresh: false, readAt: seenAt.get(`${q.venue}|${t.id}`) ?? asOf })),
+      // A mark is filed under the outcome it was written for, so its chance is for that outcome's "yes".
+      outside: top.flatMap((t) => (byBet.get(`${q.venue}|${t.id}`) ?? []).map((x) => ({ id: x.id, source: x.name, chance: x.chance, chanceFor: t.outcome, asOf: x.at, comparable: true }))),
+      now,
+    });
+    if (!prediction || prediction.price < PICK_FLOOR || prediction.price > PICK_CEILING) continue;
     const stem = `${q.venue}|${q.title.split(":")[0].replace(/\d[\d,.]*/g, "#").trim().toLowerCase()}`;
     if (families.has(stem)) continue;
-    // A pick whose asking price is far from its chance has a stale or one-sided quote: its return would mislead.
-    if (lead.cost == null || Math.abs(lead.cost - lead.chance) > 0.06) continue;
+    if (prediction.cost == null || Math.abs(prediction.cost - prediction.price) > COST_DRIFT) continue;
     families.add(stem);
-    // The same test leaderOf uses to treat a question as a field of named outcomes.
-    const yesIsPick = q.exclusive && q.top.filter((t) => t.price != null).length > 1 ? true : !lead.against && !(top.other && lead.label === top.other);
-    const sources = (byBet.get(`${q.venue}|${top.id}`) ?? []).map((x) => ({ name: x.name, chance: yesIsPick ? x.chance : 1 - x.chance }));
-    const firm = top.bid != null && top.ask != null && top.ask - top.bid <= 0.03;
-    const off = sources.some((x) => Math.abs(x.chance - lead.chance) >= 0.05);
-    const agree = sources.some((x) => Math.abs(x.chance - lead.chance) < 0.05);
-    const fee = lead.cost != null ? feeAt(q.venue, lead.cost) : 0;
-    winners.push({
-      venue: q.venue, key: q.key, title: q.title, url: q.url, closesAt: q.closesAt,
-      pick: lead.named ? lead.label : lead.against ? "No" : "Yes",
-      chance: lead.chance, yesSide: yesIsPick, cost: lead.cost, returns: lead.cost != null && lead.cost > 0 ? (1 - lead.cost - fee) / (lead.cost + fee) : null,
-      firm, sources, strength: off ? "contested" : firm && agree ? "strong" : "price",
-    });
+    winners.push({ venue: q.venue, key: q.key, title: q.title, url: q.url, closesAt: q.closesAt, prediction });
   }
-  winners.sort((a, b) => b.chance - a.chance);
+  winners.sort((a, b) => b.prediction.chance - a.prediction.chance);
   winners.splice(14);
   const record = await outsideRecord(sql);
   const wrong = record.gaps

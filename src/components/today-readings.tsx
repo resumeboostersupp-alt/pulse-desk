@@ -112,20 +112,20 @@ export function TodayReadings({
   };
 
   return (
-    <section className="rounded-xl border border-primary/40 bg-surface">
+    <section className="min-w-0 overflow-hidden rounded-xl border border-primary/40 bg-surface">
       <div className="border-b border-border px-4 py-3">
-        <h2 className="text-sm font-medium">Where things stand</h2>
-        <p className="text-xs text-muted">Where the funds, what you hold and what you watch stand against the checks this site has scored. Only the fund rule passed on complete data; the trend light on a single stock and the strongest-tenth list are descriptions. None of them predicts the next move.</p>
+        <h2 className="text-base font-semibold">Where things stand</h2>
+        <p className="mt-0.5 text-sm text-muted">Where the funds, what you hold and what you watch stand against the checks this site has scored. Only the fund rule passed on complete data; the trend light on a single stock and the strongest-tenth list are descriptions. None of them predicts the next move.</p>
       </div>
 
       {changed.length > 0 && (
         <div className="border-b border-border bg-primary/10 px-4 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-primary">Changed since your last visit</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Changed since your last visit</p>
           <ul className="mt-1 space-y-1 text-sm">
             {changed.map((row) => (
               <li key={row.item.id}>
-                <button type="button" onClick={() => onOpen({ id: row.item.id, symbol: row.item.symbol, name: row.item.name, kind: row.item.kind, price: row.price ?? 0, change: 0 })} className="text-left hover:text-primary">
-                  <span className="font-mono font-medium">{row.item.symbol}</span> is now {describe(row.state)}. It was {describe(seen?.[row.item.id] ?? "")}.
+                <button type="button" onClick={() => onOpen({ id: row.item.id, symbol: row.item.symbol, name: row.item.name, kind: row.item.kind, price: row.price ?? 0, change: 0 })} className="flex min-h-11 w-full items-center py-1 text-left hover:text-primary">
+                  <span><span className="font-mono font-medium">{row.item.symbol}</span> is now {describe(row.state)}. It was {describe(seen?.[row.item.id] ?? "")}.</span>
                 </button>
               </li>
             ))}
@@ -134,8 +134,8 @@ export function TodayReadings({
       )}
 
       <div className="grid gap-px bg-border md:grid-cols-3">
-        <button type="button" onClick={() => onGo("works")} className="bg-surface px-4 py-3 text-left hover:bg-surface-2">
-          <p className="text-[11px] uppercase tracking-wider text-muted">Funds under the uptrend rule</p>
+        <button type="button" onClick={() => onGo("works")} className="min-h-11 bg-surface px-4 py-3 text-left hover:bg-surface-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Funds under the uptrend rule</p>
           {portfolio === undefined && <p className="mt-1 text-sm text-muted">Loading…</p>}
           {portfolio === null && <p className="mt-1 text-sm text-down">Fund prices did not load.</p>}
           {portfolio && (
@@ -150,8 +150,8 @@ export function TodayReadings({
             </>
           )}
         </button>
-        <button type="button" onClick={() => onGo("holdings")} className="bg-surface px-4 py-3 text-left hover:bg-surface-2">
-          <p className="text-[11px] uppercase tracking-wider text-muted">What you hold</p>
+        <button type="button" onClick={() => onGo("holdings")} className="min-h-11 bg-surface px-4 py-3 text-left hover:bg-surface-2">
+          <p className="text-xs uppercase tracking-wider text-muted">What you hold</p>
           {holdings.length === 0 ? (
             <>
               <p className="mt-1 text-sm">Nothing added yet.</p>
@@ -169,8 +169,8 @@ export function TodayReadings({
             </>
           )}
         </button>
-        <button type="button" onClick={() => onGo("spikes")} className="bg-surface px-4 py-3 text-left hover:bg-surface-2">
-          <p className="text-[11px] uppercase tracking-wider text-muted">Heavy-volume days{spikes?.day ? `, ${spikes.day}` : ""}</p>
+        <button type="button" onClick={() => onGo("spikes")} className="min-h-11 bg-surface px-4 py-3 text-left hover:bg-surface-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Heavy-volume days{spikes?.day ? `, ${spikes.day}` : ""}</p>
           {!spikes && <p className="mt-1 text-sm text-muted">Loading…</p>}
           {spikes && (
             <>
@@ -184,7 +184,7 @@ export function TodayReadings({
       {rows.length > 0 && (
         <div className="overflow-x-auto border-t border-border">
           <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="px-4 py-2 font-medium">Held or watched</th>
                 <th className="px-2 py-2 font-medium">Price</th>
@@ -192,14 +192,14 @@ export function TodayReadings({
                 <th className="px-4 py-2 font-medium">Strongest-tenth list</th>
               </tr>
             </thead>
-            <tbody className="text-xs">
+            <tbody className="text-sm">
               {rows.map((row) => (
                 <tr key={row.item.id} className="border-t border-border">
-                  <td className="px-4 py-2">
-                    <button type="button" onClick={() => onOpen({ id: row.item.id, symbol: row.item.symbol, name: row.item.name, kind: row.item.kind, price: row.price ?? 0, change: 0 })} className="text-left hover:text-primary">
+                  <td className="px-4 py-0">
+                    <button type="button" onClick={() => onOpen({ id: row.item.id, symbol: row.item.symbol, name: row.item.name, kind: row.item.kind, price: row.price ?? 0, change: 0 })} className="flex min-h-11 items-center gap-x-2 py-1 text-left hover:text-primary">
                       <span className="font-mono text-sm font-medium">{row.item.symbol}</span>
-                      <span className="ml-2 text-muted">{row.item.name}</span>
-                      {row.item.held && <span className="ml-2 rounded-full border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted">Held</span>}
+                      <span className="text-muted">{row.item.name}</span>
+                      {row.item.held && <span className="rounded-full border border-border px-1.5 py-0.5 text-xs text-muted">Held</span>}
                     </button>
                   </td>
                   <td className="px-2 py-2 font-mono">{row.price != null ? fmt(row.price, row.price < 20 ? 4 : 2) : "—"}</td>

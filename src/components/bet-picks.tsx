@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadPicks } from "@/lib/bets.functions";
 import { BetDetailPanel } from "@/components/bet-detail";
-import { auditedBand } from "@/components/bet-accuracy";
+import { TIER_BADGE, TIER_MEANING, type OutsideEvidence, type Tier } from "@/lib/predict";
 import { accuracy } from "@/lib/accuracy-results";
 import { betsBacktest } from "@/lib/bets-backtest";
 import type { PicksBoard } from "@/lib/outside-ledger.server";
@@ -19,11 +19,8 @@ const closes = (iso: string | null) => {
   const days = Math.round((Date.parse(iso) - Date.now()) / 86400000);
   return days <= 0 ? "closes today" : days === 1 ? "closes tomorrow" : `closes in ${days} days`;
 };
-const STRENGTH: Record<"strong" | "contested" | "price", { label: string; tone: PillTone }> = {
-  strong: { label: "Outside source agrees", tone: "up" },
-  contested: { label: "Outside source disagrees", tone: "down" },
-  price: { label: "Price only", tone: "muted" },
-};
+/** The confidence tier, as the prediction box on each question shows it: both come from src/lib/predict.ts. */
+const TIER: Record<Tier, { label: string; tone: PillTone }> = TIER_BADGE;
 
 /**
  * The first thing on an exchange tab: who is likeliest to win, and where an outside source says the price is
@@ -51,45 +48,50 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
       </Panel>
     );
   if (!board) return null;
+  // A row without a prediction (an answer from a server older than this page) is left out rather than breaking the list.
+  const winners = (Array.isArray(board.winners) ? board.winners : []).filter((w) => w && w.prediction && Array.isArray(w.prediction.evidence));
   return (
     <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Panel tone="accent" label="Who to pick">
         <PanelHeader tone="accent" eyebrow="Who to pick" title="The likeliest winners, closing within a month">
           The most traded questions with a clear favourite (60 to 95 in 100), surest first.
         </PanelHeader>
-        {board.winners.length === 0 ? (
+        {winners.length === 0 ? (
           <Status kind="empty">No heavily traded question closing within a month has a clear favourite right now.</Status>
         ) : (
           <ul className="divide-y divide-border">
-            {board.winners.map((w) => {
+            {winners.map((w) => {
               const id = `${w.venue}|${w.key}`;
-              // The audit is stated for "yes" prices: a "no" (or the second of two named sides) at 80 is a "yes" priced 20.
-              const band = auditedBand(w.venue, w.yesSide ? w.chance : 1 - w.chance);
-              const came = band ? (w.yesSide ? band.band.came : 1 - band.band.came) : null;
-              const s = w.strength === "price" && w.sources.length ? { label: "Source agrees, quote not firm", tone: "muted" as const } : STRENGTH[w.strength];
+              const p = w.prediction;
+              const audit = p.evidence.find((e) => e.kind === "audit");
+              const sources = p.evidence.filter((e): e is OutsideEvidence => e.kind === "outside" && e.about === "pick" && e.comparable && e.chance != null);
+              const tier = TIER[p.tier];
               return (
                 <li key={id} className={open === id ? "bg-surface-2/40" : ""}>
                   <button type="button" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id} className="group block w-full px-4 py-3 text-left hover:bg-surface-2 sm:px-5">
                     <span className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
                         <span className="block text-sm text-muted">{w.title}</span>
-                        <span className="mt-0.5 block text-lg font-semibold leading-snug group-hover:text-primary">Pick: {w.pick}</span>
+                        <span className="mt-0.5 block text-lg font-semibold leading-snug group-hover:text-primary">Pick: {p.pick.label}</span>
                         <span className="mt-0.5 block text-[13px] text-muted" suppressHydrationWarning>
                           {only ? "" : `${VENUE[w.venue]} · `}{closes(w.closesAt)}
                         </span>
                       </span>
-                      <Chance value={`${pts(w.chance)}%`} note={w.returns != null ? `+${(w.returns * 100).toFixed(0)}% if right` : "no ask"} />
+                      <Chance value={`${pts(p.chance)}%`} note={p.returns != null ? `+${(p.returns * 100).toFixed(0)}% if right` : "no ask"} />
                     </span>
                     <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
-                      <Pill tone={s.tone} dot>{s.label}</Pill>
-                      {w.firm && <Pill>Firm quote</Pill>}
-                      {w.sources.map((x) => (
-                        <span key={x.name} className="font-mono">
-                          {x.name}: {pts(x.chance)}
+                      <Pill tone={tier.tone} dot title={`${TIER_MEANING[p.tier]} Here: ${p.why.join("; ")}.`}>
+                        {tier.label}
+                      </Pill>
+                      {p.spread != null && p.evidence.some((e) => e.kind === "quote" && e.firmness === "firm") && <Pill>Firm quote</Pill>}
+                      {sources.map((x) => (
+                        <span key={x.id} className="font-mono">
+                          {x.source}: {pts(x.chance as number)}
                         </span>
                       ))}
+                      {p.modelDisagrees && <span>a model disagrees</span>}
                     </span>
-                    {band && came != null && <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(came * 100).toFixed(0)} times in 100 ({band.band.n.toLocaleString()} settled {VENUE[w.venue]} bets).</span>}
+                    {audit && audit.kind === "audit" && <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(audit.came * 100).toFixed(0)} times in 100 ({audit.band.n.toLocaleString()} settled {VENUE[w.venue]} bets).</span>}
                   </button>
                   {open === id && (
                     <div className="mx-3 mb-3 overflow-hidden rounded-xl border border-border sm:mx-4">
@@ -109,6 +111,16 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
           <p className="text-muted">
             The chance is the exchange's price{accuracy.polymarket.bets >= 600 ? `, which matched what happened on ${accuracy.polymarket.bets.toLocaleString()} settled Polymarket bets` : ""}{accuracy.kalshi.bets < 600 ? `; Kalshi's prices could not be audited here (${accuracy.kalshi.refused ? "the exchange refused the read" : "too few bets read"})` : ""}. Picks surer than 95 are left out: they are all but settled and pay almost nothing.
           </p>
+          <p className="mt-2 text-muted">
+            The badge says how far to trust each pick, by fixed rules, the same ones the prediction on each question uses. The quotes here are the stored ones from the last refresh, and the outside figures are those the forward record wrote down in the last two days.
+          </p>
+          <ul className="mt-1 space-y-1 text-muted">
+            {(Object.keys(TIER) as Tier[]).map((t) => (
+              <li key={t}>
+                <span className="text-fg">{TIER[t].label}:</span> {TIER_MEANING[t]}
+              </li>
+            ))}
+          </ul>
         </Fold>
       </Panel>
 

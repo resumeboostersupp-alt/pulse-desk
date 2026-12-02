@@ -5,13 +5,14 @@ import { createFileRoute } from "@tanstack/react-router";
 // but keep the schedule on time. The site calls it while a page is open, which
 // covers for a scheduler that fires late.
 // Timed pingers send a GET unless told otherwise, so both methods do the same thing.
-/** The whole nudge, collector and exchanges together, stays inside this, well under the host's limit for one function. */
-const TICK_MS = 240000;
+// The whole nudge, collector and exchanges together, stays inside TICK_MS: the host's limit for one function less a
+// margin, both set in src/lib/function-limits.ts (which also writes that limit into the build).
 
 async function nudge(request: Request) {
   const started = Date.now();
   try {
     const { runIfDue, runBets, BETS_RUN_MS } = await import("@/lib/ledger.server");
+    const { TICK_MS } = await import("@/lib/function-limits");
     // A browser sends its own name; a timed pinger sends its service's.
     const agent = request.headers.get("user-agent") ?? "";
     const source = /cron-job/i.test(agent) ? "pinger" : /Mozilla/i.test(agent) ? "open page" : "other caller";

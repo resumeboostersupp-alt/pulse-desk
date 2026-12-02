@@ -3,28 +3,8 @@ import { accuracy, type AccuracyBand, type AccuracyVenue } from "@/lib/accuracy-
 const NAME: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const one = (x: number) => (x * 100).toFixed(1);
 
-/** The audited record for the price band a "yes" price falls in, or null where too few bets settled there to say. */
-export function auditedBand(venue: string, yesPrice: number): { band: AccuracyBand; venue: AccuracyVenue } | null {
-  const v = venue === "kalshi" ? accuracy.kalshi : venue === "polymarket" ? accuracy.polymarket : null;
-  if (!v) return null;
-  const band = v.bands.find((b) => yesPrice >= b.from && (b.to >= 1 ? yesPrice <= 1 : yesPrice < b.to));
-  return band && band.n >= 100 ? { band, venue: v } : null;
-}
-
-/**
- * The site's own chance for a "yes" priced at `p`, where the audit found a correction that beat the price on
- * later bets. Null where none passed, which leaves the exchange's price as the prediction.
- */
-export function auditedChance(venue: string, p: number): number | null {
-  const v = venue === "kalshi" ? accuracy.kalshi : venue === "polymarket" ? accuracy.polymarket : null;
-  const c = v?.corrections.find((x) => x.id === v.use && x.pass);
-  // Only a correction for the whole exchange can be applied here: one with a shift for each category would need the
-  // audit's own category of this question, which the page does not have.
-  if (!v || !c || c.shifts.all == null) return null;
-  const hold = Math.min(0.995, Math.max(0.005, p));
-  const shift = c.shifts.all;
-  return 1 / (1 + Math.exp(-(shift + c.b * Math.log(hold / (1 - hold)))));
-}
+// The two lookups live in the prediction engine, so the prediction box, the picks board and this panel cannot disagree.
+export { auditedBand, auditedChance } from "@/lib/predict";
 
 function Table({ bands }: { bands: AccuracyBand[] }) {
   return (

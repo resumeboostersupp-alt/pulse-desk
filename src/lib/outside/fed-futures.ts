@@ -14,6 +14,7 @@
 // The reader does not know the Fed's meeting calendar; it takes the meeting month from the question.
 // Requests per question: NY Fed (1) + one Yahoo contract (1) = 2.
 
+import { fomcDecisionInMonth } from "./release-calendar.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const ID = "fed-futures";
@@ -311,6 +312,16 @@ export const readFedFutures: OutsideReader = async (question, now) => {
     if (Number.isFinite(closes) && closes <= now) return [];
     const meeting = parseMeeting(question, now);
     if (!meeting) return [];
+    // Where the question's own words give no decision date, the Fed's published meeting calendar does. The same
+    // decision-date arithmetic then applies; the text below says where the date came from.
+    let fromCalendar = false;
+    if (meeting.day === null) {
+      const scheduled = fomcDecisionInMonth(meeting.year, meeting.month);
+      if (scheduled) {
+        meeting.day = Number(scheduled.decision.slice(8, 10));
+        fromCalendar = true;
+      }
+    }
     const today = new Date(now);
     const monthsAhead = (meeting.year - today.getUTCFullYear()) * 12 + (meeting.month - today.getUTCMonth());
     if (monthsAhead < 0 || monthsAhead > 12) return [];
@@ -342,7 +353,7 @@ export const readFedFutures: OutsideReader = async (question, now) => {
     const limits =
       "Futures prices also carry a small risk premium and can shift daily; " +
       (useFormula
-        ? "the calculation uses the decision date in this question's rules."
+        ? (fromCalendar ? "the calculation uses the decision date from the Fed's published meeting calendar, since this question's rules do not state it." : "the calculation uses the decision date in this question's rules.")
         : meeting.day !== null
           ? "the meeting falls in the last week of its month, so this reads the following month's contract and assumes no meeting in that month moves rates, as on the Fed's usual calendar."
           : "the meeting date was not given, so this reads the following month's contract, which also takes in any move at a meeting in that month; if this month's meeting has already happened, today's rate already includes its decision and this read does not apply.");

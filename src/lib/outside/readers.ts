@@ -31,6 +31,19 @@ import aiLeaderboardReader from "./ai-leaderboard.ts";
 import climatologyReader from "./climatology.ts";
 import readPolymarketBook from "./polymarket-book.ts";
 import readPolymarketFlow from "./polymarket-flow.ts";
+import postCounterReader from "./post-counter.ts";
+import boxOfficeReader from "./box-office.ts";
+import chartsReader from "./charts.ts";
+import appRanksReader from "./app-ranks.ts";
+import nflLinesReader from "./nfl-lines.ts";
+import basketballModelReader from "./basketball-model.ts";
+import baseballModelReader from "./baseball-model.ts";
+import motorsportReader from "./motorsport.ts";
+import mmaReader from "./mma.ts";
+import readOisCurves from "./ois-curves.ts";
+import readWorldData from "./world-data.ts";
+import readReleaseCalendar from "./release-calendar.ts";
+import readEarningsCalendar from "./earnings-calendar.ts";
 
 /** Every outside reader, in the order their reads are shown: market-implied figures, other forecasters, official forecasts and models, then background. */
 export const READERS: OutsideReader[] = [
@@ -62,6 +75,19 @@ export const READERS: OutsideReader[] = [
   aiLeaderboardReader,
   wikipediaPolls,
   readCryptoFunding,
+  postCounterReader,
+  boxOfficeReader,
+  chartsReader,
+  appRanksReader,
+  nflLinesReader,
+  basketballModelReader,
+  baseballModelReader,
+  motorsportReader,
+  mmaReader,
+  readOisCurves,
+  readWorldData,
+  readReleaseCalendar,
+  readEarningsCalendar,
   readPolymarketBook,
   readPolymarketFlow,
   edgarSearch,

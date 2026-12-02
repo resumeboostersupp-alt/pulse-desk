@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadBetRecord } from "@/lib/bets.functions";
-import { leaderOf } from "@/lib/bets";
-import { fieldCoherence } from "@/lib/field-coherence-results";
-import { auditedBand, auditedChance } from "@/components/bet-accuracy";
+import { isFailed, loadBetOutside, loadBetRecord } from "@/lib/bets.functions";
+import { predict, TIER_BADGE, TIER_MEANING, type Evidence, type OutsideEvidence, type Prediction as Predicted, type PredictInput, type RecordInput, type Tier } from "@/lib/predict";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import type { BetRecord } from "@/lib/bets.server";
+import type { OutsideRead } from "@/lib/outside/types";
+import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
@@ -13,16 +14,126 @@ const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
 // The record is the same for every question on an exchange, so it is asked for once per visit.
 const records = new Map<string, Promise<BetRecord | null>>();
 
+/** The question as plain data for the prediction engine. A quote is current when given just now, or stored within the engine's limit. */
+function predictionInput(detail: BetDetail, outside: OutsideRead[], record: RecordInput | undefined, now: number): PredictInput {
+  const storedAt = detail.storedAt || (!detail.live ? detail.at : "");
+  return {
+    venue: detail.venue,
+    title: detail.title,
+    category: detail.category,
+    rules: detail.rules,
+    closesAt: detail.closesAt,
+    exclusive: detail.exclusive,
+    total: detail.total,
+    closed: detail.closed,
+    outcomes: (Array.isArray(detail.outcomes) ? detail.outcomes : []).map((o) => {
+      const fresh = detail.live && o.fresh === true;
+      return { id: o.id, label: o.outcome, other: o.other || null, price: o.price, bid: o.bid, ask: o.ask, fresh, readAt: fresh ? null : storedAt || null, closed: o.closed === true, elsewhere: o.elsewhere };
+    }),
+    outside,
+    audit: record === undefined ? undefined : { record },
+    now,
+  };
+}
+
+/** One piece of evidence as a sentence, with its heading. Every sentence that states a test result is kept here. */
+function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }): ReactNode {
+  const venue = VENUE[detail.venue] ?? "The exchange";
+  switch (e.kind) {
+    case "quote": {
+      const w = e.spread;
+      return (
+        <li>
+          <span className="text-fg">{e.live ? "The live price." : e.closed || detail.closed ? "The last price." : "The stored price."}</span> {venue} {e.live ? "has" : "had"} it at {pts(p.price)}
+          {e.live ? "" : ` when it was last read (${detail.storedAt ? `${detail.storedAt} UTC` : "at the last refresh"}), so it may have moved since`}
+          {w == null ? ", with no two-sided quote, so that figure is the last trade and may be stale." : e.firmness === "firm" ? `, and buyers and sellers are within ${pts(w)} of each other: a firm figure.` : e.firmness === "fairly firm" ? `, with buyers and sellers ${pts(w)} apart: fairly firm.` : `, but buyers and sellers are ${pts(w)} apart, so the true figure could sit anywhere in that range.`}
+        </li>
+      );
+    }
+    case "other exchange":
+      return (
+        <li>
+          <span className="text-fg">The other exchange.</span> {VENUE[e.venue] ?? e.venue}'s stored quote for the same bet is {pts(e.chance)}.{" "}
+          {e.agrees ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(e.gap))}; the middle of the two is ${pts((e.chance + p.price) / 2)}. Check that both settle on the same rules before reading anything into it.`}
+        </li>
+      );
+    case "field":
+      return (
+        <li>
+          <span className="text-fg">The rest of the question.</span> {e.whole ? `Its ${e.outcomes} outcomes are priced at ${pts(e.sum)} in all, where exactly 100 would be consistent.` : `Only the likeliest ${e.outcomes} of its ${e.total} outcomes are read here, and they are priced at ${pts(e.sum)} in all.`}{" "}
+          {e.applied != null ? `Scaled to add to 100 the leader comes to ${pts(e.applied)}, which is the figure given above: on ${e.events} settled questions that scaling beat the raw price.` : e.tested ? `Scaling them to add to 100 was tested on ${e.events} settled questions and did not beat the raw price, so it is not applied.` : "Scaling them to add to 100 has not been shown to beat the raw price, so it is not applied."}
+        </li>
+      );
+    case "audit":
+      return (
+        <li>
+          <span className="text-fg">How accurate this price has been.</span> Of {e.band.n.toLocaleString()} settled {venue} bets whose "yes" was priced {Math.round(e.band.from * 100)} to {Math.round(e.band.to * 100)} a day ahead ({e.from} to {e.to}), {(e.band.came * 100).toFixed(1)}% came true against {(e.band.said * 100).toFixed(1)}% priced.{" "}
+          {e.corrected != null ? `A correction learned on earlier bets beat the price on later ones, so the figure above is the corrected chance, ${pts(e.corrected)}, and not the exchange's ${pts(p.price)}.` : e.wide ? "That gap is wider than chance for this row, but no correction built on it beat the price on later bets, so the price is not adjusted." : "That is within what chance allows, so the price is not adjusted."}
+        </li>
+      );
+    case "record":
+      return (
+        <li>
+          <span className="text-fg">The track record.</span>{" "}
+          {e.state === "loading"
+            ? "Loading…"
+            : e.state === "unread"
+              ? "The record could not be read just now; it will be asked for again when another question is opened."
+              : e.state === "enough"
+                ? `Of ${e.band.n.toLocaleString()} ${venue} predictions this site wrote down at ${Math.round(e.band.from * 100)} to ${Math.round(e.band.to * 100)} in 100 and has since seen settle, ${(e.band.right * 100).toFixed(0)}% came true, against ${(e.band.said * 100).toFixed(0)}% predicted.`
+                : `Too few ${venue} predictions at this level have settled since the record began${e.since ? ` on ${e.since}` : ""} to say how often they come true${e.band ? ` (${e.band.n} so far)` : ""}.`}
+        </li>
+      );
+    case "outside":
+      return <OutsideLine e={e} />;
+  }
+}
+
+/** One outside source, saying whether it is a comparable market price or a model, and how far it sits from the exchange. */
+function OutsideLine({ e }: { e: OutsideEvidence }) {
+  const name = e.url ? (
+    <a href={e.url} target="_blank" rel="noreferrer" className="text-fg hover:underline">
+      {e.source}
+    </a>
+  ) : (
+    <span className="text-fg">{e.source}</span>
+  );
+  if (e.chance == null || e.gap == null || e.versus == null)
+    return (
+      <li>
+        {name}
+        {e.label || e.value ? `. ${e.label ? `${e.label}: ` : ""}${e.value}` : ""}
+        {e.chance != null && e.outcome ? ` (${pts(e.chance)} in 100 for "${e.outcome}", which does not match exactly one outcome here, so it is not compared)` : ""}. Background only.
+      </li>
+    );
+  const kind = e.comparable ? "a market price for the same outcome, comparable to the exchange's" : "a model, a base rate or a figure that is not a price comparable to the exchange's: shown, never counted toward the badge";
+  const gapWords = e.agrees ? "about the same" : `${pts(Math.abs(e.gap))} ${e.gap > 0 ? "higher" : "lower"}`;
+  return (
+    <li>
+      {name} ({kind}) puts {e.about === "pick" ? "the pick" : `"${e.outcome}"`} at <span className="font-mono">{pts(e.chance)} in 100</span> against the exchange's {pts(e.versus)}: {gapWords}.
+      {e.method ? <span> {e.method}</span> : null}
+    </li>
+  );
+}
+
 /**
- * The prediction for one question, with everything this site can bring to it: the live price, how wide the
- * quote is, what the other exchange says about the same bet, whether the question's outcomes add up, and how
- * often this site's written-down predictions at this level of sureness have come true. Where a test showed an
- * adjustment beats the price it is applied; where none did, the prediction is the price and says so.
+ * The prediction for one question, with everything this site can bring to it: the price and how firm its quote is,
+ * what the other exchange and outside markets and models say, whether the question's outcomes add up, how accurate
+ * prices like this have been, and how often this site's own written-down predictions at this level have come true.
+ * It is built by src/lib/predict.ts, the same engine as the "Who to pick" board, so the two cannot disagree. Where
+ * a test showed an adjustment beats the price it is applied; where none did, the prediction is the price and says so.
+ *
+ * `questionKey` lets the box ask the outside sources (the server shares one answer with the panel that lists them);
+ * without it the badge rests on the quote alone and says so.
  */
-export function Prediction({ detail }: { detail: BetDetail }) {
+export function Prediction({ detail, questionKey }: { detail: BetDetail; questionKey?: string }) {
   const fetchRecord = useServerFn(loadBetRecord);
-  // undefined while it loads, null when it could not be read.
+  const fetchOutside = useServerFn(loadBetOutside);
+  // undefined while it loads, null when it could not be read (or was not asked for).
   const [record, setRecord] = useState<BetRecord | null | undefined>(undefined);
+  // Not asked for at all (no questionKey) is null from the first paint, so the badge never flashes "checking".
+  const [outside, setOutside] = useState<OutsideRead[] | null | undefined>(questionKey ? undefined : null);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     let live = true;
     setRecord(undefined);
@@ -37,75 +148,89 @@ export function Prediction({ detail }: { detail: BetDetail }) {
       live = false;
     };
   }, [fetchRecord, detail.venue]);
+  // The quote's age is judged against the moment its question was (re)read.
+  useEffect(() => setNow(Date.now()), [detail]);
+  // The outside sources are asked once per question, not again each time the quotes are re-read: the server keeps
+  // them for an hour, and the panel listing them asks only once too.
+  const venue = detail.venue;
+  useEffect(() => {
+    let live = true;
+    if (!questionKey) {
+      setOutside(null);
+      return;
+    }
+    setOutside(undefined);
+    fetchOutside({ data: { venue, key: questionKey } })
+      .then((o) => live && setOutside(o && !isFailed(o) && Array.isArray(o.reads) ? o.reads.filter((r) => r != null && typeof r.id === "string" && typeof r.source === "string") : null))
+      .catch(() => live && setOutside(null));
+    return () => {
+      live = false;
+    };
+  }, [fetchOutside, venue, questionKey]);
 
-  const lead = leaderOf(detail.outcomes, detail.exclusive);
-  if (!lead) return null;
-  const field = detail.exclusive && detail.outcomes.filter((o) => o.price != null).length > 1;
-  const o = field ? [...detail.outcomes].filter((x) => x.price != null).sort((a, b) => (b.price as number) - (a.price as number))[0] : detail.outcomes.find((x) => x.price != null);
-  if (!o) return null;
-  // Everything below is stated for the predicted side: when that is "no", a "yes" quote of 20 to 22 is a "no" of 78 to 80.
-  const flip = (x: number | null) => (x == null ? null : lead.against || (!field && o.other && lead.label === o.other) ? 1 - x : x);
-  const ends = [flip(o.bid), flip(o.ask)].filter((x): x is number => x != null).sort((a, b) => a - b);
-  const low = ends.length === 2 ? ends[0] : null;
-  const high = ends.length === 2 ? ends[1] : null;
-  const there = o.elsewhere && o.elsewhere.bid != null && o.elsewhere.ask != null ? flip((o.elsewhere.bid + o.elsewhere.ask) / 2) : null;
-  const other = detail.venue === "kalshi" ? "polymarket" : "kalshi";
-  const sum = field ? detail.outcomes.reduce((a, x) => a + (x.price ?? 0), 0) : null;
-  const whole = detail.total <= detail.outcomes.length;
-  const adjusted = field && fieldCoherence.pass && detail.venue === "polymarket" && whole && sum != null && sum > 0 ? lead.chance / sum : null;
-  // The audit is stated for "yes" prices; a prediction of "no" at 80 is a "yes" priced 20.
-  const flipped = flip(0.25) !== 0.25;
-  const yesPrice = field ? lead.chance : flipped ? 1 - lead.chance : lead.chance;
-  const audit = auditedBand(detail.venue, yesPrice);
-  const ownYes = adjusted == null ? auditedChance(detail.venue, yesPrice) : null;
-  const own = ownYes == null ? null : !field && flipped ? 1 - ownYes : ownYes;
-  const chance = adjusted ?? own ?? lead.chance;
-  const band = (Array.isArray(record?.bands) ? record.bands : []).find((b) => lead.chance >= b.from && lead.chance < b.to) ?? null;
-  const what = lead.named ? lead.label : lead.against ? "No, it will not happen" : "Yes, it will happen";
-  const wide = low != null && high != null ? high - low : null;
-  // A price the exchange gave just now is "live"; one it left out of its answer is the stored one, and says so.
-  const fresh = detail.live && o.fresh === true && !o.closed;
+  const recordIn: RecordInput = record === undefined ? "loading" : record === null ? null : { bands: Array.isArray(record.bands) ? record.bands : [], since: record.since };
+  const p = predict(predictionInput(detail, outside ?? [], recordIn, now));
+  if (!p) return null;
+
+  const what = p.pick.named ? p.pick.label : p.pick.no ? "No, it will not happen" : "Yes, it will happen";
+  const badge = TIER_BADGE[p.tier];
+  const why = p.why.map((w, i) => (i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w)).join("; ");
+  // The two or three strongest items first; the rest fold away under how the number was made.
+  const shown = p.evidence.slice(0, 3);
+  const rest = p.evidence.slice(3);
 
   return (
-    <div className="rounded-lg border border-primary/40 bg-surface px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wider text-muted">Prediction</p>
-      <p className="mt-0.5 text-base font-medium">
-        {what}: <span className="font-mono">{pts(chance)} in 100</span>
-        {low != null && high != null && <span className="ml-2 text-sm font-normal text-muted">somewhere from {pts(low)} to {pts(high)}</span>}
-      </p>
-      <ul className="mt-2 space-y-1 text-xs text-muted">
-        <li>
-          <span className="text-fg">{fresh ? "The live price." : detail.closed ? "The last price." : "The stored price."}</span> {VENUE[detail.venue] ?? "The exchange"} {fresh ? "has" : "had"} it at {pts(lead.chance)}{fresh ? "" : ` when it was last read (${detail.storedAt ? `${detail.storedAt} UTC` : "at the last refresh"}), so it may have moved since`}{wide == null ? ", with no two-sided quote, so that figure is the last trade and may be stale." : wide <= 0.02 ? `, and buyers and sellers are within ${pts(wide)} of each other: a firm figure.` : wide <= 0.06 ? `, with buyers and sellers ${pts(wide)} apart: fairly firm.` : `, but buyers and sellers are ${pts(wide)} apart, so the true figure could sit anywhere in that range.`}
-        </li>
-        {there != null && (
-          <li>
-            <span className="text-fg">The other exchange.</span> {VENUE[other]}'s stored quote for the same bet is {pts(there)}. {Math.abs(there - lead.chance) <= 0.02 ? "The two agree, which is as much confirmation as a price gets." : `They differ by ${pts(Math.abs(there - lead.chance))}; the middle of the two is ${pts((there + lead.chance) / 2)}. Check that both settle on the same rules before reading anything into it.`}
-          </li>
+    <div className="rounded-lg border border-primary/40 bg-surface">
+      <div className="px-4 py-3">
+        <p className="text-[11px] uppercase tracking-wider text-muted">Prediction</p>
+        <p className="mt-0.5 text-base font-medium">
+          {what}: <span className="font-mono">{pts(p.chance)} in 100</span>
+          {p.range && <span className="ml-2 text-sm font-normal text-muted">somewhere from {pts(p.range.low)} to {pts(p.range.high)}</span>}
+        </p>
+        <div className="mt-1.5 flex flex-wrap items-start gap-x-2 gap-y-1 text-xs text-muted">
+          {outside === undefined ? (
+            <Pill>Checking outside sources…</Pill>
+          ) : (
+            <Pill tone={badge.tone} dot title={TIER_MEANING[p.tier]}>
+              {badge.label}
+            </Pill>
+          )}
+          <span className="min-w-0 flex-1">
+            {p.basis === "price" ? "The chance is the exchange's price." : p.basis === "corrected" ? "The chance is a registered correction of the exchange's price." : "The chance is the exchange's price scaled so the question's outcomes add to 100."}{" "}
+            {outside === undefined ? "" : outside === null && p.tier !== "thin or stale" ? "Outside sources were not read for this box, so the badge rests on the quote alone." : `${why}.`}
+            {p.modelDisagrees ? " A model or other non-market source disagrees by 5 points or more; that is listed, not counted." : ""}
+          </span>
+        </div>
+        {p.returns != null && p.cost != null && (
+          <p className="mt-1 text-xs text-muted">
+            A share of the pick costs {pts(p.cost)}¢; a dollar on it returns +{(p.returns * 100).toFixed(0)}% after the fee if the pick is right. That is not what to expect.
+          </p>
         )}
-        {field && sum != null && (
+        <ul className="mt-2 space-y-1 text-xs text-muted">
+          {shown.map((e, i) => (
+            <Line key={`${e.kind}-${i}`} e={e} p={p} detail={detail} />
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted">This is the best estimate this site has, not a certainty: at {pts(p.chance)} in 100 it is wrong about {Math.round((1 - p.chance) * 100)} times in 100.</p>
+      </div>
+      <Fold summary="How this number was made" hint={rest.length ? `${rest.length} more ${rest.length === 1 ? "check" : "checks"} and the rules` : "the rules"} className="border-t border-border">
+        <ul className="space-y-1.5 text-xs text-muted">
+          {rest.map((e, i) => (
+            <Line key={`${e.kind}-${i}`} e={e} p={p} detail={detail} />
+          ))}
           <li>
-            <span className="text-fg">The rest of the question.</span> {whole ? `Its ${detail.outcomes.length} outcomes are priced at ${pts(sum)} in all, where exactly 100 would be consistent.` : `Only the likeliest ${detail.outcomes.length} of its ${detail.total} outcomes are read here, and they are priced at ${pts(sum)} in all.`}{" "}
-            {adjusted != null ? `Scaled to add to 100 the leader comes to ${pts(adjusted)}, which is the figure given above: on ${fieldCoherence.events} settled questions that scaling beat the raw price.` : fieldCoherence.enough ? `Scaling them to add to 100 was tested on ${fieldCoherence.events} settled questions and did not beat the raw price, so it is not applied.` : "Scaling them to add to 100 has not been shown to beat the raw price, so it is not applied."}
+            <span className="text-fg">News, polls and everything else.</span> Already in the price: it is what people with money at stake make of all of it.{" "}
+            {p.basis !== "price"
+              ? "The one adjustment above passed its test; every other way of improving on the price tried here did not, so nothing further is applied."
+              : "Ways of improving on it were tested here (its recent trend, shrinking it toward 50, correcting each price band, a correction for each category, trading volume, cheap long shots, the rest of the question) and none passed, so no adjustment is made."}{" "}
+            Outside sources are shown beside it but are still being tested.
           </li>
-        )}
-        {audit && (
           <li>
-            <span className="text-fg">How accurate this price has been.</span> Of {audit.band.n.toLocaleString()} settled {VENUE[detail.venue]} bets whose "yes" was priced {Math.round(audit.band.from * 100)} to {Math.round(audit.band.to * 100)} a day ahead ({audit.venue.from} to {audit.venue.to}), {(audit.band.came * 100).toFixed(1)}% came true against {(audit.band.said * 100).toFixed(1)}% priced.{" "}
-            {own != null ? `A correction learned on earlier bets beat the price on later ones, so the figure above is the corrected chance, ${pts(own)}, and not the exchange's ${pts(lead.chance)}.` : Math.abs(audit.band.z) >= 2 ? "That gap is wider than chance for this row, but no correction built on it beat the price on later bets, so the price is not adjusted." : "That is within what chance allows, so the price is not adjusted."}
+            <span className="text-fg">How the badge is decided.</span> By fixed rules, the same ones the "Who to pick" board uses, in this order:{" "}
+            {(["thin or stale", "contested", "well supported", "price only"] as Tier[]).map((t) => `${TIER_BADGE[t].label}: ${TIER_MEANING[t]}`).join(" ")} Only another market's price for the same outcome counts; a model or base rate that disagrees never makes a pick contested on its own.
           </li>
-        )}
-        <li>
-          <span className="text-fg">The track record.</span>{" "}
-          {record === undefined ? "Loading…" : record === null ? "The record could not be read just now; it will be asked for again when another question is opened." : band && band.n >= 20 ? `Of ${band.n.toLocaleString()} ${VENUE[detail.venue]} predictions this site wrote down at ${Math.round(band.from * 100)} to ${Math.round(band.to * 100)} in 100 and has since seen settle, ${(band.right * 100).toFixed(0)}% came true, against ${(band.said * 100).toFixed(0)}% predicted.` : `Too few ${VENUE[detail.venue]} predictions at this level have settled since the record began${record.since ? ` on ${record.since}` : ""} to say how often they come true${band ? ` (${band.n} so far)` : ""}.`}
-        </li>
-        <li>
-          <span className="text-fg">News, polls and everything else.</span> Already in the price: it is what people with money at stake make of all of it.{" "}
-          {adjusted != null || own != null
-            ? "The one adjustment above passed its test; every other way of improving on the price tried here did not, so nothing further is applied."
-            : "Ways of improving on it were tested here (its recent trend, shrinking it toward 50, correcting each price band, a correction for each category, trading volume, cheap long shots, the rest of the question) and none passed, so no adjustment is made."}{" "}
-          Outside sources are shown beside it but are still being tested. This is the best estimate this site has, not a certainty: at {pts(chance)} in 100 it is wrong about {Math.round((1 - chance) * 100)} times in 100.
-        </li>
-      </ul>
+        </ul>
+      </Fold>
     </div>
   );
 }

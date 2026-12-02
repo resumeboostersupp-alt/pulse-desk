@@ -86,7 +86,6 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
       { name: "CFTC Commitments of Traders", gives: "Weekly futures positions by trader type", feeds: "Background on fund holdings with a matching futures market", limit: "Shown beside the exchange's price as an outside view. Not tested against the price here, so it does not change the prediction." },
       { name: "FINRA daily short-sale volume", gives: "The share of recent off-exchange trading that was short sales", feeds: "Background on stock and fund holdings", limit: "Shown beside the exchange's price as an outside view. Not tested against the price here, so it does not change the prediction." },
       { name: "Google News, Bing News and CNBC feeds", gives: "Recent headlines about a question", feeds: "The media box under each question", limit: "Shown beside the exchange's price as an outside view. Not tested against the price here, so it does not change the prediction." },
-          { name: "FINRA daily short-sale volume", gives: "The share of recent off-exchange trading that was short sales", feeds: "Background on stock and fund holdings", limit: "Shown beside the exchange's price as an outside view. Not tested against the price here, so it does not change the prediction." },
     ],
   },
   {

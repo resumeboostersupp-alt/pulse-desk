@@ -28,6 +28,7 @@ import { HoldingsPage } from "@/components/holdings";
 import { ChangelogPage } from "@/components/changelog";
 import { ChallengePage } from "@/components/challenge";
 import { SourcesPage } from "@/components/sources";
+import { ModelPage } from "@/components/model-page";
 import { SpikesPanel } from "@/components/spikes";
 import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
@@ -57,7 +58,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -838,6 +839,8 @@ export function Desk() {
           />
         ) : tab === "changelog" ? (
           <ChangelogPage />
+        ) : tab === "model" ? (
+          <ModelPage />
         ) : tab === "sources" ? (
           <SourcesPage />
         ) : tab === "bets" ? (
@@ -1123,7 +1126,7 @@ const NAV: Array<{ label: string; /** A shorter name where space is tight. */ sh
   { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
   { label: "Tested, nothing held", short: "Tested", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
-  { label: "Proof", items: [{ id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
+  { label: "Proof", items: [{ id: "model", label: "Model" }, { id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];
 /** The phone's bottom bar. Everything else is under More. */
 const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [

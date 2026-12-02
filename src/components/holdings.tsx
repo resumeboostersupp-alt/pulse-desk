@@ -15,17 +15,30 @@ import { outsideCheck } from "@/lib/outside-check";
 import type { PlaysResult } from "@/lib/plays.functions";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
 
 type Candidate = { id: string; symbol: string; name: string; kind: Quote["kind"] };
 
-const STATE_STYLE: Record<string, { label: string; box: string; text: string }> = {
-  hold: { label: "Hold", box: "border-up/50 bg-up/10", text: "text-up" },
+const STATE_STYLE: Record<string, { label: string; tone: PillTone; text: string }> = {
+  hold: { label: "Hold", tone: "up", text: "text-up" },
   // The same reading while the list's rule is unconfirmed: stated, not endorsed.
-  listed: { label: "On the list", box: "border-primary/50 bg-primary/10", text: "text-primary" },
-  exit: { label: "Exit", box: "border-down/50 bg-down/10", text: "text-down" },
-  caution: { label: "Caution", box: "border-primary/50 bg-primary/10", text: "text-primary" },
-  none: { label: "No rule", box: "border-border bg-surface-2", text: "text-muted" },
+  listed: { label: "On the list", tone: "accent", text: "text-primary" },
+  exit: { label: "Exit", tone: "down", text: "text-down" },
+  caution: { label: "Caution", tone: "accent", text: "text-primary" },
+  none: { label: "No rule", tone: "muted", text: "text-muted" },
 };
+
+/** The ten-month rule's state, as the one Pill each card leads with. */
+const SELL_LOOK: Record<"in" | "watch" | "out" | "none", { label: string; tone: PillTone }> = {
+  in: { label: "Held: not to sell", tone: "up" },
+  watch: { label: "Held, below the level", tone: "accent" },
+  out: { label: "Out: in cash", tone: "down" },
+  none: { label: "No tested rule", tone: "muted" },
+};
+// Written exactly as sellCall writes the level and the day in its own sentences (src/lib/holdings.ts), so the two agree.
+const exitWords = (x: number) => (x >= 100 ? x.toFixed(2) : x.toFixed(x < 20 ? 3 : 2));
+const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
 
 const digits = (price: number) => (price < 20 ? 4 : 2);
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -39,6 +52,7 @@ function HoldingCard({
   plays,
   fund,
   fundsKnown,
+  fundsFailed,
   onPaid,
   onRemove,
   onOpen,
@@ -50,11 +64,11 @@ function HoldingCard({
   plays: PlaysResult | null;
   fund: FundState | undefined;
   fundsKnown: boolean;
+  fundsFailed: boolean;
   onPaid: (paid: number) => void;
   onRemove: () => void;
   onOpen: () => void;
 }) {
-  const [why, setWhy] = useState(false);
   const fetchContext = useServerFn(loadHoldingContext);
   const [context, setContext] = useState<HoldingContext | null>(null);
   useEffect(() => {
@@ -109,26 +123,51 @@ function HoldingCard({
   const sell = fundsKnown ? sellCall(holding.symbol, fund, { pass: matchedRisk.pass === true }, freshLabel(holding.symbol)) : null;
   const flip = sell && sell.state === "in" && fund && fund.exit ? pastFlipRate(fund.price / fund.exit - 1) : null;
   const held = Math.max(0, Math.round((Date.now() - Date.parse(`${holding.since}T00:00:00Z`)) / 86400000));
-  const SELL_STYLE = { in: "border-up/50 bg-up/10", watch: "border-primary/50 bg-primary/10", out: "border-down/50 bg-down/10", none: "border-border bg-surface-2" } as const;
+  const sellLook = sell ? SELL_LOOK[sell.state] : null;
+  // The level and the check day are the rule's own inputs, written the way its headline writes them.
+  const level = sell && sell.state !== "none" && fund?.exit != null ? exitWords(fund.exit) : null;
+  const checkDay = sell && sell.state !== "none" && fund?.checkOn ? dayWords(fund.checkOn) : null;
   return (
-    <li className="rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+    <li className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
         <div className="min-w-0">
-          <p className="text-[11px] uppercase tracking-wider text-muted">{holding.kind} · held since {holding.since}</p>
-          <p className="mt-0.5">
+          <p className="truncate">
             <span className="font-mono text-lg font-semibold">{holding.symbol}</span>
             <span className="ml-2 text-sm text-muted">{holding.name}</span>
           </p>
+          <p className="text-xs text-muted" suppressHydrationWarning>{holding.kind} · held since {holding.since} · {held} day{held === 1 ? "" : "s"}</p>
         </div>
-        <div className={`rounded-xl border px-4 py-2 text-right ${style.box}`}>
-          <p className={`text-xs font-semibold uppercase tracking-wider ${style.text}`}>{read ? style.label : failed ? "No data" : "Loading"}</p>
-          <p className="text-sm">{read ? read.status.headline : failed ? "The price history did not load." : "Reading the price history…"}</p>
-        </div>
+        <Pill tone={style.tone} dot title={read ? read.status.headline : undefined}>{read ? style.label : failed ? "No data" : "Loading"}</Pill>
       </div>
 
-      <div className="grid gap-px bg-border sm:grid-cols-3">
-        <div className="bg-surface px-4 py-3">
-          <label className="text-[11px] uppercase tracking-wider text-muted" htmlFor={`paid-${holding.id}`}>You paid</label>
+      {/* The sell reading leads: the one tested rule's state, the level its next check uses and the day of that check. */}
+      <div className="border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">When to sell</span>
+          {sellLook ? <Pill tone={sellLook.tone} dot>{sellLook.label}</Pill> : <Pill tone="muted">{fundsKnown ? "No reading" : fundsFailed ? "No data" : "Loading"}</Pill>}
+        </div>
+        {sell ? <p className="mt-1.5 text-sm font-medium">{sell.headline}</p> : <p className="mt-1.5 text-sm text-muted">{!fundsFailed ? "Reading the ten-month rule…" : "The fund prices did not load, so the ten-month rule cannot be read just now."}</p>}
+        {(level || checkDay) && (
+          <dl className="mt-2 grid grid-cols-2 gap-2">
+            {level && (
+              <div className="rounded-lg border border-border bg-bg px-3 py-2">
+                <dt className="text-xs text-muted">Level the check uses</dt>
+                <dd className="font-mono text-base">{level}</dd>
+              </div>
+            )}
+            {checkDay && (
+              <div className="rounded-lg border border-border bg-bg px-3 py-2">
+                <dt className="text-xs text-muted">Next check</dt>
+                <dd className="text-base" suppressHydrationWarning>{checkDay} close</dd>
+              </div>
+            )}
+          </dl>
+        )}
+      </div>
+
+      <div className="grid grid-cols-3 gap-px bg-border">
+        <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
+          <label className="text-xs text-muted" htmlFor={`paid-${holding.id}`}>You paid</label>
           <input
             id={`paid-${holding.id}`}
             type="number"
@@ -139,152 +178,156 @@ function HoldingCard({
               const next = Number(event.target.value);
               if (Number.isFinite(next) && next > 0 && next !== holding.paid) onPaid(next);
             }}
-            className="mt-1 block w-full rounded-md border border-border bg-bg px-2 py-1 font-mono text-lg"
+            className="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-border bg-bg px-2 py-1 font-mono text-base"
           />
         </div>
-        <div className="bg-surface px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-muted">Now</p>
-          <p className="mt-1 font-mono text-lg">{read ? fmt(read.last, digits(read.last)) : "—"}</p>
+        <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
+          <p className="text-xs text-muted">Now</p>
+          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base sm:text-lg">{read ? fmt(read.last, digits(read.last)) : "—"}</p>
         </div>
-        <div className="bg-surface px-4 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-muted">Since you bought</p>
-          <p className={`mt-1 font-mono text-lg ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain == null ? "—" : signed(gain)}</p>
+        <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
+          <p className="text-xs text-muted">Since you bought</p>
+          <p className={`mt-1 flex min-h-11 items-center font-mono text-base sm:text-lg ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain == null ? "—" : signed(gain)}</p>
         </div>
       </div>
 
-      {sell && (
-        <div className={`mx-4 mt-4 rounded-lg border px-3 py-2 ${SELL_STYLE[sell.state]}`}>
-          <p className="text-[11px] uppercase tracking-wider text-muted" suppressHydrationWarning>When to sell · held {held} day{held === 1 ? "" : "s"}</p>
-          <p className="mt-0.5 text-sm font-medium">{sell.headline}</p>
-          <ul className="mt-1.5 space-y-1 text-xs text-muted">
-            {flip && (
-              <li>
-                In a century of US industry baskets, when the price stood {flip.band.replace(" above L", "")} above the level, the month-end check turned the rule to sell {Math.round(flip.rate * 100)} times in 100 ({flip.months.toLocaleString()} cases). That is a past rate for baskets of stocks, not a forecast for this fund.
-              </li>
-            )}
-            {sell.lines.map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
-          {sell.state !== "none" && (
-            <details className="mt-1.5">
-              <summary className="cursor-pointer text-xs text-primary">{SELL_TESTS.length} other ways to buy and sell were tested: {SELL_TESTS.some((t) => t.pass) ? `${SELL_TESTS.filter((t) => t.pass).length} passed` : "none passed"}</summary>
-              <ul className="mt-1.5 space-y-1.5 text-xs text-muted">
-                {SELL_TESTS.map((t) => (
-                  <li key={t.id}>
-                    <span className="text-fg">{t.asked}</span> {t.found}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-      )}
-
-      {context && context.lines.length > 0 && (
-        <div className="mx-4 mt-3 rounded-lg border border-border px-3 py-2">
-          <p className="text-[11px] uppercase tracking-wider text-muted">Also on the public record</p>
-          <ul className="mt-1 space-y-1 text-xs text-muted">
-            {context.lines.map((line) => (
-              <li key={line.source}>
-                <a href={line.url} target="_blank" rel="noreferrer" className="text-fg hover:underline">{line.source}</a>: {line.text}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-1 text-[11px] text-muted">Background only. None of this has been tested here as a reason to buy or sell.</p>
-        </div>
-      )}
-
       {read && (
-        <div className="space-y-4 px-4 py-4">
-          <p className="text-sm">{read.status.why[0]}</p>
-
-          {read.exits.length > 0 && read.scored && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-down">If selling: where a resting sell order has traded, next {entryResults.horizon} sessions</p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {read.exits.map((level) => {
-                  const row = read.scored?.exits.find((r) => r.odds === level.odds);
-                  const fromPaid = gainOn(holding.paid, level.price);
-                  return (
-                    <div key={level.odds} className="rounded-lg border border-border bg-bg px-3 py-2">
-                      <p className="text-[11px] uppercase tracking-wider text-muted">{Math.round(level.odds * 100)}% chance</p>
-                      <p className="font-mono text-base">{fmt(level.price, digits(level.price))}</p>
-                      <p className="font-mono text-[11px] text-muted">
-                        {fromPaid == null ? "" : `${signed(fromPaid)} on what you paid`}
-                        {row ? ` · traded ${share(row.fills.hits, row.fills.n)} when scored` : ""}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {read.plans.length > 0 && read.scored && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-primary">A stop and a target from today's price</p>
-              <div className="mt-2 grid gap-2 sm:grid-cols-3">
-                {read.plans.map((plan) => {
-                  const row = read.scored?.plans.find((r) => r.id === plan.id);
-                  if (!row) return null;
-                  return (
-                    <div key={plan.id} className="rounded-lg border border-border bg-bg px-3 py-2">
-                      <p className="text-[11px] uppercase tracking-wider text-muted">{plan.label}</p>
-                      <p className="font-mono text-sm">
-                        <span className="text-down">{fmt(plan.stopPrice, digits(plan.stopPrice))}</span>
-                        <span className="mx-1 text-muted">/</span>
-                        <span className="text-up">{fmt(plan.targetPrice, digits(plan.targetPrice))}</span>
-                      </p>
-                      <p className="font-mono text-[11px] text-muted">
-                        target first {share(row.target.hits, row.target.n)} · stop first {share(row.stop.hits, row.stop.n)} · average {signed(row.average, 2)}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="mt-1 text-[11px] text-muted">
-                Simply holding for the same {entryResults.horizon} sessions averaged {signed(read.scored.hold, 2)}.{" "}
-                {(() => {
-                  const scored = read.scored;
-                  const name = (id: string) => read.plans.find((x) => x.id === id)?.label ?? id;
-                  const higher = scored.plans.filter((p) => p.average > scored.hold);
-                  const clear = higher.filter((p) => p.average - scored.hold > 2 * p.averageSe);
-                  if (!higher.length) return "No stop-and-target plan beat that.";
-                  if (!clear.length) return `${higher.map((p) => name(p.id)).join(" and ")} averaged a little more, by less than two standard errors, so no plan is shown to beat it.`;
-                  return `${clear.map((p) => name(p.id)).join(" and ")} averaged more by over two standard errors, though markets in a class move together, so that error is too narrow.`;
-                })()}
-              </p>
-            </div>
-          )}
-
-          {read.adds.length > 0 && read.scored && (
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-up">If adding: where a resting buy order has filled, next {entryResults.horizon} sessions</p>
-              <p className="mt-1 font-mono text-sm">
-                {read.adds.map((level) => `${Math.round(level.odds * 100)}%: ${fmt(level.price, digits(level.price))}`).join("   ·   ")}
-              </p>
-            </div>
-          )}
-
-          <div>
-            <button type="button" onClick={() => setWhy((open) => !open)} aria-expanded={why} className="text-xs text-primary hover:underline">
-              {why ? "Hide the reasons" : `Why: ${read.status.why.length} reasons`}
-            </button>
-            {why && (
-              <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm text-muted">
-                {read.status.why.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            )}
-          </div>
+        <div className="border-t border-border px-4 py-3">
+          <p className="text-sm">
+            <span className={`font-medium ${style.text}`}>{read.status.headline}.</span> {read.status.why[0]}
+          </p>
         </div>
       )}
 
-      <div className="flex gap-4 border-t border-border px-4 py-2 text-xs">
-        <button type="button" onClick={onOpen} className="text-primary hover:underline">Chart and full levels →</button>
-        <button type="button" onClick={onRemove} className="ml-auto text-muted hover:text-down">Remove</button>
+      <div className="divide-y divide-border border-t border-border">
+        {sell && (sell.lines.length > 0 || flip) && (
+          <Fold summary="The sell reading in full" hint={`${sell.lines.length + (flip ? 1 : 0)} notes`}>
+            <ul className="space-y-1.5 text-sm text-muted">
+              {flip && (
+                <li>
+                  In a century of US industry baskets, when the price stood {flip.band.replace(" above L", "")} above the level, the month-end check turned the rule to sell {Math.round(flip.rate * 100)} times in 100 ({flip.months.toLocaleString()} cases). That is a past rate for baskets of stocks, not a forecast for this fund.
+                </li>
+              )}
+              {sell.lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+
+        {sell && sell.state !== "none" && (
+          <Fold summary={`${SELL_TESTS.length} other ways to buy and sell were tested`} hint={SELL_TESTS.some((t) => t.pass) ? `${SELL_TESTS.filter((t) => t.pass).length} passed` : "none passed"}>
+            <ul className="space-y-1.5 text-sm text-muted">
+              {SELL_TESTS.map((t) => (
+                <li key={t.id}>
+                  <span className="text-fg">{t.asked}</span> {t.found}
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+
+        {read && (read.exits.length > 0 || read.plans.length > 0 || read.adds.length > 0) && read.scored && (
+          <Fold summary="Price levels" hint={`next ${entryResults.horizon} sessions`}>
+            <div className="space-y-4">
+              {read.exits.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-down">If selling: where a resting sell order has traded, next {entryResults.horizon} sessions</p>
+                  <div className="mt-2 grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
+                    {read.exits.map((level) => {
+                      const row = read.scored?.exits.find((r) => r.odds === level.odds);
+                      const fromPaid = gainOn(holding.paid, level.price);
+                      return (
+                        <div key={level.odds} className="rounded-lg border border-border bg-bg px-3 py-2">
+                          <p className="text-xs text-muted">{Math.round(level.odds * 100)}% chance</p>
+                          <p className="font-mono text-base">{fmt(level.price, digits(level.price))}</p>
+                          <p className="font-mono text-xs text-muted">
+                            {fromPaid == null ? "" : `${signed(fromPaid)} on what you paid`}
+                            {row ? ` · traded ${share(row.fills.hits, row.fills.n)} when scored` : ""}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {read.plans.length > 0 && read.scored && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-primary">A stop and a target from today's price</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                    {read.plans.map((plan) => {
+                      const row = read.scored?.plans.find((r) => r.id === plan.id);
+                      if (!row) return null;
+                      return (
+                        <div key={plan.id} className="rounded-lg border border-border bg-bg px-3 py-2">
+                          <p className="text-xs text-muted">{plan.label}</p>
+                          <p className="font-mono text-sm">
+                            <span className="text-down">{fmt(plan.stopPrice, digits(plan.stopPrice))}</span>
+                            <span className="mx-1 text-muted">/</span>
+                            <span className="text-up">{fmt(plan.targetPrice, digits(plan.targetPrice))}</span>
+                          </p>
+                          <p className="font-mono text-xs text-muted">
+                            target first {share(row.target.hits, row.target.n)} · stop first {share(row.stop.hits, row.stop.n)} · average {signed(row.average, 2)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1 text-xs text-muted">
+                    Simply holding for the same {entryResults.horizon} sessions averaged {signed(read.scored.hold, 2)}.{" "}
+                    {(() => {
+                      const scored = read.scored;
+                      const name = (id: string) => read.plans.find((x) => x.id === id)?.label ?? id;
+                      const higher = scored.plans.filter((p) => p.average > scored.hold);
+                      const clear = higher.filter((p) => p.average - scored.hold > 2 * p.averageSe);
+                      if (!higher.length) return "No stop-and-target plan beat that.";
+                      if (!clear.length) return `${higher.map((p) => name(p.id)).join(" and ")} averaged a little more, by less than two standard errors, so no plan is shown to beat it.`;
+                      return `${clear.map((p) => name(p.id)).join(" and ")} averaged more by over two standard errors, though markets in a class move together, so that error is too narrow.`;
+                    })()}
+                  </p>
+                </div>
+              )}
+
+              {read.adds.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-up">If adding: where a resting buy order has filled, next {entryResults.horizon} sessions</p>
+                  <p className="mt-1 font-mono text-sm">
+                    {read.adds.map((level) => `${Math.round(level.odds * 100)}%: ${fmt(level.price, digits(level.price))}`).join("   ·   ")}
+                  </p>
+                </div>
+              )}
+            </div>
+          </Fold>
+        )}
+
+        {read && read.status.why.length > 0 && (
+          <Fold summary="Why this reading" hint={`${read.status.why.length} reasons`}>
+            <ul className="list-disc space-y-1.5 pl-4 text-sm text-muted">
+              {read.status.why.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+
+        {context && context.lines.length > 0 && (
+          <Fold summary="Also on the public record" hint="background only">
+            <ul className="space-y-1 text-sm text-muted">
+              {context.lines.map((line) => (
+                <li key={line.source}>
+                  <a href={line.url} target="_blank" rel="noreferrer" className="text-fg underline-offset-2 hover:underline">{line.source}</a>: {line.text}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-muted">Background only. None of this has been tested here as a reason to buy or sell.</p>
+          </Fold>
+        )}
+      </div>
+
+      <div className="flex border-t border-border text-sm">
+        <button type="button" onClick={onOpen} className="flex min-h-11 flex-1 items-center px-4 text-left font-medium text-primary hover:bg-surface-2">Chart and full levels →</button>
+        <button type="button" onClick={onRemove} className="flex min-h-11 items-center border-l border-border px-4 text-muted hover:bg-surface-2 hover:text-down">Remove</button>
       </div>
     </li>
   );
@@ -344,24 +387,31 @@ export function HoldingsPage({
   const rule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-border bg-surface px-5 py-5">
-        <p className="text-xs uppercase tracking-wider text-muted">Holdings</p>
-        <h1 className="mt-1 text-2xl font-semibold">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against what has been scored` : "What you hold, read against what has been scored"}</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card says one of four things. <span className="text-primary">On the list</span>: it is on the strongest-tenth list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the strongest-tenth list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago, in a kind of market where holding only while above that level cut the worst fall. <span>No rule</span>: nothing scored on this site speaks, and the card says so.
-          {rule ? ` The list's rule keeps a name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
-        </p>
-        <p className="mt-2 max-w-3xl text-xs text-muted">
-          {outsideCheck().confirmed ? "" : "The strongest-tenth list is a lead, not a proven edge: it held in this site's own history but not on complete data that includes failed companies. "}Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.
-        </p>
-        <p className="mt-3 text-sm">To add a position, search for any market at the top of the page, open it, and press <span className="font-medium">I hold this</span>.</p>
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="px-4 pt-4 sm:px-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Holdings</p>
+          <h1 className="mt-0.5 text-xl font-semibold leading-snug tracking-tight sm:text-2xl">{holdings.length ? `${holdings.length} position${holdings.length === 1 ? "" : "s"}, read against what has been scored` : "What you hold, read against what has been scored"}</h1>
+          <p className="mt-1 text-sm text-muted">Each card leads with what the one tested sell rule says, then what you paid and where it is now.</p>
+        </div>
+        <Fold summary="How to read this" className="mt-2 border-t border-border">
+          <div className="space-y-2 text-muted">
+            <p>
+              Each card says one of four things. <span className="text-primary">On the list</span>: it is on the strongest-tenth list, which the list's rule keeps. <span className="text-down">Exit</span>: it has dropped off the strongest-tenth list, where the scored rule lets it go because the edge is gone. <span className="text-primary">Caution</span>: it is below its level of a year ago, in a kind of market where holding only while above that level cut the worst fall. <span className="text-fg">No rule</span>: nothing scored on this site speaks, and the card says so.
+              {rule ? ` The list's rule keeps a name until it drops off at a monthly check, typically ${rule.medianStay} months.` : ""}
+            </p>
+            <p className="text-xs">
+              {outsideCheck().confirmed ? "" : "The strongest-tenth list is a lead, not a proven edge: it held in this site's own history but not on complete data that includes failed companies. "}Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.
+            </p>
+            <p className="text-fg">To add a position, search for any market at the top of the page, open it, and press <span className="font-medium">I hold this</span>.</p>
+          </div>
+        </Fold>
         {offered.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-2 sm:px-5">
             <span className="text-xs text-muted">From your watchlist:</span>
             {offered.map((item) => {
               const price = livePrice(item.id);
               return (
-                <button key={item.id} type="button" disabled={price == null} onClick={() => price != null && onAdd(item, price)} title={price == null ? "No live price yet" : `Add at ${price}`} className="rounded-full border border-border px-2.5 py-1 font-mono text-xs hover:bg-surface-2 disabled:opacity-50">
+                <button key={item.id} type="button" disabled={price == null} onClick={() => price != null && onAdd(item, price)} title={price == null ? "No live price yet" : `Add at ${price}`} className="inline-flex min-h-11 items-center rounded-full border border-border px-3 font-mono text-sm hover:bg-surface-2 disabled:opacity-50">
                   + {item.symbol}
                 </button>
               );
@@ -376,7 +426,7 @@ export function HoldingsPage({
         </section>
       )}
 
-      <ul className="grid gap-4 xl:grid-cols-2">
+      <ul className="grid min-w-0 gap-4 xl:grid-cols-2">
         {holdings.map((holding) => (
           <HoldingCard
             key={holding.id}
@@ -387,6 +437,7 @@ export function HoldingsPage({
             plays={plays}
             fund={funds?.find((f) => f.symbol === holding.symbol)}
             fundsKnown={Array.isArray(funds)}
+            fundsFailed={funds === null}
             onPaid={(paid) => onPaid(holding.id, paid)}
             onRemove={() => onRemove(holding.id)}
             onOpen={() => onOpen(holding)}

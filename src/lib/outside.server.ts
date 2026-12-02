@@ -1,6 +1,8 @@
 import type { Sql } from "@/lib/db";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import { READERS } from "@/lib/outside/readers";
+import { readersFor } from "@/lib/outside-prefilter";
+import { outsideMemo, withFetchMemo } from "@/lib/fetch-memo";
 import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
 import { isHoldingContext, isOutsideReads, keepOld, parseKept, sharedFill } from "@/lib/bets-guard";
 
@@ -53,7 +55,11 @@ async function fillOutside(sql: Sql, id: string, detail: BetDetail): Promise<Out
     outcomes: detail.outcomes.slice(0, 40).map((o) => ({ label: o.outcome, price: o.price })),
   };
   const now = Date.now();
-  const settled = await Promise.all(READERS.map((reader) => capped(reader(question, now), 12000, [] as OutsideRead[])));
+  // Only the readers that could apply to this question are asked (a reader skipped here is one whose own first check
+  // would have said nothing; see src/lib/outside-prefilter.ts), and they share one memory of source pages with each
+  // other and with the collector, so a feed read a minute ago for another question is not fetched again.
+  // "asked" still counts every source: each one was considered, and those skipped had nothing to say.
+  const settled = await withFetchMemo(outsideMemo, () => Promise.all(readersFor(READERS, question).map((reader) => capped(reader(question, now), 12000, [] as OutsideRead[]))));
   const reads = cleanReads(settled.flatMap((r) => (Array.isArray(r) ? r : []))).slice(0, 16);
   const fresh: OutsideReads = { reads, asked: READERS.length, at: new Date(now).toISOString() };
   // Stale while error: sources that timed out answer "nothing", which must not wipe what they said earlier today.

@@ -32,7 +32,7 @@ export function OutsideLedger({ only }: { only?: string }) {
     return (
       <p className="mt-3 rounded-xl border border-border bg-bg px-4 py-3 text-sm text-muted">
         Where an outside source disagrees with the price: {record.failed}{" "}
-        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="text-primary hover:underline">Try again</button>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-1 inline-flex min-h-11 items-center rounded-md border border-border px-3 text-primary hover:bg-surface-2">Try again</button>
       </p>
     );
   const gaps = (Array.isArray(record.gaps) ? record.gaps : []).filter((g) => !only || g.venue === only);
@@ -40,13 +40,16 @@ export function OutsideLedger({ only }: { only?: string }) {
   const usable = sources.filter((s) => s.verdict === "usable");
   const failed = sources.filter((s) => s.verdict === "nothing found");
   return (
-    <details className="mt-3 rounded-xl border border-border bg-bg" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="cursor-pointer px-4 py-3 text-sm">
-        Where an outside source disagrees with the price{" "}
+    <details className="mt-3 min-w-0 overflow-hidden rounded-xl border border-border bg-bg" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
+        <span aria-hidden="true" className="fold-chev text-muted">›</span>
+        <span className="min-w-0 flex-1">
+        <span className="font-medium">Where an outside source disagrees with the price</span>{" "}
         <span className="text-muted">
           {record.marks === 0
             ? "The record starts with the collector's next run."
             : `${gaps.length} open now by 5 points or more after fees. ${usable.length ? `${usable.map((s) => s.name).join(", ")} ${usable.length === 1 ? "has" : "have"} beaten the price so far.` : `Record since ${record.since ?? "the first mark"}: ${record.all.entries} settled paper trades${failed.length ? `; ${failed.length} source${failed.length === 1 ? "" : "s"} tested forward did not beat the price, the rest are still filling in.` : ", nothing decided yet."}`}`}
+        </span>
         </span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
@@ -58,7 +61,7 @@ export function OutsideLedger({ only }: { only?: string }) {
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
               <caption className="px-3 py-2 text-left text-xs text-muted">Open now, widest first, each at its source's latest reading. The source's chance and the exchange's quote are both from that moment; the quote may have moved since.</caption>
-              <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <thead className="text-xs text-muted">
                 <tr>
                   <th className="px-3 py-1.5 font-medium">Bet</th>
                   <th className="px-2 py-1.5 font-medium">Source</th>
@@ -95,7 +98,7 @@ export function OutsideLedger({ only }: { only?: string }) {
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
               <caption className="px-3 py-2 text-left text-xs text-muted">The record by source. "Result" is the average return per dollar staked on settled paper trades, after fees.</caption>
-              <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <thead className="text-xs text-muted">
                 <tr>
                   <th className="px-3 py-1.5 font-medium">Source</th>
                   <th className="px-2 py-1.5 text-right font-medium">Read</th>

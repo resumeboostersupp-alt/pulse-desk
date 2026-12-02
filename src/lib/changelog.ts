@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "The platform rebuilt around its prediction model",
+    changes: [
+      { kind: "model", text: "One prediction engine now decides every pick, its chance and how far to trust it, for both the prediction box and the picks board. Each pick carries one of four fixed labels: well supported, contested, price only, or thin or stale. The chance is still the exchange's price; no blend is invented." },
+      { kind: "model", text: "Every figure any outside source states is now written down and later scored against the outcome and the price, so each source earns a track record. This is measurement, not a registered test, and says 'not yet enough to say' below 100 settled questions." },
+      { kind: "feature", text: "A Model page: how a prediction is made, how accurate the price has been, every registered test with its verdict, each source's record, the forward paper record, and what data is missing." },
+      { kind: "data", text: "Thirteen more sources, 45 in all: the post counter that 'how many posts' questions settle on, box office, music charts, App Store ranks, NFL lines with their historical win rates, independent basketball, baseball and fight models, Formula 1 standings, the Bank of England's market-implied rate path, official figures for other countries, release dates and the Fed's meeting calendar, and company earnings dates." },
+      { kind: "fix", text: "Fed questions whose rules give no decision date now take it from the Fed's published calendar, which restores their futures-implied chance. The collector fetches heavy sources once per run, asks each reader only about questions it could match, and reads more questions per run. Holdings opens on the first card, and outside sources are grouped under markets, models and background." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Fifteen more open sources beside each bet",
     changes: [
       { kind: "data", text: "New beside each question, where it applies: the chance the options market itself puts on a coin price level (read from Deribit's option prices), soccer, tennis and hockey ratings, central-bank rates outside the US, Treasury yields and mortgage rates, TSA counts, earthquake, hurricane and launch feeds, the AI-model leaderboard, thirty years of same-date temperatures, and on Polymarket how much money stands behind the price and who holds it." },

@@ -4,6 +4,9 @@ import { isFailed, loadBetMedia, type Failed } from "@/lib/bets.functions";
 import { leaderOf } from "@/lib/bets";
 import type { BetDetail } from "@/lib/bet-detail.server";
 import type { MediaRead } from "@/lib/bet-media";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Status } from "@/components/ui/status";
+import type { ReactNode } from "react";
 
 const ago = (iso: string) => {
   const t = Date.parse(iso);
@@ -32,17 +35,23 @@ export function BetMedia({ detail, venue, questionKey }: { detail: BetDetail; ve
     };
   }, [fetchMedia, venue, questionKey, attempt]);
 
-  if (media === undefined) return <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">Looking for what the media is saying about this…</p>;
+  const shell = (body: ReactNode) => (
+    <Panel label="What the media is predicting">
+      <PanelHeader as="h3" eyebrow="Background · news" title="What the media is predicting" />
+      {body}
+    </Panel>
+  );
+  if (media === undefined) return shell(<Status kind="loading">Looking for what the media is saying about this…</Status>);
   if (isFailed(media))
-    return (
-      <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">
-        What the media is predicting: {media.failed}{" "}
-        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="text-primary hover:underline">Try again</button>
-      </p>
+    return shell(
+      <div className="flex flex-wrap items-center justify-between gap-x-2 pb-3 pr-4 sm:pb-0">
+        <Status kind="error">{media.failed}</Status>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-4 min-h-11 rounded-md border border-border px-3 text-sm text-primary hover:bg-surface-2">Try again</button>
+      </div>,
     );
   // null is the news search not answering with nothing found before, which is not the same as no headlines.
-  if (!media) return <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">What the media is predicting: the news search did not answer, so nothing can be said about coverage right now.</p>;
-  if (media.found === 0) return <p className="rounded-lg border border-border px-4 py-3 text-xs text-muted">What the media is predicting: no headlines about this question were found in the last two weeks.</p>;
+  if (!media) return shell(<Status kind="empty">The news search did not answer, so nothing can be said about coverage right now.</Status>);
+  if (media.found === 0) return shell(<Status kind="empty">No headlines about this question were found in the last two weeks.</Status>);
 
   const lead = leaderOf(detail.outcomes, detail.exclusive);
   const named = Array.isArray(media.named) ? media.named : [];
@@ -51,39 +60,45 @@ export function BetMedia({ detail, venue, questionKey }: { detail: BetDetail; ve
   const favourite = lead?.named ? lead.label : null;
   const same = top && favourite ? top.label.toLowerCase() === favourite.toLowerCase() : null;
   return (
-    <div className="rounded-lg border border-border bg-surface px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wider text-muted">What the media is predicting</p>
-      {top ? (
-        <p className="mt-0.5 text-sm">
-          {/* The list is ranked by headlines that make a call first, so the leader is "named most" only when none makes a call. */}
-          <span className="font-medium">{top.label}</span> {top.calls > 0 ? `is the outcome most named in headlines that make a call (words like "favored", "expected", "leads"): ${top.calls}, out of ${top.headlines} of the ${media.found} headlines in the last ${media.days} days that name it` : `is the outcome headlines name most: ${top.headlines} of ${media.found} in the last ${media.days} days`}.{" "}
-          {same === true ? "That is also the price's favourite." : same === false && favourite ? `The price's favourite is ${favourite}, so the coverage and the money point at different outcomes.` : ""}
-        </p>
-      ) : (
-        <p className="mt-0.5 text-sm">
-          {media.found} headlines from {media.outlets} outlets in the last {media.days} days. {media.likely + media.unlikely === 0 ? "None uses a word that says which way it will go." : `${media.likely} use words that say it is likely ("expected to", "set to", "likely") and ${media.unlikely} words that say it is not ("unlikely", "won't", "doubt").`}
-        </p>
+    <Panel label="What the media is predicting">
+      <PanelHeader as="h3" eyebrow="Background · news" title="What the media is predicting">
+        {media.found} headline{media.found === 1 ? "" : "s"} in the last {media.days} days. Attention, not a forecast.
+      </PanelHeader>
+      <div className="px-4 py-3 sm:px-5">
+        {top ? (
+          <p className="text-sm">
+            {/* The list is ranked by headlines that make a call first, so the leader is "named most" only when none makes a call. */}
+            <span className="font-medium">{top.label}</span> {top.calls > 0 ? `is the outcome most named in headlines that make a call (words like "favored", "expected", "leads"): ${top.calls}, out of ${top.headlines} of the ${media.found} headlines in the last ${media.days} days that name it` : `is the outcome headlines name most: ${top.headlines} of ${media.found} in the last ${media.days} days`}.{" "}
+            {same === true ? "That is also the price's favourite." : same === false && favourite ? `The price's favourite is ${favourite}, so the coverage and the money point at different outcomes.` : ""}
+          </p>
+        ) : (
+          <p className="text-sm">
+            {media.found} headlines from {media.outlets} outlets in the last {media.days} days. {media.likely + media.unlikely === 0 ? "None uses a word that says which way it will go." : `${media.likely} use words that say it is likely ("expected to", "set to", "likely") and ${media.unlikely} words that say it is not ("unlikely", "won't", "doubt").`}
+          </p>
+        )}
+        {named.length > 1 && (
+          <p className="mt-1 text-sm text-muted">
+            Then: {named.slice(1).map((n) => `${n.label} (${n.headlines}${n.calls ? `, ${n.calls} calls` : ""})`).join(", ")}.
+          </p>
+        )}
+      </div>
+      {headlines.length > 0 && (
+        <ul className="divide-y divide-border border-t border-border">
+          {headlines.map((h, i) => (
+            <li key={`${h.url}-${i}`}>
+              <a href={h.url} target="_blank" rel="noreferrer" className="block min-h-11 px-4 py-2 text-sm hover:bg-surface-2 sm:px-5">
+                <span className="text-fg">{h.title}</span>{" "}
+                <span className="text-xs text-muted" suppressHydrationWarning>
+                  {h.outlet}, {ago(h.date)}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
-      {named.length > 1 && (
-        <p className="mt-1 text-xs text-muted">
-          Then: {named.slice(1).map((n) => `${n.label} (${n.headlines}${n.calls ? `, ${n.calls} calls` : ""})`).join(", ")}.
-        </p>
-      )}
-      <ul className="mt-2 space-y-1 text-xs">
-        {headlines.map((h, i) => (
-          <li key={`${h.url}-${i}`}>
-            <a href={h.url} target="_blank" rel="noreferrer" className="hover:underline">
-              {h.title}
-            </a>{" "}
-            <span className="text-muted" suppressHydrationWarning>
-              {h.outlet}, {ago(h.date)}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-2 text-[11px] text-muted">
+      <p className="border-t border-border px-4 py-3 text-xs text-muted sm:px-5">
         Headlines from a public news search, matched to this question by its words, so some may be about something else. Being named often is attention, not a forecast. Whether coverage predicts outcomes better than the price has not been tested here, so it does not change the prediction above.
       </p>
-    </div>
+    </Panel>
   );
 }

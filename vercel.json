@@ -1,4 +1,5 @@
 {
+  "fluid": true,
   "installCommand": "npm install --omit=dev --no-audit --no-fund",
   "crons": [
     {

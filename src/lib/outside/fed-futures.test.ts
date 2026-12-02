@@ -194,14 +194,17 @@ test("no chance when the decision date cannot be found (the 84-where-95-was-righ
   const hike = dated.find((r) => r.chanceFor === "Hike 25bps")!;
   // (95.923 -> 4.077 average; 9 days at 3.89, 22 after -> 4.1535; +26.35 bp -> 94.6% for 25, 5.4% for 50.)
   assert.ok(Math.abs(hike.chance! - 0.946) < 0.002, String(hike.chance));
+  // With no date in the rules, the Fed's published calendar supplies it (December 2026: the 9th), so the same
+  // decision-date arithmetic applies and the answer is the dated one, never the 84 the old fallback gave.
   for (const rules of ["", "If the Federal Reserve hikes at its December 2026 meeting, resolves Yes."]) {
     const reads = await withFeeds(() => readFedFutures(q("Fed decision in Dec 2026?", rules, outcomes), NOW));
-    assert.equal(reads.length, 1, rules);
-    assert.equal(reads[0].chance, undefined);
-    assert.match(reads[0].detail, /do not give the decision date/);
-    assert.doesNotMatch(reads[0].detail, /84%/);
+    const again = reads.find((r) => r.chanceFor === "Hike 25bps")!;
+    assert.ok(Math.abs(again.chance! - 0.946) < 0.002, String(again.chance));
+    assert.match(again.method ?? "", /before the decision/);
+    assert.ok(reads.some((r) => /published meeting calendar/.test(r.detail)));
+    assert.ok(reads.every((r) => !/84%/.test(r.detail)));
   }
-  // Upper-bound questions without a date get no chance either.
-  const upper = await withFeeds(() => readFedFutures(q("Fed funds rate after Dec 2026 meeting?: Above 4.00%", "If the upper bound of the target range is above 4.00% after the December 2026 meeting", ["Above 4.00%"]), NOW));
-  assert.ok(upper.every((r) => r.chance === undefined));
+  // A month with no meeting on the calendar still gets no chance.
+  const none = await withFeeds(() => readFedFutures(q("Fed decision in Nov 2026?", "", outcomes), NOW));
+  assert.ok(none.every((r) => r.chance === undefined));
 });

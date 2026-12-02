@@ -11,6 +11,7 @@ import { grokPwaPlugin } from "./scripts/grok-pwa-plugin.mjs";
 // @ts-expect-error JS plugin alongside the TS vite config
 import { appEnvPlugin } from "./scripts/app-env-plugin.mjs";
 import { isMigrationFile } from "./scripts/migration-plan.mjs";
+import { FUNCTION_MAX_SECONDS } from "./src/lib/function-limits";
 
 /** The files `src/lib/db.ts` globs — same directory, same non-recursive scope. */
 function hasGlobbedMigrations(root: string): boolean {
@@ -175,6 +176,10 @@ export default defineConfig(({ command, isPreview }) => ({
             // manifest + head-tag middleware). Nitro v3 defaults serverDir to
             // false, so removing this silently unwires /?install=1 on deploys.
             serverDir: "./server",
+            // Every route runs in the one server function, so this sets the time limit for /api/tick, /api/collect
+            // and the server functions alike. The collector's budgets derive from the same constant
+            // (src/lib/function-limits.ts); vercel.json turns on Fluid compute, without which Hobby allows 60 s.
+            vercel: { functions: { maxDuration: FUNCTION_MAX_SECONDS } },
           }),
         ]
       : []),

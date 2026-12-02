@@ -92,19 +92,19 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
   const fields = (gaps?.fields ?? []).filter((field) => !only || field.venue === only);
 
   return (
-    <div id="bet-gaps" className="mt-3 scroll-mt-20 rounded-xl border border-primary/40 bg-bg">
+    <div id="bet-gaps" className="mt-3 min-w-0 scroll-mt-20 overflow-hidden rounded-xl border border-primary/40 bg-bg">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-muted">Prices that are provably wrong</p>
+          <p className="text-xs uppercase tracking-wider text-muted">Prices that are provably wrong</p>
           <p className="mt-0.5 text-sm">Where two prices cannot both be right, and what each is worth after both exchanges' fees, the shares really on offer, and what cash would earn meanwhile.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {open && (
-            <button type="button" onClick={onReload} disabled={gaps === undefined} className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-50">
+            <button type="button" onClick={onReload} disabled={gaps === undefined} className="min-h-11 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-surface-2 disabled:opacity-50">
               Check again now
             </button>
           )}
-          <button type="button" onClick={onToggle} aria-expanded={open} className="rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2">
+          <button type="button" onClick={onToggle} aria-expanded={open} className="min-h-11 rounded-md border border-primary px-3 py-1.5 text-sm text-primary hover:bg-surface-2">
             {open ? "Hide the list" : "Show the list"}
           </button>
         </div>
@@ -115,17 +115,17 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
         <div className="border-t border-border">
           <div className="grid gap-3 px-4 py-3 sm:grid-cols-3">
             <div className="rounded-lg border border-border px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wider text-muted">Pay after both fees, now</p>
+              <p className="text-xs uppercase tracking-wider text-muted">Pay after both fees, now</p>
               <p className="mt-0.5 font-mono text-lg">{gaps.liveChecked ? paying.length : "—"} <span className="font-sans text-xs text-muted">of {gaps.liveChecked} pairs checked</span></p>
               <p className="text-xs text-muted">{paying.length ? `${money(total)} in all${stake != null ? `, at up to ${money(stake)} each` : ", buying everything on offer"}` : gaps.liveChecked ? "Nothing can be locked in at this moment." : gaps.liveNote || "The live check did not run."}</p>
             </div>
             <div className="rounded-lg border border-border px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wider text-muted">Of those, beat cash</p>
+              <p className="text-xs uppercase tracking-wider text-muted">Of those, beat cash</p>
               <p className="mt-0.5 font-mono text-lg">{rate != null && gaps.liveChecked ? beating.length : "—"}</p>
               <p className="text-xs text-muted">{gaps.cash ? `Cash is the ${(gaps.cash.rate * 100).toFixed(2)}% a year the US Treasury pays on its bills (its own figure for ${gaps.cash.asOf}).` : "The Treasury's bill rate could not be read, so no comparison with cash is made."}</p>
             </div>
             <div className="rounded-lg border border-border px-3 py-2">
-              <p className="text-[11px] uppercase tracking-wider text-muted">How long gaps last</p>
+              <p className="text-xs uppercase tracking-wider text-muted">How long gaps last</p>
               <p className="mt-0.5 font-mono text-lg">{log && log.closedMedianMinutes != null ? lasted(log.closedMedianMinutes) : "—"}</p>
               <p className="text-xs text-muted">{log && log.closed ? `The middle one of ${log.closed} that closed in the last week. ${log.checks} checks were written down, about one every quarter of an hour.` : `Too soon to say. The check has been written down ${log?.checks ?? 0} time${log?.checks === 1 ? "" : "s"}; it runs about every quarter of an hour from now on.`}</p>
             </div>
@@ -133,7 +133,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border px-4 py-3 text-sm">
             <label className="flex items-center gap-2">
               Money to put into each: $
-              <input inputMode="decimal" aria-label="Dollars to put into each pair" value={stakeText} onChange={(event) => setStakeText(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="all on offer" className="w-28 rounded-md border border-border bg-bg px-2 py-1 font-mono text-sm" />
+              <input inputMode="decimal" aria-label="Dollars to put into each pair" value={stakeText} onChange={(event) => setStakeText(event.target.value.replace(/[^0-9.]/g, ""))} placeholder="all on offer" className="min-h-11 w-28 rounded-md border border-border bg-bg px-2 py-1 font-mono text-base sm:text-sm" />
             </label>
             <span className="flex flex-wrap items-center gap-2">
               {alert.on ? (
@@ -141,12 +141,12 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                   <span className="text-up">Alerts on in this browser</span>
                   <label className="flex items-center gap-1 text-muted">
                     for gaps locking in at least $
-                    <input inputMode="decimal" aria-label="Smallest gap to alert on, in dollars" value={alert.min} onChange={(event) => keep({ on: true, min: Number(event.target.value.replace(/[^0-9.]/g, "")) || 1 })} className="w-14 rounded-md border border-border bg-bg px-2 py-0.5 font-mono text-sm" />
+                    <input inputMode="decimal" aria-label="Smallest gap to alert on, in dollars" value={alert.min} onChange={(event) => keep({ on: true, min: Number(event.target.value.replace(/[^0-9.]/g, "")) || 1 })} className="min-h-11 w-16 rounded-md border border-border bg-bg px-2 py-0.5 font-mono text-base sm:text-sm" />
                   </label>
-                  <button type="button" onClick={() => keep({ ...alert, on: false })} className="text-primary hover:underline">Turn off</button>
+                  <button type="button" onClick={() => keep({ ...alert, on: false })} className="inline-flex min-h-11 items-center px-2 text-primary hover:underline">Turn off</button>
                 </>
               ) : (
-                <button type="button" onClick={turnOn} className="rounded-md border border-border px-3 py-1 hover:bg-surface-2">Alert me when a new gap opens</button>
+                <button type="button" onClick={turnOn} className="min-h-11 rounded-md border border-border px-3 py-1 hover:bg-surface-2">Alert me when a new gap opens</button>
               )}
             </span>
             {alertNote && <span className="text-down">{alertNote}</span>}
@@ -156,7 +156,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
           </p>
           <div className="overflow-x-auto border-t border-border">
             <table className="w-full text-left text-sm">
-              <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-4 py-2 font-medium">Same bet on both exchanges</th>
                   <th className="px-2 py-2 font-medium">Buy "yes"</th>
@@ -181,14 +181,14 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                     <tr key={`${gap.ids.kalshi}|${gap.ids.polymarket}`} className={`border-t border-border align-top ${there ? "" : "text-muted"}`}>
                       <td className="px-4 py-1.5">
                         <span className="font-medium">{gap.outcome}</span> · {gap.question}
-                        <span className="block text-[11px] text-muted">Polymarket calls it "{gap.polymarket.event}".</span>
-                        {gap.differs && <span className="block text-[11px] text-down">Set aside, not counted: {gap.differs}. If those dates decide the bet, buying both sides locks in nothing.</span>}
+                        <span className="block text-xs text-muted">Polymarket calls it "{gap.polymarket.event}".</span>
+                        {gap.differs && <span className="block text-xs text-down">Set aside, not counted: {gap.differs}. If those dates decide the bet, buying both sides locks in nothing.</span>}
                         {there && gap.flags.map((flag) => (
-                          <span key={flag} className="block text-[11px] text-down">Check: {flag}</span>
+                          <span key={flag} className="block text-xs text-down">Check: {flag}</span>
                         ))}
                         {(there || gap.differs) && gap.rules && (
-                          <details className="mt-0.5 text-[11px] text-muted">
-                            <summary className="cursor-pointer text-primary">{gap.flags.length ? "Read both sets of rules" : "No difference caught by machine. Read both sets of rules"}</summary>
+                          <details className="mt-0.5 text-xs text-muted">
+                            <summary className="inline-flex min-h-11 cursor-pointer items-center text-primary">{gap.flags.length ? "Read both sets of rules" : "No difference caught by machine. Read both sets of rules"}</summary>
                             <p className="mt-1"><span className="font-medium text-fg">Kalshi:</span> {gap.rules.kalshi || "not published in its listing."}</p>
                             <p className="mt-1"><span className="font-medium text-fg">Polymarket:</span> {gap.rules.polymarket || "not published in its listing."}</p>
                           </details>
@@ -202,13 +202,13 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       </td>
                       <td className={`px-2 py-1.5 font-mono ${live && live.net > 0 && !gap.differs ? "text-up" : ""}`}>
                         {!live ? <span className="font-sans">could not be checked</span> : gap.differs ? <span className="font-sans text-muted">set aside</span> : live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : live.gap > 0 ? <span className="font-sans">eaten by fees</span> : <span className="font-sans">gone: both now cost {((1 - live.gap) * 100).toFixed(1)}¢</span>}
-                        {live && live.gap > 0 && !gap.differs && <span className="block font-sans text-[11px] text-muted">{(live.gap * 100).toFixed(1)}¢ gap less {(live.fees * 100).toFixed(1)}¢ fees</span>}
+                        {live && live.gap > 0 && !gap.differs && <span className="block font-sans text-xs text-muted">{(live.gap * 100).toFixed(1)}¢ gap less {(live.fees * 100).toFixed(1)}¢ fees</span>}
                       </td>
                       <td className="px-2 py-1.5 font-mono">
                         {!live || !(live.gap > 0) || gap.differs ? "—" : !w ? <span className="font-sans">{live.shares == null && !live.walk?.steps.length ? "size not published" : "under one pair pays"}</span> : (
                           <>
                             <span className="text-up">+{money(w.profit)}</span>
-                            <span className="block font-sans text-[11px] text-muted">{w.pairs.toLocaleString()} pairs for {money(w.outlay)} put in{w.capped ? "; the books hold no more that pays" : ""}{live.walk?.deep ? "" : "; best prices only"}</span>
+                            <span className="block font-sans text-xs text-muted">{w.pairs.toLocaleString()} pairs for {money(w.outlay)} put in{w.capped ? "; the books hold no more that pays" : ""}{live.walk?.deep ? "" : "; best prices only"}</span>
                           </>
                         )}
                       </td>
@@ -216,20 +216,20 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                         {!there ? "—" : w.cash == null ? "not compared" : beats ? (
                           <>
                             <span className="font-mono text-up">+{money(w.profit - w.cash)}</span>
-                            <span className="block text-[11px] text-muted">cash would earn {money(w.cash)} by {until ?? "the close"}</span>
+                            <span className="block text-xs text-muted">cash would earn {money(w.cash)} by {until ?? "the close"}</span>
                           </>
                         ) : (
                           <>
                             <span className="text-down">cash earns more</span>
-                            <span className="block text-[11px] text-muted">{money(w.cash)} by {until ?? "the close"}, against {money(w.profit)}</span>
+                            <span className="block text-xs text-muted">{money(w.cash)} by {until ?? "the close"}, against {money(w.profit)}</span>
                           </>
                         )}
                       </td>
                       <td className="px-4 py-1.5">
-                        {!there ? "—" : !gap.seen || gap.seen.checks <= 1 ? <span className="rounded bg-primary/15 px-1.5 py-0.5 text-[11px] text-primary">new at this check</span> : (
+                        {!there ? "—" : !gap.seen || gap.seen.checks <= 1 ? <span className="rounded bg-primary/15 px-1.5 py-0.5 text-xs text-primary">new at this check</span> : (
                           <>
                             {lasted((Date.now() - Date.parse(gap.seen.first)) / 60000)}
-                            <span className="block text-[11px] text-muted">seen in {gap.seen.checks} checks running</span>
+                            <span className="block text-xs text-muted">seen in {gap.seen.checks} checks running</span>
                           </>
                         )}
                       </td>
@@ -249,7 +249,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
           </div>
           <div className="overflow-x-auto border-t border-border">
             <table className="w-full text-left text-sm">
-              <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-4 py-2 font-medium">A harder outcome priced above an easier one</th>
                   <th className="px-2 py-2 font-medium">Buy "yes" on the easier</th>
@@ -266,11 +266,11 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                     <tr key={`${gap.venue}|${gap.easy.id}|${gap.hard.id}`} className={`border-t border-border ${net != null && net > 0 ? "" : "text-muted"}`}>
                       <td className="px-4 py-1.5">
                         {gap.url ? <a href={gap.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{gap.event}</a> : gap.event}
-                        <span className="ml-1 text-[11px] text-muted">{VENUE[gap.venue]}</span>
-                        <span className="block text-[11px] text-muted">"{gap.easy.label}" happens whenever "{gap.hard.label}" does, so it cannot be worth less.</span>
+                        <span className="ml-1 text-xs text-muted">{VENUE[gap.venue]}</span>
+                        <span className="block text-xs text-muted">"{gap.easy.label}" happens whenever "{gap.hard.label}" does, so it cannot be worth less.</span>
                       </td>
-                      <td className="px-2 py-1.5 font-mono">{gap.easy.label} {cents(live ? live.easyAsk : gap.easy.ask)}{!live && <span className="block font-sans text-[11px] text-muted">stored</span>}</td>
-                      <td className="px-2 py-1.5 font-mono">{gap.hard.label} {live ? (live.hardBid == null ? "—" : cents(1 - live.hardBid)) : cents(1 - gap.hard.bid)}{!live && <span className="block font-sans text-[11px] text-muted">stored</span>}</td>
+                      <td className="px-2 py-1.5 font-mono">{gap.easy.label} {cents(live ? live.easyAsk : gap.easy.ask)}{!live && <span className="block font-sans text-xs text-muted">stored</span>}</td>
+                      <td className="px-2 py-1.5 font-mono">{gap.hard.label} {live ? (live.hardBid == null ? "—" : cents(1 - live.hardBid)) : cents(1 - gap.hard.bid)}{!live && <span className="block font-sans text-xs text-muted">stored</span>}</td>
                       <td className={`px-2 py-1.5 font-mono ${net != null && net > 0 ? "text-up" : ""}`}>
                         {!live ? <span className="font-sans">not checked live: {gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢ stored` : "nothing after fees"}</span> : live.gap == null || live.gap <= 0 ? <span className="font-sans">gone</span> : live.net != null && live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : <span className="font-sans">eaten by fees</span>}
                       </td>
@@ -291,7 +291,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
           </div>
           <div className="overflow-x-auto border-t border-border">
             <table className="w-full text-left text-sm">
-              <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr>
                   <th className="px-4 py-2 font-medium">One-winner question where the bids add to more than 100</th>
                   <th className="px-2 py-2 font-medium">Outcomes</th>
@@ -308,16 +308,16 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                     <tr key={`${field.venue}|${field.event}`} className={`border-t border-border ${net > 0 ? "" : "text-muted"}`}>
                       <td className="px-4 py-1.5">
                         {field.url ? <a href={field.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{field.event}</a> : field.event}
-                        <span className="ml-1 text-[11px] text-muted">{VENUE[field.venue]}</span>
+                        <span className="ml-1 text-xs text-muted">{VENUE[field.venue]}</span>
                       </td>
                       <td className="px-2 py-1.5 font-mono">{live ? live.legs : field.outcomes}</td>
                       <td className="px-2 py-1.5 font-mono">
                         {((live ? live.bids : field.bids) * 100).toFixed(1)}
-                        {!live && <span className="block font-sans text-[11px] text-muted">stored, not checked live</span>}
+                        {!live && <span className="block font-sans text-xs text-muted">stored, not checked live</span>}
                       </td>
                       <td className={`px-2 py-1.5 font-mono ${net > 0 ? "text-up" : ""}`}>
                         {net > 0 ? `+${(net * 100).toFixed(1)}¢` : live && live.bids <= 1 ? <span className="font-sans">gone</span> : <span className="font-sans">eaten by fees</span>}
-                        {net > 0 && <span className="block font-sans text-[11px] text-muted">for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString()} sets on offer` : ""}</span>}
+                        {net > 0 && <span className="block font-sans text-xs text-muted">for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString()} sets on offer` : ""}</span>}
                       </td>
                       <td className="px-4 py-1.5 font-mono">{amount(field.venue, field.volumeDay)}</td>
                     </tr>

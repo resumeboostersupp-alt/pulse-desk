@@ -12,7 +12,9 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
       { name: "description", content: "Public-data market and event desk with entry and exit signals." },
-      { name: "theme-color", content: "#101411" },
+      // The browser bar follows the theme: the page's own background in each, matching styles.css.
+      { name: "theme-color", content: "#f4f6f2", media: "(prefers-color-scheme: light)" },
+      { name: "theme-color", content: "#101411", media: "(prefers-color-scheme: dark)" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
