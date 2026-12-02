@@ -27,6 +27,22 @@ export function RuleFlagLines({ rules }: { rules: RuleFlags | null | undefined }
           ))}
         </ul>
       )}
+      {rules.readings && rules.readings.length > 0 && (
+        <Fold summary="All price readings for this stock" hint={`as of its ${rules.month} month-end`} className="mt-2" inset>
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {rules.readings.map((r) => (
+                <tr key={r.label} className="border-t border-border">
+                  <td className="py-1 pr-2 text-muted">{r.label}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{r.value}</td>
+                  <td className="py-1 text-right text-xs text-muted">{r.place ?? ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-muted">These are the readings all {R.rules.length} tested rules use, from month-end prices with payouts folded in. Facts about the past: most rules built on them failed their test, so a reading on its own says nothing about what comes next.</p>
+        </Fold>
+      )}
       <p className="mt-1 text-xs text-muted">
         {R.rules.length} rules were tested together; {passed.length} cleared the bar{sellPassed === 0 ? ", and no sell rule did, so the site names no sell targets from rules" : ""}. Passed on history only; flags are not yet proven forward. {RULE_CAVEATS[0]}
       </p>

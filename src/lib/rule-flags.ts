@@ -6,7 +6,9 @@ import { ruleSweepResults } from "./rule-sweep-results.ts";
 import type { MonthBar } from "./price-target.ts";
 
 export type RuleFlag = { id: string; side: "buy" | "sell"; label: string; gapMonthly: number; hitRate: number; survivorProne: boolean };
-export type RuleFlags = { month: string; cutsMonth: string; tested: number; flags: RuleFlag[] };
+/** One price reading of the stock, in plain words, with where it sits among other stocks when the run kept cuts for it. */
+export type ReadingLine = { label: string; value: string; place: string | null };
+export type RuleFlags = { month: string; cutsMonth: string; tested: number; flags: RuleFlag[]; readings?: ReadingLine[] };
 type Sweep = { rules: readonly { id: string; verdict: string; gap: { whole: number | null }; hitRate: number | null }[]; live: { month: string; cuts: Record<string, Record<string, number>>; sectorR12: Record<string, number> } | null };
 
 /** Note written AFTER the run, on reading its result: rules that pick fallen or wild stocks are the ones a file of
@@ -35,7 +37,32 @@ export function ruleFlags(bars: MonthBar[], sector: string | null, sweep: Sweep 
     try { on = rule.test(rd, sweep.live.cuts as never) === true; } catch { on = false; }
     if (on) flags.push({ id: rule.id, side: rule.side, label: rule.label, gapMonthly: p.gap.whole ?? 0, hitRate: p.hitRate ?? 0, survivorProne: SURVIVOR_PRONE.has(rule.id) });
   }
-  return { month: last[last.length - 1].month, cutsMonth: sweep.live.month, tested: passed.length, flags };
+  return { month: last[last.length - 1].month, cutsMonth: sweep.live.month, tested: passed.length, flags, readings: readingLines(rd, sweep.live.cuts) };
+}
+
+const pct = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+/** Every reading the rules use, for display. Facts about past prices: none is a flag. */
+export function readingLines(rd: NonNullable<ReturnType<typeof readings>>, cuts: Record<string, Record<string, number>>): ReadingLine[] {
+  const place = (k: string, v: number | null): string | null => {
+    const q = cuts[k];
+    if (!q || v == null) return null;
+    return v >= q.p90 ? "top tenth of stocks" : v >= q.p67 ? "top third" : v <= q.p10 ? "bottom tenth of stocks" : v <= q.p33 ? "bottom third" : "middle third";
+  };
+  const row = (label: string, k: string, v: number | null, value: string): ReadingLine => ({ label, value, place: place(k, v) });
+  return [
+    row("Return, last month", "r1", rd.r1, pct(rd.r1)),
+    row("Return, last 3 months", "r3", rd.r3, pct(rd.r3)),
+    row("Return, last 6 months", "r6", rd.r6, pct(rd.r6)),
+    row("Return, last 12 months", "r12", rd.r12, pct(rd.r12)),
+    row("Return, 12 months to a month ago", "m12_1", rd.m12_1, pct(rd.m12_1)),
+    row("Return, the two years before last", "lt", rd.lt, pct(rd.lt)),
+    ...(rd.rel == null ? [] : [row("12-month return against its sector's average", "rel", rd.rel, pct(rd.rel))]),
+    row("Against its 12-month high", "hi", rd.hi, rd.hi >= 1 ? "at the high" : `${((1 - rd.hi) * 100).toFixed(1)}% below`),
+    row("Against its 12-month low", "lo", rd.lo, rd.lo <= 1 ? "at the low" : `${((rd.lo - 1) * 100).toFixed(1)}% above`),
+    row("Against its 10-month average price", "ma10", rd.ma10, `${pct(rd.ma10 - 1)}`),
+    row("Months up, of the last 12", "ups", rd.ups, String(rd.ups)),
+    row("Typical monthly swing, last 12 months", "vol", rd.vol, `±${(rd.vol * 100).toFixed(1)}%`),
+  ];
 }
 
 export const RULE_CAVEATS = [

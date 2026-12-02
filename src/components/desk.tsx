@@ -19,6 +19,7 @@ import { Picks } from "@/components/picks";
 import { PriceTarget } from "@/components/price-target";
 import { StockFactsCard } from "@/components/stock-facts";
 import { EarningsOutlook, NoEarnings } from "@/components/earnings-outlook";
+import { AssetContext } from "@/components/asset-context";
 import { ExploderStudy } from "@/components/exploder-study";
 import { EntryOpenClose } from "@/components/entry-open-close";
 import { EntrySpread } from "@/components/entry-spread";
@@ -1004,6 +1005,9 @@ export function Desk() {
                       <StockFactsCard symbol={selected.symbol} />
                     </div>
                   )}
+                  <div className="mb-4">
+                    <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={series?.price ?? selected.price} />
+                  </div>
                   <div className="mb-3 flex flex-wrap gap-2">
                     {([
                       [60, "3M"],

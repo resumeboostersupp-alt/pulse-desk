@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
 import { loadEarningsOutlookView, type EarningsOutlook as View } from "@/lib/earnings-outlook.functions";
 import { BEAT_CAVEATS, isBeat } from "@/lib/earnings-beat";
 import { earningsBeatResults as R } from "@/lib/earnings-beat-results";
@@ -100,6 +101,41 @@ export function EarningsOutlook({ symbol }: { symbol: string }) {
               </tbody>
             </table>
           </div>
+          {view.forecasts && view.forecasts.quarterly.length + view.forecasts.yearly.length > 0 && (
+            <Fold summary="Analysts' forecasts ahead" hint="every quarter and year Nasdaq lists" className="mt-3" inset>
+              {([["Quarter ending", view.forecasts.quarterly], ["Year ending", view.forecasts.yearly]] as const).map(([head, rows]) =>
+                rows.length ? (
+                  <div key={head} className="mt-2 overflow-x-auto">
+                    <table className="w-full min-w-[520px] text-left text-sm">
+                      <thead className="text-xs text-muted">
+                        <tr>
+                          <th className="py-1 pr-2 font-normal">{head}</th>
+                          <th className="py-1 pr-2 text-right font-normal">Forecast a share</th>
+                          <th className="py-1 pr-2 text-right font-normal">Lowest</th>
+                          <th className="py-1 pr-2 text-right font-normal">Highest</th>
+                          <th className="py-1 pr-2 text-right font-normal">Analysts</th>
+                          <th className="py-1 text-right font-normal">Raised / cut, 4 weeks</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((f) => (
+                          <tr key={f.period} className="border-t border-border">
+                            <td className="py-1 pr-2">{f.period}</td>
+                            <td className="py-1 pr-2 text-right font-mono">{f.consensus == null ? "–" : eps(f.consensus)}</td>
+                            <td className="py-1 pr-2 text-right font-mono">{f.low == null ? "–" : eps(f.low)}</td>
+                            <td className="py-1 pr-2 text-right font-mono">{f.high == null ? "–" : eps(f.high)}</td>
+                            <td className="py-1 pr-2 text-right font-mono">{f.analysts ?? "–"}</td>
+                            <td className="py-1 text-right font-mono">{f.up ?? "–"} / {f.down ?? "–"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : null,
+              )}
+              <p className="mt-2 text-xs text-muted">What analysts expect, not this site's view; untested here.</p>
+            </Fold>
+          )}
           <p className="mt-2 text-xs text-muted">
             Tested on {R.used} large companies: {pc(R.baseRate)} of all their reports beat the forecast. {R.verdict === "PASS" ? "A company's own record passed its test for sharpening the chance." : `A company's own record did not earn a place in the chance (${R.why}).`} Forward record: {view.forward.graded} graded so far
             {view.forward.graded ? `, ${view.forward.hits} beat` : ""}, {view.forward.open} waiting for a report. Worked out when this page opened from figures read {view.readAt ? new Date(view.readAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "today"}; the source changes them at most daily. Source: Nasdaq (Zacks figures).

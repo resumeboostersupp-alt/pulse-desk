@@ -54,6 +54,12 @@ export function StockFactsCard({ symbol }: { symbol: string }) {
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">On record for {symbol.toUpperCase()}</h2>
+      {facts?.[symbol.toUpperCase()]?.lists && (
+        <p className="mt-2 text-sm">
+          <span className="font-medium">On this site's lists: </span>
+          <span className="text-muted">{facts[symbol.toUpperCase()].lists}</span>
+        </p>
+      )}
       <StockFactLines symbol={symbol} facts={facts} always className="mt-2 !text-sm" />
       <p className="mt-2 text-xs text-muted">{FACTS_NOTE}</p>
     </section>

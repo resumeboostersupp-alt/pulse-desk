@@ -3,7 +3,7 @@
 // the forecast. Three requests to Nasdaq's public pages when a person opens a stock, kept a day per stock, silent
 // for a day after any refusal by that host (the pause is shared with the site's other Nasdaq readers).
 // Each chance is stored once per company per quarter and graded when that quarter's result appears.
-import { beatChance, isBeat, parseRevisions, type BeatChance, type BeatResults } from "./earnings-beat.ts";
+import { beatChance, isBeat, parseForecasts, parseRevisions, type BeatChance, type BeatResults, type ForecastRow } from "./earnings-beat.ts";
 import { parseEarningsDate, parseSurprises, type NextEarnings, type Surprise } from "./outside/earnings-calendar.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -18,6 +18,8 @@ export type EarningsOutlook = {
   quarters: Surprise[];
   next: NextEarnings | null;
   revisions: Revisions | null;
+  /** Analysts' forecasts for the coming quarters and years, as Nasdaq lists them. */
+  forecasts?: { quarterly: ForecastRow[]; yearly: ForecastRow[] } | null;
   readAt: string | null;
   forward: { graded: number; hits: number; open: number };
 };
@@ -95,9 +97,9 @@ export async function loadEarningsOutlook(symbolIn: string, now: Date = new Date
   const R: BeatResults = resultsIn ?? ((await import("./earnings-beat-results.ts")).earningsBeatResults as unknown as BeatResults);
   const t = now.getTime();
   const key = `earnings-outlook:${symbol}`;
-  type Stored = { at: string; quarters: Surprise[]; next: NextEarnings | null; revisions: Revisions | null };
+  type Stored = { at: string; quarters: Surprise[]; next: NextEarnings | null; revisions: Revisions | null; forecasts?: { quarterly: ForecastRow[]; yearly: ForecastRow[] } | null };
   let stored: Stored | null = sql ? ((await readKv<Stored>(sql, key).catch(() => null))?.value ?? null) : null;
-  if (stored && t - Date.parse(stored.at) >= DAY) stored = null;
+  if (stored && (t - Date.parse(stored.at) >= DAY || stored.forecasts === undefined)) stored = null;
   if (!stored) {
     if (sql) {
       const refusal = await readKv<{ at?: string }>(sql, NASDAQ_REFUSAL).catch(() => null);
@@ -116,13 +118,13 @@ export async function loadEarningsOutlook(symbolIn: string, now: Date = new Date
     }
     if (!got[0]) return { ...blank("unanswered", "Earnings not read: the source did not answer."), forward: await forwardTally(sql) };
     const json = (g: Got) => (g && "json" in g ? g.json : null);
-    stored = { at: now.toISOString(), quarters: parseSurprises(json(got[0])), next: parseEarningsDate(json(got[1]), symbol), revisions: parseRevisions(json(got[2])) };
+    stored = { at: now.toISOString(), quarters: parseSurprises(json(got[0])), next: parseEarningsDate(json(got[1]), symbol), revisions: parseRevisions(json(got[2])), forecasts: parseForecasts(json(got[2])) };
     if (sql) await writeKv(sql, key, stored).catch(() => undefined);
   }
   if (!stored.quarters.length) return { ...blank("none", "Nasdaq lists no earnings reports for this symbol. Funds do not report earnings, and a newly listed company has no record yet."), readAt: stored.at, forward: await forwardTally(sql) };
   const chance = beatChance(stored.quarters, R);
   if (sql) await logAndGrade(sql, symbol, { chance, quarters: stored.quarters, next: stored.next }, now).catch(() => undefined);
-  return { symbol, status: "ok", note: null, chance, quarters: stored.quarters, next: stored.next, revisions: stored.revisions, readAt: stored.at, forward: await forwardTally(sql) };
+  return { symbol, status: "ok", note: null, chance, quarters: stored.quarters, next: stored.next, revisions: stored.revisions, forecasts: stored.forecasts ?? null, readAt: stored.at, forward: await forwardTally(sql) };
 }
 
 /** Collector step: re-read up to three companies whose stored chance is past due, so it gets graded. */

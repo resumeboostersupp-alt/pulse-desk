@@ -32,6 +32,19 @@ export function parseRevisions(json: unknown): { quarter: string; up: number; do
   return { quarter: row.fiscalEnd, up, down, analysts: Number.isFinite(n) ? n : null, consensus: Number.isFinite(c) && row.consensusEPSForecast !== "" && row.consensusEPSForecast != null ? c : null };
 }
 
+export type ForecastRow = { period: string; consensus: number | null; high: number | null; low: number | null; analysts: number | null; up: number | null; down: number | null };
+/** Nasdaq's forecast table in full: analysts' profit forecasts for the coming quarters and years. */
+export function parseForecasts(json: unknown): { quarterly: ForecastRow[]; yearly: ForecastRow[] } {
+  const d = (json as { data?: Record<string, { rows?: unknown }> })?.data;
+  const n = (x: unknown) => (x == null || x === "" || !Number.isFinite(Number(x)) ? null : Number(x));
+  const rows = (t: unknown): ForecastRow[] =>
+    (Array.isArray((t as { rows?: unknown })?.rows) ? ((t as { rows: Array<Record<string, unknown>> }).rows) : [])
+      .filter((r) => r && typeof r.fiscalEnd === "string")
+      .slice(0, 6)
+      .map((r) => ({ period: r.fiscalEnd as string, consensus: n(r.consensusEPSForecast), high: n(r.highEPSForecast), low: n(r.lowEPSForecast), analysts: n(r.noOfEstimates), up: n(r.up), down: n(r.down) }));
+  return { quarterly: rows(d?.quarterlyForecast), yearly: rows(d?.yearlyForecast) };
+}
+
 /** The chance for a company with these reports (newest first). */
 export function beatChance(surprises: Surprise[], R: BeatResults): BeatChance {
   const three = surprises.slice(0, 3);

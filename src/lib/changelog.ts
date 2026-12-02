@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Every page of a stock, fund, future, currency or coin now shows all the site has on it",
+    changes: [
+      { kind: "feature", text: "Every coin's page now shows Coinbase and Binance side by side: last price, best bid and ask, the day's high and low, how much traded in 24 hours and 30 days, the number of trades, and the gap between the two exchanges. Both are read without a key when the page opens." },
+      { kind: "feature", text: "A new block, \"What outside sources say\", on every Markets page. For coins: what futures traders pay to hold a bet, the move the options market expects and its chance of ending above today's price, money moving in and out of the US bitcoin funds, and the market's mood. For futures and currencies: the volatility index and Treasury readings where they apply. For everything: how futures traders are positioned (CFTC), short-sale volume (FINRA) and recent company filings (SEC). These sources were being read only for prediction-market questions; now they show on the asset's own page. They are facts and other markets' prices, not part of any rule here." },
+      { kind: "feature", text: "Each stock's page now lists every price reading the tested rules use (returns over 1, 3, 6 and 12 months, distance from its high and low, against its 10-month average, months up, its usual swing, and how it compares with its sector), with where each sits among other stocks." },
+      { kind: "feature", text: "The earnings block now shows analysts' forecasts for every coming quarter and year Nasdaq lists, with the highest and lowest forecast, the number of analysts and how many raised or cut in four weeks." },
+      { kind: "feature", text: "Each stock's page now says which of this site's own lists name it: the Picks lists with its place, the model portfolio, and the latest Spikes list, each with that list's test verdict beside it." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "34 buy and sell rules tested, and a chance of beating earnings on every company",
     changes: [
       { kind: "model", text: "34 buy and sell rules, written down before any was run, were tested together on 23 years of month-end prices, with the pass bar set for the whole set so a rule cannot pass by being the luckiest of many. Four buy rules passed: the wildest tenth of stocks, stocks down 50% or more from their high, the weakest tenth over the two years before last, and strong stocks after a down month. No sell rule passed, so the site names no sell targets from rules. In every passing rule fewer than half the flagged stocks beat the average stock; a few very large winners carried the rest, and three of the four pick wild or fallen stocks, where failed companies missing from the history flatter the result most. The full table, passed or not, is at the foot of the Picks page." },
