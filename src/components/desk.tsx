@@ -14,6 +14,7 @@ import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.func
 import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
 import { betterPick } from "@/lib/pick-record";
 import { WeatherForwardRecord } from "@/components/weather-forward-record";
+import { ModelPortfolio } from "@/components/model-portfolio";
 import { CheapStocks } from "@/components/cheap-stocks";
 import { OptionsActivity } from "@/components/options-activity";
 import { LiveMonitorPage } from "@/components/live-monitor";
@@ -3258,6 +3259,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
   const better = r.rows.filter((row) => row.verdict.startsWith("better"));
   return (
     <div className="space-y-4">
+      <ModelPortfolio />
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-xs uppercase tracking-wider text-muted">Portfolio</p>

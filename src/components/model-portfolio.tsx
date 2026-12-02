@@ -1,0 +1,431 @@
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useLivePrices } from "@/lib/use-live-prices";
+import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type ModelLoad } from "@/lib/model-portfolio.functions";
+import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
+import { PAPER_START, paperNow, type PaperAccount } from "@/lib/paper-account";
+import { Pill } from "@/components/ui/pill";
+
+/** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
+export type LivePrices = Record<string, { price: number; asOf: number | null }>;
+
+const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+const money = (x: number) => `$${x.toFixed(2)}`;
+const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const monthsText = (x: number | null | undefined) => (x == null ? "n/a" : `${Number.isInteger(x) ? x : x.toFixed(1)} month${x === 1 ? "" : "s"}`);
+const monthName = (m: string) => {
+  const [y, mo] = m.split("-").map(Number);
+  return new Date(Date.UTC(y, mo - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+};
+const dayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+const dollars = (x: number) => `$${Math.round(x).toLocaleString("en-US")}`;
+const dollarGap = (x: number) => `${x >= 0 ? "+" : "−"}$${Math.abs(Math.round(x)).toLocaleString("en-US")}`;
+
+/** The pretend $100,000: what it is worth now at live prices, beside the same money spread across every stock. */
+function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
+  const now = paperNow(paper, (s) => live?.[s]?.price);
+  const gain = now.balance - paper.start;
+  const sinceMonthEnd = now.balance - paper.balance;
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-semibold">The fake-money account</h3>
+        <Pill tone="muted">Pretend money, no real trades</Pill>
+      </div>
+      <p className="mt-1 text-sm text-muted">
+        A pretend {dollars(PAPER_START)} was put into the rule's {paper.positions.length} holdings in equal amounts at the {monthName(paper.since)} month-end. It follows every sale and purchase the rule makes, and pays 0.10% of each amount traded.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted">Worth now</p>
+          <p className="font-mono text-2xl">{dollars(now.balance)}</p>
+          <p className={`text-xs ${gain >= 0 ? "text-up" : "text-down"}`}>{dollarGap(gain)} ({signed(gain / paper.start)}) since the start</p>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted">At the {monthName(paper.asOf)} month-end</p>
+          <p className="font-mono text-2xl">{dollars(paper.balance)}</p>
+          <p className={`text-xs ${sinceMonthEnd >= 0 ? "text-up" : "text-down"}`}>{dollarGap(sinceMonthEnd)} since then{now.priced < paper.positions.length ? `, ${now.priced} of ${paper.positions.length} holdings priced live` : ""}</p>
+        </div>
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted">Same money in every stock</p>
+          <p className="font-mono text-2xl">{dollars(paper.yard)}</p>
+          <p className="text-xs text-muted">At the {monthName(paper.asOf)} month-end; it is updated once a month, not live. Rule {dollarGap(paper.balance - paper.yard)} against it then.</p>
+        </div>
+      </div>
+      {paper.months.length > 1 && (
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[24rem] text-left font-mono text-xs">
+            <thead className="uppercase tracking-wider text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-sans font-medium">Month-end</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">The rule</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">Every stock</th>
+                <th className="py-1 text-right font-sans font-medium">Ahead or behind</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...paper.months].reverse().slice(0, 24).map((m) => (
+                <tr key={m.month} className="border-t border-border">
+                  <td className="py-1 pr-3 font-sans">{monthName(m.month)}</td>
+                  <td className="py-1 pr-3 text-right">{dollars(m.balance)}</td>
+                  <td className="py-1 pr-3 text-right">{dollars(m.yard)}</td>
+                  <td className={`py-1 text-right ${m.balance >= m.yard ? "text-up" : "text-down"}`}>{dollarGap(m.balance - m.yard)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {paper.trades.length > 0 && (
+        <details className="mt-3 rounded-lg border border-border">
+          <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm">Every fake trade so far ({paper.trades.length}), with the reason</summary>
+          <ul className="space-y-1 border-t border-border px-3 py-2 text-xs">
+            {paper.trades.map((t, k) => (
+              <li key={`${t.month}-${t.side}-${t.symbol}-${k}`}>
+                <span className="text-muted">{monthName(t.month)}:</span> {t.side === "buy" ? "bought" : "sold"} {dollars(t.dollars)} of <span className="font-mono">{t.symbol}</span>. <span className="text-muted">{t.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p className="mt-2 text-xs text-muted">
+        Fake dollars only: nothing is bought or sold anywhere, and {dollars(paper.costPaid)} of pretend cost has been taken off so far. Each month-end balance is fixed before the next month's prices exist. Prices do not fold in dividends, on either side. One month, or a few, says nothing about whether the rule works; its history test did not pass.
+      </p>
+    </section>
+  );
+}
+
+const HISTORY_WORDS: Record<ModelPortfolioResults["verdict"], { text: string; tone: "up" | "muted" }> = {
+  PASS: { text: "Passed its registered test on history", tone: "up" },
+  "NO EDGE": { text: "Did not beat owning every stock on its registered test", tone: "muted" },
+  VOID: { text: "No valid history result", tone: "muted" },
+};
+
+const FORWARD_WORDS: Record<ModelBoard["forward"]["status"], string> = {
+  "too few": "Forward record too short to count",
+  collecting: "Forward record still collecting",
+  PASS: "Passed the forward test",
+  "NO EDGE": "No edge in the forward test",
+  VOID: "Forward test void",
+};
+
+function closeness(rank: number | null, topTenth: number, topFifth: number): { text: string; tone: string } {
+  if (rank == null) return { text: "Not ranked this month", tone: "text-down" };
+  if (rank <= topTenth) return { text: `Inside the top tenth (leaves below rank ${topFifth})`, tone: "text-up" };
+  if (rank <= topFifth) return { text: `In the top fifth, not the top tenth: closer to leaving (leaves below rank ${topFifth})`, tone: "text-muted" };
+  return { text: "Below the top fifth", tone: "text-down" };
+}
+
+type Row = { symbol: string; name: string; sector: string; bought: string; monthsHeld: number | null; rank: number | null; close: number | null };
+
+function HoldingsTable({ rows, live, topTenth, topFifth, asOf, paper }: { rows: Row[]; live?: LivePrices; topTenth: number; topFifth: number; asOf: string | null; paper?: PaperAccount | null }) {
+  const fake = paper ? paperNow(paper, (s) => live?.[s]?.price).bySymbol : null;
+  const fakeIn = paper ? new Map(paper.positions.map((p) => [p.symbol, p.dollars])) : null;
+  return (
+    <div className="mt-3 overflow-x-auto">
+      <table className="w-full min-w-[40rem] text-sm">
+        <thead>
+          <tr className="text-left text-xs uppercase tracking-wider text-muted">
+            <th className="py-1 pr-3 font-medium">Stock</th>
+            <th className="py-1 pr-3 font-medium">Sector</th>
+            <th className="py-1 pr-3 font-medium">Bought</th>
+            <th className="py-1 pr-3 font-medium">Held for</th>
+            <th className="py-1 pr-3 text-right font-medium">Rank now</th>
+            <th className="py-1 pr-3 font-medium">How close to leaving</th>
+            <th className="py-1 pr-3 text-right font-medium">Price</th>
+            {fake && <th className="py-1 text-right font-medium">Fake money</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const now = live?.[r.symbol];
+            const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
+            const near = topFifth ? closeness(r.rank, topTenth, topFifth) : null;
+            return (
+              <tr key={r.symbol} className="border-t border-border align-top">
+                <td className="py-1.5 pr-3">
+                  <span className="font-mono">{r.symbol}</span>
+                  <span className="block max-w-[14rem] truncate text-xs text-muted" title={r.name}>{r.name}</span>
+                </td>
+                <td className="py-1.5 pr-3 text-xs">{r.sector}</td>
+                <td className="py-1.5 pr-3 font-mono text-xs">{monthName(r.bought)}</td>
+                <td className="py-1.5 pr-3 text-xs">{r.monthsHeld == null ? "n/a" : r.monthsHeld === 0 ? "New this month" : monthsText(r.monthsHeld)}</td>
+                <td className="py-1.5 pr-3 text-right font-mono">{r.rank ?? "n/a"}</td>
+                <td className={`py-1.5 pr-3 text-xs ${near?.tone ?? "text-muted"}`}>{near?.text ?? "n/a"}</td>
+                <td className="py-1.5 pr-3 text-right font-mono">
+                  {fresh ? (
+                    <span title={`Live${fresh.asOf != null ? `, ${time(fresh.asOf)}` : ""}.${r.close != null ? ` Month-end close ${money(r.close)}.` : ""}`}>
+                      {money(fresh.price)}
+                      {r.close != null && <span className={`block text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>}
+                    </span>
+                  ) : r.close != null ? (
+                    <span title={`Close at the ${asOf ?? ""} month-end`}>{money(r.close)}</span>
+                  ) : (
+                    <span className="text-muted">n/a</span>
+                  )}
+                </td>
+                {fake && (
+                  <td className="py-1.5 text-right font-mono">
+                    {fake[r.symbol] != null ? dollars(fake[r.symbol]) : "n/a"}
+                    {fakeIn?.get(r.symbol) != null && <span className="block text-xs text-muted">{dollars(fakeIn.get(r.symbol) as number)} at month-end</span>}
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-1 text-xs text-muted">
+        {live ? "Price is live where a live quote is in; the small figure is its change since the month-end close. Otherwise it is the month-end close." : "Price is the month-end close."} Rank is out of every stock the rule could rank at that month-end.
+      </p>
+    </div>
+  );
+}
+
+function BlockLine({ label, b }: { label: string; b: Block }) {
+  return (
+    <tr className="border-t border-border">
+      <td className="py-1.5 pr-3 font-sans text-xs">
+        {label}
+        <span className="block text-muted">
+          {b.from} to {b.to}, {b.months} months
+        </span>
+      </td>
+      <td className="py-1.5 pr-3">{pc(b.portfolio.yearly)} / {pc(b.yardstick.yearly)}</td>
+      <td className="py-1.5 pr-3">{pc(b.portfolio.swing)} / {pc(b.yardstick.swing)}</td>
+      <td className="py-1.5 pr-3 text-down">{pc(b.portfolio.worstFall, 0)} / {pc(b.yardstick.worstFall, 0)}</td>
+      <td className="py-1.5 pr-3">{pc(b.ahead, 0)}</td>
+      <td className="py-1.5">{b.gap.t.toFixed(1)}</td>
+    </tr>
+  );
+}
+
+function Changes({ sells, buys, skipped, asOf, first }: { sells: LiveSell[]; buys: LiveBuy[]; skipped: LiveBuy[]; asOf: string; first: boolean }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <h3 className="text-base font-semibold">Changes at the {monthName(asOf)} month-end</h3>
+      {first ? (
+        <p className="mt-1 text-sm text-muted">This was the first month-end: all 20 slots were filled from the ranking, best first, at most {MODEL_RULE.maxPerSector} a sector.</p>
+      ) : !sells.length && !buys.length ? (
+        <p className="mt-1 text-sm text-muted">Nothing changed: every holding was still in the top fifth, so nothing was sold or bought and nothing was traded.</p>
+      ) : null}
+      {sells.length > 0 && (
+        <div className="mt-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Sold</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {sells.map((s) => (
+              <li key={s.symbol}>
+                <span className="font-mono">{s.symbol}</span> {s.name}, held {monthsText(s.monthsHeld)} since {monthName(s.bought)}. <span className="text-muted">{s.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {buys.length > 0 && !first && (
+        <div className="mt-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Bought</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {buys.map((b) => (
+              <li key={b.symbol}>
+                <span className="font-mono">{b.symbol}</span> {b.name} ({b.sector}). <span className="text-muted">{b.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {skipped.length > 0 && (
+        <div className="mt-2">
+          <p className="text-xs uppercase tracking-wider text-muted">Passed over for the sector cap</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {skipped.map((b) => (
+              <li key={b.symbol}>
+                <span className="font-mono">{b.symbol}</span> {b.name}, rank {b.rank}. <span className="text-muted">{b.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(sells.length > 0 || buys.length > 0) && <p className="mt-2 text-xs text-muted">When a slot changes hands every holding is brought back to an equal amount, and 0.10% of each amount traded is counted as cost.</p>}
+    </section>
+  );
+}
+
+/**
+ * The model stock portfolio: the 20 stocks one fixed, registered rule holds now, how long each has been held,
+ * when it is next reviewed and what would make it leave, with the rule's record against owning every stock.
+ * A description of what a rule holds, not advice. Pass `live` to use the caller's live price map.
+ */
+export function ModelPortfolio({ live }: { live?: LivePrices }) {
+  const fetchBoard = useServerFn(loadModelBoard);
+  const [load, setLoad] = useState<ModelLoad | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    fetchBoard()
+      .then((l) => alive && setLoad(l))
+      .catch(() => alive && setLoad(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchBoard]);
+
+  const history = load?.history ?? null;
+  const board = load?.board ?? null;
+  const liveBoard = board && board.asOf ? board : null;
+  const rows: Row[] = useMemo(() => {
+    if (liveBoard) return liveBoard.holdings.map((h) => ({ symbol: h.symbol, name: h.name, sector: h.sector, bought: h.bought, monthsHeld: h.monthsHeld, rank: h.rank, close: h.close }));
+    return (history?.lastHoldings ?? []).map((h) => ({ symbol: h.symbol, name: h.symbol, sector: h.sector, bought: h.bought, monthsHeld: null, rank: null, close: null }));
+  }, [liveBoard, history]);
+  const symbols = useMemo(() => rows.map((r) => r.symbol), [rows]);
+  const hub = useLivePrices(live ? [] : symbols, []);
+  const liveMap = useMemo<LivePrices | undefined>(() => {
+    if (live) return live;
+    if (!hub.prices.size) return undefined;
+    return Object.fromEntries([...hub.prices].map(([symbol, v]) => [symbol, { price: v.price, asOf: v.asOf }]));
+  }, [live, hub.prices]);
+
+  const h = history?.holding ?? null;
+  const run = history?.run ?? null;
+  const words = history ? HISTORY_WORDS[history.verdict] : null;
+  const forward = liveBoard?.forward ?? null;
+
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">The model stock portfolio: what the rule holds now</h2>
+          <div className="flex flex-wrap gap-2">
+            {words && <Pill tone={words.tone} dot>{words.text}</Pill>}
+            {forward && <Pill tone={forward.status === "PASS" ? "up" : "muted"} dot>{FORWARD_WORDS[forward.status]}</Pill>}
+          </div>
+        </div>
+        <p className="mt-1 text-sm text-muted">
+          One fixed rule, written down before it was run. At each month-end it ranks every stock in the site's list (US stocks worth $1 billion or more) by its gain over the twelve months ending a month earlier, and holds {MODEL_RULE.slots} of them in equal amounts, at most {MODEL_RULE.maxPerSector} from one sector.
+        </p>
+        <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
+          <li>
+            Each holding is reviewed on the next month-end{liveBoard?.nextReview ? `, ${dayName(liveBoard.nextReview)}` : ""}. It stays while it is in the top fifth of the ranking{liveBoard?.topFifth ? ` (rank ${liveBoard.topFifth} or better of ${liveBoard.ranked.toLocaleString()})` : ""}. When it drops out it is sold, and the slot goes to the highest-ranked stock not already held.
+          </li>
+          {h && h.median != null && (
+            <li>
+              On history, holdings like these stayed about {monthsText(h.median)} (the median of {h.completed.toLocaleString()} completed holdings). A quarter left within {monthsText(h.q25)} and a quarter lasted beyond {monthsText(h.q75)}. The longest stayed {monthsText(h.longest)}; {pc(h.under3, 0)} left in under {MODEL_RULE.shortHold} months.
+            </li>
+          )}
+          <li>This is one fixed rule, the same for every reader. It does not know anyone's circumstances, it is not advice about anyone's money, and the site places no trades.</li>
+        </ul>
+
+        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
+        {load === null && <p className="mt-3 text-sm text-muted">The portfolio did not load.</p>}
+        {liveBoard ? (
+          <>
+            <p className="mt-3 text-xs text-muted">
+              Holdings as of the {monthName(liveBoard.asOf!)} month-end{liveBoard.updatedAt ? `, set ${liveBoard.updatedAt.slice(0, 10)}` : ""}.
+              {liveBoard.refusal ? ` The price feed refused a request (${liveBoard.refusal.status}), so reads are paused for a day.` : ""}
+            </p>
+            <HoldingsTable rows={rows} live={liveMap} topTenth={liveBoard.topTenth} topFifth={liveBoard.topFifth} asOf={liveBoard.asOf} paper={liveBoard.paper} />
+          </>
+        ) : load && history && rows.length ? (
+          <>
+            <p className="mt-3 text-xs text-muted">
+              {board ? "The live portfolio has not been set yet." : `No live portfolio on this host: ${load.unavailable}.`} Shown instead: the {rows.length} stocks the rule held where its history run ended ({history.to ? `the month to ${monthName(history.to)}` : "the last month"}), with the month each was bought.
+            </p>
+            <HoldingsTable rows={rows} live={liveMap} topTenth={0} topFifth={0} asOf={null} />
+          </>
+        ) : null}
+      </section>
+
+      {liveBoard?.paper ? (
+        <PaperBox paper={liveBoard.paper} live={liveMap} />
+      ) : (
+        <section className="rounded-xl border border-border bg-surface p-4">
+          <h3 className="text-base font-semibold">The fake-money account</h3>
+          <p className="mt-1 text-sm text-muted">
+            A pretend {dollars(PAPER_START)} goes into the rule's holdings in equal amounts the first time the live portfolio is set, then follows every sale and purchase, beside the same money spread across every stock. It has not started yet. No real money is involved.
+          </p>
+        </section>
+      )}
+
+      {history && (
+        <section className="rounded-xl border border-border bg-surface p-4">
+          <h3 className="text-base font-semibold">The record, good and bad</h3>
+          {history.void && !run ? (
+            <p className="mt-1 text-sm text-muted">No history result: {history.void}.</p>
+          ) : (
+            run && (
+              <>
+                <p className="mt-1 text-sm">{history.headline}</p>
+                <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
+                  <li>
+                    Return: {pc(run.whole.portfolio.yearly)} a year after costs, against {pc(run.whole.yardstick.yearly)} for owning every stock in the list equally. It was ahead in {pc(run.whole.ahead, 0)} of months.
+                  </li>
+                  <li>
+                    Worst fall: {pc(Math.abs(run.whole.portfolio.worstFall), 0)} from a peak, against {pc(Math.abs(run.whole.yardstick.worstFall), 0)} for every stock. It swung {pc(run.whole.portfolio.swing, 0)} a year against {pc(run.whole.yardstick.swing, 0)}.
+                  </li>
+                  <li>
+                    The registered test: ahead of owning every stock by at least 2 standard errors in both halves of history, after costs. Result: {history.verdict}{history.verdict === "PASS" ? "" : `, because ${history.why}`}.
+                    {history.verdict !== "PASS" && " So this list is only what the rule holds; it has not beaten the yardstick and is not a recommendation."}
+                  </li>
+                  <li>
+                    Latest 5 years: {pc(run.recent.portfolio.yearly)} a year against {pc(run.recent.yardstick.yearly)}, worst fall {pc(Math.abs(run.recent.portfolio.worstFall), 0)} against {pc(Math.abs(run.recent.yardstick.worstFall), 0)}.
+                  </li>
+                  <li>
+                    Cost: 0.10% of every amount bought or sold, about {run.tradesPerYear.toFixed(0)} trades a year, {pc(run.costPerYear, 2)} of the portfolio a year. At double that cost it returned {history.doubleCost ? pc(history.doubleCost.whole.portfolio.yearly) : "n/a"} a year{history.doubleCost ? (history.doubleCost.clearsBar ? " and still cleared the bar" : " and did not clear the bar") : ""}. Taxes are not counted.
+                  </li>
+                  {history.placebo && (
+                    <li>
+                      Against chance: the same rule run on a random ranking {history.placebo.draws} times. The real rule's gap was bigger than {pc(history.placebo.beaten, 0)} of them; {history.placebo.cleared} of {history.placebo.draws} random runs cleared the bar.
+                    </li>
+                  )}
+                  <li>{history.survivorNote}</li>
+                </ul>
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full min-w-[36rem] text-left font-mono text-xs">
+                    <thead className="uppercase tracking-wider text-muted">
+                      <tr>
+                        <th className="py-1 pr-3 font-sans font-medium">Period</th>
+                        <th className="py-1 pr-3 font-sans font-medium">A year: rule / every stock</th>
+                        <th className="py-1 pr-3 font-sans font-medium">Swing</th>
+                        <th className="py-1 pr-3 font-sans font-medium">Worst fall</th>
+                        <th className="py-1 pr-3 font-sans font-medium">Months ahead</th>
+                        <th className="py-1 font-sans font-medium">Std errors</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <BlockLine label="Whole history" b={run.whole} />
+                      <BlockLine label="Earlier half" b={run.first} />
+                      <BlockLine label="Later half" b={run.second} />
+                      <BlockLine label="Latest 5 years" b={run.recent} />
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )
+          )}
+          <p className="mt-3 text-sm">
+            <span className="text-muted">Forward record: </span>
+            {forward ? (
+              forward.graded ? (
+                <>
+                  {forward.graded} month{forward.graded === 1 ? "" : "s"} scored; the rule was ahead in {forward.ahead}. Average month {pc(forward.portfolio, 2)} against {pc(forward.yardstick, 2)} for every stock. {forward.note}.
+                </>
+              ) : (
+                <>Holdings are written down at each month-end before the next month's prices exist; none has been scored yet. {forward.note}.</>
+              )
+            ) : (
+              "not available on this host."
+            )}
+          </p>
+        </section>
+      )}
+
+      {liveBoard && liveBoard.asOf && <Changes sells={liveBoard.sells} buys={liveBoard.buys} skipped={liveBoard.skipped} asOf={liveBoard.asOf} first={liveBoard.first} />}
+
+      {history && (
+        <p className="text-xs text-muted">
+          Test registered {history.registerId.slice(0, 10)} before the rule was run. History: {history.stocks.toLocaleString()} stocks in the saved price file, though a stock whose saved prices are only every few months, as many of the oldest are, could never be ranked and is left out of the rule and of every stock alike; {history.from} to {history.to}, halves split at {history.split}; {history.source}. Run {history.generatedAt.slice(0, 10)}. Live rankings use the same monthly feed as the site's other stock lists, which does not fold in dividends.
+        </p>
+      )}
+    </div>
+  );
+}

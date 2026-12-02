@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Portfolio: a model stock portfolio run with fake money",
+    changes: [
+      { kind: "feature", text: "The Portfolio page now opens with a model stock portfolio: the 20 stocks one fixed rule holds, when each was bought, how long it has been held, how close it is to being sold, and the next review date. On history a holding stayed about 9 months. A pretend $100,000 follows the holdings, shown at live prices beside the same money spread across every stock, with every fake trade and its reason. No real money is involved and the site places no trades." },
+      { kind: "model", text: "The rule's test was written down first and it did not pass. Over 2001 to 2026 it returned 28.2% a year against 20.3% for owning every stock, but it was not ahead by enough in both halves of history (0.4 and 2.0 standard errors; 2 were needed in both), and its worst fall was 69% against 51%. So the list is what the rule holds, not a recommendation. About a quarter of the stocks in the saved price file had prices only every third month and were left out of both sides. It is now scored forward, month by month." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Under $10: is the business growing, and is the news good?",
     changes: [
       { kind: "feature", text: "The Under $10 page now reads each cheap company's last quarters and recent headlines. Three lists: growing revenue (up 25% on a year ago and rising in 3 of the last 4 quarters), early revenue (sales just starting or doubling, with cash for at least four more quarters), and either of those with headlines leaning positive. Each stock gets one plain sentence. Customer numbers are not in any free filing data, so revenue stands in for them. Figures are read for about 40 companies a pass, so the lists fill over days and weeks. Nothing here has passed a test: each list is judged forward, at 200 flagged stocks." },
