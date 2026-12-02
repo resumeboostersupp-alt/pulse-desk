@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mergeFigures, parseRevenuePage, parseStatements, type Figures } from "./cheap-growth.ts";
-import { businessNote, dollars, figureDoubts, noteSentence, type NoteFigures } from "./business-note.ts";
+import { businessNote, dollars, figureDoubts, namesCompany, noteSentence, type NoteFigures } from "./business-note.ts";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./cheap-growth-fixtures/${name}`, import.meta.url), "utf8"));
 /** Figures as the server stores them: merged, plus every statement quarter's cash and cash flow. */
@@ -99,14 +99,26 @@ test("not read, nothing at the source, a failed read and figures too old each sa
   assert.ok(kept.cautions.some((c) => /earlier read/.test(c)));
 });
 
-test("headlines: the two newest are listed and the lean is described as crude", () => {
+test("headlines: only those naming the company are counted and shown, newest first", () => {
   const items = [
-    { title: "Old news", url: "https://example.com/1", date: "2026-11-25T10:00:00Z" },
-    { title: "Company wins contract", url: "https://example.com/2", date: "2026-12-01T10:00:00Z" },
-    { title: "Company raises outlook", url: "https://example.com/3", date: "2026-11-30T10:00:00Z" },
+    { title: "Arq wins supply contract", url: "https://example.com/1", date: "2026-11-25T10:00:00Z" },
+    { title: "ClearSign Technologies to Participate in the Water Tower Research Forum", url: "https://example.com/2", date: "2026-12-02T10:00:00Z" },
+    { title: "Why ARQ stock jumped today", url: "https://example.com/3", date: "2026-11-30T10:00:00Z" },
+    { title: "Marquee names lead the market", url: "https://example.com/4", date: "2026-12-01T10:00:00Z" },
   ];
-  const n = businessNote({ symbol: "X", day: DAY, market: null, stored: null, news: { readAt: "2026-12-02T21:00:00Z", items } });
-  assert.deepEqual(n.headlines.map((h) => h.title), ["Company wins contract", "Company raises outlook"]);
-  assert.match(n.headlineLean, /^3 headlines in the last 14 days; by a crude count/);
+  const n = businessNote({ symbol: "ARQ", name: "Arq Inc.", day: DAY, market: null, stored: null, news: { readAt: "2026-12-02T21:00:00Z", items } });
+  assert.deepEqual(n.headlines.map((h) => h.url), ["https://example.com/3", "https://example.com/1"]);
+  assert.match(n.headlineLean, /^2 headlines naming the company in the last 14 days; by a crude count/);
   assert.equal(businessNote({ symbol: "X", day: DAY, market: null, stored: null, news: null }).headlineLean, "Headlines have not been read yet.");
+});
+
+test("naming a company: ticker in capitals, or the distinctive start of its name", () => {
+  assert.equal(namesCompany("Should Value Investors Buy B&G Foods (BGS) Stock?", "BGS", "B&G Foods Inc."), true);
+  assert.equal(namesCompany("B&G Foods lifts outlook", "BGS", "B&G Foods Inc."), true);
+  assert.equal(namesCompany("Can Pilgrim's Pride Turn Just BARE Into a New Growth Engine?", "BGS", "B&G Foods Inc."), false);
+  assert.equal(namesCompany("Newell Brands Entering 'Sweet Spot'", "NWL", "Newell Brands Inc."), true);
+  assert.equal(namesCompany("Clorox (CLX) Up 16.1% Since Last Earnings Report", "NWL", "Newell Brands Inc."), false);
+  assert.equal(namesCompany("AN2 Therapeutics Announces Pricing", "ANTX", "AN2 Therapeutics Inc."), true);
+  assert.equal(namesCompany("New Fortress Energy update", "NFE", "New Fortress Energy Inc."), true);
+  assert.equal(namesCompany("New rules for banks", "NFE", "New Fortress Energy Inc."), false);
 });

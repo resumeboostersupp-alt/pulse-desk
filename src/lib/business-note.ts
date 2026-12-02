@@ -124,10 +124,27 @@ function revenueLine(figs: NoteFigures, day: string): { text: string; status: No
 }
 
 const leanWords = (lean: Lean | null): string =>
-  !lean ? "Headlines have not been read yet." : lean.count === 0 ? "No headlines in the last 14 days." : `${lean.count} headline${lean.count === 1 ? "" : "s"} in the last 14 days; by a crude count of good and bad words they lean ${lean.lean === "positive" ? "positive" : lean.lean === "negative" ? "negative" : "neither way"}.`;
+  !lean ? "Headlines have not been read yet." : lean.count === 0 ? "No headlines naming the company in the last 14 days." : `${lean.count} headline${lean.count === 1 ? "" : "s"} naming the company in the last 14 days; by a crude count of good and bad words they lean ${lean.lean === "positive" ? "positive" : lean.lean === "negative" ? "negative" : "neither way"}.`;
+
+const SUFFIX = /\b(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|sa|nv|ag|holdings?|group|class [a-c]|common stock|ordinary shares|american depositary shares|the)\b\.?/gi;
+
+/**
+ * Whether a headline names the company: its ticker as a whole word in capitals, or the first distinctive word of its
+ * name. Yahoo's company feed also carries stories that only mention the company in passing, or not at all.
+ */
+export function namesCompany(title: string, symbol: string, name: string | null): boolean {
+  if (new RegExp(`(^|[^A-Za-z])${symbol.replace(/[^A-Z]/g, "")}([^A-Za-z]|$)`).test(title)) return true;
+  if (!name) return false;
+  const words = name.replace(SUFFIX, " ").replace(/[^A-Za-z0-9&' ]/g, " ").split(/\s+/).filter(Boolean);
+  if (!words.length) return false;
+  // A short or very common first word needs the second word too ("B&G Foods", "New Fortress").
+  const key = words[0].length >= 5 || words.length === 1 ? words[0] : `${words[0]} ${words[1]}`;
+  return new RegExp(`(^|[^A-Za-z0-9])${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Za-z0-9]|$)`, "i").test(title);
+}
 
 export type NoteInput = {
   symbol: string;
+  name?: string | null;
   day: string;
   market: { sec: string; ind: string; cap: number } | null;
   stored: { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null } | null;
@@ -137,8 +154,10 @@ export type NoteInput = {
 export function businessNote(input: NoteInput): BusinessNote {
   const { symbol, day, market, stored, news } = input;
   const what = market ? [market.sec, market.ind].filter((s) => s && s !== "n/a").join(" · ") + (market.cap > 0 ? `${market.sec || market.ind ? " · " : ""}worth about ${dollars(market.cap * 1e6)}` : "") : null;
-  const lean = news ? newsLean(news.items, news.readAt) : null;
-  const headlines = news ? [...news.items].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 2) : [];
+  // Only headlines that name the company are counted and shown here. (The registered good-news list keeps its own count.)
+  const about = news ? news.items.filter((i) => namesCompany(i.title, symbol, input.name ?? null)) : [];
+  const lean = news ? newsLean(about, news.readAt) : null;
+  const headlines = [...about].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 2);
   const base = { symbol, what: what || null, headlines, headlineLean: leanWords(lean), readAt: stored?.readAt ?? null };
   if (!stored) return { ...base, status: "unread", revenue: "The company's figures have not been read yet. Flagged stocks are read first, a few at each half-hourly pass.", cash: null, cautions: [], age: null };
   if (!stored.figures) {

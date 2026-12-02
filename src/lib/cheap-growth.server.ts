@@ -174,10 +174,11 @@ type StoredNews = { readAt: string; items: NewsItem[] };
 async function readFigures(symbol: string): Promise<StoredFigs> {
   const readAt = new Date().toISOString();
   const base = `https://${NASDAQ}/api/company/${encodeURIComponent(nasdaqSymbol(symbol))}`;
-  const statements = parseStatements(await fetchFrom(NASDAQ, `${base}/financials?frequency=2`, NASDAQ_HEADERS, "json"));
+  // The company's two pages are asked for together, which halves the time a company takes; companies are still read one at a time.
+  const [statementsBody, pageBody] = await Promise.all([fetchFrom(NASDAQ, `${base}/financials?frequency=2`, NASDAQ_HEADERS, "json"), fetchFrom(NASDAQ, `${base}/revenue?limit=1`, NASDAQ_HEADERS, "json")]);
+  const statements = parseStatements(statementsBody);
   if (!statements) return { readAt, status: "none", figures: null };
-  await sleep(GAP_MS);
-  const page = parseRevenuePage(await fetchFrom(NASDAQ, `${base}/revenue?limit=1`, NASDAQ_HEADERS, "json"));
+  const page = parseRevenuePage(pageBody);
   const figures = mergeFigures(statements, page);
   // Every statement quarter's cash and operating cash flow is kept too, so the page can say cash use over a year.
   return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf })) } : null };
@@ -685,7 +686,7 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     const news = await loadPrefixed<StoredNews>(sql, NEWS, want);
     const markets = new Map(cheapUniverse.markets.map((m) => [m.s, m]));
     for (const s of cheap.priceFlagged) {
-      const detail = businessNote({ symbol: s, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null });
+      const detail = businessNote({ symbol: s, name: names.get(s) ?? null, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null });
       notes[s] = { symbol: s, name: names.get(s) ?? s, summary: noteSentence(detail), ageNote: detail.age, status: detail.status, detail };
     }
     const index = await figsIndex(sql);
