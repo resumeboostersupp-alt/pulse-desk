@@ -123,12 +123,29 @@ export function parseFixturesCsv(csv: string): FdMatch[] {
   return out;
 }
 
-/** Decimal odds as chances with the bookmaker's margin removed: 1 ÷ odds for each outcome, scaled to add up to 1. Null when the book is odd (no margin at all, or more than 20%). */
+/**
+ * Decimal odds as chances with the bookmaker's margin removed by the power method: each 1 ÷ odds is raised to the
+ * same power k, chosen so the three add up to 1. Adopted on 2026-12-02 after the registered test
+ * 2026-12-02-devig-method (154,374 matches): it scored very slightly better than plain scaling, which shows long
+ * shots a little too likely. The gain is tiny (under a tenth of one percent of the score) and was not seen in every
+ * league. Null when the book is odd (no margin at all, or more than 20%).
+ */
 export function fairTriple(t: Triple): { chances: Triple; overround: number } | null {
   const inv = [1 / t.home, 1 / t.draw, 1 / t.away];
   const sum = inv[0] + inv[1] + inv[2];
-  if (!inv.every((x) => Number.isFinite(x) && x > 0) || sum < 0.99 || sum > 1.2) return null;
-  return { chances: { home: inv[0] / sum, draw: inv[1] / sum, away: inv[2] / sum }, overround: sum - 1 };
+  if (!inv.every((x) => Number.isFinite(x) && x > 0 && x < 1) || sum < 0.99 || sum > 1.2) return null;
+  // The sum of inv^k falls as k rises, so the k that makes it 1 is found by halving an interval.
+  let lo = 0.5;
+  let hi = 3;
+  for (let i = 0; i < 60; i++) {
+    const k = (lo + hi) / 2;
+    if (inv[0] ** k + inv[1] ** k + inv[2] ** k > 1) lo = k;
+    else hi = k;
+  }
+  const k = (lo + hi) / 2;
+  const p = inv.map((x) => x ** k);
+  const total = p[0] + p[1] + p[2];
+  return { chances: { home: p[0] / total, draw: p[1] / total, away: p[2] / total }, overround: sum - 1 };
 }
 
 /** The sharpest bookmaker in a match's odds with a sane book, and its margin-free chances. */
@@ -289,7 +306,7 @@ export function buildSoccerReads(q: OutsideQuestion, m: FdMatch, picks: SoccerPi
   const ageWords = Number.isFinite(written) ? `The file was last written ${new Date(written).toISOString().slice(0, 16).replace("T", " ")} UTC, ${Math.max(0, Math.round(ageAtKick))} hours before kickoff.` : "The file gave no time it was written.";
   const why = giveChance ? "" : !Number.isFinite(written) ? " No chance is set because the file's age is unknown." : !fresh ? ` No chance is set because the line is more than ${ODDS_AGE_LIMIT_H} hours old.` : " No chance is set because kickoff is less than an hour away and this line is from days before.";
   const detail =
-    `Odds from ${books} for the ${divName(m.div)} match ${m.home} v ${m.away} (${m.home} at home), as collected by Football-Data. Decimal odds pay that many times the stake; one divided by the odds is the chance they imply, and the bookmaker's built-in margin (${pct(best.overround)} here) is taken out by scaling the three to add up to 100%. ` +
+    `Odds from ${books} for the ${divName(m.div)} match ${m.home} v ${m.away} (${m.home} at home), as collected by Football-Data. Decimal odds pay that many times the stake; one divided by the odds is the chance they imply, and the bookmaker's built-in margin (${pct(best.overround)} here) is taken out by the power method (each is raised to one common power so the three add up to 100%, which trims long shots a little more than favourites). ` +
     `Against the exchange: ${gaps}. The result is after 90 minutes plus stoppage time. ${ageWords} The file is refreshed about twice a week, so the line may be a few days old and miss late team news.${why}`;
   return picks.map((p) => {
     const read: OutsideRead = {
@@ -304,7 +321,7 @@ export function buildSoccerReads(q: OutsideQuestion, m: FdMatch, picks: SoccerPi
     if (giveChance) {
       read.chance = f[p.side];
       read.chanceFor = p.label;
-      read.method = `${best.name === "the average of the bookmakers listed" ? "The average of the bookmakers'" : `${best.name}'s`} decimal odds for home, draw and away from Football-Data's fixtures file were turned into chances (1 ÷ odds) and scaled to add up to 1 to remove the bookmaker's margin.`;
+      read.method = `${best.name === "the average of the bookmakers listed" ? "The average of the bookmakers'" : `${best.name}'s`} decimal odds for home, draw and away from Football-Data's fixtures file were turned into chances (1 ÷ odds) and raised to one common power so they add up to 1 (the power method) to remove the bookmaker's margin.`;
     }
     return read;
   });

@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Five studies written down this morning are back: one passed, one failed, three could not be decided",
+    changes: [
+      { kind: "model", text: "Passed: on 154,374 past soccer matches, a different way of taking the bookmaker's cut out of the odds (the power method) gave very slightly better chances than plain scaling, so soccer odds now use it. The gain is tiny, under a tenth of one percent of the score, and German top-flight games went the other way." },
+      { kind: "model", text: "Failed: weeks with a Fed rate announcement were not measurably bigger for two Treasury funds once recent swing is known, so bond funds keep one weekly range. The check was labelled 'likely too few to tell' before the data was read, so this is not proof that Fed weeks are no bigger." },
+      { kind: "model", text: "Void, saying nothing either way: the earnings-week swing forecast (the earnings dates failed the trading-volume check, 57 report days in 100 against 90 needed); Polymarket's record read from the blockchain (the one public server allowed stopped answering after 500 of 57,527 questions, and it was not asked again); and a day-ahead range for a bet's own price (its scramble check also beat the yardstick, and it would have failed anyway: its 80-in-100 range caught 76). No range is shown on bet cards or for single stocks." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "The new sources now show on the cards, and the bookmakers' consensus is being scored",
     changes: [
       { kind: "data", text: "Eight keys are live: FRED, The Odds API, EIA, BEA, BLS, Alpha Vantage, CoinGecko and GNews. Macro series now come from FRED's official API." },

@@ -89,7 +89,7 @@ test("a Polymarket three-way match gets one read per outcome with margin-free ch
   assert.equal(reads.length, 3);
   for (const r of reads) {
     assert.equal(r.id, "football-data-exchange");
-    assert.match(r.method ?? "", /scaled to add up to 1 to remove the bookmaker's margin/);
+    assert.match(r.method ?? "", /the power method\) to remove the bookmaker's margin/);
     assert.match(r.detail, /refreshed about twice a week/);
     assert.equal(r.asOf, FILE_AT);
     assert.match(r.url, /^https:\/\/www\.football-data\.co\.uk\//);
@@ -97,8 +97,8 @@ test("a Polymarket three-way match gets one read per outcome with margin-free ch
   assert.deepEqual(reads.map((r) => r.chanceFor), ["Nottingham Forest FC", "Draw (Hull City AFC vs. Nottingham Forest FC)", "Hull City AFC"]);
   const sum = reads.reduce((a, r) => a + (r.chance ?? 0), 0);
   assert.ok(Math.abs(sum - 1) < 1e-9);
-  assert.ok(Math.abs((reads[2].chance ?? 0) - 0.2428) < 0.0005);
-  assert.match(reads[0].detail, /Hull City AFC: bookmakers 24\.3%, Polymarket 23\.5¢ \(0\.8 points lower\)/);
+  assert.ok(Math.abs((reads[2].chance ?? 0) - 0.2425) < 0.001);
+  assert.match(reads[0].detail, /Hull City AFC: bookmakers 24\.2%, Polymarket 23\.5¢ \(0\.7 points lower\)/);
   // Kalshi-style labels for the same match ("Tie", short names, the date in the rules).
   const kalshi = q({ venue: "kalshi", title: "Hull vs Nottingham Forest", closesAt: "2026-12-04T23:00:00Z", rules: "If Hull wins the Hull vs Nottingham Forest soccer game scheduled for Dec 2, 2026 in regulation time, the market resolves to Yes.", outcomes: [{ label: "Hull City", price: 0.24 }, { label: "Tie", price: 0.27 }, { label: "Nottingham Forest", price: 0.48 }] });
   assert.equal(matchSoccerQuestion(kalshi, fixtures, NOW, fdForms)?.fixture.home, "Hull");

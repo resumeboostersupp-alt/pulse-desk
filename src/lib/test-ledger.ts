@@ -353,11 +353,56 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-02-live-scorecard-tier-test": { ...notYetRun("2026-12-02-live-scorecard-tier-test"), name: "Whether thinly quoted bets are less accurate" },
-  "2026-12-02-devig-method": { ...notYetRun("2026-12-02-devig-method"), name: "Which way of removing a bookmaker's margin is most accurate" },
-  "2026-12-02-earnings-week-swing": { ...notYetRun("2026-12-02-earnings-week-swing"), name: "How far a stock moves in its earnings week" },
-  "2026-12-02-fomc-week-swing": { ...notYetRun("2026-12-02-fomc-week-swing"), name: "Whether bond funds swing more in Fed-meeting weeks" },
-  "2026-12-02-polymarket-onchain-atlas": { ...notYetRun("2026-12-02-polymarket-onchain-atlas"), name: "Polymarket's record, with outcomes read from the blockchain" },
-  "2026-12-02-bet-price-range": { ...notYetRun("2026-12-02-bet-price-range"), name: "A day-ahead range for a bet's own price" },
+  "2026-12-02-devig-method": {
+    file: "src/lib/devig-results.ts",
+    exportName: "devig",
+    name: "Which way of removing a bookmaker's margin is most accurate",
+    fields: ["registerId", "pass", "headline"],
+    read: async () => {
+      const r = (await import("./devig-results.ts")).devig;
+      return fromPass(r.registerId, r.pass, r.headline);
+    },
+  },
+  "2026-12-02-earnings-week-swing": {
+    file: "src/lib/earnings-swing-results.ts",
+    exportName: "earningsSwingResults",
+    name: "How far a stock moves in its earnings week",
+    fields: ["registerId", "headline"],
+    read: async () => {
+      const r = (await import("./earnings-swing-results.ts")).earningsSwingResults;
+      return { registerId: r.registerId, verdict: "void", said: r.headline };
+    },
+  },
+  "2026-12-02-fomc-week-swing": {
+    file: "src/lib/fomc-swing-results.ts",
+    exportName: "fomcSwing",
+    name: "Whether bond funds swing more in Fed-meeting weeks",
+    fields: ["registerId", "verdict", "headline"],
+    read: async () => {
+      const r = (await import("./fomc-swing-results.ts")).fomcSwing;
+      return fromPass(r.registerId, r.verdict === "PASS", r.headline);
+    },
+  },
+  "2026-12-02-polymarket-onchain-atlas": {
+    file: "src/lib/onchain-atlas-results.ts",
+    exportName: "onchainAtlas",
+    name: "Polymarket's record, with outcomes read from the blockchain",
+    fields: ["registerId", "headline"],
+    read: async () => {
+      const r = (await import("./onchain-atlas-results.ts")).onchainAtlas;
+      return { registerId: r.registerId, verdict: "void", said: r.headline };
+    },
+  },
+  "2026-12-02-bet-price-range": {
+    file: "src/lib/bet-range-results.ts",
+    exportName: "betRange",
+    name: "A day-ahead range for a bet's own price",
+    fields: ["registerId", "headline"],
+    read: async () => {
+      const r = (await import("./bet-range-results.ts")).betRange;
+      return { registerId: r.registerId, verdict: "void", said: r.headline };
+    },
+  },
   "2026-12-02-our-pick-rule": { ...notYetRun("2026-12-02-our-pick-rule"), name: "The rule for what 'Our pick' shows" },
   "2026-12-02-weather-corrected-pick-hit": { ...notYetRun("2026-12-02-weather-corrected-pick-hit"), name: "Whether the weather model's pick is right as often as the crowd's" },
   "2026-12-02-mortgage-treasury-conditional": { ...notYetRun("2026-12-02-mortgage-treasury-conditional"), name: "Mortgage rates from this week's Treasury move" },
