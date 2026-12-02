@@ -152,7 +152,10 @@ const MORE2: Array<[string, string]> = [
 
 // Yahoo files a few coins under a numbered symbol; the plain one is either empty or a different, dead token
 // (TON-USD there is "TON Token", not Toncoin). The board id stays the exchange's own (TON-USD on Coinbase).
-const YAHOO_COIN: Record<string, string> = { "TON-USD": "TON11419-USD", "UNI-USD": "UNI7083-USD", "APT-USD": "APT21794-USD", "SUI-USD": "SUI20947-USD" };
+// Toncoin has no daily history on Yahoo under any symbol, so its bars come from Coinbase's own daily candles
+// (about 350 days; the history is shorter than the other coins' and the page says where it is from).
+const COINBASE_BARS = new Set(["TON-USD"]);
+const YAHOO_COIN: Record<string, string> = { "UNI-USD": "UNI7083-USD", "APT-USD": "APT21794-USD", "SUI-USD": "SUI20947-USD" };
 export const yahooCoin = (id: string): string => YAHOO_COIN[id] ?? id;
 
 const COINS = [
@@ -225,6 +228,30 @@ async function getJson(url: string, ms = 12000): Promise<unknown> {
   if ((res.status === 429 || res.status === 403) && url.includes("kalshi.com")) (await import("@/lib/bets-guard")).noteRefusal(new URL(url).host);
   if (!res.ok) throw new Error(`Upstream ${res.status}`);
   return res.json();
+}
+
+/** Daily candles from Coinbase Exchange, newest first on the wire: [time, low, high, open, close, volume]. */
+async function coinbaseBars(id: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[] } | null> {
+  const raw = (await getJson(`https://api.exchange.coinbase.com/products/${encodeURIComponent(id)}/candles?granularity=86400`)) as unknown;
+  if (!Array.isArray(raw)) return null;
+  const bars: Bar[] = [];
+  for (const row of raw as unknown[]) {
+    if (!Array.isArray(row)) continue;
+    const [t, l, h, , c] = row as number[];
+    if (![t, l, h, c].every((x) => typeof x === "number" && Number.isFinite(x)) || c <= 0) continue;
+    bars.push({ t: t * 1000, c, h: Math.max(h, c), l: Math.min(l, c) });
+  }
+  bars.sort((a, b) => a.t - b.t);
+  if (bars.length < 2) return null;
+  const last = bars[bars.length - 1].c;
+  const prev = bars[bars.length - 2].c;
+  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Date.now(), bars };
+}
+
+/** A market's daily bars from the source that actually carries it. */
+async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[] } | null> {
+  if (COINBASE_BARS.has(yahoo)) return coinbaseBars(yahoo);
+  return yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y`));
 }
 
 function yahooBars(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[] } | null {
@@ -303,7 +330,8 @@ export const listBoard = createServerFn({ method: "GET" }).handler(async (): Pro
   const latest = new Map<string, { price: number; change: number; asOf: number }>();
   for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
   const part = await Promise.all(items.map(async (item) => {
-    const q = latest.get(item.yahoo) ?? (await quoteOf(item.yahoo));
+    const fromExchange = COINBASE_BARS.has(item.yahoo) ? await coinbaseBars(item.yahoo).catch(() => null) : null;
+    const q = fromExchange ?? (COINBASE_BARS.has(item.yahoo) ? null : latest.get(item.yahoo) ?? (await quoteOf(item.yahoo)));
     return q ? { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: item.yahoo } : null;
   }));
   rows.push(...part.filter((row): row is NonNullable<(typeof part)[number]> => row != null));
@@ -329,7 +357,7 @@ export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Pr
   for (let i = 0; i < SCAN.length; i += 8) {
     await Promise.all(SCAN.slice(i, i + 8).map(async (item) => {
       try {
-        const parsed = yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(item.yahoo)}?interval=1d&range=10y`));
+        const parsed = await barsOf(item.yahoo);
         if (!parsed) return;
         const crypto = item.kind === "crypto";
         const market = crypto ? (item.yahoo === "BTC-USD" ? undefined : btcBars) : item.yahoo === "SPY" ? undefined : spyBars;
@@ -353,7 +381,7 @@ export const loadSeries = createServerFn({ method: "POST" })
   .validator((input: { id: string; kind: Quote["kind"]; symbol: string; name: string }) => input)
   .handler(async ({ data }): Promise<Series> => {
     const yahoo = data.kind === "crypto" ? yahooCoin(data.id) : data.kind === "fx" ? `${data.id}=X` : data.id;
-    const parsed = yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y`));
+    const parsed = await barsOf(yahoo);
     if (!parsed) throw new Error("No price history");
     return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, bars: parsed.bars };
   });

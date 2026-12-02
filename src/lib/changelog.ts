@@ -11,7 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-02",
     title: "Four coins were showing the wrong prices",
     changes: [
-      { kind: "fix", text: "TON, UNI, APT and SUI on the Crypto page read their prices and history from the wrong place: TON showed a different, nearly dead token, and the other three often had no price. All four now read the right coin. The live prices from the exchange were always correct; the daily history and anything computed from it for these four were not." },
+      { kind: "fix", text: "TON, UNI, APT and SUI on the Crypto page read their prices and history from the wrong place: TON showed a different, nearly dead token, and the other three often had no price. All four now read the right coin. Toncoin's history comes from the exchange's own daily candles and goes back about a year, shorter than the other coins'. The live prices from the exchange were always correct; the daily history and anything computed from it for these four were not." },
     ],
   },
   {
