@@ -84,11 +84,13 @@ export type LiveTotals = {
   newestTickAt: number | null;
   /** A host refused the poll (403 or 429) and the server is waiting before asking it again. */
   pollRefused: boolean;
+  /** How many prices in the last poll came from Alpaca's IEX feed because Yahoo gave no answer. */
+  pollViaAlpaca: number;
 };
 
 export type LiveResult = { prices: ReadonlyMap<string, LivePrice>; totals: LiveTotals; overflow: readonly string[]; visible: boolean; sockets: { stocks: readonly SocketState[]; coins: SocketState | null } };
 
-const EMPTY_TOTALS: LiveTotals = { asked: 0, streaming: 0, live: 0, delayed: 0, closed: 0, waiting: 0, socketsUp: 0, socketsPlanned: 0, socketsGaveUp: 0, overflow: 0, newestTickAt: null, pollRefused: false };
+const EMPTY_TOTALS: LiveTotals = { asked: 0, streaming: 0, live: 0, delayed: 0, closed: 0, waiting: 0, socketsUp: 0, socketsPlanned: 0, socketsGaveUp: 0, overflow: 0, newestTickAt: null, pollRefused: false, pollViaAlpaca: 0 };
 
 type Managed = {
   url: string;
@@ -199,6 +201,7 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
   const stockSockets = useRef<SocketState[]>([]);
   const coinSocket = useRef<SocketState | null>(null);
   const refused = useRef(false);
+  const viaAlpaca = useRef(0);
   const dirty = useRef(true);
   const kindsRef = useRef(options?.kinds);
   kindsRef.current = options?.kinds;
@@ -308,6 +311,7 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
         const snap = await loadLiveSnapshot({ data: { symbols: targets } });
         if (cancelled) return 0;
         refused.current = snap.refused;
+        viaAlpaca.current = snap.viaAlpaca ?? 0;
         const at = Date.now();
         // A symbol the feed answered for but does not know is not asked for again for ten minutes. A symbol whose
         // request failed (timeout, server error, refusal) is not in missing and is simply asked again next round.
@@ -430,6 +434,7 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
           overflow: plan.overflow.length,
           newestTickAt: cov.newestTickAt,
           pollRefused: refused.current,
+          pollViaAlpaca: viaAlpaca.current,
         },
       });
     };

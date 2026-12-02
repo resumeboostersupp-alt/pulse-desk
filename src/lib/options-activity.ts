@@ -347,6 +347,10 @@ export type ChainSummary = {
   contracts: number;
   largest: TopContract[];
   move: ImpliedMove | null;
+  /** Where the chain was read. Absent on older rows, which came from Cboe. */
+  source?: "cboe" | "alpaca";
+  /** True when only part of the chain was read, so the call and put counts are low. */
+  partial?: boolean;
 };
 
 export function summariseChain(chain: Chain, at: string, today: string): ChainSummary {

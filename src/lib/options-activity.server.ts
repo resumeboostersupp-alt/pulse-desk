@@ -55,6 +55,8 @@ import {
   type StockDay,
 } from "@/lib/options-activity";
 
+import { ALPACA_HOST, AlpacaRefused, alpacaKeys, fetchChain, type AlpacaKeys } from "@/lib/outside/alpaca";
+
 const UA = "PulseDesk/1.0";
 const OCC_HOST = "marketdata.theocc.com";
 const CBOE_HOST = "cdn.cboe.com";
@@ -179,7 +181,11 @@ export async function collectOptions(sql: Sql, now: Date = new Date()): Promise<
   const refused = await refusals(sql);
   if (refused[OCC_HOST]) notes.push(`options: ${OCC_HOST} refused on ${refused[OCC_HOST].at.slice(0, 10)}, not asked again`);
   else notes.push(await collectOcc(sql, now));
-  if (refused[CBOE_HOST]) notes.push(`options: ${CBOE_HOST} refused on ${refused[CBOE_HOST].at.slice(0, 10)}, not asked again`);
+  // Chains come from Alpaca when its two keys are set (see outside/alpaca.ts); otherwise from Cboe, unless it refused.
+  const keys = alpacaKeys();
+  if (keys) {
+    if (marketHours(now)) notes.push(await collectAlpaca(sql, now, keys));
+  } else if (refused[CBOE_HOST]) notes.push(`options: ${CBOE_HOST} refused on ${refused[CBOE_HOST].at.slice(0, 10)}, not asked again`);
   else if (marketHours(now)) notes.push(await collectCboe(sql, now));
   return notes.join("; ");
 }
@@ -307,6 +313,64 @@ async function collectCboe(sql: Sql, now: Date): Promise<string> {
   );
   await writeKv(sql, CHAINS_KEY, kept);
   return `options: Cboe read ${read} chains${odd ? `, ${odd} unreadable` : ""}`;
+}
+
+const ALPACA_PAUSE_KEY = "options-alpaca-pause";
+export const ALPACA_PER_PASS = 8;
+type AlpacaPause = { status: number; at: string; until: string };
+
+/** How long reads stop after a refusal: an hour after "slow down", six hours after the keys or the plan were turned down. */
+export const alpacaPauseMs = (status: number) => (status === 429 ? 3600_000 : 6 * 3600_000);
+
+/**
+ * Near-dated chains for the watch list from Alpaca's indicative feed (15 minutes late), each symbol at most once an
+ * hour, ALPACA_PER_PASS a pass, two or more requests a symbol. A refusal pauses every Alpaca read from this file.
+ */
+export async function collectAlpaca(sql: Sql, now: Date, keys: AlpacaKeys, fetchImpl: typeof fetch = fetch): Promise<string> {
+  const pause = (await readKv<AlpacaPause>(sql, ALPACA_PAUSE_KEY))?.value;
+  if (pause && Date.parse(pause.until) > now.getTime()) return `options: Alpaca paused until ${pause.until.slice(0, 16)}Z after a ${pause.status}`;
+  const chains = (await readKv<Chains>(sql, CHAINS_KEY))?.value ?? {};
+  const triedRaw = (await readKv<Record<string, string>>(sql, CHAIN_TRY_KEY))?.value ?? {};
+  // A summary Cboe wrote does not count as read: Alpaca replaces it at once.
+  const lastTry = (s: string) => Math.max(chains[s]?.source === "alpaca" ? Date.parse(chains[s].at) : 0, triedRaw[s] ? Date.parse(triedRaw[s]) : 0);
+  const due = (await watchList(sql))
+    .filter((s) => now.getTime() - lastTry(s) >= CBOE_EVERY_MS)
+    .sort((a, b) => lastTry(a) - lastTry(b))
+    .slice(0, ALPACA_PER_PASS);
+  if (!due.length) return "options: Alpaca chains fresh";
+  const tried = Object.fromEntries(Object.entries(triedRaw).filter(([, at]) => now.getTime() - Date.parse(at) < 3 * 86400_000));
+  for (const s of due) tried[s] = now.toISOString();
+  await writeKv(sql, CHAIN_TRY_KEY, tried);
+  const today = now.toISOString().slice(0, 10);
+  let read = 0;
+  let odd = 0;
+  let stopped = "";
+  for (const symbol of due) {
+    try {
+      const got = await fetchChain(symbol, keys, today, fetchImpl);
+      if (!got) {
+        odd++;
+        continue;
+      }
+      chains[symbol] = { ...summariseChain(got.chain, now.toISOString(), today), source: "alpaca", ...(got.truncated ? { partial: true } : {}) };
+      read++;
+    } catch (error) {
+      if (error instanceof AlpacaRefused) {
+        await writeKv(sql, ALPACA_PAUSE_KEY, { status: error.status, at: now.toISOString(), until: new Date(now.getTime() + alpacaPauseMs(error.status)).toISOString() } satisfies AlpacaPause);
+        stopped = `, then paused: ${error.message}`;
+        break;
+      }
+      odd++;
+    }
+  }
+  const kept = Object.fromEntries(
+    Object.entries(chains)
+      .filter(([, c]) => now.getTime() - Date.parse(c.at) < 3 * 86400_000)
+      .sort((a, b) => Date.parse(b[1].at) - Date.parse(a[1].at))
+      .slice(0, 60),
+  );
+  await writeKv(sql, CHAINS_KEY, kept);
+  return `options: Alpaca read ${read} chains${odd ? `, ${odd} unreadable` : ""}${stopped}`;
 }
 
 /**
@@ -470,6 +534,8 @@ export type OptionsBoard = {
   /** Sessions stored since registration that the test skipped (OCC's file came after the write window). */
   skippedDays: number;
   refusals: Refusals;
+  /** Whether Alpaca's two keys are set on this host, and the pause after its last refusal, if one is running. */
+  alpaca: { connected: boolean; paused: { status: number; until: string } | null };
 };
 
 export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsBoard> {
@@ -520,5 +586,7 @@ export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsB
     }
     arms.push(t);
   }
-  return { board, chains, storedDays: latest?.n ?? 0, registeredOn: REGISTERED_ON, arms, skippedDays, refusals: await refusals(sql) };
+  const pause = (await readKv<AlpacaPause>(sql, ALPACA_PAUSE_KEY))?.value;
+  const alpaca = { connected: alpacaKeys() != null, paused: pause && Date.parse(pause.until) > now.getTime() ? { status: pause.status, until: pause.until } : null };
+  return { board, chains, storedDays: latest?.n ?? 0, registeredOn: REGISTERED_ON, arms, skippedDays, refusals: await refusals(sql), alpaca };
 }

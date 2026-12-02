@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Alpaca's free market data is wired in, waiting for its keys",
+    changes: [
+      { kind: "data", text: "Options: the largest contracts and the implied move for the watch list can now be read from Alpaca's free option feed (15 minutes late, no open interest), once an hour in market hours. Cboe refuses this site, so this section has been empty; it fills once the two Alpaca keys are added on the host. The page says whether Alpaca is connected and whether its last read was accepted." },
+      { kind: "data", text: "Live: when Yahoo gives no answer for a stock's price, the price is read from Alpaca instead (the last trade on the IEX exchange), and the page says how many prices came that way." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Three more registered results: exit rules, the portfolio re-run, and a forward test of the sharp-rise score",
     changes: [
       { kind: "model", text: "Exit rules on the sharp-rise picks (trailing stop, fixed stop, profit target, selling half): none did better than simply holding for 60 sessions, in either half of history. The full table is on the study page." },

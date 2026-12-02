@@ -109,7 +109,7 @@ function ChainFold({ c }: { c: ChainSummary }) {
       </summary>
       <div className="border-t border-border px-3 py-2">
         <p className="text-xs text-muted">
-          Price {c.spot.toFixed(2)}{c.asOf ? ` as of ${c.asOf} (Cboe's stamp)` : ""}. Contracts traded that session up to this read: calls {int(c.calls)}, puts {int(c.puts)}.
+          Price {c.spot.toFixed(2)}{c.source === "alpaca" ? ` (last trade on the IEX exchange); option quotes as of ${c.asOf ? when(c.asOf) : "an unknown time"}, from Alpaca's delayed feed` : c.asOf ? ` as of ${c.asOf} (Cboe's stamp)` : ""}. Contracts traded that session up to this read{c.source === "alpaca" ? ", among expiries in the next 45 days and strikes within 25% of the price" : ""}: calls {int(c.calls)}, puts {int(c.puts)}{c.partial ? " (the chain was too long to read whole, so both counts are low)" : ""}.
           {c.move
             ? ` The at-the-money straddle at ${c.move.strike} for ${c.move.expiry} costs ${c.move.straddle.toFixed(2)} (call mid plus put mid), about ${pc(c.move.move)} of the price.`
             : " No implied move: the nearest monthly expiry had no two-sided at-the-money quote."}
@@ -238,7 +238,7 @@ export function OptionsActivity() {
       {data && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-base font-semibold">Largest contracts and implied move</h3>
-          <p className="mt-1 text-sm text-muted">For a short watch list, read from Cboe's delayed quotes (15 minutes late) at most once an hour in market hours. The implied move is what the nearest monthly at-the-money straddle costs, as a share of the price: the size of move the options price in, either way.</p>
+          <p className="mt-1 text-sm text-muted">For a short watch list, read at most once an hour in market hours from {data.alpaca.connected ? "Alpaca's free option feed (15 minutes late; it carries no open interest)" : "Cboe's delayed quotes (15 minutes late)"}.{!data.alpaca.connected ? " Alpaca is not connected: Cboe refuses this site, so nothing new arrives until the two Alpaca keys are added on the host." : data.alpaca.paused ? ` Alpaca turned down the last read (${data.alpaca.paused.status === 401 ? "it did not accept the keys" : data.alpaca.paused.status === 403 ? "the plan does not cover it" : "too many requests"}), so reads are paused until ${when(data.alpaca.paused.until)}.` : ""} The implied move is what the nearest monthly at-the-money straddle costs, as a share of the price: the size of move the options price in, either way.</p>
           {data.chains.length ? (
             <div className="mt-3 space-y-2">{data.chains.map((c) => <ChainFold key={c.symbol} c={c} />)}</div>
           ) : (

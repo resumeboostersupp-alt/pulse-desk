@@ -34,7 +34,8 @@ export type SnapshotQuote = {
 };
 
 /** missing: Yahoo answered but does not know these symbols. failed: no answer came back for these (asked again later). */
-export type Snapshot = { quotes: SnapshotQuote[]; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean };
+/** viaAlpaca: how many of these prices came from Alpaca's IEX feed because Yahoo gave no answer. */
+export type Snapshot = { quotes: SnapshotQuote[]; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean; viaAlpaca?: number };
 
 export type CoinProduct = { id: string; symbol: string; name: string; volumeUsd24h: number };
 export type CoinProducts = { products: CoinProduct[]; fetchedAt: number | null; refused: boolean; error: string | null };
@@ -244,7 +245,10 @@ async function fetchSparkBatch(symbols: string[]): Promise<void> {
   try {
     const quotes = readSpark(await getJson(url));
     const got = new Map(quotes.map((q) => [q.id, q]));
-    for (const symbol of symbols) held.set(symbol, { at, quote: got.get(symbol) ?? null });
+    for (const symbol of symbols) {
+      held.set(symbol, { at, quote: got.get(symbol) ?? null });
+      fromAlpaca.delete(symbol);
+    }
   } catch {
     // Leave older held prices in place; a failed batch is simply not refreshed.
   }
@@ -305,10 +309,49 @@ export const loadLiveSnapshot = createServerFn({ method: "POST" })
       void pool(tasks, SPARK_PARALLEL);
     }
     await Promise.all(waits);
+    const viaAlpaca = await alpacaFallback(data.symbols, now);
     // Forget answers no page has asked for in a while, so the memory stays bounded.
     if (held.size > MAX_SYMBOLS * 3) for (const [k, v] of held) if (now - v.at > 10 * 60_000) held.delete(k);
-    return { ...answersFor(data.symbols, held), fetchedAt: Date.now(), refused: hostRefused("query1.finance.yahoo.com") };
+    return { ...answersFor(data.symbols, held), fetchedAt: Date.now(), refused: hostRefused("query1.finance.yahoo.com"), viaAlpaca };
   });
+
+/** Symbols whose held price is Alpaca's, and when each symbol was last asked of Alpaca. */
+const fromAlpaca = new Set<string>();
+const alpacaAsked = new Map<string, number>();
+const ALPACA_FALLBACK_MAX = 300;
+
+/**
+ * When Yahoo gave no fresh answer for a plain stock symbol (refused, timed out or errored), its price is read from
+ * Alpaca's IEX feed instead, if the two keys are set: at most ALPACA_FALLBACK_MAX symbols a call, 100 a request, each
+ * symbol at most once a minute. The quote keeps the name and trading windows Yahoo last gave, if any. Returns how many
+ * of the asked symbols are held from Alpaca.
+ */
+async function alpacaFallback(symbols: readonly string[], now: number): Promise<number> {
+  const need = symbols
+    .filter((s) => /^[A-Z]{1,5}$/.test(s) && now - (held.get(s)?.at ?? 0) >= SNAPSHOT_TTL_MS && now - (alpacaAsked.get(s) ?? 0) >= 60_000)
+    .slice(0, ALPACA_FALLBACK_MAX);
+  if (need.length) {
+    const { ALPACA_HOST, AlpacaRefused, alpacaKeys, fetchStockSnapshots } = await import("@/lib/outside/alpaca");
+    const keys = alpacaKeys();
+    if (keys && !hostRefused(ALPACA_HOST, now)) {
+      try {
+        for (let i = 0; i < need.length; i += 100) {
+          const batch = need.slice(i, i + 100);
+          for (const s of batch) alpacaAsked.set(s, now);
+          for (const q of await fetchStockSnapshots(batch, keys)) {
+            const before = held.get(q.id)?.quote;
+            held.set(q.id, { at: Date.now(), quote: { id: q.id, price: q.price, prevClose: q.prevClose ?? before?.prevClose ?? null, asOf: q.asOf, type: before?.type ?? null, name: before?.name ?? null, windows: before?.windows ?? [] } });
+            fromAlpaca.add(q.id);
+          }
+        }
+      } catch (error) {
+        if (error instanceof AlpacaRefused) refusedUntil.set(ALPACA_HOST, Date.now() + COOL_OFF_MS);
+      }
+    }
+    if (alpacaAsked.size > MAX_SYMBOLS * 3) for (const [k, at] of alpacaAsked) if (now - at > 10 * 60_000) alpacaAsked.delete(k);
+  }
+  return symbols.filter((s) => fromAlpaca.has(s)).length;
+}
 
 /**
  * Sorts the asked symbols by what is held for them: a quote; missing (Yahoo answered and did not know the symbol); or

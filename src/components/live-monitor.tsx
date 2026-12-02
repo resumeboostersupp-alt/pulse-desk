@@ -207,6 +207,7 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
             </p>
             {t.overflow > 0 && <p>{n(t.overflow)} stocks are past what the stream connections carry here; their prices come from a slower poll instead, and show as delayed when that price is over a minute old.</p>}
             {t.pollRefused && <p className="text-down">The price poll was refused by Yahoo, so it is paused for half an hour. Streamed prices are not affected.</p>}
+            {t.pollViaAlpaca > 0 && <p>{t.pollViaAlpaca} stock price{t.pollViaAlpaca === 1 ? " is" : "s are"} coming from Alpaca's free feed instead: the last trade on the IEX exchange, which for a quiet stock can be minutes old.</p>}
           </div>
         )}
       </Panel>
