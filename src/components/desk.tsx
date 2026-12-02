@@ -3716,7 +3716,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
         </div>
         <h1 className="mt-1 text-2xl font-semibold">What two markets are paying on the same contests</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          The busiest political markets on Kalshi and Polymarket. Where both list at least three of the same names under titles that share words, the prices are set side by side. This desk has no forecast of its own for politics: the numbers are what people are paying.
+          The busiest political markets on Kalshi and Polymarket. Where both list at least three of the same names under titles that share words, the prices are set side by side. Each card shows the crowd's pick and ours. Ours is an outside source's (another market, a poll average) where one states a chance for the question; where none does it is the crowd's. This desk has no model of its own for politics.
         </p>
       </section>
 
