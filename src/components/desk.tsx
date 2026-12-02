@@ -15,6 +15,7 @@ import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
 import { betterPick } from "@/lib/pick-record";
 import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { CheapStocks } from "@/components/cheap-stocks";
+import { OptionsActivity } from "@/components/options-activity";
 import { LiveMonitorPage } from "@/components/live-monitor";
 import { pickLine } from "@/lib/pick-record";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
@@ -68,7 +69,7 @@ import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
 
-type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live";
+type Tab = "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -798,6 +799,8 @@ export function Desk() {
           <PoliticsPage data={politics} />
         ) : tab === "cheap" ? (
           <CheapStocks />
+        ) : tab === "options" ? (
+          <OptionsActivity />
         ) : tab === "live" ? (
           <LiveMonitorPage />
         ) : tab === "screener" ? (
@@ -1106,7 +1109,7 @@ const NAV: Array<{ label: string; /** A shorter name where space is tight. */ sh
   { label: "", items: [{ id: "today", label: "Today" }] },
   { label: "Prediction markets", short: "Bets", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }] },
   { label: "Markets", items: [{ id: "live", label: "Live" }, { id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
-  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }, { id: "cheap", label: "Under $10" }] },
+  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "spikes", label: "Volume spikes" }, { id: "cheap", label: "Under $10" }, { id: "options", label: "Options" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
   { label: "Tested, nothing held", short: "Tested", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
   { label: "Proof", items: [{ id: "model", label: "Model" }, { id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },

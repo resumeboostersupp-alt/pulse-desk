@@ -1,0 +1,19 @@
+{
+  "_note": "SYNTHETIC, written by hand to the commonly documented shape of cdn.cboe.com/api/global/delayed_quotes/options/{SYMBOL}.json. NOT a real response: the shape is unverified until the first server read (probeCboeOptions).",
+  "timestamp": "2026-12-02 15:45:00",
+  "data": {
+    "symbol": "XYZ",
+    "current_price": 101.0,
+    "close": 100.5,
+    "options": [
+      { "option": "XYZ261204C00100000", "bid": 1.9, "ask": 2.1, "iv": 0.31, "open_interest": 500, "volume": 9000, "last_trade_price": 2.0 },
+      { "option": "XYZ261204P00100000", "bid": 1.0, "ask": 1.2, "iv": 0.32, "open_interest": 0, "volume": 300, "last_trade_price": 1.1 },
+      { "option": "XYZ261218C00100000", "bid": 3.9, "ask": 4.1, "iv": 0.3, "open_interest": 2000, "volume": 1500, "last_trade_price": 4.0 },
+      { "option": "XYZ261218P00100000", "bid": 2.9, "ask": 3.1, "iv": 0.3, "open_interest": 1000, "volume": 2500, "last_trade_price": 3.0 },
+      { "option": "XYZ261218C00105000", "bid": 1.9, "ask": 2.1, "iv": 0.29, "open_interest": 100, "volume": 400, "last_trade_price": 2.0 },
+      { "option": "XYZ261218P00105000", "bid": 5.9, "ask": 6.1, "iv": 0.29, "open_interest": 100, "volume": 0, "last_trade_price": 6.0 },
+      { "option": "XYZ270115C00100000", "bid": 5.0, "ask": 5.4, "iv": 0.28, "open_interest": 50, "volume": 20, "last_trade_price": 5.2 },
+      { "option": "BADSYMBOL", "bid": 1, "ask": 1, "volume": 5 }
+    ]
+  }
+}

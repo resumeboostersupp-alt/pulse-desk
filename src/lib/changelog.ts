@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Options activity for every US stock",
+    changes: [
+      { kind: "feature", text: "New page, Options: each day's call and put volume for about 4,400 stocks, from the options clearing house's own daily file. It lists the most active, and stocks trading at least three times their own usual volume (that list fills once ten sessions are on record), with the lean between calls and puts. For a short watch list it adds the largest contracts and the move the options imply, 15 minutes delayed, if that source answers the server. This is end-of-day data, not live flow, and heavy call volume is often hedging, not a bet on a rise." },
+      { kind: "data", text: "A forward test was registered first: after an unusual, one-sided options day, is the stock's next five sessions better or worse than the average stock's? Flags are written before outcomes and judged once at 300 per side." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Stocks under $10, and a Live page watching about 1,100 markets",
     changes: [
       { kind: "feature", text: "New page, Under $10: each session after the close, two fixed rules flag cheap stocks (a three-month high on three times the usual volume; the strongest 20-session risers). Each list sits beside its record. On five years of history the flags jumped 30% within 20 sessions about 20 times in 100, against 12 in 100 for any cheap stock, and fell 30% about 11 times in 100 against 6. So they move more both ways. History is flattered by companies that died and are missing; a forward record, written before outcomes, decides at 300 flags. A list with a record, not a recommendation." },
