@@ -11,7 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-02",
     title: "A crowd pick and our pick on every Economy card",
     changes: [
-      { kind: "new", text: "Each release on the Economy page now shows two picks side by side. The crowd pick is what the prices favour: the favourite of a set of choices, or the middle value of a ladder. Our pick comes from a named outside source where one states a chance for that release (rate futures for a Fed decision, the Cleveland Fed's nowcast for inflation); where the two differ the card is outlined and says on which line. Where no source speaks, our pick is the crowd's and the card says so. The source's chance for each line is written down daily beside the crowd's, so the two can be scored against each other once the releases are out." },
+      { kind: "feature", text: "Each release on the Economy page now shows two picks side by side. The crowd pick is what the prices favour: the favourite of a set of choices, or the middle value of a ladder. Our pick comes from a named outside source where one states a chance for that release (rate futures for a Fed decision, the Cleveland Fed's nowcast for inflation); where the two differ the card is outlined and says on which line. Where no source speaks, our pick is the crowd's and the card says so. The source's chance for each line is written down daily beside the crowd's, so the two can be scored against each other once the releases are out." },
     ],
   },
   {
