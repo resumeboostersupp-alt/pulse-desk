@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { SAY, differsYesNo, stackRanges, stackYesNo, topRange } from "./stack.ts";
 
-test("with no earned say the mix is exactly the crowd's chance", () => {
+test("at weight 0 the mix is exactly the crowd's chance; each page shows the site's own call", () => {
   assert.equal(stackYesNo(0.62, 0.2, 0), 0.62);
   assert.equal(stackYesNo(0.62, null, 0.4), 0.62);
   assert.deepEqual(stackRanges([0.5, 0.3, 0.2], [0.1, 0.1, 0.8], 0), [0.5, 0.3, 0.2]);
-  for (const s of Object.values(SAY)) assert.equal(s.b, 0, "no voice has passed a registered test yet");
+  for (const s of Object.values(SAY)) assert.equal(s.b, 1, "our pick is the site's own call on every page (amendment 1)");
 });
 
 test("a weight moves the chance part of the way, and all the way at 1", () => {

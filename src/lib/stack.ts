@@ -23,13 +23,17 @@ export function stackRanges(crowd: number[], voice: Array<number | null>, b: num
 
 export type Say = { b: number; test: string | null; since: string | null };
 
-/** The weight each page's voice has earned. Every one is 0 today: no registered test against the crowd has passed. */
+/**
+ * The weight each page's own call carries in the pick shown. By the owner's definition (amendment 1, 2026-12-02)
+ * our pick is the site's independent forecast of the end result, so the weight is 1 wherever the site has a call
+ * of its own. This is not a claim that the call beats the crowd: no test against the crowd has passed.
+ */
 export const SAY: Record<string, Say> = {
-  Weather: { b: 0, test: null, since: null },
-  Props: { b: 0, test: null, since: null },
-  Economy: { b: 0, test: null, since: null },
-  Politics: { b: 0, test: null, since: null },
-  NFL: { b: 0, test: null, since: null },
+  Weather: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
+  Props: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
+  Economy: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
+  Politics: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
+  NFL: { b: 1, test: "owner's definition, 2026-12-02", since: "2026-12-02" },
 };
 
 export const sayFor = (group: string): Say => SAY[group] ?? { b: 0, test: null, since: null };

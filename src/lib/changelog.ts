@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Our pick is our own call again, whatever the crowd is paying",
+    changes: [
+      { kind: "model", text: "The two picks now mean two different things. The crowd pick is what people are paying right now and moves with the prices. Our pick is this site's own call on how it ends: the weather forecast's likeliest range, the player model's side of each line, the outside source's call on Economy and Politics, and the average of the bookmakers on NFL games. This replaces this morning's rule, which copied the crowd wherever our own call had not proven itself." },
+      { kind: "feature", text: "Where the site has no view of its own, the card says so and shows the crowd's pick, labelled as the crowd's. The score at the top of each page still counts how often each pick has been right; showing our own call is not a claim that it beats the crowd." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Five studies written down this morning are back: one passed, one failed, three could not be decided",
     changes: [
       { kind: "model", text: "Passed: on 154,374 past soccer matches, a different way of taking the bookmaker's cut out of the odds (the power method) gave very slightly better chances than plain scaling, so soccer odds now use it. The gain is tiny, under a tenth of one percent of the score, and German top-flight games went the other way." },

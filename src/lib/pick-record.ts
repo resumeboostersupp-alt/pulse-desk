@@ -93,9 +93,9 @@ export function pickRecord(rows: PickRow[]): PickTally[] {
 export function pickLine(t: PickTally | undefined): string {
   if (!t || t.events === 0) return "No event with both picks has settled yet, so there is no score to show.";
   const unit = t.group === "Props" ? "lines" : "events";
-  const base = `On ${t.events.toLocaleString()} settled ${unit} the crowd's pick was right ${t.crowdRight.toLocaleString()} times and our model's ${t.oursRight.toLocaleString()}.`;
-  const rule = t.deferred > 0 ? ` On ${t.deferred.toLocaleString()} of them the pick shown as ours was the crowd's, because the model has not earned a say; those count as matching the crowd, not as wins.` : "";
+  const base = `On ${t.events.toLocaleString()} settled ${unit} the crowd's pick was right ${t.crowdRight.toLocaleString()} times and ours ${t.oursRight.toLocaleString()}.`;
+  const rule = t.deferred > 0 ? ` On ${t.deferred.toLocaleString()} of them the pick shown as ours at the time was the crowd's; those are scored here by what our own forecast said.` : "";
   if (t.differed === 0) return `${base} The two never picked differently.${rule}`;
-  const lead = t.oursRightWhenDiffered > t.crowdRightWhenDiffered ? "the model has been right more often" : t.oursRightWhenDiffered < t.crowdRightWhenDiffered ? "the crowd has been right more often" : "they are level";
-  return `${base} They picked differently ${t.differed.toLocaleString()} times: the crowd was right on ${t.crowdRightWhenDiffered.toLocaleString()} of those and the model on ${t.oursRightWhenDiffered.toLocaleString()}, so where they disagree ${lead}. About 620 to 780 such disagreements are needed to tell a 55-to-45 edge from luck.${rule}`;
+  const lead = t.oursRightWhenDiffered > t.crowdRightWhenDiffered ? "ours has been right more often" : t.oursRightWhenDiffered < t.crowdRightWhenDiffered ? "the crowd has been right more often" : "they are level";
+  return `${base} They picked differently ${t.differed.toLocaleString()} times: the crowd was right on ${t.crowdRightWhenDiffered.toLocaleString()} of those and ours on ${t.oursRightWhenDiffered.toLocaleString()}, so where they disagree ${lead}. About 620 to 780 such disagreements are needed to tell a 55-to-45 edge from luck.${rule}`;
 }

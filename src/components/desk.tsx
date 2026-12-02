@@ -3424,10 +3424,10 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       <PickPair
                         crowd={crowdTop.label}
                         crowdSub={`${crowdPct(crowdTop.crowd)} at today's prices`}
-                        ours={crowdTop.label}
-                        oursSub={forecast.settled ? "same as the crowd: the day is all but decided" : oursTop?.ours == null ? "same as the crowd: no forecast for this day" : "same as the crowd: our forecast has not earned a say"}
-                        differs={false}
-                        note={forecast.settled || oursTop?.ours == null ? undefined : oursTop === crowdTop ? `Our forecast agrees: ${oursTop.label} (${crowdPct(oursTop.ours)}).` : `Our forecast says ${oursTop.label} (${crowdPct(oursTop.ours)}), for reference only. Where it has differed from the crowd it has been right less often, so it does not move the pick until it passes a test written down in advance.`}
+                        ours={forecast.settled || oursTop?.ours == null ? crowdTop.label : oursTop.label}
+                        oursSub={forecast.settled ? "the crowd's: the day is all but decided, so there is nothing left to forecast" : oursTop?.ours == null ? "the crowd's: we have no forecast for this day" : `${crowdPct(oursTop.ours)} by our corrected three-model forecast`}
+                        differs={!forecast.settled && oursTop?.ours != null && oursTop !== crowdTop}
+                        note={!forecast.settled && oursTop?.ours != null && oursTop !== crowdTop ? "We and the crowd differ here. The crowd pick moves with today's prices; ours is our forecast of where the day ends. So far, where the two have differed, the crowd has been right more often (the score is at the top of the page)." : undefined}
                       />
                     </div>
                   )}
@@ -3529,7 +3529,6 @@ function PropsPage({ board }: { board: PropBoard | null }) {
                     <th className="px-2 py-2 font-medium">Line</th>
                     <th className="px-2 py-2 text-right font-medium">Crowd pick</th>
                     <th className="px-2 py-2 text-right font-medium">Our pick</th>
-                    <th className="px-2 py-2 text-right font-medium">Our model</th>
                     <th className="px-4 py-2 text-right font-medium">Season avg</th>
                   </tr>
                 </thead>
@@ -3542,8 +3541,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
                       </td>
                       <td className="px-2 py-2">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-xs text-muted">{PROP_INFO[row.stat].label}</span></td>
                       <td className="px-2 py-2 text-right text-primary">{sidePick(row.crowd)}</td>
-                      <td className="px-2 py-2 text-right">{sidePick(row.crowd).split(" ")[0]} <span className="font-sans text-muted">(crowd's)</span></td>
-                      <td className={`px-2 py-2 text-right text-muted ${row.ours != null && row.ours >= 0.5 !== row.crowd >= 0.5 ? "font-semibold" : ""}`}>{row.ours == null ? "too few games" : sidePick(row.ours)}</td>
+                      <td className={`px-2 py-2 text-right ${row.ours != null && row.ours >= 0.5 !== row.crowd >= 0.5 ? "font-semibold text-fg" : ""}`}>{row.ours == null ? <span className="font-sans text-muted">none (too few games)</span> : sidePick(row.ours)}</td>
                       <td className="px-4 py-2 text-right text-muted">{row.average == null ? "—" : `${row.average.toFixed(1)} in ${row.games}`}</td>
                     </tr>
                   ))}
@@ -3626,7 +3624,7 @@ function PickScore({ group }: { group: string }) {
   const ahead = t && t.differed >= 30 && t.oursRightWhenDiffered > t.crowdRightWhenDiffered;
   return (
     <section className={`rounded-xl border bg-surface px-5 py-4 ${ahead ? "border-primary/60" : "border-border"}`}>
-      <p className="text-xs uppercase tracking-wider text-muted">Score so far: crowd pick against our model</p>
+      <p className="text-xs uppercase tracking-wider text-muted">Score so far: crowd pick against our pick</p>
       {t && t.events > 0 && (
         <div className="mt-2 grid grid-cols-2 gap-2 sm:max-w-md">
           <div className="rounded-lg border border-border px-3 py-2">
@@ -3634,13 +3632,13 @@ function PickScore({ group }: { group: string }) {
             <p className="font-mono text-lg text-primary">{Math.round((100 * t.crowdRight) / t.events)}%</p>
           </div>
           <div className="rounded-lg border border-border px-3 py-2">
-            <p className="text-xs text-muted">Our model right (for reference)</p>
+            <p className="text-xs text-muted">Our pick right</p>
             <p className="font-mono text-lg text-fg">{Math.round((100 * t.oursRight) / t.events)}%</p>
           </div>
         </div>
       )}
       <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
-      <p className="mt-1 max-w-3xl text-xs text-muted">From 2 December 2026 the pick shown as ours is the crowd's until our model passes a test written down in advance; the model's own call is still recorded and scored here. Counted from this site's own record: each pick was written down before its outcome existed, once per event, on the first day it appeared. It updates as events settle.</p>
+      <p className="mt-1 max-w-3xl text-xs text-muted">The crowd pick is what people are paying right now and moves with the prices; our pick is our own call on how it ends. Counted from this site's own record: each pick was written down before its outcome existed, once per event, on the first day it appeared. It updates as events settle.</p>
     </section>
   );
 }
@@ -3696,6 +3694,8 @@ function EconPicks({ event }: { event: EconEvent }) {
   const crowdText = crowd.kind === "middle" ? num(crowd.value) : crowd.label;
   const oursText = ours.kind === "middle" ? (ours.value != null ? num(ours.value) : crowdText) : (ours.label ?? crowdText);
   const fromSource = ours.basis === "source";
+  /** True when the pick shown is our own call, taken from a named outside source, and not the crowd's. */
+  const own = fromSource && !ours.partial;
   return (
     <div className="mb-3">
       <div className="grid grid-cols-2 gap-2">
@@ -3704,11 +3704,11 @@ function EconPicks({ event }: { event: EconEvent }) {
           <p className="mt-0.5 font-mono text-lg text-primary">{crowdText}</p>
           <p className="text-xs text-muted">{crowd.kind === "middle" ? "as likely above as below" : `${crowdPct(crowd.chance)} at today's prices`}</p>
         </div>
-        <div className="rounded-lg border border-border px-3 py-2">
+        <div className={`rounded-lg border px-3 py-2 ${own && !ours.agrees ? "border-primary/60" : "border-border"}`}>
           <p className="text-xs uppercase tracking-wider text-muted">Our pick</p>
-          <p className="mt-0.5 font-mono text-lg text-fg">{crowdText}</p>
+          <p className="mt-0.5 font-mono text-lg text-fg">{own ? oursText : crowdText}</p>
           <p className="text-xs text-muted">
-            {!fromSource ? "same as the crowd" : ours.partial ? "same as the crowd; checked on some lines by " : ours.agrees ? "same as the crowd; agrees with " : `same as the crowd; ${oursText}${ours.kind === "favorite" && ours.chance != null ? ` (${crowdPct(ours.chance)})` : ""} says `}
+            {!fromSource ? "the crowd's: we have no independent view" : ours.partial ? "the crowd's; checked on some lines by " : ours.kind === "favorite" && ours.chance != null ? `${crowdPct(ours.chance)}, from ` : "from "}
             {fromSource && ours.source && ours.url ? (
               <><a href={ours.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{ours.source}</a></>
             ) : null}
@@ -3717,7 +3717,7 @@ function EconPicks({ event }: { event: EconEvent }) {
       </div>
       <p className="mt-2 text-xs text-muted">
         {!fromSource
-          ? "No outside source states a chance for this release right now, and nothing tested here has beaten the price on economic releases, so our pick is the crowd's."
+          ? "No outside source states a chance for this release right now, so we have no independent view and show the crowd's pick."
           : ours.partial
             ? "The outside source speaks on too few lines to name its own pick; on those lines it sits on the same side as the crowd."
             : ours.agrees
@@ -3725,7 +3725,7 @@ function EconPicks({ event }: { event: EconEvent }) {
             : ours.split
               ? `They differ on "${ours.split.label}": the crowd says ${crowdPct(ours.split.crowd)}, the source ${crowdPct(ours.split.ours)}.`
               : "The outside source and the crowd favour different outcomes."}
-        {fromSource ? " The source has not yet been shown to beat the crowd here, so it does not move our pick; both are written down daily so it can be scored." : ""}
+        {fromSource ? " Our pick is the source's call, whatever today's prices say; it has not yet been shown to beat the crowd here, and both are written down daily so it can be scored." : ""}
       </p>
     </div>
   );
@@ -3746,17 +3746,17 @@ function FieldCard({ field }: { field: Field }) {
           <PickPair
             crowd={field.crowdPick.label}
             crowdSub={`${crowdPct(field.crowdPick.chance)} at today's prices`}
-            ours={field.crowdPick.label}
+            ours={field.ourPick.label}
             oursSub={
-              field.ourPick.basis === "crowd" ? "same as the crowd" : (
+              field.ourPick.basis === "crowd" ? "the crowd's: we have no independent view" : (
                 <>
-                  {field.ourPick.partial || field.ourPick.agrees ? "same as the crowd; checked by " : `same as the crowd; ${field.ourPick.label} (${crowdPct(field.ourPick.chance)}) says `}
+                  {field.ourPick.partial ? "the crowd's; checked by " : `${crowdPct(field.ourPick.chance)}, from `}
                   {field.ourPick.url ? <a href={field.ourPick.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{field.ourPick.source}</a> : field.ourPick.source}
                 </>
               )
             }
-            differs={false}
-            note={field.ourPick.basis === "crowd" ? "No outside source states a chance for this question right now, so our pick is the crowd's." : field.ourPick.agrees ? "The outside source and the crowd favour the same outcome. The source has not been shown to beat the crowd here." : "The outside source and the crowd favour different outcomes. One other venue's word has not been shown to beat the crowd here, so it does not move our pick."}
+            differs={!field.ourPick.agrees}
+            note={field.ourPick.basis === "crowd" ? "No outside source states a chance for this question right now, so we have no independent view and show the crowd's pick." : field.ourPick.agrees ? "The outside source and the crowd favour the same outcome. The source has not been shown to beat the crowd here." : "We and the crowd differ: our pick is the outside source's call, whatever today's prices say. One other venue's word has not been shown to beat the crowd here."}
           />
         </div>
       )}
@@ -4143,15 +4143,15 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                   <PickPair
                     crowd={`${game.homeWin >= 0.5 ? game.home : game.away} to win`}
                     crowdSub={`${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}% by the betting line, bookmaker's margin taken out`}
-                    ours={`${game.homeWin >= 0.5 ? game.home : game.away} to win`}
-                    oursSub="same as the crowd: this site has no tested model of who wins a game"
-                    differs={false}
+                    ours={`${(game.books?.home ?? game.homeWin) >= 0.5 ? game.home : game.away} to win`}
+                    oursSub={game.books ? `${Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}% by the average of ${game.books.books} bookmakers` : "the crowd's: we have no independent view of who wins a game"}
+                    differs={game.books != null && game.books.home >= 0.5 !== game.homeWin >= 0.5}
                     note="Our own picks in this game are the players below: the likeliest best back, receiver and tight end."
                   />
                   {game.books && (
                     <p className="-mt-1 mb-2 rounded-lg border border-border px-3 py-2 text-xs text-muted">
                       <span className="text-fg">Bookmakers' consensus:</span>{" "}
-                      <span className="font-mono text-fg">{game.books.home >= 0.5 ? game.home : game.away} {Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}%</span>, the average of {game.books.books} books with each margin taken out (they range from {Math.round((game.books.home >= 0.5 ? game.books.low : 1 - game.books.high) * 100)}% to {Math.round((game.books.home >= 0.5 ? game.books.high : 1 - game.books.low) * 100)}%). Context only; it is being scored against the crowd before it may move a pick.
+                      <span className="font-mono text-fg">{game.books.home >= 0.5 ? game.home : game.away} {Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}%</span>, the average of {game.books.books} books with each margin taken out (they range from {Math.round((game.books.home >= 0.5 ? game.books.low : 1 - game.books.high) * 100)}% to {Math.round((game.books.home >= 0.5 ? game.books.high : 1 - game.books.low) * 100)}%). This is our pick for the game; it is being scored against the crowd.
                     </p>
                   )}
                 </div>
