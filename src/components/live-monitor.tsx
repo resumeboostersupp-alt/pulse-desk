@@ -1,0 +1,286 @@
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
+import { fmt, pct } from "@/lib/signals";
+import { ageText, filterRows, kindOfInstrumentType, sortRows, type GridRow, type LiveKind, type LiveStatus, type SortKey } from "@/lib/live-hub";
+import { loadCoinProducts, loadMonitorList, type CoinProducts, type Extra, type MonitorItem } from "@/lib/live-monitor.functions";
+import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
+
+const STATUS_WORD: Record<LiveStatus, string> = { live: "Live", delayed: "Delayed", closed: "Closed", waiting: "No price yet" };
+
+/**
+ * A small mark for how fresh a price is: live (a trade in the last minute while its market is open), delayed (the
+ * market is open but the newest price is older), closed (the market is shut; the price is its last one) or waiting.
+ * compact shows the price's age beside a dot, for dense lists.
+ */
+export function LiveBadge({ status, asOf, now, compact = false }: { status: LiveStatus; asOf: number | null; now?: number; compact?: boolean }) {
+  const at = now ?? Date.now();
+  const age = asOf != null ? ageText(at - asOf) : null;
+  const title = `${STATUS_WORD[status]}${age ? `: price from ${age} ago` : asOf == null && status !== "waiting" ? ": the source gave no time for this price" : ""}`;
+  if (compact) {
+    const dot = status === "live" ? "bg-up" : status === "delayed" ? "bg-primary" : "bg-muted";
+    return (
+      <span title={title} className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted">
+        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot} ${status === "live" ? "" : "opacity-70"}`} aria-hidden="true" />
+        <span className="sr-only">{STATUS_WORD[status]}, </span>
+        <span className="tabular-nums">{age ?? (status === "waiting" ? "—" : "no time")}</span>
+      </span>
+    );
+  }
+  return (
+    <Pill tone={status === "live" ? "up" : status === "delayed" ? "accent" : "muted"} dot title={title}>
+      {STATUS_WORD[status]}
+      {age ? ` · ${age}` : ""}
+    </Pill>
+  );
+}
+
+type Group = "stocks" | "funds" | "fx" | "coins";
+const GROUPS: Array<{ id: Group; label: string }> = [
+  { id: "stocks", label: "Stocks" },
+  { id: "funds", label: "Funds and futures" },
+  { id: "fx", label: "Currencies" },
+  { id: "coins", label: "Coins" },
+];
+const groupOf = (kind: LiveKind): Group => (kind === "stock" ? "stocks" : kind === "fund" || kind === "future" ? "funds" : kind === "fx" ? "fx" : "coins");
+
+const PAGE = 50;
+const n = (x: number) => x.toLocaleString();
+
+function priceText(price: number | null, kind: LiveKind): string {
+  if (price == null) return "—";
+  if (kind === "fx") return price.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  if (price < 1) return price.toLocaleString(undefined, { maximumSignificantDigits: 4 });
+  return fmt(price);
+}
+
+type Row = GridRow & { live?: LivePrice };
+
+const GridLine = memo(function GridLine({ row, now }: { row: Row; now: number }) {
+  const [flash, setFlash] = useState<"" | "up" | "down">("");
+  const prev = useRef(row.price);
+  useEffect(() => {
+    const before = prev.current;
+    prev.current = row.price;
+    if (before == null || row.price == null || before === row.price) return;
+    setFlash(row.price > before ? "up" : "down");
+    const t = window.setTimeout(() => setFlash(""), 700);
+    return () => window.clearTimeout(t);
+  }, [row.price]);
+  const tone = row.change == null ? "text-muted" : row.change > 0 ? "text-up" : row.change < 0 ? "text-down" : "text-muted";
+  return (
+    <div
+      role="row"
+      className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b border-border px-4 py-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)_7rem_5.5rem_5.5rem] sm:px-5 ${flash === "up" ? "bg-up/15" : flash === "down" ? "bg-down/15" : ""}`}
+      style={{ transition: flash ? "none" : "background-color 700ms ease-out" }}
+    >
+      <div role="cell" className="min-w-0 sm:contents">
+        <span className="block truncate font-medium sm:font-semibold">{row.symbol}</span>
+        <span className="block truncate text-xs text-muted sm:text-sm sm:text-fg">{row.name}</span>
+      </div>
+      <div role="cell" className="text-right tabular-nums">
+        {priceText(row.price, row.kind)}
+        <span className={`block text-xs sm:hidden ${tone}`}>{pct(row.change)}</span>
+      </div>
+      <div role="cell" className={`hidden text-right tabular-nums sm:block ${tone}`} title={row.live ? `Change from ${row.live.changeBasis}` : undefined}>
+        {pct(row.change)}
+      </div>
+      <div role="cell" className="text-right">
+        <LiveBadge status={row.status} asOf={row.live?.asOf ?? null} now={now} compact />
+      </div>
+    </div>
+  );
+});
+
+function SortButton({ id, label, sort, onSort, className = "" }: { id: SortKey; label: string; sort: { key: SortKey; dir: "asc" | "desc" }; onSort: (key: SortKey) => void; className?: string }) {
+  const on = sort.key === id;
+  return (
+    <button type="button" onClick={() => onSort(id)} className={`min-h-9 text-xs font-semibold uppercase tracking-wider ${on ? "text-primary" : "text-muted hover:text-fg"} ${className}`} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      {label}
+      {on ? (sort.dir === "asc" ? " ↑" : " ↓") : ""}
+    </button>
+  );
+}
+
+/**
+ * The Live page: every market the site watches, with how fresh each price is. extra adds symbols to watch (the
+ * cheap-stock list); they get a streaming socket ahead of the universe's long tail.
+ */
+export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
+  const fetchList = useServerFn(loadMonitorList);
+  const fetchCoins = useServerFn(loadCoinProducts);
+  const extraKey = JSON.stringify(extra ?? []);
+  const [items, setItems] = useState<MonitorItem[] | null>(null);
+  const [coins, setCoins] = useState<CoinProducts | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancel = false;
+    setError(null);
+    fetchList({ data: { extra: JSON.parse(extraKey) as Extra[] } })
+      .then((res) => !cancel && setItems(res.items))
+      .catch(() => !cancel && setError("The list of markets could not be loaded. Reload to try again."));
+    fetchCoins()
+      .then((res) => !cancel && setCoins(res))
+      .catch(() => !cancel && setCoins({ products: [], fetchedAt: null, refused: false, error: "Coinbase's product list could not be loaded." }));
+    return () => {
+      cancel = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extraKey]);
+
+  const symbols = useMemo(() => (items ?? []).map((i) => i.id), [items]);
+  const coinIds = useMemo(() => (coins?.products ?? []).map((p) => p.id), [coins]);
+  const kinds = useMemo(() => Object.fromEntries((items ?? []).map((i) => [i.id, i.kind])), [items]);
+  const live = useLivePrices(symbols, coinIds, { kinds });
+
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const [group, setGroup] = useState<Group>("stocks");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "rank", dir: "asc" });
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [group, query, sort]);
+
+  const rows = useMemo<Row[]>(() => {
+    const out: Row[] = [];
+    const add = (id: string, symbol: string, name: string, listKind: LiveKind, rank: number) => {
+      const p = live.prices.get(id);
+      // The feed's own instrument type, once known, decides the group (a trust listed as a company is a fund).
+      const kind = listKind === "coin" ? "coin" : kindOfInstrumentType(p?.instrumentType) ?? listKind;
+      out.push({ id, symbol, name, kind, rank, price: p?.price ?? null, change: p?.change ?? null, age: p?.asOf != null ? Math.max(0, now - p.asOf) : null, status: p?.status ?? "waiting", live: p });
+    };
+    (items ?? []).forEach((i, r) => add(i.id, i.symbol, i.name, i.kind, r));
+    (coins?.products ?? []).forEach((c, r) => add(c.id, c.symbol, c.name, "coin", 100_000 + r));
+    return out;
+  }, [items, coins, live.prices, now]);
+
+  const counts = useMemo(() => {
+    const c: Record<Group, { all: number; live: number }> = { stocks: { all: 0, live: 0 }, funds: { all: 0, live: 0 }, fx: { all: 0, live: 0 }, coins: { all: 0, live: 0 } };
+    for (const r of rows) {
+      const g = groupOf(r.kind);
+      c[g].all++;
+      if (r.status === "live") c[g].live++;
+    }
+    return c;
+  }, [rows]);
+
+  const shown = useMemo(() => sortRows(filterRows(rows.filter((r) => groupOf(r.kind) === group), query) as GridRow[], sort.key, sort.dir) as Row[], [rows, group, query, sort]);
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE));
+  const view = shown.slice(page * PAGE, page * PAGE + PAGE);
+  const onSort = (key: SortKey) => setSort((cur) => (cur.key === key ? { key, dir: cur.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "change" || key === "price" ? "desc" : "asc" }));
+
+  const t = live.totals;
+  const stockSockets = live.sockets.stocks;
+  const stockUp = stockSockets.filter((s) => s === "up").length;
+  const stockGaveUp = stockSockets.filter((s) => s === "gave up").length;
+  const loading = !items && !error;
+
+  return (
+    <div className="space-y-4">
+      <Panel tone="accent" label="Live prices">
+        <PanelHeader eyebrow="Live" title="Every market we watch, and how fresh each price is" tone="accent" as="h1">
+          {loading ? (
+            <p>Loading the list of markets…</p>
+          ) : error ? (
+            <p className="text-down">{error}</p>
+          ) : (
+            <p>
+              Watching <strong className="text-fg">{n(t.asked)}</strong> markets. <strong className="text-fg">{n(t.live)}</strong> have a price less than a minute old right now
+              {t.live ? ` (${n(t.streaming)} of them from the stream)` : ""}. {n(t.delayed)} are delayed and {n(t.closed)} are closed
+              {t.waiting ? `; ${n(t.waiting)} have no price yet` : ""}. {t.newestTickAt != null ? `Newest streamed price arrived ${ageText(now - t.newestTickAt)} ago.` : "No streamed price has arrived yet."}
+            </p>
+          )}
+        </PanelHeader>
+        {!loading && !error && (
+          <div className="space-y-1 px-4 py-3 text-sm text-muted sm:px-5">
+            <p>
+              Stock feed: {stockUp} of {stockSockets.length || live.totals.socketsPlanned - (coinIds.length ? 1 : 0)} connections open
+              {stockGaveUp ? `; ${stockGaveUp} kept being refused, so we stopped asking until you reload` : ""}. Coin feed:{" "}
+              {live.sockets.coins === "up" ? "open" : live.sockets.coins === "gave up" ? "kept being refused, so we stopped asking until you reload" : live.sockets.coins ?? "not started"}
+              {coins?.error ? ` (${coins.error} Watching the board's own coins instead.)` : ""}.
+            </p>
+            {t.overflow > 0 && <p>{n(t.overflow)} stocks are past what the stream connections carry here; their prices come from a slower poll instead, and show as delayed when that price is over a minute old.</p>}
+            {t.pollRefused && <p className="text-down">The price poll was refused by Yahoo, so it is paused for half an hour. Streamed prices are not affected.</p>}
+          </div>
+        )}
+      </Panel>
+
+      <Panel label="Price grid">
+        <div className="flex flex-wrap gap-2 border-b border-border px-4 py-3 sm:px-5" role="tablist" aria-label="Groups">
+          {GROUPS.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              role="tab"
+              aria-selected={group === g.id}
+              onClick={() => setGroup(g.id)}
+              className={`min-h-11 rounded-full border px-3 text-sm ${group === g.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted hover:text-fg"}`}
+            >
+              {g.label} <span className="tabular-nums">{n(counts[g.id].all)}</span>
+              {counts[g.id].live ? <span className="ml-1 text-xs text-up tabular-nums">· {n(counts[g.id].live)} live</span> : null}
+            </button>
+          ))}
+        </div>
+        <div className="border-b border-border px-4 py-3 sm:px-5">
+          <label className="sr-only" htmlFor="live-search">Search by symbol or name</label>
+          <input
+            id="live-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by symbol or name"
+            className="min-h-11 w-full rounded-lg border border-border bg-bg px-3 text-base sm:text-sm"
+          />
+        </div>
+        <div role="table" aria-label="Prices">
+          <div role="row" className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b border-border px-4 py-1 sm:grid-cols-[6rem_minmax(0,1fr)_7rem_5.5rem_5.5rem] sm:px-5">
+            <div className="flex gap-3 sm:contents">
+              <span className="flex gap-3">
+                <SortButton id="symbol" label="Symbol" sort={sort} onSort={onSort} className="text-left" />
+                <SortButton id="rank" label="List" sort={sort} onSort={onSort} className="text-left" />
+              </span>
+              <SortButton id="name" label="Name" sort={sort} onSort={onSort} className="text-left" />
+            </div>
+            <SortButton id="price" label="Price" sort={sort} onSort={onSort} className="text-right" />
+            <SortButton id="change" label={group === "coins" ? "24 h" : "Day"} sort={sort} onSort={onSort} className="hidden text-right sm:block" />
+            <SortButton id="age" label="Age" sort={sort} onSort={onSort} className="text-right" />
+          </div>
+          {view.map((row) => (
+            <GridLine key={row.id} row={row} now={now} />
+          ))}
+          {!view.length && <p className="px-4 py-6 text-sm text-muted sm:px-5">{loading ? "Loading…" : query ? "Nothing matches that search." : "Nothing in this group yet."}</p>}
+        </div>
+        {pages > 1 && (
+          <div className="flex items-center justify-between gap-2 px-4 py-3 text-sm sm:px-5">
+            <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-11 rounded-lg border border-border px-3 disabled:opacity-40">
+              Previous
+            </button>
+            <span className="text-muted tabular-nums">
+              {n(page * PAGE + 1)}–{n(Math.min(shown.length, page * PAGE + PAGE))} of {n(shown.length)}
+            </span>
+            <button type="button" disabled={page >= pages - 1} onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} className="min-h-11 rounded-lg border border-border px-3 disabled:opacity-40">
+              Next
+            </button>
+          </div>
+        )}
+      </Panel>
+
+      <Panel label="About these prices">
+        <PanelHeader title="About these prices" />
+        <div className="space-y-2 px-4 py-3 text-sm text-muted sm:px-5">
+          <p>These feeds are free and unofficial: Yahoo's streaming quotes for stocks, funds, futures and currencies, and Coinbase's public ticker for coins. Either can stop or change without notice.</p>
+          <p>Stock prices stream only while the market is open, including pre-market and after-hours when the feed sends them. Outside those hours the price shown is the last one before the market shut.</p>
+          <p>A price marked delayed is not live. It is the newest price we have, and its age is shown beside it. Live means a trade in the last minute while that market is open.</p>
+          <p>Day change is from the previous close. For coins it is the change over the last 24 hours, on Coinbase, in US dollars.</p>
+          <p>This page shows prices only. It gives no advice and places no trades.</p>
+        </div>
+      </Panel>
+    </div>
+  );
+}

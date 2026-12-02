@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Stocks under $10, and a Live page watching about 1,100 markets",
+    changes: [
+      { kind: "feature", text: "New page, Under $10: each session after the close, two fixed rules flag cheap stocks (a three-month high on three times the usual volume; the strongest 20-session risers). Each list sits beside its record. On five years of history the flags jumped 30% within 20 sessions about 20 times in 100, against 12 in 100 for any cheap stock, and fell 30% about 11 times in 100 against 6. So they move more both ways. History is flattered by companies that died and are missing; a forward record, written before outcomes, decides at 300 flags. A list with a record, not a recommendation." },
+      { kind: "feature", text: "New page, Live: prices for the board, the 1,000 largest US stocks, futures, currencies and many more coins, streamed with no key. Each price is marked live (under a minute old), delayed or closed, with its age. Stock prices stream only while the market is open; the feeds are free and unofficial." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Continued testing: our models are now scored against the crowd every week",
     changes: [
       { kind: "model", text: "The mortgage-rate and gas-price models now sit a weekly exam. At a fixed hour each week, before the answer exists, the site writes down the crowd's prices and our chances for the same question, then scores both when it settles. The Model page shows the running score. Nothing is decided before 40 weeks; under 30 the test is void." },

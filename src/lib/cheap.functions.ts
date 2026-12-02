@@ -1,0 +1,23 @@
+import { createServerFn } from "@tanstack/react-start";
+import type { CheapBoard } from "@/lib/cheap-forward.server";
+import type { CheapStocksResults } from "@/lib/cheap-stocks-results";
+
+export type { CheapBoard, CheapRow } from "@/lib/cheap-forward.server";
+
+/**
+ * The "Under $10" section: today's flagged lists with names, close, 20-session
+ * return and volume multiple, the live (forward) base rate and each arm's forward
+ * tally. The history result comes from
+ * src/lib/cheap-stocks-results.ts, written by scripts/backtest-cheap-stocks.mjs. No database on this host: the reason is returned.
+ */
+export type CheapLoad = ({ board: CheapBoard; unavailable: null } | { board: null; unavailable: string }) & { history: CheapStocksResults };
+
+export const loadCheapBoard = createServerFn({ method: "GET" }).handler(async (): Promise<CheapLoad> => {
+  const { cheapStocksResults: history } = await import("@/lib/cheap-stocks-results");
+  try {
+    const { loadCheapRecord } = await import("@/lib/cheap-forward.server");
+    return { board: await loadCheapRecord(), unavailable: null, history };
+  } catch (error) {
+    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", history };
+  }
+});

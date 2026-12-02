@@ -1,0 +1,427 @@
+// Server functions behind the Live page (src/components/live-monitor.tsx):
+//   loadMonitorList    which markets the page watches, each with a name and a kind;
+//   loadLiveSnapshot   a batched price poll from Yahoo's spark endpoint, for first paint and for symbols with no tick;
+//   loadCoinProducts   the Coinbase USD products worth watching, ranked by the last day's dollar volume;
+//   loadCoinSnapshot   Coinbase's 24-hour summary for every product in one request, the coins' fallback.
+// No key is used anywhere. Both are free, unofficial feeds; a 403 or 429 from either stops this server instance
+// from asking that host again for a cooling-off period instead of retrying.
+
+import { createServerFn } from "@tanstack/react-start";
+import type { LiveKind, Window } from "@/lib/live-hub";
+
+export type MonitorItem = {
+  /** The symbol the feed knows the market by: Yahoo's ("AAPL", "GC=F", "EURUSD=X") or Coinbase's ("BTC-USD"). */
+  id: string;
+  /** What the page shows. */
+  symbol: string;
+  name: string;
+  kind: LiveKind;
+  feed: "yahoo" | "coinbase";
+};
+
+export type SnapshotQuote = {
+  id: string;
+  price: number;
+  /** The previous close the day's change is measured from. */
+  prevClose: number | null;
+  /** Time of the price, ms. */
+  asOf: number | null;
+  /** Yahoo's instrumentType, e.g. EQUITY, ETF, FUTURE, CURRENCY. */
+  type: string | null;
+  name: string | null;
+  /** Pre-market, regular and after-hours windows for the current trading day, ms. */
+  windows: Window[];
+};
+
+/** missing: Yahoo answered but does not know these symbols. failed: no answer came back for these (asked again later). */
+export type Snapshot = { quotes: SnapshotQuote[]; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean };
+
+export type CoinProduct = { id: string; symbol: string; name: string; volumeUsd24h: number };
+export type CoinProducts = { products: CoinProduct[]; fetchedAt: number | null; refused: boolean; error: string | null };
+export type CoinSnapshot = { quotes: Array<{ id: string; price: number; open24h: number | null }>; fetchedAt: number | null; refused: boolean };
+
+const UA = "Mozilla/5.0 (compatible; PulseDesk/1.0)";
+const SYMBOL = /^[A-Za-z0-9.^=-]{1,24}$/;
+/** The most symbols one list or snapshot call accepts. */
+export const MAX_SYMBOLS = 1_600;
+/** How many of the universe's largest stocks the monitor watches. */
+export const UNIVERSE_TOP = 1_000;
+/** Yahoo spark symbols per request, as sparkMap in market.functions.ts uses. */
+const SPARK_BATCH = 20;
+/** Spark requests in flight at once from one server instance. */
+const SPARK_PARALLEL = 3;
+/**
+ * How long a polled price is reused for every page that asks. Longer than the page's 15-second poll tick, so two open
+ * tabs polling out of step share one upstream request; shorter than the 30-second re-ask, so one tab never gets a
+ * stale answer it did not need. The quote keeps its own trade time either way, so this never makes a price look newer.
+ */
+const SNAPSHOT_TTL_MS = 20_000;
+const COOL_OFF_MS = 30 * 60_000;
+const DAY_MS = 86_400_000;
+
+// ---------------------------------------------------------------------------------------------------------------
+// The board's own markets. These lists are copied from src/lib/market.functions.ts (NAMES, MORE, MORE2, FUTURES, FX,
+// COINS), where they are not exported; when this file is wired in, export them there and import them here instead.
+// ---------------------------------------------------------------------------------------------------------------
+const BOARD_EQUITY: Array<[string, string]> = [
+  ["SPY", "S&P 500"], ["QQQ", "Nasdaq 100"], ["IWM", "Russell 2000"], ["DIA", "Dow"], ["GLD", "Gold"],
+  ["SLV", "Silver"], ["USO", "Oil"], ["TLT", "Long Treasuries"], ["XLF", "Financials"], ["XLE", "Energy"],
+  ["XLK", "Technology"], ["XLV", "Health care"], ["SMH", "Semiconductors"], ["HYG", "High yield"],
+  ["LQD", "Investment grade"], ["UNG", "Natural gas fund"], ["AAPL", "Apple"], ["MSFT", "Microsoft"],
+  ["NVDA", "NVIDIA"], ["AMZN", "Amazon"], ["META", "Meta"], ["GOOGL", "Alphabet"], ["AVGO", "Broadcom"],
+  ["TSLA", "Tesla"], ["AMD", "AMD"], ["JPM", "JPMorgan"], ["LLY", "Eli Lilly"], ["JNJ", "Johnson & Johnson"],
+  ["XOM", "Exxon"], ["UNH", "UnitedHealth"], ["COST", "Costco"], ["WMT", "Walmart"], ["ABBV", "AbbVie"],
+  ["ZTS", "Zoetis"], ["ITW", "Illinois Tool"], ["PEP", "Pepsi"], ["MA", "Mastercard"], ["TMUS", "T-Mobile"],
+  ["ORCL", "Oracle"], ["PLTR", "Palantir"], ["CAT", "Caterpillar"], ["HD", "Home Depot"], ["GS", "Goldman Sachs"],
+  ["BAC", "Bank of America"], ["NFLX", "Netflix"], ["CRM", "Salesforce"], ["DIS", "Disney"], ["BA", "Boeing"],
+  ["NKE", "Nike"], ["MU", "Micron"], ["PANW", "Palo Alto"], ["TSM", "TSMC"], ["ASML", "ASML"], ["LMT", "Lockheed"],
+  ["GE", "GE Aerospace"], ["COP", "ConocoPhillips"], ["VLO", "Valero"], ["KO", "Coca-Cola"], ["MCD", "McDonald's"],
+  ["HON", "Honeywell"], ["UNP", "Union Pacific"], ["LOW", "Lowe's"], ["AMAT", "Applied Materials"],
+  ["QCOM", "Qualcomm"], ["INTU", "Intuit"], ["BKNG", "Booking"], ["NEE", "NextEra"], ["IBIT", "Bitcoin ETF"],
+  ["EEM", "Emerging markets"], ["FXI", "China"], ["DBC", "Commodities"], ["FCX", "Freeport"], ["VTI", "Total market"],
+  ["EFA", "Developed markets"], ["EWJ", "Japan"], ["EWZ", "Brazil"], ["VNQ", "Real estate"], ["XBI", "Biotech"],
+  ["XOP", "Oil producers"], ["KRE", "Regional banks"], ["GDX", "Gold miners"], ["BITO", "Bitcoin futures"],
+  ["ETHA", "Ether ETF"], ["UUP", "US dollar"], ["XLY", "Discretionary"], ["XLP", "Staples"], ["XLU", "Utilities"],
+  ["XLB", "Materials"], ["PG", "Procter & Gamble"], ["MRK", "Merck"], ["CVX", "Chevron"], ["WFC", "Wells Fargo"],
+  ["AXP", "American Express"], ["SBUX", "Starbucks"], ["LIN", "Linde"], ["ACN", "Accenture"], ["BLK", "BlackRock"],
+  ["NOW", "ServiceNow"], ["ADBE", "Adobe"], ["CSCO", "Cisco"], ["IBM", "IBM"], ["INTC", "Intel"], ["PFE", "Pfizer"],
+  ["ABT", "Abbott"], ["BRK-B", "Berkshire"], ["V", "Visa"], ["PYPL", "PayPal"], ["UBER", "Uber"], ["ABNB", "Airbnb"],
+  ["CRWD", "CrowdStrike"], ["DDOG", "Datadog"], ["SNOW", "Snowflake"], ["NET", "Cloudflare"], ["ANET", "Arista"],
+  ["TXN", "Texas Instruments"], ["KLAC", "KLA"], ["LRCX", "Lam Research"], ["SNPS", "Synopsys"], ["CDNS", "Cadence"],
+  ["AMGN", "Amgen"], ["GILD", "Gilead"], ["REGN", "Regeneron"], ["VRTX", "Vertex"], ["TMO", "Thermo Fisher"],
+  ["DHR", "Danaher"], ["ISRG", "Intuitive Surgical"], ["SYK", "Stryker"], ["CVS", "CVS"], ["CI", "Cigna"],
+  ["DE", "Deere"], ["ETN", "Eaton"], ["UPS", "UPS"], ["FDX", "FedEx"], ["NUE", "Nucor"], ["SHW", "Sherwin-Williams"],
+  ["APD", "Air Products"], ["EOG", "EOG"], ["SLB", "SLB"], ["MPC", "Marathon Petroleum"], ["NEM", "Newmont"],
+  ["SO", "Southern"], ["DUK", "Duke Energy"], ["PLD", "Prologis"], ["AMT", "American Tower"], ["EQIX", "Equinix"],
+  ["SPG", "Simon"], ["MS", "Morgan Stanley"], ["C", "Citigroup"], ["SCHW", "Schwab"], ["SPGI", "S&P Global"],
+  ["CME", "CME"], ["CB", "Chubb"], ["PGR", "Progressive"], ["PM", "Philip Morris"], ["MO", "Altria"],
+  ["CL", "Colgate"], ["MDLZ", "Mondelez"], ["TGT", "Target"], ["TJX", "TJX"], ["CMG", "Chipotle"], ["MAR", "Marriott"],
+  ["DAL", "Delta"], ["LULU", "Lululemon"], ["BMY", "Bristol-Myers"], ["MDT", "Medtronic"],
+  ["SOXX", "Semiconductor ETF"], ["IGV", "Software ETF"], ["XLC", "Communication"], ["XLRE", "Real estate sector"],
+  ["KWEB", "China internet"], ["ARKK", "ARK Innovation"], ["SCHD", "Dividend ETF"], ["VEA", "Developed ex-US"],
+  ["VWO", "Emerging ETF"], ["IEF", "7-10y Treasuries"], ["SHY", "Short Treasuries"], ["TIP", "Inflation bonds"],
+  ["EMB", "EM bonds"], ["DBA", "Agriculture"], ["CPER", "Copper"], ["WEAT", "Wheat"], ["CORN", "Corn"],
+  ["PPLT", "Platinum"], ["TAN", "Solar"], ["OIH", "Oil services"], ["JETS", "Airlines"], ["XRT", "Retail"],
+  ["XHB", "Homebuilders"], ["IEMG", "Core emerging"], ["BABA", "Alibaba"], ["TM", "Toyota"], ["SHEL", "Shell"],
+  ["BP", "BP"], ["RIO", "Rio Tinto"], ["BHP", "BHP"], ["AZN", "AstraZeneca"], ["NVS", "Novartis"], ["SAP", "SAP"],
+  ["MELI", "Mercado Libre"], ["SHOP", "Shopify"], ["ARM", "Arm"], ["FTNT", "Fortinet"], ["ZS", "Zscaler"],
+  ["ITB", "Home construction"], ["XLI", "Industrials"], ["XME", "Metals miners"], ["VIG", "Dividend growth"],
+  ["SONY", "Sony"],
+];
+const BOARD_FUTURES: Array<[string, string]> = [
+  ["GC=F", "Gold futures"], ["SI=F", "Silver futures"], ["CL=F", "Crude oil"], ["NG=F", "Natural gas"],
+  ["HG=F", "Copper"], ["ZC=F", "Corn futures"], ["ZW=F", "Wheat futures"], ["ZS=F", "Soybean futures"],
+  ["ES=F", "S&P futures"], ["NQ=F", "Nasdaq futures"], ["RB=F", "Gasoline futures"], ["HO=F", "Heating oil"],
+  ["ZN=F", "10-year note"], ["ZB=F", "Treasury bond"],
+];
+const BOARD_FX: Array<[string, string, string]> = [
+  ["EURUSD=X", "EUR/USD", "Euro"], ["JPY=X", "USD/JPY", "Yen"], ["GBPUSD=X", "GBP/USD", "Pound"], ["AUDUSD=X", "AUD/USD", "Aussie"],
+  ["USDCHF=X", "USD/CHF", "Swiss franc"], ["USDCAD=X", "USD/CAD", "Canadian dollar"], ["NZDUSD=X", "NZD/USD", "New Zealand dollar"],
+];
+/** The 18 coins the board's own Coinbase socket follows (COIN_IDS in desk.tsx); always kept in the coin list. */
+export const BOARD_COINS = ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD", "LINK-USD", "ADA-USD", "AVAX-USD", "DOT-USD", "LTC-USD", "BCH-USD", "UNI-USD", "ATOM-USD", "NEAR-USD", "APT-USD", "SUI-USD", "TON-USD"];
+
+export type Extra = { symbol: string; name?: string; kind?: LiveKind };
+const KINDS = new Set<LiveKind>(["stock", "fund", "future", "fx", "coin"]);
+
+function cleanExtra(input: unknown): Extra[] {
+  const list = (input as { extra?: unknown } | null)?.extra;
+  if (!Array.isArray(list)) return [];
+  const out: Extra[] = [];
+  for (const raw of list.slice(0, MAX_SYMBOLS)) {
+    const item = raw as { symbol?: unknown; name?: unknown; kind?: unknown };
+    if (typeof item?.symbol !== "string" || !SYMBOL.test(item.symbol)) continue;
+    out.push({
+      symbol: item.symbol.toUpperCase(),
+      name: typeof item.name === "string" ? item.name.slice(0, 120) : undefined,
+      kind: typeof item.kind === "string" && KINDS.has(item.kind as LiveKind) ? (item.kind as LiveKind) : undefined,
+    });
+  }
+  return out;
+}
+
+/**
+ * The monitor's markets in watch order, which is also the order sockets are handed out in: the board's own symbols,
+ * then the caller's (the cheap-stock list, later), then the universe's largest stocks, largest first. Repeats keep
+ * their first place; nothing past MAX_SYMBOLS is kept. Board equities not in the stock universe are funds (the universe
+ * lists companies only); the page corrects any kind from the feed's own instrument type once a price arrives.
+ */
+export function monitorItems(markets: ReadonlyArray<{ s: string; n: string }>, extra: Extra[], top = UNIVERSE_TOP): MonitorItem[] {
+  const inUniverse = new Map(markets.map((m) => [m.s, m.n]));
+  const items: MonitorItem[] = [];
+  const seen = new Set<string>();
+  const add = (item: MonitorItem) => {
+    if (seen.has(item.id) || items.length >= MAX_SYMBOLS) return;
+    seen.add(item.id);
+    items.push(item);
+  };
+  for (const [symbol, name] of BOARD_EQUITY) add({ id: symbol, symbol, name, kind: inUniverse.has(symbol) ? "stock" : "fund", feed: "yahoo" });
+  for (const [symbol, name] of BOARD_FUTURES) add({ id: symbol, symbol: symbol.replace(/=F$/, ""), name, kind: "future", feed: "yahoo" });
+  for (const [id, symbol, name] of BOARD_FX) add({ id, symbol, name, kind: "fx", feed: "yahoo" });
+  for (const one of extra) {
+    const kind = one.kind ?? (one.symbol.endsWith("=X") ? "fx" : one.symbol.endsWith("=F") ? "future" : "stock");
+    if (kind === "coin") continue;
+    add({ id: one.symbol, symbol: one.symbol, name: one.name ?? inUniverse.get(one.symbol) ?? one.symbol, kind, feed: "yahoo" });
+  }
+  for (const market of markets.slice(0, top)) add({ id: market.s, symbol: market.s, name: market.n, kind: "stock", feed: "yahoo" });
+  return items;
+}
+
+/** (a) The monitor's markets; see monitorItems. Coins are listed separately by loadCoinProducts. */
+export const loadMonitorList = createServerFn({ method: "POST" })
+  .validator((input: { extra?: Extra[] } | undefined) => ({ extra: cleanExtra(input) }))
+  .handler(async ({ data }): Promise<{ items: MonitorItem[]; universeBuiltAt: string }> => {
+    const { universe } = await import("@/lib/universe-data");
+    return { items: monitorItems(universe.markets, data.extra), universeBuiltAt: universe.builtAt };
+  });
+
+// ---------------------------------------------------------------------------------------------------------------
+// (b) Batched snapshot poll.
+// ---------------------------------------------------------------------------------------------------------------
+type Held = { at: number; quote: SnapshotQuote | null };
+const held = new Map<string, Held>();
+const inflight = new Map<string, Promise<void>>();
+const refusedUntil = new Map<string, number>();
+
+function hostRefused(host: string, now = Date.now()): boolean {
+  const until = refusedUntil.get(host);
+  return until != null && until > now;
+}
+
+async function getJson(url: string, ms = 12_000): Promise<unknown> {
+  const host = new URL(url).host;
+  if (hostRefused(host)) throw new Error(`Cooling off after a refusal from ${host}`);
+  const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": UA }, signal: AbortSignal.timeout(ms) });
+  if (res.status === 403 || res.status === 429) {
+    refusedUntil.set(host, Date.now() + COOL_OFF_MS);
+    throw new Error(`Upstream ${res.status}`);
+  }
+  if (!res.ok) throw new Error(`Upstream ${res.status}`);
+  return res.json();
+}
+
+type SparkMeta = {
+  regularMarketPrice?: number;
+  chartPreviousClose?: number;
+  previousClose?: number;
+  regularMarketTime?: number;
+  instrumentType?: string;
+  shortName?: string;
+  longName?: string;
+  currentTradingPeriod?: Record<string, { start?: number; end?: number } | undefined>;
+};
+
+/** Reads Yahoo's spark answer into quotes. Exported for tests with a saved answer. */
+export function readSpark(raw: unknown): SnapshotQuote[] {
+  const rows = (raw as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ meta?: SparkMeta }> }> } })?.spark?.result ?? [];
+  const out: SnapshotQuote[] = [];
+  for (const row of rows) {
+    const meta = row.response?.[0]?.meta;
+    const price = meta?.regularMarketPrice;
+    if (!row.symbol || price == null || !Number.isFinite(price) || price <= 0) continue;
+    const prev = meta?.chartPreviousClose ?? meta?.previousClose ?? null;
+    const windows: Window[] = [];
+    for (const part of ["pre", "regular", "post"]) {
+      const w = meta?.currentTradingPeriod?.[part];
+      if (w?.start != null && w.end != null && w.end > w.start) windows.push({ start: w.start * 1000, end: w.end * 1000 });
+    }
+    out.push({
+      id: row.symbol,
+      price,
+      prevClose: prev != null && Number.isFinite(prev) && prev > 0 ? prev : null,
+      asOf: meta?.regularMarketTime ? meta.regularMarketTime * 1000 : null,
+      type: meta?.instrumentType ?? null,
+      name: meta?.longName ?? meta?.shortName ?? null,
+      windows,
+    });
+  }
+  return out;
+}
+
+async function fetchSparkBatch(symbols: string[]): Promise<void> {
+  const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${symbols.map((s) => encodeURIComponent(s)).join(",")}&range=1d&interval=1m`;
+  const at = Date.now();
+  try {
+    const quotes = readSpark(await getJson(url));
+    const got = new Map(quotes.map((q) => [q.id, q]));
+    for (const symbol of symbols) held.set(symbol, { at, quote: got.get(symbol) ?? null });
+  } catch {
+    // Leave older held prices in place; a failed batch is simply not refreshed.
+  }
+}
+
+async function pool(tasks: Array<() => Promise<void>>, parallel: number): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) await tasks[next++]();
+  };
+  await Promise.all(Array.from({ length: Math.min(parallel, tasks.length) }, worker));
+}
+
+function cleanSymbols(input: unknown): string[] {
+  const list = (input as { symbols?: unknown } | null)?.symbols;
+  if (!Array.isArray(list)) return [];
+  const out = new Set<string>();
+  for (const s of list) if (typeof s === "string" && SYMBOL.test(s)) out.add(s.toUpperCase());
+  return [...out].slice(0, MAX_SYMBOLS);
+}
+
+/**
+ * (b) Prices for up to MAX_SYMBOLS symbols. Each symbol's answer is kept for SNAPSHOT_TTL_MS and shared by every page,
+ * and a symbol already being fetched is waited for rather than asked twice. Requests go SPARK_BATCH symbols at a time,
+ * SPARK_PARALLEL at once.
+ */
+export const loadLiveSnapshot = createServerFn({ method: "POST" })
+  .validator((input: { symbols: string[] }) => ({ symbols: cleanSymbols(input) }))
+  .handler(async ({ data }): Promise<Snapshot> => {
+    const now = Date.now();
+    const refused = hostRefused("query1.finance.yahoo.com", now);
+    const waits: Promise<void>[] = [];
+    const need: string[] = [];
+    for (const symbol of data.symbols) {
+      const h = held.get(symbol);
+      if (h && now - h.at < SNAPSHOT_TTL_MS) continue;
+      const pending = inflight.get(symbol);
+      if (pending) waits.push(pending);
+      else need.push(symbol);
+    }
+    if (!refused && need.length) {
+      const tasks = [];
+      for (let i = 0; i < need.length; i += SPARK_BATCH) {
+        const batch = need.slice(i, i + SPARK_BATCH);
+        let release!: () => void;
+        const done = new Promise<void>((resolve) => (release = resolve));
+        for (const s of batch) inflight.set(s, done);
+        waits.push(done);
+        tasks.push(async () => {
+          try {
+            if (!hostRefused("query1.finance.yahoo.com")) await fetchSparkBatch(batch);
+          } finally {
+            for (const s of batch) if (inflight.get(s) === done) inflight.delete(s);
+            release();
+          }
+        });
+      }
+      void pool(tasks, SPARK_PARALLEL);
+    }
+    await Promise.all(waits);
+    // Forget answers no page has asked for in a while, so the memory stays bounded.
+    if (held.size > MAX_SYMBOLS * 3) for (const [k, v] of held) if (now - v.at > 10 * 60_000) held.delete(k);
+    return { ...answersFor(data.symbols, held), fetchedAt: Date.now(), refused: hostRefused("query1.finance.yahoo.com") };
+  });
+
+/**
+ * Sorts the asked symbols by what is held for them: a quote; missing (Yahoo answered and did not know the symbol); or
+ * failed (no answer at all: the request timed out, errored or was refused). Only missing symbols may be set aside by
+ * the page; a failed one is asked again. Exported for tests.
+ */
+export function answersFor(symbols: readonly string[], heldNow: ReadonlyMap<string, { quote: SnapshotQuote | null }>): { quotes: SnapshotQuote[]; missing: string[]; failed: string[] } {
+  const quotes: SnapshotQuote[] = [];
+  const missing: string[] = [];
+  const failed: string[] = [];
+  for (const symbol of symbols) {
+    const h = heldNow.get(symbol);
+    if (!h) failed.push(symbol);
+    else if (h.quote) quotes.push(h.quote);
+    else missing.push(symbol);
+  }
+  return { quotes, missing, failed };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// (c) Coinbase products.
+// ---------------------------------------------------------------------------------------------------------------
+const COINBASE = "https://api.exchange.coinbase.com";
+let coinList: { at: number; value: CoinProducts } | null = null;
+let coinListPending: Promise<CoinProducts> | null = null;
+
+type CbProduct = { id?: string; base_currency?: string; quote_currency?: string; status?: string; trading_disabled?: boolean; cancel_only?: boolean; auction_mode?: boolean; fx_stablecoin?: boolean };
+type CbStats = Record<string, { stats_24hour?: { open?: string; last?: string; volume?: string } } | undefined>;
+type CbCurrency = { id?: string; name?: string };
+
+/** Picks the USD products worth watching, ranked by the last day's dollar volume. Exported for tests. */
+export function rankCoinProducts(products: CbProduct[], stats: CbStats, currencies: CbCurrency[], limit: number): CoinProduct[] {
+  const names = new Map(currencies.filter((c) => c.id && c.name).map((c) => [c.id as string, c.name as string]));
+  const out: CoinProduct[] = [];
+  for (const p of products) {
+    if (!p.id || p.quote_currency !== "USD" || p.status !== "online" || p.trading_disabled || p.cancel_only || p.auction_mode || p.fx_stablecoin) continue;
+    const day = stats[p.id]?.stats_24hour;
+    const last = Number(day?.last);
+    const volume = Number(day?.volume);
+    const volumeUsd24h = Number.isFinite(last) && Number.isFinite(volume) ? last * volume : 0;
+    const base = p.base_currency ?? p.id.replace(/-USD$/, "");
+    out.push({ id: p.id, symbol: base, name: names.get(base) ?? base, volumeUsd24h });
+  }
+  out.sort((a, b) => b.volumeUsd24h - a.volumeUsd24h || a.id.localeCompare(b.id));
+  const board = new Set(BOARD_COINS);
+  const kept = out.slice(0, limit);
+  const keptIds = new Set(kept.map((p) => p.id));
+  for (const p of out) if (board.has(p.id) && !keptIds.has(p.id)) kept.push(p);
+  return kept;
+}
+
+/** The most Coinbase products the coin socket follows. */
+export const COIN_LIMIT = 300;
+
+/** (c) Coinbase USD products worth watching, kept for a day. Products, stats and names are three public requests. */
+export const loadCoinProducts = createServerFn({ method: "GET" }).handler(async (): Promise<CoinProducts> => {
+  const now = Date.now();
+  if (coinList && now - coinList.at < DAY_MS && coinList.value.products.length) return coinList.value;
+  if (coinListPending) return coinListPending;
+  coinListPending = (async (): Promise<CoinProducts> => {
+    try {
+      const products = (await getJson(`${COINBASE}/products`, 20_000)) as CbProduct[];
+      const stats = (await getJson(`${COINBASE}/products/stats`, 20_000)) as CbStats;
+      let currencies: CbCurrency[] = [];
+      try {
+        currencies = (await getJson(`${COINBASE}/currencies`, 20_000)) as CbCurrency[];
+      } catch {
+        currencies = [];
+      }
+      const value: CoinProducts = { products: rankCoinProducts(Array.isArray(products) ? products : [], stats ?? {}, Array.isArray(currencies) ? currencies : [], COIN_LIMIT), fetchedAt: Date.now(), refused: false, error: null };
+      coinList = { at: Date.now(), value };
+      return value;
+    } catch (error) {
+      const refused = hostRefused("api.exchange.coinbase.com");
+      if (coinList) return { ...coinList.value, refused };
+      // Without the list, fall back to the board's own coins so the socket still has something to follow.
+      return { products: BOARD_COINS.map((id) => ({ id, symbol: id.replace(/-USD$/, ""), name: id.replace(/-USD$/, ""), volumeUsd24h: 0 })), fetchedAt: null, refused, error: error instanceof Error ? error.message : "Coinbase product list unavailable" };
+    } finally {
+      coinListPending = null;
+    }
+  })();
+  return coinListPending;
+});
+
+let coinStats: { at: number; value: CoinSnapshot } | null = null;
+let coinStatsPending: Promise<CoinSnapshot> | null = null;
+
+/**
+ * Coinbase's 24-hour summary (last trade and the price 24 hours ago) for every product in one request, kept for 30
+ * seconds. It carries no trade time, so the page never counts these prices as live.
+ */
+export const loadCoinSnapshot = createServerFn({ method: "GET" }).handler(async (): Promise<CoinSnapshot> => {
+  const now = Date.now();
+  if (coinStats && now - coinStats.at < 30_000) return coinStats.value;
+  if (coinStatsPending) return coinStatsPending;
+  coinStatsPending = (async (): Promise<CoinSnapshot> => {
+    try {
+      const stats = (await getJson(`${COINBASE}/products/stats`, 20_000)) as CbStats;
+      const quotes: CoinSnapshot["quotes"] = [];
+      for (const [id, row] of Object.entries(stats ?? {})) {
+        if (!id.endsWith("-USD")) continue;
+        const price = Number(row?.stats_24hour?.last);
+        const open = Number(row?.stats_24hour?.open);
+        if (Number.isFinite(price) && price > 0) quotes.push({ id, price, open24h: Number.isFinite(open) && open > 0 ? open : null });
+      }
+      const value = { quotes, fetchedAt: Date.now(), refused: false };
+      coinStats = { at: Date.now(), value };
+      return value;
+    } catch {
+      return { quotes: coinStats?.value.quotes ?? [], fetchedAt: coinStats?.value.fetchedAt ?? null, refused: hostRefused("api.exchange.coinbase.com") };
+    } finally {
+      coinStatsPending = null;
+    }
+  })();
+  return coinStatsPending;
+});
