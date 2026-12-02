@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Two picks on every card: our own call, and the pick with the better record",
+    changes: [
+      { kind: "feature", text: "Every events card now shows both. Our pick stays our own call on how it ends, whatever the prices say. Under it, a new line names the pick with the better record on that page so far: ours only where the two have differed on at least 20 settled events and ours was right at least as often, and where our call has not lost a test against the crowd; otherwise the crowd's. It is recomputed as events settle and can change sides. The rule was written into the register before any page showed it." },
+      { kind: "data", text: "Politics picks from an outside source are now written down daily with the source's chance for each outcome, so that page gets a score of its own as questions settle." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Our own forecasts for mortgage rates and gas, and a weather test the model lost",
     changes: [
       { kind: "model", text: "Two new models of this site's own now supply our pick on their Economy cards. Mortgage rates: last week's published rate plus the share of this week's Treasury move that has historically carried through (fitted on 209 weeks; on later weeks held back from the fit it clearly beat assuming no change). Weekly gas: today's national average carried forward by part of last week's retail and wholesale drift (fitted on 782 weeks). Both were frozen before any crowd price was scored, and neither has yet been compared with the crowd: that record starts now." },

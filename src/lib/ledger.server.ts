@@ -152,7 +152,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
     if (!soon(field.closes)) continue;
     for (const outcome of field.outcomes) {
       if (!outcome.ticker || !(outcome.p > 0 && outcome.p < 1)) continue;
-      rows.push(["crowd", outcome.ticker, day, dueOf(field.closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: null, hoursLeft: hoursTo(field.closes!), b: sayFor("Politics").b })]);
+      rows.push(["crowd", outcome.ticker, day, dueOf(field.closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: field.ourPick?.basis === "source" && !field.ourPick.partial ? (field.ourPick.byTicker?.[outcome.ticker] ?? null) : null, hoursLeft: hoursTo(field.closes!), b: sayFor("Politics").b })]);
     }
   }
   await writeEstimates(sql, rows);

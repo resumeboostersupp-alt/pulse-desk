@@ -99,3 +99,22 @@ export function pickLine(t: PickTally | undefined): string {
   const lead = t.oursRightWhenDiffered > t.crowdRightWhenDiffered ? "ours has been right more often" : t.oursRightWhenDiffered < t.crowdRightWhenDiffered ? "the crowd has been right more often" : "they are level";
   return `${base} They picked differently ${t.differed.toLocaleString()} times: the crowd was right on ${t.crowdRightWhenDiffered.toLocaleString()} of those and ours on ${t.oursRightWhenDiffered.toLocaleString()}, so where they disagree ${lead}. About 620 to 780 such disagreements are needed to tell a 55-to-45 edge from luck.${rule}`;
 }
+
+/** Disagreements needed on a page before our own call can be named the pick with the better record (register: 2026-12-02-our-pick-rule, amendment 2). */
+export const MIN_DIFFERED = 20;
+/** Pages whose own call has lost a registered test against the crowd; the entry named stands until a later test passes. */
+export const LOST_TESTS: Record<string, string> = { Weather: "2026-12-02-weather-corrected-pick-hit" };
+
+export type Better = { side: "ours" | "crowd"; why: string };
+
+/** Which of the two picks has the better record on a page so far. A statement about the record, never a promise. */
+export function betterPick(group: string, t: PickTally | undefined): Better {
+  const n = t?.differed ?? 0;
+  const c = t?.crowdRightWhenDiffered ?? 0;
+  const o = t?.oursRightWhenDiffered ?? 0;
+  if (LOST_TESTS[group]) return { side: "crowd", why: "our own call lost its test against the crowd on past events here" };
+  if (n === 0) return { side: "crowd", why: "the two have not yet differed on a settled event here, and the price is the default until our call has a record" };
+  if (n < MIN_DIFFERED) return { side: "crowd", why: `the two have differed on only ${n} settled ${n === 1 ? "event" : "events"} here (crowd right ${c}, ours ${o}); ${MIN_DIFFERED} are needed before our call can lead` };
+  if (o >= c) return { side: "ours", why: `where the two differed, ours was right ${o} times and the crowd's ${c}. A lead this small can be luck` };
+  return { side: "crowd", why: `where the two differed, the crowd's was right ${c} times and ours ${o}` };
+}

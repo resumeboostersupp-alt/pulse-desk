@@ -12,6 +12,7 @@ import { entryResults } from "@/lib/entry-results";
 import { bandLabel } from "@/lib/events";
 import { loadRecord, type RecordResult, type RecordRow } from "@/lib/ledger.functions";
 import { loadPickRecord, type PickTally } from "@/lib/ledger.functions";
+import { betterPick } from "@/lib/pick-record";
 import { pickLine } from "@/lib/pick-record";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
@@ -3425,6 +3426,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                   {crowdTop && (
                     <div className="mt-2">
                       <PickPair
+                        group="Weather"
                         crowd={crowdTop.label}
                         crowdSub={`${crowdPct(crowdTop.crowd)} at today's prices`}
                         ours={forecast.settled || oursTop?.ours == null ? crowdTop.label : oursTop.label}
@@ -3612,16 +3614,41 @@ function Economy({ events }: { events: EconEvent[] | null }) {
 }
 
 /** The running score of the two picks on one events page, from the site's own forward record. */
-function PickScore({ group }: { group: string }) {
+let pickTallies: Promise<PickTally[]> | null = null;
+/** The pick record, fetched once for the whole page however many cards ask for it. */
+function usePickTallies(): PickTally[] | null {
   const fetchPicks = useServerFn(loadPickRecord);
   const [tallies, setTallies] = useState<PickTally[] | null>(null);
   useEffect(() => {
     let live = true;
-    fetchPicks().then((t) => live && setTallies(t)).catch(() => live && setTallies([]));
+    pickTallies ??= fetchPicks().catch(() => {
+      pickTallies = null;
+      return [] as PickTally[];
+    });
+    pickTallies.then((t) => live && setTallies(t));
     return () => {
       live = false;
     };
   }, [fetchPicks]);
+  return tallies;
+}
+
+/** The third line on a card: whichever of the two picks has done better on this page so far (register: our-pick-rule, amendment 2). */
+function BetterPick({ group, crowd, ours }: { group: string; crowd: ReactNode; ours: ReactNode }) {
+  const tallies = usePickTallies();
+  if (!tallies) return null;
+  const better = betterPick(group, tallies.find((x) => x.group === group));
+  return (
+    <p className="mt-2 rounded-lg border border-border px-3 py-2 text-xs text-muted">
+      <span className="uppercase tracking-wider">Pick with the better record</span>{" "}
+      <span className="font-mono text-sm text-fg">{better.side === "ours" ? ours : crowd}</span>{" "}
+      <span>({better.side === "ours" ? "ours" : "the crowd's"}: {better.why}.)</span>
+    </p>
+  );
+}
+
+function PickScore({ group }: { group: string }) {
+  const tallies = usePickTallies();
   if (!tallies) return null;
   const t = tallies.find((x) => x.group === group);
   const ahead = t && t.differed >= 30 && t.oursRightWhenDiffered > t.crowdRightWhenDiffered;
@@ -3641,6 +3668,9 @@ function PickScore({ group }: { group: string }) {
         </div>
       )}
       <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
+      <p className="mt-2 max-w-3xl text-sm">
+        Pick with the better record on this page: <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>. <span className="text-muted">{betterPick(group, t).why.replace(/^./, (ch) => ch.toUpperCase())}. Each card shows both: our own call, and this one.</span>
+      </p>
       <p className="mt-1 max-w-3xl text-xs text-muted">The crowd pick is what people are paying right now and moves with the prices; our pick is our own call on how it ends. Counted from this site's own record: each pick was written down before its outcome existed, once per event, on the first day it appeared. It updates as events settle.</p>
     </section>
   );
@@ -3668,7 +3698,7 @@ function CardReads({ reads }: { reads?: Array<{ id: string; source: string; url:
 }
 
 /** The crowd's pick and this site's, side by side: the same two boxes on every events page. */
-function PickPair({ crowd, crowdSub, ours, oursSub, differs, note }: { crowd: ReactNode; crowdSub: ReactNode; ours: ReactNode; oursSub: ReactNode; differs: boolean; note?: ReactNode }) {
+function PickPair({ crowd, crowdSub, ours, oursSub, differs, note, group }: { crowd: ReactNode; crowdSub: ReactNode; ours: ReactNode; oursSub: ReactNode; differs: boolean; note?: ReactNode; group?: string }) {
   return (
     <div className="mb-3">
       <div className="grid grid-cols-2 gap-2">
@@ -3683,6 +3713,7 @@ function PickPair({ crowd, crowdSub, ours, oursSub, differs, note }: { crowd: Re
           <p className="text-xs text-muted">{oursSub}</p>
         </div>
       </div>
+      {group ? <BetterPick group={group} crowd={crowd} ours={ours} /> : null}
       {note ? <p className="mt-2 text-xs text-muted">{note}</p> : null}
     </div>
   );
@@ -3718,6 +3749,7 @@ function EconPicks({ event }: { event: EconEvent }) {
           </p>
         </div>
       </div>
+      <BetterPick group="Economy" crowd={crowdText} ours={own ? oursText : crowdText} />
       <p className="mt-2 text-xs text-muted">
         {!fromSource
           ? "No outside source states a chance for this release right now, so we have no independent view and show the crowd's pick."
@@ -3747,6 +3779,7 @@ function FieldCard({ field }: { field: Field }) {
       {field.crowdPick && field.ourPick && (
         <div className="px-4 pt-3">
           <PickPair
+            group="Politics"
             crowd={field.crowdPick.label}
             crowdSub={`${crowdPct(field.crowdPick.chance)} at today's prices`}
             ours={field.ourPick.label}
@@ -3787,6 +3820,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           The busiest political markets on Kalshi and Polymarket. Where both list at least three of the same names under titles that share words, the prices are set side by side. Each card shows the crowd's pick and ours. Ours is an outside source's (another market, a poll average) where one states a chance for the question; where none does it is the crowd's. This desk has no model of its own for politics.
         </p>
       </section>
+      <PickScore group="Politics" />
 
       <section className="rounded-xl border border-primary/40 bg-surface">
         <div className="border-b border-border px-4 py-3">
@@ -4144,6 +4178,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               {game.homeWin != null && (
                 <div className="mt-2">
                   <PickPair
+                    group="NFL"
                     crowd={`${game.homeWin >= 0.5 ? game.home : game.away} to win`}
                     crowdSub={`${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}% by the betting line, bookmaker's margin taken out`}
                     ours={`${(game.books?.home ?? game.homeWin) >= 0.5 ? game.home : game.away} to win`}

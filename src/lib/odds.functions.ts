@@ -208,7 +208,7 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
         ...trim(field),
         reads: cardReads(reads),
         crowdPick: crowd && crowd.kind === "favorite" ? { label: crowd.label, chance: crowd.chance } : null,
-        ourPick: ours && ours.label != null && ours.chance != null ? { label: ours.label, chance: ours.chance, basis: ours.basis, source: ours.source, url: ours.url, agrees: ours.agrees, partial: ours.partial } : null,
+        ourPick: ours && ours.label != null && ours.chance != null ? { label: ours.label, chance: ours.chance, basis: ours.basis, source: ours.source, url: ours.url, agrees: ours.agrees, partial: ours.partial, byTicker: ours.byTicker } : null,
       };
     };
     const reads = await Promise.race([

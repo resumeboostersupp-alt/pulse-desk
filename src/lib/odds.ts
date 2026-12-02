@@ -37,7 +37,7 @@ export type Field = {
   crowdPick?: FieldPick | null;
   /** Up to four outside figures about this question, for the card. */
   reads?: import("./card-reads").CardRead[];
-  ourPick?: (FieldPick & { basis: "source" | "crowd"; source: string | null; url: string | null; agrees: boolean; partial: boolean }) | null;
+  ourPick?: (FieldPick & { basis: "source" | "crowd"; source: string | null; url: string | null; agrees: boolean; partial: boolean; /** The source's chance for each outcome it speaks on, by ticker. */ byTicker?: Record<string, number> }) | null;
 };
 
 /** A name reduced to what two venues would agree on: no accents, case, titles or punctuation. */

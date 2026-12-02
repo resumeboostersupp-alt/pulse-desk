@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pickLine, pickRecord, type PickRow } from "./pick-record.ts";
+import { betterPick, pickLine, pickRecord, type PickRow, type PickTally } from "./pick-record.ts";
 
 const row = (group: string, title: string, slot: string, label: string, crowd: number, ours: number | null, hit: boolean): PickRow => ({ group, title, slot, label, crowd, ours, hit });
 
@@ -52,4 +52,15 @@ test("under the pick rule the shown pick is the crowd's, counted as deferred and
   assert.equal(after.shownRight, 0);
   assert.equal(after.oursRight, 1);
   assert.match(pickLine(after), /shown as ours at the time was the crowd/);
+});
+
+test("the better-record pick is ours only with 20 disagreements, at least level, and no lost test", () => {
+  const tally = (differed: number, crowd: number, ours: number): PickTally => ({ group: "Props", events: 100, crowdRight: 50, oursRight: 50, deferred: 0, shownRight: 50, differed, crowdRightWhenDiffered: crowd, oursRightWhenDiffered: ours, rows: 100, crowdMiss: 0.2, oursMiss: 0.2 });
+  assert.equal(betterPick("Props", undefined).side, "crowd");
+  assert.equal(betterPick("Props", tally(19, 0, 19)).side, "crowd");
+  assert.equal(betterPick("Props", tally(37, 18, 19)).side, "ours");
+  assert.equal(betterPick("Props", tally(37, 18, 18)).side, "ours");
+  assert.equal(betterPick("Props", tally(37, 19, 18)).side, "crowd");
+  assert.equal(betterPick("Weather", tally(500, 10, 490)).side, "crowd");
+  assert.match(betterPick("Props", tally(37, 18, 19)).why, /luck/);
 });
