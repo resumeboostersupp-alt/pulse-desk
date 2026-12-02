@@ -557,7 +557,7 @@ export const loadGrowth = createServerFn({ method: "GET" }).handler(async (): Pr
   await Promise.all(FILINGS.map(async ([symbol, name, cik]) => {
     try {
       const res = await fetch(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, {
-        headers: { "User-Agent": "PulseDesk research pulse-desk@example.com", Accept: "application/json" },
+        headers: (await import("@/lib/outside/sec-contact")).secHeaders() ?? { "User-Agent": "PulseDesk research pulse-desk@example.com", Accept: "application/json" },
         signal: AbortSignal.timeout(12000),
       });
       if (!res.ok) return;

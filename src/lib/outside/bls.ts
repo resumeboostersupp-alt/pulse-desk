@@ -11,6 +11,7 @@
 //     footnotes: [{ code: "P", text: "preliminary" }] }, ...newest first, about three years ] }] } }
 
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
+import { blsFetch } from "./bls-keyed.ts";
 
 const ID = "bls";
 const SOURCE = "US Bureau of Labor Statistics";
@@ -199,10 +200,7 @@ export async function fetchBlsSeries(seriesId: string, now: number = Date.now())
   const hit = memo.get(seriesId);
   if (hit && now - hit.at < CACHE_MS) return hit.points;
   try {
-    const res = await fetch(API + encodeURIComponent(seriesId), {
-      headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
-    });
+    const res = await blsFetch(seriesId);
     if (res.status !== 200) return null;
     const points = parseBlsResponse(await res.json(), seriesId);
     if (points) memo.set(seriesId, { at: now, points });

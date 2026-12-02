@@ -61,6 +61,13 @@ import readNyNowcast from "./nowcast-ny.ts";
 import soccerOddsReader from "./soccer-odds.ts";
 import bookmakerLinesReader from "./bookmaker-lines.ts";
 import collegeHoopsReader from "./college-hoops.ts";
+import theOddsApiReader from "./the-odds-api.ts";
+import readAlphaVantageEarnings from "./alpha-vantage.ts";
+import readCoinGecko from "./coingecko.ts";
+import eiaEnergyReader from "./eia-energy.ts";
+import beaReleasesReader from "./bea-releases.ts";
+import congressBillsReader from "./congress-bills.ts";
+import fecTotalsReader from "./fec-totals.ts";
 
 /** Every outside reader, in the order their reads are shown: market-implied figures, other forecasters, official forecasts and models, then background. */
 export const READERS: OutsideReader[] = [
@@ -69,6 +76,7 @@ export const READERS: OutsideReader[] = [
   readDeribit,
   readFedFutures,
   espnReader,
+  theOddsApiReader,
   readOtherVenues,
   soccerOddsReader,
   bookmakerLinesReader,
@@ -80,11 +88,13 @@ export const READERS: OutsideReader[] = [
   manifoldReader,
   readClevelandNowcast,
   readGdpNow,
+  beaReleasesReader,
   readNyNowcast,
   collegeHoopsReader,
   readBls,
   readCentralBanks,
   readTreasuryYields,
+  eiaEnergyReader,
   readMortgageRates,
   readTsa,
   nwsReader,
@@ -96,7 +106,9 @@ export const READERS: OutsideReader[] = [
   launchesReader,
   aiLeaderboardReader,
   wikipediaPolls,
+  fecTotalsReader,
   readCryptoFunding,
+  readCoinGecko,
   postCounterReader,
   boxOfficeReader,
   chartsReader,
@@ -109,7 +121,9 @@ export const READERS: OutsideReader[] = [
   readOisCurves,
   readWorldData,
   readReleaseCalendar,
+  congressBillsReader,
   readEarningsCalendar,
+  readAlphaVantageEarnings,
   readPolymarketBook,
   readPolymarketFlow,
   edgarSearch,

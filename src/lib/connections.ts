@@ -1,0 +1,389 @@
+// Every outside source this site reads, in one list, so a page can say which of them answer right now.
+//
+// Pure: no request is made here. The probing lives in connections.server.ts, which reads this list, sends each
+// probe once (at most six at a time, never two to one host at once), and keeps the result for 30 minutes.
+//
+// A probe is the lightest real request that proves a source answers: the same endpoint the code already asks,
+// with the smallest page size it takes. Placeholders in braces ({year}, {quarter}, ...) are filled from the clock
+// by probeUrl() below, for sources whose address names a date.
+//
+// Keys: a source that needs one names its environment variable in `needsKey`. Nothing in this file or in any result
+// holds a key's value; the checker reads it from process.env at request time and reports only whether it is set.
+
+export type Connection = {
+  /** Stable id, kebab-case, unique. */
+  id: string;
+  /** The source as a reader would know it. */
+  name: string;
+  /** The host the probe asks; probes to one host never overlap. */
+  host: string;
+  /** The probe's address, https only, never holding a key. May hold placeholders (see probeUrl). */
+  probe: string;
+  /** POST only where the source takes nothing else (Hyperliquid, ACIS, Statistics Canada, the Labor Department). */
+  method?: "GET" | "POST";
+  body?: string;
+  contentType?: string;
+  /** User-Agent the site's own code sends to this host, when it is not the plain "PulseDesk/1.0". */
+  ua?: string;
+  /** Statuses that count as answering. Default [200]. */
+  answers?: number[];
+  /** The environment variable holding this source's key, or null when it needs none. */
+  needsKey: string | null;
+  /** How a key travels on the probe: as this query parameter, or in this header. Only with needsKey. */
+  keyIn?: { query: string } | { header: string };
+  /** The file that reads this source (the first, when several do). */
+  file: string;
+  /** Asked only through the site's paced queue (bets-guard hostTurn) and never while it is cooling off. */
+  paced?: true;
+  /** When set, never probed from this server; the reason is shown instead. */
+  noProbe?: string;
+  /** A rationed source: probed at most once in this many hours, else its last result is shown again. */
+  everyHours?: number;
+};
+
+const MOZ = "Mozilla/5.0 (compatible; PulseDesk/1.0)";
+
+export const CONNECTIONS: Connection[] = [
+  // ------------------------------------------------------------ the two exchanges and other betting venues
+  { id: "kalshi", name: "Kalshi (exchange API)", host: "api.elections.kalshi.com", probe: "https://api.elections.kalshi.com/trade-api/v2/events?status=open&limit=1", needsKey: null, file: "src/lib/bets.server.ts", paced: true },
+  { id: "polymarket-gamma", name: "Polymarket (market list)", host: "gamma-api.polymarket.com", probe: "https://gamma-api.polymarket.com/events?closed=false&limit=1", needsKey: null, file: "src/lib/bets.server.ts" },
+  { id: "polymarket-clob", name: "Polymarket (order books)", host: "clob.polymarket.com", probe: "https://clob.polymarket.com/book?token_id=0", answers: [200, 400, 404], needsKey: null, file: "src/lib/outside/polymarket-book.ts" },
+  { id: "polymarket-data", name: "Polymarket (holders and trades)", host: "data-api.polymarket.com", probe: "https://data-api.polymarket.com/v2/trades?limit=1", answers: [200, 400], needsKey: null, file: "src/lib/outside/polymarket-flow.ts" },
+  { id: "polymarket-xtracker", name: "Polymarket post counter (XTracker)", host: "xtracker.polymarket.com", probe: "https://xtracker.polymarket.com/api/users", needsKey: null, file: "src/lib/outside/post-counter.ts" },
+  { id: "predictit", name: "PredictIt", host: "www.predictit.org", probe: "https://www.predictit.org/api/marketdata/all/", needsKey: null, file: "src/lib/outside/predictit.ts" },
+  { id: "manifold", name: "Manifold Markets", host: "api.manifold.markets", probe: "https://api.manifold.markets/v0/search-markets?term=fed&limit=1&filter=open&sort=liquidity", needsKey: null, file: "src/lib/outside/manifold.ts" },
+  { id: "smarkets", name: "Smarkets", host: "api.smarkets.com", probe: "https://api.smarkets.com/v3/events/?type_domain=politics&type=politics&state=upcoming&limit=1", needsKey: null, file: "src/lib/outside/smarkets.ts" },
+  { id: "hyperliquid", name: "Hyperliquid", host: "api.hyperliquid.xyz", probe: "https://api.hyperliquid.xyz/info", method: "POST", body: '{"type":"meta"}', contentType: "application/json", needsKey: null, file: "src/lib/outside/perps.ts" },
+  { id: "bovada", name: "Bovada (bookmaker lines)", host: "www.bovada.lv", probe: "https://www.bovada.lv/services/sports/event/coupon/events/A/description/football/nfl?marketFilterId=def&preMatchOnly=true&lang=en", needsKey: null, file: "src/lib/outside/bookmaker-lines.ts" },
+
+  // ------------------------------------------------------------ markets and prices
+  { id: "yahoo-chart", name: "Yahoo Finance (prices)", host: "query1.finance.yahoo.com", probe: "https://query1.finance.yahoo.com/v8/finance/chart/SPY?interval=1d&range=5d", ua: MOZ, needsKey: null, file: "src/lib/market.functions.ts" },
+  { id: "yahoo-rss", name: "Yahoo Finance (headlines)", host: "feeds.finance.yahoo.com", probe: "https://feeds.finance.yahoo.com/rss/2.0/headline?s=SPY&region=US&lang=en-US", ua: MOZ, needsKey: null, file: "src/lib/market.functions.ts" },
+  { id: "yahoo-earnings", name: "Yahoo Finance (earnings calendar)", host: "finance.yahoo.com", probe: "https://finance.yahoo.com/calendar/earnings?day={today}", ua: MOZ, needsKey: null, file: "src/lib/market.functions.ts" },
+  { id: "nasdaq", name: "Nasdaq (earnings dates)", host: "api.nasdaq.com", probe: "https://api.nasdaq.com/api/analyst/AAPL/earnings-date", ua: MOZ, needsKey: null, file: "src/lib/outside/earnings-calendar.ts" },
+  { id: "cboe-csv", name: "Cboe (volatility index history)", host: "cdn.cboe.com", probe: "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX1D_History.csv", needsKey: null, file: "src/lib/outside/cboe.ts" },
+  { id: "cboe-page", name: "Cboe (index dashboard)", host: "www.cboe.com", probe: "https://www.cboe.com/us/indices/dashboard/vix1d/", ua: MOZ, needsKey: null, file: "src/lib/outside/cboe.ts" },
+  { id: "finra", name: "FINRA (daily short volume)", host: "cdn.finra.org", probe: "https://cdn.finra.org/equity/regsho/daily/CNMSshvol{prevWeekday}.txt", needsKey: null, file: "src/lib/outside/finra-short.ts" },
+  { id: "cftc", name: "CFTC (Commitments of Traders)", host: "publicreporting.cftc.gov", probe: "https://publicreporting.cftc.gov/resource/6dca-aqww.json?$limit=1", needsKey: null, file: "src/lib/outside/cftc.ts" },
+  { id: "sec-efts", name: "SEC EDGAR full-text search", host: "efts.sec.gov", probe: "https://efts.sec.gov/LATEST/search-index?q=%22Apple%22&forms=8-K", needsKey: "SEC_CONTACT", file: "src/lib/outside/edgar-search.ts", noProbe: "Not probed: the SEC asks automated clients to declare a contact address and to keep requests to what is needed." },
+  { id: "sec-data", name: "SEC company facts", host: "data.sec.gov", probe: "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json", needsKey: "SEC_CONTACT", file: "src/lib/market.functions.ts", noProbe: "Not probed: the SEC asks automated clients to declare a contact address and to keep requests to what is needed." },
+
+  // ------------------------------------------------------------ crypto
+  { id: "deribit", name: "Deribit", host: "www.deribit.com", probe: "https://www.deribit.com/api/v2/public/get_index_price?index_name=btc_usd", needsKey: null, file: "src/lib/outside/deribit.ts" },
+  { id: "okx", name: "OKX (funding rates)", host: "www.okx.com", probe: "https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP", needsKey: null, file: "src/lib/outside/crypto-funding.ts" },
+  { id: "coinbase", name: "Coinbase Exchange (candles)", host: "api.exchange.coinbase.com", probe: "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400", needsKey: null, file: "src/lib/outside/crypto-funding.ts" },
+  { id: "fear-greed", name: "Alternative.me Fear & Greed", host: "api.alternative.me", probe: "https://api.alternative.me/fng/?limit=1", needsKey: null, file: "src/lib/outside/crypto-sentiment.ts" },
+  { id: "bitbo", name: "Bitbo (bitcoin ETF flows)", host: "bitbo.io", probe: "https://bitbo.io/treasuries/etf-flows/", needsKey: null, file: "src/lib/outside/etf-flows.ts" },
+
+  // ------------------------------------------------------------ sources that need a free key
+  { id: "the-odds-api", name: "The Odds API", host: "api.the-odds-api.com", probe: "https://api.the-odds-api.com/v4/sports", needsKey: "THE_ODDS_API_KEY", keyIn: { header: "x-api-key" }, file: "src/lib/outside/the-odds-api.ts", everyHours: 12 },
+  { id: "eia", name: "US Energy Information Administration", host: "api.eia.gov", probe: "https://api.eia.gov/v2/", needsKey: "EIA_API_KEY", keyIn: { query: "api_key" }, file: "src/lib/outside/eia-energy.ts", everyHours: 12 },
+  { id: "bea-api", name: "Bureau of Economic Analysis API", host: "apps.bea.gov", probe: "https://apps.bea.gov/api/data/?method=GETDATASETLIST&ResultFormat=JSON", needsKey: "BEA_API_KEY", keyIn: { query: "UserID" }, file: "src/lib/outside/bea-releases.ts", everyHours: 12 },
+  { id: "bls-keyed", name: "Bureau of Labor Statistics (registered key)", host: "api.bls.gov", probe: "https://api.bls.gov/publicAPI/v2/timeseries/data/", needsKey: "BLS_API_KEY", file: "src/lib/outside/bls-keyed.ts", noProbe: "Not probed on its own: the key travels in a request body, and the Bureau of Labor Statistics row above already shows whether the source answers." },
+  { id: "congress", name: "Congress.gov", host: "api.congress.gov", probe: "https://api.congress.gov/v3/bill?limit=1&format=json", needsKey: "DATA_GOV_API_KEY", keyIn: { header: "X-Api-Key" }, file: "src/lib/outside/congress-bills.ts", everyHours: 12 },
+  { id: "fec", name: "Federal Election Commission", host: "api.open.fec.gov", probe: "https://api.open.fec.gov/v1/candidates/totals/?per_page=1", needsKey: "DATA_GOV_API_KEY", keyIn: { header: "X-Api-Key" }, file: "src/lib/outside/fec-totals.ts", everyHours: 12 },
+  { id: "alpha-vantage", name: "Alpha Vantage", host: "www.alphavantage.co", probe: "https://www.alphavantage.co/query", needsKey: "ALPHA_VANTAGE_API_KEY", file: "src/lib/outside/alpha-vantage.ts", noProbe: "Not probed: every request counts against 25 a day, which the earnings reads need." },
+  { id: "coingecko", name: "CoinGecko", host: "api.coingecko.com", probe: "https://api.coingecko.com/api/v3/ping", needsKey: "COINGECKO_DEMO_API_KEY", keyIn: { header: "x-cg-demo-api-key" }, file: "src/lib/outside/coingecko.ts", everyHours: 12 },
+  { id: "nyt", name: "New York Times Article Search", host: "api.nytimes.com", probe: "https://api.nytimes.com/svc/search/v2/articlesearch.json", needsKey: "NYT_API_KEY", file: "src/lib/outside/nyt-news.ts", noProbe: "Not probed: requests are rationed and kept for headlines." },
+  { id: "gnews", name: "GNews", host: "gnews.io", probe: "https://gnews.io/api/v4/search", needsKey: "GNEWS_API_KEY", file: "src/lib/outside/gnews-news.ts", noProbe: "Not probed: 100 requests a day, kept for headlines." },
+  { id: "tiingo", name: "Tiingo (research scripts only)", host: "api.tiingo.com", probe: "https://api.tiingo.com/api/test", needsKey: "TIINGO_API_TOKEN", file: "src/lib/outside/tiingo.ts", noProbe: "Not probed from the site: its licence is for research on the owner's own computer." },
+  // ------------------------------------------------------------ rates and the economy
+  { id: "fred-api", name: "FRED (official API)", host: "api.stlouisfed.org", probe: "https://api.stlouisfed.org/fred/series/observations?series_id=DGS10&file_type=json&sort_order=desc&limit=1", needsKey: "FRED_API_KEY", keyIn: { query: "api_key" }, file: "src/lib/fred.ts" },
+  { id: "fred-csv", name: "FRED (public CSV)", host: "fred.stlouisfed.org", probe: "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10", needsKey: null, file: "src/lib/fred.ts" },
+  { id: "treasury-fiscal", name: "US Treasury Fiscal Data", host: "api.fiscaldata.treasury.gov", probe: "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/avg_interest_rates?filter=security_desc:eq:Treasury%20Bills&sort=-record_date&page%5Bsize%5D=1", needsKey: null, file: "src/lib/bets.server.ts" },
+  { id: "treasury-yields", name: "US Treasury (par yield curve)", host: "home.treasury.gov", probe: "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-{year}.csv", needsKey: null, file: "src/lib/outside/treasury-yields.ts" },
+  { id: "bls", name: "Bureau of Labor Statistics", host: "api.bls.gov", probe: "https://api.bls.gov/publicAPI/v1/timeseries/data/CUUR0000SA0", needsKey: null, file: "src/lib/outside/bls.ts", everyHours: 12 },
+  { id: "nyfed-markets", name: "New York Fed (effective fed funds rate)", host: "markets.newyorkfed.org", probe: "https://markets.newyorkfed.org/api/rates/unsecured/effr/last/1.json", needsKey: null, file: "src/lib/outside/fed-futures.ts" },
+  { id: "nyfed-nowcast", name: "New York Fed Staff Nowcast", host: "www.newyorkfed.org", probe: "https://www.newyorkfed.org/medialibrary/Research/Interactives/Data/NowCast/data/{quarter}.csv", answers: [200, 404], needsKey: null, file: "src/lib/outside/nowcast-ny.ts" },
+  { id: "atlanta-gdpnow", name: "Atlanta Fed GDPNow", host: "www.atlantafed.org", probe: "https://www.atlantafed.org/en/rss/GDPNow", needsKey: null, file: "src/lib/outside/gdpnow.ts" },
+  { id: "cleveland-nowcast", name: "Cleveland Fed inflation nowcast", host: "www.clevelandfed.org", probe: "https://www.clevelandfed.org/-/media/files/webcharts/inflationnowcasting/nowcast_month.json", needsKey: null, file: "src/lib/outside/cleveland-nowcast.ts" },
+  { id: "fed-board", name: "Federal Reserve Board (FOMC calendar)", host: "www.federalreserve.gov", probe: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", needsKey: null, file: "src/lib/market.functions.ts" },
+  { id: "freddie-mac", name: "Freddie Mac mortgage rates", host: "www.freddiemac.com", probe: "https://www.freddiemac.com/pmms/docs/PMMS_history.csv", needsKey: null, file: "src/lib/outside/mortgage-rates.ts" },
+  { id: "aaa-gas", name: "AAA gas prices", host: "gasprices.aaa.com", probe: "https://gasprices.aaa.com/", needsKey: null, file: "src/lib/outside/gas-prices.ts" },
+  { id: "dol-claims", name: "Labor Department jobless claims", host: "oui.doleta.gov", probe: "https://oui.doleta.gov/unemploy/wkclaims/report.asp", method: "POST", body: "level=us&final_yr={nextYear}&strtdate={year}&enddate={year}&filetype=xml", contentType: "application/x-www-form-urlencoded", needsKey: null, file: "src/lib/outside/jobless-claims.ts", everyHours: 6 },
+  { id: "tsa", name: "TSA checkpoint numbers", host: "www.tsa.gov", probe: "https://www.tsa.gov/travel/passenger-volumes", needsKey: null, file: "src/lib/outside/tsa.ts" },
+  { id: "bea", name: "BEA release dates", host: "apps.bea.gov", probe: "https://apps.bea.gov/API/signup/release_dates.json", needsKey: null, file: "src/lib/outside/release-calendar.ts" },
+  { id: "census", name: "Census Bureau release calendar", host: "www.census.gov", probe: "https://www.census.gov/economic-indicators/calendar-listview.html", needsKey: null, file: "src/lib/outside/release-calendar.ts" },
+  { id: "bank-of-canada", name: "Bank of Canada (Valet)", host: "www.bankofcanada.ca", probe: "https://www.bankofcanada.ca/valet/observations/V39079/json?recent=1", needsKey: null, file: "src/lib/outside/central-banks.ts" },
+  { id: "ecb", name: "European Central Bank data", host: "data-api.ecb.europa.eu", probe: "https://data-api.ecb.europa.eu/service/data/EST/B.EU000A2X2A25.WT?lastNObservations=1&format=jsondata&detail=dataonly", needsKey: null, file: "src/lib/outside/central-banks.ts" },
+  { id: "bank-of-england", name: "Bank of England (rates and yield curves)", host: "www.bankofengland.co.uk", probe: "https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes&Datefrom={boeWeekAgo}&Dateto=now&SeriesCodes=IUDBEDR&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N", needsKey: null, file: "src/lib/outside/central-banks.ts" },
+  { id: "eurostat", name: "Eurostat", host: "ec.europa.eu", probe: "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/une_rt_m?geo=EA20&s_adj=SA&age=TOTAL&sex=T&unit=PC_ACT&lastTimePeriod=1", needsKey: null, file: "src/lib/outside/world-data.ts" },
+  { id: "ons", name: "Office for National Statistics (UK)", host: "www.ons.gov.uk", probe: "https://www.ons.gov.uk/economy/grossdomesticproductgdp/timeseries/ihyq/qna/data", needsKey: null, file: "src/lib/outside/world-data.ts" },
+  { id: "statcan", name: "Statistics Canada", host: "www150.statcan.gc.ca", probe: "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods", method: "POST", body: '[{"vectorId":2062815,"latestN":1}]', contentType: "application/json", needsKey: null, file: "src/lib/outside/world-data.ts" },
+  { id: "world-bank", name: "World Bank", host: "api.worldbank.org", probe: "https://api.worldbank.org/v2/country/US/indicator/NY.GDP.MKTP.KD.ZG?format=json&mrv=1", needsKey: null, file: "src/lib/outside/world-data.ts" },
+
+  // ------------------------------------------------------------ weather and the natural world
+  { id: "open-meteo", name: "Open-Meteo (forecast models)", host: "api.open-meteo.com", probe: "https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&daily=temperature_2m_max&forecast_days=1", needsKey: null, file: "src/lib/outside/weather-models.ts" },
+  { id: "open-meteo-ensemble", name: "Open-Meteo (ensembles)", host: "ensemble-api.open-meteo.com", probe: "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=40.71&longitude=-74.01&daily=temperature_2m_max&models=gfs_seamless&forecast_days=1", needsKey: null, file: "src/lib/outside/weather-models.ts" },
+  { id: "open-meteo-previous", name: "Open-Meteo (previous runs)", host: "previous-runs-api.open-meteo.com", probe: "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&hourly=temperature_2m_previous_day1&past_days=1&forecast_days=1", needsKey: null, file: "src/lib/weather.functions.ts" },
+  { id: "nws", name: "National Weather Service", host: "api.weather.gov", probe: "https://api.weather.gov/points/40.71,-74.01", ua: "PulseDesk/1.0 (research)", needsKey: null, file: "src/lib/outside/nws.ts" },
+  { id: "iem", name: "Iowa Environmental Mesonet (climate reports)", host: "mesonet.agron.iastate.edu", probe: "https://mesonet.agron.iastate.edu/json/cli.py?station=KNYC&year={year}", needsKey: null, file: "src/lib/market.functions.ts", noProbe: "Not probed: a volunteer-run service the site already reads sparingly; an extra request only to check it is not worth its load." },
+  { id: "acis", name: "ACIS station history (NOAA regional climate centers)", host: "data.rcc-acis.org", probe: "https://data.rcc-acis.org/StnData", method: "POST", body: '{"sid":"KNYC","sdate":"{weekAgo}","edate":"{today}","elems":[{"name":"maxt"}]}', contentType: "application/json", needsKey: null, file: "src/lib/outside/climatology.ts" },
+  { id: "nhc", name: "National Hurricane Center", host: "www.nhc.noaa.gov", probe: "https://www.nhc.noaa.gov/CurrentStorms.json", needsKey: null, file: "src/lib/outside/hurricanes.ts" },
+  { id: "usgs", name: "USGS earthquakes", host: "earthquake.usgs.gov", probe: "https://earthquake.usgs.gov/fdsnws/event/1/count?format=geojson&minmagnitude=7", needsKey: null, file: "src/lib/outside/usgs-quakes.ts" },
+  { id: "cdc", name: "CDC NNDSS weekly counts", host: "data.cdc.gov", probe: "https://data.cdc.gov/resource/x9gk-5huc.json?$limit=1", needsKey: null, file: "src/lib/outside/cdc-counts.ts" },
+  { id: "launch-library", name: "Launch Library 2 (The Space Devs)", host: "ll.thespacedevs.com", probe: "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=1&mode=list", needsKey: null, file: "src/lib/outside/launches.ts", everyHours: 6 },
+
+  // ------------------------------------------------------------ sports
+  { id: "espn-site", name: "ESPN (scoreboards)", host: "site.api.espn.com", probe: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard", needsKey: null, file: "src/lib/outside/espn.ts" },
+  { id: "espn-core", name: "ESPN (predictor and odds)", host: "sports.core.api.espn.com", probe: "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl", needsKey: null, file: "src/lib/outside/espn.ts" },
+  { id: "nflverse", name: "nflverse game data (GitHub)", host: "raw.githubusercontent.com", probe: "https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv", needsKey: null, file: "src/lib/outside/nfl-lines.ts" },
+  { id: "nhl", name: "NHL schedule API", host: "api-web.nhle.com", probe: "https://api-web.nhle.com/v1/schedule/{today}", needsKey: null, file: "src/lib/outside/hockey-model.ts" },
+  { id: "moneypuck", name: "MoneyPuck", host: "moneypuck.com", probe: "https://moneypuck.com/", needsKey: null, file: "src/lib/outside/hockey-model.ts" },
+  { id: "dratings", name: "DRatings", host: "www.dratings.com", probe: "https://www.dratings.com/predictor/nba-basketball-predictions/", needsKey: null, file: "src/lib/outside/basketball-model.ts" },
+  { id: "barttorvik", name: "Bart Torvik (college basketball)", host: "barttorvik.com", probe: "https://barttorvik.com/{hoopsSeason}_super_sked.json", needsKey: null, file: "src/lib/outside/college-hoops.ts" },
+  { id: "clubelo", name: "ClubElo", host: "clubelo.com", probe: "https://clubelo.com/Fixtures", needsKey: null, file: "src/lib/outside/clubelo.ts" },
+  { id: "football-data", name: "Football-Data.co.uk", host: "football-data.co.uk", probe: "https://football-data.co.uk/fixtures.csv", needsKey: null, file: "src/lib/outside/soccer-odds.ts" },
+  { id: "tennis-abstract", name: "Tennis Abstract (Elo)", host: "tennisabstract.com", probe: "https://tennisabstract.com/reports/atp_elo_ratings.html", needsKey: null, file: "src/lib/outside/tennis-elo.ts" },
+  { id: "jolpica", name: "Jolpica F1 (Ergast)", host: "api.jolpi.ca", probe: "https://api.jolpi.ca/ergast/f1/current.json", needsKey: null, file: "src/lib/outside/motorsport.ts" },
+
+  // ------------------------------------------------------------ culture, tech and news
+  { id: "apple-charts", name: "Apple App Store charts", host: "rss.marketingtools.apple.com", probe: "https://rss.marketingtools.apple.com/api/v2/us/apps/top-free/50/apps.json", needsKey: null, file: "src/lib/outside/app-ranks.ts" },
+  { id: "netflix", name: "Netflix Top 10", host: "www.netflix.com", probe: "https://www.netflix.com/tudum/top10/data/all-weeks-global.tsv", needsKey: null, file: "src/lib/outside/netflix-top10.ts" },
+  { id: "steam-api", name: "Steam (player counts)", host: "api.steampowered.com", probe: "https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=730", needsKey: null, file: "src/lib/outside/steam-charts.ts" },
+  { id: "steam-store", name: "Steam store search", host: "store.steampowered.com", probe: "https://store.steampowered.com/api/storesearch/?cc=us&l=en&term=portal", needsKey: null, file: "src/lib/outside/steam-charts.ts" },
+  { id: "box-office-mojo", name: "Box Office Mojo", host: "www.boxofficemojo.com", probe: "https://www.boxofficemojo.com/year/{year}/", needsKey: null, file: "src/lib/outside/box-office.ts" },
+  { id: "rotten-tomatoes", name: "Rotten Tomatoes", host: "www.rottentomatoes.com", probe: "https://www.rottentomatoes.com/search?search=dune", needsKey: null, file: "src/lib/outside/rotten-tomatoes.ts" },
+  { id: "kworb", name: "Kworb (Spotify charts)", host: "kworb.net", probe: "https://kworb.net/spotify/country/us_daily.html", needsKey: null, file: "src/lib/outside/charts.ts" },
+  { id: "billboard", name: "Billboard charts", host: "www.billboard.com", probe: "https://www.billboard.com/charts/hot-100/", needsKey: null, file: "src/lib/outside/charts.ts" },
+  { id: "lmarena-dataset", name: "LMArena leaderboard (Hugging Face datasets server)", host: "datasets-server.huggingface.co", probe: "https://datasets-server.huggingface.co/filter?dataset=lmarena-ai/leaderboard-dataset&config=text&split=latest&where=%22category%22%3D'overall'&offset=0&length=1", needsKey: null, file: "src/lib/outside/ai-leaderboard.ts" },
+  { id: "huggingface", name: "Hugging Face model list", host: "huggingface.co", probe: "https://huggingface.co/api/models?author=moonshotai&sort=createdAt&direction=-1&limit=1", needsKey: null, file: "src/lib/outside/ai-releases.ts" },
+  { id: "openrouter-api", name: "OpenRouter model list", host: "openrouter.ai", probe: "https://openrouter.ai/api/v1/models", needsKey: null, file: "src/lib/outside/ai-releases.ts" },
+  { id: "anthropic-docs", name: "Anthropic models page", host: "platform.claude.com", probe: "https://platform.claude.com/docs/en/models/overview", needsKey: null, file: "src/lib/outside/ai-releases.ts" },
+  { id: "xai-docs", name: "xAI models page", host: "docs.grok.com", probe: "https://docs.grok.com/developers/models", needsKey: null, file: "src/lib/outside/ai-releases.ts" },
+  { id: "hn-algolia", name: "Hacker News search (Algolia)", host: "hn.algolia.com", probe: "https://hn.algolia.com/api/v1/search_by_date?query=openai&hitsPerPage=1", needsKey: null, file: "src/lib/outside/hackernews.ts" },
+  { id: "votehub", name: "VoteHub polls", host: "api.votehub.com", probe: "https://api.votehub.com/polls?poll_type=approval&from_date={weekAgo}", needsKey: null, file: "src/lib/outside/polls-api.ts" },
+  { id: "wikipedia", name: "Wikipedia (poll tables)", host: "en.wikipedia.org", probe: "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=opinion%20polling&srlimit=1&format=json", needsKey: null, file: "src/lib/outside/wikipedia-polls.ts" },
+  { id: "google-news", name: "Google News RSS", host: "news.google.com", probe: "https://news.google.com/rss/search?q=federal%20reserve%20when:14d&hl=en-US&gl=US&ceid=US:en", needsKey: null, file: "src/lib/bet-media.server.ts" },
+  { id: "bing-news", name: "Bing News RSS", host: "www.bing.com", probe: "https://www.bing.com/news/search?q=federal%20reserve&format=rss", needsKey: null, file: "src/lib/outside/news-feeds.ts" },
+  { id: "cnbc", name: "CNBC RSS", host: "search.cnbc.com", probe: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114", needsKey: null, file: "src/lib/outside/news-feeds.ts" },
+  { id: "bbc", name: "BBC Business RSS", host: "feeds.bbci.co.uk", probe: "https://feeds.bbci.co.uk/news/business/rss.xml", ua: MOZ, needsKey: null, file: "src/lib/market.functions.ts" },
+];
+
+/** A free source that needs a sign-up, and what setting its key gives the site. */
+export type KeyedSource = { env: string; name: string; signup: string; freeTier: string; unlocks: string };
+
+export const KEYED: KeyedSource[] = [
+  {
+    env: "FRED_API_KEY",
+    name: "FRED (Federal Reserve Bank of St. Louis)",
+    signup: "https://fredaccount.stlouisfed.org/apikeys",
+    // Docs: https://fred.stlouisfed.org/docs/api/fred/series_observations.html (api_key is a required query
+    // parameter; no header form). Terms: https://fred.stlouisfed.org/docs/api/terms_of_use.html (a page using it must
+    // show "This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.").
+    freeTier: "Free with a FRED account; FRED limits bandwidth at its discretion (commonly about 120 requests a minute per key). Pages using it must show the FRED attribution notice.",
+    unlocks: "Macro series come from the official API, which answers from any host, instead of the public CSV that some cloud hosts are refused.",
+  },
+  // ---- APPEND NEW KEYED SOURCES BELOW THIS LINE ----
+  { env: "THE_ODDS_API_KEY", name: "The Odds API (bookmakers' prices)", signup: "https://the-odds-api.com/#get-access", freeTier: "Free Starter plan, no card: 500 credits a month. The site spends at most 15 a day and stops for the month when the allowance runs low.", unlocks: "A margin-free consensus line across many bookmakers for NFL, NBA, MLB, NHL, college games and the main soccer leagues, beside each game's price." },
+  { env: "EIA_API_KEY", name: "US Energy Information Administration", signup: "https://www.eia.gov/opendata/register.php", freeTier: "Free; public-domain data, EIA to be named as the source. About 40 requests a day here.", unlocks: "Official weekly gasoline and diesel prices and daily oil and natural-gas prices on the questions that settle on them." },
+  { env: "BEA_API_KEY", name: "Bureau of Economic Analysis", signup: "https://apps.bea.gov/api/signup/", freeTier: "Free; 100 requests a minute. About 8 a day here.", unlocks: "The latest released GDP and PCE inflation figures, with their release dates, on GDP and PCE questions." },
+  { env: "BLS_API_KEY", name: "Bureau of Labor Statistics (registered key)", signup: "https://data.bls.gov/registrationEngine/", freeTier: "Free; raises the allowance from 25 to 500 queries a day. Renew once a year.", unlocks: "Jobs and inflation figures stop running out of the day's allowance." },
+  { env: "DATA_GOV_API_KEY", name: "api.data.gov (Congress.gov and the Federal Election Commission)", signup: "https://api.data.gov/signup/", freeTier: "Free; 1,000 requests an hour.", unlocks: "A bill's latest action on 'will it pass' questions, and candidates' fundraising totals on election questions." },
+  { env: "ALPHA_VANTAGE_API_KEY", name: "Alpha Vantage", signup: "https://www.alphavantage.co/support/#api-key", freeTier: "Free for personal, non-commercial use: 25 requests a day. The site uses at most 20.", unlocks: "A company's whole record of beating or missing earnings estimates, on earnings questions." },
+  { env: "COINGECKO_DEMO_API_KEY", name: "CoinGecko (Demo key)", signup: "https://www.coingecko.com/en/developers/dashboard", freeTier: "Free Demo plan: 10,000 calls a month, attribution required. The site uses at most 300 a day.", unlocks: "Bitcoin dominance, market caps and coin rankings on the questions that settle on them." },
+  { env: "NYT_API_KEY", name: "New York Times Article Search", signup: "https://developer.nytimes.com/get-started", freeTier: "Free; about 500 requests a day. The site uses at most 400.", unlocks: "New York Times headlines in the media box under each bet." },
+  { env: "GNEWS_API_KEY", name: "GNews", signup: "https://gnews.io/register", freeTier: "Free for personal, non-commercial projects: 100 requests a day, articles 12 hours behind.", unlocks: "Headlines from many more outlets in the media box under each bet." },
+  { env: "TIINGO_API_TOKEN", name: "Tiingo (research only)", signup: "https://www.tiingo.com/", freeTier: "Free for your own internal use only: 50 requests an hour, 500 different symbols a month. Its data may not be shown on the site.", unlocks: "Daily prices for companies that no longer trade, for testing stock rules without survivor bias. Used by research scripts on this computer only, never on a page." },
+  { env: "SEC_CONTACT", name: "SEC EDGAR (a contact address, not a key)", signup: "https://www.sec.gov/os/accessing-edgar-data", freeTier: "No sign-up. The SEC asks automated readers to name a contact email in each request.", unlocks: "Company filings and filed figures are requested the way the SEC asks, instead of with a placeholder address." },
+  // Each new entry: { env, name, signup, freeTier, unlocks }, and a matching row in CONNECTIONS with needsKey set to
+  // the same env name, so the check reports "needs key" until it is set.
+];
+
+// ------------------------------------------------------------------ pure helpers
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const ymd = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** The last weekday before this day (UTC), as YYYYMMDD: FINRA's daily file for it is out by then. */
+function prevWeekday(now: number): string {
+  const d = new Date(now - 86400000);
+  while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+  return ymd(d).replace(/-/g, "");
+}
+
+/** Fills a probe's placeholders from the clock (UTC). Unknown placeholders are left as they are. */
+export function fillProbe(text: string, now: number): string {
+  const d = new Date(now);
+  const year = d.getUTCFullYear();
+  const weekAgo = new Date(now - 7 * 86400000);
+  const values: Record<string, string> = {
+    today: ymd(d),
+    weekAgo: ymd(weekAgo),
+    year: String(year),
+    nextYear: String(year + 1),
+    quarter: `${year}Q${Math.floor(d.getUTCMonth() / 3) + 1}`,
+    hoopsSeason: String(d.getUTCMonth() >= 7 ? year + 1 : year),
+    prevWeekday: prevWeekday(now),
+    boeWeekAgo: `${pad(weekAgo.getUTCDate())}/${MONTHS[weekAgo.getUTCMonth()]}/${weekAgo.getUTCFullYear()}`,
+  };
+  return text.replace(/\{([A-Za-z]+)\}/g, (all, name: string) => values[name] ?? all);
+}
+
+/** The probe address for a connection at this time. Never holds a key. */
+export const probeUrl = (c: Connection, now: number): string => fillProbe(c.probe, now);
+
+/** The host of an address, or "" when it is not one. */
+export function hostOfUrl(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return "";
+  }
+}
+
+export const UPPER_SNAKE = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
+
+/** Everything wrong with a list of connections, as plain sentences; empty when it is sound. */
+export function listProblems(list: Connection[], keyed: KeyedSource[] = KEYED, now = Date.UTC(2026, 11, 2)): string[] {
+  const out: string[] = [];
+  const ids = new Set<string>();
+  for (const c of list) {
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(c.id)) out.push(`${c.id}: id is not kebab-case`);
+    if (ids.has(c.id)) out.push(`${c.id}: id appears twice`);
+    ids.add(c.id);
+    const url = probeUrl(c, now);
+    if (!url.startsWith("https://")) out.push(`${c.id}: probe is not https`);
+    if (/\{[A-Za-z]+\}/.test(url)) out.push(`${c.id}: probe has an unknown placeholder`);
+    if (hostOfUrl(url) !== c.host) out.push(`${c.id}: probe host is not ${c.host}`);
+    if (/api_key=|apikey=|[?&]key=|token=/i.test(url)) out.push(`${c.id}: probe carries a key`);
+    if (c.needsKey != null && !UPPER_SNAKE.test(c.needsKey)) out.push(`${c.id}: needsKey is not UPPER_SNAKE`);
+    if ((c.needsKey != null && !c.keyIn) && !c.noProbe) out.push(`${c.id}: needsKey without keyIn`);
+    if (c.needsKey == null && c.keyIn) out.push(`${c.id}: keyIn without needsKey`);
+    if (c.body != null && c.method !== "POST") out.push(`${c.id}: a body without POST`);
+    if (!c.file.startsWith("src/lib/")) out.push(`${c.id}: file is not under src/lib`);
+    if (c.everyHours != null && !(c.everyHours > 0)) out.push(`${c.id}: everyHours must be positive`);
+  }
+  const envs = new Set<string>();
+  for (const k of keyed) {
+    if (!UPPER_SNAKE.test(k.env)) out.push(`${k.env}: env is not UPPER_SNAKE`);
+    if (envs.has(k.env)) out.push(`${k.env}: listed twice in KEYED`);
+    envs.add(k.env);
+    if (!k.signup.startsWith("https://")) out.push(`${k.env}: signup page is not https`);
+    if (!list.some((c) => c.needsKey === k.env)) out.push(`${k.env}: no connection reads it`);
+  }
+  for (const c of list) if (c.needsKey && !envs.has(c.needsKey)) out.push(`${c.id}: ${c.needsKey} is not listed in KEYED`);
+  return out;
+}
+
+// ------------------------------------------------------------------ results
+
+export type ConnState = "ok" | "down" | "refusing" | "needs key" | "cooling off" | "not probed";
+
+/** One source's answer to the check. Holds no key and no address with one in it. */
+export type ConnResult = {
+  id: string;
+  name: string;
+  host: string;
+  file: string;
+  /** The env variable it needs, or null. */
+  needsKey: string | null;
+  /** Whether that variable is set (never its value); null when no key is needed. */
+  keySet: boolean | null;
+  state: ConnState;
+  /** True only when the source answered with an expected status just now (or at `at`). */
+  ok: boolean;
+  /** HTTP status, 0 for no answer (timeout, dropped connection), null when no request was sent. */
+  status: number | null;
+  /** Milliseconds until the answer's headers, null when no request was sent. */
+  ms: number | null;
+  /** ISO time this result is from. */
+  at: string;
+  /** One plain sentence. */
+  note: string;
+};
+
+export type ConnCounts = { total: number; ok: number; down: number; refusing: number; needsKey: number; coolingOff: number; notProbed: number };
+
+export type ConnReport = {
+  /** ISO time the check ran. */
+  at: string;
+  /** False when this report was read back from the 30-minute store rather than probed for this call. */
+  fresh: boolean;
+  counts: ConnCounts;
+  results: ConnResult[];
+  /** Every sign-up source and whether its key is set (never its value). */
+  keyed: Array<KeyedSource & { set: boolean }>;
+};
+
+/** Counts by state. */
+export function summarise(results: Array<Pick<ConnResult, "state">>): ConnCounts {
+  const counts: ConnCounts = { total: results.length, ok: 0, down: 0, refusing: 0, needsKey: 0, coolingOff: 0, notProbed: 0 };
+  for (const r of results) {
+    if (r.state === "ok") counts.ok++;
+    else if (r.state === "down") counts.down++;
+    else if (r.state === "refusing") counts.refusing++;
+    else if (r.state === "needs key") counts.needsKey++;
+    else if (r.state === "cooling off") counts.coolingOff++;
+    else counts.notProbed++;
+  }
+  return counts;
+}
+
+/** What an answer's status means for a source that expects `answers`. */
+export function stateFor(status: number, answers: number[] = [200]): { state: ConnState; ok: boolean; note: string } {
+  if (status === 429 || status === 403) return { state: "refusing", ok: false, note: `Refused (${status}); not asked again until the next check after it cools off.` };
+  if (status === 0) return { state: "down", ok: false, note: "No answer within 8 seconds, or the connection failed." };
+  if (answers.includes(status)) return { state: "ok", ok: true, note: `Answered ${status}.` };
+  return { state: "down", ok: false, note: `Answered ${status}, which is not an expected answer.` };
+}
+
+/**
+ * Runs `work` on every item, at most `limit` at once and never two items with the same host at once. Results come
+ * back in the items' order. `work` must not throw; one that does gives `onError(item)`.
+ */
+export async function runPool<T, R>(items: T[], limit: number, hostOf: (item: T) => string, work: (item: T) => Promise<R>, onError: (item: T) => R): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  const waiting = items.map((_, i) => i);
+  const busy = new Set<string>();
+  let running = 0;
+  return new Promise((resolve) => {
+    if (!items.length) return resolve(out);
+    let left = items.length;
+    const pump = () => {
+      for (let k = 0; k < waiting.length && running < Math.max(1, limit); ) {
+        const i = waiting[k];
+        const host = hostOf(items[i]);
+        if (busy.has(host)) {
+          k++;
+          continue;
+        }
+        waiting.splice(k, 1);
+        busy.add(host);
+        running++;
+        Promise.resolve()
+          .then(() => work(items[i]))
+          .catch(() => onError(items[i]))
+          .then((r) => {
+            out[i] = r;
+            busy.delete(host);
+            running--;
+            left--;
+            if (left === 0) resolve(out);
+            else pump();
+          });
+      }
+    };
+    pump();
+  });
+}
+
+/** Whether a kept result for a rationed or refusing source may stand in for a new probe. */
+export function mayReuse(prev: ConnResult | undefined, c: Connection, now: number): boolean {
+  if (!prev) return false;
+  const age = now - Date.parse(prev.at);
+  if (!Number.isFinite(age) || age < 0) return false;
+  if (prev.state === "refusing") return age < 6 * 3600000;
+  if (c.everyHours && prev.status != null) return age < c.everyHours * 3600000;
+  return false;
+}
+
+const isObj = (x: unknown): x is Record<string, unknown> => x != null && typeof x === "object" && !Array.isArray(x);
+const STATES = new Set<string>(["ok", "down", "refusing", "needs key", "cooling off", "not probed"]);
+
+/** A kept report as read back from the kv table, checked field by field. */
+export function isConnReport(x: unknown): x is ConnReport {
+  if (!isObj(x) || typeof x.at !== "string" || !Array.isArray(x.results) || !isObj(x.counts) || !Array.isArray(x.keyed)) return false;
+  return x.results.every((r) => isObj(r) && typeof r.id === "string" && typeof r.at === "string" && typeof r.state === "string" && STATES.has(r.state) && typeof r.ok === "boolean");
+}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadModelRecord, loadRegister, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
+import { loadConnections, loadModelRecord, loadRegister, type ConnReport, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
 import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
 import type { OutsideRecord } from "@/lib/outside-ledger.server";
 import { AGREE_WITHIN, AUDIT_MIN, AUDIT_Z, CLOSING_SOON_MS, EXCHANGES_AGREE, FAIR_SPREAD, FIRM_SPREAD, RECORD_MIN, STALE_QUOTE_MS, THIN_SPREAD, TIER_BADGE, TIER_MEANING, type Tier } from "@/lib/predict";
@@ -796,6 +796,77 @@ const GAP_STATUS: Record<SourceGap["status"], { label: string; tone: PillTone }>
   hard: { label: "Free but unreliable", tone: "muted" },
 };
 
+const CONN_TONE: Record<string, PillTone> = { ok: "up", down: "down", refusing: "down", "needs key": "accent", "cooling off": "muted", "not probed": "muted" };
+const CONN_WORD: Record<string, string> = { ok: "Connected", down: "Not answering", refusing: "Refusing", "needs key": "Needs a key", "cooling off": "Cooling off", "not probed": "Not tested" };
+
+/** Every outside source and whether it answers right now, and the free keys that would switch more on. */
+function Connections() {
+  const fetchConnections = useServerFn(loadConnections);
+  const [report, setReport] = useState<ConnReport | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    fetchConnections().then((r) => live && setReport(r)).catch(() => live && setReport(null));
+    return () => {
+      live = false;
+    };
+  }, [fetchConnections]);
+  if (report === undefined) return <Status kind="loading">Testing each source once (this can take half a minute the first time)…</Status>;
+  if (!report) return <Status kind="empty">The connection check could not run just now.</Status>;
+  const c = report.counts;
+  const trouble = report.results.filter((r) => r.state === "down" || r.state === "refusing" || r.state === "cooling off");
+  const unset = report.keyed.filter((k) => !k.set);
+  return (
+    <div className="space-y-3">
+      <p className="text-sm">
+        <span className="font-medium">{c.ok} of {c.total} sources connected.</span>{" "}
+        <span className="text-muted">
+          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour.
+        </span>
+      </p>
+      {trouble.length > 0 && (
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {trouble.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 text-sm">
+              <span>{r.name}</span>
+              <span className="flex items-baseline gap-2 text-xs text-muted">
+                {r.status ? `status ${r.status}` : r.status === 0 ? "no answer" : ""} <Pill tone={CONN_TONE[r.state]}>{CONN_WORD[r.state]}</Pill>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Fold summary="Free keys that switch more sources on" hint={`${report.keyed.length - unset.length} of ${report.keyed.length} set`} inset>
+        <ul className="space-y-2.5">
+          {report.keyed.map((k) => (
+            <li key={k.env} className="text-sm">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="font-medium">{k.name}</span>
+                <Pill tone={k.set ? "up" : "accent"}>{k.set ? "Key set" : "Not set"}</Pill>
+              </span>
+              <span className="block text-muted">{k.unlocks}</span>
+              <span className="block text-xs text-muted">
+                {k.freeTier} Sign up at <a href={k.signup} target="_blank" rel="noreferrer" className="text-primary hover:underline">{k.signup.replace(/^https:\/\//, "").replace(/\/$/, "")}</a>, then save it on the server as <span className="font-mono">{k.env}</span>.
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Fold>
+      <Fold summary="Every source, one by one" hint={`${c.total}`} inset>
+        <ul className="divide-y divide-border">
+          {report.results.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 text-sm">
+              <span>{r.name} <span className="font-mono text-xs text-muted">{r.host}</span></span>
+              <span className="flex items-baseline gap-2 text-xs text-muted">
+                {r.ms != null ? `${r.ms} ms` : ""} <Pill tone={CONN_TONE[r.state]}>{CONN_WORD[r.state]}</Pill>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Fold>
+    </div>
+  );
+}
+
 function DataSection() {
   // A name listed twice in an area counts once.
   const areas = SOURCES_USED.map((g) => ({ area: g.area, sources: g.sources.filter((s, i, all) => all.findIndex((x) => x.name === s.name) === i) }));
@@ -808,6 +879,7 @@ function DataSection() {
       title="What is being collected and what is missing"
       headline={`${used} sources in use across ${areas.length} areas; ${SOURCES_MISSING.length} free sources are not read yet, ${next} of them ready to add.`}
     >
+      <Connections />
       <Fold summary="Sources in use" hint={`${used}`} inset>
         <div className="space-y-3">
           {areas.map((g) => (

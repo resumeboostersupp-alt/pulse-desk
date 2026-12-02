@@ -4,6 +4,7 @@
 // (results, a deal, a boss leaving, a bankruptcy). Context only: a filing is a fact, not a forecast.
 
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
+import { secHeaders } from "./sec-contact.ts";
 
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
 const DAYS = 30;
@@ -176,7 +177,7 @@ export async function recentFilings(company: string, now: number = Date.now(), t
     const url =
       `https://efts.sec.gov/LATEST/search-index?q=${encodeURIComponent(`"${name}"`)}` +
       `&dateRange=custom&startdt=${ymd(now - DAYS * 86400000)}&enddt=${ymd(now)}&forms=8-K`;
-    const r = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(url, { headers: secHeaders() ?? HEADERS, signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const j = await r.json();
     const parsed = parseEfts(j);

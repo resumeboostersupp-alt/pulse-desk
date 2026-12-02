@@ -33,6 +33,13 @@ import steamChartsReader from "./outside/steam-charts.ts";
 import soccerOddsReader from "./outside/soccer-odds.ts";
 import bookmakerLinesReader from "./outside/bookmaker-lines.ts";
 import collegeHoopsReader from "./outside/college-hoops.ts";
+import theOddsApiReader from "./outside/the-odds-api.ts";
+import readAlphaVantageEarnings from "./outside/alpha-vantage.ts";
+import readCoinGecko from "./outside/coingecko.ts";
+import eiaEnergyReader from "./outside/eia-energy.ts";
+import beaReleasesReader from "./outside/bea-releases.ts";
+import congressBillsReader, { ACT_WORDS } from "./outside/congress-bills.ts";
+import fecTotalsReader from "./outside/fec-totals.ts";
 import readBls from "./outside/bls.ts";
 import smarketsReader from "./outside/smarkets.ts";
 import espnReader from "./outside/espn.ts";
@@ -64,6 +71,13 @@ const TEMP = /\b(highest|high|maximum|max|lowest|low|minimum|min)\s+temp/i;
 
 /** Reader → the cheapest test that every question it answers passes. */
 export const PREFILTERS: Prefilter[] = [
+  { file: "the-odds-api.ts", reader: theOddsApiReader, test: (w) => /sport|soccer|football|basketball|baseball|hockey/i.test(w.category), from: "theOddsApiReader: CATEGORY_RE on the category" },
+  { file: "alpha-vantage.ts", reader: readAlphaVantageEarnings, test: (w) => /\b(earnings|eps|quarterly results)\b/i.test(w.title), from: "matchEarnings (earnings-calendar.ts)" },
+  { file: "coingecko.ts", reader: readCoinGecko, test: (w) => /\b(dominance|market ?cap\w*|mcap|fdv|fully[- ]diluted|flip\w*|flippening|overtake\w*|ranks?|ranked|ranking|top \d+)\b|#\s?\d/i.test(w.title), from: "matchCapQuestion" },
+  { file: "eia-energy.ts", reader: eiaEnergyReader, test: (w) => /\bgas(?:oline)?\b|\bdiesel\b|\bwti\b|\bwest texas\b|\bcrude\b|\boil\b|\bbrent\b|\bhenry hub\b/i.test(w.title), from: "matchEiaQuestion" },
+  { file: "bea-releases.ts", reader: beaReleasesReader, test: (w) => /\bgdp\b|gross domestic product|\bpce\b|personal consumption expenditure/i.test(w.title), from: "matchBeaQuestion" },
+  { file: "congress-bills.ts", reader: congressBillsReader, test: (w) => ACT_WORDS.test(w.title), from: "matchBillQuestion" },
+  { file: "fec-totals.ts", reader: fecTotalsReader, test: (w) => /\b20[2-4]\d\b/.test(w.title) && (/senat|house|congress|district|presiden|white house/i.test(w.title) || /\b[A-Z]{2}-(?:\d{1,2}|AL)\b/.test(w.title)), from: "matchRace" },
   { file: "perps.ts", reader: readPerps, test: (w) => /\b(solana|sol|xrp|dogecoin|doge|hyperliquid|hype|zcash|zec|bnb|cardano|ada|litecoin|ltc|chainlink|avax|bitcoin cash|bch)\b/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchPerpCoin: every question it accepts has this in its title, rules or category" },
   { file: "crypto-sentiment.ts", reader: readCryptoSentiment, test: (w) => /fear\s*(and|&|\/)\s*greed/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchFngQuestion: every question it accepts has this in its title, rules or category" },
   { file: "model-usage.ts", reader: readModelUsage, test: (w) => /openrouter/i.test(`${w.title}\n${w.rules}\n${w.category}`), from: "matchUsageQuestion: every question it accepts has this in its title, rules or category" },

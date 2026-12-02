@@ -75,3 +75,15 @@ export const loadRegister = createServerFn({ method: "GET" }).handler(async (): 
     return null;
   }
 });
+
+export type { ConnReport } from "@/lib/connections";
+
+/** Which outside sources answer right now, which refuse, and which free keys are set. Kept 30 minutes; null with no database. */
+export const loadConnections = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/connections").ConnReport | null> => {
+  try {
+    const [{ getSql }, { checkConnections }] = await Promise.all([import("@/lib/db"), import("@/lib/connections.server")]);
+    return await checkConnections(await getSql());
+  } catch {
+    return null;
+  }
+});

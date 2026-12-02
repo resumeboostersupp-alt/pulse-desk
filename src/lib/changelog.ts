@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "A live check of every connection, and eleven sources ready for a free key",
+    changes: [
+      { kind: "feature", text: "The Model page now tests every outside source the site reads, about a hundred of them, and says which are connected, which are refusing and which are waiting for a key. Each source is asked once and the answer kept for half an hour." },
+      { kind: "data", text: "Readers are in place for free sources that need a sign-up, each silent until its key is saved on the server: bookmakers' consensus lines (The Odds API), official energy prices (EIA), GDP and PCE releases (BEA), a larger daily allowance for jobs and inflation figures (BLS), bills in Congress and campaign fundraising (api.data.gov), companies' full record of beating earnings estimates (Alpha Vantage), coin market caps and dominance (CoinGecko), and headlines from the New York Times and GNews. The Model page lists each one with its sign-up page and what it adds." },
+      { kind: "data", text: "Built and deliberately not switched on, because the provider's terms do not fit a site others can open: signed-in Kalshi access (its developer agreement bars storing or showing its data except for one's own trading), Finnhub (no sharing of its data), and Tiingo, which is kept for research scripts on the owner's computer only. Metaculus was built but its free token returns no community forecast, and The Guardian's key is left unused until its terms on text analysis are read." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Six new tests written down, in areas the site had never studied",
     changes: [
       { kind: "model", text: "A research run went through every kind of prediction the site makes and listed what had never been tested; a skeptic then tried to knock down each idea. Eight ideas were thrown out with reasons. Six tests were written into the register before any of their data was read: which way of removing a bookmaker's margin is most accurate; how far a stock moves in its earnings week; whether bond funds swing more in Fed-meeting weeks; Polymarket's record with outcomes read from the blockchain; a day-ahead range for a bet's own price; and whether thinly quoted bets are less accurate. The first five are running now. The sixth fills in as bets settle, and the time of day of each daily mark is now kept for it." },

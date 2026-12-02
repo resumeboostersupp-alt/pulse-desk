@@ -2,6 +2,7 @@ import type { Sql } from "@/lib/db";
 import { parseFeed, queryFor, readMedia, type MediaRead } from "@/lib/bet-media";
 import { moreHeadlines } from "@/lib/outside/news-feeds";
 import { isMediaRead, keepOld, parseKept, sharedFill } from "@/lib/bets-guard";
+import { keyedHeadlines } from "@/lib/outside/keyed-news";
 
 const HOURS = 6;
 const fills = new Map<string, Promise<MediaRead | null>>();
@@ -32,7 +33,7 @@ async function fillMedia(sql: Sql, id: string, title: string, labels: string[]):
   try {
     // Two more public feeds are asked alongside, at the same time; either may come back empty without holding up the first.
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const morePromise = Promise.race([moreHeadlines(q).catch(() => []), new Promise<[]>((resolve) => { timer = setTimeout(() => resolve([]), 9000); })]).finally(() => clearTimeout(timer));
+    const morePromise = Promise.race([Promise.all([moreHeadlines(q), keyedHeadlines(q)]).then((r) => r.flat()).catch(() => []), new Promise<[]>((resolve) => { timer = setTimeout(() => resolve([]), 9000); })]).finally(() => clearTimeout(timer));
     const res = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:14d`)}&hl=en-US&gl=US&ceid=US:en`, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/rss+xml, application/xml" }, signal: AbortSignal.timeout(9000) }).catch(() => null);
     const more = await morePromise;
     const text = res?.ok ? await res.text().catch(() => "") : "";
