@@ -1,0 +1,3397 @@
+{
+ "rule": "Kalshi game-winner suffix codes. Direct: lower-case equal codes on a game both exchanges list on the same New York date. Learned: no rival code and >=2 votes (college: each vote from a game sharing one direct code whose Polymarket question shares a 4+ letter word with the Kalshi team name) or >=3 votes (NFL, NBA, NHL, MLB, WNBA: no name check). Built from tickers, team names, slugs, questions and dates only.",
+ "leagues": {
+  "MLB": {
+   "kalshiCodes": [
+    "ALHS",
+    "ALLS",
+    "ARI",
+    "ATH",
+    "ATL",
+    "AZ",
+    "BAL",
+    "BOS",
+    "CHC",
+    "CIN",
+    "CLE",
+    "COL",
+    "CWS",
+    "DET",
+    "HOU",
+    "KC",
+    "LAA",
+    "LAD",
+    "MIA",
+    "MIL",
+    "MIN",
+    "NLHS",
+    "NLLS",
+    "NYM",
+    "NYY",
+    "PHI",
+    "PIT",
+    "SD",
+    "SEA",
+    "SF",
+    "STL",
+    "TB",
+    "TEX",
+    "TOR",
+    "WSH"
+   ],
+   "kalshiNames": {
+    "ALHS": "AL",
+    "ALLS": "AL",
+    "ARI": "Arizona",
+    "ATH": "A's",
+    "ATL": "Atlanta",
+    "AZ": "Arizona",
+    "BAL": "Baltimore",
+    "BOS": "Boston",
+    "CHC": "Chicago C",
+    "CIN": "Cincinnati",
+    "CLE": "Cleveland",
+    "COL": "Colorado",
+    "CWS": "Chicago WS",
+    "DET": "Detroit",
+    "HOU": "Houston",
+    "KC": "Kansas City",
+    "LAA": "Los Angeles A",
+    "LAD": "Los Angeles D",
+    "MIA": "Miami",
+    "MIL": "Milwaukee",
+    "MIN": "Minnesota",
+    "NLHS": "NL",
+    "NLLS": "NL",
+    "NYM": "New York M",
+    "NYY": "New York Y",
+    "PHI": "Philadelphia",
+    "PIT": "Pittsburgh",
+    "SD": "San Diego",
+    "SEA": "Seattle",
+    "SF": "San Francisco",
+    "STL": "St. Louis",
+    "TB": "Tampa Bay",
+    "TEX": "Texas",
+    "TOR": "Toronto",
+    "WSH": "Washington"
+   },
+   "kalshiToPoly": {
+    "ARI": "ari",
+    "ATH": "oak",
+    "ATL": "atl",
+    "AZ": "ari",
+    "BAL": "bal",
+    "BOS": "bos",
+    "CHC": "chc",
+    "CIN": "cin",
+    "CLE": "cle",
+    "COL": "col",
+    "CWS": "cws",
+    "DET": "det",
+    "HOU": "hou",
+    "KC": "kc",
+    "LAA": "laa",
+    "LAD": "lad",
+    "MIA": "mia",
+    "MIL": "mil",
+    "MIN": "min",
+    "NYM": "nym",
+    "NYY": "nyy",
+    "PHI": "phi",
+    "PIT": "pit",
+    "SD": "sd",
+    "SEA": "sea",
+    "SF": "sf",
+    "STL": "stl",
+    "TB": "tb",
+    "TEX": "tex",
+    "TOR": "tor",
+    "WSH": "wsh"
+   },
+   "polyToKalshi": {
+    "ari": [
+     "ARI",
+     "AZ"
+    ],
+    "atl": [
+     "ATL"
+    ],
+    "bal": [
+     "BAL"
+    ],
+    "bos": [
+     "BOS"
+    ],
+    "chc": [
+     "CHC"
+    ],
+    "cin": [
+     "CIN"
+    ],
+    "cle": [
+     "CLE"
+    ],
+    "col": [
+     "COL"
+    ],
+    "cws": [
+     "CWS"
+    ],
+    "det": [
+     "DET"
+    ],
+    "hou": [
+     "HOU"
+    ],
+    "kc": [
+     "KC"
+    ],
+    "laa": [
+     "LAA"
+    ],
+    "lad": [
+     "LAD"
+    ],
+    "mia": [
+     "MIA"
+    ],
+    "mil": [
+     "MIL"
+    ],
+    "min": [
+     "MIN"
+    ],
+    "nym": [
+     "NYM"
+    ],
+    "nyy": [
+     "NYY"
+    ],
+    "oak": [
+     "ATH"
+    ],
+    "phi": [
+     "PHI"
+    ],
+    "pit": [
+     "PIT"
+    ],
+    "sd": [
+     "SD"
+    ],
+    "sea": [
+     "SEA"
+    ],
+    "sf": [
+     "SF"
+    ],
+    "stl": [
+     "STL"
+    ],
+    "tb": [
+     "TB"
+    ],
+    "tex": [
+     "TEX"
+    ],
+    "tor": [
+     "TOR"
+    ],
+    "wsh": [
+     "WSH"
+    ]
+   },
+   "unmappedKalshiCodes": [
+    "ALHS",
+    "ALLS",
+    "NLHS",
+    "NLLS"
+   ]
+  },
+  "NBA": {
+   "kalshiCodes": [
+    "ATL",
+    "BKN",
+    "BOS",
+    "CHA",
+    "CHI",
+    "CLE",
+    "DAL",
+    "DEN",
+    "DET",
+    "GSW",
+    "GUA",
+    "HOU",
+    "IND",
+    "LAC",
+    "LAL",
+    "MEM",
+    "MIA",
+    "MIL",
+    "MIN",
+    "NOP",
+    "NYK",
+    "OKC",
+    "ORL",
+    "PHI",
+    "PHX",
+    "POR",
+    "SAC",
+    "SAS",
+    "TOR",
+    "UTA",
+    "WAS"
+   ],
+   "kalshiNames": {
+    "ATL": "Atlanta",
+    "BKN": "Brooklyn",
+    "BOS": "Boston",
+    "CHA": "Charlotte",
+    "CHI": "Chicago",
+    "CLE": "Cleveland",
+    "DAL": "Dallas",
+    "DEN": "Denver",
+    "DET": "Detroit",
+    "GSW": "Golden State",
+    "GUA": "Guangzhou",
+    "HOU": "Houston",
+    "IND": "Indiana",
+    "LAC": "Los Angeles C",
+    "LAL": "Los Angeles L",
+    "MEM": "Memphis",
+    "MIA": "Miami",
+    "MIL": "Milwaukee",
+    "MIN": "Minnesota",
+    "NOP": "New Orleans",
+    "NYK": "New York K",
+    "OKC": "Oklahoma City",
+    "ORL": "Orlando",
+    "PHI": "Philadelphia",
+    "PHX": "Phoenix",
+    "POR": "Portland",
+    "SAC": "Sacramento",
+    "SAS": "San Antonio",
+    "TOR": "Toronto",
+    "UTA": "Utah",
+    "WAS": "Washington"
+   },
+   "kalshiToPoly": {
+    "ATL": "atl",
+    "BKN": "bkn",
+    "BOS": "bos",
+    "CHA": "cha",
+    "CHI": "chi",
+    "CLE": "cle",
+    "DAL": "dal",
+    "DEN": "den",
+    "DET": "det",
+    "GSW": "gsw",
+    "HOU": "hou",
+    "IND": "ind",
+    "LAC": "lac",
+    "LAL": "lal",
+    "MEM": "mem",
+    "MIA": "mia",
+    "MIL": "mil",
+    "MIN": "min",
+    "NOP": "nop",
+    "NYK": "nyk",
+    "OKC": "okc",
+    "ORL": "orl",
+    "PHI": "phi",
+    "PHX": "phx",
+    "POR": "por",
+    "SAC": "sac",
+    "SAS": "sas",
+    "TOR": "tor",
+    "UTA": "uta",
+    "WAS": "was"
+   },
+   "polyToKalshi": {
+    "atl": [
+     "ATL"
+    ],
+    "bkn": [
+     "BKN"
+    ],
+    "bos": [
+     "BOS"
+    ],
+    "cha": [
+     "CHA"
+    ],
+    "chi": [
+     "CHI"
+    ],
+    "cle": [
+     "CLE"
+    ],
+    "dal": [
+     "DAL"
+    ],
+    "den": [
+     "DEN"
+    ],
+    "det": [
+     "DET"
+    ],
+    "gsw": [
+     "GSW"
+    ],
+    "hou": [
+     "HOU"
+    ],
+    "ind": [
+     "IND"
+    ],
+    "lac": [
+     "LAC"
+    ],
+    "lal": [
+     "LAL"
+    ],
+    "mem": [
+     "MEM"
+    ],
+    "mia": [
+     "MIA"
+    ],
+    "mil": [
+     "MIL"
+    ],
+    "min": [
+     "MIN"
+    ],
+    "nop": [
+     "NOP"
+    ],
+    "nyk": [
+     "NYK"
+    ],
+    "okc": [
+     "OKC"
+    ],
+    "orl": [
+     "ORL"
+    ],
+    "phi": [
+     "PHI"
+    ],
+    "phx": [
+     "PHX"
+    ],
+    "por": [
+     "POR"
+    ],
+    "sac": [
+     "SAC"
+    ],
+    "sas": [
+     "SAS"
+    ],
+    "tor": [
+     "TOR"
+    ],
+    "uta": [
+     "UTA"
+    ],
+    "was": [
+     "WAS"
+    ]
+   },
+   "unmappedKalshiCodes": [
+    "GUA"
+   ]
+  },
+  "NCAAF": {
+   "kalshiCodes": [
+    "AAMU",
+    "AC",
+    "AFA",
+    "AKR",
+    "ALA",
+    "ALBY",
+    "ALCN",
+    "ALST",
+    "APP",
+    "ARIZ",
+    "ARK",
+    "ARMY",
+    "ARPB",
+    "ARST",
+    "ASU",
+    "AUB",
+    "BALL",
+    "BAY",
+    "BC",
+    "BGSU",
+    "BRY",
+    "BSU",
+    "BUCK",
+    "BUFF",
+    "BYU",
+    "CAL",
+    "CAMP",
+    "CARK",
+    "CCAR",
+    "CCSU",
+    "CHAR",
+    "CHAT",
+    "CHSO",
+    "CIN",
+    "CIT",
+    "CLEM",
+    "CMU",
+    "COLG",
+    "COLO",
+    "CONN",
+    "COOK",
+    "CP",
+    "CSU",
+    "DEL",
+    "DSU",
+    "DUKE",
+    "DUQ",
+    "ECU",
+    "EIU",
+    "EKY",
+    "ELON",
+    "EMU",
+    "ETSU",
+    "EWU",
+    "FAMU",
+    "FAU",
+    "FIU",
+    "FLA",
+    "FOR",
+    "FRES",
+    "FSU",
+    "FUR",
+    "GASO",
+    "GAST",
+    "GRAM",
+    "GT",
+    "HARV",
+    "HAW",
+    "HC",
+    "HCU",
+    "HOU",
+    "HOW",
+    "IDHO",
+    "IDST",
+    "ILL",
+    "ILST",
+    "IND",
+    "INST",
+    "IOWA",
+    "ISU",
+    "IW",
+    "JKST",
+    "JMU",
+    "JVST",
+    "KENN",
+    "KENT",
+    "KSU",
+    "KU",
+    "LAF",
+    "LAM",
+    "LIB",
+    "LINW",
+    "LIU",
+    "LOU",
+    "LSU",
+    "LT",
+    "MASS",
+    "MCNS",
+    "MD",
+    "ME",
+    "MEM",
+    "MER",
+    "MIA",
+    "MICH",
+    "MINN",
+    "MISS",
+    "MIZZ",
+    "MOH",
+    "MONM",
+    "MORG",
+    "MOSU",
+    "MRMK",
+    "MRSH",
+    "MSST",
+    "MSU",
+    "MTST",
+    "MTU",
+    "MURR",
+    "NAU",
+    "NAVY",
+    "NCAT",
+    "NCCU",
+    "NCST",
+    "ND",
+    "NEB",
+    "NEV",
+    "NICH",
+    "NIU",
+    "NMSU",
+    "NORF",
+    "NW",
+    "NWST",
+    "ODU",
+    "OHIO",
+    "OKLA",
+    "OKST",
+    "ORE",
+    "ORST",
+    "OSU",
+    "PEAY",
+    "PITT",
+    "PRST",
+    "PSU",
+    "PUR",
+    "PV",
+    "RICE",
+    "RICH",
+    "RMU",
+    "RUTG",
+    "SAC",
+    "SAM",
+    "SCAR",
+    "SCST",
+    "SDAK",
+    "SDSU",
+    "SELA",
+    "SEMO",
+    "SFA",
+    "SFPA",
+    "SHSU",
+    "SIU",
+    "SJSU",
+    "SMU",
+    "SOU",
+    "STAN",
+    "STON",
+    "SYR",
+    "TAMC",
+    "TARL",
+    "TCU",
+    "TEM",
+    "TENN",
+    "TEX",
+    "TLSA",
+    "TNTC",
+    "TOL",
+    "TOWS",
+    "TROY",
+    "TTU",
+    "TULN",
+    "TXAM",
+    "TXSO",
+    "TXST",
+    "UAB",
+    "UCD",
+    "UCF",
+    "UCLA",
+    "UGA",
+    "UK",
+    "ULL",
+    "ULM",
+    "UNA",
+    "UNC",
+    "UNCO",
+    "UND",
+    "UNH",
+    "UNI",
+    "UNLV",
+    "UNM",
+    "UNT",
+    "URI",
+    "USA",
+    "USC",
+    "USF",
+    "USM",
+    "USU",
+    "UTAH",
+    "UTEP",
+    "UTM",
+    "UTSA",
+    "UVA",
+    "VAN",
+    "VILL",
+    "VMI",
+    "VT",
+    "WAG",
+    "WAKE",
+    "WASH",
+    "WCU",
+    "WEB",
+    "WEBB",
+    "WIS",
+    "WIU",
+    "WKU",
+    "WM",
+    "WMU",
+    "WOF",
+    "WSU",
+    "WVU",
+    "WYO",
+    "YALE",
+    "YSU"
+   ],
+   "kalshiNames": {
+    "AAMU": "Alabama A&M",
+    "AC": "Abilene Christian",
+    "AFA": "Air Force",
+    "AKR": "Akron",
+    "ALA": "Alabama",
+    "ALBY": "University at Albany",
+    "ALCN": "Alcorn St.",
+    "ALST": "Alabama St.",
+    "APP": "Appalachian St.",
+    "ARIZ": "Arizona",
+    "ARK": "Arkansas",
+    "ARMY": "Army",
+    "ARPB": "Arkansas-Pine Bluff",
+    "ARST": "Arkansas St.",
+    "ASU": "Arizona St.",
+    "AUB": "Auburn",
+    "BALL": "Ball St.",
+    "BAY": "Baylor",
+    "BC": "Boston College",
+    "BGSU": "Bowling Green",
+    "BRY": "Bryant",
+    "BSU": "Boise St.",
+    "BUCK": "Bucknell",
+    "BUFF": "Buffalo",
+    "BYU": "BYU",
+    "CAL": "California",
+    "CAMP": "Campbell",
+    "CARK": "Central Arkansas",
+    "CCAR": "Coastal Carolina",
+    "CCSU": "Central Connecticut St.",
+    "CHAR": "Charlotte",
+    "CHAT": "Chattanooga",
+    "CHSO": "Charleston Southern",
+    "CIN": "Cincinnati",
+    "CIT": "The Citadel",
+    "CLEM": "Clemson",
+    "CMU": "Central Michigan",
+    "COLG": "Colgate",
+    "COLO": "Colorado",
+    "CONN": "UConn",
+    "COOK": "Bethune-Cookman",
+    "CP": "Cal Poly",
+    "CSU": "Colorado St.",
+    "DEL": "Delaware",
+    "DSU": "Delaware St.",
+    "DUKE": "Duke",
+    "DUQ": "Duquesne",
+    "ECU": "East Carolina",
+    "EIU": "Eastern Illinois",
+    "EKY": "Eastern Kentucky",
+    "ELON": "Elon",
+    "EMU": "Eastern Michigan",
+    "ETSU": "East Tennessee St.",
+    "EWU": "Eastern Washington",
+    "FAMU": "Florida A&M",
+    "FAU": "Florida Atlantic",
+    "FIU": "Florida International",
+    "FLA": "Florida",
+    "FOR": "Fordham",
+    "FRES": "Fresno St.",
+    "FSU": "Florida St.",
+    "FUR": "Furman",
+    "GASO": "Georgia Southern",
+    "GAST": "Georgia St.",
+    "GRAM": "Grambling St.",
+    "GT": "Georgia Tech",
+    "HARV": "Harvard",
+    "HAW": "Hawai'i",
+    "HC": "Holy Cross",
+    "HCU": "Houston Christian",
+    "HOU": "Houston",
+    "HOW": "Howard",
+    "IDHO": "Idaho",
+    "IDST": "Idaho St.",
+    "ILL": "Illinois",
+    "ILST": "Illinois St.",
+    "IND": "Indiana",
+    "INST": "Indiana St.",
+    "IOWA": "Iowa",
+    "ISU": "Iowa St.",
+    "IW": "Incarnate Word",
+    "JKST": "Jackson St.",
+    "JMU": "James Madison",
+    "JVST": "Jacksonville St.",
+    "KENN": "Kennesaw St.",
+    "KENT": "Kent St.",
+    "KSU": "Kansas St.",
+    "KU": "Kansas",
+    "LAF": "Lafayette",
+    "LAM": "Lamar",
+    "LIB": "Liberty",
+    "LINW": "Lindenwood",
+    "LIU": "LIU",
+    "LOU": "Louisville",
+    "LSU": "LSU",
+    "LT": "Louisiana Tech",
+    "MASS": "UMass",
+    "MCNS": "McNeese",
+    "MD": "Maryland",
+    "ME": "Maine",
+    "MEM": "Memphis",
+    "MER": "Mercer",
+    "MIA": "Miami (FL)",
+    "MICH": "Michigan",
+    "MINN": "Minnesota",
+    "MISS": "Ole Miss",
+    "MIZZ": "Missouri",
+    "MOH": "Miami (OH)",
+    "MONM": "Monmouth",
+    "MORG": "Morgan St.",
+    "MOSU": "Missouri St.",
+    "MRMK": "Merrimack",
+    "MRSH": "Marshall",
+    "MSST": "Mississippi St.",
+    "MSU": "Michigan St.",
+    "MTST": "Montana St.",
+    "MTU": "Middle Tennessee",
+    "MURR": "Murray St.",
+    "NAU": "Northern Arizona",
+    "NAVY": "Navy",
+    "NCAT": "North Carolina A&T",
+    "NCCU": "North Carolina Central",
+    "NCST": "North Carolina St.",
+    "ND": "Notre Dame",
+    "NEB": "Nebraska",
+    "NEV": "Nevada",
+    "NICH": "Nicholls St.",
+    "NIU": "Northern Illinois",
+    "NMSU": "New Mexico St.",
+    "NORF": "Norfolk St.",
+    "NW": "Northwestern",
+    "NWST": "Northwestern St.",
+    "ODU": "Old Dominion",
+    "OHIO": "Ohio",
+    "OKLA": "Oklahoma",
+    "OKST": "Oklahoma St.",
+    "ORE": "Oregon",
+    "ORST": "Oregon St.",
+    "OSU": "Ohio St.",
+    "PEAY": "Austin Peay",
+    "PITT": "Pittsburgh",
+    "PRST": "Portland St.",
+    "PSU": "Penn St.",
+    "PUR": "Purdue",
+    "PV": "Prairie View A&M",
+    "RICE": "Rice",
+    "RICH": "Richmond",
+    "RMU": "Robert Morris",
+    "RUTG": "Rutgers",
+    "SAC": "Sacramento St.",
+    "SAM": "Samford",
+    "SCAR": "South Carolina",
+    "SCST": "South Carolina St.",
+    "SDAK": "South Dakota",
+    "SDSU": "San Diego St.",
+    "SELA": "Southeastern Louisiana",
+    "SEMO": "Southeast Missouri St.",
+    "SFA": "Stephen F. Austin",
+    "SFPA": "St. Francis (PA)",
+    "SHSU": "Sam Houston",
+    "SIU": "Southern Illinois",
+    "SJSU": "San Jose St.",
+    "SMU": "SMU",
+    "SOU": "Southern University",
+    "STAN": "Stanford",
+    "STON": "Stony Brook",
+    "SYR": "Syracuse",
+    "TAMC": "East Texas A&M",
+    "TARL": "Tarleton St.",
+    "TCU": "TCU",
+    "TEM": "Temple",
+    "TENN": "Tennessee",
+    "TEX": "Texas",
+    "TLSA": "Tulsa",
+    "TNTC": "Tennessee Tech",
+    "TOL": "Toledo",
+    "TOWS": "Towson",
+    "TROY": "Troy",
+    "TTU": "Texas Tech",
+    "TULN": "Tulane",
+    "TXAM": "Texas A&M",
+    "TXSO": "Texas Southern",
+    "TXST": "Texas St.",
+    "UAB": "UAB",
+    "UCD": "UC Davis",
+    "UCF": "UCF",
+    "UCLA": "UCLA",
+    "UGA": "Georgia",
+    "UK": "Kentucky",
+    "ULL": "Louisiana",
+    "ULM": "Louisiana-Monroe",
+    "UNA": "North Alabama",
+    "UNC": "North Carolina",
+    "UNCO": "Northern Colorado",
+    "UND": "North Dakota",
+    "UNH": "New Hampshire",
+    "UNI": "Northern Iowa",
+    "UNLV": "UNLV",
+    "UNM": "New Mexico",
+    "UNT": "North Texas",
+    "URI": "Rhode Island",
+    "USA": "South Alabama",
+    "USC": "USC",
+    "USF": "South Florida",
+    "USM": "Southern Miss",
+    "USU": "Utah St.",
+    "UTAH": "Utah",
+    "UTEP": "UTEP",
+    "UTM": "Tennessee-Martin",
+    "UTSA": "UTSA",
+    "UVA": "Virginia",
+    "VAN": "Vanderbilt",
+    "VILL": "Villanova",
+    "VMI": "VMI",
+    "VT": "Virginia Tech",
+    "WAG": "Wagner",
+    "WAKE": "Wake Forest",
+    "WASH": "Washington",
+    "WCU": "Western Carolina",
+    "WEB": "Weber St.",
+    "WEBB": "Gardner-Webb",
+    "WIS": "Wisconsin",
+    "WIU": "Western Illinois",
+    "WKU": "Western Kentucky",
+    "WM": "William & Mary",
+    "WMU": "Western Michigan",
+    "WOF": "Wofford",
+    "WSU": "Washington St.",
+    "WVU": "West Virginia",
+    "WYO": "Wyoming",
+    "YALE": "Yale",
+    "YSU": "Youngstown St."
+   },
+   "kalshiToPoly": {
+    "AFA": "airf",
+    "AKR": "akrn",
+    "ALA": "ala",
+    "APP": "app",
+    "ARIZ": "ariz",
+    "ARK": "ark",
+    "ARMY": "army",
+    "ARST": "arst",
+    "ASU": "azst",
+    "AUB": "aub",
+    "BALL": "ball",
+    "BAY": "bay",
+    "BC": "bc",
+    "BGSU": "bgsu",
+    "BSU": "boise",
+    "BUFF": "buf",
+    "BYU": "byu",
+    "CAL": "cal",
+    "CAMP": "camp",
+    "CCAR": "ccar",
+    "CHAR": "char",
+    "CIN": "cin",
+    "CLEM": "clem",
+    "CMU": "cmu",
+    "COLO": "col",
+    "CONN": "conn",
+    "CSU": "csu",
+    "DEL": "del",
+    "DUKE": "duke",
+    "ECU": "ecu",
+    "EMU": "emu",
+    "FAU": "fau",
+    "FIU": "fiu",
+    "FRES": "frsno",
+    "FSU": "fsu",
+    "GASO": "gaso",
+    "GAST": "gast",
+    "GT": "gt",
+    "HAW": "haw",
+    "HOU": "hou",
+    "ILL": "ill",
+    "IND": "ind",
+    "IOWA": "iowa",
+    "ISU": "isu",
+    "JMU": "jmu",
+    "JVST": "jvst",
+    "KENN": "kenn",
+    "KENT": "kent",
+    "KSU": "ksu",
+    "KU": "ku",
+    "LIB": "lib",
+    "LOU": "lou",
+    "LSU": "lsu",
+    "LT": "lt",
+    "MASS": "umass",
+    "MD": "mary",
+    "MEM": "mem",
+    "MIA": "mia",
+    "MICH": "mich",
+    "MINN": "minn",
+    "MISS": "miss",
+    "MIZZ": "mizz",
+    "MOSU": "msrst",
+    "MRSH": "mrsh",
+    "MSST": "msst",
+    "MSU": "msu",
+    "NAVY": "navy",
+    "NCST": "ncst",
+    "ND": "nd",
+    "NEB": "neb",
+    "NEV": "nev",
+    "NIU": "niu",
+    "NW": "nw",
+    "ODU": "odu",
+    "OHIO": "ohio",
+    "OKLA": "okla",
+    "OKST": "okst",
+    "ORE": "ore",
+    "ORST": "orst",
+    "OSU": "osu",
+    "PITT": "pitt",
+    "PSU": "psu",
+    "PUR": "pur",
+    "RICE": "rice",
+    "RUTG": "rutg",
+    "SCAR": "scar",
+    "SDSU": "sdsu",
+    "SHSU": "shsu",
+    "SJSU": "sjsu",
+    "SMU": "smu",
+    "STAN": "stan",
+    "SYR": "syr",
+    "TCU": "tcu",
+    "TEM": "tem",
+    "TENN": "tenn",
+    "TEX": "tex",
+    "TLSA": "tlsa",
+    "TOL": "tol",
+    "TROY": "troy",
+    "TTU": "ttu",
+    "TULN": "tuln",
+    "TXAM": "txam",
+    "TXST": "txst",
+    "UAB": "uab",
+    "UCF": "ucf",
+    "UCLA": "ucla",
+    "UGA": "uga",
+    "UK": "uk",
+    "ULL": "ull",
+    "ULM": "ulm",
+    "UNLV": "unlv",
+    "UNM": "unm",
+    "UNT": "unt",
+    "USC": "usc",
+    "USF": "sfl",
+    "USM": "usm",
+    "UTAH": "utah",
+    "UTEP": "utep",
+    "UTSA": "utsa",
+    "UVA": "uva",
+    "VAN": "vand",
+    "VT": "vt",
+    "WAKE": "wake",
+    "WASH": "wash",
+    "WIS": "wisc",
+    "WKU": "wku",
+    "WMU": "wmu",
+    "WSU": "wsu",
+    "WVU": "wvu",
+    "WYO": "wyo"
+   },
+   "polyToKalshi": {
+    "airf": [
+     "AFA"
+    ],
+    "akrn": [
+     "AKR"
+    ],
+    "ala": [
+     "ALA"
+    ],
+    "app": [
+     "APP"
+    ],
+    "ariz": [
+     "ARIZ"
+    ],
+    "ark": [
+     "ARK"
+    ],
+    "army": [
+     "ARMY"
+    ],
+    "arst": [
+     "ARST"
+    ],
+    "aub": [
+     "AUB"
+    ],
+    "azst": [
+     "ASU"
+    ],
+    "ball": [
+     "BALL"
+    ],
+    "bay": [
+     "BAY"
+    ],
+    "bc": [
+     "BC"
+    ],
+    "bgsu": [
+     "BGSU"
+    ],
+    "boise": [
+     "BSU"
+    ],
+    "buf": [
+     "BUFF"
+    ],
+    "byu": [
+     "BYU"
+    ],
+    "cal": [
+     "CAL"
+    ],
+    "camp": [
+     "CAMP"
+    ],
+    "ccar": [
+     "CCAR"
+    ],
+    "char": [
+     "CHAR"
+    ],
+    "cin": [
+     "CIN"
+    ],
+    "clem": [
+     "CLEM"
+    ],
+    "cmu": [
+     "CMU"
+    ],
+    "col": [
+     "COLO"
+    ],
+    "conn": [
+     "CONN"
+    ],
+    "csu": [
+     "CSU"
+    ],
+    "del": [
+     "DEL"
+    ],
+    "duke": [
+     "DUKE"
+    ],
+    "ecu": [
+     "ECU"
+    ],
+    "emu": [
+     "EMU"
+    ],
+    "fau": [
+     "FAU"
+    ],
+    "fiu": [
+     "FIU"
+    ],
+    "frsno": [
+     "FRES"
+    ],
+    "fsu": [
+     "FSU"
+    ],
+    "gaso": [
+     "GASO"
+    ],
+    "gast": [
+     "GAST"
+    ],
+    "gt": [
+     "GT"
+    ],
+    "haw": [
+     "HAW"
+    ],
+    "hou": [
+     "HOU"
+    ],
+    "ill": [
+     "ILL"
+    ],
+    "ind": [
+     "IND"
+    ],
+    "iowa": [
+     "IOWA"
+    ],
+    "isu": [
+     "ISU"
+    ],
+    "jmu": [
+     "JMU"
+    ],
+    "jvst": [
+     "JVST"
+    ],
+    "kenn": [
+     "KENN"
+    ],
+    "kent": [
+     "KENT"
+    ],
+    "ksu": [
+     "KSU"
+    ],
+    "ku": [
+     "KU"
+    ],
+    "lib": [
+     "LIB"
+    ],
+    "lou": [
+     "LOU"
+    ],
+    "lsu": [
+     "LSU"
+    ],
+    "lt": [
+     "LT"
+    ],
+    "mary": [
+     "MD"
+    ],
+    "mem": [
+     "MEM"
+    ],
+    "mia": [
+     "MIA"
+    ],
+    "mich": [
+     "MICH"
+    ],
+    "minn": [
+     "MINN"
+    ],
+    "miss": [
+     "MISS"
+    ],
+    "mizz": [
+     "MIZZ"
+    ],
+    "mrsh": [
+     "MRSH"
+    ],
+    "msrst": [
+     "MOSU"
+    ],
+    "msst": [
+     "MSST"
+    ],
+    "msu": [
+     "MSU"
+    ],
+    "navy": [
+     "NAVY"
+    ],
+    "ncst": [
+     "NCST"
+    ],
+    "nd": [
+     "ND"
+    ],
+    "neb": [
+     "NEB"
+    ],
+    "nev": [
+     "NEV"
+    ],
+    "niu": [
+     "NIU"
+    ],
+    "nw": [
+     "NW"
+    ],
+    "odu": [
+     "ODU"
+    ],
+    "ohio": [
+     "OHIO"
+    ],
+    "okla": [
+     "OKLA"
+    ],
+    "okst": [
+     "OKST"
+    ],
+    "ore": [
+     "ORE"
+    ],
+    "orst": [
+     "ORST"
+    ],
+    "osu": [
+     "OSU"
+    ],
+    "pitt": [
+     "PITT"
+    ],
+    "psu": [
+     "PSU"
+    ],
+    "pur": [
+     "PUR"
+    ],
+    "rice": [
+     "RICE"
+    ],
+    "rutg": [
+     "RUTG"
+    ],
+    "scar": [
+     "SCAR"
+    ],
+    "sdsu": [
+     "SDSU"
+    ],
+    "sfl": [
+     "USF"
+    ],
+    "shsu": [
+     "SHSU"
+    ],
+    "sjsu": [
+     "SJSU"
+    ],
+    "smu": [
+     "SMU"
+    ],
+    "stan": [
+     "STAN"
+    ],
+    "syr": [
+     "SYR"
+    ],
+    "tcu": [
+     "TCU"
+    ],
+    "tem": [
+     "TEM"
+    ],
+    "tenn": [
+     "TENN"
+    ],
+    "tex": [
+     "TEX"
+    ],
+    "tlsa": [
+     "TLSA"
+    ],
+    "tol": [
+     "TOL"
+    ],
+    "troy": [
+     "TROY"
+    ],
+    "ttu": [
+     "TTU"
+    ],
+    "tuln": [
+     "TULN"
+    ],
+    "txam": [
+     "TXAM"
+    ],
+    "txst": [
+     "TXST"
+    ],
+    "uab": [
+     "UAB"
+    ],
+    "ucf": [
+     "UCF"
+    ],
+    "ucla": [
+     "UCLA"
+    ],
+    "uga": [
+     "UGA"
+    ],
+    "uk": [
+     "UK"
+    ],
+    "ull": [
+     "ULL"
+    ],
+    "ulm": [
+     "ULM"
+    ],
+    "umass": [
+     "MASS"
+    ],
+    "unlv": [
+     "UNLV"
+    ],
+    "unm": [
+     "UNM"
+    ],
+    "unt": [
+     "UNT"
+    ],
+    "usc": [
+     "USC"
+    ],
+    "usm": [
+     "USM"
+    ],
+    "utah": [
+     "UTAH"
+    ],
+    "utep": [
+     "UTEP"
+    ],
+    "utsa": [
+     "UTSA"
+    ],
+    "uva": [
+     "UVA"
+    ],
+    "vand": [
+     "VAN"
+    ],
+    "vt": [
+     "VT"
+    ],
+    "wake": [
+     "WAKE"
+    ],
+    "wash": [
+     "WASH"
+    ],
+    "wisc": [
+     "WIS"
+    ],
+    "wku": [
+     "WKU"
+    ],
+    "wmu": [
+     "WMU"
+    ],
+    "wsu": [
+     "WSU"
+    ],
+    "wvu": [
+     "WVU"
+    ],
+    "wyo": [
+     "WYO"
+    ]
+   },
+   "unmappedKalshiCodes": [
+    "AAMU",
+    "AC",
+    "ALBY",
+    "ALCN",
+    "ALST",
+    "ARPB",
+    "BRY",
+    "BUCK",
+    "CARK",
+    "CCSU",
+    "CHAT",
+    "CHSO",
+    "CIT",
+    "COLG",
+    "COOK",
+    "CP",
+    "DSU",
+    "DUQ",
+    "EIU",
+    "EKY",
+    "ELON",
+    "ETSU",
+    "EWU",
+    "FAMU",
+    "FLA",
+    "FOR",
+    "FUR",
+    "GRAM",
+    "HARV",
+    "HC",
+    "HCU",
+    "HOW",
+    "IDHO",
+    "IDST",
+    "ILST",
+    "INST",
+    "IW",
+    "JKST",
+    "LAF",
+    "LAM",
+    "LINW",
+    "LIU",
+    "MCNS",
+    "ME",
+    "MER",
+    "MOH",
+    "MONM",
+    "MORG",
+    "MRMK",
+    "MTST",
+    "MTU",
+    "MURR",
+    "NAU",
+    "NCAT",
+    "NCCU",
+    "NICH",
+    "NMSU",
+    "NORF",
+    "NWST",
+    "PEAY",
+    "PRST",
+    "PV",
+    "RICH",
+    "RMU",
+    "SAC",
+    "SAM",
+    "SCST",
+    "SDAK",
+    "SELA",
+    "SEMO",
+    "SFA",
+    "SFPA",
+    "SIU",
+    "SOU",
+    "STON",
+    "TAMC",
+    "TARL",
+    "TNTC",
+    "TOWS",
+    "TXSO",
+    "UCD",
+    "UNA",
+    "UNC",
+    "UNCO",
+    "UND",
+    "UNH",
+    "UNI",
+    "URI",
+    "USA",
+    "USU",
+    "UTM",
+    "VILL",
+    "VMI",
+    "WAG",
+    "WCU",
+    "WEB",
+    "WEBB",
+    "WIU",
+    "WM",
+    "WOF",
+    "YALE",
+    "YSU"
+   ]
+  },
+  "NCAAMB": {
+   "kalshiCodes": [
+    "AAMU",
+    "AC",
+    "AFA",
+    "AKR",
+    "ALA",
+    "ALBY",
+    "ALCN",
+    "ALST",
+    "AMCC",
+    "AMER",
+    "APP",
+    "ARIZ",
+    "ARK",
+    "ARMY",
+    "ARPB",
+    "ARST",
+    "ASU",
+    "AUB",
+    "BALL",
+    "BAY",
+    "BC",
+    "BEL",
+    "BELL",
+    "BETH",
+    "BGSU",
+    "BING",
+    "BRAD",
+    "BRY",
+    "BSU",
+    "BU",
+    "BUCK",
+    "BUFF",
+    "BUT",
+    "BYU",
+    "CAL",
+    "CAMP",
+    "CAN",
+    "CARK",
+    "CC",
+    "CCSU",
+    "CHAR",
+    "CHAT",
+    "CHS",
+    "CHSO",
+    "CIN",
+    "CIT",
+    "CLEM",
+    "CLEV",
+    "CLMB",
+    "CMU",
+    "COBS",
+    "COFC",
+    "COLG",
+    "COLO",
+    "CONN",
+    "COOK",
+    "COPP",
+    "CP",
+    "CREI",
+    "CSB",
+    "CSF",
+    "CSU",
+    "DAV",
+    "DAY",
+    "DEL",
+    "DEN",
+    "DEP",
+    "DET",
+    "DREX",
+    "DSALE",
+    "DSU",
+    "DUKE",
+    "DUQ",
+    "ECSU",
+    "ECU",
+    "EIU",
+    "EKY",
+    "ELON",
+    "EMU",
+    "ETAM",
+    "EVAN",
+    "EWU",
+    "FAIR",
+    "FAMU",
+    "FAU",
+    "FDU",
+    "FGCU",
+    "FIU",
+    "FLA",
+    "FOR",
+    "FPU",
+    "FRES",
+    "FSU",
+    "GASO",
+    "GAST",
+    "GB",
+    "GC",
+    "GMU",
+    "GONZ",
+    "GRAM",
+    "GT",
+    "GTWN",
+    "GW",
+    "HALL",
+    "HAMP",
+    "HARV",
+    "HAW",
+    "HC",
+    "HOF",
+    "HOU",
+    "HOW",
+    "HP",
+    "HPU",
+    "HSU",
+    "IDHO",
+    "IDST",
+    "ILL",
+    "ILST",
+    "IND",
+    "INST",
+    "IONA",
+    "IOWA",
+    "ISU",
+    "IUIN",
+    "IW",
+    "JAC",
+    "JKST",
+    "JOES",
+    "KENN",
+    "KSU",
+    "KU",
+    "LAF",
+    "LAM",
+    "LAS",
+    "LBC",
+    "LBSU",
+    "LEH",
+    "LIB",
+    "LINCA",
+    "LINW",
+    "LIP",
+    "LIU",
+    "LMC",
+    "LMU",
+    "LONG",
+    "LOU",
+    "LPC",
+    "LSU",
+    "LT",
+    "MAN",
+    "MARQ",
+    "MASS",
+    "MASSL",
+    "MCNS",
+    "MD",
+    "ME",
+    "MEM",
+    "MER",
+    "MHU",
+    "MIA",
+    "MICH",
+    "MILW",
+    "MINN",
+    "MISS",
+    "MIZZ",
+    "MOH",
+    "MONM",
+    "MONT",
+    "MORE",
+    "MORG",
+    "MRMK",
+    "MRSH",
+    "MRST",
+    "MSM",
+    "MSMC",
+    "MSST",
+    "MSU",
+    "MTST",
+    "MTU",
+    "MURR",
+    "MVSU",
+    "NAU",
+    "NAVY",
+    "NCAT",
+    "NCCU",
+    "NCST",
+    "ND",
+    "NDSU",
+    "NE",
+    "NEB",
+    "NEOM",
+    "NEV",
+    "NHC",
+    "NIAG",
+    "NICH",
+    "NIU",
+    "NJIT",
+    "NKU",
+    "NMHU",
+    "NMSU",
+    "NORF",
+    "NSU",
+    "NW",
+    "NWST",
+    "OAK",
+    "OCC",
+    "ODU",
+    "OHIO",
+    "OKCU",
+    "OKLA",
+    "OKST",
+    "ORE",
+    "ORST",
+    "ORU",
+    "OSU",
+    "PAC",
+    "PEAY",
+    "PENN",
+    "PEPP",
+    "PFW",
+    "PITT",
+    "PORT",
+    "PRE",
+    "PRIN",
+    "PROV",
+    "PRST",
+    "PSU",
+    "PUR",
+    "PV",
+    "QUC",
+    "QUIN",
+    "RAD",
+    "RICE",
+    "RICH",
+    "RID",
+    "RMU",
+    "RUTG",
+    "SAC",
+    "SAM",
+    "SBON",
+    "SCAR",
+    "SCST",
+    "SCU",
+    "SCUS",
+    "SDAK",
+    "SDST",
+    "SDSU",
+    "SEA",
+    "SELA",
+    "SEMO",
+    "SF",
+    "SFA",
+    "SFPA",
+    "SHAW",
+    "SHSU",
+    "SHU",
+    "SIE",
+    "SIU",
+    "SIUE",
+    "SJSU",
+    "SJU",
+    "SLU",
+    "SMC",
+    "SMU",
+    "SOU",
+    "SPC",
+    "STAN",
+    "STET",
+    "STNH",
+    "STON",
+    "SUU",
+    "SVU",
+    "SWCU",
+    "SYR",
+    "TARL",
+    "TCU",
+    "TEM",
+    "TENN",
+    "TEX",
+    "TLSA",
+    "TNTC",
+    "TOWS",
+    "TROY",
+    "TTU",
+    "TULN",
+    "TXAM",
+    "TXSO",
+    "TXST",
+    "UAB",
+    "UALR",
+    "UCD",
+    "UCF",
+    "UCLA",
+    "UCM",
+    "UCRV",
+    "UCSB",
+    "UCSC",
+    "UCSD",
+    "UGA",
+    "UIC",
+    "UK",
+    "ULL",
+    "ULM",
+    "UMBC",
+    "UMES",
+    "UMKC",
+    "UNA",
+    "UNC",
+    "UNCA",
+    "UNCG",
+    "UNCO",
+    "UNCW",
+    "UND",
+    "UNF",
+    "UNH",
+    "UNI",
+    "UNLV",
+    "UNM",
+    "UNO",
+    "UNT",
+    "URI",
+    "USA",
+    "USC",
+    "USD",
+    "USF",
+    "USI",
+    "USM",
+    "UST",
+    "USU",
+    "UTA",
+    "UTAH",
+    "UTEP",
+    "UTM",
+    "UTRGV",
+    "UTSA",
+    "UTU",
+    "UVA",
+    "UVU",
+    "UWGA",
+    "VALP",
+    "VAN",
+    "VCU",
+    "VILL",
+    "VMI",
+    "VT",
+    "WAG",
+    "WAKE",
+    "WASH",
+    "WCU",
+    "WEB",
+    "WEBB",
+    "WEST",
+    "WICH",
+    "WIN",
+    "WIS",
+    "WIU",
+    "WLMT",
+    "WM",
+    "WMU",
+    "WOF",
+    "WRST",
+    "WSU",
+    "WVU",
+    "WYO",
+    "XAV",
+    "YALE",
+    "YSU"
+   ],
+   "kalshiNames": {
+    "AAMU": "Alabama A&M",
+    "AC": "Abilene Christian",
+    "AFA": "Air Force",
+    "AKR": "Akron",
+    "ALA": "Alabama",
+    "ALBY": "University at Albany",
+    "ALCN": "Alcorn St.",
+    "ALST": "Alabama St.",
+    "AMCC": "Texas A&M-Corpus Christi",
+    "AMER": "American",
+    "APP": "Appalachian St.",
+    "ARIZ": "Arizona",
+    "ARK": "Arkansas",
+    "ARMY": "Army",
+    "ARPB": "Arkansas-Pine Bluff",
+    "ARST": "Arkansas St.",
+    "ASU": "Arizona St.",
+    "AUB": "Auburn",
+    "BALL": "Ball St.",
+    "BAY": "Baylor",
+    "BC": "Boston College",
+    "BEL": "Belmont",
+    "BELL": "Bellarmine",
+    "BETH": "Bethesda",
+    "BGSU": "Bowling Green",
+    "BING": "Binghamton",
+    "BRAD": "Bradley",
+    "BRY": "Bryant",
+    "BSU": "Boise St.",
+    "BU": "Boston University",
+    "BUCK": "Bucknell",
+    "BUFF": "Buffalo",
+    "BUT": "Butler",
+    "BYU": "BYU",
+    "CAL": "California",
+    "CAMP": "Campbell",
+    "CAN": "Canisius",
+    "CARK": "Central Arkansas",
+    "CC": "Catawba",
+    "CCSU": "Central Connecticut St.",
+    "CHAR": "Charlotte",
+    "CHAT": "Chattanooga",
+    "CHS": "Chicago St.",
+    "CHSO": "Charleston Southern",
+    "CIN": "Cincinnati",
+    "CIT": "The Citadel",
+    "CLEM": "Clemson",
+    "CLEV": "Cleveland St.",
+    "CLMB": "Columbia",
+    "CMU": "Central Michigan",
+    "COBS": "College of Biblical Studies",
+    "COFC": "Charleston",
+    "COLG": "Colgate",
+    "COLO": "Colorado",
+    "CONN": "UConn",
+    "COOK": "Bethune-Cookman",
+    "COPP": "Coppin St.",
+    "CP": "Cal Poly",
+    "CREI": "Creighton",
+    "CSB": "Cal State Bakersfield",
+    "CSF": "Cal State Fullerton",
+    "CSU": "Colorado St.",
+    "DAV": "Davidson",
+    "DAY": "Dayton",
+    "DEL": "Delaware",
+    "DEN": "Denver",
+    "DEP": "DePaul",
+    "DET": "Detroit Mercy",
+    "DREX": "Drexel",
+    "DSALE": "DeSales",
+    "DSU": "Delaware St.",
+    "DUKE": "Duke",
+    "DUQ": "Duquesne",
+    "ECSU": "Elizabeth City St.",
+    "ECU": "East Carolina",
+    "EIU": "Eastern Illinois",
+    "EKY": "Eastern Kentucky",
+    "ELON": "Elon",
+    "EMU": "Eastern Michigan",
+    "ETAM": "East Texas A&M",
+    "EVAN": "Evansville",
+    "EWU": "Eastern Washington",
+    "FAIR": "Fairfield",
+    "FAMU": "Florida A&M",
+    "FAU": "Florida Atlantic",
+    "FDU": "FDU",
+    "FGCU": "Florida Gulf Coast",
+    "FIU": "Florida International",
+    "FLA": "Florida",
+    "FOR": "Fordham",
+    "FPU": "Fresno Pacific",
+    "FRES": "Fresno St.",
+    "FSU": "Florida St.",
+    "GASO": "Georgia Southern",
+    "GAST": "Georgia St.",
+    "GB": "Green Bay",
+    "GC": "Grand Canyon",
+    "GMU": "George Mason",
+    "GONZ": "Gonzaga",
+    "GRAM": "Grambling St.",
+    "GT": "Georgia Tech",
+    "GTWN": "Georgetown",
+    "GW": "George Washington",
+    "HALL": "Seton Hall",
+    "HAMP": "Hampton",
+    "HARV": "Harvard",
+    "HAW": "Hawai'i",
+    "HC": "Holy Cross",
+    "HOF": "Hofstra",
+    "HOU": "Houston",
+    "HOW": "Howard",
+    "HP": "High Point",
+    "HPU": "Hawai'i Pacific",
+    "HSU": "Cal Poly Humboldt",
+    "IDHO": "Idaho",
+    "IDST": "Idaho St.",
+    "ILL": "Illinois",
+    "ILST": "Illinois St.",
+    "IND": "Indiana",
+    "INST": "Indiana St.",
+    "IONA": "Iona",
+    "IOWA": "Iowa",
+    "ISU": "Iowa St.",
+    "IUIN": "IU Indy",
+    "IW": "Incarnate Word",
+    "JAC": "Jacksonville",
+    "JKST": "Jackson St.",
+    "JOES": "Saint Joseph's",
+    "KENN": "Kennesaw St.",
+    "KSU": "Kansas St.",
+    "KU": "Kansas",
+    "LAF": "Lafayette",
+    "LAM": "Lamar",
+    "LAS": "La Salle",
+    "LBC": "Lancaster Bible",
+    "LBSU": "Long Beach St.",
+    "LEH": "Lehigh",
+    "LIB": "Liberty",
+    "LINCA": "Lincoln (CA)",
+    "LINW": "Lindenwood",
+    "LIP": "Lipscomb",
+    "LIU": "LIU",
+    "LMC": "Le Moyne",
+    "LMU": "Loyola Marymount",
+    "LONG": "Longwood",
+    "LOU": "Louisville",
+    "LPC": "Life Pacific",
+    "LSU": "LSU",
+    "LT": "Louisiana Tech",
+    "MAN": "Manhattan",
+    "MARQ": "Marquette",
+    "MASS": "UMass",
+    "MASSL": "UMass Lowell",
+    "MCNS": "McNeese",
+    "MD": "Maryland",
+    "ME": "Maine",
+    "MEM": "Memphis",
+    "MER": "Mercer",
+    "MHU": "Mercyhurst",
+    "MIA": "Miami (FL)",
+    "MICH": "Michigan",
+    "MILW": "Milwaukee",
+    "MINN": "Minnesota",
+    "MISS": "Ole Miss",
+    "MIZZ": "Missouri",
+    "MOH": "Miami (OH)",
+    "MONM": "Monmouth",
+    "MONT": "Montana",
+    "MORE": "Morehead St.",
+    "MORG": "Morgan St.",
+    "MRMK": "Merrimack",
+    "MRSH": "Marshall",
+    "MRST": "Marist",
+    "MSM": "Mount St. Mary's",
+    "MSMC": "Mount St. Mary (NY)",
+    "MSST": "Mississippi St.",
+    "MSU": "Michigan St.",
+    "MTST": "Montana St.",
+    "MTU": "Middle Tennessee",
+    "MURR": "Murray St.",
+    "MVSU": "Mississippi Valley St.",
+    "NAU": "Northern Arizona",
+    "NAVY": "Navy",
+    "NCAT": "North Carolina A&T",
+    "NCCU": "North Carolina Central",
+    "NCST": "North Carolina St.",
+    "ND": "Notre Dame",
+    "NDSU": "North Dakota St.",
+    "NE": "Northeastern",
+    "NEB": "Nebraska",
+    "NEOM": "Omaha",
+    "NEV": "Nevada",
+    "NHC": "New Haven",
+    "NIAG": "Niagara",
+    "NICH": "Nicholls St.",
+    "NIU": "Northern Illinois",
+    "NJIT": "NJIT",
+    "NKU": "Northern Kentucky",
+    "NMHU": "New Mexico Highlands",
+    "NMSU": "New Mexico St.",
+    "NORF": "Norfolk St.",
+    "NSU": "Northern St.",
+    "NW": "Northwestern",
+    "NWST": "Northwestern St.",
+    "OAK": "Oakland",
+    "OCC": "Occidental",
+    "ODU": "Old Dominion",
+    "OHIO": "Ohio",
+    "OKCU": "Oklahoma Christian",
+    "OKLA": "Oklahoma",
+    "OKST": "Oklahoma St.",
+    "ORE": "Oregon",
+    "ORST": "Oregon St.",
+    "ORU": "Oral Roberts",
+    "OSU": "Ohio St.",
+    "PAC": "Pacific",
+    "PEAY": "Austin Peay",
+    "PENN": "Penn",
+    "PEPP": "Pepperdine",
+    "PFW": "Purdue Fort Wayne",
+    "PITT": "Pittsburgh",
+    "PORT": "Portland",
+    "PRE": "Presbyterian",
+    "PRIN": "Princeton",
+    "PROV": "Providence",
+    "PRST": "Portland St.",
+    "PSU": "Penn St.",
+    "PUR": "Purdue",
+    "PV": "Prairie View A&M",
+    "QUC": "Queens University",
+    "QUIN": "Quinnipiac",
+    "RAD": "Radford",
+    "RICE": "Rice",
+    "RICH": "Richmond",
+    "RID": "Rider",
+    "RMU": "Robert Morris",
+    "RUTG": "Rutgers",
+    "SAC": "Sacramento St.",
+    "SAM": "Samford",
+    "SBON": "St. Bonaventure",
+    "SCAR": "South Carolina",
+    "SCST": "South Carolina St.",
+    "SCU": "Santa Clara",
+    "SCUS": "USC Upstate",
+    "SDAK": "South Dakota",
+    "SDST": "South Dakota St.",
+    "SDSU": "San Diego St.",
+    "SEA": "Seattle",
+    "SELA": "Southeastern Louisiana",
+    "SEMO": "Southeast Missouri St.",
+    "SF": "San Francisco",
+    "SFA": "Stephen F. Austin",
+    "SFPA": "St. Francis (PA)",
+    "SHAW": "Shaw",
+    "SHSU": "Sam Houston",
+    "SHU": "Sacred Heart",
+    "SIE": "Siena",
+    "SIU": "Southern Illinois",
+    "SIUE": "SIU Edwardsville",
+    "SJSU": "San Jose St.",
+    "SJU": "St. John's",
+    "SLU": "Saint Louis",
+    "SMC": "Saint Mary's",
+    "SMU": "SMU",
+    "SOU": "Southern University",
+    "SPC": "Saint Peter's",
+    "STAN": "Stanford",
+    "STET": "Stetson",
+    "STNH": "Stonehill",
+    "STON": "Stony Brook",
+    "SUU": "Southern Utah",
+    "SVU": "Southern Virginia",
+    "SWCU": "Southwestern Christian",
+    "SYR": "Syracuse",
+    "TARL": "Tarleton St.",
+    "TCU": "TCU",
+    "TEM": "Temple",
+    "TENN": "Tennessee",
+    "TEX": "Texas",
+    "TLSA": "Tulsa",
+    "TNTC": "Tennessee Tech",
+    "TOWS": "Towson",
+    "TROY": "Troy",
+    "TTU": "Texas Tech",
+    "TULN": "Tulane",
+    "TXAM": "Texas A&M",
+    "TXSO": "Texas Southern",
+    "TXST": "Texas St.",
+    "UAB": "UAB",
+    "UALR": "Little Rock",
+    "UCD": "UC Davis",
+    "UCF": "UCF",
+    "UCLA": "UCLA",
+    "UCM": "UC Merced",
+    "UCRV": "UC Riverside",
+    "UCSB": "UC Santa Barbara",
+    "UCSC": "UC Santa Cruz",
+    "UCSD": "UC San Diego",
+    "UGA": "Georgia",
+    "UIC": "UIC",
+    "UK": "Kentucky",
+    "ULL": "Louisiana",
+    "ULM": "Louisiana-Monroe",
+    "UMBC": "UMBC",
+    "UMES": "Maryland-Eastern Shore",
+    "UMKC": "Kansas City",
+    "UNA": "North Alabama",
+    "UNC": "North Carolina",
+    "UNCA": "UNC Asheville",
+    "UNCG": "UNC Greensboro",
+    "UNCO": "Northern Colorado",
+    "UNCW": "UNC Wilmington",
+    "UND": "North Dakota",
+    "UNF": "North Florida",
+    "UNH": "New Hampshire",
+    "UNI": "Northern Iowa",
+    "UNLV": "UNLV",
+    "UNM": "New Mexico",
+    "UNO": "New Orleans",
+    "UNT": "North Texas",
+    "URI": "Rhode Island",
+    "USA": "South Alabama",
+    "USC": "USC",
+    "USD": "San Diego",
+    "USF": "South Florida",
+    "USI": "Southern Indiana",
+    "USM": "Southern Miss",
+    "UST": "St. Thomas",
+    "USU": "Utah St.",
+    "UTA": "UT Arlington",
+    "UTAH": "Utah",
+    "UTEP": "UTEP",
+    "UTM": "Tennessee-Martin",
+    "UTRGV": "UT Rio Grande Valley",
+    "UTSA": "UTSA",
+    "UTU": "Utah Tech",
+    "UVA": "Virginia",
+    "UVU": "Utah Valley",
+    "UWGA": "West Georgia",
+    "VALP": "Valparaiso",
+    "VAN": "Vanderbilt",
+    "VCU": "VCU",
+    "VILL": "Villanova",
+    "VMI": "VMI",
+    "VT": "Virginia Tech",
+    "WAG": "Wagner",
+    "WAKE": "Wake Forest",
+    "WASH": "Washington",
+    "WCU": "Western Carolina",
+    "WEB": "Weber St.",
+    "WEBB": "Gardner-Webb",
+    "WEST": "Westminster (UT)",
+    "WICH": "Wichita St.",
+    "WIN": "Winthrop",
+    "WIS": "Wisconsin",
+    "WIU": "Western Illinois",
+    "WLMT": "Willamette",
+    "WM": "William & Mary",
+    "WMU": "Western Michigan",
+    "WOF": "Wofford",
+    "WRST": "Wright St.",
+    "WSU": "Washington St.",
+    "WVU": "West Virginia",
+    "WYO": "Wyoming",
+    "XAV": "Xavier",
+    "YALE": "Yale",
+    "YSU": "Youngstown St."
+   },
+   "kalshiToPoly": {
+    "AMER": "amercn",
+    "ARPB": "arpb",
+    "AUB": "aubrn",
+    "BYU": "byu",
+    "CAMP": "camp",
+    "CIN": "cin",
+    "COBS": "bibl",
+    "COOK": "bcook",
+    "CSU": "colst",
+    "DAY": "day",
+    "DEN": "den",
+    "DET": "det",
+    "ELON": "elon",
+    "FGCU": "flgc",
+    "GAST": "gast",
+    "HOU": "hou",
+    "ILL": "ill",
+    "IND": "ind",
+    "IOWA": "iowa",
+    "IW": "incar",
+    "JKST": "jackst",
+    "LEH": "lehi",
+    "LOU": "lou",
+    "LSU": "lsu",
+    "MAN": "manh",
+    "MARQ": "marq",
+    "MEM": "mphs",
+    "MIA": "mia",
+    "MICH": "mich",
+    "MISS": "miss",
+    "MONT": "mont",
+    "MSM": "mstm",
+    "MSU": "mst",
+    "MVSU": "msvlst",
+    "NCCU": "ncc",
+    "NCST": "ncst",
+    "ND": "nd",
+    "NEOM": "neom",
+    "NICH": "nichls",
+    "NJIT": "njit",
+    "NWST": "nwst",
+    "OAK": "oak",
+    "OHIO": "ohio",
+    "OKST": "okst",
+    "OSU": "ohiost",
+    "PEPP": "pepp",
+    "PITT": "pitt",
+    "PORT": "port",
+    "QUIN": "quin",
+    "RICE": "rice",
+    "RID": "rider",
+    "RUTG": "rutger",
+    "SEA": "sea",
+    "SF": "sf",
+    "SIUE": "siue",
+    "STAN": "stan",
+    "SWCU": "swcu",
+    "TARL": "tarl",
+    "TENN": "tenn",
+    "TOWS": "tows",
+    "TROY": "troy",
+    "TXAM": "txam",
+    "TXSO": "txs",
+    "UAB": "uab",
+    "UCF": "ucf",
+    "UCLA": "ucla",
+    "UCSC": "ucsc",
+    "UK": "uk",
+    "UMBC": "umbc",
+    "USC": "usc",
+    "USU": "utahst",
+    "UTEP": "utep",
+    "UTRGV": "utrgv",
+    "UTSA": "utsa",
+    "UVA": "vir",
+    "VALP": "valp",
+    "VAN": "vand",
+    "VCU": "vcu",
+    "VILL": "vill",
+    "WAG": "wag",
+    "WAKE": "wake",
+    "WASH": "wash",
+    "WIS": "wisc",
+    "WVU": "wvir"
+   },
+   "polyToKalshi": {
+    "amercn": [
+     "AMER"
+    ],
+    "arpb": [
+     "ARPB"
+    ],
+    "aubrn": [
+     "AUB"
+    ],
+    "bcook": [
+     "COOK"
+    ],
+    "bibl": [
+     "COBS"
+    ],
+    "byu": [
+     "BYU"
+    ],
+    "camp": [
+     "CAMP"
+    ],
+    "cin": [
+     "CIN"
+    ],
+    "colst": [
+     "CSU"
+    ],
+    "day": [
+     "DAY"
+    ],
+    "den": [
+     "DEN"
+    ],
+    "det": [
+     "DET"
+    ],
+    "elon": [
+     "ELON"
+    ],
+    "flgc": [
+     "FGCU"
+    ],
+    "gast": [
+     "GAST"
+    ],
+    "hou": [
+     "HOU"
+    ],
+    "ill": [
+     "ILL"
+    ],
+    "incar": [
+     "IW"
+    ],
+    "ind": [
+     "IND"
+    ],
+    "iowa": [
+     "IOWA"
+    ],
+    "jackst": [
+     "JKST"
+    ],
+    "lehi": [
+     "LEH"
+    ],
+    "lou": [
+     "LOU"
+    ],
+    "lsu": [
+     "LSU"
+    ],
+    "manh": [
+     "MAN"
+    ],
+    "marq": [
+     "MARQ"
+    ],
+    "mia": [
+     "MIA"
+    ],
+    "mich": [
+     "MICH"
+    ],
+    "miss": [
+     "MISS"
+    ],
+    "mont": [
+     "MONT"
+    ],
+    "mphs": [
+     "MEM"
+    ],
+    "mst": [
+     "MSU"
+    ],
+    "mstm": [
+     "MSM"
+    ],
+    "msvlst": [
+     "MVSU"
+    ],
+    "ncc": [
+     "NCCU"
+    ],
+    "ncst": [
+     "NCST"
+    ],
+    "nd": [
+     "ND"
+    ],
+    "neom": [
+     "NEOM"
+    ],
+    "nichls": [
+     "NICH"
+    ],
+    "njit": [
+     "NJIT"
+    ],
+    "nwst": [
+     "NWST"
+    ],
+    "oak": [
+     "OAK"
+    ],
+    "ohio": [
+     "OHIO"
+    ],
+    "ohiost": [
+     "OSU"
+    ],
+    "okst": [
+     "OKST"
+    ],
+    "pepp": [
+     "PEPP"
+    ],
+    "pitt": [
+     "PITT"
+    ],
+    "port": [
+     "PORT"
+    ],
+    "quin": [
+     "QUIN"
+    ],
+    "rice": [
+     "RICE"
+    ],
+    "rider": [
+     "RID"
+    ],
+    "rutger": [
+     "RUTG"
+    ],
+    "sea": [
+     "SEA"
+    ],
+    "sf": [
+     "SF"
+    ],
+    "siue": [
+     "SIUE"
+    ],
+    "stan": [
+     "STAN"
+    ],
+    "swcu": [
+     "SWCU"
+    ],
+    "tarl": [
+     "TARL"
+    ],
+    "tenn": [
+     "TENN"
+    ],
+    "tows": [
+     "TOWS"
+    ],
+    "troy": [
+     "TROY"
+    ],
+    "txam": [
+     "TXAM"
+    ],
+    "txs": [
+     "TXSO"
+    ],
+    "uab": [
+     "UAB"
+    ],
+    "ucf": [
+     "UCF"
+    ],
+    "ucla": [
+     "UCLA"
+    ],
+    "ucsc": [
+     "UCSC"
+    ],
+    "uk": [
+     "UK"
+    ],
+    "umbc": [
+     "UMBC"
+    ],
+    "usc": [
+     "USC"
+    ],
+    "utahst": [
+     "USU"
+    ],
+    "utep": [
+     "UTEP"
+    ],
+    "utrgv": [
+     "UTRGV"
+    ],
+    "utsa": [
+     "UTSA"
+    ],
+    "valp": [
+     "VALP"
+    ],
+    "vand": [
+     "VAN"
+    ],
+    "vcu": [
+     "VCU"
+    ],
+    "vill": [
+     "VILL"
+    ],
+    "vir": [
+     "UVA"
+    ],
+    "wag": [
+     "WAG"
+    ],
+    "wake": [
+     "WAKE"
+    ],
+    "wash": [
+     "WASH"
+    ],
+    "wisc": [
+     "WIS"
+    ],
+    "wvir": [
+     "WVU"
+    ]
+   },
+   "unmappedKalshiCodes": [
+    "AAMU",
+    "AC",
+    "AFA",
+    "AKR",
+    "ALA",
+    "ALBY",
+    "ALCN",
+    "ALST",
+    "AMCC",
+    "APP",
+    "ARIZ",
+    "ARK",
+    "ARMY",
+    "ARST",
+    "ASU",
+    "BALL",
+    "BAY",
+    "BC",
+    "BEL",
+    "BELL",
+    "BETH",
+    "BGSU",
+    "BING",
+    "BRAD",
+    "BRY",
+    "BSU",
+    "BU",
+    "BUCK",
+    "BUFF",
+    "BUT",
+    "CAL",
+    "CAN",
+    "CARK",
+    "CC",
+    "CCSU",
+    "CHAR",
+    "CHAT",
+    "CHS",
+    "CHSO",
+    "CIT",
+    "CLEM",
+    "CLEV",
+    "CLMB",
+    "CMU",
+    "COFC",
+    "COLG",
+    "COLO",
+    "CONN",
+    "COPP",
+    "CP",
+    "CREI",
+    "CSB",
+    "CSF",
+    "DAV",
+    "DEL",
+    "DEP",
+    "DREX",
+    "DSALE",
+    "DSU",
+    "DUKE",
+    "DUQ",
+    "ECSU",
+    "ECU",
+    "EIU",
+    "EKY",
+    "EMU",
+    "ETAM",
+    "EVAN",
+    "EWU",
+    "FAIR",
+    "FAMU",
+    "FAU",
+    "FDU",
+    "FIU",
+    "FLA",
+    "FOR",
+    "FPU",
+    "FRES",
+    "FSU",
+    "GASO",
+    "GB",
+    "GC",
+    "GMU",
+    "GONZ",
+    "GRAM",
+    "GT",
+    "GTWN",
+    "GW",
+    "HALL",
+    "HAMP",
+    "HARV",
+    "HAW",
+    "HC",
+    "HOF",
+    "HOW",
+    "HP",
+    "HPU",
+    "HSU",
+    "IDHO",
+    "IDST",
+    "ILST",
+    "INST",
+    "IONA",
+    "ISU",
+    "IUIN",
+    "JAC",
+    "JOES",
+    "KENN",
+    "KSU",
+    "KU",
+    "LAF",
+    "LAM",
+    "LAS",
+    "LBC",
+    "LBSU",
+    "LIB",
+    "LINCA",
+    "LINW",
+    "LIP",
+    "LIU",
+    "LMC",
+    "LMU",
+    "LONG",
+    "LPC",
+    "LT",
+    "MASS",
+    "MASSL",
+    "MCNS",
+    "MD",
+    "ME",
+    "MER",
+    "MHU",
+    "MILW",
+    "MINN",
+    "MIZZ",
+    "MOH",
+    "MONM",
+    "MORE",
+    "MORG",
+    "MRMK",
+    "MRSH",
+    "MRST",
+    "MSMC",
+    "MSST",
+    "MTST",
+    "MTU",
+    "MURR",
+    "NAU",
+    "NAVY",
+    "NCAT",
+    "NDSU",
+    "NE",
+    "NEB",
+    "NEV",
+    "NHC",
+    "NIAG",
+    "NIU",
+    "NKU",
+    "NMHU",
+    "NMSU",
+    "NORF",
+    "NSU",
+    "NW",
+    "OCC",
+    "ODU",
+    "OKCU",
+    "OKLA",
+    "ORE",
+    "ORST",
+    "ORU",
+    "PAC",
+    "PEAY",
+    "PENN",
+    "PFW",
+    "PRE",
+    "PRIN",
+    "PROV",
+    "PRST",
+    "PSU",
+    "PUR",
+    "PV",
+    "QUC",
+    "RAD",
+    "RICH",
+    "RMU",
+    "SAC",
+    "SAM",
+    "SBON",
+    "SCAR",
+    "SCST",
+    "SCU",
+    "SCUS",
+    "SDAK",
+    "SDST",
+    "SDSU",
+    "SELA",
+    "SEMO",
+    "SFA",
+    "SFPA",
+    "SHAW",
+    "SHSU",
+    "SHU",
+    "SIE",
+    "SIU",
+    "SJSU",
+    "SJU",
+    "SLU",
+    "SMC",
+    "SMU",
+    "SOU",
+    "SPC",
+    "STET",
+    "STNH",
+    "STON",
+    "SUU",
+    "SVU",
+    "SYR",
+    "TCU",
+    "TEM",
+    "TEX",
+    "TLSA",
+    "TNTC",
+    "TTU",
+    "TULN",
+    "TXST",
+    "UALR",
+    "UCD",
+    "UCM",
+    "UCRV",
+    "UCSB",
+    "UCSD",
+    "UGA",
+    "UIC",
+    "ULL",
+    "ULM",
+    "UMES",
+    "UMKC",
+    "UNA",
+    "UNC",
+    "UNCA",
+    "UNCG",
+    "UNCO",
+    "UNCW",
+    "UND",
+    "UNF",
+    "UNH",
+    "UNI",
+    "UNLV",
+    "UNM",
+    "UNO",
+    "UNT",
+    "URI",
+    "USA",
+    "USD",
+    "USF",
+    "USI",
+    "USM",
+    "UST",
+    "UTA",
+    "UTAH",
+    "UTM",
+    "UTU",
+    "UVU",
+    "UWGA",
+    "VMI",
+    "VT",
+    "WCU",
+    "WEB",
+    "WEBB",
+    "WEST",
+    "WICH",
+    "WIN",
+    "WIU",
+    "WLMT",
+    "WM",
+    "WMU",
+    "WOF",
+    "WRST",
+    "WSU",
+    "WYO",
+    "XAV",
+    "YALE",
+    "YSU"
+   ]
+  },
+  "NFL": {
+   "kalshiCodes": [
+    "ARI",
+    "ATL",
+    "BAL",
+    "BUF",
+    "CAR",
+    "CHI",
+    "CIN",
+    "CLE",
+    "DAL",
+    "DEN",
+    "DET",
+    "GB",
+    "HOU",
+    "IND",
+    "JAC",
+    "KC",
+    "LA",
+    "LAC",
+    "LV",
+    "MIA",
+    "MIN",
+    "NE",
+    "NO",
+    "NYG",
+    "NYJ",
+    "PHI",
+    "PIT",
+    "SEA",
+    "SF",
+    "TB",
+    "TEN",
+    "WAS"
+   ],
+   "kalshiNames": {
+    "ARI": "Arizona",
+    "ATL": "Atlanta",
+    "BAL": "Baltimore",
+    "BUF": "Buffalo",
+    "CAR": "Carolina",
+    "CHI": "Chicago",
+    "CIN": "Cincinnati",
+    "CLE": "Cleveland",
+    "DAL": "Dallas",
+    "DEN": "Denver",
+    "DET": "Detroit",
+    "GB": "Green Bay",
+    "HOU": "Houston",
+    "IND": "Indianapolis",
+    "JAC": "Jacksonville",
+    "KC": "Kansas City",
+    "LA": "Los Angeles R",
+    "LAC": "Los Angeles C",
+    "LV": "Las Vegas",
+    "MIA": "Miami",
+    "MIN": "Minnesota",
+    "NE": "New England",
+    "NO": "New Orleans",
+    "NYG": "New York G",
+    "NYJ": "New York J",
+    "PHI": "Philadelphia",
+    "PIT": "Pittsburgh",
+    "SEA": "Seattle",
+    "SF": "San Francisco",
+    "TB": "Tampa Bay",
+    "TEN": "Tennessee",
+    "WAS": "Washington"
+   },
+   "kalshiToPoly": {
+    "ARI": "ari",
+    "ATL": "atl",
+    "BAL": "bal",
+    "BUF": "buf",
+    "CAR": "car",
+    "CHI": "chi",
+    "CIN": "cin",
+    "CLE": "cle",
+    "DAL": "dal",
+    "DEN": "den",
+    "DET": "det",
+    "GB": "gb",
+    "HOU": "hou",
+    "IND": "ind",
+    "JAC": "jax",
+    "KC": "kc",
+    "LA": "la",
+    "LAC": "lac",
+    "LV": "lv",
+    "MIA": "mia",
+    "MIN": "min",
+    "NE": "ne",
+    "NO": "no",
+    "NYG": "nyg",
+    "NYJ": "nyj",
+    "PHI": "phi",
+    "PIT": "pit",
+    "SEA": "sea",
+    "SF": "sf",
+    "TB": "tb",
+    "TEN": "ten",
+    "WAS": "was"
+   },
+   "polyToKalshi": {
+    "ari": [
+     "ARI"
+    ],
+    "atl": [
+     "ATL"
+    ],
+    "bal": [
+     "BAL"
+    ],
+    "buf": [
+     "BUF"
+    ],
+    "car": [
+     "CAR"
+    ],
+    "chi": [
+     "CHI"
+    ],
+    "cin": [
+     "CIN"
+    ],
+    "cle": [
+     "CLE"
+    ],
+    "dal": [
+     "DAL"
+    ],
+    "den": [
+     "DEN"
+    ],
+    "det": [
+     "DET"
+    ],
+    "gb": [
+     "GB"
+    ],
+    "hou": [
+     "HOU"
+    ],
+    "ind": [
+     "IND"
+    ],
+    "jax": [
+     "JAC"
+    ],
+    "kc": [
+     "KC"
+    ],
+    "la": [
+     "LA"
+    ],
+    "lac": [
+     "LAC"
+    ],
+    "lv": [
+     "LV"
+    ],
+    "mia": [
+     "MIA"
+    ],
+    "min": [
+     "MIN"
+    ],
+    "ne": [
+     "NE"
+    ],
+    "no": [
+     "NO"
+    ],
+    "nyg": [
+     "NYG"
+    ],
+    "nyj": [
+     "NYJ"
+    ],
+    "phi": [
+     "PHI"
+    ],
+    "pit": [
+     "PIT"
+    ],
+    "sea": [
+     "SEA"
+    ],
+    "sf": [
+     "SF"
+    ],
+    "tb": [
+     "TB"
+    ],
+    "ten": [
+     "TEN"
+    ],
+    "was": [
+     "WAS"
+    ]
+   },
+   "unmappedKalshiCodes": []
+  },
+  "NHL": {
+   "kalshiCodes": [
+    "ANA",
+    "BOS",
+    "BUF",
+    "CAR",
+    "CBJ",
+    "CGY",
+    "CHI",
+    "COL",
+    "DAL",
+    "DET",
+    "EDM",
+    "FLA",
+    "LA",
+    "LAK",
+    "MIN",
+    "MTL",
+    "NJ",
+    "NJD",
+    "NSH",
+    "NYI",
+    "NYR",
+    "OTT",
+    "PHI",
+    "PIT",
+    "SEA",
+    "SJ",
+    "STL",
+    "TB",
+    "TBL",
+    "TOR",
+    "UTA",
+    "VAN",
+    "VGK",
+    "WPG",
+    "WSH"
+   ],
+   "kalshiNames": {
+    "ANA": "ANA Ducks",
+    "BOS": "BOS Bruins",
+    "BUF": "BUF Sabres",
+    "CAR": "CAR Hurricanes",
+    "CBJ": "CBJ Blue Jackets",
+    "CGY": "CGY Flames",
+    "CHI": "CHI Blackhawks",
+    "COL": "COL Avalanche",
+    "DAL": "DAL Stars",
+    "DET": "DET Red Wings",
+    "EDM": "EDM Oilers",
+    "FLA": "FLA Panthers",
+    "LA": "LA Kings",
+    "LAK": "Los Angeles",
+    "MIN": "MIN Wild",
+    "MTL": "MTL Canadiens",
+    "NJ": "NJ Devils",
+    "NJD": "New Jersey",
+    "NSH": "NSH Predators",
+    "NYI": "NYI Islanders",
+    "NYR": "NYR Rangers",
+    "OTT": "OTT Senators",
+    "PHI": "PHI Flyers",
+    "PIT": "PIT Penguins",
+    "SEA": "SEA Kraken",
+    "SJ": "SJ Sharks",
+    "STL": "STL Blues",
+    "TB": "TB Lightning",
+    "TBL": "Tampa Bay",
+    "TOR": "TOR Maple Leafs",
+    "UTA": "UTA Mammoth",
+    "VAN": "VAN Canucks",
+    "VGK": "VGK Golden Knights",
+    "WPG": "WPG Jets",
+    "WSH": "WSH Capitals"
+   },
+   "kalshiToPoly": {
+    "ANA": "ana",
+    "BOS": "bos",
+    "BUF": "buf",
+    "CAR": "car",
+    "CBJ": "cbj",
+    "CGY": "cgy",
+    "CHI": "chi",
+    "COL": "col",
+    "DAL": "dal",
+    "DET": "det",
+    "EDM": "edm",
+    "FLA": "fla",
+    "LA": "la",
+    "LAK": "lak",
+    "MIN": "min",
+    "MTL": "mon",
+    "NJ": "nj",
+    "NJD": "nj",
+    "NSH": "nsh",
+    "NYI": "nyi",
+    "NYR": "nyr",
+    "OTT": "ott",
+    "PHI": "phi",
+    "PIT": "pit",
+    "SEA": "sea",
+    "SJ": "sj",
+    "STL": "stl",
+    "TB": "tb",
+    "TBL": "tb",
+    "TOR": "tor",
+    "UTA": "uta",
+    "VAN": "van",
+    "WPG": "wpg",
+    "WSH": "wsh"
+   },
+   "polyToKalshi": {
+    "ana": [
+     "ANA"
+    ],
+    "bos": [
+     "BOS"
+    ],
+    "buf": [
+     "BUF"
+    ],
+    "car": [
+     "CAR"
+    ],
+    "cbj": [
+     "CBJ"
+    ],
+    "cgy": [
+     "CGY"
+    ],
+    "chi": [
+     "CHI"
+    ],
+    "col": [
+     "COL"
+    ],
+    "dal": [
+     "DAL"
+    ],
+    "det": [
+     "DET"
+    ],
+    "edm": [
+     "EDM"
+    ],
+    "fla": [
+     "FLA"
+    ],
+    "la": [
+     "LA"
+    ],
+    "lak": [
+     "LAK"
+    ],
+    "min": [
+     "MIN"
+    ],
+    "mon": [
+     "MTL"
+    ],
+    "nj": [
+     "NJ",
+     "NJD"
+    ],
+    "nsh": [
+     "NSH"
+    ],
+    "nyi": [
+     "NYI"
+    ],
+    "nyr": [
+     "NYR"
+    ],
+    "ott": [
+     "OTT"
+    ],
+    "phi": [
+     "PHI"
+    ],
+    "pit": [
+     "PIT"
+    ],
+    "sea": [
+     "SEA"
+    ],
+    "sj": [
+     "SJ"
+    ],
+    "stl": [
+     "STL"
+    ],
+    "tb": [
+     "TB",
+     "TBL"
+    ],
+    "tor": [
+     "TOR"
+    ],
+    "uta": [
+     "UTA"
+    ],
+    "van": [
+     "VAN"
+    ],
+    "wpg": [
+     "WPG"
+    ],
+    "wsh": [
+     "WSH"
+    ]
+   },
+   "unmappedKalshiCodes": [
+    "VGK"
+   ]
+  },
+  "WNBA": {
+   "kalshiCodes": [
+    "ATL",
+    "CHI",
+    "CLA",
+    "COL",
+    "CONN",
+    "DAL",
+    "GS",
+    "GSV",
+    "IND",
+    "LA",
+    "LV",
+    "LVA",
+    "MIN",
+    "NY",
+    "NYL",
+    "PHX",
+    "SEA",
+    "WSH"
+   ],
+   "kalshiNames": {
+    "ATL": "Atlanta",
+    "CHI": "Chicago",
+    "CLA": "Team Clark",
+    "COL": "Team Collier",
+    "CONN": "Connecticut",
+    "DAL": "Dallas",
+    "GS": "Golden State",
+    "GSV": "Golden State",
+    "IND": "Indiana",
+    "LA": "Los Angeles",
+    "LV": "Las Vegas",
+    "LVA": "Las Vegas",
+    "MIN": "Minnesota",
+    "NY": "New York",
+    "NYL": "New York",
+    "PHX": "Phoenix",
+    "SEA": "Seattle",
+    "WSH": "Washington"
+   },
+   "kalshiToPoly": {
+    "ATL": "atl",
+    "CHI": "chi",
+    "CONN": "conn",
+    "DAL": "dal",
+    "GS": "gsv",
+    "GSV": "gsv",
+    "IND": "ind",
+    "LA": "la",
+    "LV": "las",
+    "LVA": "las",
+    "MIN": "min",
+    "NY": "nyl",
+    "NYL": "nyl",
+    "PHX": "phx",
+    "SEA": "sea",
+    "WSH": "wsh"
+   },
+   "polyToKalshi": {
+    "atl": [
+     "ATL"
+    ],
+    "chi": [
+     "CHI"
+    ],
+    "conn": [
+     "CONN"
+    ],
+    "dal": [
+     "DAL"
+    ],
+    "gsv": [
+     "GS",
+     "GSV"
+    ],
+    "ind": [
+     "IND"
+    ],
+    "la": [
+     "LA"
+    ],
+    "las": [
+     "LV",
+     "LVA"
+    ],
+    "min": [
+     "MIN"
+    ],
+    "nyl": [
+     "NY",
+     "NYL"
+    ],
+    "phx": [
+     "PHX"
+    ],
+    "sea": [
+     "SEA"
+    ],
+    "wsh": [
+     "WSH"
+    ]
+   },
+   "unmappedKalshiCodes": [
+    "CLA",
+    "COL"
+   ]
+  }
+ }
+}

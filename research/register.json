@@ -568,7 +568,29 @@
         "Log loss and Brier by category and horizon."
       ],
       "kill": "If the integrity gate fails, no Polymarket cell is shown (or no cell in a failed category). If the placebo share is above 10%, cells are shown as counts only, with no z.",
-      "frozenFiles": "To be added, as a dated note with sha256 hashes, after the classification and anchor rules are frozen under scripts/atlas/ and BEFORE any result field is read."
+      "frozenFiles": {
+        "dated": "2026-12-02, before any result or resolution field of the archive was read by these tests.",
+        "files": {
+          "scripts/atlas/README.md": "5cc27a7857340535e86c28e081b6ed353690aec1f6026b9ee8ff3ae7562bab59",
+          "scripts/atlas/anchors.mjs": "b8a06012ef6e2f5e9814b4d1974f0da3839575ce246253354d0bf53680c245ee",
+          "scripts/atlas/archive-io.mjs": "76110fac30413c696f82040434c1c579f058763fdfca54008dfdd43c3a3ba833",
+          "scripts/atlas/block-times.mjs": "dfd69b2e6b05739cb48fa5943cbf903e55ac1c351612c3a3c47d1a46c67fc61c",
+          "scripts/atlas/build-tables.mjs": "4ae2f3113d5d85e88fca2e76355267a3baf226812f1ae94e5de254aa25947eb0",
+          "scripts/atlas/cells.mjs": "8791f21dd2a552de4f896d9266a7d63ac32c4d8020a12ab78c899da28cfa3ed9",
+          "scripts/atlas/check-anchors.mjs": "0eef0a573f36fffcec24de0f3d807b602521e9372376b8b570c6e002cc8c5e9c",
+          "scripts/atlas/check-fee-unit.mjs": "3d567d20c6c4cc1a57d0b8de4fadabbf1c781debee7076c7f3966478df4f9aa7",
+          "scripts/atlas/coverage.mjs": "cac2eb97746c8230edcccae9707a49a363dd859c5e6089771571dba0fec5f1e3",
+          "scripts/atlas/kalshi-classify.mjs": "0c2cd24e321ec1ba9e5bcd2d9633ed7496bfd8855e8beec76e6f720e83d375ec",
+          "scripts/atlas/kalshi-series.json": "43307f955e330a0f87d843f072af9f609c27b80917c151d4186cfffb7b78dbc2",
+          "scripts/atlas/kickoffs.json": "7571eea173870d23347efb19b3ea19b5d2af12c998c2c8917e15d263290ef8b1",
+          "scripts/atlas/polymarket-classify.mjs": "93e832e14842b16af36fd9126884bb8017a03fd47a63ba56d503f6e26706b574",
+          "scripts/atlas/sample-run.mjs": "371a348ddb3105d41694db2908bfcd204d10faff2123680bcc7a250958f21115",
+          "scripts/atlas/team-aliases.json": "382f67a3343b56d816fdf318193b982b3800288441e954db9c0f1d2d4ef4b4f3",
+          "data/cache/becker/blockts_step20.bin": "1099300a1ba72b225a9eaeec3a774765f6a6a387c96590a1df0b73e671b0ff6d"
+        },
+        "departures": "Where the frozen code is more exact than the entry's words, the code governs; every such place is listed in scripts/atlas/README.md items 1 to 9 (among them: which Kalshi categories may date a question from its close clock, the time of day taken from 'before' or 'by' in a title, tickers and titles that give no usable date and are left out, the Polymarket kickoff rule and its one-hour daylight-saving caveat, and the checker's corrections of two look-ahead leaks). Anchors were checked by eye on up to 200 markets per category; every category ended under 2% errors. The Polymarket fee is paid in the asset the order's owner receives, at rate x min(p, 1-p) x tokens.",
+        "checked": "A second agent grepped every frozen file for any read of a result field and found none; archive-io.mjs refuses those fields by name."
+      }
     },
     {
       "id": "2026-12-02-archive-discover-confirm",
@@ -622,7 +644,29 @@
         "If nothing is forecast-confirmed, the site says no category was mispriced on later data, and the price stays the only forecast.",
         "A confirmed cell enters the forward tally as 'archive-lean:<cell id>' under 2026-12-02-outside-forward's rules, and is removed if that tally reaches NOTHING FOUND."
       ],
-      "frozenFiles": "To be added, as a dated note with sha256 hashes, after the classification and anchor rules are frozen under scripts/atlas/ and BEFORE any result field is read."
+      "frozenFiles": {
+        "dated": "2026-12-02, before any result or resolution field of the archive was read by these tests.",
+        "files": {
+          "scripts/atlas/README.md": "5cc27a7857340535e86c28e081b6ed353690aec1f6026b9ee8ff3ae7562bab59",
+          "scripts/atlas/anchors.mjs": "b8a06012ef6e2f5e9814b4d1974f0da3839575ce246253354d0bf53680c245ee",
+          "scripts/atlas/archive-io.mjs": "76110fac30413c696f82040434c1c579f058763fdfca54008dfdd43c3a3ba833",
+          "scripts/atlas/block-times.mjs": "dfd69b2e6b05739cb48fa5943cbf903e55ac1c351612c3a3c47d1a46c67fc61c",
+          "scripts/atlas/build-tables.mjs": "4ae2f3113d5d85e88fca2e76355267a3baf226812f1ae94e5de254aa25947eb0",
+          "scripts/atlas/cells.mjs": "8791f21dd2a552de4f896d9266a7d63ac32c4d8020a12ab78c899da28cfa3ed9",
+          "scripts/atlas/check-anchors.mjs": "0eef0a573f36fffcec24de0f3d807b602521e9372376b8b570c6e002cc8c5e9c",
+          "scripts/atlas/check-fee-unit.mjs": "3d567d20c6c4cc1a57d0b8de4fadabbf1c781debee7076c7f3966478df4f9aa7",
+          "scripts/atlas/coverage.mjs": "cac2eb97746c8230edcccae9707a49a363dd859c5e6089771571dba0fec5f1e3",
+          "scripts/atlas/kalshi-classify.mjs": "0c2cd24e321ec1ba9e5bcd2d9633ed7496bfd8855e8beec76e6f720e83d375ec",
+          "scripts/atlas/kalshi-series.json": "43307f955e330a0f87d843f072af9f609c27b80917c151d4186cfffb7b78dbc2",
+          "scripts/atlas/kickoffs.json": "7571eea173870d23347efb19b3ea19b5d2af12c998c2c8917e15d263290ef8b1",
+          "scripts/atlas/polymarket-classify.mjs": "93e832e14842b16af36fd9126884bb8017a03fd47a63ba56d503f6e26706b574",
+          "scripts/atlas/sample-run.mjs": "371a348ddb3105d41694db2908bfcd204d10faff2123680bcc7a250958f21115",
+          "scripts/atlas/team-aliases.json": "382f67a3343b56d816fdf318193b982b3800288441e954db9c0f1d2d4ef4b4f3",
+          "data/cache/becker/blockts_step20.bin": "1099300a1ba72b225a9eaeec3a774765f6a6a387c96590a1df0b73e671b0ff6d"
+        },
+        "departures": "Where the frozen code is more exact than the entry's words, the code governs; every such place is listed in scripts/atlas/README.md items 1 to 9 (among them: which Kalshi categories may date a question from its close clock, the time of day taken from 'before' or 'by' in a title, tickers and titles that give no usable date and are left out, the Polymarket kickoff rule and its one-hour daylight-saving caveat, and the checker's corrections of two look-ahead leaks). Anchors were checked by eye on up to 200 markets per category; every category ended under 2% errors. The Polymarket fee is paid in the asset the order's owner receives, at rate x min(p, 1-p) x tokens.",
+        "checked": "A second agent grepped every frozen file for any read of a result field and found none; archive-io.mjs refuses those fields by name."
+      }
     },
     {
       "id": "2026-12-02-archive-same-question",
@@ -661,7 +705,29 @@
         "The Fed rows."
       ],
       "kill": "If neither exchange is better, each tab keeps its own price, and the site says that on N matched 2025 games neither exchange was the better forecast.",
-      "frozenFiles": "To be added, as a dated note with sha256 hashes, after the classification and anchor rules are frozen under scripts/atlas/ and BEFORE any result field is read."
+      "frozenFiles": {
+        "dated": "2026-12-02, before any result or resolution field of the archive was read by these tests.",
+        "files": {
+          "scripts/atlas/README.md": "5cc27a7857340535e86c28e081b6ed353690aec1f6026b9ee8ff3ae7562bab59",
+          "scripts/atlas/anchors.mjs": "b8a06012ef6e2f5e9814b4d1974f0da3839575ce246253354d0bf53680c245ee",
+          "scripts/atlas/archive-io.mjs": "76110fac30413c696f82040434c1c579f058763fdfca54008dfdd43c3a3ba833",
+          "scripts/atlas/block-times.mjs": "dfd69b2e6b05739cb48fa5943cbf903e55ac1c351612c3a3c47d1a46c67fc61c",
+          "scripts/atlas/build-tables.mjs": "4ae2f3113d5d85e88fca2e76355267a3baf226812f1ae94e5de254aa25947eb0",
+          "scripts/atlas/cells.mjs": "8791f21dd2a552de4f896d9266a7d63ac32c4d8020a12ab78c899da28cfa3ed9",
+          "scripts/atlas/check-anchors.mjs": "0eef0a573f36fffcec24de0f3d807b602521e9372376b8b570c6e002cc8c5e9c",
+          "scripts/atlas/check-fee-unit.mjs": "3d567d20c6c4cc1a57d0b8de4fadabbf1c781debee7076c7f3966478df4f9aa7",
+          "scripts/atlas/coverage.mjs": "cac2eb97746c8230edcccae9707a49a363dd859c5e6089771571dba0fec5f1e3",
+          "scripts/atlas/kalshi-classify.mjs": "0c2cd24e321ec1ba9e5bcd2d9633ed7496bfd8855e8beec76e6f720e83d375ec",
+          "scripts/atlas/kalshi-series.json": "43307f955e330a0f87d843f072af9f609c27b80917c151d4186cfffb7b78dbc2",
+          "scripts/atlas/kickoffs.json": "7571eea173870d23347efb19b3ea19b5d2af12c998c2c8917e15d263290ef8b1",
+          "scripts/atlas/polymarket-classify.mjs": "93e832e14842b16af36fd9126884bb8017a03fd47a63ba56d503f6e26706b574",
+          "scripts/atlas/sample-run.mjs": "371a348ddb3105d41694db2908bfcd204d10faff2123680bcc7a250958f21115",
+          "scripts/atlas/team-aliases.json": "382f67a3343b56d816fdf318193b982b3800288441e954db9c0f1d2d4ef4b4f3",
+          "data/cache/becker/blockts_step20.bin": "1099300a1ba72b225a9eaeec3a774765f6a6a387c96590a1df0b73e671b0ff6d"
+        },
+        "departures": "Where the frozen code is more exact than the entry's words, the code governs; every such place is listed in scripts/atlas/README.md items 1 to 9 (among them: which Kalshi categories may date a question from its close clock, the time of day taken from 'before' or 'by' in a title, tickers and titles that give no usable date and are left out, the Polymarket kickoff rule and its one-hour daylight-saving caveat, and the checker's corrections of two look-ahead leaks). Anchors were checked by eye on up to 200 markets per category; every category ended under 2% errors. The Polymarket fee is paid in the asset the order's owner receives, at rate x min(p, 1-p) x tokens.",
+        "checked": "A second agent grepped every frozen file for any read of a result field and found none; archive-io.mjs refuses those fields by name."
+      }
     }
   ]
 }
