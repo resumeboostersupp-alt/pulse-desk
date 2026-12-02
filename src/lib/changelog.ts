@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Stock markets swing more after the rule turns out: a second test passes",
+    changes: [
+      { kind: "model", text: "Redesigned and written down again before any real result was read, the test passed: on 23 foreign stock markets never used for this, the month after a month-end close below the ten-month line had daily moves about 1.4 times as large as the month after a close above it, in both halves of the history. It is about the size of moves, not their direction: an out reading means bigger moves are likely, not that a fall is likely." },
+      { kind: "feature", text: "An out reading on a stock fund you hold now carries that sentence. Bond, gold and commodity funds do not: the test did not cover them." },
+      { kind: "model", text: "The corrected formula for the chance that a month's check turns a holding out did not pass. It was close to accurate but did not beat a plain table of past rates in the later half, so no forecast chance is shown; the past rate for the distance stays." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Weekly ranges on the funds that earned them, and how your holdings move together",
     changes: [
       { kind: "feature", text: "TLT, IEF, GLD, DBC and the major currency pairs now show this week's 80-in-100 range, issued live by exactly the tested recipe, with how often ranges like it held on later data. Stock funds say plainly that their ranges did not hold as often as stated, and show none." },

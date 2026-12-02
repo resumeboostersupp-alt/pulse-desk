@@ -2,6 +2,8 @@
 // apart from them, what the tests of forecasting how far prices move found (a forecast of size is not a rule for when
 // to buy or sell, so those lines are kept out of SELL_TESTS and its count).
 // Every figure is read from a results file written by its script; nothing here is typed in by hand.
+import { swingWithinV2 } from "./swing-within-v2-results.ts";
+import { flipRecalV2 } from "./flip-recal-v2-results.ts";
 import { belowLineSwing } from "./below-line-swing-results.ts";
 import { flipChance } from "./flip-chance-results.ts";
 import { volShare } from "./volshare-results.ts";
@@ -183,6 +185,18 @@ function rangeWords(): string {
  */
 export const FORECAST_TESTS: Array<{ id: string; asked: string; found: string; pass: boolean }> = [
   {
+    id: swingWithinV2.registerId,
+    asked: "Not a way to buy or sell, but a forecast: does a stock market swing more in the month after the rule turns out?",
+    found: swingWithinV2.pass && !swingWithinV2.void ? `Yes. ${swingWithinV2.siteSentence}` : "Not shown: the test did not pass, so nothing is said about swings after an out.",
+    pass: swingWithinV2.pass === true && swingWithinV2.void === false,
+  },
+  {
+    id: flipRecalV2.registerId,
+    asked: "Not a way to buy or sell, but a forecast: can a corrected formula state the chance that this month's check turns a holding out?",
+    found: flipRecalV2.pass ? "Yes: the corrected chance held up on markets it had never seen." : `No. It was close to accurate but did not beat a plain table of past rates in the later half. ${flipRecalV2.siteSentence}`,
+    pass: flipRecalV2.pass === true,
+  },
+  {
     id: swingSize.registerId,
     asked: "Not a way to buy or sell, but a forecast: can the size of next week's move be forecast, and do ranges built on it hold as often as they say?",
     found: `${swingWords()} ${rangeWords()} Big moves bunch together; this says how far, not which way, and it is not a rule for when to buy or sell.`,
@@ -228,3 +242,14 @@ export function freshLabel(symbol: string): string | null {
   return found.verdictKind === "decided nothing" ? `A fresh test of this rule on ${what} decided nothing either way: the test's own check failed.` : `A fresh test on ${what} did not show the rule beating simply holding less.`;
 }
 
+
+const STOCK_FUNDS = new Set(["SPY", "IWM", "EFA", "EEM", "VNQ"]);
+
+/**
+ * The line an out reading may carry on a stock fund: what the test on 23 foreign stock markets found about the
+ * month after an out. It is about the size of moves, never their direction, and is not shown on bond, gold or
+ * commodity funds, which the test did not cover.
+ */
+export function afterOutLine(symbol: string): string | null {
+  return STOCK_FUNDS.has(symbol) && swingWithinV2.pass === true && swingWithinV2.void === false ? swingWithinV2.siteSentence : null;
+}

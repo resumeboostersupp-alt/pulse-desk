@@ -252,8 +252,28 @@ export const LEDGER: Record<string, LedgerSource> = {
       return r.verdict === "VOID" ? { registerId: r.registerId, verdict: "void", said: r.voidReason } : fromPass(r.registerId, r.pass, r.verdict);
     },
   },
-  "2026-12-02-xasset-swing-within-v2": notYetRun("2026-12-02-xasset-swing-within-v2"),
-  "2026-12-02-xasset-flip-recal-v2": notYetRun("2026-12-02-xasset-flip-recal-v2"),
+  "2026-12-02-levels-fill-odds": notYetRun("2026-12-02-levels-fill-odds"),
+  "2026-12-02-levels-wait-or-now": notYetRun("2026-12-02-levels-wait-or-now"),
+  "2026-12-02-stock-fund-range-repair": notYetRun("2026-12-02-stock-fund-range-repair"),
+  "2026-12-02-stock-weekly-ranges": notYetRun("2026-12-02-stock-weekly-ranges"),
+  "2026-12-02-xasset-swing-within-v2": {
+    file: "src/lib/swing-within-v2-results.ts",
+    exportName: "swingWithinV2",
+    fields: ["registerId", "pass", "void", "verdict"],
+    read: async () => {
+      const r = (await import("./swing-within-v2-results.ts")).swingWithinV2;
+      return r.void ? { registerId: r.registerId, verdict: "void", said: r.verdict } : fromPass(r.registerId, r.pass, r.verdict);
+    },
+  },
+  "2026-12-02-xasset-flip-recal-v2": {
+    file: "src/lib/flip-recal-v2-results.ts",
+    exportName: "flipRecalV2",
+    fields: ["registerId", "pass", "void", "verdict"],
+    read: async () => {
+      const r = (await import("./flip-recal-v2-results.ts")).flipRecalV2;
+      return r.void ? { registerId: r.registerId, verdict: "void", said: r.verdict } : fromPass(r.registerId, r.pass, r.verdict);
+    },
+  },
   "2026-12-02-xasset-flip-recal": {
     file: "src/lib/flip-recal-results.ts",
     exportName: "flipRecal",

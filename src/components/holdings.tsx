@@ -9,7 +9,7 @@ import { loadPortfolio, type FundState } from "@/lib/portfolio.functions";
 import { loadHoldingContext } from "@/lib/bets.functions";
 import type { HoldingContext } from "@/lib/outside.server";
 import { matchedRisk } from "@/lib/matched-risk-results";
-import { FORECAST_TESTS, SELL_TESTS, freshLabel, pastFlipRate } from "@/lib/sell-tests";
+import { FORECAST_TESTS, SELL_TESTS, afterOutLine, freshLabel, pastFlipRate } from "@/lib/sell-tests";
 import { playsCompare } from "@/lib/plays-compare";
 import { outsideCheck } from "@/lib/outside-check";
 import type { PlaysResult } from "@/lib/plays.functions";
@@ -222,6 +222,7 @@ function HoldingCard({
                   In a century of US industry baskets, when the price stood {flip.band.replace(" above L", "")} above the level, the month-end check turned the rule to sell {Math.round(flip.rate * 100)} times in 100 ({flip.months.toLocaleString()} cases). That is a past rate for baskets of stocks, not a forecast for this fund.
                 </li>
               )}
+              {sell.state === "out" && afterOutLine(holding.symbol) && <li>{afterOutLine(holding.symbol)}</li>}
               {sell.lines.map((line) => (
                 <li key={line}>{line}</li>
               ))}
