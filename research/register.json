@@ -1399,6 +1399,48 @@
       "kill": "If the rule ends NO EDGE on history the page still shows the holdings as 'what this rule holds', labelled as not having beaten the yardstick, and never as a recommendation.",
       "display": "The Portfolio page lists the current holdings with the date each was bought, how long it has been held, the next review date, what would make it leave, and how long such holdings have typically stayed. It states the record, the missing-failed-companies flaw and the worst fall with equal weight, is the same for every reader, and gives no advice about anyone's own money.",
       "barNote": "Registered before the rule was run. The ranking itself was tested earlier (factor test); the 20-stock holding rule, buffer, sector cap and costs are new and fixed here."
+    },
+    {
+      "id": "2026-12-02-entry-open-or-close",
+      "registered": "2026-12-02",
+      "claim": "For US stocks and stock funds, buying at the day's close has been a better entry than buying at the same day's open: on average the price falls or stalls between the open and the close, and the gain comes overnight. Written before any open price was read for it.",
+      "why": "The owner asked for good entry points into any stock or asset. Every timing rule tested here so far (pullbacks, trend, turn of month, resting orders) failed to beat buying at once. Time of day is the one entry choice everyone must make and it has not been tested here.",
+      "data": "Daily open and close, adjusted for splits and dividends, from Yahoo's chart feed, as far back as it gives up to 20 years: the board's stocks and funds, the 200 largest stocks of the site's list, and separately the board's futures, currencies and coins (which trade around the clock and are reported apart, not pooled). Days with a missing or zero open, or an open more than 50% from the prior close, are dropped and counted.",
+      "test": "For each market and day: daytime return = close/open - 1; overnight return = open/prior close - 1. Per asset group (single stocks, stock funds, bond funds, commodity funds, futures, currencies, coins) average the daytime return across markets each day, then test the daily series. History split into two halves by date.",
+      "passRule": "For a group, 'the close is the better entry' PASSES only if the average daytime return is below zero by at least 2 standard errors in BOTH halves (Newey-West, 5 lags) AND below the overnight average in both. 'No difference' if the daytime average is within 2 standard errors of zero in either half. A positive daytime average of 2 standard errors in both halves reads 'the open is the better entry'. Each group is judged apart; with seven groups, one pass alone is called possibly luck unless its t is 2.7 or more in both halves.",
+      "placebo": "Each market's open is replaced by the prior day's open (a price that says nothing about today's session), 200 circular date shifts; the rule may pass on at most 5% of shifts, or the result is VOID.",
+      "mustAlsoReport": "Per group and half: average daytime and overnight return in basis points a day, share of days the close was below the open, counts of markets and days, days dropped; the same split by the latest 5 years; and what the gap is worth against a typical bid-ask cost of 2 basis points for large stocks and funds.",
+      "kill": "If the feed refuses (403, 429, challenge) the run stops and is VOID; no second client. If a group has fewer than 1,000 days in a half it is 'too few to tell'.",
+      "display": "The entry tools say, per kind of asset, whether the open or the close has been the better moment and by how much in plain numbers, or that it made no difference. No instruction to buy.",
+      "barNote": "Registered before the open prices were read."
+    },
+    {
+      "id": "2026-12-02-entry-all-at-once-or-spread",
+      "registered": "2026-12-02",
+      "claim": "Putting a sum into a market all at once has ended ahead of spreading it in equal parts over the following months more often than not, and by a measurable amount; spreading only lowers how bad the bad cases are. Written before it was run here.",
+      "why": "The most common entry question is 'now, or a bit at a time'. It is answerable from history for every asset the site carries and has not been tested here.",
+      "data": "Month-end prices with dividends for the nine portfolio funds and the board's other funds, the 200 largest stocks of the site's list, bitcoin and ether, from the data the site's existing studies cache, as far back as each goes. Cash waiting to be invested earns nothing (stated; it favours going all at once slightly less than a real cash rate would).",
+      "test": "For every starting month and each spread length N in {3, 6, 12} months: value after 24 months of (a) all in at the start, (b) equal parts at the start of each of the first N months. Outcome per start: the ratio a/b. Starts overlap, so standard errors use blocks of 24 months. Per asset group (US stock funds, foreign stock funds, bond funds, gold and commodities, single stocks pooled by month, coins). Two halves by date.",
+      "passRule": "'All at once ends ahead' PASSES for a group and N if the average log ratio is above zero by at least 2 block standard errors in BOTH halves. Separately and always reported: the share of starts where all-at-once ended ahead, and the 10th-percentile outcome of each way (how bad the bad cases were). 'Spreading protects' is stated only if spreading's 10th percentile is higher in both halves.",
+      "placebo": "The same test on each market's monthly returns in shuffled order (500 shuffles, drift kept): the average ratio must sit inside the shuffles' middle 95% for a market with drift removed, or the harness is faulty and the result VOID.",
+      "mustAlsoReport": "Per group, N and half: average and median ratio, share ahead, both 10th percentiles, worst case of each, number of starts and of independent 24-month blocks.",
+      "kill": "Fewer than 4 independent 24-month blocks in a half is 'too few to tell' for that group.",
+      "display": "The entry tools show, for the kind of asset being looked at, how often going in all at once ended ahead of spreading, the typical gap, and how the worst cases compared. The same for everyone; it does not know anyone's circumstances and is not advice.",
+      "barNote": "Registered before it was run."
+    },
+    {
+      "id": "2026-12-02-entry-after-earnings-gap",
+      "registered": "2026-12-02",
+      "claim": "A stock that jumps on its earnings report keeps drifting up over the following weeks more than similar stocks, so the day after a strong report has been a better entry than a random day. Written before earnings dates were joined to prices.",
+      "why": "The earlier earnings test (2026-12-02-earnings-week-swing) was void because its earnings dates failed their check. This uses a different source of dates and asks the entry question directly.",
+      "data": "Earnings dates from Nasdaq's public earnings calendar by day (api.nasdaq.com, the host the site's listing feed uses), 2019 to now, for stocks in the site's list. Daily prices and volume from Yahoo's chart feed. Date check, fixed now: an earnings day is used only if that day's or the next day's volume is at least 1.5 times the stock's prior 20-day average; the share of calendar dates passing must be at least 70% or the test is VOID. Known flaw: failed companies are missing.",
+      "test": "Reaction day = the first session whose close reflects the report (the earnings day if reported before the open, else the next session; where the calendar gives no time, whichever of the two days has the larger absolute move). Reaction = that day's close over the prior close, minus the same-day average of all stocks in the list. Arm UP: reaction of +5% or more. Arm DOWN: -5% or less. Entry at the reaction day's close. Outcome: the stock's return over the next 20 sessions minus the same-window average of all stocks in the list. Two halves by date.",
+      "passRule": "Arm UP PASSES if its average 20-session excess return is above zero by at least 2.3 standard errors (clustered by reaction month) in BOTH halves. Arm DOWN is reported the same way (a pass means it kept falling: an entry to avoid). Anything else is NO EDGE.",
+      "placebo": "The same stocks with the reaction day moved 30 sessions earlier (a day with no report): must not pass. And 200 draws of random non-earnings days with a move of the same size: the arm's excess must exceed 95% of them, otherwise the drift is just what big moves do and the verdict is NO EDGE.",
+      "mustAlsoReport": "Counts of reports, the share passing the date check, average and median excess at 5, 20 and 60 sessions, share positive, and the result net of a 0.20% round-trip cost.",
+      "kill": "A host refusal (403, 429, challenge) stops the run: VOID, no second client.",
+      "display": "If UP passes, the entry tools mark a stock in the 20 sessions after a strong report with the measured drift and its record; if not, the page says a strong report has not been a better entry here. No instruction to buy.",
+      "barNote": "Registered before the dates were read."
     }
   ]
 }

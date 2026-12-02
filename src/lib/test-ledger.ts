@@ -421,6 +421,9 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-02-cheap-growth-forward": { file: null, exportName: null, fields: [], name: "Whether growing cheap companies with good news jump more often", read: async () => ({ registerId: "2026-12-02-cheap-growth-forward", verdict: "running", said: "A forward record that fills over time in the database; each arm (growing revenue, early revenue, good news) is judged once at 200 flagged stocks over 120 sessions or on 2027-12-31, and nothing has passed yet." }) },
   "2026-12-02-options-unusual-forward": { ...notYetRun("2026-12-02-options-unusual-forward"), name: "Whether unusual one-sided options days say anything about the next week" },
   "2026-12-02-model-stock-portfolio": { ...notYetRun("2026-12-02-model-stock-portfolio"), name: "A fixed 20-stock portfolio against owning every stock" },
+  "2026-12-02-entry-open-or-close": { ...notYetRun("2026-12-02-entry-open-or-close"), name: "Whether the open or the close is the better moment to buy" },
+  "2026-12-02-entry-all-at-once-or-spread": { ...notYetRun("2026-12-02-entry-all-at-once-or-spread"), name: "Going in all at once against spreading it over months" },
+  "2026-12-02-entry-after-earnings-gap": { ...notYetRun("2026-12-02-entry-after-earnings-gap"), name: "Whether the day after a strong earnings report is a better entry" },
   "2026-12-02-weather-forward-nbm": { ...notYetRun("2026-12-02-weather-forward-nbm"), name: "The Weather Service's own forecast as the weather pick, scored forward" },
   "2026-12-02-gas-weekly-3day": { ...notYetRun("2026-12-02-gas-weekly-3day"), name: "Weekly gas price, three days ahead" },
 };
