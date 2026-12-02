@@ -2,7 +2,7 @@
 // that have since settled. Counted from the site's own forward ledger (rows written before the outcome existed).
 // Pure arithmetic, kept apart from the database so it can be tested.
 
-export type PickRow = { group: string; title: string; slot: string; label: string; crowd: number; ours: number | null; hit: boolean };
+export type PickRow = { group: string; title: string; slot: string; label: string; crowd: number; ours: number | null; hit: boolean; /** The weight the model had when the row was written; null on rows from before the pick rule (2026-12-02). */ b?: number | null };
 
 export type PickTally = {
   group: string;
@@ -10,6 +10,10 @@ export type PickTally = {
   events: number;
   crowdRight: number;
   oursRight: number;
+  /** Events written under the pick rule, where the pick shown was the crowd's because the model had no earned say. */
+  deferred: number;
+  /** How often the pick actually shown as "Our pick" was right: the model's before the rule, the crowd's while deferring. */
+  shownRight: number;
   /** Events where the two picked differently, and who was right on those. */
   differed: number;
   crowdRightWhenDiffered: number;
@@ -27,13 +31,15 @@ export function pickRecord(rows: PickRow[]): PickTally[] {
   const out = new Map<string, PickTally>();
   const cell = (group: string) => {
     let c = out.get(group);
-    if (!c) out.set(group, (c = { group, events: 0, crowdRight: 0, oursRight: 0, differed: 0, crowdRightWhenDiffered: 0, oursRightWhenDiffered: 0, rows: 0, crowdMiss: null, oursMiss: null }));
+    if (!c) out.set(group, (c = { group, events: 0, crowdRight: 0, oursRight: 0, deferred: 0, shownRight: 0, differed: 0, crowdRightWhenDiffered: 0, oursRightWhenDiffered: 0, rows: 0, crowdMiss: null, oursMiss: null }));
     return c;
   };
   const miss = new Map<string, { crowd: number; ours: number }>();
-  const score = (group: string, crowdRight: boolean, oursRight: boolean, differ: boolean) => {
+  const score = (group: string, crowdRight: boolean, oursRight: boolean, differ: boolean, deferred: boolean) => {
     const c = cell(group);
     c.events += 1;
+    if (deferred) c.deferred += 1;
+    if (deferred ? crowdRight : oursRight) c.shownRight += 1;
     if (crowdRight) c.crowdRight += 1;
     if (oursRight) c.oursRight += 1;
     if (differ) {
@@ -67,13 +73,13 @@ export function pickRecord(rows: PickRow[]): PickTally[] {
       const r = list[0];
       const crowdYes = r.crowd >= 0.5;
       const oursYes = (r.ours as number) >= 0.5;
-      score(group, crowdYes === r.hit, oursYes === r.hit, crowdYes !== oursYes);
+      score(group, crowdYes === r.hit, oursYes === r.hit, crowdYes !== oursYes, r.b === 0);
       continue;
     }
     if (list.length < 2) continue;
     const crowdTop = [...list].sort((a, b) => b.crowd - a.crowd)[0];
     const oursTop = [...list].sort((a, b) => (b.ours as number) - (a.ours as number))[0];
-    score(group, crowdTop.hit, oursTop.hit, crowdTop.label !== oursTop.label);
+    score(group, crowdTop.hit, oursTop.hit, crowdTop.label !== oursTop.label, list[0].b === 0);
   }
   for (const [group, m] of miss) {
     const c = cell(group);
@@ -86,9 +92,10 @@ export function pickRecord(rows: PickRow[]): PickTally[] {
 /** One plain sentence for a page: who has been right more often, and how much there is to go on. */
 export function pickLine(t: PickTally | undefined): string {
   if (!t || t.events === 0) return "No event with both picks has settled yet, so there is no score to show.";
-  const base = `On ${t.events.toLocaleString()} settled ${t.group === "Props" ? "lines" : "events"} the crowd's pick was right ${t.crowdRight.toLocaleString()} times and ours ${t.oursRight.toLocaleString()}.`;
-  if (t.differed === 0) return `${base} The two never picked differently.`;
-  const lead = t.oursRightWhenDiffered > t.crowdRightWhenDiffered ? "ours has been right more often" : t.oursRightWhenDiffered < t.crowdRightWhenDiffered ? "the crowd has been right more often" : "they are level";
-  const few = t.differed < 30 ? " Too few to tell them apart yet." : "";
-  return `${base} They picked differently ${t.differed.toLocaleString()} times: the crowd was right on ${t.crowdRightWhenDiffered.toLocaleString()} of those and ours on ${t.oursRightWhenDiffered.toLocaleString()}, so where they disagree ${lead}.${few}`;
+  const unit = t.group === "Props" ? "lines" : "events";
+  const base = `On ${t.events.toLocaleString()} settled ${unit} the crowd's pick was right ${t.crowdRight.toLocaleString()} times and our model's ${t.oursRight.toLocaleString()}.`;
+  const rule = t.deferred > 0 ? ` On ${t.deferred.toLocaleString()} of them the pick shown as ours was the crowd's, because the model has not earned a say; those count as matching the crowd, not as wins.` : "";
+  if (t.differed === 0) return `${base} The two never picked differently.${rule}`;
+  const lead = t.oursRightWhenDiffered > t.crowdRightWhenDiffered ? "the model has been right more often" : t.oursRightWhenDiffered < t.crowdRightWhenDiffered ? "the crowd has been right more often" : "they are level";
+  return `${base} They picked differently ${t.differed.toLocaleString()} times: the crowd was right on ${t.crowdRightWhenDiffered.toLocaleString()} of those and the model on ${t.oursRightWhenDiffered.toLocaleString()}, so where they disagree ${lead}. About 620 to 780 such disagreements are needed to tell a 55-to-45 edge from luck.${rule}`;
 }

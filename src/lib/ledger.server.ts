@@ -5,6 +5,7 @@
 // estimate is always written before its outcome exists and is never edited
 // afterwards except to record that outcome, so the Record tab is a forward
 // test, not a backtest.
+import { sayFor } from "./stack.ts";
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import * as LIMITS from "@/lib/function-limits";
 import { estimateBtc } from "@/lib/btc-estimate";
@@ -114,7 +115,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       const due = new Date(Date.parse(row.closes) + 2 * 3600 * 1000).toISOString();
       const hoursLeft = Math.round((Date.parse(row.closes) - Date.now()) / 3600000);
       if (hoursLeft < 0) continue;
-      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft })]);
+      rows.push(["crowd", row.ticker, day, due, row.crowd, JSON.stringify({ group: card.group, title: card.title, label: row.label, ours: row.ours ?? null, hoursLeft, b: sayFor(card.group).b })]);
     }
   }
   // Economic and political contracts, when they settle soon enough to be worth a daily row.
@@ -124,7 +125,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
   for (const event of await loadEconomy().catch(() => [])) {
     for (const row of event.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b })]);
     }
   }
   for (const city of await loadWeather().catch(() => [])) {
@@ -135,7 +136,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one.
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, hoursLeft: hoursTo(row.closes!) })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b })]);
       }
     }
   }
@@ -143,7 +144,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
   for (const game of props?.games ?? []) {
     for (const row of game.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!) })]);
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Props", title: game.label, label: `${row.player} ${row.threshold}+ ${row.stat}`, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Props").b })]);
     }
   }
   const politics = await loadPolitics().catch(() => null);
@@ -151,7 +152,7 @@ async function collectCrowd(sql: Sql): Promise<string> {
     if (!soon(field.closes)) continue;
     for (const outcome of field.outcomes) {
       if (!outcome.ticker || !(outcome.p > 0 && outcome.p < 1)) continue;
-      rows.push(["crowd", outcome.ticker, day, dueOf(field.closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: null, hoursLeft: hoursTo(field.closes!) })]);
+      rows.push(["crowd", outcome.ticker, day, dueOf(field.closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: null, hoursLeft: hoursTo(field.closes!), b: sayFor("Politics").b })]);
     }
   }
   await writeEstimates(sql, rows);

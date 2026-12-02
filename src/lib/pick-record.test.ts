@@ -39,6 +39,17 @@ test("props are one yes-or-no pick per line; rows without our chance are left ou
 test("the sentence says who leads and when there is too little to say", () => {
   assert.match(pickLine(undefined), /no score/);
   const t = pickRecord([row("Props", "g", "d", "a", 0.6, 0.4, false)])[0];
-  assert.match(pickLine(t), /ours has been right more often/);
-  assert.match(pickLine(t), /Too few/);
+  assert.match(pickLine(t), /the model has been right more often/);
+  assert.match(pickLine(t), /620 to 780/);
+});
+
+test("under the pick rule the shown pick is the crowd's, counted as deferred and never as a win", () => {
+  const before = pickRecord([row("Props", "g", "d", "a", 0.6, 0.4, false)])[0];
+  assert.equal(before.deferred, 0);
+  assert.equal(before.shownRight, 1);
+  const after = pickRecord([{ ...row("Props", "g", "d", "a", 0.6, 0.4, false), b: 0 }])[0];
+  assert.equal(after.deferred, 1);
+  assert.equal(after.shownRight, 0);
+  assert.equal(after.oursRight, 1);
+  assert.match(pickLine(after), /not as wins/);
 });

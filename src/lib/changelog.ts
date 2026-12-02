@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Our pick now follows the crowd until a model has earned a say",
+    changes: [
+      { kind: "model", text: "On Weather, Props, Economy and Politics the pick shown as ours is now the crowd's, because nothing tested here has beaten the crowd on those pages: on weather, where the two differed, the crowd was right 5 times of 6 and our forecast none. Our model's own call is still shown beside it, for reference, and still scored. A model can move the pick only after passing a test written down before its data is read, and then only by a weight fitted on settled events." },
+      { kind: "feature", text: "The score panel on each events page now counts the crowd's pick, our model's call, and the events where our pick deferred to the crowd. Deferring is counted as matching the crowd, never as a win." },
+      { kind: "model", text: "Five tests were written down before any of their data is read, each a way a model could earn a say: whether the weather model's pick is right as often as the crowd's, mortgage rates from the week's Treasury move, a sportsbook's price for the same player line, a fuller player model mixed into the crowd's price, and weekly gas three days ahead. The plan behind them is in research/beat-the-crowd-plan-2026-12-02.md." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A live check of every connection, and eleven sources ready for a free key",
     changes: [
       { kind: "feature", text: "The Model page now tests every outside source the site reads, about a hundred of them, and says which are connected, which are refusing and which are waiting for a key. Each source is asked once and the answer kept for half an hour." },
