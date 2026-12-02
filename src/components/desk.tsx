@@ -17,6 +17,7 @@ import { WeatherForwardRecord } from "@/components/weather-forward-record";
 import { ModelPortfolio } from "@/components/model-portfolio";
 import { Picks } from "@/components/picks";
 import { PriceTarget } from "@/components/price-target";
+import { StockFactsCard } from "@/components/stock-facts";
 import { ExploderStudy } from "@/components/exploder-study";
 import { EntryOpenClose } from "@/components/entry-open-close";
 import { EntrySpread } from "@/components/entry-spread";
@@ -994,6 +995,11 @@ export function Desk() {
                   {selected.kind === "equity" && (
                     <div className="mb-4">
                       <PriceTarget symbol={selected.symbol} price={series?.price ?? selected.price} />
+                    </div>
+                  )}
+                  {selected.kind === "equity" && (
+                    <div className="mb-4">
+                      <StockFactsCard symbol={selected.symbol} />
                     </div>
                   )}
                   <div className="mb-3 flex flex-wrap gap-2">

@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { PicksHistory } from "@/components/picks-history";
+import { StockFactsFor } from "@/components/stock-facts";
 import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type PicksBoard, type PicksLoad } from "@/lib/picks.functions";
 import { PICKS_RULE, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
@@ -132,6 +133,7 @@ function PickCard({ p, asOf, hit }: { p: BuyPick; asOf: string; hit: { day: stri
           <p className="mt-1 text-xs text-muted">The site holds no business figures for this stock this month, so there are no notes.</p>
         )}
       </div>
+      <StockFactsFor symbol={p.symbol} className="mt-2" />
     </article>
   );
 }
@@ -153,6 +155,7 @@ function AvoidTable({ rows, asOf }: { rows: AvoidPick[]; asOf: string }) {
             <div className="mt-1">
               <Readings readings={a.readings} side="avoid" />
             </div>
+            <StockFactsFor symbol={a.symbol} className="mt-2" />
           </div>
         </details>
       ))}
@@ -167,6 +170,7 @@ function NotLiveLists({ r }: { r: PicksResults }) {
       <span className="text-muted">{e.sector}</span>
       <span className="ml-auto font-mono">{price(e.price)}</span>
       <span className="w-full text-xs text-muted">On the list since {monthName(e.bought)}.</span>
+      <StockFactsFor symbol={e.symbol} className="w-full" />
     </li>
   );
   return (

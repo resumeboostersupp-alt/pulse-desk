@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Every stock's recorded facts now sit beside its prediction",
+    changes: [
+      { kind: "feature", text: "Each stock's page, every stock on the Picks page and every business note on Under $10 now shows what the site has on record for that stock: any trading halt this week, the move the options market prices in, how many shares are sold short and how that changed, and what analysts and insiders did. These are facts beside the prediction, not part of it: none is used by any rule or ranking, and none has been tested as a sign of where the price goes." },
+      { kind: "data", text: "Analysts' forecast changes and insiders' trades are now collected for the stocks on the Picks lists as well, about 40 more names, read a few at a time." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "A watch on every data source",
     changes: [
       { kind: "feature", text: "The site now keeps a record of whether each of its outside data sources is answering and for how long any has been down. Sources it cannot probe directly are judged by when their reader last stored anything. A daily job emails the owner when a source has been down, or a reader has stopped itself, for a day or more. The Tests page shows the watch's last verdict above the list of sources." },

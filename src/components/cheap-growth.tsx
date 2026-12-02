@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { StockFactsFor } from "@/components/stock-facts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCheapGrowthBoard, type GrowthLoad, type GrowthNoteData, type GrowthRow } from "@/lib/cheap-growth.functions";
 import { GROWTH_RULE, type GrowthVerdict } from "@/lib/cheap-growth";
@@ -216,6 +217,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                   )}
                   {d.check && <p className="mt-1 text-xs text-muted">{d.check}</p>}
                   {d.cash && <p className="mt-1">{d.cash}</p>}
+                  <StockFactsFor symbol={n.symbol} className="mt-2" />
                   <p className="mt-2 text-xs text-muted">{d.headlineLean}</p>
                   {d.headlines.length > 0 && (
                     <ul className="mt-1 space-y-0.5 text-xs">

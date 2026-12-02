@@ -61,7 +61,7 @@ export const RUN_BUDGET_MS = 20_000;
 const REQUEST_MS = 8000;
 const RETRY_MS = 6 * 3600_000;
 const NONE_RETRY_MS = 7 * 86400_000;
-const MAX_WATCH = 60;
+const MAX_WATCH = 110;
 export const REFUSAL_KEY = "analyst-insider-refusal";
 /** cheap-growth.server.ts's refusal record: { host: { status, at } }. */
 export const SHARED_REFUSAL_KEY = "cheap-growth-refusal";
@@ -167,7 +167,19 @@ export async function watchSet(sql: Sql): Promise<string[]> {
     cheap = [];
   }
   const held = ((await readKv<{ holdings?: Array<{ symbol?: string }> }>(sql, "model-portfolio").catch(() => null))?.holdings ?? []).map((h) => String(h.symbol ?? ""));
-  return [...new Set([...board, ...unusual, ...cheap, ...held].map((s) => s.trim().toUpperCase()))].filter((s) => SYMBOL.test(s) && !FUNDS.has(s)).slice(0, MAX_WATCH);
+  // The Picks page's lists: the live ones once a month-end has been written, the lists the history ended on until then.
+  let picks: string[] = [];
+  try {
+    const state = await readKv<{ buy?: Array<{ symbol?: string }>; avoid?: Array<{ symbol?: string }> }>(sql, "picks-state");
+    picks = [...(state?.buy ?? []), ...(state?.avoid ?? [])].map((p) => String(p.symbol ?? ""));
+    if (!picks.length) {
+      const last = (await import("@/lib/picks-engine-results")).picksEngineResults.lastLists;
+      picks = [...last.buy, ...last.avoid].map((p) => p.symbol);
+    }
+  } catch {
+    picks = [];
+  }
+  return [...new Set([...board, ...unusual, ...cheap, ...held, ...picks].map((s) => s.trim().toUpperCase()))].filter((s) => SYMBOL.test(s) && !FUNDS.has(s)).slice(0, MAX_WATCH);
 }
 
 /** The stocks due a read: no snapshot today and not tried too recently, longest-waiting first. */
