@@ -93,10 +93,12 @@ function ask(symbol: string, fetchFacts: (o: { data: { symbols: string[] } }) =>
 export function StockFactsFor({ symbol, className = "" }: { symbol: string; className?: string }) {
   const fetchFacts = useServerFn(loadStockFacts);
   const sym = symbol.toUpperCase();
-  const [facts, setFacts] = useState<StockFacts | null>(null);
+  // Start from what is already in hand: a row that is re-mounted (a live price tick re-draws some lists) must not
+  // blank its lines and fetch them back, which made whole pages jump.
+  const [facts, setFacts] = useState<StockFacts | null>(() => cache.get(sym)?.facts ?? null);
   useEffect(() => {
     let alive = true;
-    setFacts(null);
+    setFacts(cache.get(sym)?.facts ?? null);
     ask(sym, fetchFacts, (f) => alive && setFacts(f));
     return () => {
       alive = false;

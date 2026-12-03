@@ -6,6 +6,7 @@ import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type Mode
 import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
 import { PAPER_START, paperNow, type PaperAccount } from "@/lib/paper-account";
 import { Pill } from "@/components/ui/pill";
+import { StockFactsFor } from "@/components/stock-facts";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -149,6 +150,7 @@ function HoldingsTable({ rows, live, topTenth, topFifth, asOf, paper }: { rows: 
                 <td className="py-1.5 pr-3">
                   <span className="font-mono">{r.symbol}</span>
                   <span className="block max-w-[14rem] truncate text-xs text-muted" title={r.name}>{r.name}</span>
+                  <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[16rem]" />
                 </td>
                 <td className="py-1.5 pr-3 text-xs">{r.sector}</td>
                 <td className="py-1.5 pr-3 font-mono text-xs">{monthName(r.bought)}</td>
@@ -203,7 +205,7 @@ function BlockLine({ label, b }: { label: string; b: Block }) {
   );
 }
 
-function Changes({ sells, buys, skipped, asOf, first }: { sells: LiveSell[]; buys: LiveBuy[]; skipped: LiveBuy[]; asOf: string; first: boolean }) {
+function Changes({ sells, buys, skipped, asOf, first, turnover, cost }: { sells: LiveSell[]; buys: LiveBuy[]; skipped: LiveBuy[]; asOf: string; first: boolean; turnover: number | null; cost: number | null }) {
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <h3 className="text-base font-semibold">Changes at the {monthName(asOf)} month-end</h3>
@@ -249,6 +251,11 @@ function Changes({ sells, buys, skipped, asOf, first }: { sells: LiveSell[]; buy
         </div>
       )}
       {(sells.length > 0 || buys.length > 0) && <p className="mt-2 text-xs text-muted">When a slot changes hands every holding is brought back to an equal amount, and 0.10% of each amount traded is counted as cost.</p>}
+      {turnover != null && cost != null && (
+        <p className="mt-2 text-xs text-muted">
+          Traded at this month-end: {pc(turnover, 1)} of the portfolio changed hands, counting sales and purchases together{first ? " (the first fill buys everything, so it counts the whole portfolio)" : ""}. Cost counted for it: {pc(cost, 3)} of the portfolio, taken off the following month's return.
+        </p>
+      )}
     </section>
   );
 }
@@ -299,6 +306,107 @@ function TwoRuns({ history }: { history: ModelLoad["history"] }) {
       <p className="mt-2 text-xs text-muted">
         The first run's price file held prices only every third month for {check.firstRunFile.fewerThan12OfLast13.toLocaleString()} of its {check.firstRunFile.stocks.toLocaleString()} stocks, so those could not be ranked and were missing from the yardstick too. The second run read complete monthly prices for {check.used.toLocaleString()} stocks and left {check.leftOutMissingMonths} out. Sources: first, {first.source}; second, {second.source}.
       </p>
+    </Fold>
+  );
+}
+
+/** Every scored forward month as stored: the two returns, what the cost took off, and how much changed hands. */
+function ForwardMonths({ months, forward }: { months: ModelBoard["forwardMonths"]; forward: ModelBoard["forward"] }) {
+  const g = forward.gap;
+  const p = (v: number | null, d = 2) => (v == null || !Number.isFinite(v) ? "–" : pc(v, d));
+  return (
+    <Fold summary="The forward record month by month" hint={`${months.length} scored, ${forward.pending} waiting for prices`} className="mt-3" inset>
+      {months.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[40rem] text-left font-mono text-xs">
+            <thead className="uppercase tracking-wider text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-sans font-medium">Month to</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">The rule</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">Every stock</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">Ahead or behind</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">Before cost</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">Cost</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">Changed hands</th>
+                <th className="py-1 pr-3 text-right font-sans font-medium">Holdings with no price</th>
+                <th className="py-1 text-right font-sans font-medium">Stocks in "every stock"</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...months].reverse().map((m) => (
+                <tr key={m.to} className="border-t border-border">
+                  <td className="py-1 pr-3 font-sans">{/^\d{4}-\d{2}$/.test(m.to) ? monthName(m.to) : m.to}</td>
+                  <td className="py-1 pr-3 text-right">{p(m.port)}</td>
+                  <td className="py-1 pr-3 text-right">{p(m.yard)}</td>
+                  <td className={`py-1 pr-3 text-right ${m.port >= m.yard ? "text-up" : "text-down"}`}>{p(m.port - m.yard)}</td>
+                  <td className="py-1 pr-3 text-right">{p(m.gross)}</td>
+                  <td className="py-1 pr-3 text-right">{p(m.cost, 3)}</td>
+                  <td className="py-1 pr-3 text-right">{p(m.turnover, 1)}</td>
+                  <td className="py-1 pr-3 text-right">{m.missing ?? "–"}</td>
+                  <td className="py-1 text-right">{m.yardN != null ? m.yardN.toLocaleString() : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-xs text-muted">No month has been scored yet.</p>
+      )}
+      <p className="mt-2 text-xs text-muted">
+        {g ? `Average gap ${p(g.mean)} a month over ${g.months} months, with a margin of error of ${p(g.se)}; the gap is ${g.t.toFixed(1)} times that margin. ` : ""}
+        "Changed hands" is the share of the portfolio traded at the month-end that set these holdings. A holding with no price is counted as unchanged for the month. A few months say nothing about whether the rule works; its history test did not pass.
+      </p>
+    </Fold>
+  );
+}
+
+/** The first history run, kept on file after the second run replaced it as the result of record. */
+function FirstRun({ first }: { first: ModelLoad["firstHistory"] }) {
+  const run = first.run;
+  const h = first.holding;
+  return (
+    <Fold summary="The first history run in full" hint="kept on file; the second run is the result of record" className="mt-3" inset>
+      <p className="text-sm">{first.headline}</p>
+      <p className="mt-1 text-xs text-muted">
+        Result: {first.verdict}{first.verdict === "PASS" ? "" : `, because ${first.why}`}. {first.stocks.toLocaleString()} stocks, {first.from} to {first.to}, halves split at {first.split}; {first.source}. Run {first.generatedAt.slice(0, 10)}.
+      </p>
+      {run && (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-left font-mono text-xs">
+            <thead className="uppercase tracking-wider text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-sans font-medium">Period</th>
+                <th className="py-1 pr-3 font-sans font-medium">A year: rule / every stock</th>
+                <th className="py-1 pr-3 font-sans font-medium">Swing</th>
+                <th className="py-1 pr-3 font-sans font-medium">Worst fall</th>
+                <th className="py-1 pr-3 font-sans font-medium">Months ahead</th>
+                <th className="py-1 font-sans font-medium">Std errors</th>
+              </tr>
+            </thead>
+            <tbody>
+              <BlockLine label="Whole history" b={run.whole} />
+              <BlockLine label="Earlier half" b={run.first} />
+              <BlockLine label="Later half" b={run.second} />
+              <BlockLine label="Latest 5 years" b={run.recent} />
+            </tbody>
+          </table>
+        </div>
+      )}
+      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted">
+        {run && <li>About {run.tradesPerYear.toFixed(0)} trades a year; {pc(run.turnoverPerYear, 0)} of the portfolio changed hands a year; cost {pc(run.costPerYear, 2)} of the portfolio a year.</li>}
+        {first.doubleCost && <li>At double the cost: {pc(first.doubleCost.whole.portfolio.yearly)} a year, {first.doubleCost.clearsBar ? "still clearing the bar" : "not clearing the bar"}.</li>}
+        {h && <li>Holdings: {h.completed.toLocaleString()} completed and {h.open} still open at the end; median stay {monthsText(h.median)}, average {monthsText(h.mean == null ? null : Math.round(h.mean * 10) / 10)}, a quarter under {monthsText(h.q25)}, a quarter over {monthsText(h.q75)}, longest {monthsText(h.longest)}; {pc(h.under3, 0)} left in under {MODEL_RULE.shortHold} months.</li>}
+        {first.placebo && <li>Against chance: bigger gap than {pc(first.placebo.beaten, 0)} of {first.placebo.draws} random-ranking runs (their middle gap {pc(first.placebo.medianGap, 2)} a month, 95% of them under {pc(first.placebo.p95, 2)}); {first.placebo.cleared} cleared the bar.</li>}
+        {first.notes.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+        <li>{first.survivorNote}</li>
+      </ul>
+      {first.lastHoldings.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          Where this run ended, the rule held: {first.lastHoldings.map((x) => `${x.symbol} (${x.sector}, since ${x.bought})`).join(", ")}.
+        </p>
+      )}
     </Fold>
   );
 }
@@ -464,15 +572,52 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
               "not available on this host."
             )}
           </p>
+          {forward && liveBoard && <ForwardMonths months={liveBoard.forwardMonths} forward={forward} />}
+          {load?.firstHistory && <FirstRun first={load.firstHistory} />}
         </section>
       )}
 
-      {liveBoard && liveBoard.asOf && <Changes sells={liveBoard.sells} buys={liveBoard.buys} skipped={liveBoard.skipped} asOf={liveBoard.asOf} first={liveBoard.first} />}
+      {liveBoard && liveBoard.asOf && <Changes sells={liveBoard.sells} buys={liveBoard.buys} skipped={liveBoard.skipped} asOf={liveBoard.asOf} first={liveBoard.first} turnover={liveBoard.turnover} cost={liveBoard.cost} />}
 
       {history && (
         <p className="text-xs text-muted">
           Test registered {history.registerId.slice(0, 10)} before the rule was run. History: {history.stocks.toLocaleString()} stocks, all with complete monthly prices ({history.monthlyCheck.leftOutMissingMonths} more were left out for missing months); {history.from} to {history.to}, halves split at {history.split}; {history.source}. Run {history.generatedAt.slice(0, 10)}. Live rankings use the same monthly feed as the site's other stock lists, which does not fold in dividends.
         </p>
+      )}
+      {history && (
+        <Fold summary="How the history price file was checked" hint={`${history.monthlyCheck.used.toLocaleString()} of ${history.monthlyCheck.listed.toLocaleString()} listed stocks used`} inset>
+          <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
+            <li>
+              This is the second run of the registered test, made under its amendment "{history.amendment}" on a complete monthly price file. Seed {history.seed}; cost {pc(history.cost, 2)} of each amount traded.
+            </li>
+            <li>
+              Of {history.monthlyCheck.listed.toLocaleString()} stocks in the list: {history.monthlyCheck.notFound.toLocaleString()} were not found at the price source, {history.monthlyCheck.unreadable.toLocaleString()} came back unreadable, and {history.monthlyCheck.fewerThan24Months.toLocaleString()} had fewer than 24 months of prices, too few to rank. That left {history.monthlyCheck.inFile.toLocaleString()} in the file.
+            </li>
+            <li>
+              How often the source gave a price: {Object.entries(history.monthlyCheck.granularity).map(([k, v]) => `${v.toLocaleString()} stocks ${k === "1mo" ? "monthly" : k === "3mo" ? "every third month" : `at "${k}"`}`).join(", ") || "–"}.
+            </li>
+            <li>
+              In the last thirteen months ({history.monthlyCheck.lastThirteen[0] ?? "–"} to {history.monthlyCheck.lastThirteen[1] ?? "–"}), {history.monthlyCheck.fewerThan12OfLast13.toLocaleString()} stocks had fewer than 12 monthly prices. In the first run's file ({history.monthlyCheck.firstRunFile.lastThirteen[0] ?? "–"} to {history.monthlyCheck.firstRunFile.lastThirteen[1] ?? "–"}) that was {history.monthlyCheck.firstRunFile.fewerThan12OfLast13.toLocaleString()} of {history.monthlyCheck.firstRunFile.stocks.toLocaleString()}.
+            </li>
+            <li>
+              Left out for a missing month: {history.monthlyCheck.leftOutMissingMonths.toLocaleString()}{history.monthlyCheck.leftOutSymbols.length ? ` (${history.monthlyCheck.leftOutSymbols.join(", ")})` : ""}. Used in the run: {history.monthlyCheck.used.toLocaleString()}.
+            </li>
+            {history.notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+            {history.holding && (
+              <li>
+                Holdings on history: {history.holding.completed.toLocaleString()} completed and {history.holding.open} still open at the end; the average stay was {monthsText(history.holding.mean == null ? null : Math.round(history.holding.mean * 10) / 10)}.
+              </li>
+            )}
+            {history.run && <li>On history about {pc(history.run.turnoverPerYear, 0)} of the portfolio changed hands a year.</li>}
+            {history.placebo && (
+              <li>
+                Random-ranking runs: their middle gap was {pc(history.placebo.medianGap, 2)} a month and 95% of them stayed under {pc(history.placebo.p95, 2)}; {pc(history.placebo.clearedShare, 0)} cleared the bar{history.placebo.broken ? ", too many for the test to be trusted" : ""}.
+              </li>
+            )}
+          </ul>
+        </Fold>
       )}
     </div>
   );

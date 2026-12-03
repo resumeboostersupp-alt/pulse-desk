@@ -143,3 +143,63 @@ export async function exportPropsGate(sql: Sql): Promise<{ registerId: string; e
   const units = await sql`select subject, quoted, detail, hit, outcome from estimates where kind = 'props-gate' order by subject`;
   return { registerId: REGISTER_ID, exportedAt: new Date().toISOString(), units };
 }
+
+// ---------------------------------------------------------------- what the page reads (read-only)
+
+const figure = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+const word = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+const group = (v: unknown): Record<string, unknown> => {
+  try {
+    const o = typeof v === "string" ? JSON.parse(v) : v;
+    return o && typeof o === "object" ? (o as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** One frozen quote: a player's near-even number and the exchange's price six hours before the contract closed. */
+export type PropsGateUnit = { subject: string; player: string | null; stat: string | null; game: string | null; season: number | null; week: number | null; phase: string | null; kickoffDay: string | null; ticker: string | null; threshold: number | null; bid: number | null; ask: number | null; crowd: number | null; wide: boolean; t6: string | null; t6AfterGameDay: boolean; rungs: number; frozenOn: string | null; result: string | null };
+
+export type PropsGateView = {
+  /** When a model and its mixing weight b were frozen, or null while they are not. */
+  frozen: { frozenAt: string | null; b: number | null } | null;
+  counts: { units: number; priced: number; wide: number; yes: number; no: number; unsettled: number; t6AfterGameDay: number; eventsDone: number };
+  byPhase: Array<{ phase: string; units: number }>;
+  byWeekStat: Array<{ season: number | null; week: number | null; stat: string; units: number; wide: number }>;
+  /** The newest frozen units, newest game first. */
+  units: PropsGateUnit[];
+};
+
+/** The frozen props-gate quotes for the page. Reads this site's own store only; asks no outside source and writes nothing. */
+export async function loadPropsGateView(sql: Sql, limit = 60): Promise<PropsGateView> {
+  const cap = Math.max(1, Math.min(200, Math.round(limit)));
+  const [frozenRow] = await sql<{ value: unknown }>`select value from kv where key = 'props-gate-frozen'`;
+  const fz = frozenRow ? group(frozenRow.value) : null;
+  const [c] = await sql<{ units: number; priced: number; wide: number; yes: number; no: number; unsettled: number; late: number }>`
+    select count(*)::int as units, count(*) filter (where quoted is not null)::int as priced, count(*) filter (where detail->>'wide' = 'true')::int as wide,
+      count(*) filter (where hit = true)::int as yes, count(*) filter (where hit = false)::int as no, count(*) filter (where hit is null)::int as unsettled,
+      count(*) filter (where detail->>'t6AfterGameDay' = 'true')::int as late
+    from estimates where kind = 'props-gate'`;
+  const [e] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = 'props-gate-event'`;
+  const phases = await sql<{ phase: string | null; units: number }>`select detail->>'phase' as phase, count(*)::int as units from estimates where kind = 'props-gate' group by 1 order by 1`;
+  const weeks = await sql<{ season: string | null; week: string | null; stat: string | null; units: number; wide: number }>`
+    select detail->>'season' as season, detail->>'week' as week, detail->>'stat' as stat, count(*)::int as units, count(*) filter (where detail->>'wide' = 'true')::int as wide
+    from estimates where kind = 'props-gate' group by 1, 2, 3 order by 1, 2, 3 limit 200`;
+  const rows = await sql<{ subject: string; quoted: number | null; detail: unknown; outcome: unknown }>`select subject, quoted, detail, outcome from estimates where kind = 'props-gate' order by due_at desc, subject limit ${cap}`;
+  const units: PropsGateUnit[] = rows.map((r) => {
+    const d = group(r.detail);
+    const o = group(r.outcome);
+    return {
+      subject: String(r.subject), player: word(d.player), stat: word(d.stat), game: word(d.game), season: figure(d.season), week: figure(d.week), phase: word(d.phase), kickoffDay: word(d.kickoffDay), ticker: word(d.ticker),
+      threshold: figure(d.threshold), bid: figure(d.bid), ask: figure(d.ask), crowd: figure(d.crowd) ?? figure(r.quoted), wide: d.wide === true, t6: word(d.t6), t6AfterGameDay: d.t6AfterGameDay === true,
+      rungs: Array.isArray(d.ladder) ? d.ladder.length : 0, frozenOn: word(d.frozenOn), result: word(o.result),
+    };
+  });
+  return {
+    frozen: fz ? { frozenAt: word(fz.frozenAt), b: figure(fz.b) } : null,
+    counts: { units: Number(c?.units ?? 0), priced: Number(c?.priced ?? 0), wide: Number(c?.wide ?? 0), yes: Number(c?.yes ?? 0), no: Number(c?.no ?? 0), unsettled: Number(c?.unsettled ?? 0), t6AfterGameDay: Number(c?.late ?? 0), eventsDone: Number(e?.n ?? 0) },
+    byPhase: phases.map((p) => ({ phase: p.phase ?? "–", units: Number(p.units) })),
+    byWeekStat: weeks.map((w) => ({ season: figure(w.season), week: figure(w.week), stat: w.stat ?? "–", units: Number(w.units), wide: Number(w.wide) })),
+    units,
+  };
+}

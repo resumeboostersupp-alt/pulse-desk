@@ -107,3 +107,44 @@ export const loadRuleForwardView = createServerFn({ method: "GET" }).handler(asy
     return null;
   }
 });
+
+export type { TestDetail } from "@/lib/test-figures.server";
+
+/**
+ * One registered test's own register fields (pass rule, kill rule, placebo, amendments and the rest) and every figure
+ * in its results file, with long lists shortened. Read when a test's fold is opened. Null when the id is not known.
+ */
+export const loadTestDetail = createServerFn({ method: "POST" })
+  .validator((input: { id: string }) => ({ id: String(input?.id ?? "").slice(0, 120) }))
+  .handler(async ({ data }): Promise<import("@/lib/test-figures.server").TestDetail | null> => {
+    try {
+      const raw = (await import("../../research/register.json?raw")).default as string;
+      const entries = (JSON.parse(raw) as { entries?: Array<Record<string, unknown>> }).entries ?? [];
+      return await (await import("@/lib/test-figures.server")).testDetail(data.id, entries);
+    } catch {
+      return null;
+    }
+  });
+
+export type { SourceHistoryView } from "@/lib/source-watch.server";
+
+/** Each source's stored history (in its present state since when, and when it last answered); null before the watch's first run. */
+export const loadSourceHistoryView = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/source-watch.server").SourceHistoryView | null> => {
+  try {
+    const [{ getSql }, { loadSourceHistory }] = await Promise.all([import("@/lib/db"), import("@/lib/source-watch.server")]);
+    return await loadSourceHistory(await getSql());
+  } catch {
+    return null;
+  }
+});
+
+export type { WeatherForwardDay } from "@/lib/weather-forward.server";
+
+/** The newest rows of the forward weather log, one line per station, day and forecast. Null when the store did not answer. */
+export const loadWeatherForwardLog = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/weather-forward.server").WeatherForwardDay[] | null> => {
+  try {
+    return await (await import("@/lib/weather-forward.server")).loadWeatherForwardLog();
+  } catch {
+    return null;
+  }
+});

@@ -1,0 +1,144 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Fold } from "@/components/ui/fold";
+import { loadCryptoMoodFn, type CryptoMood as Mood } from "@/lib/macro-extra.functions";
+
+// Two outside readings the site already collects for its prediction-market cards, shown on the Crypto tab: a
+// published mood index and the daily money in and out of the US bitcoin funds. Facts from their named sources.
+// Neither is this site's forecast and neither has been tested here as a signal. Display only.
+
+const DASH = "–";
+const ok = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+/** Millions of dollars, signed: "+$120.5M". */
+const flow = (v: number | null | undefined) => (ok(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}M` : DASH);
+const flowTone = (v: number | null | undefined) => (!ok(v) || v === 0 ? "text-muted" : v > 0 ? "text-up" : "text-down");
+const dayOf = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const isoDay = (iso: string) => {
+  const t = Date.parse(`${iso}T12:00:00Z`);
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : DASH;
+};
+
+export function CryptoMood() {
+  const fetchMood = useServerFn(loadCryptoMoodFn);
+  const [data, setData] = useState<Mood | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    fetchMood()
+      .then((d) => alive && setData(d))
+      .catch(() => alive && setData(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchMood]);
+
+  const fng = data?.fng ?? null;
+  const flows = data?.flows ?? null;
+  const today = fng?.days[0];
+  const weekAgo = today ? fng?.days.find((d) => Math.abs(today.time - d.time - 7 * 86400000) < 12 * 3600000) : undefined;
+  const values = fng?.days.map((d) => d.value) ?? [];
+  const fiveDay = flows ? flows.days.slice(0, 5).reduce((sum, d) => sum + d.total, 0) : null;
+
+  return (
+    <section className="mb-4 rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">Crypto mood and fund flows, from outside sources</h2>
+        <p className="mt-1 max-w-3xl text-xs text-muted">
+          Two published readings, each from its named source. They are facts about the recent past, not this site's forecast, and neither has been tested here as a signal. The mood index is mostly Bitcoin's own recent price moves restated, and fund flows tend to follow the price as much as lead it.
+        </p>
+      </div>
+      {data === undefined && <p className="px-4 py-4 text-sm text-muted">Reading the outside sources…</p>}
+      {data === null && <p className="px-4 py-4 text-sm text-down">The outside readings did not load.</p>}
+      {data && (
+        <div className="grid grid-cols-1 gap-3 px-4 py-3 lg:grid-cols-2">
+          <div className="rounded-xl border border-border bg-bg px-4 py-3">
+            <h3 className="text-sm font-medium">Crypto Fear and Greed Index</h3>
+            <p className="text-xs text-muted">
+              Source: {fng ? <a href={fng.page} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">alternative.me</a> : "alternative.me"}
+            </p>
+            {fng && today ? (
+              <>
+                <p className="mt-2">
+                  <span className="font-mono text-lg">{today.value}</span> <span className="text-sm">{today.label}</span> <span className="text-xs text-muted">on {dayOf(today.time)}</span>
+                </p>
+                <p className="font-mono text-xs text-muted">
+                  a week earlier {weekAgo ? `${weekAgo.value} (${weekAgo.label})` : DASH} · lowest {values.length ? Math.min(...values) : DASH} and highest {values.length ? Math.max(...values) : DASH} over the {fng.days.length} days read
+                </p>
+                <Fold summary="Day by day" hint={`${fng.days.length} days, newest first`} className="mt-2" inset>
+                  <table className="w-full text-left">
+                    <thead className="text-xs uppercase tracking-wider text-muted">
+                      <tr>
+                        <th className="py-1 pr-3 font-medium">Day</th>
+                        <th className="py-1 pr-3 text-right font-medium">Index</th>
+                        <th className="py-1 font-medium">The source's word for it</th>
+                      </tr>
+                    </thead>
+                    <tbody className="font-mono text-xs">
+                      {fng.days.map((d) => (
+                        <tr key={d.time} className="border-t border-border">
+                          <td className="py-1 pr-3 font-sans">{dayOf(d.time)}</td>
+                          <td className="py-1 pr-3 text-right">{d.value}</td>
+                          <td className="py-1 font-sans text-muted">{d.label}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </Fold>
+                <p className="mt-2 text-xs text-muted">One number a day from 0 (extreme fear) to 100 (extreme greed), built by alternative.me from Bitcoin's recent swings and momentum, trading volume, social-media activity, Bitcoin's share of the crypto market and search trends. A description of mood, not a forecast of price.</p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Not read this time.</p>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-border bg-bg px-4 py-3">
+            <h3 className="text-sm font-medium">Money into and out of the US bitcoin funds</h3>
+            <p className="text-xs text-muted">
+              Source: {flows ? <a href={flows.page} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">bitbo.io (BitcoinTreasuries.com)</a> : "bitbo.io (BitcoinTreasuries.com)"}
+            </p>
+            {flows && flows.days[0] ? (
+              <>
+                <p className="mt-2">
+                  <span className={`font-mono text-lg ${flowTone(flows.days[0].total)}`}>{flow(flows.days[0].total)}</span> <span className="text-xs text-muted">net on {isoDay(flows.days[0].date)}, all funds together</span>
+                </p>
+                <p className="font-mono text-xs text-muted">last {Math.min(5, flows.days.length)} trading days together {flow(fiveDay)}</p>
+                <Fold summary="By fund, day by day" hint={`${flows.days.length} trading days, ${flows.funds.length} funds`} className="mt-2" inset>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left">
+                      <thead className="text-xs uppercase tracking-wider text-muted">
+                        <tr>
+                          <th className="py-1 pr-3 font-medium">Fund</th>
+                          {flows.days.map((d) => (
+                            <th key={d.date} className="whitespace-nowrap py-1 pl-3 text-right font-medium">{isoDay(d.date)}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="font-mono text-xs">
+                        {flows.funds.map((fund) => (
+                          <tr key={fund} className="border-t border-border">
+                            <td className="py-1 pr-3">{fund}</td>
+                            {flows.days.map((d) => (
+                              <td key={d.date} className={`whitespace-nowrap py-1 pl-3 text-right ${flowTone(d.byFund[fund])}`}>{flow(d.byFund[fund])}</td>
+                            ))}
+                          </tr>
+                        ))}
+                        <tr className="border-t border-border">
+                          <td className="py-1 pr-3 font-sans font-medium">All funds</td>
+                          {flows.days.map((d) => (
+                            <td key={d.date} className={`whitespace-nowrap py-1 pl-3 text-right ${flowTone(d.total)}`}>{flow(d.total)}</td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </Fold>
+                <p className="mt-2 text-xs text-muted">These funds hold bitcoin and trade like shares; each reports every trading day how much money came in (+) or went out (−), in millions of dollars. Money in means the fund bought bitcoin. The figures come out after the US market closes and issuers sometimes revise a day. Ethereum funds are not covered.</p>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Not read this time.</p>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { isBoardFailed, loadWrongBoard } from "@/lib/mispriced.functions";
+import { isFailed, loadOutsideRecord } from "@/lib/bets.functions";
+import type { OutsideGap } from "@/lib/outside-record";
 import type { DisagreePart, LockedPart, PastPart, WrongBoard } from "@/lib/mispriced.server";
 import type { LockedRow } from "@/lib/mispriced";
 import { perHundred } from "@/lib/upsets";
@@ -188,8 +190,22 @@ function LockedItem({ row, only }: { row: LockedRow; only?: string }) {
 
 const VERDICT: Record<string, string> = { "filling in": "filling in", usable: "usable", "nothing found": "nothing found" };
 
+/** One reading in the forward record, named the way both the board's rows and the record's open gaps name it. */
+const gapKey = (g: { venue: string; event: string; outcome: string; source: string; side: string }) => `${g.venue}|${g.event}|${g.outcome}|${g.source}|${g.side}`;
+
 function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
   const n = part.total;
+  // What was written down with each reading (the quote's two sides, the source's own time, how its chance was worked
+  // out) lives in the forward record's stored rows. They are read from this site's store, once, when the list is opened.
+  const fetchRecord = useServerFn(loadOutsideRecord);
+  const [stored, setStored] = useState<Map<string, OutsideGap> | "loading" | "failed" | null>(null);
+  const readStored = (open: boolean) => {
+    if (!open || stored) return;
+    setStored("loading");
+    fetchRecord()
+      .then((r) => setStored(r && !isFailed(r) && Array.isArray(r.gaps) ? new Map(r.gaps.map((g) => [gapKey(g), g])) : "failed"))
+      .catch(() => setStored("failed"));
+  };
   return (
     <Panel label="Another market disagrees">
       <PanelHeader eyebrow="Another market disagrees · unproven" title={n ? `${plural(n, "bet")} where another market disagrees` : "No outside market disagrees by 5 points or more right now"}>
@@ -198,7 +214,7 @@ function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
       {n === 0 ? (
         <Status kind="empty">{part.marks ? "No comparable outside market is 5 points or more away from an asking price, after the fee, at its latest reading." : "The forward record has no readings yet; it starts with the collector's next run."}</Status>
       ) : (
-        <Fold summary={n > part.rows.length ? `The ${part.rows.length} with the most to gain if the other market is right, of ${n}` : `The ${plural(n, "bet")}`} hint="each with that source's record">
+        <Fold summary={n > part.rows.length ? `The ${part.rows.length} with the most to gain if the other market is right, of ${n}` : `The ${plural(n, "bet")}`} hint="each with that source's record" onToggle={readStored}>
           <ul className="-mx-4 -my-3 divide-y divide-border">
             {part.rows.map((g, i) => (
               <li key={`${g.venue}-${g.event}-${g.outcome}-${g.source}-${i}`} className="px-4 py-3 sm:px-5">
@@ -214,8 +230,9 @@ function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
                   <Chance value={`${pts(g.sourceChance)} vs ${pts(g.price)}`} note="source vs asking price" size="md" />
                 </span>
                 <span className="mt-1 block text-[13px]" suppressHydrationWarning>
-                  {g.source} gave "{g.side}" {pts(g.sourceChance)} in 100; {only ? "the exchange" : VENUE[g.venue]} asked <span className="font-mono">{cents(g.price)}</span> plus a fee of <span className="font-mono">{cents(g.fee)}</span>. Both read together {when(g.readAt)}; either may have moved since.
+                  {g.source} gave "{g.side}" {pts(g.sourceChance)} in 100; {only ? "the exchange" : VENUE[g.venue]} asked <span className="font-mono">{cents(g.price)}</span> plus a fee of <span className="font-mono">{cents(g.fee)}</span>. Both read together {when(g.readAt)}; either may have moved since. {g.closesAt ? `The bet closes ${when(g.closesAt)}.` : "The exchange gave no closing time for the bet."}
                 </span>
+                <StoredReading stored={stored} row={stored instanceof Map ? stored.get(gapKey(g)) : undefined} />
                 <span className="mt-1 block text-[13px] text-muted">
                   If {g.source} is right, a dollar returns {pct(g.ifSourceRight)} on average. {g.ifExchangeRight != null ? `If the exchange's price is right, it returns ${pct(g.ifExchangeRight)} on average.` : "The exchange's middle price was not quoted, so what it loses if the exchange is right is not known."} If the side wins, a dollar returns {pct(g.ifWins)}; if it loses, the dollar is gone.
                 </span>
@@ -236,6 +253,18 @@ function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
         </p>
       </Fold>
     </Panel>
+  );
+}
+
+/** What the forward record wrote down with a reading, beyond the two figures compared: display only. */
+function StoredReading({ stored, row }: { stored: Map<string, OutsideGap> | "loading" | "failed" | null; row: OutsideGap | undefined }) {
+  if (stored == null || stored === "loading") return <span className="mt-1 block text-[13px] text-muted">Reading what was written down with this figure…</span>;
+  if (stored === "failed") return <span className="mt-1 block text-[13px] text-muted">What was written down with this figure (the quote's two sides, the source's own time and how its chance was worked out) could not be read just now.</span>;
+  if (!row) return <span className="mt-1 block text-[13px] text-muted">The stored reading behind this row was not among those read back just now, so its quote's two sides, the source's own time and how its chance was worked out are not shown.</span>;
+  return (
+    <span className="mt-1 block text-[13px] text-muted" suppressHydrationWarning>
+      Written down with it: the most anyone offered for "yes" was <span className="font-mono">{row.bid == null ? "–" : cents(Number(row.bid))}</span> and the least anyone asked was <span className="font-mono">{row.ask == null ? "–" : cents(Number(row.ask))}</span>. The source's own time for its figure: {row.sourceAsOf ? when(row.sourceAsOf) : "–"}. How its chance was worked out: {row.method ? row.method : "nothing written down (the source publishes the chance itself, or the reading is from before this was kept)."}
+    </span>
   );
 }
 

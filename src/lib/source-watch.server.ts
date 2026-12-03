@@ -67,3 +67,13 @@ export async function loadSourceWatch(sql: Sql): Promise<SourceWatch | null> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = ${WATCH_KEY}`;
   return row ? asJson<SourceWatch>(row.value) : null;
 }
+
+/** Each source's stored history and when it was last written. Read from the store only; nothing is probed. */
+export type SourceHistoryView = { at: string | null; sources: SourceHistory };
+
+export async function loadSourceHistory(sql: Sql): Promise<SourceHistoryView | null> {
+  const [row] = await sql<{ value: unknown; at: string | null }>`select value, at::text as at from kv where key = ${HISTORY_KEY}`;
+  if (!row) return null;
+  const sources = asJson<SourceHistory>(row.value);
+  return sources && typeof sources === "object" ? { at: row.at, sources } : null;
+}

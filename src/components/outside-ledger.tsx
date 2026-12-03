@@ -6,6 +6,15 @@ import type { OutsideRecord } from "@/lib/outside-ledger.server";
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(Number(x)) ? "–" : `${pts(Number(x))}¢`);
+/** A stored time on the visitor's clock; the stored text itself when it is not a time; "–" when there is none. */
+const when = (iso: string | null | undefined) => {
+  if (typeof iso !== "string" || !iso.trim()) return "–";
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso.trim().slice(0, 40);
+};
+/** A log-loss score to three places, or "–". */
+const loss = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toFixed(3) : "–");
 
 /**
  * Where an outside source and the exchange disagree by enough to cover the cost of buying, and the running
@@ -60,12 +69,13 @@ export function OutsideLedger({ only }: { only?: string }) {
         {gaps.length > 0 ? (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
-              <caption className="px-3 py-2 text-left text-xs text-muted">Open now, widest first, each at its source's latest reading. The source's chance and the exchange's quote are both from that moment; the quote may have moved since.</caption>
+              <caption className="px-3 py-2 text-left text-xs text-muted">Open now, widest first, each at its source's latest reading. The source's chance and the exchange's quote are both from that moment; the quote may have moved since. "Bid / ask" is the most anyone offered to pay for "yes" and the least anyone asked for it at that reading. "Figure from" is the time the source gave for its own figure.</caption>
               <thead className="text-xs text-muted">
                 <tr>
                   <th className="px-3 py-1.5 font-medium">Bet</th>
                   <th className="px-2 py-1.5 font-medium">Source</th>
                   <th className="px-2 py-1.5 text-right font-medium">Source says</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Bid / ask (yes)</th>
                   <th className="px-2 py-1.5 text-right font-medium">Costs</th>
                   <th className="px-3 py-1.5 text-right font-medium">Gap after fee</th>
                 </tr>
@@ -80,9 +90,26 @@ export function OutsideLedger({ only }: { only?: string }) {
                       <span className="block text-muted">
                         {g.side === "yes" ? "Yes" : "No"} on "{g.outcome}" · {VENUE[g.venue] ?? g.venue}
                       </span>
+                      <span className="block text-muted" suppressHydrationWarning>
+                        Read {when(g.at)} · closes {when(g.closesAt)}
+                      </span>
                     </td>
-                    <td className="px-2 py-1.5 text-muted">{g.source}</td>
+                    <td className="px-2 py-1.5 text-muted">
+                      {g.source}
+                      <span className="block" suppressHydrationWarning>Figure from {when(g.sourceAsOf)}</span>
+                      {g.method ? (
+                        <details>
+                          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-primary [&::-webkit-details-marker]:hidden">
+                            <span aria-hidden="true" className="fold-chev">›</span> How it was worked out
+                          </summary>
+                          <p className="max-w-xs whitespace-normal break-words">{g.method}</p>
+                        </details>
+                      ) : (
+                        <span className="block">How it was worked out: nothing written down</span>
+                      )}
+                    </td>
                     <td className="px-2 py-1.5 text-right font-mono">{pts(g.side === "yes" ? g.chance : 1 - g.chance)}</td>
+                    <td className="whitespace-nowrap px-2 py-1.5 text-right font-mono">{cents(g.bid)} / {cents(g.ask)}</td>
                     <td className="px-2 py-1.5 text-right font-mono">{pts(g.price)}¢</td>
                     <td className="px-3 py-1.5 text-right font-mono">+{pts(g.edge)}</td>
                   </tr>
@@ -97,7 +124,7 @@ export function OutsideLedger({ only }: { only?: string }) {
         {sources.length > 0 && (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
-              <caption className="px-3 py-2 text-left text-xs text-muted">The record by source. "Result" is the average return per dollar staked on settled paper trades, after fees.</caption>
+              <caption className="px-3 py-2 text-left text-xs text-muted">The record by source. "Result" is the average return per dollar staked on settled paper trades, after fees. The two "miss" columns score how far off the source's chance and the exchange's middle price were on the readings that have settled (log loss: the penalty grows the more confident and wrong a figure was), averaged over the count in "Scored": lower is better, and a source lower than the price was the closer of the two. It is shown for the record and decides nothing; the verdict rests on the paper trades alone.</caption>
               <thead className="text-xs text-muted">
                 <tr>
                   <th className="px-3 py-1.5 font-medium">Source</th>
@@ -105,6 +132,9 @@ export function OutsideLedger({ only }: { only?: string }) {
                   <th className="px-2 py-1.5 text-right font-medium">Open</th>
                   <th className="px-2 py-1.5 text-right font-medium">Settled</th>
                   <th className="px-2 py-1.5 text-right font-medium">Result</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Source's miss</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Price's miss</th>
+                  <th className="px-2 py-1.5 text-right font-medium">Scored</th>
                   <th className="px-3 py-1.5 font-medium">Verdict</th>
                 </tr>
               </thead>
@@ -116,6 +146,9 @@ export function OutsideLedger({ only }: { only?: string }) {
                     <td className="px-2 py-1 text-right">{s.open}</td>
                     <td className="px-2 py-1 text-right">{s.settled.entries} in {s.settled.blocks}</td>
                     <td className="px-2 py-1 text-right">{s.settled.entries ? `${signed(s.settled.mean)}${s.settled.se > 0 ? ` (${s.settled.t.toFixed(1)} se)` : ""}` : "—"}</td>
+                    <td className="px-2 py-1 text-right">{loss(s.sourceLoss)}</td>
+                    <td className="px-2 py-1 text-right">{loss(s.priceLoss)}</td>
+                    <td className="px-2 py-1 text-right">{typeof s.scored === "number" && Number.isFinite(s.scored) ? s.scored.toLocaleString() : "–"}</td>
                     <td className={`px-3 py-1 font-sans ${s.verdict === "usable" ? "text-up" : "text-muted"}`}>{s.verdict === "usable" ? "Has beaten the price" : s.verdict === "nothing found" ? "Tested forward: did not beat the price" : `Filling in: ${s.settled.blocks} of ${record.needed} questions`}</td>
                   </tr>
                 ))}

@@ -136,6 +136,8 @@ export type OutsideEvidence = {
   value: string;
   detail: string;
   method: string;
+  /** When the source's figure is from, as the reader or the forward record gave it (an ISO time); null when it gave none. Shown only: it never changes the chance or the tier. */
+  asOf: string | null;
   /** Market-derived and comparable to the price (Amendment 1's allow-list). Everything else is a model, a base rate or background. */
   comparable: boolean;
   /** Whether its chance is for the pick, for another outcome of the question, or it gives no chance. */
@@ -424,6 +426,7 @@ export function predict(input: PredictInput): Prediction | null {
       value: typeof r.value === "string" ? r.value : "",
       detail: typeof r.detail === "string" ? r.detail : "",
       method: typeof r.method === "string" ? r.method : "",
+      asOf: typeof r.asOf === "string" && r.asOf ? r.asOf : null,
       comparable: comparable && hasChance,
       about,
       outcome: hasChance ? String(r.chanceFor) : null,

@@ -102,6 +102,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                   <th className="px-2 py-2 font-medium">Last close</th>
                   <th className="px-2 py-2 font-medium">Exit line</th>
                   <th className="px-2 py-2 font-medium">Room above the line</th>
+                  <th className="px-2 py-2 font-medium">Next check</th>
+                  <th className="px-2 py-2 font-medium">Pullback day?</th>
                   <th className="px-2 py-2 font-medium">Equal amounts</th>
                   <th className="px-4 py-2 font-medium">Equal risk</th>
                 </tr>
@@ -122,6 +124,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                       <td className="px-2 py-2">{money(fund.price)}</td>
                       <td className="px-2 py-2">{level ? money(level) : "—"}</td>
                       <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null ? "—" : signed(room)}</td>
+                      <td className="whitespace-nowrap px-2 py-2">{fund.checkOn || "–"}</td>
+                      <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "Yes" : `No: ${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low`}</td>
                       <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
                       <td className="px-4 py-2">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>
                     </tr>
@@ -129,7 +133,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                 })}
                 <tr className="border-t border-border text-muted">
                   <td className="px-4 py-2 font-sans">Cash</td>
-                  <td className="px-2 py-2" colSpan={4}></td>
+                  <td className="px-2 py-2" colSpan={6}></td>
                   <td className="px-2 py-2">{trendNow ? pct(trendNow.cash) : "—"}</td>
                   <td className="px-4 py-2">{parityNow ? pct(parityNow.cash) : "—"}</td>
                 </tr>
@@ -143,6 +147,12 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
               {held.length} of {now.funds.length} funds are held{out.length ? `; ${out.map((fund) => fund.symbol).join(", ")} ${out.length === 1 ? "is" : "are"} below ${out.length === 1 ? "its" : "their"} line and held as cash` : ""}.
             </li>
             <li>The reading is taken at month-ends only, as it was when scored. A fund that dips below its line mid-month and recovers by month-end was never sold. "Room above the line" uses the latest close against the line as it stood at the last month-end, so it is a guide to how close an exit is, not the test itself. These lines count dividends, as the rule was scored, so a fund's line here sits a little below the one on its chart, which uses prices as traded.</li>
+            <li>
+              Over the latest session ({now.asOf}) the nine funds moved {typeof now.dayMove === "number" && Number.isFinite(now.dayMove) ? signed(now.dayMove, 2) : "–"} on average: what always holding all nine in equal amounts did that day. One day's move is shown for the record and says nothing about the next.
+            </li>
+            <li>
+              "Next check" is the day of the next month-end reading, when a fund is next held or sold. "Pullback day?" says whether the fund {fundTiming.pullback.rule} at the latest close. That entry day was tested here and {fundTiming.pullback.pass ? "passed" : "did not pass"} (see "When to get in and out of a fund" below), so it is shown for the record and is not a tested signal.
+            </li>
             <li>The rule is the same for everyone. It does not know your taxes, your time horizon or what else you own. Selling a fund can create a tax bill that the scoring did not charge.</li>
           </ul>
         )}

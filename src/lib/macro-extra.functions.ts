@@ -1,0 +1,24 @@
+import { createServerFn } from "@tanstack/react-start";
+import type { CryptoMood, MacroExtra } from "@/lib/macro-extra.server";
+
+export type { BankLine, BlsLine, CryptoMood, EiaLine, MacroExtra, NowcastRow, YieldLine } from "@/lib/macro-extra.server";
+
+/** Outside figures for the Macro tab: published facts and other markets' prices, each from a reader the site already has. Null only if the gathering itself broke. */
+export const loadMacroExtraFn = createServerFn({ method: "GET" }).handler(async (): Promise<MacroExtra | null> => {
+  try {
+    const { loadMacroExtra } = await import("@/lib/macro-extra.server");
+    return await loadMacroExtra(Date.now());
+  } catch {
+    return null;
+  }
+});
+
+/** Outside readings for the Crypto tab: the fear and greed index and the US bitcoin funds' daily flows. */
+export const loadCryptoMoodFn = createServerFn({ method: "GET" }).handler(async (): Promise<CryptoMood | null> => {
+  try {
+    const { loadCryptoMood } = await import("@/lib/macro-extra.server");
+    return await loadCryptoMood(Date.now());
+  } catch {
+    return null;
+  }
+});

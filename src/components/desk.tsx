@@ -32,7 +32,7 @@ import { AnalystInsider } from "@/components/analyst-insider";
 import { LiveMonitorPage } from "@/components/live-monitor";
 import { pickLine } from "@/lib/pick-record";
 import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
-import { loadEconomy, loadPolitics, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
+import { loadEconomy, loadPolitics, type CardReadFull, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
 import { FACTORS } from "@/lib/factors";
 import { factorResults } from "@/lib/factor-results";
 import { rotationResults } from "@/lib/rotation-results";
@@ -82,6 +82,13 @@ import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { macroResults, type MacroRow } from "@/lib/macro-results";
 import { loadNfl, type NflBoard, type NflPick } from "@/lib/nfl.functions";
 import { POSITIONS, type Pos } from "@/lib/nfl-model";
+import { ScreenHistory } from "@/components/screen-history";
+import { MacroExtraSection } from "@/components/macro-extra";
+import { CryptoMood } from "@/components/crypto-mood";
+import { CryptoBoard } from "@/components/crypto-board";
+import { WeatherPickTables } from "@/components/weather-pick-tables";
+import { PropsBook } from "@/components/props-book";
+import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 
 type Tab = "picks" | "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder";
 
@@ -764,6 +771,7 @@ export function Desk() {
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
+        {tab === "crypto" && <CryptoMood />}
         {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} now={now} />}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
@@ -789,6 +797,7 @@ export function Desk() {
                 setTab("markets");
               }}
             />
+            {tab === "crypto" && <CryptoBoard />}
             {tab === "equity" && (
               <>
                 <CatalystList rows={catalysts} />
@@ -2496,7 +2505,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
                   </span>
                   <span className="shrink-0 text-right">
                     <span className={`text-sm tabular-nums ${row.gap >= 0 ? "text-up" : "text-down"}`}>{signed(row.gap)}</span>
-                    <span className="ml-2 text-xs text-muted">{Math.abs(row.multiple).toFixed(1)}× usual · {row.price.toFixed(2)} at {time(row.tradedAt)}</span>
+                    <span className="ml-2 text-xs text-muted">{Math.abs(row.multiple).toFixed(1)}× usual · {row.price.toFixed(2)} at {time(row.tradedAt)}{Number.isFinite(row.prevClose) ? ` · last close ${row.prevClose.toFixed(2)}` : ""}</span>
                   </span>
                 </button>
               </li>
@@ -2514,7 +2523,8 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
   const board = result.board;
   const pc = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
   const signed = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
-  const column: Record<string, "surge" | "plunge" | "high63" | "low63"> = { surge: "surge", plunge: "plunge", high: "high63", low: "low63" };
+  const avgMove = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : signed(x, 2));
+  const column: Record<string, "surge" | "plunge" | "high63" | "low63"> ={ surge: "surge", plunge: "plunge", high: "high63", low: "low63" };
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -2558,9 +2568,14 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                       On ten years of {screenResults.names} large markets: higher {screenResults.horizon} sessions later {pc(past.first.hits + past.second.hits, pastN)} of {pastN.toLocaleString()} times, against {pc(past.first.baseHits + past.second.baseHits, pastBaseN)} on any day. Verdict: {past.verdict}.
                     </p>
                   )}
+                  {past && (
+                    <p className="mt-1 text-xs text-muted">
+                      Average move over those {screenResults.horizon} sessions: {avgMove(past.avg)} after a flag, {avgMove(past.baseAvg)} on any day. First half of the ten years: higher {pc(past.first.hits, past.first.n)} of {past.first.n.toLocaleString()} flags (any day {pc(past.first.baseHits, past.first.baseN)}); second half: {pc(past.second.hits, past.second.n)} of {past.second.n.toLocaleString()} (any day {pc(past.second.baseHits, past.second.baseN)}).
+                    </p>
+                  )}
                   <p className="mt-1 text-xs text-muted">
                     {live && live.flagged
-                      ? `Since this scan began: higher ${pc(live.up, live.flagged)} of ${live.flagged.toLocaleString()} flags, against ${pc(board.base.up, board.base.n)} for every stock scanned.`
+                      ? `Since this scan began: higher ${pc(live.up, live.flagged)} of ${live.flagged.toLocaleString()} flags, against ${pc(board.base.up, board.base.n)} for every stock scanned. Average move over those ${screenResults.horizon} sessions: ${avgMove(live.avg)} after a flag, ${avgMove(board.base.avg)} for every stock scanned.`
                       : `Since this scan began: nothing graded yet. A flag is graded ${screenResults.horizon} sessions after it is raised.`}
                   </p>
                 </div>
@@ -2574,11 +2589,11 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                           <span className="min-w-0">
                             <span className="font-mono text-sm">{row.symbol}</span>
                             <span className="ml-2 truncate text-xs text-muted">{market.n}</span>
-                            <span className="block text-xs text-muted">{market.sec}{market.cap ? ` · $${market.cap >= 1000 ? `${(market.cap / 1000).toFixed(0)}B` : `${market.cap}M`}` : ""}</span>
+                            <span className="block text-xs text-muted">{market.sec}{market.ind ? ` · ${market.ind}` : ""}{market.cap ? ` · $${market.cap >= 1000 ? `${(market.cap / 1000).toFixed(0)}B` : `${market.cap}M`}` : ""}</span>
                           </span>
                           <span className="text-right font-mono text-xs">
                             <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{signed(row.ret1)}</span>
-                            <span className="block text-xs text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}× usual` : ""} · 20d {signed(row.ret20, 0)}</span>
+                            <span className="block text-xs text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}× usual` : ""} · 5d {Number.isFinite(row.ret5) ? signed(row.ret5, 0) : "–"} · 20d {signed(row.ret20, 0)}</span>
                           </span>
                         </button>
                       </li>
@@ -2595,6 +2610,8 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
       <ShortInterestSection />
 
       <AnalystInsider />
+
+      <ScreenHistory />
 
       <p className="text-xs text-muted">
         {board?.days ? `${board.days} session${board.days === 1 ? "" : "s"} stored so far. ` : ""}The scan runs once a day after the US close. Refresh the list of stocks with <span className="font-mono">npm run universe:update</span>, and re-score the screens with <span className="font-mono">npm run backtest:screens</span>.
@@ -2831,6 +2848,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             <p className="text-xs text-muted">
               {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString()} stocks.` : "The ranking is refreshed once a day after the close."}
               {dropped > 0 ? ` ${dropped} of the top tenth were left out for falling below their level of a year ago.` : ""}
+              {result?.updatedAt ? ` The stored lists were last written ${result.updatedAt} UTC.` : ""}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -3348,6 +3366,41 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             </li>
           ))}
         </ul>
+        {other.length > 0 && (
+          <Fold summary={`All ${other.length} names stored for this rule, with their figures`} hint={result?.updatedAt ? `written ${result.updatedAt} UTC` : "in the rule's own order"}>
+            <p className="mb-2 text-xs text-muted">
+              The list above shows the 20 largest companies. This is everything stored, in the rule's own order. "Rule's number" is the figure the rule ranks on ({factor.blurb}), shown as stored; its unit differs from rule to rule. "Last month" is the stock's price change over the latest month. "Six-month too" marks a stock that is also in the top tenth over six months. None of these rules earned a place, so this is for reference only.
+            </p>
+            <div className="max-h-[30rem] overflow-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="sticky top-0 bg-surface uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="py-2 pr-2 text-right font-medium">Rank</th>
+                    <th className="px-2 py-2 font-medium">Stock</th>
+                    <th className="px-2 py-2 font-medium">Sector</th>
+                    <th className="px-2 py-2 text-right font-medium">Rule's number</th>
+                    <th className="px-2 py-2 text-right font-medium">Last month</th>
+                    <th className="px-2 py-2 font-medium">Above a year ago</th>
+                    <th className="py-2 pl-2 font-medium">Six-month too</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono">
+                  {other.map((pick, i) => (
+                    <tr key={pick.symbol} className="cursor-pointer border-t border-border hover:bg-surface-2" onClick={() => onOpen(pick)}>
+                      <td className="py-1.5 pr-2 text-right text-muted">{pick.rank ?? i + 1}</td>
+                      <td className="px-2 py-1.5 font-sans"><span className="font-mono text-sm">{pick.symbol}</span> <span className="text-muted">{pick.name}</span></td>
+                      <td className="px-2 py-1.5 font-sans text-muted">{pick.sector || "–"}</td>
+                      <td className="px-2 py-1.5 text-right">{typeof pick.score === "number" && Number.isFinite(pick.score) ? pick.score.toFixed(3) : "–"}</td>
+                      <td className="px-2 py-1.5 text-right">{pick.month1 != null && Number.isFinite(pick.month1) ? pc(pick.month1) : "–"}</td>
+                      <td className="px-2 py-1.5 font-sans text-muted">{pick.up12 == null ? "–" : pick.up12 ? "yes" : "no"}</td>
+                      <td className="py-1.5 pl-2 font-sans text-muted">{pick.six == null ? "–" : pick.six ? "yes" : "no"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Fold>
+        )}
       </section>
     </div>
   );
@@ -3355,6 +3408,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
 
 function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
   const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+  const money = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const r = portfolioResults;
   const yard = r.rows.find((row) => row.id === "sixty");
   const calm = r.rows.find((row) => row.id === "parityTrend");
@@ -3389,6 +3443,9 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
             }}
           />
         )}
+        <p className="mt-3 max-w-3xl text-xs text-muted">
+          More on that risk forecast, over the same {r.risk.months} months: forecast and outcome moved together with a correlation of {Number.isFinite(r.risk.correlation) ? r.risk.correlation.toFixed(2) : "–"} (1 would be a perfect match, 0 no link at all), and in the middle month the swing that followed was {Number.isFinite(r.risk.median) ? r.risk.median.toFixed(2) : "–"} times the forecast (1.00 would be spot on).
+        </p>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
@@ -3430,6 +3487,37 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
             </tbody>
           </table>
         </div>
+        <Fold summary="Each half of the history on its own" hint={`before and after ${r.split}`} className="border-t border-border">
+          <p className="mb-2 text-xs text-muted">The table above gives the whole period, with only the ratio split in two. These are the same three figures for each half: the yearly return, the yearly swing, and the worst fall from a high to the low that followed.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="py-2 pr-2 font-medium">Rule</th>
+                  <th className="px-2 py-2 text-right font-medium">1st half: a year</th>
+                  <th className="px-2 py-2 text-right font-medium">Swing</th>
+                  <th className="px-2 py-2 text-right font-medium">Worst fall</th>
+                  <th className="px-2 py-2 text-right font-medium">2nd half: a year</th>
+                  <th className="px-2 py-2 text-right font-medium">Swing</th>
+                  <th className="py-2 pl-2 text-right font-medium">Worst fall</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {r.rows.map((row) => (
+                  <tr key={row.id} className="border-t border-border">
+                    <td className="py-2 pr-2 font-sans">{RULES.find((x) => x.id === row.id)?.label ?? row.id}</td>
+                    <td className="px-2 py-2 text-right">{pc(row.first.yearly)}</td>
+                    <td className="px-2 py-2 text-right">{pc(row.first.swing)}</td>
+                    <td className="px-2 py-2 text-right text-down">{pc(row.first.worstFall, 0)}</td>
+                    <td className="px-2 py-2 text-right">{pc(row.second.yearly)}</td>
+                    <td className="px-2 py-2 text-right">{pc(row.second.swing)}</td>
+                    <td className="py-2 pl-2 text-right text-down">{pc(row.second.worstFall, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
         <p className="border-t border-border px-4 py-3 text-xs text-muted">Cash earns nothing here and no trading cost is charged. Re-run with <span className="font-mono">npm run backtest:portfolio</span>.</p>
       </section>
 
@@ -3446,6 +3534,10 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                   <th className="px-4 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">Trend</th>
                   <th className="px-2 py-2 text-right font-medium">Past 60 days' swing</th>
+                  <th className="px-2 py-2 text-right font-medium">Last close</th>
+                  <th className="px-2 py-2 text-right font-medium">Ten-month average</th>
+                  <th className="px-2 py-2 text-right font-medium">Next check level</th>
+                  <th className="px-2 py-2 font-medium">Dip day?</th>
                   {RULES.map((rule) => (
                     <th key={rule.id} className="px-2 py-2 text-right font-medium">{rule.label}</th>
                   ))}
@@ -3460,19 +3552,23 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                     </td>
                     <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up == null ? "—" : fund.up ? "up" : "down"}</td>
                     <td className="px-2 py-2 text-right text-muted">{pc(fund.yearlySwing, 0)}</td>
+                    <td className="px-2 py-2 text-right">{money(fund.price)}</td>
+                    <td className="px-2 py-2 text-right text-muted">{money(fund.line)}</td>
+                    <td className="px-2 py-2 text-right text-muted">{money(fund.exit)}</td>
+                    <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "yes" : `no (${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low)`}</td>
                     {now.rules.map((rule) => (
                       <td key={rule.id} className="px-2 py-2 text-right">{rule.weights[fund.symbol] ? pc(rule.weights[fund.symbol], 0) : <span className="text-muted">—</span>}</td>
                     ))}
                   </tr>
                 ))}
                 <tr className="border-t border-border">
-                  <td className="px-4 py-2 font-sans" colSpan={3}>Cash</td>
+                  <td className="px-4 py-2 font-sans" colSpan={7}>Cash</td>
                   {now.rules.map((rule) => (
                     <td key={rule.id} className="px-2 py-2 text-right">{rule.cash > 0.005 ? pc(rule.cash, 0) : <span className="text-muted">—</span>}</td>
                   ))}
                 </tr>
                 <tr className="border-t border-border text-primary">
-                  <td className="px-4 py-2 font-sans" colSpan={3}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
+                  <td className="px-4 py-2 font-sans" colSpan={7}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
                   {now.rules.map((rule) => (
                     <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
                   ))}
@@ -3480,6 +3576,11 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
               </tbody>
             </table>
           </div>
+        )}
+        {now && (
+          <p className="border-t border-border px-4 py-3 text-xs text-muted">
+            Prices count dividends, as the rules were scored. "Ten-month average" is the fund's average month-end close over the last ten finished months: the trend rules hold a fund only while it closed the last month above that. "Next check level" is what its close must beat at the next month-end check{now.funds[0]?.checkOn ? `, on ${now.funds[0].checkOn}` : ""}, to stay held. "Dip day" is a description of today: the fund is above its 200-session average and closed at the lowest of its last ten sessions. Over the latest session the nine funds moved {now.dayMove != null && Number.isFinite(now.dayMove) ? `${now.dayMove >= 0 ? "+" : "−"}${Math.abs(now.dayMove * 100).toFixed(2)}%` : "–"} on average, which is what holding all nine in equal amounts did that day; one day says nothing about the next.
+          </p>
         )}
       </section>
     </div>
@@ -3491,6 +3592,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
   const blend = crowdResults.sourceTest;
   const blendScore = blend.sources.find((x) => x.id === blend.source)?.ours ?? c.ours;
   const temp = (x: number | null) => (x == null ? "—" : `${x.toFixed(1)}°F`);
+  const closeTime = (iso: string | null) => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "at a time the exchange has not posted");
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -3509,6 +3611,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
       </section>
       <PickScore group="Weather" />
       <WeatherForwardRecord />
+      <WeatherPickTables />
       <p className="max-w-3xl text-sm text-muted">
         Tested on the past: on 834 station-days from May to November 2025, each priced a day and a half ahead, our forecast's likeliest range was right 273 times and the crowd's favourite 373. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
       </p>
@@ -3522,6 +3625,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                 {city.shift != null && city.spread != null
                   ? `Over the last ${city.sample} days the official ${city.station} reading ran ${Math.abs(city.shift).toFixed(1)}°F ${city.shift >= 0 ? "above" : "below"} the day-ahead forecast on average, and was within 2°F on ${city.within2} of them.`
                   : `Too few recent days to correct for ${city.station}; the three-model average is used as it stands.`}
+                {city.spread != null && Number.isFinite(city.spread) ? ` Those misses were scattered by about ${city.spread.toFixed(1)}°F either side of that average (a measure of scatter, never taken as less than 1°F), and that figure sets how widely our chances are spread across the ranges.` : ""}
               </p>
             </div>
             {!city.days.length && <p className="px-4 py-6 text-sm text-muted">No open contracts with a tight quote right now.</p>}
@@ -3538,6 +3642,12 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       {forecast.ensemble != null && city.shift != null ? ` · three models ${temp(forecast.ensemble)}` : ""}
                     </p>
                   </div>
+                  <p className="mt-0.5 text-xs text-muted" suppressHydrationWarning>
+                    {forecast.members > 0 ? `Our figure averages ${forecast.members} weather ${forecast.members === 1 ? "model" : "models"} for this day.` : "No weather model had a figure for this day."}{" "}
+                    {new Set(forecast.rows.map((row) => row.closes)).size <= 1
+                      ? `Trading closes ${closeTime(forecast.closes)}.`
+                      : `Trading closes: ${forecast.rows.map((row) => `${row.label}, ${closeTime(row.closes)}`).join("; ")}.`}
+                  </p>
                   {crowdTop && (
                     <div className="mt-2">
                       <PickPair
@@ -3671,6 +3781,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
           </section>
         ))}
       </div>
+      <PropsBook />
     </div>
   );
 }
@@ -3710,7 +3821,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           <section key={event.id} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-sm font-medium">{event.title}</h2>
-              <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}</p>
+              <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}{Number.isFinite(event.volume) && event.volume > 0 ? ` · ${Math.round(event.volume).toLocaleString()} contracts traded so far` : ""}</p>
             </div>
             <div className="px-4 py-3">
               <EconPicks event={event} />
@@ -3720,6 +3831,11 @@ function Economy({ events }: { events: EconEvent[] | null }) {
                   <OddsBar key={row.ticker} label={row.label} p={row.crowd} note={row.ours == null ? undefined : `ours ${crowdPct(row.ours)}`} />
                 ))}
               </ul>
+              <p className="mt-2 text-xs text-muted" suppressHydrationWarning>
+                {new Set(event.rows.map((row) => row.closes)).size <= 1
+                  ? `Trading on these lines closes ${event.rows[0]?.closes ? when(event.rows[0].closes) : "at a time the exchange has not posted"}.`
+                  : `Trading closes: ${event.rows.map((row) => `${row.label}, ${row.closes ? when(row.closes) : "time not posted"}`).join("; ")}.`}
+              </p>
             </div>
           </section>
         ))}
@@ -3783,6 +3899,14 @@ function PickScore({ group }: { group: string }) {
         </div>
       )}
       <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
+      {t && t.events > 0 && (
+        <p className="mt-2 max-w-3xl text-xs text-muted">
+          The pick this page was showing as "Our pick" at the time (the crowd's on days when we had no say of our own) was right on {t.shownRight.toLocaleString()} of those {t.events.toLocaleString()} ({Math.round((100 * t.shownRight) / t.events)}%).
+          {t.rows > 0 && t.crowdMiss != null && t.oursMiss != null && Number.isFinite(t.crowdMiss) && Number.isFinite(t.oursMiss)
+            ? ` Miss score on the same ${t.rows.toLocaleString()} priced lines: crowd ${t.crowdMiss.toFixed(3)}, ours ${t.oursMiss.toFixed(3)}. It is the average squared gap between the chance given and what happened (0 or 1), so lower is better and always saying 50% scores 0.250.`
+            : ""}
+        </p>
+      )}
       <p className="mt-2 max-w-3xl text-sm">
         Pick with the better record on this page: <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>. <span className="text-muted">{betterPick(group, t).why.replace(/^./, (ch) => ch.toUpperCase())}. Each card shows both: our own call, and this one.</span>
       </p>
@@ -3792,8 +3916,13 @@ function PickScore({ group }: { group: string }) {
 }
 
 /** Outside figures about a card's question: each source's own number, named and linked. Context, never a pick. */
-function CardReads({ reads }: { reads?: Array<{ id: string; source: string; url: string; label: string; value: string; asOf: string }> }) {
+function CardReads({ reads }: { reads?: CardReadFull[] }) {
   if (!reads?.length) return null;
+  const asOf = (iso: string) => {
+    const t = Date.parse(iso);
+    return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : null;
+  };
+  const noted = reads.filter((r) => r.detail || r.method);
   return (
     <div className="mb-3 rounded-lg border border-border">
       <p className="border-b border-border px-3 py-1.5 text-xs uppercase tracking-wider text-muted">What outside sources say</p>
@@ -3803,11 +3932,26 @@ function CardReads({ reads }: { reads?: Array<{ id: string; source: string; url:
             <span className="min-w-0 flex-1 text-xs">
               <span className="block text-fg">{r.label}</span>
               <a href={r.url} target="_blank" rel="noreferrer" className="text-muted hover:text-primary hover:underline">{r.source}</a>
+              {asOf(r.asOf) ? <span className="text-muted" suppressHydrationWarning> · figure from {asOf(r.asOf)}</span> : null}
+              {r.chance != null && Number.isFinite(r.chance) && r.chanceFor ? <span className="block text-muted">The source's own chance for "{r.chanceFor}": <span className="font-mono text-fg">{crowdPct(r.chance)}</span></span> : null}
             </span>
             <span className="max-w-[55%] text-right font-mono text-sm text-fg">{r.value}</span>
           </li>
         ))}
       </ul>
+      {noted.length > 0 && (
+        <Fold summary="What these figures mean" hint="each source's note, and how any chance was worked out" className="border-t border-border">
+          <ul className="space-y-2 text-xs text-muted">
+            {noted.map((r) => (
+              <li key={`${r.id}-${r.label}`}>
+                <span className="text-fg">{r.label}.</span> {r.detail}
+                {r.method ? <span className="mt-0.5 block">How the chance was worked out: {r.method}</span> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">These are the sources' figures, not this site's forecast.</p>
+        </Fold>
+      )}
     </div>
   );
 }
@@ -3882,6 +4026,11 @@ function EconPicks({ event }: { event: EconEvent }) {
 }
 
 function FieldCard({ field }: { field: Field }) {
+  /** The outside source's own chance for one listed name, when it gave one. Shown beside the crowd's price; it moves nothing. */
+  const sourceChance = (outcome: Field["outcomes"][number]): number | null => {
+    const v = field.ourPick?.byTicker?.[outcome.ticker ?? outcome.name];
+    return typeof v === "number" && Number.isFinite(v) ? v : null;
+  };
   return (
     <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
@@ -3889,6 +4038,7 @@ function FieldCard({ field }: { field: Field }) {
         <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>
           {field.venue}
           {field.closes ? ` · closes ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}
+          {Number.isFinite(field.volume) && field.volume > 0 ? (field.venue === "Kalshi" ? ` · ${Math.round(field.volume).toLocaleString()} contracts traded in the last day` : ` · $${Math.round(field.volume).toLocaleString()} traded in the last day`) : ""}
         </p>
       </div>
       {field.crowdPick && field.ourPick && (
@@ -3914,9 +4064,12 @@ function FieldCard({ field }: { field: Field }) {
       {field.reads?.length ? <div className="px-4 pt-3"><CardReads reads={field.reads} /></div> : null}
       <ul className="space-y-2 px-4 py-3">
         {field.outcomes.map((outcome) => (
-          <OddsBar key={outcome.name} label={outcome.name} p={outcome.p} />
+          <OddsBar key={outcome.name} label={outcome.name} p={outcome.p} note={sourceChance(outcome) == null ? undefined : `source ${crowdPct(sourceChance(outcome) as number)}`} />
         ))}
       </ul>
+      {field.outcomes.some((outcome) => sourceChance(outcome) != null) && (
+        <p className="px-4 pb-3 text-xs text-muted">"Source" is the chance {field.ourPick?.source ?? "the outside source"} gives that name. It is that source's figure, not this site's forecast, and it has not been shown to beat the crowd here.</p>
+      )}
     </section>
   );
 }
@@ -4022,6 +4175,168 @@ function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: stri
         </tbody>
       </table>
     </div>
+  );
+}
+
+let recordExtra: Promise<RecordExtra | null> | null = null;
+/** Stored detail the main record does not carry (settled contracts by page, stored price marks), fetched once for the page. */
+function useRecordExtra(): RecordExtra | null | undefined {
+  const fetchExtra = useServerFn(loadRecordExtra);
+  const [extra, setExtra] = useState<RecordExtra | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    recordExtra ??= fetchExtra().catch(() => {
+      recordExtra = null;
+      return null;
+    });
+    recordExtra.then((e) => live && setExtra(e));
+    return () => {
+      live = false;
+    };
+  }, [fetchExtra]);
+  return extra;
+}
+
+/** The settled event contracts split by the page they came from, the ones closed without a score, and the newest rows in full. */
+function CrowdDetail() {
+  const extra = useRecordExtra();
+  const share = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(0)}%` : "–");
+  const chance = (p: number | null) => (p == null || !Number.isFinite(p) ? "–" : `${(p * 100).toFixed(0)}%`);
+  if (extra === undefined) return <p className="border-t border-border px-4 py-3 text-xs text-muted">Loading the settled contracts by page…</p>;
+  const crowd = extra?.crowd;
+  if (!crowd) return <p className="border-t border-border px-4 py-3 text-xs text-muted">The settled contracts by page did not load.</p>;
+  if (!crowd.groups.length) return null;
+  return (
+    <>
+      <div className="border-t border-border px-4 py-3">
+        <h3 className="text-sm font-medium">The same check, page by page</h3>
+        <p className="mt-1 text-xs text-muted">
+          The table above pools every kind of contract. Here each page's contracts are checked on their own: of those the crowd priced in each range, how many happened. A well-judged crowd has "happened" close to the range. {crowd.voided.toLocaleString()} {crowd.voided === 1 ? "contract was" : "contracts were"} closed without a score because the exchange gave no yes or no within two weeks; they count nowhere.
+        </p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="py-2 pr-3 font-medium">Page</th>
+                <th className="px-2 py-2 text-right font-medium">Settled</th>
+                <th className="px-2 py-2 text-right font-medium">No score</th>
+                <th className="px-2 py-2 text-right font-medium">Waiting</th>
+                {crowd.groups[0].bands.map((band) => (
+                  <th key={band.band} className="px-2 py-2 text-right font-medium">Priced {bandLabel(band.band)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {crowd.groups.map((g) => (
+                <tr key={g.group} className="border-t border-border align-top">
+                  <td className="py-2 pr-3 font-sans">{g.group}</td>
+                  <td className="px-2 py-2 text-right">{g.settled.toLocaleString()}</td>
+                  <td className="px-2 py-2 text-right text-muted">{g.voided.toLocaleString()}</td>
+                  <td className="px-2 py-2 text-right text-muted">{g.waiting.toLocaleString()}</td>
+                  {g.bands.map((band) => (
+                    <td key={band.band} className="px-2 py-2 text-right">
+                      {band.n ? (
+                        <>
+                          <span className="text-primary">{share(band.yes, band.n)}</span> of {band.n.toLocaleString()}
+                          <span className="block text-muted">avg price {chance(band.price)}</span>
+                        </>
+                      ) : (
+                        <span className="text-muted">–</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {crowd.newest.length > 0 && (
+        <Fold summary="The newest settled contracts, one by one" hint={`${crowd.newest.length} rows, newest first`} className="border-t border-border">
+          <p className="mb-2 text-xs text-muted">Each row is one contract as it was written down: the crowd's price for "yes" that day, this site's own chance where it gave one, how long was left before trading closed, and how it ended. "Settled on" is the figure the exchange published, where it gave one. Times are UTC.</p>
+          <div className="max-h-[32rem] overflow-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-surface uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="py-2 pr-2 font-medium">Settled</th>
+                  <th className="px-2 py-2 font-medium">Page</th>
+                  <th className="px-2 py-2 font-medium">Contract</th>
+                  <th className="px-2 py-2 font-medium">Written down</th>
+                  <th className="px-2 py-2 text-right font-medium">Crowd</th>
+                  <th className="px-2 py-2 text-right font-medium">Ours</th>
+                  <th className="px-2 py-2 font-medium">Ended</th>
+                  <th className="py-2 pl-2 font-medium">Settled on</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                {crowd.newest.map((row) => (
+                  <tr key={`${row.ticker}|${row.day}`} className="border-t border-border align-top">
+                    <td className="whitespace-nowrap py-1.5 pr-2 text-muted">{row.gradedAt ?? "–"}</td>
+                    <td className="px-2 py-1.5 font-sans">{row.group}</td>
+                    <td className="px-2 py-1.5 font-sans">
+                      {row.title || row.ticker || "–"}
+                      {row.label ? <span className="block text-muted">{row.label}</span> : null}
+                    </td>
+                    <td className="whitespace-nowrap px-2 py-1.5 text-muted">{row.day || "–"}{row.hoursLeft != null ? `, ${Math.round(row.hoursLeft).toLocaleString()}h left` : ""}</td>
+                    <td className="px-2 py-1.5 text-right">{chance(row.quoted)}</td>
+                    <td className="px-2 py-1.5 text-right">{chance(row.ours)}</td>
+                    <td className={`px-2 py-1.5 font-sans ${row.hit == null ? "text-muted" : row.hit ? "text-up" : ""}`}>{row.hit == null ? "no score" : row.hit ? "happened" : "did not happen"}</td>
+                    <td className="py-1.5 pl-2">{row.value ?? "–"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
+      )}
+    </>
+  );
+}
+
+/** What is held for each market in the stored price marks: how many, from when to when, and the last one. */
+function PriceMarks() {
+  const extra = useRecordExtra();
+  const marks = extra?.marks;
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="px-4 py-3">
+        <h2 className="text-sm font-medium">Stored price marks</h2>
+        <p className="text-xs text-muted">Every time the collector runs it writes down the price it saw for each market on the board, once per market per quote time. These are the site's own stored copies of quotes, kept so estimates can be graded later.</p>
+      </div>
+      {extra === undefined && <p className="border-t border-border px-4 py-3 text-sm text-muted">Loading the stored marks…</p>}
+      {extra !== undefined && !marks && <p className="border-t border-border px-4 py-3 text-sm text-muted">The stored marks did not load.</p>}
+      {marks && !marks.rows.length && <p className="border-t border-border px-4 py-3 text-sm text-muted">Nothing stored yet.</p>}
+      {marks && marks.rows.length > 0 && (
+        <Fold summary="Market by market" hint={marks.symbols > marks.rows.length ? `the ${marks.rows.length} with the most marks, of ${marks.symbols.toLocaleString()} markets` : `${marks.rows.length.toLocaleString()} markets`} className="border-t border-border">
+          <div className="max-h-[32rem] overflow-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-surface uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="py-2 pr-2 font-medium">Market</th>
+                  <th className="px-2 py-2 font-medium">Kind</th>
+                  <th className="px-2 py-2 text-right font-medium">Marks stored</th>
+                  <th className="px-2 py-2 font-medium">First (UTC)</th>
+                  <th className="px-2 py-2 font-medium">Last (UTC)</th>
+                  <th className="py-2 pl-2 text-right font-medium">Last stored price</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                {marks.rows.map((row) => (
+                  <tr key={row.symbol} className="border-t border-border">
+                    <td className="py-1.5 pr-2">{row.symbol}</td>
+                    <td className="px-2 py-1.5 font-sans text-muted">{row.kind || "–"}</td>
+                    <td className="px-2 py-1.5 text-right">{row.points.toLocaleString()}</td>
+                    <td className="whitespace-nowrap px-2 py-1.5 text-muted">{row.first ?? "–"}</td>
+                    <td className="whitespace-nowrap px-2 py-1.5 text-muted">{row.last ?? "–"}</td>
+                    <td className="py-1.5 pl-2 text-right">{row.price == null ? "–" : fmt(row.price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
+      )}
+    </section>
   );
 }
 
@@ -4141,6 +4456,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
             {record.crowd.paired.map((row) => `${row.group}, ${row.n.toLocaleString()} settled: crowd ${row.crowd.toFixed(3)}, ours ${row.ours.toFixed(3)}`).join(" · ")}.
           </p>
         )}
+        <CrowdDetail />
       </section>
 
       <section className="rounded-xl border border-border bg-surface px-4 py-3">
@@ -4153,6 +4469,8 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         </p>
       </section>
 
+      <PriceMarks />
+
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Collector</h2>
@@ -4161,7 +4479,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         <ul className="divide-y divide-border">
           {record.runs.map((run) => (
             <li key={run.at} className="px-4 py-2 font-mono text-xs">
-              <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · {run.note}
+              <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · <span className="text-muted">took {Number.isFinite(run.ms) ? `${(run.ms / 1000).toFixed(1)}s` : "–"}{run.ok ? "" : ", with a failure"}</span> · {run.note}
             </li>
           ))}
         </ul>
@@ -4268,6 +4586,38 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted">
+              Smallest miss of all: {VARIANT_NAME[scores.best] ?? scores.best}{scores.best === board.variant ? ", the one in use" : ""}. The season's box scores were last built {board.builtAt && Number.isFinite(Date.parse(board.builtAt)) ? `${board.builtAt.slice(0, 16).replace("T", " ")} UTC` : "–"}, through week {board.throughWeek}.
+            </p>
+            <Fold summary="How often each method's top pick was right, by position" hint={`${scores.variants.length} methods`} className="mt-2" inset>
+              <p className="mb-2 text-xs text-muted">For each method: how often its top pick at a position was the best in the game, and how often he was in the top two. The table above shows only the method in use. Picking at random would be right {POSITIONS.map((p) => `${p} ${Math.round(scores.random1[p] * 100)}%`).join(", ")} of the time.</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="uppercase tracking-wider text-muted">
+                    <tr className="border-b border-border">
+                      <th className="py-2 pr-2 font-medium">Method</th>
+                      <th className="px-2 py-2 text-right font-medium">Average miss</th>
+                      <th className="px-2 py-2 text-right font-medium">Players scored</th>
+                      {POSITIONS.map((p) => (
+                        <th key={p} className="px-2 py-2 text-right font-medium">{p}: best / top two</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono">
+                    {scores.variants.map((v) => (
+                      <tr key={v.variant} className={`border-t border-border ${v.variant === board.variant ? "text-primary" : ""}`}>
+                        <td className="py-1.5 pr-2 font-sans">{VARIANT_NAME[v.variant] ?? v.variant}{v.variant === board.variant ? " (used)" : ""}</td>
+                        <td className="px-2 py-1.5 text-right">{Number.isFinite(v.miss) ? v.miss.toFixed(2) : "–"}</td>
+                        <td className="px-2 py-1.5 text-right text-muted">{v.cases.toLocaleString()}</td>
+                        {POSITIONS.map((p) => (
+                          <td key={p} className="px-2 py-1.5 text-right">{share(v.top1[p])} / {share(v.top2[p])} <span className="text-muted">of {v.top1[p].n}</span></td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Fold>
+            <p className="mt-2 text-xs text-muted">
               The defense, betting-total and missing-teammate figures beside each player are shown for context. They move the ranking only when the method in use includes them, which it does when that method has the smallest miss. Snap counts are not published in any free feed, so a player's share of carries and targets stands in for them. A scratch announced after the injury report, or a role change this week, is not in any of this.
             </p>
           </div>
@@ -4369,6 +4719,8 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
     return 100 * ((row.first.hits + row.second.hits) / n - (row.first.baseHits + row.second.baseHits) / baseN);
   };
   const tooFew = macroResults.tests - macroResults.scored;
+  const move = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`);
+  const rate = (hits: number, n: number) => (n ? `${Math.round((100 * hits) / n)}% of ${n}` : "–");
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -4428,6 +4780,9 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
                 <span className="mt-1 block font-mono text-xs text-muted">
                   first half {row.first.hits} of {row.first.n} vs {row.first.baseHits} of {row.first.baseN} on any day · second half {row.second.hits} of {row.second.n} vs {row.second.baseHits} of {row.second.baseN}
                 </span>
+                <span className="mt-1 block font-mono text-xs text-muted">
+                  average move over {macroResults.horizon} sessions {move(row.avgOn)} while on, {move(row.avgAny)} on any day · history from {row.from ?? "–"}, halves split at {row.split ?? "–"} · {row.target} prices {macroResults.spans[row.target]?.from ?? "–"} to {macroResults.spans[row.target]?.to ?? "–"}
+                </span>
               </li>
             ))}
           </ul>
@@ -4473,10 +4828,50 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
             </tbody>
           </table>
         </div>
+        <Fold summary="Every test in figures" hint={`${macroResults.rows.length} rows: the counts, the average moves and the dates behind each cell`} className="border-t border-border">
+          <p className="mb-2 text-xs text-muted">
+            One row for each state and market. "Higher while on" is how often the market closed higher {macroResults.horizon} sessions later when the state was on, in each half of its history, with the any-day rate in brackets. "Average move" is the average change over those {macroResults.horizon} sessions while the state was on, against any day. A grey verdict means the two halves did not agree or there were too few cases, so the row is noise until it repeats. None of these is a forecast.
+          </p>
+          <div className="max-h-[32rem] overflow-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="sticky top-0 bg-surface uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="py-2 pr-2 font-medium">State</th>
+                  <th className="px-2 py-2 font-medium">Market</th>
+                  <th className="px-2 py-2 text-right font-medium">Higher while on, 1st half</th>
+                  <th className="px-2 py-2 text-right font-medium">2nd half</th>
+                  <th className="px-2 py-2 text-right font-medium">Average move: on / any day</th>
+                  <th className="px-2 py-2 font-medium">History from</th>
+                  <th className="px-2 py-2 font-medium">Halves split at</th>
+                  <th className="py-2 pl-2 font-medium">Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                {macroResults.rows.map((row) => (
+                  <tr key={`${row.state}|${row.target}`} className="border-t border-border">
+                    <td className="py-1.5 pr-2 font-sans">{MACRO_STATES.find((state) => state.id === row.state)?.label ?? row.state}</td>
+                    <td className="px-2 py-1.5">{row.target}</td>
+                    <td className="px-2 py-1.5 text-right">{rate(row.first.hits, row.first.n)} <span className="text-muted">({rate(row.first.baseHits, row.first.baseN)})</span></td>
+                    <td className="px-2 py-1.5 text-right">{rate(row.second.hits, row.second.n)} <span className="text-muted">({rate(row.second.baseHits, row.second.baseN)})</span></td>
+                    <td className="px-2 py-1.5 text-right">{move(row.avgOn)} / {move(row.avgAny)}</td>
+                    <td className="px-2 py-1.5 text-muted">{row.from ?? "–"}</td>
+                    <td className="px-2 py-1.5 text-muted">{row.split ?? "–"}</td>
+                    <td className={`py-1.5 pl-2 font-sans ${row.verdict.includes("both halves") ? "text-fg" : "text-muted"}`}>{row.verdict}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-xs text-muted">
+            Price history used for each market: {MACRO_TARGETS.map(([symbol]) => `${symbol} ${macroResults.spans[symbol]?.from ?? "–"} to ${macroResults.spans[symbol]?.to ?? "–"}`).join(" · ")}. A test starts where both the market's prices and the indicator's readings exist.
+          </p>
+        </Fold>
         <p className="px-4 py-3 text-xs text-muted">
           Blocks are {macroResults.horizon} sessions apart so no two cases share a day. Sectors move together, so one macro state is closer to one bet than to {MACRO_TARGETS.length}. Re-run with <span className="font-mono">npm run backtest:macro</span>. To try an idea, add a state to <span className="font-mono">src/lib/macro.ts</span> and score it before it is shown.
         </p>
       </section>
+
+      <MacroExtraSection />
     </div>
   );
 }
@@ -4488,6 +4883,19 @@ function marketState(closes: number[] | null): { up: boolean; last: number; line
   for (let i = closes.length - 50; i < closes.length; i++) sum += closes[i];
   const line = sum / 50;
   return { up: last > line, last, line };
+}
+
+/** What the scan stored for one name, in full: its reason, its checklist points and its two swing bands. Descriptions, never calls. */
+function SetupFacts({ s, className = "pb-2" }: { s: Setup; className?: string }) {
+  const n = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : fmt(x));
+  return (
+    <div className={`text-xs text-muted ${className}`}>
+      <p>{s.why}</p>
+      <p className="mt-1 font-mono">
+        checklist {Number.isFinite(s.score) ? s.score : "–"} of 6 · lower band {n(s.stop)} · upper band {n(s.target)} · higher five sessions later {s.upOdds != null && Number.isFinite(s.upOdds) ? `${Math.round(s.upOdds * 100)}%` : "–"}
+      </p>
+    </div>
+  );
 }
 
 function BuyStatus({
@@ -4515,6 +4923,7 @@ function BuyStatus({
               </span>
               <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
             </button>
+            <SetupFacts s={s} />
           </li>
         ))}
       </ul>
@@ -4541,6 +4950,7 @@ function BuyStatus({
                     </span>
                     <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
                   </button>
+                  <SetupFacts s={s} />
                 </li>
               ))}
             </ul>
@@ -4568,6 +4978,7 @@ function BuyStatus({
                   </span>
                   <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
                 </button>
+                <SetupFacts s={s} />
               </li>
             ))}
           </ul>
@@ -4619,6 +5030,7 @@ function Setups({
                   </span>
                   <span className="font-mono text-xs">stop {s.stop?.toFixed(2)} · target {s.target?.toFixed(2)}</span>
                 </button>
+                <SetupFacts s={s} />
               </li>
             ))}
           </ul>
@@ -4633,6 +5045,7 @@ function Setups({
                     <span className="font-mono text-sm">{s.symbol}</span>
                     <span className="text-xs text-muted">{s.name}</span>
                   </button>
+                  <SetupFacts s={s} />
                 </li>
               ))}
             </ul>
@@ -4653,6 +5066,9 @@ function Setups({
       )}
     <div className="space-y-3">
       <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. No name here is a buy or a sell.</p>
+      <p className="max-w-3xl text-xs text-muted">
+        Under each name is what the scan stored for it. The sentence is the scan's own reason. "Checklist" is points out of 6 for trend conditions being met: 1 for a close above the 50-day average, 2 for a rising 20-day average above the 50-day, 3 for a pullback to the 20-day or 2 for a close through the prior 20-day high; for a trend break it is counted the other way round. The two bands are the last close minus 1.5 and plus 2.2 of the market's average daily moves: they show how far the price usually swings, and are not a tested stop or a price target. "Higher five sessions later" is how often this market closed higher five sessions after sitting above its 50-day average, on the later part of its own history; a dash means that rate did not clear the any-day rate, so it is not used.
+      </p>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <SetupGroup title={`Trend break (${exits.length})`} hint="A description, not a sell. Each row shows how often a break was followed by a drop, against any day." rows={exits} onOpen={onOpen} />
         <SetupGroup title={`Stand aside (${waits.length})`} hint="No entry and no exit" rows={waits} onOpen={onOpen} />
@@ -4716,6 +5132,7 @@ function SetupGroup({
                 </span>
               </span>
             </button>
+            <SetupFacts s={s} className="px-4 pb-3" />
           </li>
         ))}
       </ul>

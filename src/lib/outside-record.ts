@@ -7,11 +7,11 @@ import { entryFor, NEEDED_BLOCKS, resultOf, tally, THRESHOLD, verdictOf, type Ta
 export const family = (source: string) => source.replace(/^(cboe)-.*$/, "$1").replace(/^(deribit)-.*$/, "$1").replace(/^(cleveland)-.*$/, "$1").replace(/-(btc|eth)$/, "");
 export const NAMES: Record<string, string> = { cboe: "Cboe options (S&P 500)", deribit: "Deribit options (coins)", "fed-futures": "Fed funds futures", "espn-moneyline": "Bookmakers' line (via ESPN)", "espn-predictor": "ESPN model", cleveland: "Cleveland Fed nowcast", predictit: "PredictIt", smarkets: "Smarkets", manifold: "Manifold (play money)", "weather-models": "Weather model ensembles", "open-meteo-ensemble": "Weather model ensembles" };
 
-export type OutsideGap = { venue: string; event: string; outcome: string; url: string; source: string; chance: number; bid: number | null; ask: number | null; side: "yes" | "no"; price: number; edge: number; closesAt: string | null; at: string };
+export type OutsideGap = { venue: string; event: string; outcome: string; url: string; source: string; chance: number; bid: number | null; ask: number | null; side: "yes" | "no"; price: number; edge: number; closesAt: string | null; at: string; /** How the source's chance was worked out, as written down with the mark; empty or missing when the source publishes the chance itself. */ method?: string | null; /** The time the source gave for its own figure, as written down with the mark. */ sourceAsOf?: string | null };
 export type OutsideSource = { source: string; name: string; marks: number; open: number; settled: Tally; verdict: "usable" | "nothing found" | "filling in"; /** Log loss of the source and of the quote's middle on settled marks: lower is better. */ sourceLoss: number | null; priceLoss: number | null; scored: number };
 export type OutsideRecord = { since: string | null; marks: number; needed: number; threshold: number; sources: OutsideSource[]; all: Tally; gaps: OutsideGap[] };
 
-export type Mark = { venue: string; id: string; source: string; at: string; event_id: string; event: string; outcome: string; url: string; chance: number; bid: number | null; ask: number | null; closes_at: string | null; yes: boolean | null; settled: boolean };
+export type Mark = { venue: string; id: string; source: string; at: string; event_id: string; event: string; outcome: string; url: string; chance: number; bid: number | null; ask: number | null; closes_at: string | null; yes: boolean | null; settled: boolean; /** Display only: never read by the rule. */ method?: string | null; source_as_of?: string | null };
 
 /**
  * Reads marks in the order they were written, a page at a time, and keeps only what the record needs: per source
@@ -62,7 +62,7 @@ export function recordBuilder() {
         const entry = entryFor(m.venue, Number(m.chance), m.bid == null ? null : Number(m.bid), m.ask == null ? null : Number(m.ask));
         if (!entry) continue;
         const source = family(m.source);
-        gaps.push({ venue: m.venue, event: m.event, outcome: m.outcome, url: m.url, source: NAMES[source] ?? source, chance: Number(m.chance), bid: m.bid, ask: m.ask, side: entry.side, price: entry.price, edge: entry.edge, closesAt: m.closes_at, at: m.at });
+        gaps.push({ venue: m.venue, event: m.event, outcome: m.outcome, url: m.url, source: NAMES[source] ?? source, chance: Number(m.chance), bid: m.bid, ask: m.ask, side: entry.side, price: entry.price, edge: entry.edge, closesAt: m.closes_at, at: m.at, ...(m.method ? { method: m.method } : {}), ...(m.source_as_of ? { sourceAsOf: m.source_as_of } : {}) });
       }
       const sources = [...bySource.entries()].map(([source, s]) => {
         const settled = tally(s.rows);

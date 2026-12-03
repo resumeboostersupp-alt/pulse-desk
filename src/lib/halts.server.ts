@@ -196,6 +196,44 @@ async function recordSince(sql: Sql): Promise<string | null> {
 
 export type HaltRow = StoredHalt & { words: string; group: HaltGroup; restart: string; inUniverse: boolean; stillListed: boolean };
 
+/** One stored halt in the 60-day history, kept short: the page puts the code into words itself. */
+export type HaltHistoryRow = { symbol: string; time: string; code: string; group: HaltGroup; threshold: number | null; restartDate: string | null; restartTime: string | null; onList: boolean };
+export type HaltHistoryDay = { day: string; halts: number; stocks: number; onList: number; groups: Partial<Record<HaltGroup, number>>; rows: HaltHistoryRow[] };
+/** The most stored halts the history carries to the page in one load. */
+export const HISTORY_ROWS = 20000;
+
+/** Every stored halt of the last 60 days, grouped by the New York day it started, newest day first. Reads the site's own store only. */
+async function haltHistory(sql: Sql, since: string, until: string, uni: Set<string>): Promise<{ days: HaltHistoryDay[]; capped: boolean }> {
+  const rows = await sql<{ detail: unknown }>`select detail from estimates where kind = ${HALT_KIND} and slot >= ${since} order by slot desc limit ${HISTORY_ROWS}`;
+  const days = new Map<string, HaltHistoryDay>();
+  const stocks = new Map<string, Set<string>>();
+  const listed = new Map<string, Set<string>>();
+  for (const r of rows) {
+    const h = asJson<StoredHalt>(r.detail);
+    if (!h?.haltDate || h.haltDate < since || h.haltDate > until) continue;
+    let d = days.get(h.haltDate);
+    if (!d) {
+      d = { day: h.haltDate, halts: 0, stocks: 0, onList: 0, groups: {}, rows: [] };
+      days.set(h.haltDate, d);
+      stocks.set(h.haltDate, new Set());
+      listed.set(h.haltDate, new Set());
+    }
+    const group = reasonGroup(h.code);
+    const onList = uni.has(symbolKey(h.symbol));
+    d.halts += 1;
+    d.groups[group] = (d.groups[group] ?? 0) + 1;
+    stocks.get(h.haltDate)!.add(h.symbol);
+    if (onList) listed.get(h.haltDate)!.add(h.symbol);
+    d.rows.push({ symbol: h.symbol, time: h.haltTime, code: h.code, group, threshold: h.pauseThreshold ?? null, restartDate: h.resumption?.date ?? null, restartTime: h.resumption ? (h.resumption.tradeTime ?? h.resumption.quoteTime ?? null) : null, onList });
+  }
+  for (const d of days.values()) {
+    d.stocks = stocks.get(d.day)!.size;
+    d.onList = listed.get(d.day)!.size;
+    d.rows.sort((a, b) => (a.time < b.time ? 1 : a.time > b.time ? -1 : 0));
+  }
+  return { days: [...days.values()].sort((a, b) => (a.day < b.day ? 1 : -1)), capped: rows.length >= HISTORY_ROWS };
+}
+
 export type HaltsBoard = {
   /** The New York day the main list is for: today, or the latest day with stored halts in the past week. */
   day: string | null;
@@ -209,6 +247,9 @@ export type HaltsBoard = {
   lastNote: string | null;
   /** First New York day this site stored a halt. */
   recordSince: string | null;
+  /** The stored halts of the last 60 days by day, newest first; `historyCapped` when there were more than one load carries. */
+  history: HaltHistoryDay[];
+  historyCapped: boolean;
 };
 
 export async function loadHalts(now: Date = new Date(), sqlIn?: Sql): Promise<HaltsBoard> {
@@ -225,6 +266,7 @@ export async function loadHalts(now: Date = new Date(), sqlIn?: Sql): Promise<Ha
   const recentDays = [...new Set(rows.map((r) => r.haltDate).filter((d) => d >= weekAgo && d <= today))].sort();
   const day = recentDays.includes(today) ? today : (recentDays[recentDays.length - 1] ?? null);
   const halts = day ? newestFirst(rows.filter((r) => r.haltDate === day)).map(view) : [];
+  const history = await haltHistory(sql, nyClock(now.getTime() - HALT_KEEP_DAYS * DAY_MS).day, today, uni);
   const stillHalted = newestFirst(rows.filter((r) => r.haltDate !== day && r.resumption == null && listed.has(`${r.symbol}|${r.haltDate}T${r.haltTime}`))).map(view);
   return {
     day,
@@ -235,6 +277,8 @@ export async function loadHalts(now: Date = new Date(), sqlIn?: Sql): Promise<Ha
     paused: state?.paused ?? null,
     lastNote: state?.lastNote ?? null,
     recordSince: since,
+    history: history.days,
+    historyCapped: history.capped,
   };
 }
 

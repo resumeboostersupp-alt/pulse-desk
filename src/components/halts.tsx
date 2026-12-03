@@ -1,8 +1,74 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadHaltsBoard, type HaltRow, type HaltsLoad } from "@/lib/halts.functions";
-import { clockWords, dayWords } from "@/lib/halts";
+import { clockWords, dayWords, reasonWords, type HaltGroup } from "@/lib/halts";
 import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
+
+/** The feed's reason codes fall into these rough groups; the words are this site's, not the exchange's. */
+const GROUP_WORDS: Record<HaltGroup, string> = {
+  pause: "automatic pauses after a sharp price move",
+  news: "waiting on company news",
+  regulator: "ordered by an exchange or regulator",
+  "market-wide": "market-wide stops",
+  listing: "to do with the stock's listing",
+  restart: "restart notices",
+  other: "other or no reason given",
+};
+const GROUP_ORDER: HaltGroup[] = ["pause", "news", "regulator", "market-wide", "listing", "restart", "other"];
+const groupLine = (groups: Partial<Record<HaltGroup, number>>) =>
+  GROUP_ORDER.filter((g) => (groups[g] ?? 0) > 0)
+    .map((g) => `${groups[g]} ${GROUP_WORDS[g]}`)
+    .join("; ");
+const usd = (x: number) => `$${x.toFixed(x < 2 ? 4 : 2)}`;
+
+type HaltHistoryDay = NonNullable<HaltsLoad["board"]>["history"][number];
+
+/** One stored day of the 60-day record. Its rows are only drawn once the day is opened. */
+function HistoryDay({ d, year }: { d: HaltHistoryDay; year: string | undefined }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Fold summary={dayWords(d.day, year)} hint={`${d.halts} halt${d.halts === 1 ? "" : "s"} in ${d.stocks} stock${d.stocks === 1 ? "" : "s"}${d.onList ? `, ${d.onList} on the site's list` : ""}`} open={open} onToggle={setOpen} className="border-t border-border">
+      <p className="text-xs text-muted">{groupLine(d.groups) || "No halts."}.</p>
+      {open && (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-muted">
+                <th className="py-1 pr-3 font-medium">Stopped at</th>
+                <th className="py-1 pr-3 font-medium">Stock</th>
+                <th className="py-1 pr-3 font-medium">Why, in plain words</th>
+                <th className="py-1 font-medium">Restart posted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.rows.map((r, k) => (
+                <tr key={`${r.symbol}-${r.time}-${k}`} className="border-t border-border align-top">
+                  <td className="whitespace-nowrap py-1 pr-3 font-mono">{clockWords(r.time)}</td>
+                  <td className="py-1 pr-3 font-mono">
+                    {r.symbol}
+                    {r.onList && <span className="ml-1 font-sans text-muted">(on the site's list)</span>}
+                  </td>
+                  <td className="py-1 pr-3">
+                    {reasonWords(r.code)} <span className="text-muted">(code {r.code || "blank"})</span>
+                    {r.threshold != null && <span className="block text-muted">Pause price from the exchange: {usd(r.threshold)}</span>}
+                  </td>
+                  <td className="py-1 text-muted">
+                    {r.restartDate == null
+                      ? "None posted when last read"
+                      : r.code.trim().toUpperCase() === "D"
+                        ? `Takes effect ${dayWords(r.restartDate, year)}; not a restart`
+                        : `${r.restartTime ? clockWords(r.restartTime) : "No time given"}${r.restartDate !== d.day ? ` on ${dayWords(r.restartDate, year)}` : ""}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Fold>
+  );
+}
 
 // New York time, like every other time in this section (the halt and restart times come from the feed in New York time).
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -34,8 +100,16 @@ function HaltTable({ rows, showDay }: { rows: HaltRow[]; showDay: boolean }) {
               <td className="py-1.5 pr-3">
                 {h.words.charAt(0).toUpperCase() + h.words.slice(1)}.
                 <span className="ml-1 text-xs text-muted">(code {h.code || "blank"})</span>
+                {h.pauseThreshold != null && Number.isFinite(h.pauseThreshold) && (
+                  <span className="block text-xs text-muted" title="The price the exchange published with this pause: the edge of the band the stock was allowed to trade in when it was paused.">
+                    Pause price from the exchange: {usd(h.pauseThreshold)}
+                  </span>
+                )}
               </td>
-              <td className="py-1.5 pr-3 text-xs">{h.restart}</td>
+              <td className="py-1.5 pr-3 text-xs">
+                {h.restart}
+                {h.resumptionFirstSeen && <span className="block text-muted">Restart time first seen here {when(h.resumptionFirstSeen)}.</span>}
+              </td>
               <td className="py-1.5 text-xs text-muted whitespace-nowrap" title="When this site first read the halt from the feed. It never changes.">{when(h.firstSeen)}</td>
             </tr>
           ))}
@@ -76,7 +150,7 @@ export function Halts() {
       {board && (
         <>
           <p className="mt-3 text-sm">
-            {board.lastRead ? <>Last read from Nasdaq Trader's halts feed {when(board.lastRead.at)}, when it listed {board.lastRead.items} halts.</> : "The halts feed has not been read yet."}{" "}
+            {board.lastRead ? <>Last read from Nasdaq Trader's halts feed {when(board.lastRead.at)}, when it listed {board.lastRead.items} halts{board.lastRead.pubDate ? <> (the feed's own stamp: {when(board.lastRead.pubDate)})</> : null}.</> : "The halts feed has not been read yet."}{" "}
             {board.day ? (
               <>
                 {board.isToday ? "Today" : `On ${dayWords(board.day, year)}`} this site has recorded {board.halts.length === 1 ? "one halt" : `${board.halts.length} halts`} in {stocks === 1 ? "one stock" : `${stocks} stocks`}
@@ -86,6 +160,11 @@ export function Halts() {
               "No halts are stored from the past week."
             )}
           </p>
+          {board.halts.length > 0 && (
+            <p className="mt-2 text-sm text-muted">
+              By kind: {groupLine(board.halts.reduce<Partial<Record<HaltGroup, number>>>((m, h) => ({ ...m, [h.group]: (m[h.group] ?? 0) + 1 }), {}))}.
+            </p>
+          )}
           {board.paused && (
             <p className="mt-2 text-sm text-muted">
               Reading is paused. On {when(board.paused.at)} the feed {board.paused.why}, so this site stopped asking. Nothing new will arrive until the owner clears the pause.
@@ -100,10 +179,23 @@ export function Halts() {
               <HaltTable rows={board.stillHalted} showDay />
             </>
           )}
+          {board.history.length > 0 && (
+            <Fold summary="Every stored halt, day by day" hint={`${board.history.reduce((n, d) => n + d.halts, 0).toLocaleString("en-US")} halts over ${board.history.length} day${board.history.length === 1 ? "" : "s"}`} className="mt-4" inset>
+              <p className="text-xs text-muted">
+                The halts this site has stored from the last 60 days, by the New York day each started. Open a day to list them.{board.historyCapped ? " There are more stored halts than one page carries, so the oldest days may be missing or incomplete." : ""} This is a record of what the feed listed; nobody here has checked what stocks do after a halt.
+              </p>
+              <div className="mt-2">
+                {board.history.map((d) => (
+                  <HistoryDay key={d.day} d={d} year={year} />
+                ))}
+              </div>
+            </Fold>
+          )}
           <ul className="mt-3 list-disc space-y-1 pl-4 text-xs text-muted">
             <li>The feed lists the current day's halts and any halt not yet lifted. This site reads it at most every five minutes during the trading day, so a short pause can start and end between two reads and be missed.</li>
             <li>"Seen here" is when this site first read each halt. The halt time comes from the exchange. The site keeps each halt for 60 days{board.recordSince ? `, and its record starts on ${dayWords(board.recordSince)}` : ""}.</li>
             <li>The reasons are Nasdaq's own published codes, put into everyday words. Nobody here has checked what stocks do after a halt, so this list says nothing about where a price will go. It is not advice.</li>
+            {board.lastNote && <li>The collector's own note from its last read: "{board.lastNote}".</li>}
           </ul>
         </>
       )}

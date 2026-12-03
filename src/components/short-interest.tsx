@@ -4,6 +4,7 @@ import { loadShortInterestBoard, loadShortInterestNotes, type Reading, type Shor
 import { dayWord, FINRA_SI_PAGE, longDate, RISE_MIN_PREVIOUS, shares } from "@/lib/short-interest";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
 
 const pct = (x: number | null) => (x == null ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0)}%`);
 
@@ -41,7 +42,9 @@ function Table({ rows, caption, kind }: { rows: Reading[]; caption: string; kind
           <tr className="text-left text-xs text-muted">
             <th className="px-4 py-2 font-medium sm:pl-5">Stock</th>
             <th className="px-2 py-2 text-right font-medium">Shares short</th>
+            <th className="px-2 py-2 text-right font-medium">Report before</th>
             <th className="px-2 py-2 text-right font-medium">Change</th>
+            <th className="px-2 py-2 text-right font-medium">Shares traded on a usual day</th>
             <th className="px-4 py-2 text-right font-medium sm:pr-5">Days to buy back</th>
           </tr>
         </thead>
@@ -52,8 +55,13 @@ function Table({ rows, caption, kind }: { rows: Reading[]; caption: string; kind
                 <span className="font-medium">{r.symbol}</span>
                 {r.name ? <span className="block max-w-[14rem] truncate text-xs text-muted">{r.name}</span> : null}
               </td>
-              <td className="px-2 py-2 text-right tabular-nums">{shares(r.short)}</td>
+              <td className="px-2 py-2 text-right tabular-nums">
+                {shares(r.short)}
+                {r.revised ? <span className="block text-xs text-muted">revised by FINRA</span> : null}
+              </td>
+              <td className="px-2 py-2 text-right tabular-nums">{r.previous == null ? "–" : shares(r.previous)}</td>
               <td className={`px-2 py-2 text-right tabular-nums ${kind === "rise" ? "font-medium" : ""}`}>{r.split ? "split" : pct(r.change)}</td>
+              <td className="px-2 py-2 text-right tabular-nums">{r.adv == null ? "–" : shares(r.adv)}</td>
               <td className={`px-4 py-2 text-right tabular-nums sm:pr-5 ${kind === "days" ? "font-medium" : ""}`}>
                 {r.daysToCover == null ? "n/a" : dayWord(r.daysToCover)}
                 {r.daysToCoverBefore != null ? <span className="block text-xs text-muted">was {dayWord(r.daysToCoverBefore)}</span> : null}
@@ -111,8 +119,46 @@ export function ShortInterestSection() {
           </p>
           <Table rows={board.highest} kind="days" caption="Most days of trading needed to buy back the shares sold short" />
           <Table rows={board.rises} kind="rise" caption={`Biggest rises in shares sold short since the report before (stocks that had at least ${RISE_MIN_PREVIOUS.toLocaleString("en-US")} shares short then)`} />
+          <p className="px-4 pt-2 text-xs text-muted sm:px-5">
+            "Report before" is the shares short FINRA gives for the previous count. "Shares traded on a usual day" is FINRA's own average daily volume figure, the one the days to buy back are worked out from. "Revised" marks a figure FINRA changed after first publishing it; "split" means the share count changed between the two reports, so no change is given. As above, none of this has been tested here as a sign of where prices go next.
+          </p>
         </>
       )}
+      {load && load.dates.length > 0 ? (
+        <Fold summary="Every report this site has stored" hint={`${load.dates.length} report${load.dates.length === 1 ? "" : "s"}`} className="border-t border-border">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-muted">
+                  <th className="py-1 pr-3 font-medium">Shares counted as of</th>
+                  <th className="py-1 pr-3 font-medium">First seen here</th>
+                  <th className="py-1 pr-3 text-right font-medium">Site stocks kept</th>
+                  <th className="py-1 font-medium">State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {load.dates.map((d) => (
+                  <tr key={d.date} className="border-t border-border">
+                    <td className="py-1 pr-3 tabular-nums">{longDate(d.date)}</td>
+                    <td className="py-1 pr-3 tabular-nums">{d.firstSeen ? longDate(d.firstSeen) : "–"}</td>
+                    <td className="py-1 pr-3 text-right tabular-nums">{Number.isFinite(d.kept) ? d.kept.toLocaleString("en-US") : "–"}</td>
+                    <td className="py-1 text-muted">
+                      {d.complete ? "Fully read" : "Still being read"}
+                      {d.backfilled ? "; an older report, read after a newer one was already stored" : ""}
+                      {board && d.date === board.date ? "; shown above" : ""}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {load.reading ? (
+            <p className="mt-2 text-xs text-muted">
+              The report for {longDate(load.reading.date)} is being read: {load.reading.read.toLocaleString("en-US")}{load.reading.total != null ? ` of ${load.reading.total.toLocaleString("en-US")}` : ""} rows so far.
+            </p>
+          ) : null}
+        </Fold>
+      ) : null}
       {load?.pause ? (
         <p className="border-t border-border px-4 py-2 text-xs text-muted sm:px-5">
           Reading from FINRA is paused {load.pause.until ? `until ${new Date(load.pause.until).toLocaleString("en-US")}` : "until the owner restarts it"} because FINRA turned a request down on {longDate(load.pause.at)}.

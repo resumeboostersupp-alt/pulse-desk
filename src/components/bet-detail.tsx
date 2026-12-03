@@ -127,6 +127,57 @@ function Cost({ detail }: { detail: BetDetail }) {
   );
 }
 
+/** The daily prices this site itself wrote down for the question, folded away: the stored record, as written. */
+function StoredMarks({ detail }: { detail: BetDetail }) {
+  const marks = Array.isArray(detail.marks) ? detail.marks : null;
+  const nameOf = new Map((Array.isArray(detail.outcomes) ? detail.outcomes : []).map((o) => [o.id, o.other ? `${o.outcome} against ${o.other}` : o.outcome]));
+  const many = nameOf.size > 1;
+  return (
+    <Fold summary="This site's own daily record of these prices" hint={marks == null ? "could not be read" : marks.length ? `${marks.length} stored ${marks.length === 1 ? "row" : "rows"}, newest first` : "nothing written down"} className="border-t border-border">
+      {marks == null ? (
+        <p className="text-muted">The stored daily prices could not be read just now.</p>
+      ) : marks.length === 0 ? (
+        <p className="text-muted">Nothing has been written down for this question. Once a day the site writes down the price of each actively traded bet that closes within about six weeks; this one has not met that so far.</p>
+      ) : (
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[22rem] text-left text-[13px] tabular-nums">
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-1 pr-2 font-normal">Day (UTC)</th>
+                  {many && <th className="py-1 pr-2 font-normal">Outcome</th>}
+                  <th className="py-1 pr-2 text-right font-normal">Price</th>
+                  <th className="py-1 pr-2 text-right font-normal">Bid</th>
+                  <th className="py-1 pr-2 text-right font-normal">Ask</th>
+                  <th className="py-1 text-right font-normal">Written at</th>
+                </tr>
+              </thead>
+              <tbody>
+                {marks.map((m) => {
+                  const t = m.markedAt ? Date.parse(m.markedAt) : NaN;
+                  return (
+                    <tr key={`${m.id}-${m.day}`} className="border-t border-border">
+                      <td className="py-1 pr-2">{m.day || "–"}</td>
+                      {many && <td className="py-1 pr-2">{nameOf.get(m.id) ?? m.id}</td>}
+                      <td className="py-1 pr-2 text-right">{m.price == null ? "–" : cents(m.price)}</td>
+                      <td className="py-1 pr-2 text-right">{m.bid == null ? "–" : cents(m.bid)}</td>
+                      <td className="py-1 pr-2 text-right">{m.ask == null ? "–" : cents(m.ask)}</td>
+                      <td className="py-1 text-right" suppressHydrationWarning>{Number.isFinite(t) ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-muted">
+            One row per outcome per day, written once by the first refresh of that day and never edited: the price for "yes", with the most anyone offered (bid) and the least anyone asked (ask) at that moment. The newest sixty rows are shown. It is the record this site grades its own predictions against, not a forecast and not a tested signal. "Written at" is on your clock; rows from before the time was kept show "–".
+          </p>
+        </>
+      )}
+    </Fold>
+  );
+}
+
 /** One question opened up: every outcome with what it costs now and how much is on offer, the rules, a month of price, and a cost calculator. */
 export function BetDetailPanel({ venue, questionKey }: { venue: string; questionKey: string }) {
   const fetchDetail = useServerFn(loadBetDetail);
@@ -198,6 +249,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
                 <th scope="col" className="px-2 py-2 text-right font-medium">Day</th>
                 <th scope="col" className="px-2 py-2 text-right font-medium">Buy yes</th>
                 <th scope="col" className="px-2 py-2 text-right font-medium">Buy no</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium">Traded today</th>
                 {cross && <th scope="col" className="px-3 py-2 text-right font-medium">On {VENUE[other]}</th>}
               </tr>
             </thead>
@@ -212,6 +264,7 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
                   <td className="px-2 py-2 text-right"><Move change={o.change} /></td>
                   <td className="px-2 py-2 text-right">{cents(o.ask)}{o.askSize != null && <span className="block text-xs text-muted">{count(o.askSize)} on offer</span>}</td>
                   <td className="px-2 py-2 text-right">{o.bid == null ? "—" : cents(1 - o.bid)}{o.bidSize != null && <span className="block text-xs text-muted">{count(o.bidSize)} on offer</span>}</td>
+                  <td className="px-2 py-2 text-right">{typeof o.volumeDay === "number" && Number.isFinite(o.volumeDay) ? `${detail.venue === "polymarket" ? "$" : ""}${count(o.volumeDay)}` : "–"}</td>
                   {cross && (
                     <td className="px-3 py-2 text-right">
                       {o.elsewhere ? (
@@ -233,8 +286,9 @@ export function BetDetailPanel({ venue, questionKey }: { venue: string; question
           </button>
         )}
         <p className="border-t border-border px-4 py-3 text-xs text-muted sm:px-5">
-          "Day" is the move over the last day in points of chance, from the exchange's own figures. "Buy no" is one dollar less the best bid for yes. Sizes are what stands at that one price.{cross ? ` The last column is the same bet's stored bid and ask on ${VENUE[other]}; check its rules before treating the two as one bet.` : ""}
+          "Day" is the move over the last day in points of chance, from the exchange's own figures. "Buy no" is one dollar less the best bid for yes. Sizes are what stands at that one price. "Traded today" is the exchange's own figure for the last day ({detail.venue === "polymarket" ? "dollars" : "contracts"}), as stored at the last refresh{detail.storedAt ? ` (${storedWhen(detail.storedAt)})` : ""}: how busy the outcome is, not a tested signal.{cross ? ` The last column is the same bet's stored bid and ask on ${VENUE[other]}; check its rules before treating the two as one bet.` : ""}
         </p>
+        <StoredMarks detail={detail} />
       </Panel>
 
       <Panel label="What a stake buys">

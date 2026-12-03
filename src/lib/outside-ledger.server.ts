@@ -155,7 +155,7 @@ async function readRecord(sql: Sql): Promise<OutsideRecord> {
   let after: { at: string; venue: string; id: string; source: string } | null = null;
   for (let page = 0; page < 10000; page++) {
     const rows = (await sql.query(
-      `select m.venue, m.id, m.source, to_char(m.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, m.at::text as at_key, m.event_id, m.event, m.outcome, m.url, m.chance, m.bid, m.ask,
+      `select m.venue, m.id, m.source, to_char(m.at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, m.at::text as at_key, m.event_id, m.event, m.outcome, m.url, m.chance, m.bid, m.ask, m.method, m.source_as_of,
          to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, r.yes, (r.venue is not null) as settled
        from outside_marks m left join bet_results r on r.venue = m.venue and r.id = m.id
        where m.rev >= 2 and ($1::timestamptz is null or (m.at, m.venue, m.id, m.source) > ($1::timestamptz, $2::text, $3::text, $4::text))
@@ -217,15 +217,15 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
   // One pick per family of questions: a ladder of "Bitcoin above ___" bets is one question asked many ways.
   const families = new Set<string>();
   // Only rows written under Amendment 1 (rev 2), which admitMark let through: each is comparable to the price.
-  const recent = await sql<{ venue: string; id: string; source: string; chance: number; at: string }>`
-    select distinct on (venue, id, source) venue, id, source, chance, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at
+  const recent = await sql<{ venue: string; id: string; source: string; chance: number; at: string; method: string | null; source_as_of: string | null }>`
+    select distinct on (venue, id, source) venue, id, source, chance, to_char(at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at, method, source_as_of
     from outside_marks where rev >= 2 and at > now() - interval '2 days' order by venue, id, source, at desc`;
-  const byBet = new Map<string, Array<{ id: string; name: string; chance: number; at: string }>>();
+  const byBet = new Map<string, Array<{ id: string; name: string; chance: number; at: string; method: string; sourceAsOf: string }>>();
   for (const m of recent) {
     const k = `${m.venue}|${m.id}`;
     const name = NAMES[family(m.source)] ?? family(m.source);
     if (!byBet.has(k)) byBet.set(k, []);
-    if (!byBet.get(k)!.some((x) => x.name === name)) byBet.get(k)!.push({ id: m.source, name, chance: Number(m.chance), at: m.at });
+    if (!byBet.get(k)!.some((x) => x.name === name)) byBet.get(k)!.push({ id: m.source, name, chance: Number(m.chance), at: m.at, method: typeof m.method === "string" ? m.method : "", sourceAsOf: typeof m.source_as_of === "string" ? m.source_as_of : "" });
   }
   const now = Date.now();
   const month = now + 30 * 86400000;
@@ -252,7 +252,7 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
       total: q.outcomes,
       outcomes: top.map((t) => ({ id: t.id, label: t.outcome, other: t.other || null, price: t.price, bid: t.bid, ask: t.ask, fresh: false, readAt: seenAt.get(`${q.venue}|${t.id}`) ?? asOf })),
       // A mark is filed under the outcome it was written for, so its chance is for that outcome's "yes".
-      outside: top.flatMap((t) => (byBet.get(`${q.venue}|${t.id}`) ?? []).map((x) => ({ id: x.id, source: x.name, chance: x.chance, chanceFor: t.outcome, asOf: x.at, comparable: true }))),
+      outside: top.flatMap((t) => (byBet.get(`${q.venue}|${t.id}`) ?? []).map((x) => ({ id: x.id, source: x.name, chance: x.chance, chanceFor: t.outcome, asOf: x.sourceAsOf || x.at, method: x.method, comparable: true }))),
       now,
     });
     if (!prediction || prediction.price < PICK_FLOOR || prediction.price > PICK_CEILING) continue;

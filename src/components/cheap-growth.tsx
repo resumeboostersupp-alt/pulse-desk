@@ -6,6 +6,7 @@ import { GROWTH_RULE, type GrowthVerdict } from "@/lib/cheap-growth";
 import type { GrowthTally } from "@/lib/cheap-growth";
 import type { BaseTally } from "@/lib/cheap-forward";
 import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
 
 /** Matches LivePrices in cheap-stocks.tsx. */
 type LivePrices = Record<string, { price: number; asOf: number | null }>;
@@ -13,6 +14,20 @@ type LivePrices = Record<string, { price: number; asOf: number | null }>;
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
 const signed = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
 const money = (x: number) => (Number.isFinite(x) ? `$${x.toFixed(x < 2 ? 3 : 2)}` : "n/a");
+
+/** A dollar amount in short form: $1.2B (billion), $3.4M (million), $560K (thousand). */
+const usd = (x: number | null | undefined) => {
+  if (x == null || !Number.isFinite(x)) return "–";
+  const a = Math.abs(x);
+  const sign = x < 0 ? "-" : "";
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${sign}$${Math.round(a / 1e3)}K`;
+  return `${sign}$${Math.round(a)}`;
+};
+const dash = (x: number | null | undefined, digits = 0) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`);
+/** A revenue figure the source shows rounded is stored as the range it could be. */
+const revenueText = (r: { lo: number; hi: number } | null) => (!r ? "–" : r.lo === r.hi ? usd(r.lo) : `${usd(r.lo)} to ${usd(r.hi)}`);
 
 const VERDICT_WORDS: Record<GrowthVerdict, string> = {
   "NOT YET": "Record being built, nothing passed",
@@ -74,12 +89,17 @@ function ListTable({ rows, live, day }: { rows: GrowthRow[]; live?: LivePrices; 
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock met this rule{day ? ` on ${day}` : ""}.</p>;
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[34rem] text-sm">
+      <table className="w-full min-w-[56rem] text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wider text-muted">
             <th className="py-1 pr-3 font-medium">Symbol</th>
             <th className="py-1 pr-3 font-medium">Name</th>
             <th className="py-1 pr-3 text-right font-medium">Price</th>
+            <th className="py-1 pr-3 text-right font-medium">Latest quarter revenue</th>
+            <th className="py-1 pr-3 text-right font-medium">On a year earlier</th>
+            <th className="py-1 pr-3 text-right font-medium">Quarters up</th>
+            <th className="py-1 pr-3 text-right font-medium">Last four quarters</th>
+            <th className="py-1 pr-3 text-right font-medium">Cash</th>
             <th className="py-1 font-medium">The business, in plain words</th>
           </tr>
         </thead>
@@ -87,6 +107,7 @@ function ListTable({ rows, live, day }: { rows: GrowthRow[]; live?: LivePrices; 
           {rows.map((r) => {
             const now = live?.[r.symbol];
             const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
+            const f = r.facts;
             return (
               <tr key={r.symbol} className="border-t border-border align-top">
                 <td className="py-1.5 pr-3 font-mono">
@@ -103,7 +124,23 @@ function ListTable({ rows, live, day }: { rows: GrowthRow[]; live?: LivePrices; 
                     <span title={`Close on ${day}`}>{money(r.close)}</span>
                   )}
                 </td>
-                <td className="py-1.5">
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
+                  {f ? usd(f.revenue) : "–"}
+                  {f && <span className="block text-[10px] text-muted">to {f.latestEnd}</span>}
+                  {f?.firstRevenue && <span className="block text-[10px] text-muted">first revenue on file</span>}
+                </td>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
+                  {dash(f?.yoy)}
+                  {f && f.yoyLo != null && f.yoyHi != null && f.yoyLo !== f.yoyHi && <span className="block text-[10px] text-muted">{dash(f.yoyLo)} to {dash(f.yoyHi)}</span>}
+                </td>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{f && f.rises != null ? `${f.rises} of ${f.steps}` : "–"}</td>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{usd(f?.ttm)}</td>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
+                  {usd(f?.cash)}
+                  {f && f.runway != null && Number.isFinite(f.runway) && <span className="block text-[10px] text-muted">{f.runway.toFixed(1)} quarters at the last quarter's use</span>}
+                  {f?.noBurn && <span className="block text-[10px] text-muted">not using cash</span>}
+                </td>
+                <td className="min-w-[16rem] py-1.5">
                   {r.summary}
                   {r.ageNote && <span className="block text-xs text-muted">{r.ageNote}</span>}
                 </td>
@@ -112,7 +149,85 @@ function ListTable({ rows, live, day }: { rows: GrowthRow[]; live?: LivePrices; 
           })}
         </tbody>
       </table>
+      <p className="mt-1 text-xs text-muted">
+        The figures the rule read, as the source reported them on the list's day. "On a year earlier" is the latest quarter's revenue against the same quarter a year before; where the source rounds its figures, the smaller line is the range the true change could lie in. "Quarters up" counts how many of the last quarter-to-quarter steps rose. K is thousand, M million, B billion. These are descriptions of filed figures, not a tested signal.
+      </p>
+      {rows.some((r) => r.quarters.length > 0) && (
+        <Fold summary="Revenue quarter by quarter" hint="every quarter on file for each stock above" className="mt-3" inset>
+          <div className="space-y-3">
+            {rows.filter((r) => r.quarters.length > 0).map((r) => (
+              <div key={r.symbol}>
+                <p className="text-xs font-medium"><span className="font-mono">{r.symbol}</span> <span className="font-normal text-muted">{r.name}</span></p>
+                <QuarterTable quarters={r.quarters} />
+              </div>
+            ))}
+          </div>
+        </Fold>
+      )}
     </div>
+  );
+}
+
+type Quarter = GrowthRow["quarters"][number];
+type Flow = GrowthNoteData["flows"][number];
+type SecQuarter = NonNullable<GrowthNoteData["sec"]>["quarters"][number];
+
+/** Same quarter when the two period ends are within ten days (28 or 29 February, a 52 or 53 week year). */
+const sameQuarter = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) <= 10 * 86400000;
+
+/** Every stored quarter for one company: revenue as the source shows it, the SEC's figure when read, cash and cash flow. */
+function QuarterTable({ quarters, flows = [], sec = [] }: { quarters: Quarter[]; flows?: Flow[]; sec?: SecQuarter[] }) {
+  const ends = [...quarters.map((q) => q.end)];
+  for (const e of [...flows.map((f) => f.end), ...sec.map((q) => q.end)]) if (!ends.some((x) => sameQuarter(x, e))) ends.push(e);
+  ends.sort();
+  if (!ends.length) return <p className="text-xs text-muted">No quarter is on file.</p>;
+  const hasSec = sec.length > 0;
+  const hasFlows = flows.length > 0;
+  return (
+    <div className="mt-1 overflow-x-auto">
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="text-left text-muted">
+            <th className="py-0.5 pr-3 font-medium">Quarter to</th>
+            <th className="py-0.5 pr-3 text-right font-medium">Revenue</th>
+            {hasSec && <th className="py-0.5 pr-3 text-right font-medium">Revenue filed with the SEC</th>}
+            {hasFlows && <th className="py-0.5 pr-3 text-right font-medium">Cash held</th>}
+            {hasFlows && <th className="py-0.5 text-right font-medium">Cash from the business</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {ends.map((end) => {
+            const q = quarters.find((x) => sameQuarter(x.end, end));
+            const s = sec.find((x) => sameQuarter(x.end, end));
+            const fl = flows.find((x) => sameQuarter(x.end, end));
+            return (
+              <tr key={end} className="border-t border-border">
+                <td className="py-0.5 pr-3 font-mono">{end}</td>
+                <td className="py-0.5 pr-3 text-right font-mono">{revenueText(q?.revenue ?? null)}</td>
+                {hasSec && <td className="py-0.5 pr-3 text-right font-mono">{s ? `${usd(s.val)} (${s.form})` : "–"}</td>}
+                {hasFlows && <td className="py-0.5 pr-3 text-right font-mono">{fl && fl.cash != null ? usd(fl.cash + (fl.shortTerm ?? 0)) : "–"}</td>}
+                {hasFlows && <td className="py-0.5 text-right font-mono">{usd(fl?.ocf)}</td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The one-time judgement of a list, once it has been made: every number the verdict rests on. */
+function JudgementLine({ t }: { t: GrowthTally }) {
+  const j = t.judgement;
+  if (!j) return null;
+  const c = j.comparison;
+  const p = j.placebo;
+  return (
+    <p className="text-xs text-muted">
+      Judged once, on flags up to {j.end}: {j.n.toLocaleString()} graded flags, {j.note}.
+      {c ? ` Rose 30% or more: ${pc(c.rate)} of flags against ${pc(c.baseRate)} of any cheap stock, a gap of ${c.excess == null ? "–" : `${(c.excess * 100).toFixed(1)} points`}${c.z != null ? `, which is ${c.z.toFixed(1)} times its margin of error (the bar is ${GROWTH_RULE.seBar})` : ""}, over ${c.months} months. Average return ${pc(c.avg)} against ${pc(c.baseAvg)}.` : ""}
+      {p ? ` Chance check: the gap was at least as large as ${p.beaten == null ? "–" : pc(p.beaten, 0)} of ${p.draws} random picks from the same days (95% of them stayed under ${p.p95 == null ? "–" : `${(p.p95 * 100).toFixed(1)} points`}); ${pc(p.cleared, 0)} of the random picks would have passed the rule themselves${p.broken ? ", too many for the test to be trusted" : ""}.` : ""}
+    </p>
   );
 }
 
@@ -184,7 +299,27 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                 {l.forward.statusNote}.{l.forward.ageMedian != null ? ` Figures were a median ${Math.round(l.forward.ageMedian)} days old at the flag (oldest ${l.forward.ageMax}).` : ""}
                 {l.id === "N" ? ` Check: the same list with the headline score flipped has ${l.forward.verdict === "NOT YET" ? `${board.flipped.written} flags written down` : `verdict ${board.flipped.verdict}`}; good news only counts if the flipped list does not also pass.` : ""}
               </p>
+              <p className="text-xs text-muted">
+                Counted so far: {l.forward.written.toLocaleString()} flags written down over {l.forward.sessions.toLocaleString()} sessions; {l.forward.graded.toLocaleString()} graded, {l.forward.pending.toLocaleString()} waiting for their {GROWTH_RULE.horizon} sessions, {l.forward.noPrice.toLocaleString()} closed with no price to grade.
+                {l.forward.graded ? ` ${l.forward.jumps.toLocaleString()} rose 30% or more and ${l.forward.drops.toLocaleString()} fell 30% or more.` : ""}
+              </p>
+              <JudgementLine t={l.forward} />
             </div>
+            {l.id === "N" && (
+              <Fold summary="The flipped check list" hint={`${board.flippedRows.length} stocks on ${board.day ?? "–"}: bad headlines where the list above wants good ones`} className="mt-3" inset>
+                <p className="text-xs text-muted">
+                  This is a check on the good-news list, not a list of its own: the same rule with the headline score reversed. If it did as well as the list above, the headlines would be adding nothing. It has not passed any test.
+                </p>
+                <ListTable rows={board.flippedRows} live={live} day={board.day} />
+                <div className="mt-3 space-y-1.5">
+                  <RecordLine t={board.flipped} base={board.base} />
+                  <p className="text-xs text-muted">
+                    {board.flipped.statusNote}. {board.flipped.written.toLocaleString()} flags written down, {board.flipped.graded.toLocaleString()} graded, {board.flipped.pending.toLocaleString()} waiting, {board.flipped.noPrice.toLocaleString()} with no price.
+                  </p>
+                  <JudgementLine t={board.flipped} />
+                </div>
+              </Fold>
+            )}
           </section>
         ))}
       {board && notes.length > 0 && (
@@ -216,6 +351,11 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                     <p className="mt-1 text-xs text-down">Why: {d.cautions.join("; ")}.</p>
                   )}
                   {d.check && <p className="mt-1 text-xs text-muted">{d.check}</p>}
+                  {n.sec && (
+                    <p className="mt-1 text-xs text-muted">
+                      SEC copy: {n.sec.quarters.length} quarter{n.sec.quarters.length === 1 ? "" : "s"} of revenue on file{n.sec.filed ? `, the newest filed on ${n.sec.filed}` : ""}{n.sec.tag ? `, reported under the line "${n.sec.tag}"` : ""}{n.sec.readAt ? `; read ${n.sec.readAt.slice(0, 10)}` : ""}.
+                    </p>
+                  )}
                   {d.cash && <p className="mt-1">{d.cash}</p>}
                   <StockFactsFor symbol={n.symbol} className="mt-2" />
                   <p className="mt-2 text-xs text-muted">{d.headlineLean}</p>
@@ -232,6 +372,14 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                     </ul>
                   )}
                   {(d.age || d.readAt) && <p className="mt-2 text-[11px] text-muted">{d.age}{d.readAt ? ` Read from the source on ${d.readAt.slice(0, 10)}.` : ""}</p>}
+                  {(n.quarters.length > 0 || n.flows.length > 0 || (n.sec?.quarters.length ?? 0) > 0) && (
+                    <Fold summary="Quarter by quarter" hint="the stored figures behind this note" className="mt-2" inset>
+                      <QuarterTable quarters={n.quarters} flows={n.flows} sec={n.sec?.quarters ?? []} />
+                      <p className="mt-2 text-[11px] text-muted">
+                        Revenue is as Nasdaq's company page shows it; a range means the page rounds the figure. {n.sec ? "The SEC column is the company's own filed figure, with the kind of report it came from (10-Q is a quarterly report, 10-K an annual one). " : ""}Cash held includes short-term investments. Cash from the business is what operations brought in over the quarter; a minus means cash was used. Figures as filed, not a tested signal.
+                      </p>
+                    </Fold>
+                  )}
                 </li>
               );
             })}

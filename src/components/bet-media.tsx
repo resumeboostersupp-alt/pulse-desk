@@ -15,6 +15,19 @@ const ago = (iso: string) => {
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 };
 
+/** A count that may be missing from an older stored answer: never NaN or undefined on the page. */
+const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString() : "–");
+/** The day a headline was printed, e.g. "Dec 2"; nothing when the feed gave no date. */
+const day = (iso: string) => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+};
+/** When the news search was read, on the visitor's clock. */
+const readAt = (iso: string) => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? `at ${new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "at a time that was not kept";
+};
+
 /**
  * What news outlets have printed about this question in the last two weeks, set beside what the price says.
  * It is a count of headlines, read by matching words: reading for the visitor, not a forecast, and never part of
@@ -81,15 +94,19 @@ export function BetMedia({ detail, venue, questionKey }: { detail: BetDetail; ve
             Then: {named.slice(1).map((n) => `${n.label} (${n.headlines}${n.calls ? `, ${n.calls} calls` : ""})`).join(", ")}.
           </p>
         )}
+        <p className="mt-1 text-sm text-muted" suppressHydrationWarning>
+          The counts: {num(media.found)} {media.found === 1 ? "headline" : "headlines"} from {num(media.outlets)} {media.outlets === 1 ? "outlet" : "outlets"}; {num(media.likely)} use words that say it is likely ("expected to", "set to", "likely") and {num(media.unlikely)} words that say it is not ("unlikely", "won't", "doubt"). The news search was read {readAt(media.at)}{headlines.length ? `; the ${headlines.length === 1 ? "headline" : `${headlines.length} headlines`} below ${headlines.length === 1 ? "is" : "are"} from that read` : ""}.
+        </p>
       </div>
       {headlines.length > 0 && (
         <ul className="divide-y divide-border border-t border-border">
           {headlines.map((h, i) => (
             <li key={`${h.url}-${i}`}>
               <a href={h.url} target="_blank" rel="noreferrer" className="block min-h-11 px-4 py-2 text-sm hover:bg-surface-2 sm:px-5">
+                {h.call === true && <span className="mr-1.5 rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted" title='This headline uses a forecasting word such as "favored", "expected" or "likely"'>makes a call</span>}
                 <span className="text-fg">{h.title}</span>{" "}
                 <span className="text-xs text-muted" suppressHydrationWarning>
-                  {h.outlet}, {ago(h.date)}
+                  {h.outlet}, printed {ago(h.date)}{day(h.date) ? ` (${day(h.date)})` : ""}
                 </span>
               </a>
             </li>
@@ -97,7 +114,7 @@ export function BetMedia({ detail, venue, questionKey }: { detail: BetDetail; ve
         </ul>
       )}
       <p className="border-t border-border px-4 py-3 text-xs text-muted sm:px-5">
-        Headlines from a public news search, matched to this question by its words, so some may be about something else. Being named often is attention, not a forecast. Whether coverage predicts outcomes better than the price has not been tested here, so it does not change the prediction above.
+        Headlines from a public news search, matched to this question by its words, so some may be about something else. "Makes a call" marks a headline that uses a forecasting word; it is a word match, not a judgement of what the article says. Being named often is attention, not a forecast. Whether coverage predicts outcomes better than the price has not been tested here, so it does not change the prediction above.
       </p>
     </Panel>
   );

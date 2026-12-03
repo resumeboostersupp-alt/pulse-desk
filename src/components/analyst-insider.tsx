@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
 import { loadAnalystInsiderBoard, type AnalystInsiderLoad, type AnalystInsiderRow } from "@/lib/analyst-insider.functions";
 
-// OWNER DECISION NEEDED before this section is shown on a public page: Nasdaq's terms limit its pages to personal,
-// non-commercial use. The section is built but is not placed on any page.
+// This section is rendered in the Screener tab. Nasdaq's terms limit its pages to personal, non-commercial use, which
+// is an owner decision that stands behind showing it there.
 
 const usd = (x: number) => (x < 0 ? `-$${Math.abs(x).toFixed(2)}` : `$${x.toFixed(2)}`);
 const dayName = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -22,6 +22,128 @@ function ForecastCell({ row }: { row: AnalystInsiderRow }) {
       </span>
       <span className="block text-xs text-muted">{e.basis === "year" ? "Fiscal year" : "Fiscal quarter"}{e.period ? ` ending ${e.period}` : ""}</span>
     </span>
+  );
+}
+
+const num = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? "–" : n.toLocaleString("en-US"));
+const perShare = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : usd(x));
+
+/** Everything the newest stored copy holds for one stock: both forecast horizons with the week-ago figure, both insider windows, and each listed trade. */
+function StoredDetailBlock({ row }: { row: AnalystInsiderRow }) {
+  const d = row.stored;
+  if (!d) return null;
+  const m = d.forecasts;
+  const i = d.insider;
+  return (
+    <div className="mt-2 max-w-xl space-y-3 text-xs">
+      {m && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <caption className="pb-1 text-left text-muted">Analysts' average forecast of profit per share, as Nasdaq showed it on {dayName(row.day)}</caption>
+            <thead className="text-muted">
+              <tr>
+                <th className="py-0.5 pr-3 font-medium">Period</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Now</th>
+                <th className="py-0.5 pr-3 text-right font-medium">A week ago</th>
+                <th className="py-0.5 pr-3 text-right font-medium">A month ago</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Raised</th>
+                <th className="py-0.5 text-right font-medium">Lowered</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono">
+              {([["Fiscal quarter", m.quarter, m.raisedQuarter, m.loweredQuarter], ["Fiscal year", m.year, m.raisedYear, m.loweredYear]] as const).map(([label, c, up, down]) => (
+                <tr key={label} className="border-t border-border">
+                  <td className="py-0.5 pr-3 font-sans">{label}{c.period ? ` ending ${c.period}` : ""}</td>
+                  <td className="py-0.5 pr-3 text-right">{perShare(c.now)}</td>
+                  <td className="py-0.5 pr-3 text-right">{perShare(c.weekAgo)}</td>
+                  <td className="py-0.5 pr-3 text-right">{perShare(c.monthAgo)}</td>
+                  <td className="py-0.5 pr-3 text-right">{num(up)}</td>
+                  <td className="py-0.5 text-right">{num(down)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {row.ownMonth && (
+        <p className="text-muted">
+          Against this site's own copy from {dayName(row.ownMonth.fromDay)}: {usd(row.ownMonth.from)} then, {usd(row.ownMonth.to)} now{row.ownMonth.period ? ` (period ending ${row.ownMonth.period})` : ""}.
+        </p>
+      )}
+      {i && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <caption className="pb-1 text-left text-muted">Trades by the company's officers and directors, as Nasdaq counts them</caption>
+            <thead className="text-muted">
+              <tr>
+                <th className="py-0.5 pr-3 font-medium">Window</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Purchases</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Sales</th>
+                <th className="py-0.5 pr-3 text-right font-medium">All trades</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Shares bought</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Shares sold</th>
+                <th className="py-0.5 text-right font-medium">Net shares</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono">
+              {([["Last 3 months", i.m3], ["Last 12 months", i.m12]] as const).map(([label, w]) => (
+                <tr key={label} className="border-t border-border">
+                  <td className="py-0.5 pr-3 font-sans">{label}</td>
+                  <td className="py-0.5 pr-3 text-right">{num(w.buys)}</td>
+                  <td className="py-0.5 pr-3 text-right">{num(w.sells)}</td>
+                  <td className="py-0.5 pr-3 text-right">{num(w.trades)}</td>
+                  <td className="py-0.5 pr-3 text-right">{num(w.sharesBought)}</td>
+                  <td className="py-0.5 pr-3 text-right">{num(w.sharesSold)}</td>
+                  <td className="py-0.5 text-right">{num(w.net)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1 text-muted">
+            Nasdaq holds {num(i.totalRecords)} insider records for this company in all; its page listed {num(d.tradesListed)} on {dayName(row.day)}. Sales include ones planned months ahead.
+          </p>
+        </div>
+      )}
+      {d.trades.length > 0 ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[30rem] text-left">
+            <caption className="pb-1 text-left text-muted">
+              Each listed trade this site has stored, newest first{d.tradesStored > d.trades.length ? ` (the latest ${d.trades.length} of ${d.tradesStored})` : ""}
+            </caption>
+            <thead className="text-muted">
+              <tr>
+                <th className="py-0.5 pr-3 font-medium">Day</th>
+                <th className="py-0.5 pr-3 font-medium">Who</th>
+                <th className="py-0.5 pr-3 font-medium">Role</th>
+                <th className="py-0.5 pr-3 font-medium">Kind</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Shares</th>
+                <th className="py-0.5 pr-3 text-right font-medium">Price</th>
+                <th className="py-0.5 font-medium">First seen here</th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.trades.map((t, k) => (
+                <tr key={`${t[0]}-${t[2]}-${t[3]}-${t[4]}-${k}`} className="border-t border-border">
+                  <td className="whitespace-nowrap py-0.5 pr-3 font-mono">{t[2]}</td>
+                  <td className="py-0.5 pr-3">{t[0]}</td>
+                  <td className="py-0.5 pr-3 text-muted">{t[1] || "–"}</td>
+                  <td className="py-0.5 pr-3">{t[3] || "–"}</td>
+                  <td className="py-0.5 pr-3 text-right font-mono">{num(t[4])}</td>
+                  <td className="py-0.5 pr-3 text-right font-mono">{t[5] == null ? "–" : usd(t[5])}</td>
+                  <td className="whitespace-nowrap py-0.5 font-mono text-muted">{typeof t[6] === "string" ? t[6].slice(0, 10) : "–"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-1 text-muted">
+            The kind is Nasdaq's own label. "Option Execute" is an insider turning options received as pay into shares; "Non Open Market" means shares moved without a market trade, such as a gift or shares withheld for tax. A blank price means none was given.
+          </p>
+        </div>
+      ) : (
+        <p className="text-muted">No individual trade is stored for this stock.</p>
+      )}
+      <p className="text-muted">Records of what people did; this copy was read on {dayName(row.firstSeen.slice(0, 10))}. Not tested as a sign of where the price goes.</p>
+    </div>
   );
 }
 
@@ -102,13 +224,13 @@ export function AnalystInsider() {
             </thead>
             <tbody>
               {board.rows.map((row) => (
-                <tr key={row.symbol} className="border-t border-border align-top">
+                <Fragment key={row.symbol}>
+                <tr className="border-t border-border align-top">
                   <td className="py-2 pr-3">
                     <button type="button" className="text-left underline-offset-2 hover:underline" aria-expanded={open === row.symbol} onClick={() => setOpen(open === row.symbol ? null : row.symbol)}>
                       <span className="font-mono font-semibold">{row.symbol}</span>
                       {row.name && <span className="block max-w-[12rem] truncate text-xs text-muted">{row.name}</span>}
                     </button>
-                    {open === row.symbol && <p className="mt-2 max-w-md text-xs text-muted">{row.note}</p>}
                   </td>
                   <td className="py-2 pr-3">
                     <ForecastCell row={row} />
@@ -120,6 +242,15 @@ export function AnalystInsider() {
                     <InsiderCell row={row} />
                   </td>
                 </tr>
+                {open === row.symbol && (
+                  <tr>
+                    <td colSpan={4} className="pb-3">
+                      <p className="max-w-xl text-xs text-muted">{row.note}</p>
+                      <StoredDetailBlock row={row} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -127,7 +258,7 @@ export function AnalystInsider() {
       )}
       {board && (
         <p className="mt-3 text-xs text-muted">
-          Source: Nasdaq's public quote pages (analyst figures from Zacks Investment Research; insider trades from the insiders' own filings). {board.watchedWithCopy} of {board.watched} listed stocks have a copy from the last seven days{board.newestDay ? `, the newest from ${dayName(board.newestDay)}` : ""}. Funds are left out. Many insider sales are planned months ahead or made to pay taxes on shares received as pay. Tap a stock for the full note.
+          Source: Nasdaq's public quote pages (analyst figures from Zacks Investment Research; insider trades from the insiders' own filings). {board.watchedWithCopy} of {board.watched} listed stocks have a copy from the last seven days{board.newestDay ? `, the newest from ${dayName(board.newestDay)}` : ""}. Funds are left out. Many insider sales are planned months ahead or made to pay taxes on shares received as pay. Tap a stock for the full note, both forecast periods, the 12-month insider count and each listed trade.
         </p>
       )}
     </section>

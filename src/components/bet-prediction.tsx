@@ -12,6 +12,12 @@ import { storedWhen, wrongTimes } from "@/components/ui/bet-format";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
+/** When an outside source's figure is from, on the visitor's clock; the source's own text when it is not a time; nothing when it gave none. */
+const figureFrom = (iso: string | null | undefined): string => {
+  if (typeof iso !== "string" || !iso.trim()) return "";
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso.trim().slice(0, 40);
+};
 
 // The record is the same for every question on an exchange, so it is asked for once per visit.
 const records = new Map<string, Promise<BetRecord | null>>();
@@ -116,6 +122,7 @@ function OutsideLine({ e }: { e: OutsideEvidence }) {
         {name}
         {e.label || e.value ? `. ${e.label ? `${e.label}: ` : ""}${e.value}` : ""}
         {e.chance != null && e.outcome ? ` (${pts(e.chance)} in 100 for "${e.outcome}", which does not match exactly one outcome here, so it is not compared)` : ""}. Background only.
+        {figureFrom(e.asOf) ? <span suppressHydrationWarning> Figure from {figureFrom(e.asOf)}.</span> : null}
       </li>
     );
   const kind = e.comparable ? "a market price for the same outcome, comparable to the exchange's" : "a model, a base rate or a figure that is not a price comparable to the exchange's: shown, never counted toward the badge";
@@ -124,6 +131,7 @@ function OutsideLine({ e }: { e: OutsideEvidence }) {
     <li>
       {name} ({kind}) puts {e.about === "pick" ? "the pick" : `"${e.outcome}"`} at <span className="font-mono">{pts(e.chance)} in 100</span> against the exchange's {pts(e.versus)}: {gapWords}.
       {e.method ? <span> {e.method}</span> : null}
+      {figureFrom(e.asOf) ? <span suppressHydrationWarning> Figure from {figureFrom(e.asOf)}.</span> : null}
     </li>
   );
 }

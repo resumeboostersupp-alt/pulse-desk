@@ -527,8 +527,35 @@ export async function gradeOptions(sql: Sql, now: Date = new Date()): Promise<st
 
 // ------------------------------------------------------------------ the loader
 
+/** One written flag of the forward test with what was stored at the flag and, once graded, its outcome. Display only. */
+export type FlagRow = {
+  arm: Arm;
+  symbol: string;
+  name: string | null;
+  day: string;
+  calls: number | null;
+  puts: number | null;
+  total: number | null;
+  callShare: number | null;
+  usual: number | null;
+  multiple: number | null;
+  sessions: number | null;
+  /** The stock's 5-session return and the same-day average of all optionable stocks; null until graded. */
+  ret: number | null;
+  base: number | null;
+  /** Closed with no price to grade. */
+  noPrice: boolean;
+  /** Whether the flag fell on an earnings day; null when not known. */
+  earnings: boolean | null;
+};
+/** The most flags one load carries to the page, newest first. */
+export const FLAGS_SHOWN = 600;
+
 export type OptionsBoard = {
   board: BoardCache | null;
+  /** Every written flag, newest day first (at most FLAGS_SHOWN), and how many are stored in all. */
+  flags: FlagRow[];
+  flagsStored: number;
   chains: ChainSummary[];
   storedDays: number;
   registeredOn: string | null;
@@ -551,10 +578,14 @@ export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsB
   const graded: GradedFlag[] = [];
   const written: Record<Arm, number> = { call: 0, put: 0 };
   const missing: Missing = { flags: [], bases: [] };
+  const flagRows: FlagRow[] = [];
+  const numOr = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
   for (const r of rows) {
     const arm: Arm = r.kind === FLAG_KINDS.call ? "call" : "put";
     written[arm]++;
     const o = r.outcome == null ? null : asJson<{ ret?: number; base?: number; noPrice?: boolean }>(r.outcome);
+    const d = (r.detail == null ? null : asJson<Partial<FlagDetail>>(r.detail)) ?? {};
+    flagRows.push({ arm, symbol: r.subject, name: typeof d.name === "string" ? d.name : null, day: r.slot, calls: numOr(d.calls), puts: numOr(d.puts), total: numOr(d.total), callShare: numOr(d.callShare), usual: numOr(d.usual), multiple: numOr(d.multiple), sessions: numOr(d.sessions), ret: numOr(o?.ret), base: numOr(o?.base), noPrice: o?.noPrice === true, earnings: typeof d.earnings === "boolean" ? d.earnings : null });
     if (o && typeof o.ret === "number" && typeof o.base === "number") graded.push({ arm, symbol: r.subject, day: r.slot, ret: o.ret, base: o.base, earnings: asJson<FlagDetail>(r.detail).earnings ?? null });
     else if (o?.noPrice) missing.flags.push({ arm, day: r.slot });
   }
@@ -590,5 +621,6 @@ export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsB
   }
   const pause = (await readKv<AlpacaPause>(sql, ALPACA_PAUSE_KEY))?.value;
   const alpaca = { connected: alpacaKeys() != null, paused: pause && Date.parse(pause.until) > now.getTime() ? { status: pause.status, until: pause.until } : null };
-  return { board, chains, storedDays: latest?.n ?? 0, registeredOn: REGISTERED_ON, arms, skippedDays, refusals: await refusals(sql), alpaca };
+  flagRows.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : a.symbol < b.symbol ? -1 : 1));
+  return { board, flags: flagRows.slice(0, FLAGS_SHOWN), flagsStored: flagRows.length, chains, storedDays: latest?.n ?? 0, registeredOn: REGISTERED_ON, arms, skippedDays, refusals: await refusals(sql), alpaca };
 }

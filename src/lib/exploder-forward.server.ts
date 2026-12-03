@@ -539,8 +539,15 @@ export async function recomputeTally(sql: Sql, now: Date = new Date()): Promise<
 
 export type ExploderForwardPick = { symbol: string; name: string; close: number; score: number; rank: number };
 
+/** One graded pick as stored on its own row: what it was at the list, and how its 60 sessions went. */
+export type GradedPick = { symbol: string; name: string; close: number | null; rank: number | null; status: "o" | "s" | "n"; explode: boolean; collapse: boolean; ret60: number | null };
+/** One graded week's picks, with the session each was graded at. Display only. */
+export type GradedWeek = { day: string; gradedThrough: string | null; picks: GradedPick[] };
+
 export type ExploderForwardBoard = {
   registerId: string;
+  /** Every graded week's picks with their stored outcomes, newest week first. */
+  gradedWeeks: GradedWeek[];
   /** The latest week with a written list. */
   day: string | null;
   eligible: number;
@@ -572,6 +579,23 @@ export async function loadExploderForward(now: Date = new Date()): Promise<Explo
       return { symbol: r.subject, name: d.name, close: d.close, score: d.score, rank: d.rank };
     })
     .sort((a, b) => a.rank - b.rank);
+  // The graded picks, as the grader stored them on each pick's own row. Read-only.
+  const gradedRows = await sql<{ subject: string; slot: string; detail: unknown; outcome: unknown }>`select subject, slot, detail, outcome from estimates where kind = ${PICK_KIND} and graded_at is not null and outcome is not null order by slot desc`;
+  const byWeek = new Map<string, GradedWeek>();
+  const numOr = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  for (const r of gradedRows) {
+    const d = (r.detail == null ? null : asJson<{ close?: number; rank?: number; name?: string }>(r.detail)) ?? {};
+    const o = asJson<{ g?: string; status?: string; explode?: boolean; collapse?: boolean; ret60?: number }>(r.outcome);
+    if (!o || typeof o.explode !== "boolean") continue;
+    let w = byWeek.get(r.slot);
+    if (!w) {
+      w = { day: r.slot, gradedThrough: typeof o.g === "string" ? o.g : null, picks: [] };
+      byWeek.set(r.slot, w);
+    }
+    w.picks.push({ symbol: r.subject, name: typeof d.name === "string" ? d.name : r.subject, close: numOr(d.close), rank: numOr(d.rank), status: o.status === "s" || o.status === "n" ? o.status : "o", explode: o.explode, collapse: o.collapse === true, ret60: numOr(o.ret60) });
+  }
+  const gradedWeeks = [...byWeek.values()].sort((a, b) => (a.day < b.day ? 1 : -1));
+  for (const w of gradedWeeks) w.picks.sort((a, b) => (a.rank ?? 1e9) - (b.rank ?? 1e9));
   const stage = (await readKv<Stage>(sql, STAGE_KEY))?.value ?? null;
   const grade = (await readKv<GradeStage>(sql, GRADE_KEY))?.value ?? null;
   const tally = (await readKv<ForwardTally>(sql, TALLY_KEY))?.value ?? null;
@@ -579,6 +603,7 @@ export async function loadExploderForward(now: Date = new Date()): Promise<Explo
   const listed = universe().length;
   return {
     registerId: REGISTER_ID,
+    gradedWeeks,
     day: latest?.slot ?? null,
     eligible: latest?.quoted == null ? 0 : Number(latest.quoted),
     picks,

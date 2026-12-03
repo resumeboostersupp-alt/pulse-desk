@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadConnections, loadSourceWatchView, type SourceWatch, loadModelRecord, loadRegister, type ConnReport, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
+import { loadConnections, loadSourceHistoryView, type SourceHistoryView, loadModelRecord, loadRegister, type ConnReport, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
 import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
 import type { OutsideRecord } from "@/lib/outside-ledger.server";
 import { AGREE_WITHIN, AUDIT_MIN, AUDIT_Z, CLOSING_SOON_MS, EXCHANGES_AGREE, FAIR_SPREAD, FIRM_SPREAD, RECORD_MIN, STALE_QUOTE_MS, THIN_SPREAD, TIER_BADGE, TIER_MEANING, type Tier } from "@/lib/predict";
@@ -18,6 +18,8 @@ import { ENOUGH_QUESTIONS, NOT_YET } from "@/lib/outside-observe";
 import { STOP_BLOCKS } from "@/lib/outside-ledger";
 import { loadExams, type ExamRecord as ExamData } from "@/lib/exam-ledger.functions";
 import { ExamRecord } from "@/components/exam-record";
+import { TestDetailView } from "@/components/test-figures";
+import { SourceWatchBlock } from "@/components/sources";
 
 // The site's predictive model on one page: how a prediction is made, how accurate the price has been, what the
 // registered tests found, every outside source's track record, the forward paper record and what data is missing.
@@ -575,7 +577,8 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
         <ul className="divide-y divide-border rounded-lg border border-border">
           {visible.map(({ t, b }) => (
             <li key={t.id} className={b === "passed" || b === "part" ? "bg-up/5" : undefined}>
-              <Fold
+              <TestFold
+                id={t.id}
                 summary={
                   <span className="flex flex-col gap-1">
                     <span className="flex flex-wrap items-center gap-2">
@@ -600,12 +603,38 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
                     <span className="font-medium">The full claim:</span> {t.claimFull}
                   </p>
                 )}
-              </Fold>
+              </TestFold>
             </li>
           ))}
         </ul>
       )}
+      <CodeCheckFold />
     </Section>
+  );
+}
+
+/**
+ * One test's fold. What the test registered beyond its claim, and every figure in its results file, are read only
+ * once the fold has been opened.
+ */
+function TestFold({ id, summary, children }: { id: string; summary: ReactNode; children: ReactNode }) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <Fold summary={summary} onToggle={(open) => open && setOpened(true)}>
+      {children}
+      <TestDetailView id={id} open={opened} />
+    </Fold>
+  );
+}
+
+/** The check of the site's own pick code: generated figures that are not a registered test, shown whole. */
+function CodeCheckFold() {
+  const [opened, setOpened] = useState(false);
+  return (
+    <Fold summary="A check of this site's own pick code" hint="not a registered test, and not a finding about the market" onToggle={(open) => open && setOpened(true)} inset>
+      <p className="text-muted">This runs the site's real prediction code over questions that have already settled, to catch mistakes in how a pick is chosen. Its hit rates are a sanity check on the code, not evidence that a pick beats the price.</p>
+      <TestDetailView id="check:picks" open={opened} figuresOnly />
+    </Fold>
   );
 }
 
@@ -823,54 +852,55 @@ function Connections() {
       live = false;
     };
   }, [fetchConnections]);
-  const fetchWatch = useServerFn(loadSourceWatchView);
-  const [watch, setWatch] = useState<SourceWatch | null>(null);
+  const fetchHistory = useServerFn(loadSourceHistoryView);
+  const [history, setHistory] = useState<SourceHistoryView | null>(null);
   useEffect(() => {
     let live = true;
-    fetchWatch().then((w) => live && setWatch(w)).catch(() => undefined);
+    fetchHistory().then((h) => live && setHistory(h)).catch(() => undefined);
     return () => {
       live = false;
     };
-  }, [fetchWatch]);
-  if (report === undefined) return <Status kind="loading">Testing each source once (this can take half a minute the first time)…</Status>;
-  if (!report) return <Status kind="empty">The connection check could not run just now.</Status>;
+  }, [fetchHistory]);
+  // The source watch is read on its own, so it shows whether or not the live connection check below has answered.
+  if (report === undefined)
+    return (
+      <div className="space-y-3">
+        <SourceWatchBlock />
+        <Status kind="loading">Testing each source once (this can take half a minute the first time)…</Status>
+      </div>
+    );
+  if (!report)
+    return (
+      <div className="space-y-3">
+        <SourceWatchBlock />
+        <Status kind="empty">The connection check could not run just now.</Status>
+        {history && <SourceHistoryList history={history} />}
+      </div>
+    );
   const c = report.counts;
   const trouble = report.results.filter((r) => r.state === "down" || r.state === "refusing" || r.state === "cooling off");
   const unset = report.keyed.filter((k) => !k.set);
+  const stamp = (iso: string | null | undefined) => (iso ? `${String(iso).slice(0, 16).replace("T", " ")} UTC` : "–");
   return (
     <div className="space-y-3">
-      {watch && (
-        <div className="rounded-lg border border-border px-3 py-2 text-sm">
-          <p className="font-medium">
-            {watch.alarms.length ? `Source watch: ${watch.alarms.length} need${watch.alarms.length === 1 ? "s" : ""} a person` : "Source watch: nothing has been down for a day or more"}
-            <span className="font-normal text-muted"> · checked {watch.at.slice(0, 16).replace("T", " ")} UTC. Every source is rechecked through the day, and a daily job emails the owner if any stays down for a day.</span>
-          </p>
-          {watch.alarms.length > 0 && (
-            <ul className="mt-1 list-disc space-y-1 pl-5 text-down">
-              {watch.alarms.map((a) => (
-                <li key={a.id}>{a.text}</li>
-              ))}
-            </ul>
-          )}
-          {watch.lifted.map((l) => (
-            <p key={l} className="mt-1 text-xs text-muted">{l}</p>
-          ))}
-        </div>
-      )}
+      <SourceWatchBlock />
       <p className="text-sm">
         <span className="font-medium">{c.ok} of {c.total} sources connected.</span>{" "}
         <span className="text-muted">
-          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour.
+          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour. {report.fresh ? "These answers were asked for just now." : "These answers were read back from the last check, not asked again for this page."}
         </span>
       </p>
       {trouble.length > 0 && (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {trouble.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-2 text-sm">
-              <span>{r.name}</span>
-              <span className="flex items-baseline gap-2 text-xs text-muted">
-                {r.status ? `status ${r.status}` : r.status === 0 ? "no answer" : ""} <Pill tone={CONN_TONE[r.state]}>{CONN_WORD[r.state]}</Pill>
+            <li key={r.id} className="px-3 py-2 text-sm">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span>{r.name}</span>
+                <span className="flex items-baseline gap-2 text-xs text-muted">
+                  {r.status ? `status ${r.status}` : r.status === 0 ? "no answer" : ""} <Pill tone={CONN_TONE[r.state]}>{CONN_WORD[r.state]}</Pill>
+                </span>
               </span>
+              {r.note && <span className="mt-0.5 block text-xs text-muted">{r.note}</span>}
             </li>
           ))}
         </ul>
@@ -894,16 +924,52 @@ function Connections() {
       <Fold summary="Every source, one by one" hint={`${c.total}`} inset>
         <ul className="divide-y divide-border">
           {report.results.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5 text-sm">
-              <span>{r.name} <span className="font-mono text-xs text-muted">{r.host}</span></span>
-              <span className="flex items-baseline gap-2 text-xs text-muted">
-                {r.ms != null ? `${r.ms} ms` : ""} <Pill tone={CONN_TONE[r.state]}>{CONN_WORD[r.state]}</Pill>
+            <li key={r.id} className="py-1.5 text-sm">
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span>{r.name} <span className="font-mono text-xs text-muted">{r.host}</span></span>
+                <span className="flex items-baseline gap-2 text-xs text-muted">
+                  {r.ms != null ? `${r.ms} ms` : ""} <Pill tone={CONN_TONE[r.state]}>{CONN_WORD[r.state]}</Pill>
+                </span>
+              </span>
+              {r.note && <span className="mt-0.5 block text-xs text-muted">{r.note}</span>}
+              <span className="mt-0.5 block text-xs text-muted">
+                {history?.sources[r.id]
+                  ? `In this state since ${stamp(history.sources[r.id].since)}; last answered ${history.sources[r.id].lastOk ? stamp(history.sources[r.id].lastOk) : "– (not since the watch began)"}.`
+                  : "No history stored for this source yet."}{" "}
+                This answer is from {stamp(r.at)}
+                {r.needsKey ? `; needs the key ${r.needsKey} (${r.keySet ? "set" : "not set"})` : ""}.
               </span>
             </li>
           ))}
         </ul>
+        {history?.at && <p className="mt-2 text-xs text-muted">History last written {stamp(history.at)}. "Since" is when the source entered its present state (answering, or in trouble); it carries forward while that does not change.</p>}
       </Fold>
     </div>
+  );
+}
+
+/** The stored history alone, for when the live check did not answer: each source's last known state and times. */
+function SourceHistoryList({ history }: { history: SourceHistoryView }) {
+  const stamp = (iso: string | null | undefined) => (iso ? `${String(iso).slice(0, 16).replace("T", " ")} UTC` : "–");
+  const rows = Object.entries(history.sources);
+  if (rows.length === 0) return null;
+  return (
+    <Fold summary="Every source, as last recorded" hint={`${rows.length}`} inset>
+      <ul className="divide-y divide-border">
+        {rows.map(([id, h]) => (
+          <li key={id} className="py-1.5 text-sm">
+            <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <span>{h.name}</span>
+              <Pill tone={CONN_TONE[h.state] ?? "muted"}>{CONN_WORD[h.state] ?? h.state}</Pill>
+            </span>
+            <span className="mt-0.5 block text-xs text-muted">
+              In this state since {stamp(h.since)}; last answered {h.lastOk ? stamp(h.lastOk) : "– (not since the watch began)"}.
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-xs text-muted">Read from the last stored check{history.at ? `, written ${stamp(history.at)}` : ""}; nothing was asked again for this list.</p>
+    </Fold>
   );
 }
 

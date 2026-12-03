@@ -7,6 +7,8 @@ import type { ArmTally, BaseTally } from "@/lib/cheap-forward";
 import type { CheapArmResult, CheapStocksResults } from "@/lib/cheap-stocks-results";
 import { Pill } from "@/components/ui/pill";
 import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
+import { Fold } from "@/components/ui/fold";
+import { StockFactsFor } from "@/components/stock-facts";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -14,6 +16,8 @@ export type LivePrices = Record<string, { price: number; asOf: number | null; /*
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
 const signed = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
 const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
+const points = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)} points`);
+const num = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(digits));
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 const HISTORY_WORDS: Record<CheapArmResult["verdict"], { text: string; tone: "up" | "muted" | "accent" }> = {
@@ -36,6 +40,7 @@ function FlagTable({ rows, live, day }: { rows: CheapRow[]; live?: LivePrices; d
       <table className="w-full min-w-[30rem] text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wider text-muted">
+            <th className="py-1 pr-3 text-right font-medium" title="Place in this list on the flag day, by the measure the rule ranks on">#</th>
             <th className="py-1 pr-3 font-medium">Symbol</th>
             <th className="py-1 pr-3 font-medium">Name</th>
             <th className="py-1 pr-3 text-right font-medium">Price</th>
@@ -48,8 +53,12 @@ function FlagTable({ rows, live, day }: { rows: CheapRow[]; live?: LivePrices; d
             const now = live?.[r.symbol];
             const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
             return (
-              <tr key={r.symbol} className="border-t border-border">
-                <td className="py-1.5 pr-3 font-mono">{r.symbol}</td>
+              <tr key={r.symbol} className="border-t border-border align-top">
+                <td className="py-1.5 pr-3 text-right font-mono text-muted">{Number.isFinite(r.rank) ? r.rank : "–"}</td>
+                <td className="py-1.5 pr-3 font-mono">
+                  {r.symbol}
+                  <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[18rem] whitespace-normal font-sans" />
+                </td>
                 <td className="max-w-[14rem] truncate py-1.5 pr-3" title={r.name}>{r.name}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">
                   {fresh ? (
@@ -68,7 +77,7 @@ function FlagTable({ rows, live, day }: { rows: CheapRow[]; live?: LivePrices; d
         </tbody>
       </table>
       <p className="mt-1 text-xs text-muted">
-        {live ? "Price is the latest quote where one is in (live in market hours, otherwise the last print; hover for its time); the small figure is its change since the flag-day close. Otherwise it is the close." : `Price is the close on ${day}.`}
+        # is the stock's place in this list on the flag day, by the measure the rule ranks on. {live ? "Price is the latest quote where one is in (live in market hours, otherwise the last print; hover for its time); the small figure is its change since the flag-day close. Otherwise it is the close." : `Price is the close on ${day}.`}
       </p>
     </div>
   );
@@ -84,7 +93,7 @@ function RecordLine({ label, n, jump, drop, baseJump, baseDrop }: { label: strin
   );
 }
 
-function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base }: { id: ArmId; label: string; blurb: string; rows: CheapRow[]; live?: LivePrices; day: string | null; history: CheapStocksResults; forward: ArmTally | null; base: BaseTally | null }) {
+function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, counted = null }: { id: ArmId; label: string; blurb: string; rows: CheapRow[]; live?: LivePrices; day: string | null; history: CheapStocksResults; forward: ArmTally | null; base: BaseTally | null; counted?: number | null }) {
   const h = history.arms.find((a) => a.id === id) ?? null;
   const words = h ? HISTORY_WORDS[h.verdict] : null;
   return (
@@ -119,6 +128,77 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base }:
         ) : null}
         {forward && <p className="text-xs text-muted">{forward.statusNote}.</p>}
       </div>
+      {h && !history.void && (
+        <Fold summary="The history test in full" hint="each half, the chance check and the pass rule" className="mt-3" inset>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-xs">
+              <thead>
+                <tr className="text-left text-muted">
+                  <th className="py-1 pr-3 font-medium">Period</th>
+                  <th className="py-1 pr-3 text-right font-medium">Flags</th>
+                  <th className="py-1 pr-3 text-right font-medium">Rose 30%</th>
+                  <th className="py-1 pr-3 text-right font-medium">Any cheap stock</th>
+                  <th className="py-1 pr-3 text-right font-medium">Gap</th>
+                  <th className="py-1 pr-3 text-right font-medium">Margin of error</th>
+                  <th className="py-1 pr-3 text-right font-medium">Gap ÷ margin</th>
+                  <th className="py-1 pr-3 text-right font-medium">Average return</th>
+                  <th className="py-1 text-right font-medium">Any cheap stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                {([["Earlier half", h.first], ["Later half", h.second], ["Whole period", h.whole]] as const).map(([name, x]) => (
+                  <tr key={name} className="border-t border-border">
+                    <td className="py-1 pr-3">{name}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{x.n.toLocaleString()}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{pc(x.rate)}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{pc(x.baseRate)}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{points(x.excess)}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{x.se == null ? "–" : `${(x.se * 100).toFixed(1)} points`}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{num(x.z)}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{pc(x.avg)}</td>
+                    <td className="py-1 text-right font-mono">{pc(x.baseAvg)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            Any cheap stock, by half: {pc(history.base.first.jumpRate)} rose 30% and {pc(history.base.first.dropRate)} fell 30% in the earlier half ({history.base.first.n.toLocaleString()} stock-days, average return {pc(history.base.first.avg)}, median {pc(history.base.first.median)}); {pc(history.base.second.jumpRate)} rose and {pc(history.base.second.dropRate)} fell in the later half ({history.base.second.n.toLocaleString()} stock-days, average {pc(history.base.second.avg)}, median {pc(history.base.second.median)}).
+            The flags by half: {pc(h.summary.first.jumpRate)} rose and {pc(h.summary.first.dropRate)} fell in the earlier half, {pc(h.summary.second.jumpRate)} rose and {pc(h.summary.second.dropRate)} fell in the later half.
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            The gap is the flags' share that rose 30% minus the share for any cheap stock. The margin of error comes from reshuffling whole months {history.bootDraws.toLocaleString()} times; the bar was a gap of at least {CHEAP_RULE.seBar} margins in both halves, with the whole-period average return not clearly below any cheap stock's. That bar was {h.passRule ? "met" : "not met"}.
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            Chance check: the gap was at least as large as {h.placebo.beaten == null ? "–" : pc(h.placebo.beaten, 0)} of {h.placebo.draws} random picks of the same number of cheap stocks on the same days (95% of the random picks stayed under {points(h.placebo.p95)}); {pc(h.placebo.cleared, 0)} of the random picks would have passed the rule themselves{h.placebo.broken ? ", too many for the test to be trusted" : ""}.
+          </p>
+          <p className="mt-2 text-xs text-muted">The run's own summary: {history.headline}</p>
+          <p className="mt-2 text-xs text-muted">History is not the final word here: it is flattered by missing dead companies, and the flags fell 30% more often too. The forward record decides.</p>
+        </Fold>
+      )}
+      {forward && base && (
+        <Fold summary="The forward record in full" hint={`${forward.written.toLocaleString()} flags written down, ${forward.graded.toLocaleString()} graded`} className="mt-3" inset>
+          <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
+            <li>
+              Flags: {forward.written.toLocaleString()} written down over {forward.sessions.toLocaleString()} sessions, on {forward.stocks.toLocaleString()} different stocks; {forward.graded.toLocaleString()} graded, {forward.pending.toLocaleString()} waiting for their 20 sessions, {forward.noPrice.toLocaleString()} closed with no price to grade.{counted != null ? ` ${counted.toLocaleString()} new flags were counted on ${day ?? "the newest session"} (a stock already counted in the last 20 sessions is not counted again).` : ""}
+            </li>
+            <li>
+              Graded flags: {forward.jumps.toLocaleString()} rose 30% or more, {forward.drops.toLocaleString()} fell 30% or more; average 20-session return {pc(forward.avg)}, median {pc(forward.median)}.
+            </li>
+            <li>
+              Any cheap stock: {base.days.toLocaleString()} sessions written down, {base.graded.toLocaleString()} graded, {base.missing.toLocaleString()} with no price; {base.n.toLocaleString()} stock-days, of which {base.jumps.toLocaleString()} rose 30% and {base.drops.toLocaleString()} fell 30%; average return {pc(base.avg)}, median {pc(base.median)}.
+            </li>
+            {forward.comparison ? (
+              <li>
+                Head to head on the judged flags: {pc(forward.comparison.rate)} of {forward.comparison.n.toLocaleString()} flags rose 30% against {pc(forward.comparison.baseRate)} of {forward.comparison.baseN.toLocaleString()} cheap stock-days, a gap of {points(forward.comparison.excess)} with a margin of error of {forward.comparison.se == null ? "–" : `${(forward.comparison.se * 100).toFixed(1)} points`} (gap ÷ margin {num(forward.comparison.z)}), over {forward.comparison.months} months. Average return {pc(forward.comparison.avg)} against {pc(forward.comparison.baseAvg)}.
+              </li>
+            ) : (
+              <li>No head-to-head comparison yet: none is made until there are graded flags to judge.</li>
+            )}
+          </ul>
+          <p className="mt-2 text-xs text-muted">These are running counts. The test is judged once, as described at the top; nothing here is a finding until then.</p>
+        </Fold>
+      )}
     </section>
   );
 }
@@ -191,7 +271,7 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
       {history &&
         ARMS.map((arm) => {
           const b = board?.arms.find((a) => a.id === arm.id) ?? null;
-          return <ArmBlock key={arm.id} id={arm.id} label={arm.label} blurb={arm.blurb} rows={b?.rows ?? []} live={liveMap} day={board?.day ?? null} history={history} forward={b?.forward ?? null} base={board?.base ?? null} />;
+          return <ArmBlock key={arm.id} id={arm.id} label={arm.label} blurb={arm.blurb} rows={b?.rows ?? []} live={liveMap} day={board?.day ?? null} history={history} forward={b?.forward ?? null} base={board?.base ?? null} counted={b?.counted ?? null} />;
         })}
       <CheapGrowthLists live={liveMap} load={growth} />
       {history && (

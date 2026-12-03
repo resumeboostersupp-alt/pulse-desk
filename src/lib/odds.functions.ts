@@ -1,10 +1,28 @@
-import { cardReads, type CardRead } from "@/lib/card-reads";
+import { cardReads } from "@/lib/card-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { eventKey } from "@/lib/feed-math";
-import { impliedMiddle, matchFields, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
+import { impliedMiddle, matchFields, type CardReadFull, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
 import { crowdPick, ourPick, type CrowdPick, type OurPick, type PickOutcome } from "@/lib/econ-pick";
 
-export type { Field, FieldMatch, Outcome } from "@/lib/odds";
+export type { CardReadFull, Field, FieldMatch, Outcome } from "@/lib/odds";
+
+type RawRead = { id: string; source: string; url: string; label: string; value: string; asOf: string; detail?: string; chance?: number; chanceFor?: string; method?: string };
+
+/** The card's short list of reads, each with the note, chance and method its source gave. Display only: the list and its order are cardReads' own. */
+function fullReads(reads: RawRead[]): CardReadFull[] {
+  return cardReads(reads).map((card) => {
+    const raw = reads.find((r) => r && r.id === card.id && typeof r.label === "string" && r.label.trim().slice(0, 120) === card.label);
+    if (!raw) return card;
+    const out: CardReadFull = { ...card };
+    if (typeof raw.detail === "string" && raw.detail.trim()) out.detail = raw.detail.trim().slice(0, 600);
+    if (typeof raw.chance === "number" && raw.chance >= 0 && raw.chance <= 1 && typeof raw.chanceFor === "string" && raw.chanceFor.trim()) {
+      out.chance = raw.chance;
+      out.chanceFor = raw.chanceFor.trim().slice(0, 120);
+    }
+    if (typeof raw.method === "string" && raw.method.trim()) out.method = raw.method.trim().slice(0, 900);
+    return out;
+  });
+}
 
 export type EconRow = { label: string; crowd: number; ticker: string; closes: string | null; /** The outside source's chance for this row, when one speaks on it. */ ours: number | null };
 export type EconEvent = {
@@ -23,7 +41,7 @@ export type EconEvent = {
   crowdPick: CrowdPick | null;
   ourPick: OurPick | null;
   /** Up to four outside figures about this release, for the card. */
-  reads: CardRead[];
+  reads: CardReadFull[];
 };
 
 type KMarket = { ticker?: string; yes_sub_title?: string; title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; volume_fp?: string; volume_24h_fp?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; rules_primary?: string; rules_secondary?: string };
@@ -114,7 +132,7 @@ export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): P
         rows: ordered.slice(start, start + 5).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, closes: x.m.close_time ?? null, ours: ours?.byTicker[x.m.ticker!] ?? null })),
         crowdPick: crowdPick(ladder, outcomes),
         ourPick: ours,
-        reads: cardReads(reads),
+        reads: fullReads(reads),
       });
     } catch { /* one series can fail or not exist */ }
   }
@@ -206,7 +224,7 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
       const ours = ourPick(false, outcomes, reads);
       return {
         ...trim(field),
-        reads: cardReads(reads),
+        reads: fullReads(reads),
         crowdPick: crowd && crowd.kind === "favorite" ? { label: crowd.label, chance: crowd.chance } : null,
         ourPick: ours && ours.label != null && ours.chance != null ? { label: ours.label, chance: ours.chance, basis: ours.basis, source: ours.source, url: ours.url, agrees: ours.agrees, partial: ours.partial, byTicker: ours.byTicker } : null,
       };

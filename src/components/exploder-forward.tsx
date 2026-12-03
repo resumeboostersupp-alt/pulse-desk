@@ -5,6 +5,7 @@ import { exploderResults } from "@/lib/exploder-results";
 import { FORWARD, type ForwardTally, type Side } from "@/lib/exploder-forward";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { StockFactsFor } from "@/components/stock-facts";
 
 // The forward test of the exploder score (register 2026-12-02-exploder-score-forward), for the
 // study page only. Every figure is read from rows the collector and grader wrote, or from
@@ -12,6 +13,8 @@ import { Fold } from "@/components/ui/fold";
 // registered DEFINITIONS (rose 50%, fell 40%, 60 sessions, top tenth), not results.
 // No pick is shown on any stock's own page, and this is not a buy list.
 
+/** The facts on record are asked for in one request, which carries at most this many stocks. */
+const FACTS_FOR = 100;
 const RISE = "rose 50%";
 const FALL = "fell 40%";
 const WINDOW = "60 sessions";
@@ -20,6 +23,9 @@ const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.i
 const signed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x > 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
 const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
 const count = (x: number) => x.toLocaleString();
+const times = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x.toFixed(2)}x`);
+const plain = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(1));
+const points = (x: number | null | undefined, sign = true) => (x == null || !Number.isFinite(x) ? "–" : `${sign && x > 0 ? "+" : ""}${(x * 100).toFixed(1)} pts`);
 const when = (iso: string) => new Date(iso).toUTCString().replace(":00 GMT", " UTC");
 
 const STATUS_WORDS: Record<ForwardTally["status"], { text: string; tone: "up" | "muted" | "accent" }> = {
@@ -36,6 +42,7 @@ function statusLine(b: ExploderForwardBoard, now: number): string {
   if (s && (s.phase === "market" || s.phase === "stocks") && now < Date.parse(s.shutsAt)) {
     parts.push(`Reading the list for ${s.day}: ${count(s.read)} stocks read, ${count(s.toGo)} to go; it must be written by ${when(s.shutsAt)} or the week is skipped.`);
   }
+  if (s?.note) parts.push(`The reader's last note: ${s.note}.`);
   if (b.grading) parts.push(`Grading the week of ${b.grading.day}: ${count(b.grading.read)} of ${count(b.grading.of)} stocks read.`);
   parts.push(`${count(b.weeksWritten)} week${b.weeksWritten === 1 ? "" : "s"} written down, ${count(b.weeksGraded)} graded, ${count(b.weeksSkipped)} skipped.`);
   return parts.join(" ");
@@ -69,8 +76,109 @@ function ForwardRecord({ t }: { t: ForwardTally }) {
         {count(t.picksCount)} picks ({count(t.distinctPicks)} different stocks) from {t.firstDay} to {t.lastDay}; {count(t.noPricePicks)} picks had no price at grading and count as failures, {count(t.stoppedPicks)} stopped trading and keep their last price
         {t.boughtOutLeftOut ? `, ${count(t.boughtOutLeftOut)} bought-out stocks left out` : ""}. With stocks under $5 left out: picks {pc(t.under5.picks.explodeRate)} {RISE} and {pc(t.under5.picks.collapseRate)} {FALL}, against {pc(t.under5.base.explodeRate)} and {pc(t.under5.base.collapseRate)}.
       </p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[34rem] text-xs">
+          <thead>
+            <tr className="text-left uppercase tracking-wider text-muted">
+              <th className="py-1 pr-3 font-medium">The comparison, picks against any stock</th>
+              <th className="py-1 pr-3 text-right font-medium">All eligible stocks</th>
+              <th className="py-1 text-right font-medium">Leaving out stocks under $5</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-t border-border">
+              <td className="py-1 pr-3">Picks counted / every eligible stock counted</td>
+              <td className="py-1 pr-3 text-right font-mono">{count(t.picks.n)} / {count(t.base.n)}</td>
+              <td className="py-1 text-right font-mono">{count(t.under5.picks.n)} / {count(t.under5.base.n)}</td>
+            </tr>
+            <tr className="border-t border-border">
+              <td className="py-1 pr-3">How many times as often picks {RISE}</td>
+              <td className="py-1 pr-3 text-right font-mono">{times(t.explode.lift)}</td>
+              <td className="py-1 text-right font-mono">{times(t.under5.explode.lift)}</td>
+            </tr>
+            <tr className="border-t border-border">
+              <td className="py-1 pr-3">Gap in the share that {RISE}, with its margin of error</td>
+              <td className="py-1 pr-3 text-right font-mono">{points(t.explode.excess)} ± {points(t.explode.se, false)}</td>
+              <td className="py-1 text-right font-mono">{points(t.under5.explode.excess)} ± {points(t.under5.explode.se, false)}</td>
+            </tr>
+            <tr className="border-t border-border">
+              <td className="py-1 pr-3">That gap divided by its margin of error ({t.explode.months} months)</td>
+              <td className="py-1 pr-3 text-right font-mono">{plain(t.explode.z)}</td>
+              <td className="py-1 text-right font-mono">{plain(t.under5.explode.z)}</td>
+            </tr>
+            <tr className="border-t border-border">
+              <td className="py-1 pr-3">Gap in average {WINDOW} return, with its margin of error</td>
+              <td className="py-1 pr-3 text-right font-mono">{points(t.ret.diff)} ± {points(t.ret.se, false)}</td>
+              <td className="py-1 text-right font-mono">{points(t.under5.ret.diff)} ± {points(t.under5.ret.se, false)}</td>
+            </tr>
+            <tr className="border-t border-border">
+              <td className="py-1 pr-3">That return gap divided by its margin of error</td>
+              <td className="py-1 pr-3 text-right font-mono">{plain(t.ret.z)}</td>
+              <td className="py-1 text-right font-mono">{plain(t.under5.ret.z)}</td>
+            </tr>
+            <tr className="border-t border-border">
+              <td className="py-1 pr-3">Average / median {WINDOW} return of picks, under $5 left out</td>
+              <td className="py-1 pr-3 text-right font-mono text-muted">shown above</td>
+              <td className="py-1 text-right font-mono">{signed(t.under5.picks.meanRet)} / {signed(t.under5.picks.medianRet)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted">
+        Chance check: {t.placebo.draws ? <>against {count(t.placebo.draws)} random picks of the same number of stocks on the same dates, the score's gap was at least as large as {pc(t.placebo.beatShare, 0)} of them; {pc(t.placebo.clearShare, 0)} of the random picks would have cleared the bar themselves{t.placebo.void ? ", too many for the test to be trusted" : ""}.</> : "not run yet; it is run when the test is judged."}{" "}
+        {t.judged ? "These are the judged figures." : "Running counts until the test is judged; a large gap now is not a result."} Worked out {t.computedAt.slice(0, 10)}.
+      </p>
       <p className="text-xs text-muted">{t.statusNote}{t.worth ? ` ${t.worth === "WORTH HOLDING" ? "Its picks' returns were also higher by the registered bar." : "Its picks' returns were not higher by the registered bar."}` : ""}</p>
     </div>
+  );
+}
+
+type GradedWeek = ExploderForwardBoard["gradedWeeks"][number];
+
+/** One graded week. Its rows are only drawn once the week is opened. */
+function GradedWeekFold({ w }: { w: GradedWeek }) {
+  const [open, setOpen] = useState(false);
+  const n = w.picks.length;
+  const rose = w.picks.filter((p) => p.explode).length;
+  const fell = w.picks.filter((p) => p.collapse).length;
+  const rets = w.picks.map((p) => p.ret60).filter((x): x is number => x != null);
+  const avg = rets.length ? rets.reduce((a, b) => a + b, 0) / rets.length : null;
+  return (
+    <Fold summary={`List of ${w.day}`} hint={`${count(n)} picks: ${count(rose)} ${RISE}, ${count(fell)} ${FALL}, average ${signed(avg)}`} open={open} onToggle={setOpen} className="border-t border-border">
+      <p className="text-xs text-muted">{w.gradedThrough ? `Graded on prices through ${w.gradedThrough}. ` : ""}A pick can both rise 50% and fall 40% inside the same {WINDOW}. A pick with no price at grading counts as a fall.</p>
+      {open && (
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[30rem] text-xs">
+            <thead>
+              <tr className="text-left uppercase tracking-wider text-muted">
+                <th className="py-1 pr-3 font-medium">#</th>
+                <th className="py-1 pr-3 font-medium">Symbol</th>
+                <th className="py-1 pr-3 font-medium">Name</th>
+                <th className="py-1 pr-3 text-right font-medium">Close at the list</th>
+                <th className="py-1 pr-3 text-right font-medium">After {WINDOW}</th>
+                <th className="py-1 pr-3 font-medium">{RISE}?</th>
+                <th className="py-1 pr-3 font-medium">{FALL}?</th>
+                <th className="py-1 font-medium">Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {w.picks.map((p) => (
+                <tr key={p.symbol} className="border-t border-border">
+                  <td className="py-1 pr-3 font-mono text-muted">{p.rank ?? "–"}</td>
+                  <td className="py-1 pr-3 font-mono">{p.symbol}</td>
+                  <td className="max-w-[12rem] truncate py-1 pr-3" title={p.name}>{p.name}</td>
+                  <td className="py-1 pr-3 text-right font-mono">{p.close != null ? money(p.close) : "–"}</td>
+                  <td className={`py-1 pr-3 text-right font-mono ${p.ret60 == null || p.status === "n" ? "" : p.ret60 >= 0 ? "text-up" : "text-down"}`}>{p.status === "n" || p.ret60 == null ? "–" : signed(p.ret60)}</td>
+                  <td className="py-1 pr-3">{p.explode ? "yes" : "no"}</td>
+                  <td className="py-1 pr-3">{p.collapse ? "yes" : "no"}</td>
+                  <td className="py-1 text-muted">{p.status === "n" ? "no price at grading, counted as a failure" : p.status === "s" ? "stopped trading, last price kept" : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Fold>
   );
 }
 
@@ -91,6 +199,7 @@ export function ExploderForward() {
     };
   }, [fetchBoard]);
 
+  const [listOpen, setListOpen] = useState(false);
   const board = load?.board ?? null;
   const tally = board?.tally ?? null;
   const words = STATUS_WORDS[tally?.status ?? "collecting"];
@@ -124,7 +233,7 @@ export function ExploderForward() {
 
         {board && (
           board.day ? (
-            <Fold summary={`The list written for ${board.day}: ${count(board.picks.length)} picks of ${count(board.eligible)} eligible stocks`} hint="close that day and score" inset>
+            <Fold summary={`The list written for ${board.day}: ${count(board.picks.length)} picks of ${count(board.eligible)} eligible stocks`} hint="close that day and score" open={listOpen} onToggle={setListOpen} inset>
               <div className="overflow-x-auto px-4 pb-3">
                 <table className="w-full min-w-[26rem] text-sm">
                   <thead>
@@ -138,10 +247,13 @@ export function ExploderForward() {
                   </thead>
                   <tbody>
                     {board.picks.map((p) => (
-                      <tr key={p.symbol} className="border-t border-border">
+                      <tr key={p.symbol} className="border-t border-border align-top">
                         <td className="py-1.5 pr-3 font-mono text-muted">{p.rank}</td>
                         <td className="py-1.5 pr-3 font-mono">{p.symbol}</td>
-                        <td className="max-w-[14rem] truncate py-1.5 pr-3" title={p.name}>{p.name}</td>
+                        <td className="max-w-[18rem] py-1.5 pr-3">
+                          <span className="block truncate" title={p.name}>{p.name}</span>
+                          {listOpen && p.rank <= FACTS_FOR && <StockFactsFor symbol={p.symbol} className="mt-0.5" />}
+                        </td>
                         <td className="py-1.5 pr-3 text-right font-mono">{money(p.close)}</td>
                         <td className="py-1.5 text-right font-mono">{p.score.toFixed(2)}</td>
                       </tr>
@@ -149,7 +261,7 @@ export function ExploderForward() {
                   </tbody>
                 </table>
                 <p className="mt-1 text-xs text-muted">
-                  The score is a ranking, not a forecast for any one stock.{history ? ` On history, ${pc(history.top.collapseRate)} of picks like these ${FALL} within ${WINDOW}, and ${pc(history.top.explodeRate)} ${RISE}.` : ""}
+                  {board.picks.length > FACTS_FOR ? `The facts this site has on record (halts, short interest, analysts, options) are shown under the first ${FACTS_FOR} picks only. ` : ""}The score is a ranking, not a forecast for any one stock.{history ? ` On history, ${pc(history.top.collapseRate)} of picks like these ${FALL} within ${WINDOW}, and ${pc(history.top.explodeRate)} ${RISE}.` : ""}
                 </p>
               </div>
             </Fold>
@@ -159,6 +271,30 @@ export function ExploderForward() {
         )}
 
         {tally && <ForwardRecord t={tally} />}
+
+        {board && board.gradedWeeks.length > 0 && (
+          <Fold summary="Graded picks, week by week" hint={`${count(board.gradedWeeks.length)} graded week${board.gradedWeeks.length === 1 ? "" : "s"}`} inset>
+            <p className="text-xs text-muted">
+              Each graded list with what every pick did over its {WINDOW}. One week, or one stock, proves nothing; the test is judged once on all weeks together. Open a week to list its picks.
+            </p>
+            <div className="mt-2">
+              {board.gradedWeeks.map((w) => (
+                <GradedWeekFold key={w.day} w={w} />
+              ))}
+            </div>
+          </Fold>
+        )}
+        {board && board.skipped.length > 0 && (
+          <Fold summary="Skipped weeks" hint={`${count(board.skipped.length)}, never written late`} inset>
+            <ul className="space-y-1 text-xs">
+              {board.skipped.map((x) => (
+                <li key={x.day}>
+                  <span className="font-mono">{x.day}</span> <span className="text-muted">{x.reason || "no reason stored"}</span>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        )}
 
         <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
           <li>Judged once, when {FORWARD.judgeWeeks} weekly lists have been graded (or on {FORWARD.judgeDeadline} with at least {FORWARD.minWeeks}). Until then every figure here is a running count, not a result.</li>

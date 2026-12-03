@@ -1,4 +1,80 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { SOURCES_MISSING, SOURCES_USED, type SourceGap } from "@/lib/sources";
+import { loadSourceWatchView, type SourceWatch } from "@/lib/model.functions";
+import { Fold } from "@/components/ui/fold";
+
+/**
+ * The source watch's last stored verdict, whole: whether anything needs a person, the counts, every alarm, everything
+ * being watched without an alarm (trouble under a day, keys not set, readers that paused themselves, readers with
+ * nothing stored yet) and any hold that was lifted. It reads the stored verdict only, by itself, so it shows whether
+ * or not anything else on the page has loaded. Used on the Sources tab and in the Model tab's data section.
+ */
+export function SourceWatchBlock({ className = "" }: { className?: string }) {
+  const fetchWatch = useServerFn(loadSourceWatchView);
+  const [watch, setWatch] = useState<SourceWatch | null | undefined | "failed">(undefined);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setWatch(undefined);
+    fetchWatch()
+      .then((w) => live && setWatch(w))
+      .catch(() => live && setWatch("failed"));
+    return () => {
+      live = false;
+    };
+  }, [fetchWatch, attempt]);
+  const box = `rounded-lg border border-border bg-surface px-3 py-2 text-sm ${className}`;
+  if (watch === undefined) return <p className={`${box} text-muted`}>Reading the source watch…</p>;
+  if (watch === "failed")
+    return (
+      <p className={`${box} text-muted`}>
+        The source watch could not be read just now.{" "}
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-1 inline-flex min-h-11 items-center rounded-md border border-border px-3 text-primary hover:bg-surface-2">
+          Try again
+        </button>
+      </p>
+    );
+  if (!watch) return <p className={`${box} text-muted`}>Source watch: no verdict is stored yet. It is written the first time the watch runs, or the store could not be reached.</p>;
+  const alarms = Array.isArray(watch.alarms) ? watch.alarms : [];
+  const watching = Array.isArray(watch.watch) ? watch.watch : [];
+  const lifted = Array.isArray(watch.lifted) ? watch.lifted : [];
+  const c = watch.counts;
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? String(x) : "–");
+  return (
+    <div className={box}>
+      <p className="font-medium">
+        {alarms.length ? `Source watch: ${alarms.length} need${alarms.length === 1 ? "s" : ""} a person` : "Source watch: nothing has been down for a day or more"}
+        <span className="font-normal text-muted"> · checked {String(watch.at ?? "").slice(0, 16).replace("T", " ") || "–"} UTC. Every source is rechecked through the day, and a daily job emails the owner if any stays down for a day.</span>
+      </p>
+      <p className="mt-1 text-xs text-muted">
+        Overall: {watch.ok ? "all clear (no alarm)" : "not clear (at least one alarm)"}.
+        {c ? ` Of ${n(c.total)} sources that are tested directly: ${n(c.ok)} answering, ${n(c.trouble)} not answering or refusing, ${n(c.needsKey)} waiting for a key, ${n(c.notProbed)} not tested.` : ""}
+      </p>
+      {alarms.length > 0 && (
+        <ul className="mt-1 list-disc space-y-1 pl-5 text-down">
+          {alarms.map((a) => (
+            <li key={a.id}>{a.text}</li>
+          ))}
+        </ul>
+      )}
+      {watching.length > 0 ? (
+        <Fold summary="Being watched, no alarm" hint={`${watching.length}: trouble for less than a day, keys not set, readers that paused themselves, or nothing stored yet`} className="mt-2" inset>
+          <ul className="list-disc space-y-1 pl-5">
+            {watching.map((w) => (
+              <li key={w.id}>{w.text}</li>
+            ))}
+          </ul>
+        </Fold>
+      ) : (
+        <p className="mt-1 text-xs text-muted">Nothing else is being watched: no source is in trouble for less than a day, no key is missing, and no reader has paused itself.</p>
+      )}
+      {lifted.map((l) => (
+        <p key={l} className="mt-1 text-xs text-muted">{l}</p>
+      ))}
+    </div>
+  );
+}
 
 const STATUS: Record<SourceGap["status"], { label: string; style: string }> = {
   next: { label: "Can add", style: "border-up/50 text-up" },
@@ -17,6 +93,8 @@ export function SourcesPage() {
           Everything on this site comes from free, public data. This page lists each source, what it feeds, and where it falls short. Below that are the free sources the site does not read yet, with what each would let it test. More data does not by itself make a prediction better: a new source earns a place only when a rule built on it clears the same bar as everything else.
         </p>
       </section>
+
+      <SourceWatchBlock />
 
       {SOURCES_USED.map((group) => (
         <section key={group.area} className="rounded-xl border border-border bg-surface">

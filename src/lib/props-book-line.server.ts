@@ -198,3 +198,115 @@ export async function exportPropsBookLine(sql: Sql): Promise<{ registerId: strin
   const tallies = await sql`select distinct on (subject) subject, slot, detail from estimates where kind = 'props-book-tally' order by subject, slot desc`;
   return { registerId: REGISTER_ID, exportedAt: new Date().toISOString(), units, tallies };
 }
+
+// ---------------------------------------------------------------- what the page reads (read-only)
+
+const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+const obj = (v: unknown): Record<string, unknown> => {
+  try {
+    const o = typeof v === "string" ? JSON.parse(v) : v;
+    return o && typeof o === "object" ? (o as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+
+/** One stored pair: the exchange's price and the sportsbook's line for the same player and number, read minutes apart. */
+export type PropsBookPair = {
+  subject: string;
+  slot: string;
+  player: string | null;
+  team: string | null;
+  pos: string | null;
+  stat: string | null;
+  game: string | null;
+  kickoff: string | null;
+  hoursBefore: number | null;
+  season: number | null;
+  week: number | null;
+  ticker: string | null;
+  threshold: number | null;
+  bid: number | null;
+  ask: number | null;
+  /** The exchange's middle price for "at least the threshold". */
+  crowd: number | null;
+  bookLine: number | null;
+  overAmerican: string | null;
+  underAmerican: string | null;
+  overDec: number | null;
+  underDec: number | null;
+  /** The sportsbook's chance of the over once its margin is taken out. */
+  book: number | null;
+  overround: number | null;
+  k: number | null;
+  method: string | null;
+  kalshiAt: string | null;
+  bookAt: string | null;
+  graded: boolean;
+  hit: boolean | null;
+  result: string | null;
+  checkedAt: string | null;
+};
+
+/** What could not be paired for one game and stat, at its last reading. */
+export type PropsBookTallyRow = { subject: string; slot: string; game: string | null; stat: string | null; kickoff: string | null; hoursBefore: number | null; season: number | null; week: number | null; players: number | null; paired: number | null; noExactMatch: number | null; wideDrops: number | null; oddBook: number | null };
+
+export type PropsBookView = {
+  /** Set when the sportsbook refused once; the reader never asks again. */
+  stopped: { at: string | null; status: number | null } | null;
+  counts: { rows: number; units: number; gradedUnits: number; yes: number; no: number; unsettled: number; waiting: number; firstAt: string | null; lastAt: string | null; tallyRows: number; tallyGames: number };
+  /** The newest stored reading for each player, stat and game, newest first. */
+  pairs: PropsBookPair[];
+  tallies: PropsBookTallyRow[];
+  /** The latest tallies added up. */
+  tallyTotals: { players: number; paired: number; noExactMatch: number; wideDrops: number; oddBook: number };
+};
+
+/** The stored sportsbook-line rows for the page. Reads this site's own store only; asks no outside source and writes nothing. */
+export async function loadPropsBookView(sql: Sql, limit = 60): Promise<PropsBookView> {
+  const cap = Math.max(1, Math.min(200, Math.round(limit)));
+  const [stopRow] = await sql<{ value: unknown }>`select value from kv where key = ${STOP_KEY}`;
+  const stop = stopRow ? obj(stopRow.value) : null;
+  const [c] = await sql<{ rows: number; units: number; first_at: string | null; last_at: string | null }>`
+    select count(*)::int as rows, count(distinct subject)::int as units, min(made_at)::text as first_at, max(made_at)::text as last_at from estimates where kind = 'props-book'`;
+  const [g] = await sql<{ graded: number; yes: number; no: number; unsettled: number }>`
+    select count(*)::int as graded, count(*) filter (where hit = true)::int as yes, count(*) filter (where hit = false)::int as no, count(*) filter (where hit is null)::int as unsettled
+    from (select distinct on (subject) subject, hit, graded_at from estimates where kind = 'props-book' order by subject, slot desc) u where graded_at is not null`;
+  const [t] = await sql<{ rows: number; games: number }>`select count(*)::int as rows, count(distinct split_part(subject, '|', 1))::int as games from estimates where kind = 'props-book-tally'`;
+  const rows = await sql<{ subject: string; slot: string; quoted: number | null; detail: unknown; hit: boolean | null; outcome: unknown; graded_at: string | null }>`
+    select subject, slot, quoted, detail, hit, outcome, graded_at::text as graded_at from (
+      select distinct on (subject) subject, slot, quoted, detail, hit, outcome, graded_at, made_at from estimates where kind = 'props-book' order by subject, slot desc
+    ) u order by made_at desc, subject limit ${cap}`;
+  const tallyRows = await sql<{ subject: string; slot: string; detail: unknown }>`
+    select subject, slot, detail from (
+      select distinct on (subject) subject, slot, detail, made_at from estimates where kind = 'props-book-tally' order by subject, slot desc
+    ) u order by made_at desc, subject limit 400`;
+  const pairs: PropsBookPair[] = rows.map((r) => {
+    const d = obj(r.detail);
+    const o = obj(r.outcome);
+    return {
+      subject: String(r.subject), slot: String(r.slot),
+      player: str(d.player), team: str(d.team), pos: str(d.pos), stat: str(d.stat), game: str(d.game), kickoff: str(d.kickoff), hoursBefore: num(d.hoursBefore), season: num(d.season), week: num(d.week),
+      ticker: str(d.ticker), threshold: num(d.threshold), bid: num(d.bid), ask: num(d.ask), crowd: num(d.crowd) ?? num(r.quoted),
+      bookLine: num(d.bookLine), overAmerican: str(d.overAmerican), underAmerican: str(d.underAmerican), overDec: num(d.overDec), underDec: num(d.underDec), book: num(d.book), overround: num(d.overround), k: num(d.k), method: str(d.method),
+      kalshiAt: str(d.kalshiAt), bookAt: str(d.bookAt),
+      graded: r.graded_at != null, hit: typeof r.hit === "boolean" ? r.hit : null, result: str(o.result), checkedAt: str(o.checkedAt),
+    };
+  });
+  const tallies: PropsBookTallyRow[] = tallyRows.map((r) => {
+    const d = obj(r.detail);
+    return { subject: String(r.subject), slot: String(r.slot), game: str(d.game), stat: str(d.stat), kickoff: str(d.kickoff), hoursBefore: num(d.hoursBefore), season: num(d.season), week: num(d.week), players: num(d.players), paired: num(d.paired), noExactMatch: num(d.noExactMatch), wideDrops: num(d.wideDrops), oddBook: num(d.oddBook) };
+  });
+  const tallyTotals = { players: 0, paired: 0, noExactMatch: 0, wideDrops: 0, oddBook: 0 };
+  for (const row of tallies) for (const key of Object.keys(tallyTotals) as Array<keyof typeof tallyTotals>) tallyTotals[key] += row[key] ?? 0;
+  const units = Number(c?.units ?? 0);
+  const gradedUnits = Number(g?.graded ?? 0);
+  return {
+    stopped: stop ? { at: str(stop.at), status: num(stop.status) } : null,
+    counts: { rows: Number(c?.rows ?? 0), units, gradedUnits, yes: Number(g?.yes ?? 0), no: Number(g?.no ?? 0), unsettled: Number(g?.unsettled ?? 0), waiting: Math.max(0, units - gradedUnits), firstAt: c?.first_at ?? null, lastAt: c?.last_at ?? null, tallyRows: Number(t?.rows ?? 0), tallyGames: Number(t?.games ?? 0) },
+    pairs,
+    tallies: tallies.slice(0, 60),
+    tallyTotals,
+  };
+}

@@ -22,6 +22,12 @@ export function impliedMiddle(rungs: Rung[]): number | null {
   return null;
 }
 
+/**
+ * A card read with the rest of what its source said, for display only: the plain-words note, and the source's own
+ * chance for one outcome and how it was worked out when it gave one. None of this moves a pick.
+ */
+export type CardReadFull = import("./card-reads").CardRead & { detail?: string; chance?: number; chanceFor?: string; method?: string };
+
 export type Outcome = { name: string; p: number; ticker?: string };
 export type FieldPick = { label: string; chance: number };
 export type Field = {
@@ -36,7 +42,7 @@ export type Field = {
   /** What the prices favour, and what this site picks: an outside source's call, or the crowd's when none speaks. */
   crowdPick?: FieldPick | null;
   /** Up to four outside figures about this question, for the card. */
-  reads?: import("./card-reads").CardRead[];
+  reads?: CardReadFull[];
   ourPick?: (FieldPick & { basis: "source" | "crowd"; source: string | null; url: string | null; agrees: boolean; partial: boolean; /** The source's chance for each outcome it speaks on, by ticker. */ byTicker?: Record<string, number> }) | null;
 };
 

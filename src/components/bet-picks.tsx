@@ -23,6 +23,13 @@ const closes = (iso: string | null) => {
   const text = closesText(iso);
   return text.charAt(0).toLowerCase() + text.slice(1);
 };
+const signedPct = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0)}%` : "–");
+/** A stored time on the visitor's clock; the stored text itself when it is not a time; "–" when there is none. */
+const stamp = (iso: string | null | undefined) => {
+  if (typeof iso !== "string" || !iso.trim()) return "–";
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso.trim().slice(0, 40);
+};
 /** The confidence tier, as the prediction box on each question shows it: both come from src/lib/predict.ts. */
 const TIER: Record<Tier, { label: string; tone: PillTone }> = TIER_BADGE;
 
@@ -62,6 +69,9 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
     );
   // A row without a prediction (an answer from a server older than this page) is left out rather than breaking the list.
   const winners = (Array.isArray(board.winners) ? board.winners : []).filter((w) => w && w.prediction && Array.isArray(w.prediction.evidence));
+  const wrong = (Array.isArray(board.wrong) ? board.wrong : []).filter((g) => g && typeof g.chance === "number" && typeof g.price === "number");
+  const usable = Array.isArray(board.usable) ? board.usable : [];
+  const marks = typeof board.marks === "number" && Number.isFinite(board.marks) ? board.marks : null;
   return (
     <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Panel tone="accent" label="Who to pick">
@@ -101,8 +111,8 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                       </Pill>
                       {p.spread != null && p.evidence.some((e) => e.kind === "quote" && e.firmness === "firm") && <Pill>Firm quote</Pill>}
                       {sources.map((x) => (
-                        <span key={x.id} className="font-mono">
-                          {x.source}: {pts(x.chance as number)}
+                        <span key={x.id} className="font-mono" suppressHydrationWarning>
+                          {x.source}: {pts(x.chance as number)}{x.asOf ? ` (figure from ${stamp(x.asOf)})` : ""}
                         </span>
                       ))}
                       {p.modelDisagrees && <span>a model disagrees</span>}
@@ -124,6 +134,50 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
           The return is what a dollar earns, after the fee (Polymarket's at its highest listed rate), if the pick is right; it is not what to expect.
           {betsBacktest.paid.length === 0 ? ` Buying the likelier side a day before the close did not pay in a test here (${(betsBacktest.kalshi.markets + betsBacktest.polymarket.markets).toLocaleString()} bets, ${betsBacktest.polymarket.from ?? betsBacktest.kalshi.from} to ${betsBacktest.kalshi.to ?? betsBacktest.polymarket.to}): a likely winner is not a bet that pays.` : ""}
         </p>
+        <Fold summary="The outside figures behind this board" hint={marks == null ? "the forward record" : `${marks.toLocaleString()} readings since ${board.since ?? "the first"}`} className="border-t border-border">
+          <p className="text-muted">
+            The outside figures beside the picks come from this site's forward record: each time a source outside the exchange implies a chance for a bet, it is written down beside the exchange's quote of that moment and scored when the bet settles. The record holds {marks == null ? "–" : marks.toLocaleString()} readings{board.since ? `, the first written ${board.since}` : ""}. {usable.length ? `Sources it has found usable so far (they beat the price on settled paper trades): ${usable.join(", ")}.` : "It has found no source usable so far: none has yet beaten the price on enough settled questions."}
+          </p>
+          {wrong.length > 0 ? (
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-[30rem] text-left text-[13px] tabular-nums">
+                <caption className="pb-1 text-left text-muted">Where a source's latest reading sat 5 points or more past the asking price after the fee, most to gain first if the source is right. Unproven: a difference of opinion, not a tested signal, and not advice.</caption>
+                <thead className="text-muted">
+                  <tr>
+                    <th className="py-1 pr-2 font-normal">Bet</th>
+                    <th className="py-1 pr-2 font-normal">Source</th>
+                    <th className="py-1 pr-2 text-right font-normal">Source says</th>
+                    <th className="py-1 pr-2 text-right font-normal">Asked</th>
+                    <th className="py-1 pr-2 text-right font-normal">If it wins</th>
+                    <th className="py-1 text-right font-normal">If the source is right</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {wrong.map((g, i) => (
+                    <tr key={`${g.venue}-${g.event}-${g.outcome}-${g.source}-${i}`} className="border-t border-border align-top">
+                      <td className="py-1 pr-2">
+                        <a href={g.url} target="_blank" rel="noreferrer" className="hover:underline">
+                          {g.event}
+                        </a>
+                        <span className="block text-muted" suppressHydrationWarning>
+                          {g.side === "yes" ? "Yes" : "No"} on "{g.outcome}"{only ? "" : ` · ${VENUE[g.venue] ?? g.venue}`} · read {stamp(g.at)} · closes {stamp(g.closesAt)}
+                        </span>
+                      </td>
+                      <td className="py-1 pr-2 text-muted">{g.source}</td>
+                      <td className="py-1 pr-2 text-right">{pts(g.side === "yes" ? g.chance : 1 - g.chance)}</td>
+                      <td className="py-1 pr-2 text-right">{pts(g.price)}¢</td>
+                      <td className="py-1 pr-2 text-right">{signedPct(g.returns)}</td>
+                      <td className="py-1 text-right">{signedPct(g.expected)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-1 text-muted">"If it wins" is what a dollar returns after the fee if that side comes true. "If the source is right" is the average return per dollar if the source's chance were the true one; nothing here shows that it is.</p>
+            </div>
+          ) : (
+            <p className="mt-2 text-muted">{marks === 0 ? "Nothing has been written down yet." : "No source's latest reading is 5 points or more past an asking price after the fee right now."}</p>
+          )}
+        </Fold>
         <Fold summary="How these are picked" hint="the chance and what is left out" className="border-t border-border">
           <p className="text-muted">
             The chance is the exchange's price{accuracy.polymarket.bets >= 600 ? `, which matched what happened on ${accuracy.polymarket.bets.toLocaleString()} settled Polymarket bets` : ""}{accuracy.kalshi.bets < 600 ? `; Kalshi's prices could not be audited here (${accuracy.kalshi.refused ? "the exchange refused the read" : "too few bets read"})` : ""}. Picks surer than 95 are left out: they are all but settled and pay almost nothing.

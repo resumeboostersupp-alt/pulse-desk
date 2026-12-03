@@ -59,7 +59,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
           <span className="min-w-0">
             <span className="block text-sm font-medium leading-snug group-hover:text-primary">{rank != null && <span className="mr-1.5 font-mono text-muted">#{rank}</span>}{row.title}</span>
             <span className="mt-1 block text-[13px] leading-snug text-muted">
-              <span className="text-fg/80" suppressHydrationWarning>{closesText(row.closesAt)}</span> · {amount(row.venue, row.volumeDay)} traded in the last day{showVenue ? ` · ${VENUE[row.venue] ?? row.venue}` : ""}
+              <span className="text-fg/80" suppressHydrationWarning>{closesText(row.closesAt)}</span> · {amount(row.venue, row.volumeDay)} traded in the last day{typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? ` · ${amount(row.venue, row.volume)} since it opened` : ""}{showVenue ? ` · ${VENUE[row.venue] ?? row.venue}` : ""}
               {stored ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price, {stored}</span> : null}
             </span>
             {next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}</span>}
@@ -270,6 +270,9 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   const bets = shown.reduce((sum, c) => sum + c.bets, 0);
   const questions = shown.reduce((sum, c) => sum + c.questions, 0);
   const names = [...new Set((result?.categories ?? []).filter((c) => !venue || c.venue === venue).map((c) => c.category))];
+  // How many stored bets carry each subject, on the exchange(s) in view: the list's own count, shown on the chips.
+  const subjectBets = new Map<string, number>();
+  for (const c of result?.categories ?? []) if ((!venue || c.venue === venue) && Number.isFinite(Number(c.n))) subjectBets.set(c.category, (subjectBets.get(c.category) ?? 0) + Number(c.n));
   const ranking = sort === "sure" || sort === "open" || sort === "payout" || sort === "movers";
   const weather = crowdResults.combine;
   const props = propsResults.combine;
@@ -307,6 +310,11 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${allLive ? "animate-pulse bg-up" : "bg-muted"}`} aria-hidden="true" />
           <span className="min-w-0 flex-1">{liveLine}</span>
         </p>
+        {bets > 0 && (
+          <p className="mt-1 text-sm text-muted">
+            Made up of {bets.toLocaleString()} stored bets (a bet is one outcome that can be bought; a question can hold several){!only && shown.length > 1 ? `: ${shown.map((c) => `${VENUE[c.venue] ?? c.venue} ${c.bets.toLocaleString()} bets in ${c.questions.toLocaleString()} questions`).join(", ")}` : ""}.
+          </p>
+        )}
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={openGaps} className="min-h-11 rounded-full border border-primary/50 px-4 text-sm font-medium text-primary hover:bg-primary/10">
             Is the market wrong? See the proof ↓
@@ -325,7 +333,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </p>
             <p className="text-muted">
               Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
-              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, last re-read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens and each minute after, and a question the exchange did not price just now is marked "stored price" with that time. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points, from the stored list; it is left off a row whose live price has moved a point or more from the stored one, because it would then be out of date. The site only reads these markets and cannot place a bet.
+              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.${Number.isFinite(Number(result.cover.kalshiPages)) ? ` The last refresh that stored anything read ${Number(result.cover.kalshiPages).toLocaleString()} ${Number(result.cover.kalshiPages) === 1 ? "page" : "pages"} of Kalshi's list` : " How many pages of Kalshi's list the last refresh read is not on record"}${result.cover.refused ? ", and an exchange refused a request during it, so part of the list may be older than the rest." : ", and neither exchange refused a request during it."}` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, last re-read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens and each minute after, and a question the exchange did not price just now is marked "stored price" with that time. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points, from the stored list; it is left off a row whose live price has moved a point or more from the stored one, because it would then be out of date. The site only reads these markets and cannot place a bet.
             </p>
           </div>
         )}
@@ -359,6 +367,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           {["", ...names.slice(0, 14)].map((name) => (
             <button key={name || "all"} type="button" aria-pressed={category === name} onClick={() => reset(setCategory)(name)} className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm ${category === name ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted hover:text-fg"}`}>
               {name || "Every subject"}
+              {name && subjectBets.has(name) ? <span className="ml-1 font-mono text-xs opacity-70" title="Bets stored under this subject (a bet is one outcome that can be bought; a question can hold several)">{subjectBets.get(name)!.toLocaleString()}</span> : null}
             </button>
           ))}
         </div>
@@ -386,6 +395,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
             </div>
           </details>
         </div>
+        <p className="border-b border-border px-4 py-2 text-xs text-muted">The small number on each subject is how many bets are stored under it (a bet is one outcome that can be bought; a question can hold several).</p>
         <p className="flex min-h-11 flex-wrap items-center gap-x-2 border-b border-border px-4 py-1 text-sm text-muted" aria-live="polite">
           <span className="min-w-0 flex-1">
             Showing: <span className="text-fg">{watching ? "★ Watching" : VIEW_NAME[sort] ?? sort}</span>
@@ -517,7 +527,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                 <p className="text-muted">Loading the record…</p>
               ) : record.settled === 0 ? (
                 <p>
-                  {record.bets ? `${record.bets.toLocaleString()} bets have had their price written down since ${record.since}; none has settled yet.` : "No price has been written down yet. The first are written with the next refresh."} Each day the price of the most traded bets that close within six weeks is recorded, and when a bet settles it is graded here: how often the likelier side won, and what a share of it made or lost.
+                  {record.bets ? `${record.bets.toLocaleString()} bets have had their price written down since ${record.since}; none has settled yet.` : "No price has been written down yet. The first are written with the next refresh."}{Number.isFinite(Number(record.logged)) && Number(record.logged) > 0 ? ` In all, ${Number(record.logged).toLocaleString()} daily prices are on record (one per bet per day).` : ""} Each day the price of the most traded bets that close within six weeks is recorded, and when a bet settles it is graded here: how often the likelier side won, and what a share of it made or lost.
                 </p>
               ) : (
                 <>
@@ -549,7 +559,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
                     </table>
                   </div>
                   <p className="mt-2 text-xs text-muted">
-                    {record.settled.toLocaleString()} settled bets since {record.since}, each counted once at the last price written down at least a day before it closed; {record.waiting.toLocaleString()} more are waiting to settle. "Result per share" is what buying the likelier side at that price made or lost on average. Near zero means the price was fair. Bets settling the same day often move together, so the real uncertainty is wider than shown.
+                    {record.settled.toLocaleString()} settled bets since {record.since}, each counted once at the last price written down at least a day before it closed; {record.waiting.toLocaleString()} more are waiting to settle.{Number.isFinite(Number(record.logged)) && Number.isFinite(Number(record.bets)) ? ` The record holds ${Number(record.logged).toLocaleString()} daily prices written down for ${Number(record.bets).toLocaleString()} bets (one price per bet per day).` : ""} "Result per share" is what buying the likelier side at that price made or lost on average. Near zero means the price was fair. Bets settling the same day often move together, so the real uncertainty is wider than shown.
                   </p>
                 </>
               )}
@@ -636,7 +646,7 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
         </div>
       </Panel>
       <p className="px-1 text-xs text-muted">
-        Names and questions are shown exactly as the exchange lists them. Volume is the trading in the 24 hours before the last refresh; Kalshi counts contracts and Polymarket counts dollars, so the two are not comparable. The cost of a "No" share is one dollar less the best bid for "Yes".
+        Names and questions are shown exactly as the exchange lists them. Volume is the trading in the 24 hours before the last refresh; Kalshi counts contracts and Polymarket counts dollars, so the two are not comparable. "Since it opened" is the exchange's own total for the question over its whole life, in the same units, as stored at the last refresh; it says how busy a question has been, and is not a tested signal. The cost of a "No" share is one dollar less the best bid for "Yes".
       </p>
     </div>
   );

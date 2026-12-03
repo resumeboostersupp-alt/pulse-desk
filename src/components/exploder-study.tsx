@@ -398,6 +398,118 @@ function MarketWide() {
   );
 }
 
+const candidateName = (id: number) => {
+  const c = r.candidates.find((x) => x.id === id);
+  return c ? (PLAIN[id]?.any ?? c.label) : `condition ${id}`;
+};
+
+/** The frozen score's own numbers: one weight for each group of each condition it uses. */
+function ScoreWeights() {
+  const s = r.score;
+  if (!s) return null;
+  // The first stored number is the starting point; the rest line up with the columns, in order.
+  const hasStart = s.coefficients.length === s.columns.length + 1;
+  const weight = (k: number) => s.coefficients[hasStart ? k + 1 : k];
+  const w = (x: number | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x > 0 ? "+" : ""}${x.toFixed(3)}`);
+  return (
+    <Fold summary="The score's weights" hint={`${s.columns.length} weights, fitted on the earlier half and frozen`} className="mt-3" inset>
+      <p className="text-xs text-muted">
+        The score adds up one weight for each group a stock falls in. A positive weight means stocks in that group rose sharply more often in the earlier half; a negative one, less often. Each condition's first group is the reference the others are measured against, so it has no weight of its own. {hasStart ? `The starting point before any weight is ${w(s.coefficients[0])}. ` : ""}The fit took {s.iterations} rounds and {s.converged ? "settled" : "did not settle, so the weights may be unstable"}.
+      </p>
+      <div className="mt-2 max-h-96 overflow-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-left uppercase tracking-wider text-muted">
+              <Th>Condition</Th>
+              <Th>Group</Th>
+              <Th right>Weight</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.columns.map((c, k) => (
+              <tr key={`${c.id}-${c.group}`} className="border-t border-border">
+                <Td>{candidateName(c.id)}</Td>
+                <Td muted>{c.label.replace(/^\d+:\s*/, "")}</Td>
+                <Td right mono>{w(weight(k))}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">These weights are how the score ranks stocks. They are not a forecast for any one stock, and the score's picks fell hard far more often than the average stock too.</p>
+    </Fold>
+  );
+}
+
+/** The chance checks in full: how often shuffled or shifted data produced a "finding" for each condition. */
+function ChanceChecks() {
+  const company = r.placebo.company;
+  const market = r.placebo.market;
+  const share = (id: number) => r.candidates.find((c) => c.id === id)?.placeboShare ?? null;
+  return (
+    <Fold summary="The chance checks in full" hint="how often scrambled data produced a finding, condition by condition" className="mt-3" inset>
+      <p className="text-xs text-muted">
+        A method that finds patterns in scrambled data cannot be trusted. Company conditions: the outcomes were shuffled among stocks {count(company.shuffles)} times. In {pc(company.anyCarriedShare)} of those runs some condition cleared the earlier-half bar, and in {pc(company.anyConfirmedShare)} some condition went on to repeat on the later half{company.broken ? ", which is too many: the check failed" : ""}. Market-wide conditions: each series was shifted in time {count(market.shifts)} times.
+      </p>
+      <div className="mt-2 max-h-96 overflow-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-left uppercase tracking-wider text-muted">
+              <Th>Condition</Th>
+              <Th>Kind</Th>
+              <Th right>Scrambled runs that cleared the first bar</Th>
+              <Th right>Scrambled runs that also repeated</Th>
+              <Th right>Share that repeated</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {company.perCandidate.map((p) => (
+              <tr key={`c-${p.id}`} className="border-t border-border">
+                <Td>{candidateName(p.id)}</Td>
+                <Td muted>company</Td>
+                <Td right mono>{count(p.carried)} of {count(company.shuffles)}</Td>
+                <Td right mono>{count(p.confirmed)} of {count(company.shuffles)}</Td>
+                <Td right mono>{share(p.id) == null ? "–" : pc(share(p.id))}</Td>
+              </tr>
+            ))}
+            {market.perCandidate.map((p) => (
+              <tr key={`m-${p.id}`} className="border-t border-border">
+                <Td>{candidateName(p.id)}</Td>
+                <Td muted>market-wide</Td>
+                <Td right mono>{count(p.carried)} of {count(market.shifts)}</Td>
+                <Td right mono>{count(p.confirmed)} of {count(market.shifts)}</Td>
+                <Td right mono>{pc(p.share)}{p.broken ? " (check failed)" : ""}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Random seed {r.seed}, fixed before the run. {r.marketNotes.length ? `Notes on the market-wide data: ${r.marketNotes.join(" ")}` : "No problems were noted with the market-wide data."} {count(r.marketRequests)} requests were made for market-wide data in this run{r.marketRequests === 0 ? " (it was read from the saved copy)" : ""}.
+      </p>
+    </Fold>
+  );
+}
+
+/** Every finding the run wrote down, in its own words. */
+function Findings() {
+  if (!r.findings.length) return null;
+  return (
+    <div className="rounded-xl border border-border bg-surface">
+      <Fold summary="Every finding, as the run wrote it" hint={`${r.findings.length} lines`}>
+        <ul className="list-disc space-y-1.5 pl-4 text-xs">
+          {r.findings.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+        <p className="mt-2 text-xs text-muted">
+          These lines are written by the study's own script. "Carried" means a condition cleared the bar on the earlier half; "repeated" means it also did on the later half; a "placebo" is a run on scrambled data, to check the method; a "standard error" is the margin of error of a figure. History only: nothing here has been tested on days that had not happened yet, and no list here is a list of stocks to buy.
+        </p>
+      </Fold>
+    </div>
+  );
+}
+
 function Score() {
   const s = r.score;
   if (!s) return <Card title="The score">{<p className="text-muted">No score was built: nothing carried from the earlier half.</p>}</Card>;
@@ -454,6 +566,8 @@ function Score() {
       <p className="text-xs text-muted">
         Check on the method: with outcomes shuffled among stocks {count(r.placebo.company.shuffles)} times, {pc(r.placebo.company.anyConfirmedShare)} of runs confirmed any company condition. The score itself was not re-fitted inside that check. Part of the score's weight sits on share price, which carries the split problem described below.
       </p>
+      <ScoreWeights />
+      <ChanceChecks />
     </Card>
   );
 }
@@ -626,6 +740,7 @@ export function ExploderStudy() {
       <Research />
       <Limits />
       <Strongest />
+      <Findings />
       <p className="text-xs text-muted">
         Test registered {r.registerId.slice(0, 10)} before any condition was computed. {count(r.stocksRead)} of {count(r.listed)} listed stocks read. {r.source} Run {r.generatedAt.slice(0, 10)}. This page gives no advice and places no trades.
       </p>

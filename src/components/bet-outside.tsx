@@ -9,6 +9,14 @@ import { Status } from "@/components/ui/status";
 import { GROUPS, groupOf, rankReads } from "@/components/ui/read-groups";
 
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
+/** When a source's figure is from, on the visitor's clock; the source's own text when it is not a time; nothing when it gave none. */
+const figureTime = (iso: unknown): string | null => {
+  if (typeof iso !== "string" || !iso.trim()) return null;
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return iso.trim().slice(0, 40);
+  // A bare date carries no clock time, so none is invented for it.
+  return /^\d{4}-\d{2}-\d{2}$/.test(iso.trim()) ? new Date(t).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+};
 
 export { groupOf };
 
@@ -27,6 +35,7 @@ function ReadRow({ r, quote }: { r: OutsideRead; quote: Quote }) {
             {r.source}
           </a>
           <p className="text-xs text-muted">{r.label}</p>
+          <p className="text-xs text-muted" suppressHydrationWarning>{figureTime(r.asOf) ? `Figure from ${figureTime(r.asOf)}` : "The source gave no time for this figure"}</p>
         </div>
         <p className="max-w-[45%] shrink-0 break-words text-right font-mono text-lg font-semibold leading-tight">{r.value}</p>
       </div>

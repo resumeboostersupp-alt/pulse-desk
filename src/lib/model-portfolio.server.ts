@@ -269,6 +269,9 @@ export async function gradeModelPortfolio(sql: Sql): Promise<string> {
   return `model portfolio graded ${graded}${closed ? `, ${closed} closed without prices` : ""}`;
 }
 
+/** What is stored with each scored month beyond the two returns. Display only; null when an older row does not hold it. */
+export type ForwardExtra = { from: string | null; gross: number | null; cost: number | null; turnover: number | null; missing: number | null; yardN: number | null; ranked: number | null };
+
 export type ModelBoard = {
   asOf: string | null;
   updatedAt: string | null;
@@ -282,7 +285,10 @@ export type ModelBoard = {
   buys: LiveBuy[];
   skipped: LiveBuy[];
   forward: ForwardTally;
-  forwardMonths: Array<ForwardMonth & { to: string }>;
+  forwardMonths: Array<ForwardMonth & { to: string } & ForwardExtra>;
+  /** At the newest month-end: the share of the portfolio that changed hands, and the cost charged for it (a share of the portfolio). Null before the first month-end. */
+  turnover: number | null;
+  cost: number | null;
   refusal: { status: number; at: string } | null;
   paper: PaperAccount | null;
 };
@@ -290,16 +296,19 @@ export type ModelBoard = {
 export async function loadModelPortfolio(now: Date = new Date()): Promise<ModelBoard> {
   const sql = await getSql();
   const state = await readKv<PortfolioState>(sql, STATE_KEY);
-  const rows = await sql<{ slot: string; outcome: unknown; graded_at: string | null }>`select slot, outcome, graded_at::text as graded_at from estimates where kind = ${FORWARD_KIND} order by slot`;
-  const scored: Array<ForwardMonth & { to: string }> = [];
+  const rows = await sql<{ slot: string; detail: unknown; outcome: unknown; graded_at: string | null }>`select slot, detail, outcome, graded_at::text as graded_at from estimates where kind = ${FORWARD_KIND} order by slot`;
+  const scored: Array<ForwardMonth & { to: string } & ForwardExtra> = [];
+  const numOr = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
   let pending = 0;
   for (const r of rows) {
     if (!r.graded_at) {
       pending += 1;
       continue;
     }
-    const o = r.outcome == null ? null : asJson<{ port?: number; yard?: number; to?: string; noPrice?: boolean }>(r.outcome);
-    if (o && !o.noPrice && typeof o.port === "number" && typeof o.yard === "number") scored.push({ month: o.to ?? r.slot, port: o.port, yard: o.yard, to: o.to ?? r.slot });
+    const o = r.outcome == null ? null : asJson<{ port?: number; yard?: number; to?: string; from?: string; gross?: number; cost?: number; missing?: number; yardN?: number; noPrice?: boolean }>(r.outcome);
+    const d = r.detail == null ? null : asJson<Partial<ForwardDetail>>(r.detail);
+    if (o && !o.noPrice && typeof o.port === "number" && typeof o.yard === "number")
+      scored.push({ month: o.to ?? r.slot, port: o.port, yard: o.yard, to: o.to ?? r.slot, from: typeof o.from === "string" ? o.from : null, gross: numOr(o.gross), cost: numOr(o.cost), turnover: numOr(d?.turnover), missing: numOr(o.missing), yardN: numOr(o.yardN), ranked: numOr(d?.ranked) });
   }
   const refusal = (await readKv<{ status: number; at: string }>(sql, REFUSAL_KEY))?.value ?? null;
   const s = state?.value ?? null;
@@ -317,6 +326,8 @@ export async function loadModelPortfolio(now: Date = new Date()): Promise<ModelB
     skipped: s?.skipped ?? [],
     forward: forwardTally(scored, pending),
     forwardMonths: scored,
+    turnover: numOr(s?.turnover),
+    cost: numOr(s?.cost),
     paper: (await readKv<PaperAccount>(sql, PAPER_KEY))?.value ?? null,
     refusal: refusal && now.getTime() - Date.parse(refusal.at) < COOL_OFF_MS ? refusal : null,
   };

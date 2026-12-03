@@ -344,3 +344,55 @@ export async function loadWeatherForwardRecord(now = Date.now()): Promise<Weathe
   });
   return { record: forwardRecord(parsed, new Date(now).toISOString().slice(0, 10)), refusals: await refusedHosts(sql) };
 }
+
+// ---------------------------------------------------------------- the day-by-day log, for the page
+
+/** One stored row of the forward log as the page prints it. */
+export type WeatherForwardDay = {
+  station: string;
+  date: string;
+  voice: string;
+  madeAt: string;
+  center: number | null;
+  pick: string | null;
+  /** The listed ranges with the crowd's price for each, as written down that day. */
+  ranges: Array<{ label: string; crowd: number | null }>;
+  excluded: string | null;
+  graded: boolean;
+  missing: boolean;
+  hit: boolean | null;
+  reading: number | null;
+  settled: string | null;
+  exchange: string | null;
+  disagrees: boolean | null;
+};
+
+/** The newest rows of the log (newest day first). Read-only: nothing is fetched, scored or written. */
+export async function loadWeatherForwardLog(limit = 120): Promise<WeatherForwardDay[]> {
+  const sql = await getSql();
+  const rows = await sql<{ subject: string; slot: string; made_at: string; detail: unknown; outcome: unknown; graded_at: string | null; hit: boolean | null }>`
+    select subject, slot, to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as made_at, detail, outcome, graded_at::text as graded_at, hit
+    from estimates where kind = ${KIND} order by slot desc, subject limit ${Math.max(1, Math.min(400, Math.round(limit)))}`;
+  return rows.map((r) => {
+    const d = asDetail(r.detail);
+    const o = r.outcome == null ? null : asDetail(r.outcome);
+    const [station, voice] = String(r.subject).split("|");
+    return {
+      station: station ?? "",
+      date: String(r.slot),
+      voice: voice ?? "",
+      madeAt: r.made_at,
+      center: typeof d.center === "number" ? d.center : null,
+      pick: typeof d.pick === "string" ? d.pick : null,
+      ranges: revive(d.ranges).map((c) => ({ label: c.label, crowd: Number.isFinite(c.crowd) ? c.crowd : null })),
+      excluded: typeof d.excluded === "string" ? d.excluded : null,
+      graded: r.graded_at != null,
+      missing: o?.missing === true,
+      hit: typeof r.hit === "boolean" ? r.hit : null,
+      reading: o && typeof o.reading === "number" ? o.reading : null,
+      settled: o && typeof o.settled === "string" ? o.settled : null,
+      exchange: o && typeof o.exchange === "string" ? o.exchange : null,
+      disagrees: o && typeof o.disagrees === "boolean" ? o.disagrees : null,
+    };
+  });
+}

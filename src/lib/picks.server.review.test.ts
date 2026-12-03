@@ -134,7 +134,8 @@ test("a run stopped before the rows went in is skipped once the open has passed"
   const { sql, failWhen } = await memoryDb();
   const f = feed(mk, early);
   const opts = { budgetMs: 60_000, fetch: f.fetch, pauseMs: 0, universe: mk.universe, minStocks: 100 };
-  failWhen((text) => /insert into estimates/.test(text));
+  // The picks rows' own insert; the rules' forward record writes to the same table first and is allowed through.
+  failWhen((text, values) => /insert into estimates/.test(text) && !values.includes("rule-flag"));
   await assert.rejects(stepPicks(sql, early, opts), /stopped here/);
   assert.equal(await rows(sql), 0);
   const reads = f.urls.length;
@@ -149,7 +150,8 @@ test("a run stopped before the rows went in, finished before the open, writes th
   const { sql, failWhen } = await memoryDb();
   const f = feed(mk, early);
   const opts = { budgetMs: 60_000, fetch: f.fetch, pauseMs: 0, universe: mk.universe, minStocks: 100 };
-  failWhen((text) => /insert into estimates/.test(text));
+  // The picks rows' own insert; the rules' forward record writes to the same table first and is allowed through.
+  failWhen((text, values) => /insert into estimates/.test(text) && !values.includes("rule-flag"));
   await assert.rejects(stepPicks(sql, early, opts), /stopped here/);
   const reads = f.urls.length;
   assert.match(await stepPicks(sql, new Date("2027-01-01T04:00:00Z"), opts), /written/);

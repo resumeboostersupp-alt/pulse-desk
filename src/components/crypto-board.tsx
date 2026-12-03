@@ -1,0 +1,143 @@
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadExchangeBoard, type BoardRow, type ExchangeBoard } from "@/lib/exchange-board.functions";
+
+const usd = (x: number | null | undefined) => {
+  if (x == null) return "–";
+  if (x < 0.01) return `$${x.toPrecision(3)}`;
+  const d = x >= 1000 ? 0 : x >= 1 ? 2 : 4;
+  return `$${x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+};
+const big = (x: number | null | undefined) => (x == null ? "–" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : `$${Math.round(x).toLocaleString("en-US")}`);
+const pct = (x: number | null | undefined, d = 2) => (x == null ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const tone = (x: number | null | undefined) => (x == null ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
+const count = (x: number | null | undefined) => (x == null ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.round(x).toLocaleString("en-US"));
+
+type Sort = "traded" | "up" | "down" | "gap" | "name";
+type Where = "all" | "both" | "coinbase" | "binance";
+const SORTS: Array<[Sort, string]> = [["traded", "Most traded"], ["up", "Biggest rise"], ["down", "Biggest fall"], ["gap", "Widest gap"], ["name", "A to Z"]];
+const WHERES: Array<[Where, string]> = [["all", "Either exchange"], ["both", "On both"], ["coinbase", "Coinbase"], ["binance", "Binance"]];
+const move = (r: BoardRow) => r.changeCoinbase ?? r.changeBinance;
+const STEP = 50;
+
+/** Every coin Coinbase and Binance trade against the dollar, side by side. Facts from the two exchanges; not a forecast. */
+export function CryptoBoard() {
+  const fetchBoard = useServerFn(loadExchangeBoard);
+  const [board, setBoard] = useState<ExchangeBoard | null | undefined>(undefined);
+  const [sort, setSort] = useState<Sort>("traded");
+  const [where, setWhere] = useState<Where>("all");
+  const [find, setFind] = useState("");
+  const [shown, setShown] = useState(STEP);
+  useEffect(() => {
+    let alive = true;
+    // A failed re-read keeps the figures already on screen: the table never blanks.
+    const read = () =>
+      fetchBoard()
+        .then((v) => alive && setBoard((old) => v ?? old ?? null))
+        .catch(() => alive && setBoard((old) => old ?? null));
+    read();
+    const t = setInterval(read, 120_000);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [fetchBoard]);
+  const rows = useMemo(() => {
+    const q = find.trim().toUpperCase();
+    const list = (board?.rows ?? []).filter((r) => (where === "all" ? true : where === "both" ? r.coinbase && r.binance : where === "coinbase" ? r.coinbase : r.binance)).filter((r) => !q || r.coin.includes(q));
+    const by: Record<Sort, (a: BoardRow, b: BoardRow) => number> = {
+      traded: (a, b) => (b.traded ?? 0) - (a.traded ?? 0),
+      up: (a, b) => (move(b) ?? -Infinity) - (move(a) ?? -Infinity),
+      down: (a, b) => (move(a) ?? Infinity) - (move(b) ?? Infinity),
+      gap: (a, b) => Math.abs(b.gap ?? 0) - Math.abs(a.gap ?? 0),
+      name: (a, b) => a.coin.localeCompare(b.coin),
+    };
+    return [...list].sort(by[sort]);
+  }, [board, sort, where, find]);
+  const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`;
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">Every coin on Coinbase and Binance</h2>
+        {board && <span className="text-xs text-muted">Read {new Date(board.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}; re-read every two minutes</span>}
+      </div>
+      {board === undefined && <p className="mt-2 text-sm text-muted">Reading the two exchanges…</p>}
+      {board === null && <p className="mt-2 text-sm text-muted">The exchange figures did not load.</p>}
+      {board && board.rows.length === 0 && <p className="mt-2 text-sm text-muted">Neither exchange gave figures just now.</p>}
+      {board && board.rows.length > 0 && (
+        <>
+          <p className="mt-2 text-sm">
+            {board.rows.length} coins traded against the dollar in the last 24 hours: {board.counts.coinbase} on Coinbase (<span className="font-mono">{big(board.totals.coinbase)}</span> traded), {board.counts.binance} on Binance (<span className="font-mono">{big(board.totals.binance)}</span>), {board.counts.both} on both.
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input value={find} onChange={(e) => { setFind(e.target.value); setShown(STEP); }} placeholder="Find a coin, e.g. SOL" aria-label="Find a coin" className="w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />
+            {SORTS.map(([k, label]) => (
+              <button key={k} type="button" className={chip(sort === k)} onClick={() => { setSort(k); setShown(STEP); }}>{label}</button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {WHERES.map(([k, label]) => (
+              <button key={k} type="button" className={chip(where === k)} onClick={() => { setWhere(k); setShown(STEP); }}>{label}</button>
+            ))}
+            <span className="text-xs text-muted">{rows.length} {rows.length === 1 ? "coin" : "coins"} match</span>
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[1040px] text-left text-sm">
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="py-1 pr-2 font-normal">Coin</th>
+                  <th className="py-1 pr-2 text-right font-normal">Coinbase price</th>
+                  <th className="py-1 pr-2 text-right font-normal">24 hours</th>
+                  <th className="py-1 pr-2 text-right font-normal">Low</th>
+                  <th className="py-1 pr-2 text-right font-normal">High</th>
+                  <th className="py-1 pr-2 text-right font-normal">Place in range</th>
+                  <th className="py-1 pr-2 text-right font-normal">Coinbase traded</th>
+                  <th className="py-1 pr-2 text-right font-normal">Binance price</th>
+                  <th className="py-1 pr-2 text-right font-normal">24 hours</th>
+                  <th className="py-1 pr-2 text-right font-normal">Binance traded</th>
+                  <th className="py-1 pr-2 text-right font-normal">Trades</th>
+                  <th className="py-1 text-right font-normal">Binance over Coinbase</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.slice(0, shown).map((r) => (
+                  <tr key={r.id} className="border-t border-border">
+                    <td className="py-1 pr-2 font-mono font-semibold">
+                      <a className="underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(r.id)}&k=crypto&n=${encodeURIComponent(r.coin)}`}>{r.coin}</a>
+                    </td>
+                    <td className="py-1 pr-2 text-right font-mono">{usd(r.coinbase?.last)}</td>
+                    <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeCoinbase)}`}>{pct(r.changeCoinbase)}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{usd((r.coinbase ?? r.binance)?.low)}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{usd((r.coinbase ?? r.binance)?.high)}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{r.inRange == null ? "–" : `${Math.round(r.inRange * 100)}%`}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{big(r.coinbase?.traded)}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{usd(r.binance?.last)}</td>
+                    <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeBinance)}`}>{pct(r.changeBinance)}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{big(r.binance?.traded)}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{count(r.binance?.trades)}</td>
+                    <td className="py-1 text-right font-mono">{pct(r.gap, 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {rows.length > shown && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className={chip(false)} onClick={() => setShown((n) => n + STEP)}>Show {Math.min(STEP, rows.length - shown)} more</button>
+              <button type="button" className={chip(false)} onClick={() => setShown(rows.length)}>Show all {rows.length}</button>
+            </div>
+          )}
+          {board.notes.map((n) => (
+            <p key={n} className="mt-2 text-xs text-muted">{n}</p>
+          ))}
+        </>
+      )}
+      <div className="mt-3 space-y-1 text-xs text-muted">
+        <p>Coinbase prices are in US dollars; Binance prices are in USDT, a coin meant to be worth a dollar but not exactly one, so a small gap between the two is normal. A wide gap on a thinly traded coin usually means one exchange has had no recent trade, not a profit to collect. "Place in range" is where the last price sits between the 24-hour low (0%) and high (100%).</p>
+        <p>The list includes coins meant to hold a fixed price and very small coins that barely trade. Being listed here says nothing about a coin's quality. A coin's name opens its own page; the large coins there also show funding, options, fund flows and positions, and a small coin may show little beyond these two exchanges.</p>
+        <p>These are facts from the two exchanges, not a forecast and not advice. Nothing in this table changes any prediction on this site; no test here has shown that any of these figures tells you where a coin goes next.</p>
+        <p>Sources: Coinbase Exchange and Binance public market data, no key.</p>
+      </div>
+    </section>
+  );
+}

@@ -6,7 +6,7 @@ import { PicksHistory } from "@/components/picks-history";
 import { RuleSweepTable } from "@/components/rule-sweep";
 import { StockFactsFor } from "@/components/stock-facts";
 import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type PicksBoard, type PicksLoad } from "@/lib/picks.functions";
-import { PICKS_RULE, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
+import { PICKS_RULE, READINGS, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
 import { PAPER_START, type PaperAccount } from "@/lib/paper-account";
 
@@ -21,6 +21,9 @@ const monthName = (m: string | null | undefined) => {
 };
 const dayName = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const monthsWord = (n: number) => `${n} month${n === 1 ? "" : "s"}`;
+const scoreText = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x < 0 ? "−" : ""}${Math.abs(x).toFixed(3)}`);
+const placeText = (place: number | null | undefined, ranked?: number | null) => (place == null || !Number.isFinite(place) ? "–" : `${place.toLocaleString("en-US")}${ranked ? ` of ${ranked.toLocaleString("en-US")}` : ""}`);
+const SCORE_GLOSS = "The score is the model's own number for the month: higher means it ranks the stock higher. Only the order matters, and the highest-ranked list did not beat the average stock on history.";
 const upDown = (x: number) => `${x >= 0 ? "up" : "down"} ${pct(x)}`;
 
 /** One reading in plain words, with where it ranks among the stocks scored that month. */
@@ -80,7 +83,7 @@ function Readings({ readings, side }: { readings: PickReading[]; side: "buy" | "
   );
 }
 
-function PickCard({ p, asOf, hit }: { p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null }) {
+function PickCard({ p, asOf, hit, ranked }: { p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null; ranked?: number }) {
   const below = p.stop != null && p.entry != null && p.entry > 0 ? 1 - p.stop / p.entry : null;
   return (
     <article className="rounded-lg border border-border p-3">
@@ -93,6 +96,11 @@ function PickCard({ p, asOf, hit }: { p: BuyPick; asOf: string; hit: { day: stri
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <dt className="text-muted">Price at the {monthName(asOf)} month-end</dt>
         <dd className="text-right font-mono">{price(p.close)}</dd>
+        <dt className="text-muted" title={SCORE_GLOSS}>Model score and place</dt>
+        <dd className="text-right font-mono">
+          {scoreText(p.score)}
+          <span className="block font-sans text-xs text-muted">place {placeText(p.place, ranked)} scored</span>
+        </dd>
         <dt className="text-muted">Entry price (account with stops)</dt>
         <dd className="text-right font-mono">
           {price(p.entry)}
@@ -103,6 +111,8 @@ function PickCard({ p, asOf, hit }: { p: BuyPick; asOf: string; hit: { day: stri
           {p.stop == null ? <span className="font-sans text-xs">None: too few daily prices to measure its usual move</span> : price(p.stop)}
           {below != null && <span className="block font-sans text-xs text-muted">{pct(below)} below entry</span>}
         </dd>
+        <dt className="text-muted">Usual 20-session move at entry</dt>
+        <dd className="text-right font-mono">{p.move == null || !Number.isFinite(p.move) ? "–" : pct(p.move, 1)}</dd>
         <dt className="text-muted">Size</dt>
         <dd className="text-right">
           <span className="font-mono">{dollars(p.sizeDollars)}</span>
@@ -112,7 +122,7 @@ function PickCard({ p, asOf, hit }: { p: BuyPick; asOf: string; hit: { day: stri
         <dd className="text-right">{p.monthsHeld === 0 ? "New this month" : `Since ${monthName(p.bought)}, ${monthsWord(p.monthsHeld)}`}</dd>
       </dl>
       <p className="mt-1 text-xs text-muted">
-        Sized by risk instead, it would get {dollars(p.riskDollars)}. That figure is reported only and not used, until sizing by risk has a test of its own.
+        Sized by risk instead, it would get {dollars(p.riskDollars)}{Number.isFinite(p.riskShare) && p.riskShare > 0 ? ` (${pct(p.riskShare, 1)} of the list)` : ""}. That figure is reported only and not used, until sizing by risk has a test of its own.
       </p>
       {hit && (
         <p className="mt-2 rounded border border-down/50 px-2 py-1 text-sm text-down">
@@ -139,7 +149,7 @@ function PickCard({ p, asOf, hit }: { p: BuyPick; asOf: string; hit: { day: stri
   );
 }
 
-function AvoidTable({ rows, asOf }: { rows: AvoidPick[]; asOf: string }) {
+function AvoidTable({ rows, asOf, ranked }: { rows: AvoidPick[]; asOf: string; ranked?: number }) {
   return (
     <div className="mt-3 space-y-2">
       {rows.map((a) => (
@@ -153,6 +163,9 @@ function AvoidTable({ rows, asOf }: { rows: AvoidPick[]; asOf: string }) {
             <p className="text-xs text-muted">
               {a.sector}. Price at the {monthName(asOf)} month-end: {price(a.close)}. {a.monthsHeld === 0 ? "New on the list this month." : `On the list since ${monthName(a.bought)}, ${monthsWord(a.monthsHeld)}.`}
             </p>
+            <p className="text-xs text-muted" title={SCORE_GLOSS}>
+              Model score <span className="font-mono">{scoreText(a.score)}</span>, place <span className="font-mono">{placeText(a.place, ranked)}</span> scored (a higher place number is a lower rank). {Number.isFinite(a.weight) ? `Counts as ${pct(a.weight, 1)} of this list.` : ""}
+            </p>
             <div className="mt-1">
               <Readings readings={a.readings} side="avoid" />
             </div>
@@ -164,16 +177,20 @@ function AvoidTable({ rows, asOf }: { rows: AvoidPick[]; asOf: string }) {
   );
 }
 
-function NotLiveLists({ r }: { r: PicksResults }) {
-  const Row = ({ e }: { e: ListEntry }) => (
+// Defined once, outside the list: a row made inside the list was rebuilt on every redraw, which made the page jump.
+const NotLiveRow = ({ e }: { e: ListEntry }) => (
     <li className="flex flex-wrap items-baseline gap-x-3 border-t border-border py-1.5 text-sm">
       <span className="font-mono font-semibold">{e.symbol}</span>
       <span className="text-muted">{e.sector}</span>
       <span className="ml-auto font-mono">{price(e.price)}</span>
-      <span className="w-full text-xs text-muted">On the list since {monthName(e.bought)}.</span>
+      <span className="w-full text-xs text-muted" title={SCORE_GLOSS}>
+        On the list since {monthName(e.bought)}. Model score <span className="font-mono">{scoreText(e.score)}</span>, place <span className="font-mono">{placeText(e.place)}</span> among the stocks scored that month.
+      </span>
       <StockFactsFor symbol={e.symbol} className="w-full" />
     </li>
   );
+
+function NotLiveLists({ r }: { r: PicksResults }) {
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -190,7 +207,7 @@ function NotLiveLists({ r }: { r: PicksResults }) {
           <h4 className="text-sm font-semibold">{r.buyHeading}</h4>
           <ul className="mt-1">
             {r.lastLists.buy.map((e) => (
-              <Row key={e.symbol} e={e} />
+              <NotLiveRow key={e.symbol} e={e} />
             ))}
           </ul>
         </div>
@@ -198,7 +215,7 @@ function NotLiveLists({ r }: { r: PicksResults }) {
           <h4 className="text-sm font-semibold">What the model ranks lowest</h4>
           <ul className="mt-1">
             {r.lastLists.avoid.map((e) => (
-              <Row key={e.symbol} e={e} />
+              <NotLiveRow key={e.symbol} e={e} />
             ))}
           </ul>
         </div>
@@ -258,6 +275,84 @@ function Balances({ plain, stops }: { plain: PaperAccount | null; stops: PaperAc
               </li>
             ))}
           </ul>
+        </Fold>
+      )}
+      {plain.trades.length > 0 && (
+        <Fold summary={`Every pretend trade in the account with no stops (${plain.trades.length}), with the reason`} className="mt-3">
+          <ul className="space-y-1 text-xs">
+            {plain.trades.map((t, k) => (
+              <li key={`${t.month}-${t.side}-${t.symbol}-${k}`}>
+                <span className="text-muted">{monthName(t.month)}:</span> {t.side === "buy" ? "bought" : "sold"} {dollars(t.dollars)} of <span className="font-mono">{t.symbol}</span>. <span className="text-muted">{t.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
+      {(plain.months.length > 0 || stops.months.length > 0) && (
+        <Fold summary="The three balances month by month" hint={`${Math.max(plain.months.length, stops.months.length)} month-ends`} className="mt-3">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[26rem] text-left font-mono text-xs">
+              <thead className="uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="py-1 pr-3 font-sans font-medium">Month-end</th>
+                  <th className="py-1 pr-3 text-right font-sans font-medium">With stops</th>
+                  <th className="py-1 pr-3 text-right font-sans font-medium">No stops</th>
+                  <th className="py-1 text-right font-sans font-medium">Every stock</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...new Set([...plain.months, ...stops.months].map((m) => m.month))].sort().reverse().map((month) => {
+                  const a = stops.months.find((m) => m.month === month);
+                  const b = plain.months.find((m) => m.month === month);
+                  return (
+                    <tr key={month} className="border-t border-border">
+                      <td className="py-1 pr-3 font-sans">{monthName(month)}</td>
+                      <td className="py-1 pr-3 text-right">{a ? dollars(a.balance) : "–"}</td>
+                      <td className="py-1 pr-3 text-right">{b ? dollars(b.balance) : "–"}</td>
+                      <td className="py-1 text-right">{b ? dollars(b.yard) : a ? dollars(a.yard) : "–"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Fold>
+      )}
+      {(plain.positions.length > 0 || stops.positions.length > 0) && (
+        <Fold summary="What each account holds" hint={`at the ${monthName(plain.asOf)} month-end`} className="mt-3">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[26rem] text-left font-mono text-xs">
+              <thead className="uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="py-1 pr-3 font-sans font-medium">Stock</th>
+                  <th className="py-1 pr-3 text-right font-sans font-medium">With stops</th>
+                  <th className="py-1 pr-3 text-right font-sans font-medium">No stops</th>
+                  <th className="py-1 text-right font-sans font-medium">Month-end price</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...new Set([...plain.positions, ...stops.positions].map((x) => x.symbol))].sort().map((symbol) => {
+                  const a = stops.positions.find((x) => x.symbol === symbol);
+                  const b = plain.positions.find((x) => x.symbol === symbol);
+                  return (
+                    <tr key={symbol} className="border-t border-border">
+                      <td className="py-1 pr-3">{symbol}</td>
+                      <td className="py-1 pr-3 text-right">{a ? dollars(a.dollars) : "–"}</td>
+                      <td className="py-1 pr-3 text-right">{b ? dollars(b.dollars) : "–"}</td>
+                      <td className="py-1 text-right">{(a?.close ?? b?.close) != null ? price(a?.close ?? b?.close) : "–"}</td>
+                    </tr>
+                  );
+                })}
+                <tr className="border-t border-border text-muted">
+                  <td className="py-1 pr-3 font-sans">In stocks</td>
+                  <td className="py-1 pr-3 text-right">{dollars(stops.positions.reduce((sum, x) => sum + x.dollars, 0))}</td>
+                  <td className="py-1 pr-3 text-right">{dollars(plain.positions.reduce((sum, x) => sum + x.dollars, 0))}</td>
+                  <td className="py-1 text-right"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted">Pretend dollars in each stock. A dash in the stops column means that account does not hold it, for instance after its stop was hit; whatever an account's balance holds beyond its stocks is sitting in cash.</p>
         </Fold>
       )}
       <p className="mt-2 text-xs text-muted">Fake dollars only: nothing is bought or sold anywhere. Live prices here do not fold in dividends. {LIVE_CAVEAT}</p>
@@ -320,8 +415,122 @@ function Record({ board, history }: { board: PicksBoard | null; history: PicksRe
             <li>{j ? `Judged once, at ${j.months} graded months through ${monthName(j.through)}: ${j.buy.note}.` : t?.buy.note ? `${t.buy.note.charAt(0).toUpperCase()}${t.buy.note.slice(1)}.` : ""}</li>
           </ul>
         )}
+        {t && (t.buyMonths.length > 0 || t.avoidMonths.length > 0) && (
+          <Fold summary="Every graded month" hint={`${t.buyMonths.length} for the highest-ranked list, ${t.avoidMonths.length} for the lowest-ranked`} className="mt-2">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[34rem] text-left font-mono text-xs">
+                <thead className="uppercase tracking-wider text-muted">
+                  <tr>
+                    <th className="py-1 pr-3 font-sans font-medium">Month to</th>
+                    <th className="py-1 pr-3 text-right font-sans font-medium">Highest-ranked list</th>
+                    <th className="py-1 pr-3 text-right font-sans font-medium">Average stock</th>
+                    <th className="py-1 pr-3 text-right font-sans font-medium">Ahead or behind</th>
+                    <th className="py-1 pr-3 text-right font-sans font-medium">Lowest-ranked list</th>
+                    <th className="py-1 text-right font-sans font-medium">Against the average</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...new Set([...t.buyMonths, ...t.avoidMonths].map((m) => m.month))].sort().reverse().map((month) => {
+                    const b = t.buyMonths.find((m) => m.month === month);
+                    const a = t.avoidMonths.find((m) => m.month === month);
+                    return (
+                      <tr key={month} className="border-t border-border">
+                        <td className="py-1 pr-3 font-sans">{/^\d{4}-\d{2}$/.test(month) ? monthName(month) : month}</td>
+                        <td className="py-1 pr-3 text-right">{b ? signedPct(b.port, 2) : "–"}</td>
+                        <td className="py-1 pr-3 text-right">{b ? signedPct(b.yard, 2) : a ? signedPct(a.yard, 2) : "–"}</td>
+                        <td className={`py-1 pr-3 text-right ${b ? (b.port >= b.yard ? "text-up" : "text-down") : ""}`}>{b ? signedPct(b.port - b.yard, 2) : "–"}</td>
+                        <td className="py-1 pr-3 text-right">{a ? signedPct(a.port, 2) : "–"}</td>
+                        <td className="py-1 text-right">{a ? signedPct(a.port - a.yard, 2) : "–"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              The highest-ranked list is after costs and with no stops. The lowest-ranked list is doing what the model expects when it is behind the average stock. {t.buy.pending ? `${t.buy.pending} month${t.buy.pending === 1 ? " is" : "s are"} written down and waiting for prices. ` : ""}
+              {t.buy.gap ? `Highest-ranked list: average gap ${signedPct(t.buy.gap.mean, 2)} a month over ${t.buy.gap.months} months, ${t.buy.gap.t.toFixed(1)} times its margin of error; ahead in ${t.buy.ahead} of ${t.buy.graded}. ` : ""}
+              {t.avoid.gap ? `Lowest-ranked list: it trailed the average stock by ${signedPct(t.avoid.gap.mean, 2)} a month on average, ${t.avoid.gap.t.toFixed(1)} times its margin of error; behind in ${t.avoid.ahead} of ${t.avoid.graded}. ` : ""}
+              A handful of months says nothing either way.
+            </p>
+          </Fold>
+        )}
       </div>
     </section>
+  );
+}
+
+/** This month's fit and the comings and goings on both lists, as stored with the month-end. */
+function MonthDetail({ state, part }: { state: NonNullable<PicksBoard["state"]>; part: "buy" | "avoid" }) {
+  const fit = state.fit;
+  const buyBuys = state.buyBuys ?? [];
+  const avoidBuys = state.avoidBuys ?? [];
+  const avoidSells = state.avoidSells ?? [];
+  const noStop = state.noStop ?? [];
+  if (part === "avoid") {
+    if ((!avoidBuys.length && !avoidSells.length) || state.first) return null;
+    return (
+      <Fold summary="Changes on this list this month" hint={`${avoidBuys.length} joined, ${avoidSells.length} left`} className="mt-3">
+        <ul className="space-y-1 text-xs">
+          {avoidBuys.map((b) => (
+            <li key={`in-${b.symbol}`}>
+              Joined: <span className="font-mono">{b.symbol}</span> {b.name} ({b.sector}), place {placeText(b.place, state.ranked)}. <span className="text-muted">{b.reason}</span>
+            </li>
+          ))}
+          {avoidSells.map((x) => (
+            <li key={`out-${x.symbol}`}>
+              Left: <span className="font-mono">{x.symbol}</span> {x.name} after {monthsWord(x.monthsHeld)}{x.place != null ? `, now at place ${placeText(x.place, state.ranked)}` : ""}. <span className="text-muted">{x.reason}</span>
+            </li>
+          ))}
+        </ul>
+      </Fold>
+    );
+  }
+  return (
+    <>
+      {buyBuys.length > 0 && !state.first && (
+        <Fold summary={`Joined the list this month (${buyBuys.length})`} className="mt-3">
+          <ul className="space-y-1 text-xs">
+            {buyBuys.map((b) => (
+              <li key={b.symbol}>
+                <span className="font-mono">{b.symbol}</span> {b.name} ({b.sector}), place {placeText(b.place, state.ranked)}. <span className="text-muted">{b.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
+      <Fold summary="The model's fit this month" hint="the weights behind every score" className="mt-3">
+        <p className="text-xs text-muted">
+          {state.first ? "This was the first live month-end, so every slot was filled from the ranking. " : ""}
+          The weights were learned from {fit?.rows != null ? fit.rows.toLocaleString("en-US") : "–"} past stock-months{fit?.through ? `, through ${monthName(fit.through)}` : ""}. A positive weight means a higher reading raised the score; a negative one means it lowered it. {state.yard != null && Number.isFinite(state.yard) ? `The average stock returned ${signedPct(state.yard, 2)} in the month to the ${monthName(state.asOf)} month-end. ` : ""}
+          Written {state.at ? state.at.slice(0, 10) : "–"}.
+        </p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[24rem] text-left text-xs">
+            <thead className="uppercase tracking-wider text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-medium">Reading</th>
+                <th className="py-1 text-right font-medium">Weight</th>
+              </tr>
+            </thead>
+            <tbody>
+              {READINGS.map((r, k) => (
+                <tr key={r.id} className="border-t border-border">
+                  <td className="py-1 pr-3">{r.label}</td>
+                  <td className="py-1 text-right font-mono">{fit?.weights?.[k] != null && Number.isFinite(fit.weights[k]) ? `${fit.weights[k] < 0 ? "−" : "+"}${Math.abs(fit.weights[k]).toFixed(4)}` : "–"}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-border text-muted">
+                <td className="py-1 pr-3">Starting point before any reading (the intercept)</td>
+                <td className="py-1 text-right font-mono">{fit?.intercept != null && Number.isFinite(fit.intercept) ? `${fit.intercept < 0 ? "−" : "+"}${Math.abs(fit.intercept).toFixed(4)}` : "–"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        {noStop.length > 0 && <p className="mt-2 text-xs text-muted">No stop could be set for {noStop.join(", ")}: too few daily prices to measure the usual move.</p>}
+        <p className="mt-2 text-xs text-muted">These weights are how the model ranks, not a finding: the highest-ranked list did not beat the average stock on history.</p>
+      </Fold>
+    </>
   );
 }
 
@@ -399,7 +608,7 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
             </p>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
               {state.buy.map((p) => (
-                <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} />
+                <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} ranked={state.ranked} />
               ))}
             </div>
             {state.buySells.length > 0 && (
@@ -407,12 +616,13 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
                 <ul className="space-y-1 text-xs">
                   {state.buySells.map((s) => (
                     <li key={s.symbol}>
-                      <span className="font-mono">{s.symbol}</span> after {monthsWord(s.monthsHeld)}. <span className="text-muted">{s.reason}</span>
+                      <span className="font-mono">{s.symbol}</span> {s.name} ({s.sector}), on the list since {monthName(s.bought)}, after {monthsWord(s.monthsHeld)}{s.place != null ? `; now at place ${placeText(s.place, state.ranked)}` : ""}. <span className="text-muted">{s.reason}</span>
                     </li>
                   ))}
                 </ul>
               </Fold>
             )}
+            <MonthDetail state={state} part="buy" />
           </section>
           <section className="rounded-xl border border-border bg-surface p-4">
             <h3 className="text-base font-semibold">What the model ranks lowest</h3>
@@ -420,7 +630,8 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
               The {state.avoid.length} lowest scores by the same rules. Nobody is assumed to sell these short; the list is graded on whether it trails the average stock.
               {history.avoid && history.avoid.whole.gap.mean < 0 ? " On history it did not: as a whole the lowest-ranked list did better than the average stock." : ""}
             </p>
-            <AvoidTable rows={state.avoid} asOf={state.asOf} />
+            <AvoidTable rows={state.avoid} asOf={state.asOf} ranked={state.ranked} />
+            <MonthDetail state={state} part="avoid" />
           </section>
         </>
       ) : (

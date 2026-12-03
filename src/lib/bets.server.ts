@@ -1267,6 +1267,8 @@ export type QuestionRow = {
   closesAt: string | null;
   url: string;
   volumeDay: number;
+  /** Everything traded on the question's outcomes since they opened, by the exchange's own stored totals (Kalshi contracts, Polymarket dollars). Shown only; no rule or order reads it. */
+  volume?: number;
   /** How many outcomes the question has, and whether exactly one of them must win. */
   outcomes: number;
   exclusive: boolean;
@@ -1370,6 +1372,7 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
         min(closes_at) as closes_at,
         max(url) as url,
         sum(volume_day) as volume_day,
+        sum(volume) as volume_all,
         max(price) as best,
         (array_agg(json_build_object('id', id, 'outcome', outcome, 'other', other, 'price', price, 'bid', bid, 'ask', ask, 'change', change_day) order by price desc nulls last))[1:5] as top,
         max(abs(change_day)) as move,
@@ -1409,6 +1412,7 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
         closesAt: row.closes_at == null ? null : new Date(row.closes_at as string).toISOString(),
         url: String(row.url ?? ""),
         volumeDay: Number(row.volume_day ?? 0),
+        volume: Number.isFinite(Number(row.volume_all)) ? Number(row.volume_all) : 0,
         outcomes: Number(row.outcomes),
         exclusive,
         top: (top ?? []).map((o) => ({ id: String(o.id), outcome: String(o.outcome), other: String(o.other ?? ""), price: n(o.price), bid: n(o.bid), ask: n(o.ask), change: n(o.change) })),

@@ -288,7 +288,21 @@ export async function collectAnalystInsider(sql: Sql, now: Date = new Date(), fe
 
 // ------------------------------------------------------------------ the loader
 
-export type AnalystInsiderRow = Reading & { name: string | null; note: string };
+/** The newest stored copy's own figures, carried to the page as stored. Display only. */
+export type StoredDetail = {
+  /** Both forecast periods (quarter and year) with the week-ago and month-ago figures. */
+  forecasts: Snapshot["momentum"];
+  insider: Snapshot["insider"];
+  /** How many trades Nasdaq's page listed in the newest copy. */
+  tradesListed: number;
+  /** Listed trades from every stored copy of this stock, newest trade first, at most TRADES_SHOWN of them. */
+  trades: Snapshot["newTrades"];
+  /** How many listed trades are stored for this stock in all. */
+  tradesStored: number;
+};
+export const TRADES_SHOWN = 30;
+
+export type AnalystInsiderRow = Reading & { name: string | null; note: string; stored: StoredDetail | null };
 
 export type AnalystInsiderBoard = {
   /** Stocks with a snapshot in the last 7 days, newest read first within each name order. */
@@ -301,7 +315,7 @@ export type AnalystInsiderBoard = {
 };
 
 /** Each symbol's newest snapshot and the one about a month before it, or nothing for a symbol never read. */
-async function readings(sql: Sql, only: string[] | null, today: string): Promise<Map<string, Reading>> {
+async function readings(sql: Sql, only: string[] | null, today: string, snaps?: Map<string, Snapshot>): Promise<Map<string, Reading>> {
   const since = addDays(today, -7);
   const latest = only
     ? await sql<{ subject: string; detail: unknown }>`select distinct on (subject) subject, detail from estimates where kind = ${SNAPSHOT_KIND} and slot >= ${since} and subject = any(${only}::text[]) order by subject, slot desc`
@@ -319,6 +333,7 @@ async function readings(sql: Sql, only: string[] | null, today: string): Promise
   const out = new Map<string, Reading>();
   for (const r of latest) {
     const snap = asJson<Snapshot>(r.detail);
+    snaps?.set(r.subject, snap);
     out.set(r.subject, readingFor(snap, monthEarlierOf(bySymbol.get(r.subject) ?? [], snap.day)));
   }
   return out;
@@ -334,9 +349,25 @@ function stockNames(): Promise<Map<string, string>> {
 
 export async function loadAnalystInsiderFrom(sql: Sql, now: Date = new Date()): Promise<AnalystInsiderBoard> {
   const today = nyDay(now.getTime());
-  const [read, watched, refusal, names] = await Promise.all([readings(sql, null, today), watchSet(sql).catch(() => [] as string[]), nasdaqRefusal(sql), stockNames()]);
+  const snaps = new Map<string, Snapshot>();
+  const [read, watched, refusal, names] = await Promise.all([readings(sql, null, today, snaps), watchSet(sql).catch(() => [] as string[]), nasdaqRefusal(sql), stockNames()]);
+  // Every listed trade this site has stored for the stocks shown: each copy holds only the trades no earlier copy listed.
+  const trades = new Map<string, Snapshot["newTrades"]>();
+  if (snaps.size) {
+    const stored = await sql<{ subject: string; t: unknown }>`select subject, detail->'newTrades' as t from estimates where kind = ${SNAPSHOT_KIND} and subject = any(${[...snaps.keys()]}::text[])`;
+    for (const r of stored) {
+      const list = asJson<Snapshot["newTrades"] | null>(r.t) ?? [];
+      if (list.length) trades.set(r.subject, [...(trades.get(r.subject) ?? []), ...list]);
+    }
+  }
+  const storedFor = (symbol: string): StoredDetail | null => {
+    const snap = snaps.get(symbol);
+    if (!snap) return null;
+    const all = [...(trades.get(symbol) ?? [])].sort((a, b) => (a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : 0));
+    return { forecasts: snap.momentum ?? null, insider: snap.insider ?? null, tradesListed: snap.tradesListed ?? 0, trades: all.slice(0, TRADES_SHOWN), tradesStored: all.length };
+  };
   const rows = [...read.values()]
-    .map((r) => ({ ...r, name: names.get(r.symbol) ?? null, note: noteFor(r) }))
+    .map((r) => ({ ...r, name: names.get(r.symbol) ?? null, note: noteFor(r), stored: storedFor(r.symbol) }))
     .sort((a, b) => a.symbol.localeCompare(b.symbol));
   const newestDay = rows.reduce<string | null>((m, r) => (m == null || r.day > m ? r.day : m), null);
   const watchedSet = new Set(watched);

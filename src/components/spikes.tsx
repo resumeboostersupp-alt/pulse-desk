@@ -4,6 +4,7 @@ import { loadCompanyNews, type CompanyNews } from "@/lib/market.functions";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME } from "@/lib/volume";
 import { loadSpikes, type SpikeItem, type SpikesResult } from "@/lib/volume.functions";
 import { volumeResults } from "@/lib/volume-results";
+import { StockFactsFor } from "@/components/stock-facts";
 
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
 const share = (x: number) => `${Math.round(x * 100)}%`;
@@ -25,6 +26,8 @@ function SpikeCard({ item, onOpen }: { item: SpikeItem; onOpen: (pick: { symbol:
   const week = keptRate(main, 5);
   const month = keptRate(main, 20);
   const where = item.closeAt >= 0.75 ? "closed near the day's high" : item.closeAt <= 0.25 ? "closed near the day's low" : item.closeAt < 0.5 ? "closed in the lower half of the day's range" : "closed in the upper half of the day's range";
+  // Every kind of day this one counts as, in the scored history's own words. An unknown id is shown as stored.
+  const kinds = (item.kinds ?? []).map((id) => SPIKE_KINDS.find((k) => k.id === id) ?? { id, label: id, blurb: "A kind this page has no description for." });
   const why = () => {
     if (news) return setNews(null);
     setNews("loading");
@@ -42,12 +45,23 @@ function SpikeCard({ item, onOpen }: { item: SpikeItem; onOpen: (pick: { symbol:
           <span className="shrink-0 text-right">
             <span className={`block font-mono text-xl ${up ? "text-up" : "text-down"}`}>{signed(item.ret1)}</span>
             <span className="block font-mono text-[11px] text-muted">{item.volumeRatio.toFixed(1)}× usual volume</span>
+            <span className="block font-mono text-[11px] text-muted">closed at {Number.isFinite(item.close) ? `$${item.close.toFixed(item.close < 2 ? 3 : 2)}` : "–"}</span>
           </span>
         </div>
         <p className="mt-2 text-xs text-muted">
           {Math.abs(item.z).toFixed(1)} times its usual daily move, and it {where}.
           {week && month ? ` Of ${week.n.toLocaleString()} ${up ? "jumps" : "drops"} like this, ${share(week.rate)} still held at least half the move a week later and ${share(month.rate)} a month later.` : ""}
         </p>
+        {kinds.length > 0 && (
+          <ul className="mt-2 space-y-0.5 text-xs">
+            {kinds.map((kind) => (
+              <li key={kind.id}>
+                <span className="font-medium">{kind.label}.</span> <span className="text-muted">{kind.blurb}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <StockFactsFor symbol={item.symbol} className="mt-2" />
         <button type="button" onClick={why} aria-expanded={!!news} className="mt-2 text-xs text-primary hover:underline">
           {news ? "Hide the headlines" : "Why? Show the headlines"}
         </button>

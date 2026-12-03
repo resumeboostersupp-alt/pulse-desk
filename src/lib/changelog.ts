@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-02",
+    title: "Every tab now shows the data it was holding back, and 890 coins from Coinbase and Binance",
+    changes: [
+      { kind: "feature", text: "The Crypto tab now lists every coin Coinbase and Binance trade against the dollar, about 890 of them, side by side: price, 24-hour change, low, high, where the price sits in that range, money traded, number of trades and the gap between the two exchanges. It can be searched, sorted and filtered, and is re-read every two minutes. Facts from the exchanges, not a forecast." },
+      { kind: "feature", text: "The Crypto tab also opens with the market's mood index for the last month and money moving in and out of the US bitcoin funds, fund by fund." },
+      { kind: "fix", text: "Lists of stocks no longer jump: each row's \"on record\" lines used to vanish and come back whenever a live price changed. They now stay put." },
+      { kind: "feature", text: "The Macro tab gains ten cards of facts: the next Fed decision, Treasury yields, the Cleveland Fed's inflation nowcast, the latest inflation and jobs figures, jobless claims, central-bank rates, what the UK rate market prices, mortgage rates, gas prices and airport traffic. Each names its source and is untested here." },
+      { kind: "feature", text: "The bets pages now show what was stored but hidden: when each outside figure dates from and how it was worked out, bid and ask, each source's own miss beside the price's miss, volume traded, this site's own daily record of each question's prices, and the collector's last notes." },
+      { kind: "feature", text: "The Tests tab now opens every test's full write-up (what passes, what kills it, the placebo, amendments) and every figure in its results file. The source watch shows its whole verdict and how long each source has been in its state." },
+      { kind: "feature", text: "Weather shows the full forward record: by station, the placebo tally, the day-by-day log, and the history test by station and month. The Props page shows the stored sportsbook lines and the gate's counts." },
+      { kind: "feature", text: "Setups, Portfolio, Screener, Plays, NFL, Economy, Politics and Record each show more of what they already held: the reasons and bands behind each setup, each half of history on its own, the whole stored scan with a lookup by symbol, all 40 names under the other rules, calibration by page, and how long each collector run took." },
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Every page of a stock, fund, future, currency or coin now shows all the site has on it",
     changes: [
       { kind: "feature", text: "Every coin's page now shows Coinbase and Binance side by side: last price, best bid and ask, the day's high and low, how much traded in 24 hours and 30 days, the number of trades, and the gap between the two exchanges. Both are read without a key when the page opens." },

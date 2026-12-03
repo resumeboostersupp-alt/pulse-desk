@@ -59,7 +59,15 @@ export type BetDetail = {
   /** True when the exchange says every listed outcome has stopped trading, or the stored closing time has passed and no outcome was quoted as trading just now. */
   closed: boolean;
   note: string;
+  /**
+   * The daily prices this site itself wrote down for this question's listed outcomes (bet_marks), newest first, sixty
+   * rows at most. Left out when not asked for (the collector) or when the read failed; empty when none were written:
+   * only actively traded bets closing within about six weeks are written down.
+   */
+  marks?: DetailMark[];
 };
+/** One stored daily price of one outcome, as written and never edited. */
+export type DetailMark = { id: string; day: string; price: number | null; bid: number | null; ask: number | null; /** When in the day it was written (ISO, UTC); null for marks from before the time was kept. */ markedAt: string | null };
 
 const unit = (x: unknown) => {
   const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
@@ -80,13 +88,13 @@ const recent = new Map<string, { at: number; p: Promise<BetDetail | null> }>();
  */
 export function betDetail(sql: Sql, venueIn: string, key: string, deadline?: number): Promise<BetDetail | null> {
   // The collector passes its own deadline and wants quotes of this moment, not a visitor's from half a minute ago.
-  if (deadline !== undefined) return readDetail(sql, venueIn, key, deadline);
+  if (deadline !== undefined) return readDetail(sql, venueIn, key, deadline, false);
   const id = `${venueIn === "polymarket" ? "polymarket" : "kalshi"}|${key}`;
   const now = Date.now();
   for (const [k, v] of recent) if (now - v.at > SHARE_MS) recent.delete(k);
   const kept = recent.get(id);
   if (kept) return kept.p;
-  const p = readDetail(sql, venueIn, key, deadline ?? now + 15000);
+  const p = readDetail(sql, venueIn, key, deadline ?? now + 15000, true);
   recent.set(id, { at: now, p });
   // A failure is not shared: the next caller asks again.
   p.catch(() => recent.delete(id));
@@ -98,7 +106,7 @@ export function betDetail(sql: Sql, venueIn: string, key: string, deadline?: num
   return p;
 }
 
-async function readDetail(sql: Sql, venueIn: string, key: string, deadline: number): Promise<BetDetail | null> {
+async function readDetail(sql: Sql, venueIn: string, key: string, deadline: number, withMarks: boolean): Promise<BetDetail | null> {
   const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
   // A key the list could not have written, or one for a question no longer stored, is "not found", never an error.
   const parsed = parseKey(key);
@@ -140,6 +148,21 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
     closed: closesAt != null && Date.parse(closesAt) <= Date.now(),
     note: "",
   };
+
+  // This site's own stored daily prices for the listed outcomes: one read by the table's own key, for a visitor's
+  // page only. Shown, never used: a failure leaves the rest of the question as it is.
+  if (withMarks) {
+    try {
+      const marks = (await sql.query(
+        `select id, to_char(day, 'YYYY-MM-DD') as day, price, bid, ask, to_char(marked_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as marked_at
+         from bet_marks where venue = $1 and id = any($2::text[]) order by day desc, id limit 60`,
+        [venue, outcomes.map((o) => o.id)],
+      )) as unknown as Array<{ id: string; day: string; price: number | null; bid: number | null; ask: number | null; marked_at: string | null }>;
+      out.marks = marks.map((m) => ({ id: String(m.id), day: String(m.day ?? ""), price: unit(num(m.price)), bid: unit(num(m.bid)), ask: unit(num(m.ask)), markedAt: m.marked_at ?? null }));
+    } catch {
+      // Left out: the page says the stored prices could not be read.
+    }
+  }
 
   // The same bets on the other exchange, by the strict key. A key held twice over there cannot say which is meant.
   const keys = rows.map((row) => row.match_key).filter(Boolean);

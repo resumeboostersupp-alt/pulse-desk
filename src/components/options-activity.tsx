@@ -4,6 +4,7 @@ import { loadOptions, type BoardRow, type OptionsLoad } from "@/lib/options.func
 import { OPTIONS_RULE } from "@/lib/options-activity";
 import type { ArmTally, ChainSummary } from "@/lib/options-activity";
 import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
 
 const int = (x: number) => Math.round(x).toLocaleString("en-US");
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
@@ -64,12 +65,16 @@ function StockTable({ rows, label, empty, showMultiple }: { rows: BoardRow[]; la
         <p className="mt-3 text-sm text-muted">{rows.length ? "Nothing matches." : empty}</p>
       ) : (
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[36rem] text-sm">
+          <table className="w-full min-w-[52rem] text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wider text-muted">
                 {head("symbol", "Symbol", false)}
                 <th className="py-1 pr-3 font-medium">Name</th>
                 {head("total", "Contracts")}
+                <th className="py-1 pr-3 text-right font-medium">Calls</th>
+                <th className="py-1 pr-3 text-right font-medium">Puts</th>
+                {showMultiple && <th className="py-1 pr-3 text-right font-medium">Usual a session</th>}
+                {showMultiple && <th className="py-1 pr-3 text-right font-medium">Sessions on record</th>}
                 {showMultiple && head("multiple", "Times usual")}
                 {head("callShare", "Calls vs puts", false)}
                 <th className="py-1 font-medium">Lean</th>
@@ -83,6 +88,10 @@ function StockTable({ rows, label, empty, showMultiple }: { rows: BoardRow[]; la
                     {r.name ?? <span className="text-muted">Fund, index or other</span>}
                   </td>
                   <td className="py-1.5 pr-3 text-right font-mono" title={`Calls ${int(r.calls)}, puts ${int(r.puts)}`}>{int(r.total)}</td>
+                  <td className="py-1.5 pr-3 text-right font-mono">{Number.isFinite(r.calls) ? int(r.calls) : "–"}</td>
+                  <td className="py-1.5 pr-3 text-right font-mono">{Number.isFinite(r.puts) ? int(r.puts) : "–"}</td>
+                  {showMultiple && <td className="py-1.5 pr-3 text-right font-mono">{r.usual != null && Number.isFinite(r.usual) ? int(r.usual) : "–"}</td>}
+                  {showMultiple && <td className="py-1.5 pr-3 text-right font-mono">{Number.isFinite(r.sessions) ? r.sessions : "–"}</td>}
                   {showMultiple && (
                     <td className="py-1.5 pr-3 text-right font-mono" title={r.usual != null ? `Usual: ${int(r.usual)} a session over ${r.sessions} sessions` : "No sessions on record"}>
                       {r.multiple != null ? `${r.multiple.toFixed(1)}x` : r.sessions ? "none before" : "n/a"}
@@ -94,9 +103,78 @@ function StockTable({ rows, label, empty, showMultiple }: { rows: BoardRow[]; la
               ))}
             </tbody>
           </table>
+          {showMultiple && <p className="mt-1 text-xs text-muted">"Usual a session" is the stock's own average number of contracts over its earlier recorded sessions, and "Sessions on record" is how many of those there are. A call is a contract that gains if the price rises; a put gains if it falls.</p>}
         </div>
       )}
     </div>
+  );
+}
+
+type FlagRow = NonNullable<OptionsLoad["board"]>["flags"][number];
+
+/** Every flag the forward test has written down, one row each, with its outcome once graded. */
+function FlagsFold({ flags, stored }: { flags: FlagRow[]; stored: number }) {
+  const [side, setSide] = useState<"all" | "call" | "put">("all");
+  const shown = side === "all" ? flags : flags.filter((f) => f.arm === side);
+  const n = (x: number | null) => (x == null ? "–" : int(x));
+  return (
+    <Fold summary="Every flag, one by one" hint={`${stored.toLocaleString("en-US")} written down${stored > flags.length ? `, the newest ${flags.length} shown` : ""}`} className="mt-3" inset>
+      {!flags.length ? (
+        <p className="text-sm text-muted">No flag has been written down yet.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap gap-2 text-xs">
+            {(["all", "call", "put"] as const).map((k) => (
+              <button key={k} type="button" aria-pressed={side === k} onClick={() => setSide(k)} className={`min-h-9 rounded-lg border px-3 ${side === k ? "border-primary text-fg" : "border-border text-muted"}`}>
+                {k === "all" ? "Both sides" : k === "call" ? "Mostly calls" : "Mostly puts"}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[52rem] text-xs">
+              <thead>
+                <tr className="text-left uppercase tracking-wider text-muted">
+                  <th className="py-1 pr-3 font-medium">Session</th>
+                  <th className="py-1 pr-3 font-medium">Stock</th>
+                  <th className="py-1 pr-3 font-medium">Side</th>
+                  <th className="py-1 pr-3 text-right font-medium">Calls</th>
+                  <th className="py-1 pr-3 text-right font-medium">Puts</th>
+                  <th className="py-1 pr-3 text-right font-medium">Usual a session</th>
+                  <th className="py-1 pr-3 text-right font-medium">Times usual</th>
+                  <th className="py-1 pr-3 text-right font-medium">5 sessions later</th>
+                  <th className="py-1 pr-3 text-right font-medium">All optionable stocks</th>
+                  <th className="py-1 pr-3 text-right font-medium">Difference</th>
+                  <th className="py-1 font-medium">Earnings day?</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((f) => (
+                  <tr key={`${f.arm}-${f.symbol}-${f.day}`} className="border-t border-border">
+                    <td className="py-1 pr-3 font-mono">{f.day}</td>
+                    <td className="py-1 pr-3">
+                      <span className="font-mono">{f.symbol}</span>
+                      {f.name && f.name !== f.symbol ? <span className="ml-1 text-muted">{f.name}</span> : null}
+                    </td>
+                    <td className="py-1 pr-3">{f.arm === "call" ? "Mostly calls" : "Mostly puts"}{f.callShare != null ? <span className="text-muted"> ({pc(f.callShare, 0)} calls)</span> : null}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{n(f.calls)}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{n(f.puts)}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{n(f.usual)}{f.sessions != null ? <span className="text-muted"> / {f.sessions}</span> : null}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{f.multiple != null ? `${f.multiple.toFixed(1)}x` : "–"}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{f.ret != null ? signed(f.ret) : f.noPrice ? "no price" : "waiting"}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{f.base != null ? signed(f.base) : "–"}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{f.ret != null && f.base != null ? signed(f.ret - f.base) : "–"}</td>
+                    <td className="py-1">{f.earnings == null ? <span className="text-muted">not known</span> : f.earnings ? "yes" : "no"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            "Usual a session" shows the stock's own average contracts and, after the slash, how many earlier sessions it is drawn from. "5 sessions later" is the stock's price change over the five sessions after the flag; the next column is the average change of every stock with options over the same days. One flag's outcome means nothing by itself: the test above is judged once, on all of them together, and has not decided anything.
+          </p>
+        </>
+      )}
+    </Fold>
   );
 }
 
@@ -187,6 +265,8 @@ export function OptionsActivity() {
   const data = load?.board ?? null;
   const board = data?.board ?? null;
   const unusualStocks = useMemo(() => (board?.unusual ?? []).filter((r) => r.stock), [board]);
+  // Funds, indexes and anything else not on the site's list of common stocks: unusual by the same arithmetic, shown apart.
+  const unusualOthers = useMemo(() => (board?.unusual ?? []).filter((r) => !r.stock), [board]);
   const refused = data ? Object.entries(data.refusals) : [];
 
   return (
@@ -202,7 +282,7 @@ export function OptionsActivity() {
         {data && (
           <p className="mt-3 text-sm">
             {board
-              ? <>Volumes are from the <span className="font-semibold">{board.day}</span> session, end of day, from OCC (the options clearing house), read {when(board.fetchedAt)}. {int(board.underlyings)} underlyings traded; each is compared with {board.priorDays} earlier recorded session{board.priorDays === 1 ? "" : "s"}.</>
+              ? <>Volumes are from the <span className="font-semibold">{board.day}</span> session, end of day, from OCC (the options clearing house), read {when(board.fetchedAt)}. {int(board.underlyings)} underlyings traded; each is compared with {board.priorDays} earlier recorded session{board.priorDays === 1 ? "" : "s"}. This site has {int(data.storedDays)} session{data.storedDays === 1 ? "" : "s"} of OCC volumes stored in all.</>
               : "No day has been read from OCC yet."}
             {board && board.priorDays < OPTIONS_RULE.minSessions ? ` Nothing can be called unusual until ${OPTIONS_RULE.minSessions} sessions are on record.` : ""}
           </p>
@@ -224,6 +304,14 @@ export function OptionsActivity() {
           <h3 className="text-base font-semibold">Unusual{board ? ` on ${board.day}` : ""}</h3>
           <p className="mt-1 text-sm text-muted">US common stocks whose options traded at least {OPTIONS_RULE.multiple} times their own usual.</p>
           <StockTable rows={unusualStocks} label="unusual stocks" showMultiple empty={board ? "No stock was unusual on this day." : "No day read yet."} />
+          {unusualOthers.length > 0 && (
+            <Fold summary="Unusual funds, indexes and others" hint={`${unusualOthers.length} that are not common stocks on the site's list`} className="mt-3" inset>
+              <p className="text-xs text-muted">
+                These met the same "unusual" arithmetic but are funds, indexes or other symbols, not common stocks on the site's list. Options on funds and indexes are used heavily for hedging, so a busy day there says even less. They are not part of the forward test.
+              </p>
+              <StockTable rows={unusualOthers} label="unusual funds, indexes and others" showMultiple empty="None." />
+            </Fold>
+          )}
         </section>
       )}
 
@@ -260,6 +348,7 @@ export function OptionsActivity() {
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {data.arms.map((t) => <ArmLine key={t.arm} t={t} label={t.arm === "call" ? "Unusual and mostly calls: higher after?" : "Unusual and mostly puts: lower after?"} />)}
           </div>
+          <FlagsFold flags={data.flags} stored={data.flagsStored} />
         </section>
       )}
     </div>

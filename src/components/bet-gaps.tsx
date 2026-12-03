@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadGapLog } from "@/lib/bets.functions";
 import { atStake, cashEarned } from "@/lib/gap-math";
 import type { BetGaps, CrossGap, GapLog } from "@/lib/bets.server";
+import { Fold } from "@/components/ui/fold";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
@@ -10,7 +11,17 @@ const amount = (venue: string, x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)
 const money = (x: number) => `$${Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : x.toFixed(2)}`;
 const lasted = (minutes: number) => (minutes < 90 ? `${Math.max(1, Math.round(minutes))} min` : minutes < 2880 ? `${(minutes / 60).toFixed(minutes < 600 ? 1 : 0)} hours` : `${Math.round(minutes / 1440)} days`);
 
-const ALERT_KEY = "pulse-desk-gap-alert";
+/** A day's trading in the exchange's own units, or "–" when it is not on record. */
+const vol = (venue: string, x: unknown) => (typeof x === "number" && Number.isFinite(x) ? amount(venue, x) : "–");
+/** A stored time on the visitor's clock. */
+const stamp = (iso: string | null | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso || "–";
+};
+/** The regular check's own names for the kinds of gap it writes down, in plain words. */
+const KIND: Record<string, string> = { cross: "Across the two exchanges", ladder: "Ladder out of order", field: "Bids over $1" };
+
+const ALERT_KEY ="pulse-desk-gap-alert";
 const SEEN_KEY = "pulse-desk-gap-seen";
 
 /** What a pair is really worth for the money chosen: dollars in, dollars locked in, and what cash would have earned on the same dollars. */
@@ -88,6 +99,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
   const beating = paying.filter((row) => row.w?.cash != null && row.w.profit > row.w.cash);
   const total = paying.reduce((sum, row) => sum + (row.w?.profit ?? 0), 0);
   const log = gaps?.log ?? null;
+  const logRows = Array.isArray(log?.rows) ? log.rows : [];
   const ladders = (gaps?.ladders ?? []).filter((gap) => !only || gap.venue === only);
   const fields = (gaps?.fields ?? []).filter((field) => !only || field.venue === only);
 
@@ -182,6 +194,9 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       <td className="px-4 py-1.5">
                         <span className="font-medium">{gap.outcome}</span> · {gap.question}
                         <span className="block text-xs text-muted">Polymarket calls it "{gap.polymarket.event}".</span>
+                        <span className="block text-xs text-muted">
+                          Traded in the last day: Kalshi {vol("kalshi", gap.kalshi.volumeDay)}, Polymarket {vol("polymarket", gap.polymarket.volumeDay)}. At the stored quotes, the gap after Kalshi's fee as a yearly rate on the money tied up until the later close: {typeof gap.yearly === "number" && Number.isFinite(gap.yearly) ? `${gap.yearly >= 0 ? "+" : "−"}${Math.abs(gap.yearly * 100).toFixed(1)}% a year` : "–"}.
+                        </span>
                         {gap.differs && <span className="block text-xs text-down">Set aside, not counted: {gap.differs}. If those dates decide the bet, buying both sides locks in nothing.</span>}
                         {there && gap.flags.map((flag) => (
                           <span key={flag} className="block text-xs text-down">Check: {flag}</span>
@@ -244,9 +259,52 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
               </tbody>
             </table>
             <p className="px-4 pb-3 pt-2 text-xs text-muted">
-              {gaps.paired.toLocaleString()} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.gapped} showed a gap at the stored quotes{cross.length < gaps.gapped ? `, and the ${cross.length} largest were asked again live` : ""}.{gaps.tooWide ? ` ${gaps.tooWide} more pairs sit over 10¢ apart and are left out: two prices for one bet do not stand that far apart, so those are almost certainly different bets that share their words.` : ""} Fees are each exchange's own published rate for that question: Kalshi's is seven cents on the dollar of price times one less price, times its series' multiplier, rounded up to the cent on each order; Polymarket's is the rate in its listing, from nothing to five cents on the same measure. "Buying all that pays" walks down both order books a pair at a time and stops at the first pair that no longer pays after fees; for the dozen largest gaps Kalshi's whole book is read, and for the rest only its best price. "Against cash" compares the dollars locked in with what the same outlay would earn in Treasury bills until the later closing date: a cent locked in for two years is worth less than a savings account. The list is ordered by that difference. Games are left out because their prices move by the minute.{cross.some((gap) => gap.differs) ? ` ${cross.filter((gap) => gap.differs).length} listed pairs are set aside as not one bet: their two sets of rules name different last dates, so an event between the two dates would lose both sides.` : ""} Where no difference was caught, that is not proof the rules agree: only dates are compared by machine, and Kalshi may close many of these early. Read both before treating a pair as one bet.
+              {gaps.paired.toLocaleString()} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.gapped} showed a gap at the stored quotes{typeof gaps.netted === "number" && Number.isFinite(gaps.netted) ? ` (${gaps.netted} of them still after Kalshi's fee)` : ""}{cross.length < gaps.gapped ? `, and the ${cross.length} largest were asked again live` : ""}.{gaps.tooWide ? ` ${gaps.tooWide} more pairs sit over 10¢ apart and are left out: two prices for one bet do not stand that far apart, so those are almost certainly different bets that share their words.` : ""} Fees are each exchange's own published rate for that question: Kalshi's is seven cents on the dollar of price times one less price, times its series' multiplier, rounded up to the cent on each order; Polymarket's is the rate in its listing, from nothing to five cents on the same measure. "Buying all that pays" walks down both order books a pair at a time and stops at the first pair that no longer pays after fees; for the dozen largest gaps Kalshi's whole book is read, and for the rest only its best price. "Against cash" compares the dollars locked in with what the same outlay would earn in Treasury bills until the later closing date: a cent locked in for two years is worth less than a savings account. The list is ordered by that difference. Games are left out because their prices move by the minute.{cross.some((gap) => gap.differs) ? ` ${cross.filter((gap) => gap.differs).length} listed pairs are set aside as not one bet: their two sets of rules name different last dates, so an event between the two dates would lose both sides.` : ""} Where no difference was caught, that is not proof the rules agree: only dates are compared by machine, and Kalshi may close many of these early. Read both before treating a pair as one bet. The yearly rate under each pair is the stored gap after Kalshi's fee only, spread over the wait; it leaves out Polymarket's fee and the sizes on offer, so the live columns are the ones to read, and it is arithmetic, not a tested signal.
             </p>
           </div>
+          <Fold summary="What the regular check last saw open" hint={log ? `${logRows.length} ${logRows.length === 1 ? "gap" : "gaps"}${log.lastAt ? `, at its last check` : ""}` : "record not read"} className="border-t border-border">
+            {!log ? (
+              <p className="text-muted">The record of the regular check could not be read.</p>
+            ) : logRows.length === 0 ? (
+              <p className="text-muted">No gap was open at the regular check's last look{log.lastAt ? ` (${stamp(log.lastAt)})` : ""}.</p>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[32rem] text-left text-xs tabular-nums">
+                    <thead className="text-muted">
+                      <tr>
+                        <th className="py-1 pr-2 font-normal">Gap</th>
+                        <th className="py-1 pr-2 font-normal">Kind</th>
+                        <th className="py-1 pr-2 font-normal">First seen</th>
+                        <th className="py-1 pr-2 text-right font-normal">Open for</th>
+                        <th className="py-1 pr-2 text-right font-normal">Checks</th>
+                        <th className="py-1 pr-2 text-right font-normal">Locked in</th>
+                        <th className="py-1 pr-2 text-right font-normal">Put in</th>
+                        <th className="py-1 font-normal">Beat cash?</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {logRows.map((row) => (
+                        <tr key={`${row.key}-${row.first}`} className="border-t border-border align-top">
+                          <td className="py-1 pr-2">{row.url ? <a href={row.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{row.label || row.key}</a> : row.label || row.key}</td>
+                          <td className="py-1 pr-2">{KIND[row.kind] ?? row.kind}</td>
+                          <td className="py-1 pr-2" suppressHydrationWarning>{stamp(row.first)}</td>
+                          <td className="py-1 pr-2 text-right">{typeof row.minutes === "number" && Number.isFinite(row.minutes) ? lasted(row.minutes) : "–"}</td>
+                          <td className="py-1 pr-2 text-right">{typeof row.checks === "number" && Number.isFinite(row.checks) ? row.checks.toLocaleString() : "–"}</td>
+                          <td className="py-1 pr-2 text-right">{typeof row.profit === "number" && Number.isFinite(row.profit) ? money(row.profit) : "–"}</td>
+                          <td className="py-1 pr-2 text-right">{typeof row.outlay === "number" && Number.isFinite(row.outlay) ? money(row.outlay) : "–"}</td>
+                          <td className="py-1">{row.beats === true ? "yes" : row.beats === false ? "no" : "–"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="mt-2 text-xs text-muted" suppressHydrationWarning>
+                  Written down by the check that runs about every quarter of an hour, on both exchanges{log.lastAt ? `; its last look was ${stamp(log.lastAt)}` : ""}. "Open for" is the time from when the gap was first seen to that last look, and "Checks" is how many looks in a row found it. The dollars are what the check worked out at the time; any of these may be gone now. Nothing here is asked of the exchanges anew.
+                </p>
+              </>
+            )}
+          </Fold>
           <div className="overflow-x-auto border-t border-border">
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase tracking-wider text-muted">

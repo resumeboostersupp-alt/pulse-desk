@@ -67,6 +67,7 @@ import {
   type Judgement,
   type Lean,
   type NewsItem,
+  type QuarterFig,
   type Tri,
 } from "@/lib/cheap-growth";
 import { businessNote, figureDoubts, noteSentence, type BusinessNote, type NoteFigures } from "@/lib/business-note";
@@ -603,10 +604,36 @@ async function judgeDue(sql: Sql, now: Date): Promise<string> {
 
 // ------------------------------------------------------------------ the page
 
-export type GrowthRow = { symbol: string; name: string; close: number; summary: string; ageNote: string | null; counted: boolean };
+export type GrowthRow = {
+  symbol: string;
+  name: string;
+  close: number;
+  summary: string;
+  ageNote: string | null;
+  counted: boolean;
+  /** The figures the rule read for this company on the list's day, as stored with the session. Display only. */
+  facts: Facts | null;
+  /** The quarters on file for the company up to the list's day, oldest first. Display only. */
+  quarters: QuarterFig[];
+};
+
+/** One stored quarter of cash figures, as read from the source. */
+export type GrowthFlow = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null };
 
 /** What the page shows beside one price-flagged stock. */
-export type GrowthNoteData = { symbol: string; name: string; summary: string; ageNote: string | null; status: BusinessNote["status"]; detail: BusinessNote };
+export type GrowthNoteData = {
+  symbol: string;
+  name: string;
+  summary: string;
+  ageNote: string | null;
+  status: BusinessNote["status"];
+  detail: BusinessNote;
+  /** The stored quarters behind the note (revenue, then cash figures), oldest first. Display only. */
+  quarters: QuarterFig[];
+  flows: GrowthFlow[];
+  /** The SEC's own copy of the quarterly revenue, when it has been read: quarters, the filing day and the reporting tag. */
+  sec: { readAt: string | null; quarters: Array<{ end: string; val: number; form: string }>; filed: string | null; tag: string | null } | null;
+};
 
 export type GrowthBoard = {
   registerId: string;
@@ -614,8 +641,10 @@ export type GrowthBoard = {
   day: string | null;
   groupSize: number;
   lists: Array<{ id: "G" | "E" | "N"; label: string; blurb: string; rows: GrowthRow[]; forward: GrowthTally }>;
-  /** N with the headline score flipped: reported, not listed. */
+  /** N with the headline score flipped: a check, not a list of its own. */
   flipped: GrowthTally;
+  /** The stocks meeting the flipped check on the newest session. */
+  flippedRows: GrowthRow[];
   base: BaseTally;
   /** For the price arms' newest session: a note per flagged stock. */
   priceDay: string | null;
@@ -664,16 +693,16 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
   const { cheapUniverse } = await import("@/lib/cheap-universe-data");
   const names = new Map(cheapUniverse.markets.map((m) => [m.s, m.n]));
   const closes = new Map(latest?.members ?? []);
-  const listed = new Set(latest ? (["G", "E", "N"] as const).flatMap((a) => latest.lists?.[a] ?? []) : []);
+  const listed = new Set(latest ? (["G", "E", "N", "F"] as const).flatMap((a) => latest.lists?.[a] ?? []) : []);
   const listFigs = listed.size ? await loadPrefixed<StoredFigs>(sql, FIGS, listed) : new Map<string, StoredFigs>();
-  const rowsFor = (arm: "G" | "E" | "N"): GrowthRow[] => {
+  const rowsFor = (arm: GrowthArm): GrowthRow[] => {
     if (!latest) return [];
     const counted = new Set(latest.counted?.[arm] ?? []);
     return (latest.lists?.[arm] ?? []).map((s) => {
       const f = latest.facts?.[s] ?? null;
       const l = latest.news?.[s] ?? null;
       const doubts = latestRow && listFigs.get(s)?.figures ? figureDoubts(listFigs.get(s)!.figures!, latestRow.slot) : [];
-      return { symbol: s, name: todays.get(s)?.name ?? names.get(s) ?? s, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l)}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s) };
+      return { symbol: s, name: todays.get(s)?.name ?? names.get(s) ?? s, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l)}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s), facts: f, quarters: latestRow ? (listFigs.get(s)?.figures?.quarters ?? []).filter((q) => q.end <= latestRow.slot) : [] };
     });
   };
 
@@ -688,10 +717,22 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     const markets = new Map(cheapUniverse.markets.map((m) => [m.s, m]));
     const { SEC_FACTS } = await import("@/lib/sec-check.server");
     const secOn = (await import("@/lib/outside/sec-contact")).secContact() != null;
-    const secs = secOn ? await loadPrefixed<{ facts: import("@/lib/outside/sec-facts").SecFacts | null }>(sql, SEC_FACTS, want) : null;
+    const secs = secOn ? await loadPrefixed<{ readAt?: string; facts: import("@/lib/outside/sec-facts").SecFacts | null }>(sql, SEC_FACTS, want) : null;
     for (const s of cheap.priceFlagged) {
       const detail = businessNote({ symbol: s, name: names.get(s) ?? null, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null, ...(secs && secs.has(s) ? { sec: secs.get(s)!.facts } : {}) });
-      notes[s] = { symbol: s, name: names.get(s) ?? s, summary: noteSentence(detail), ageNote: detail.age, status: detail.status, detail };
+      const stored = figs.get(s)?.figures ?? null;
+      const sec = secs?.get(s) ?? null;
+      notes[s] = {
+        symbol: s,
+        name: names.get(s) ?? s,
+        summary: noteSentence(detail),
+        ageNote: detail.age,
+        status: detail.status,
+        detail,
+        quarters: (stored?.quarters ?? []).filter((q) => q.end <= cheap.day),
+        flows: (stored?.flows ?? (stored?.balance ? [stored.balance] : [])).filter((f) => f.end <= cheap.day).map((f) => ({ end: f.end, cash: f.cash, shortTerm: f.shortTerm, ocf: f.ocf })),
+        sec: sec?.facts ? { readAt: sec.readAt ?? null, quarters: sec.facts.quarters, filed: sec.facts.filed, tag: sec.facts.tag } : null,
+      };
     }
     const index = await figsIndex(sql);
     const weekAgo = now.getTime() - GROWTH_RULE.rereadDays * 86400000;
@@ -712,6 +753,7 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     groupSize: latest?.members.length ?? 0,
     lists: GROWTH_ARMS.map((a) => ({ ...a, rows: rowsFor(a.id), forward: tally(a.id) })),
     flipped: tally("F"),
+    flippedRows: rowsFor("F"),
     base: growthBaseTally(base),
     priceDay: cheap?.day ?? null,
     notes,

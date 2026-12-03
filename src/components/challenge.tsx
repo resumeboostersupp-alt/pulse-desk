@@ -6,9 +6,56 @@ import { frenchResults } from "@/lib/french-results";
 import { loadChallenge, type ChallengeResult } from "@/lib/challenge.functions";
 import { challengeResults } from "@/lib/challenge-results";
 import { outsideCheck } from "@/lib/outside-check";
+import { Fold } from "@/components/ui/fold";
+import { StockFactsFor } from "@/components/stock-facts";
 
 const money = (x: number, digits = 2) => `$${x.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+
+/** The account's value at each stored close against the yardstick, as two plain lines. No axis tricks: both share one dollar scale. */
+function ValueChart({ history }: { history: Array<{ day: string; value: number; bench?: number }> }) {
+  const pts = history.filter((p) => Number.isFinite(p.value));
+  if (pts.length < 2) return null;
+  const W = 640;
+  const H = 180;
+  const pad = { l: 8, r: 8, t: 10, b: 18 };
+  const all = pts.flatMap((p) => (p.bench != null && Number.isFinite(p.bench) ? [p.value, p.bench] : [p.value]));
+  const lo = Math.min(...all, CHALLENGE_START);
+  const hi = Math.max(...all, CHALLENGE_START);
+  const span = hi - lo || 1;
+  const x = (k: number) => pad.l + (k / (pts.length - 1)) * (W - pad.l - pad.r);
+  const y = (v: number) => pad.t + (1 - (v - lo) / span) * (H - pad.t - pad.b);
+  const line = (get: (p: (typeof pts)[number]) => number | undefined) => {
+    let d = "";
+    let pen = false;
+    pts.forEach((p, k) => {
+      const v = get(p);
+      if (v == null || !Number.isFinite(v)) {
+        pen = false;
+        return;
+      }
+      d += `${pen ? "L" : "M"}${x(k).toFixed(1)},${y(v).toFixed(1)}`;
+      pen = true;
+    });
+    return d;
+  };
+  const hasBench = pts.some((p) => p.bench != null && Number.isFinite(p.bench));
+  return (
+    <figure className="px-4 py-3">
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full" role="img" aria-label={`The account's value and the yardstick at each close from ${pts[0].day} to ${pts[pts.length - 1].day}`} preserveAspectRatio="none">
+        <line x1={pad.l} x2={W - pad.r} y1={y(CHALLENGE_START)} y2={y(CHALLENGE_START)} stroke="currentColor" strokeOpacity="0.25" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+        {hasBench && <path d={line((p) => p.bench)} fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
+        <path d={line((p) => p.value)} fill="none" stroke="currentColor" className="text-primary" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <figcaption className="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">
+        <span>{pts[0].day} to {pts[pts.length - 1].day} · scale {money(lo, 0)} to {money(hi, 0)}</span>
+        <span>
+          <span className="text-primary">━</span> the account{hasBench ? <> · <span>━</span> the yardstick (the same {money(CHALLENGE_START, 0)} held with no picking)</> : null} · dashed: the {money(CHALLENGE_START, 0)} it started with
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
 export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; name: string }) => void }) {
   const fetchChallenge = useServerFn(loadChallenge);
@@ -30,6 +77,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
   const outside = outsideCheck();
   const complete = outside.equal;
   const history = account?.history ?? [];
+  const trades = account?.trades ?? [];
   const peak = history.reduce((max, point) => Math.max(max, point.value), CHALLENGE_START);
   return (
     <div className="space-y-4">
@@ -126,6 +174,52 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           <li>No rule on this site, or anywhere, turns a thousand dollars into a million quickly without taking risks that usually end at zero. What moves the date most is money added along the way, which this account does not do.</li>
           {value != null && net && <li>From today's value, at the backtest's rate after costs: about {Math.round(yearsTo(value, CHALLENGE_GOAL, net.yearly) ?? 0)} years.</li>}
         </ul>
+        <Fold summary="The backtest year by year" hint={`what ${money(CHALLENGE_START, 0)} was worth at each year end, ${challengeResults.from} to ${challengeResults.to}`} className="border-t border-border">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">End of</th>
+                  {challengeResults.rows.map((row) => (
+                    <th key={row.id} className="py-1 pr-3 text-right font-medium">{row.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                {(challengeResults.rows[0]?.points ?? []).map((point) => (
+                  <tr key={point.month} className="border-t border-border">
+                    <td className="py-1 pr-3 text-muted">{point.month}</td>
+                    {challengeResults.rows.map((row) => {
+                      const v = row.points.find((x) => x.month === point.month)?.value;
+                      return <td key={row.id} className="py-1 pr-3 text-right">{v != null && Number.isFinite(v) ? money(v, 0) : "–"}</td>;
+                    })}
+                  </tr>
+                ))}
+                <tr className="border-t border-border text-muted">
+                  <td className="py-1 pr-3 font-sans">A year, compounded</td>
+                  {challengeResults.rows.map((row) => (
+                    <td key={row.id} className="py-1 pr-3 text-right">{(row.yearly * 100).toFixed(1)}%</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-border text-muted">
+                  <td className="py-1 pr-3 font-sans">Worst fall</td>
+                  {challengeResults.rows.map((row) => (
+                    <td key={row.id} className="py-1 pr-3 text-right">{signed(row.worstFall, 0)}</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-border text-muted">
+                  <td className="py-1 pr-3 font-sans">Passed a million</td>
+                  {challengeResults.rows.map((row) => (
+                    <td key={row.id} className="py-1 pr-3 text-right">{row.reached ?? "not in this history"}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            After costs, over {challengeResults.stocks.toLocaleString()} stocks and {challengeResults.years} years; run {challengeResults.generatedAt.slice(0, 10)}. These figures are too high for the reason given above: the history holds only companies that are still large today. The stock rule they describe has since failed on complete data.
+          </p>
+        </Fold>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
@@ -191,6 +285,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                       <button type="button" onClick={() => onOpen(h)} className="text-left hover:text-primary">
                         {h.symbol} <span className="font-sans text-muted">{h.name}</span>
                       </button>
+                      {account.rule !== "funds" && <StockFactsFor symbol={h.symbol} className="mt-1 max-w-md whitespace-normal font-sans" />}
                     </td>
                     <td className="px-2 py-2">{h.shares.toFixed(4)}</td>
                     <td className="px-2 py-2">{money(h.paid)}</td>
@@ -224,6 +319,53 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
               </li>
             ))}
           </ul>
+          {(account.log?.length ?? 0) > 24 && (
+            <Fold summary="Earlier entries" hint={`${(account.log?.length ?? 0) - 24} more`} className="border-t border-border">
+              <ul className="space-y-1.5">
+                {[...(account.log ?? [])].reverse().slice(24).map((entry) => (
+                  <li key={`${entry.day}-${entry.text}`} className="flex gap-3">
+                    <span className="shrink-0 font-mono text-xs text-muted">{entry.day}</span>
+                    <span>{entry.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </Fold>
+          )}
+          <Fold summary="Every pretend trade" hint={`${trades.length} on record, newest first${trades.length >= 400 ? " (only the latest 400 are kept)" : ""}`} className="border-t border-border">
+            {trades.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-[11px] uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="py-1 pr-3 font-medium">Day</th>
+                      <th className="py-1 pr-3 font-medium">Bought or sold</th>
+                      <th className="py-1 pr-3 font-medium">Symbol</th>
+                      <th className="py-1 pr-3 text-right font-medium">Shares</th>
+                      <th className="py-1 pr-3 text-right font-medium">Price</th>
+                      <th className="py-1 pr-3 text-right font-medium">Amount</th>
+                      <th className="py-1 text-right font-medium">Cost charged</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono">
+                    {[...trades].reverse().map((t, k) => (
+                      <tr key={`${t.day}-${t.symbol}-${t.side}-${k}`} className="border-t border-border">
+                        <td className="py-1 pr-3 text-muted">{t.day}</td>
+                        <td className="py-1 pr-3 font-sans">{t.side === "buy" ? "Bought" : "Sold"}</td>
+                        <td className="py-1 pr-3">{t.symbol}</td>
+                        <td className="py-1 pr-3 text-right">{Number.isFinite(t.shares) ? t.shares.toFixed(4) : "–"}</td>
+                        <td className="py-1 pr-3 text-right">{Number.isFinite(t.price) ? money(t.price) : "–"}</td>
+                        <td className="py-1 pr-3 text-right">{Number.isFinite(t.shares * t.price) ? money(t.shares * t.price) : "–"}</td>
+                        <td className="py-1 text-right">{Number.isFinite(t.shares * t.price) ? money(t.shares * t.price * CHALLENGE_COST) : "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-xs text-muted">No trade is on record yet.</p>
+            )}
+            <p className="mt-2 text-xs text-muted">Pretend trades at the stored close, written by the collector. Nothing was bought or sold anywhere. The cost column is {(CHALLENGE_COST * 100).toFixed(1)}% of each trade's amount, worked out here from the trade.</p>
+          </Fold>
         </section>
       )}
 
@@ -231,7 +373,9 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-medium">Day by day</h2>
+            <p className="text-xs text-muted">The account's value at every stored close, against the yardstick. {history.length < 20 ? "This is far too few sessions to mean anything yet." : "A line being ahead for a stretch is not a finding; the test above says what would be."}</p>
           </div>
+          <ValueChart history={history} />
           <ul className="divide-y divide-border font-mono text-xs">
             {[...history].reverse().slice(0, 30).map((point, k, list) => {
               const prior = list[k + 1]?.value;
@@ -247,6 +391,21 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
               );
             })}
           </ul>
+          {history.length > 30 && (
+            <Fold summary="Earlier sessions" hint={`${history.length - 30} more`} className="border-t border-border">
+              <ul className="space-y-1 font-mono text-xs">
+                {[...history].reverse().slice(30).map((point) => (
+                  <li key={point.day} className="flex justify-between gap-3">
+                    <span className="text-muted">{point.day}</span>
+                    <span>
+                      {money(point.value)}
+                      {point.bench != null ? <span className="ml-3 text-muted">yardstick {money(point.bench)}</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Fold>
+          )}
         </section>
       )}
 
