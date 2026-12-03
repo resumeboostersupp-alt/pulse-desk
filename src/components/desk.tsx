@@ -86,6 +86,7 @@ import { ScreenHistory } from "@/components/screen-history";
 import { MacroExtraSection } from "@/components/macro-extra";
 import { CryptoMood } from "@/components/crypto-mood";
 import { CryptoBoard } from "@/components/crypto-board";
+import { RevenueLag } from "@/components/revenue-lag";
 import { WeatherPickTables } from "@/components/weather-pick-tables";
 import { PropsBook } from "@/components/props-book";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
@@ -307,13 +308,6 @@ export function Desk() {
       }).catch(() => {
         setProps({ games: [], contracts: 0, throughWeek: 0 });
         note("Props failed");
-      }),
-      fetchGrowth().then((filings) => {
-        setGrowth(filings);
-        note(`Filings ${filings.length}`);
-      }).catch(() => {
-        setGrowth([]);
-        note("Filings failed");
       }),
       (async () => {
         try {
@@ -5055,7 +5049,7 @@ function Setups({
       {!setups && !error && (
         <p className="text-sm text-muted">Scoring the full list on ten years of daily prices. This pass takes a couple of minutes.</p>
       )}
-      <GrowthList rows={growth} onOpen={onOpen} />
+      <RevenueLag />
       <StatsContext />
       {error && <p className="text-sm text-down">{error}</p>}
       {setups && (
