@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiSourcesRouteImport } from './routes/api/sources'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
 import { Route as ApiHealthDailyRouteImport } from './routes/api/health/daily'
@@ -29,6 +30,11 @@ const ApiCollectRoute = ApiCollectRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSourcesRoute = ApiSourcesRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
+  '/api/mcp': typeof ApiMcpRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
+  '/api/mcp': typeof ApiMcpRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
+  '/api/mcp': typeof ApiMcpRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/collect'
     | '/api/health'
+    | '/api/mcp'
     | '/api/sources'
     | '/api/tick'
     | '/api/health/daily'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/collect'
     | '/api/health'
+    | '/api/mcp'
     | '/api/sources'
     | '/api/tick'
     | '/api/health/daily'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/collect'
     | '/api/health'
+    | '/api/mcp'
     | '/api/sources'
     | '/api/tick'
     | '/api/health/daily'
@@ -103,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiCollectRoute: typeof ApiCollectRoute
   ApiHealthRoute: typeof ApiHealthRouteWithChildren
+  ApiMcpRoute: typeof ApiMcpRoute
   ApiSourcesRoute: typeof ApiSourcesRoute
   ApiTickRoute: typeof ApiTickRoute
 }
@@ -128,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/sources': {
@@ -170,6 +190,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiCollectRoute: ApiCollectRoute,
   ApiHealthRoute: ApiHealthRouteWithChildren,
+  ApiMcpRoute: ApiMcpRoute,
   ApiSourcesRoute: ApiSourcesRoute,
   ApiTickRoute: ApiTickRoute,
 }

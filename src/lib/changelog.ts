@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-05",
+    title: "Private to the family, and a Claude connection",
+    changes: [
+      { kind: "feature", text: "Pulse Desk is now private to the family. Each person signs in with their own access code; removing a person or changing their code signs them out. Search engines are asked not to list the site." },
+      { kind: "feature", text: "Family members can connect Claude to Pulse Desk (claude.ai connectors, the Desktop and phone apps, or Claude Code). Claude can read the desk's stored data: stocks, the Under $10 lists, screener and patterns, macro, boards, bets, weather, news, test results and feed health. It is read-only: it cannot trade, order or size anything, and it passes on each figure's test status." },
+    ],
+  },
+  {
+    date: "2026-12-05",
     title: "Every US listing, 30 new free sources, and the audit fixes for bets, markets and the collector",
     changes: [
       { kind: "feature", text: "Search now reaches every US-listed stock and fund, about 13,270 of them, and the Stocks tab has a searchable directory of them all. The board now carries 62 coins (was 18), 47 currencies (was 7) and 48 futures (was 14). Every scored list and test still uses the original markets." },
