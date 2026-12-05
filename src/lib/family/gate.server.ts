@@ -95,6 +95,8 @@ export async function familyGate(request: Request, deps: GateDeps): Promise<Gate
   if (isStatic(path)) return { pass: true, gated: false };
   if (config.disabled) return { pass: true, gated: false };
   // Owner 2026-12-05: the site is public unless FAMILY_ACCESS and AUTH_SECRET are set. Setting them turns the lock on.
+  // With the lock off, the corner badge still asks who is signed in: answer "nobody" instead of letting the app 406.
+  if (!config.people && path === "/family/whoami") return { response: Response.json({ name: null }, { status: 200, headers: { "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } }) };
   if (!config.people) return { pass: true, gated: false };
 
   const oauth = await handleOAuthRoute(request, { config, sql: deps.sql, env, now: deps.now });

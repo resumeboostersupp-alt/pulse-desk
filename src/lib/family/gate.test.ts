@@ -155,6 +155,9 @@ test("not set up: the site is public (owner 2026-12-05); setting both values tur
   assert.deepEqual(await gate(req("/"), none), { pass: true, gated: false });
   assert.deepEqual(await gate(req("/_serverFn/abc"), none), { pass: true, gated: false });
   assert.deepEqual(await gate(req("/api/collect"), none), { pass: true, gated: false });
+  const who = await gate(req("/family/whoami"), none);
+  assert.ok("response" in who && who.response.status === 200);
+  assert.deepEqual(await who.response.json(), { name: null });
   // A short AUTH_SECRET counts as not set up, so the site stays public.
   assert.deepEqual(await gate(req("/"), env(undefined, { AUTH_SECRET: "short" })), { pass: true, gated: false });
   // With both values set, a page without a cookie is sent to sign in.
