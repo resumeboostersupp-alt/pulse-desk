@@ -81,6 +81,7 @@ export const FAMILY_TOOLS: Tool[] = [
         impliedMove: async () => (await import("@/lib/implied-move.functions")).loadImpliedMoveView({ data: { symbol, price } }),
         fundamentals: async () => (await import("@/lib/company-fundamentals.functions")).loadCompanyFundamentals({ data: { symbol, price } }),
         insiderFilings: async () => (await import("@/lib/insider-filings.functions")).loadInsiderFilingsView({ data: { symbol } }),
+        optionsLean: async () => (await import("@/lib/options-lean.functions")).loadOptionsLeanView({ data: { symbol } }),
         tests: async () => {
           const { testedAbout } = await import("@/lib/market-card");
           return testedAbout({ id: symbol, symbol, name, kind: "equity" }).map((r) => ({ id: r.id, asked: r.asked, found: r.found, verdict: r.pill, passed: r.pass }));
@@ -110,9 +111,21 @@ export const FAMILY_TOOLS: Tool[] = [
           return { board: r.board, unavailable: r.unavailable };
         },
         businessNotes: async () => (await import("@/lib/cheap-growth.functions")).loadCheapGrowthBoard(),
+        context: async () => (await import("@/lib/cheap-context.functions")).loadCheapContextBoard(),
         exploderForward: async () => (await import("@/lib/exploder-forward.functions")).loadExploderForwardBoard(),
       });
       return { data, caveats: ["These lists are forward tests in progress: a stock being on a list is not a recommendation.", UNTESTED, ...failedNote(failed)] };
+    },
+  },
+  {
+    name: "options_lean",
+    title: "Options lean",
+    description: `Whether recent listed options volume for a stock leans to calls or puts, against its own usual share, with the evidence status. Being tested, not used in any score. ${READ_ONLY}`,
+    inputSchema: { type: "object", properties: { symbol: { type: "string", description: "Ticker, e.g. AAPL." } }, required: ["symbol"], additionalProperties: false },
+    run: async (args) => {
+      const symbol = symbolArg(args);
+      const view = await (await import("@/lib/options-lean.functions")).loadOptionsLeanView({ data: { symbol } });
+      return { data: view ?? "–", caveats: ["Options lean is being tested, not used in any score. Report its evidence status with it.", UNTESTED] };
     },
   },
   {

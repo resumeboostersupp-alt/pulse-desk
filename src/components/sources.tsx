@@ -86,6 +86,16 @@ const STATUS: Record<SourceGap["status"], { label: string; style: string }> = {
 export function SourcesPage() {
   // One count of sources in use: every host the site reads, from the same list the source watch checks.
   const used = CONNECTIONS.length;
+  // A filter over both lists: words in the name, what it gives or what it feeds, and the status of the unused ones.
+  const [find, setFind] = useState("");
+  const [status, setStatus] = useState<SourceGap["status"] | "all">("all");
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (...parts: Array<string | null | undefined>) => {
+    const hay = parts.filter(Boolean).join(" ").toLowerCase();
+    return words.every((w) => hay.includes(w));
+  };
+  const groups = SOURCES_USED.map((group) => ({ ...group, sources: group.sources.filter((source) => hit(group.area, source.name, source.gives, source.feeds, source.limit)) })).filter((group) => group.sources.length);
+  const missing = SOURCES_MISSING.filter((source) => (status === "all" || source.status === status) && hit(source.name, source.gives, source.adds, source.note));
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -98,7 +108,17 @@ export function SourcesPage() {
 
       <SourceWatchBlock />
 
-      {SOURCES_USED.map((group) => (
+      <div className="flex flex-wrap items-center gap-2">
+        <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Filter sources, e.g. weather, Fed, key" aria-label="Filter sources" className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm sm:w-80" />
+        {(["all", "next", "key", "hard"] as const).map((id) => (
+          <button key={id} type="button" onClick={() => setStatus(id)} aria-pressed={status === id} className={`min-h-9 rounded-full border px-3 text-xs ${status === id ? "border-primary text-primary" : "border-border text-muted"}`}>
+            {id === "all" ? "Every unused source" : STATUS[id].label}
+          </button>
+        ))}
+        {words.length > 0 && <span className="text-xs text-muted">{groups.reduce((n, g) => n + g.sources.length, 0)} in use and {missing.length} unused match.</span>}
+      </div>
+
+      {groups.map((group) => (
         <section key={group.area} className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-medium">{group.area}</h2>
@@ -122,7 +142,8 @@ export function SourcesPage() {
           <p className="text-xs text-muted">In rough order of how much each is likely to add.</p>
         </div>
         <ul className="divide-y divide-border">
-          {SOURCES_MISSING.map((source) => (
+          {!missing.length && <li className="px-4 py-3 text-sm text-muted">No unused source matches that filter.</li>}
+          {missing.map((source) => (
             <li key={source.name} className="flex gap-3 px-4 py-3 text-sm">
               <span className={`mt-0.5 h-fit shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${STATUS[source.status].style}`}>{STATUS[source.status].label}</span>
               <span>

@@ -15,6 +15,8 @@ import { Fold } from "@/components/ui/fold";
 import { HoldingsTogether } from "@/components/holdings-together";
 import { MarketCard, type CardMarket } from "@/components/market-card";
 import { fundCardLine } from "@/lib/together";
+import { changeSince, exportHoldings, holdingValues, importHoldingsText, signedPct } from "@/lib/desk-figures";
+import { MAX_HOLDINGS, parseHoldings } from "@/lib/holdings";
 
 type Candidate = { id: string; symbol: string; name: string; kind: Quote["kind"] };
 
@@ -37,14 +39,22 @@ function HoldingCard({
   plays,
   portfolio,
   onPaid,
+  onQty,
   onRemove,
   onOpen,
+  spy,
+  value,
 }: {
+  /** The S&P 500 fund's daily bars, for "the S&P over the same days". null while loading or when they failed. */
+  spy: Series | null;
+  /** Its dollar value and share of the priced total, when a quantity is set. */
+  value: { value: number | null; weight: number | null; gain: number | null };
+  onQty: (qty: number | null) => void;
   holding: Holding;
   series: Series | undefined;
   failed: boolean;
   /** The board's latest price for it and when that price is from (ms), if the board carries it. */
-  live: { price: number; asOf: number | null } | null;
+  live: { price: number; asOf: number | null; change: number | null } | null;
   plays: PlaysResult | null;
   /** The nine funds' readings: undefined while loading, null when they failed. */
   portfolio: PortfolioNow | null | undefined;
@@ -97,6 +107,8 @@ function HoldingCard({
   }, [series, live, plays, holding]);
 
   const gain = read ? gainOn(holding.paid, read.last) : null;
+  // The S&P 500 fund over the same days, from the first close on or after the day it was added (a yardstick, not advice).
+  const bench = spy && holding.since && holding.id !== "SPY" ? changeSince(spy.bars, holding.since) : null;
   const held = daysHeld(holding.since);
   // The list and trend readings are descriptions, not registered tests: they move into the tested fold.
   const holdingNote = useMemo(() => (read ? { headline: read.status.headline, why: read.status.why } : null), [read]);
@@ -140,6 +152,38 @@ function HoldingCard({
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Since you bought</p>
           <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums sm:text-lg ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain == null ? "–" : signed(gain)}</p>
+          <p className="truncate text-[11px] text-muted" title={bench ? `The S&P 500 fund (SPY) from the ${bench.from} close to its latest close` : undefined}>S&P same days {bench ? signedPct(bench.change) : "–"}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-px border-t border-border bg-border">
+        <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
+          <label className="text-xs text-muted" htmlFor={`qty-${holding.id}`}>Quantity</label>
+          <input
+            id={`qty-${holding.id}`}
+            type="number"
+            min="0"
+            step="any"
+            placeholder="optional"
+            defaultValue={holding.qty ?? ""}
+            onBlur={(event) => {
+              const raw = event.target.value.trim();
+              const next = raw === "" ? null : Number(raw);
+              if (next === null) {
+                if (holding.qty != null) onQty(null);
+              } else if (Number.isFinite(next) && next > 0 && next !== holding.qty) onQty(next);
+            }}
+            className="mt-1 block min-h-11 w-full min-w-0 rounded-md border border-border bg-bg px-2 py-1 font-mono text-base tabular-nums"
+          />
+        </div>
+        <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
+          <p className="text-xs text-muted">Worth</p>
+          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums">{value.value != null ? `$${value.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "–"}</p>
+          <p className="truncate text-[11px] text-muted">{value.weight != null ? `${(value.weight * 100).toFixed(1)}% of what is priced` : "set a quantity"}</p>
+        </div>
+        <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
+          <p className="text-xs text-muted">Today</p>
+          <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums ${live?.change == null ? "text-muted" : live.change >= 0 ? "text-up" : "text-down"}`}>{signedPct(live?.change, 2)}</p>
+          <p className="truncate text-[11px] text-muted">{value.gain != null ? `${value.gain >= 0 ? "+" : "−"}$${Math.abs(value.gain).toLocaleString(undefined, { maximumFractionDigits: 0 })} since you bought` : "from the board"}</p>
         </div>
       </div>
 
@@ -183,9 +227,14 @@ export function HoldingsPage({
   suggestions,
   onAdd,
   onPaid,
+  onQty,
+  onReplace,
   onRemove,
   onOpen,
 }: {
+  onQty: (id: string, qty: number | null) => void;
+  /** Replaces the whole list (an import). */
+  onReplace: (list: Holding[]) => void;
   holdings: Holding[];
   board: Quote[];
   plays: PlaysResult | null;
@@ -250,7 +299,50 @@ export function HoldingsPage({
   }, [fetchFunds]);
   const liveQuote = (id: string) => {
     const row = board.find((quote) => quote.id === id);
-    return row && Number.isFinite(row.price) && row.price > 0 ? { price: row.price, asOf: row.asOf != null && Number.isFinite(row.asOf) ? row.asOf : null } : null;
+    return row && Number.isFinite(row.price) && row.price > 0 ? { price: row.price, asOf: row.asOf != null && Number.isFinite(row.asOf) ? row.asOf : null, change: Number.isFinite(row.change) ? row.change : null } : null;
+  };
+  // The S&P 500 fund's bars, read once for the "same days" yardstick on every card.
+  const [spy, setSpy] = useState<Series | null>(null);
+  useEffect(() => {
+    if (!holdings.length || spy) return;
+    let alive = true;
+    fetchSeries({ data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" } }).then((s) => alive && setSpy(s)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holdings.length > 0]);
+  // Dollar value and weights, for the holdings with a quantity: the board's price, else the last daily close.
+  const priceOf = (id: string) => {
+    const live = liveQuote(id)?.price;
+    if (live != null) return live;
+    const bars = series[id]?.bars ?? [];
+    const last = bars.length ? bars[bars.length - 1].c : null;
+    return last != null && Number.isFinite(last) && last > 0 ? last : null;
+  };
+  const values = holdingValues(holdings, priceOf);
+  const valueOf = (id: string) => values.rows.find((r) => r.id === id) ?? { value: null, weight: null, gain: null };
+  const [fileNote, setFileNote] = useState<string | null>(null);
+  const download = () => {
+    const blob = new Blob([exportHoldings(holdings)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `pulse-desk-holdings-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    const raw = importHoldingsText(await file.text());
+    const list = raw ? parseHoldings(JSON.stringify(raw)) : [];
+    if (!raw || !list.length) {
+      setFileNote("That file is not a holdings list this page wrote. Nothing was changed.");
+      return;
+    }
+    if (holdings.length && !window.confirm(`Replace your ${holdings.length} holding${holdings.length === 1 ? "" : "s"} with the ${list.length} in this file?`)) return;
+    onReplace(list);
+    setFileNote(`Read ${list.length} holding${list.length === 1 ? "" : "s"} from the file${raw.length > list.length ? `; ${raw.length - list.length} could not be read or were past the ${MAX_HOLDINGS} limit` : ""}.`);
   };
   const livePrice = (id: string) => liveQuote(id)?.price ?? null;
   const offered = suggestions.filter((item) => !holdings.some((h) => h.id === item.id)).slice(0, 12);
@@ -293,6 +385,39 @@ export function HoldingsPage({
         )}
       </section>
 
+      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface">
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3 text-sm sm:px-5">
+          <span className="text-muted">{holdings.length} of {MAX_HOLDINGS} kept in this browser.</span>
+          <button type="button" onClick={download} disabled={!holdings.length} className="min-h-11 rounded-md border border-border px-3 text-sm hover:bg-surface-2 disabled:opacity-50">Save to a file</button>
+          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-border px-3 text-sm hover:bg-surface-2">
+            Load from a file
+            <input type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = ""; }} />
+          </label>
+          {fileNote && <span className="w-full text-xs text-muted">{fileNote}</span>}
+        </div>
+        {values.priced > 0 && (
+          <div className="border-t border-border px-4 py-3 sm:px-5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted">What the quantities add up to</p>
+            <p className="mt-1 font-mono text-lg">
+              {values.total != null ? `$${values.total.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "–"}
+              {values.cost != null && values.total != null ? <span className={`ml-2 text-sm ${values.total >= values.cost ? "text-up" : "text-down"}`}>{signedPct(values.total / values.cost - 1)} on ${values.cost.toLocaleString(undefined, { maximumFractionDigits: 0 })} paid</span> : null}
+            </p>
+            <ul className="mt-2 space-y-1">
+              {holdings.map((h) => ({ h, v: valueOf(h.id) })).filter(({ v }) => v.weight != null).sort((a, b) => (b.v.weight ?? 0) - (a.v.weight ?? 0)).map(({ h, v }) => (
+                <li key={h.id} className="flex items-center gap-2 text-xs">
+                  <span className="w-16 shrink-0 font-mono">{h.symbol}</span>
+                  <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-bg"><span className="block h-full bg-primary" style={{ width: `${((v.weight ?? 0) * 100).toFixed(1)}%` }} /></span>
+                  <span className="w-12 shrink-0 text-right font-mono">{((v.weight ?? 0) * 100).toFixed(1)}%</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[11px] text-muted">
+              {values.priced} of {holdings.length} have a quantity and a price. Priced at the board's latest print, else the last daily close. Arithmetic on what you typed; it is not advice.
+            </p>
+          </div>
+        )}
+      </section>
+
       {holdings.length === 0 && (
         <section className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
           Nothing here yet. Add what you hold and each position gets the four tested readings: hold or not, how far it may move, price levels and whether waiting made a difference, each saying when nothing passed.
@@ -312,6 +437,9 @@ export function HoldingsPage({
             plays={plays}
             portfolio={funds}
             onPaid={(paid) => onPaid(holding.id, paid)}
+            onQty={(qty) => onQty(holding.id, qty)}
+            spy={spy}
+            value={valueOf(holding.id)}
             onRemove={() => onRemove(holding.id)}
             onOpen={() => onOpen(holding)}
           />

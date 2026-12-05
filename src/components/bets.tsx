@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
 import { leaderOf, listLine } from "@/lib/bets";
 import { loadBetGaps, loadBetRecord, loadLiveQuotes, loadQuestions, type QuestionsResult } from "@/lib/bets.functions";
@@ -318,10 +319,10 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
     : liveAt.failed
       ? `The live check did not answer, so every price below is the stored one from ${storedClock(result?.asOf ?? null)}.`
       : liveAt.rows === 0 && liveAt.of > 0
-        ? `${only ? VENUE[only] : "Neither exchange"} ${liveAt.refused ? "refused" : "did not answer"} the live check at ${new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, so every price below is the stored one from ${storedClock(result?.asOf ?? null)}, marked "stored price".`
+        ? `${only ? VENUE[only] : "Neither exchange"} ${liveAt.refused ? "refused" : "did not answer"} the live check at ${nyTime(Date.parse(liveAt.at))}, so every price below is the stored one from ${storedClock(result?.asOf ?? null)}, marked "stored price".`
         : liveAt.rows < liveAt.of
-          ? `Live prices for ${liveAt.rows} of the ${liveAt.of} questions below, asked at ${new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}; the rest show the stored price from ${storedClock(result?.asOf ?? null)}, marked "stored price".${liveAt.refused ? " One exchange refused." : ""}`
-          : `Live prices, asked at ${new Date(liveAt.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
+          ? `Live prices for ${liveAt.rows} of the ${liveAt.of} questions below, asked at ${nyTime(Date.parse(liveAt.at))}; the rest show the stored price from ${storedClock(result?.asOf ?? null)}, marked "stored price".${liveAt.refused ? " One exchange refused." : ""}`
+          : `Live prices, asked at ${nyTime(Date.parse(liveAt.at))}`;
   const allLive = !!liveAt && !liveAt.failed && liveAt.of > 0 && liveAt.rows === liveAt.of;
   return (
     <div className="space-y-4">

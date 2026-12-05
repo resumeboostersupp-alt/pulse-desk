@@ -34,7 +34,8 @@ export const loadScreener = createServerFn({ method: "GET" }).handler(async (): 
 
 /**
  * Finds markets by symbol or name: the $1B+ stock list first (largest first), then every market on the board (coins,
- * currencies, futures, the board's stocks and funds), then every US-listed stock and fund. Exact symbols lead,
+ * currencies, futures, world stock indexes, Treasury yields, the board's stocks and funds) and every other coin
+ * Coinbase trades against the dollar, then every US-listed stock and fund. Exact symbols lead,
  * then symbols or names that start with the text, then names that contain it.
  */
 export const searchUniverse = createServerFn({ method: "POST" })
@@ -48,5 +49,13 @@ export const searchUniverse = createServerFn({ method: "POST" })
       import("@/lib/listed-directory-data"),
       import("@/lib/listed-directory"),
     ]);
-    return searchEverything(q, universe.markets, BOARD_MARKETS, listedDirectory.rows, 15);
+    // Every coin Coinbase trades against the dollar is searchable and opens its own page (its daily candles come from
+    // Coinbase). The list is the live monitor's once-a-day product read; a search waits at most three seconds for it.
+    const onBoard = new Set(BOARD_MARKETS.map((m) => m.id));
+    const coins = await Promise.race([
+      import("@/lib/live-monitor.functions").then((m) => m.everyCoinbaseCoin()).catch(() => []),
+      new Promise<[]>((resolve) => setTimeout(() => resolve([]), 3000)),
+    ]);
+    const more = coins.filter((c) => !onBoard.has(c.id)).map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "crypto" as const, group: "Coinbase" }));
+    return searchEverything(q, universe.markets, [...BOARD_MARKETS, ...more], listedDirectory.rows, 15);
   });

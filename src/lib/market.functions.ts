@@ -7,7 +7,8 @@ import { crowdResults } from "@/lib/crowd-results";
 import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
-import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { cleanBars, parseYahooDaily, quoteCheck, sourceTime } from "@/lib/price-quality";
 
 export type Quote = {
   id: string;
@@ -23,7 +24,13 @@ export type Quote = {
   group?: string;
 };
 
-export type Series = Quote & { bars: Bar[] };
+export type Series = Quote & {
+  bars: Bar[];
+  /** Bad prints the shared filter (src/lib/price-quality.ts) took out of the daily history; 0 when none. */
+  badPrints?: number;
+  /** The exchange's own time zone for the bars, when the source gives it (e.g. "Europe/London"). */
+  timezone?: string | null;
+};
 
 export type Headline = { title: string; url: string; source: string; date: string; /** When the feed was read (ISO), for the page's "read N min ago" (audit L6). */ readAt?: string };
 
@@ -65,6 +72,11 @@ export type Setup = {
   why: string;
   /** The date of the last daily close the row was read on (an unfinished session's bar is never used). */
   day?: string | null;
+  /** Descriptions shown on the row (none is a tested signal): 14-day RSI, distance from the 20- and 50-day averages, and the average daily move as a share of price. */
+  rsi?: number | null;
+  vs20?: number | null;
+  vs50?: number | null;
+  atrPct?: number | null;
 };
 
 export type BoardRow = {
@@ -228,6 +240,9 @@ const WIDE_BOARD_ITEMS: BoardItem[] = [
   ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: "Majors" })),
   ...ADDED_FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: c.group as string })),
   ...[...FUTURES, ...ADDED_FUTURES].map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol, group: FUTURES_GROUP[symbol] as string | undefined })),
+  // World stock indexes and Treasury yields (2026-12-05, feeds round) sit with the futures: no company, no earnings.
+  ...WORLD_INDEXES.map((x) => ({ id: x.id, symbol: x.id, name: x.name, kind: "futures" as const, yahoo: x.id, group: "World stock indexes" })),
+  ...TREASURY_YIELDS.map((x) => ({ id: x.id, symbol: x.id, name: x.name, kind: "futures" as const, yahoo: x.id, group: "Treasury yields" })),
 ];
 
 /** Every market on the widened board, for the search box. */
@@ -270,7 +285,7 @@ async function getJson(url: string, ms = 12000): Promise<unknown> {
 }
 
 /** Daily candles from Coinbase Exchange, newest first on the wire: [time, low, high, open, close, volume]. */
-async function coinbaseBars(id: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[] } | null> {
+async function coinbaseBars(id: string, clean = false): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number } | null> {
   const raw = (await getJson(`https://api.exchange.coinbase.com/products/${encodeURIComponent(id)}/candles?granularity=86400`)) as unknown;
   if (!Array.isArray(raw)) return null;
   const bars: Bar[] = [];
@@ -281,22 +296,45 @@ async function coinbaseBars(id: string): Promise<{ price: number; change: number
     bars.push({ t: t * 1000, c, h: Math.max(h, c), l: Math.min(l, c) });
   }
   bars.sort((a, b) => a.t - b.t);
+  // Pages read the candles through the shared bad-print filter; the scored collector's read stays as it was.
+  let badPrints = 0;
+  if (clean) {
+    const cleaned = cleanBars(bars);
+    badPrints = cleaned.dropped.length;
+    bars.splice(0, bars.length, ...cleaned.bars);
+  }
   if (bars.length < 2) return null;
   const last = bars[bars.length - 1].c;
   const prev = bars[bars.length - 2].c;
   // The newest candle's own start time, not the time of this read: a stale feed must not look fresh (audit L2).
   // The candles are sorted oldest first above, so the newest is the last.
   const newestStart = bars[bars.length - 1].t;
-  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Number.isFinite(newestStart) ? newestStart : Math.floor(Date.now() / 60000) * 60000, bars };
+  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Number.isFinite(newestStart) ? newestStart : Math.floor(Date.now() / 60000) * 60000, bars, badPrints };
 }
 
 /** A market's daily bars from the source that actually carries it. */
-async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[] } | null> {
-  if (COINBASE_BARS.has(yahoo)) return coinbaseBars(yahoo);
-  return yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y`));
+async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number; timezone?: string | null } | null> {
+  if (COINBASE_BARS.has(yahoo)) return coinbaseBars(yahoo, true);
+  return yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y&events=split`));
 }
 
-function yahooBars(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[] } | null {
+/**
+ * Daily bars from Yahoo's chart answer through the shared bad-print filter (src/lib/price-quality.ts): no close of
+ * zero or below, no repeated or out-of-order times, no one-day spike five times (or a fifth of) both neighbours.
+ * The price is the newest bar's close and asOf that bar's time; the latest trade, when Yahoo gives one that passes
+ * the check against that close, replaces both.
+ */
+function yahooBars(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[]; badPrints: number; timezone: string | null } | null {
+  const parsed = parseYahooDaily(raw);
+  if (!parsed || parsed.bars.length < 2) return null;
+  const bars = parsed.bars as Bar[];
+  const last = bars[bars.length - 1];
+  const prev = bars[bars.length - 2].c;
+  return { price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars, badPrints: parsed.dropped.length, timezone: parsed.timezone };
+}
+
+/** The scored collector's parser, exactly as it read Yahoo before 2026-12-05 (no filter), so stored prices do not move. */
+function yahooBarsAsBefore(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[] } | null {
   const chart = (raw as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null> }> } }> } }).chart;
   const result = chart?.result?.[0];
   const quote = result?.indicators?.quote?.[0];
@@ -318,24 +356,30 @@ function yahooBars(raw: unknown): { price: number; change: number; asOf: number;
   return { price: last, change: prev ? last / prev - 1 : 0, asOf: bars[bars.length - 1].t, bars };
 }
 
-async function quoteOf(yahoo: string): Promise<{ price: number; change: number; asOf: number } | null> {
+/**
+ * One symbol's latest quote. `checked` (pages): a price that fails the check against its previous close is not used,
+ * and a missing trade time stays missing (never 1970). Unchecked is the scored collector's read, as before.
+ */
+async function quoteOf(yahoo: string, checked = false): Promise<{ price: number; change: number; asOf?: number } | null> {
   try {
     const raw = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1m&range=1d`);
     const meta = (raw as { chart?: { result?: Array<{ meta?: { regularMarketPrice?: number; chartPreviousClose?: number; previousClose?: number; regularMarketTime?: number } }> } }).chart?.result?.[0]?.meta;
     const price = meta?.regularMarketPrice;
     const prev = meta?.chartPreviousClose ?? meta?.previousClose;
-    if (price != null && Number.isFinite(price) && prev) {
-      return { price, change: price / prev - 1, asOf: (meta?.regularMarketTime ?? 0) * 1000 };
+    if (price != null && Number.isFinite(price) && prev && (!checked || quoteCheck(price, prev).ok)) {
+      const time = (meta?.regularMarketTime ?? 0) * 1000;
+      return { price, change: price / prev - 1, asOf: checked ? (sourceTime(time) ?? undefined) : time };
     }
-    const parsed = yahooBars(raw);
+    const parsed = checked ? yahooBars(raw) : yahooBarsAsBefore(raw);
     return parsed ? { price: parsed.price, change: parsed.change, asOf: parsed.asOf } : null;
   } catch {
     return null;
   }
 }
 
-async function sparkMap(symbols: string[]): Promise<Map<string, { price: number; change: number; asOf: number }>> {
-  const out = new Map<string, { price: number; change: number; asOf: number }>();
+/** Batched latest quotes. `checked` (pages): the quote check and no 1970 times, as quoteOf. */
+async function sparkMap(symbols: string[], checked = false): Promise<Map<string, { price: number; change: number; asOf?: number }>> {
+  const out = new Map<string, { price: number; change: number; asOf?: number }>();
   const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${symbols.map((symbol) => encodeURIComponent(symbol)).join(",")}&range=1d&interval=1m`;
   const data = (await getJson(url)) as {
     spark?: { result?: Array<{ symbol?: string; response?: Array<{ meta?: { regularMarketPrice?: number; chartPreviousClose?: number; previousClose?: number; regularMarketTime?: number } }> }> };
@@ -345,7 +389,9 @@ async function sparkMap(symbols: string[]): Promise<Map<string, { price: number;
     const price = meta?.regularMarketPrice;
     const prev = meta?.chartPreviousClose ?? meta?.previousClose;
     if (!row.symbol || price == null || !Number.isFinite(price) || !prev) continue;
-    out.set(row.symbol, { price, change: price / prev - 1, asOf: (meta?.regularMarketTime ?? 0) * 1000 });
+    if (checked && !quoteCheck(price, prev).ok) continue;
+    const time = (meta?.regularMarketTime ?? 0) * 1000;
+    out.set(row.symbol, { price, change: price / prev - 1, asOf: checked ? (sourceTime(time) ?? undefined) : time });
   }
   return out;
 }
@@ -364,10 +410,10 @@ export async function scoredBoardQuotes(): Promise<Quote[]> {
     try {
       return await sparkMap(chunk.map((item) => item.yahoo));
     } catch {
-      return new Map<string, { price: number; change: number; asOf: number }>();
+      return new Map<string, { price: number; change: number; asOf?: number }>();
     }
   }));
-  const latest = new Map<string, { price: number; change: number; asOf: number }>();
+  const latest = new Map<string, { price: number; change: number; asOf?: number }>();
   for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
   const part = await Promise.all(items.map(async (item) => {
     const fromExchange = COINBASE_BARS.has(item.yahoo) ? await coinbaseBars(item.yahoo).catch(() => null) : null;
@@ -411,14 +457,14 @@ async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
   const chunks: BoardItem[][] = [];
   for (let i = 0; i < fromYahoo.length; i += 20) chunks.push(fromYahoo.slice(i, i + 20));
   const [maps, day] = await Promise.all([
-    Promise.all(chunks.map((chunk) => sparkMap(chunk.map((item) => item.yahoo)).catch(() => new Map<string, { price: number; change: number; asOf: number }>()))),
+    Promise.all(chunks.map((chunk) => sparkMap(chunk.map((item) => item.yahoo), true).catch(() => new Map<string, { price: number; change: number; asOf?: number }>()))),
     fromCoinbase.length ? coinbaseDay().catch(() => new Map<string, { price: number; change: number }>()) : Promise.resolve(new Map<string, { price: number; change: number }>()),
   ]);
-  const latest = new Map<string, { price: number; change: number; asOf: number }>();
+  const latest = new Map<string, { price: number; change: number; asOf?: number }>();
   for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
   const missing = fromYahoo.filter((item) => !latest.has(item.yahoo)).slice(0, BOARD_FALLBACKS);
   for (const item of missing) {
-    const q = await quoteOf(item.yahoo);
+    const q = await quoteOf(item.yahoo, true);
     if (q) latest.set(item.yahoo, q);
   }
   const minute = Math.floor(Date.now() / 60000) * 60000;
@@ -569,6 +615,11 @@ async function readSetups(): Promise<Setup[]> {
           title: signal.title, score: signal.score, last: signal.last, above50: signal.above50, stop: signal.stop, target: signal.target,
           exitHitRate: signal.exitHitRate, exitSamples: signal.exitSamples, exitRight: signal.exitRight,
           exitBaseRate: signal.exitBaseRate, upOdds: signal.upOdds, why: signal.why, day: kept.day,
+          rsi: signal.rsi,
+          vs20: signal.smaFast ? signal.last / signal.smaFast - 1 : null,
+          vs50: signal.smaSlow ? signal.last / signal.smaSlow - 1 : null,
+          // The bands are last ± 1.5 and 2.2 average moves, so their width over 3.7 is one average move.
+          atrPct: signal.stop != null && signal.target != null && signal.last > 0 ? (signal.target - signal.stop) / 3.7 / signal.last : null,
         });
       } catch { /* one name can fail */ }
     }));
@@ -585,9 +636,10 @@ export const loadSeries = createServerFn({ method: "POST" })
     // A coin outside the board's checked lists (one opened from a link, say) reads Coinbase's candles: Yahoo's plain
     // <COIN>-USD can be a different token of the same ticker.
     const unchecked = data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
-    const parsed = unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id) : null) : await barsOf(yahoo);
-    if (!parsed) throw new Error("No price history");
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, bars: parsed.bars };
+    const parsed = unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
+    if (!parsed) throw new Error(unchecked ? "No daily history: Coinbase does not trade this coin against the dollar, and the site does not read its history from anywhere else." : "No price history");
+    // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null };
   });
 
 /** Feed text with its character codes turned back into characters. "&amp;" goes last, so "&amp;lt;" stays as written. */
@@ -781,10 +833,16 @@ export const loadContext = createServerFn({ method: "GET" }).handler(async (): P
     if (parsed && parsed.bars.length > 50) {
       const level = parsed.price;
       const pctile = Math.round((100 * parsed.bars.filter((bar) => bar.c <= level).length) / parsed.bars.length);
+      // The newest bar is today's unfinished one while the session runs: say which it is (audit 2026-12-05).
+      const { lastClosedSession: closedThrough } = await import("@/lib/nyse-calendar");
+      const { nyTime } = await import("@/lib/feed-freshness");
+      const barDay = new Date(parsed.asOf).toISOString().slice(0, 10);
+      const closedDay = closedThrough(Date.now());
+      const when = barDay <= closedDay ? `Close of ${barDay}` : `Today's level so far (read ${nyTime(Date.now())}; Cboe's index, Yahoo's copy)`;
       cards.push({
         label: "VIX sentiment",
         value: level.toFixed(1),
-        detail: `${pctile}th percentile of the past year. The Tests tab scores what the S&P did after a reading of 25 or more. A level is not an entry.`,
+        detail: `${when}. ${pctile}th percentile of the past year. The Tests tab scores what the S&P did after a reading of 25 or more. A level is not an entry.`,
       });
     }
   } catch { /* skip */ }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OptionsLeanBadge, useOptionsLeanBadges } from "@/components/options-lean";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
@@ -9,6 +10,22 @@ import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type Pi
 import { PICKS_RULE, READINGS, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
 import { PAPER_START, type PaperAccount } from "@/lib/paper-account";
+import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
+import { lastSessionOfMonth } from "@/lib/nyse-calendar";
+
+/** Where a pick stands now: its newest stored close, from the month-end close and the scan's compounded daily moves since. */
+type PickNow = { last: number; day: string; vsEntry: number | null; toStop: number | null };
+function pickNow(p: BuyPick, since: SinceDay | null): PickNow | null {
+  const move = since?.rows[p.symbol];
+  if (!move || !since?.day || p.close == null || !Number.isFinite(p.close) || p.close <= 0) return null;
+  const last = p.close * (1 + move.change);
+  return {
+    last,
+    day: since.day,
+    vsEntry: p.entry != null && p.entry > 0 ? last / p.entry - 1 : null,
+    toStop: p.stop != null && p.stop > 0 ? last / p.stop - 1 : null,
+  };
+}
 
 const pct = (x: number | null | undefined, digits = 0) => (x == null || !Number.isFinite(x) ? "not known" : `${Math.abs(x * 100).toFixed(digits)}%`);
 /** A worst fall as a positive share, or "–" when it is not known (never "0%"). */
@@ -85,7 +102,7 @@ function Readings({ readings, side }: { readings: PickReading[]; side: "buy" | "
   );
 }
 
-function PickCard({ p, asOf, hit, ranked }: { p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null; ranked?: number }) {
+function PickCard({ p, asOf, hit, ranked, now }: { p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null; ranked?: number; now: PickNow | null }) {
   const below = p.stop != null && p.entry != null && p.entry > 0 ? 1 - p.stop / p.entry : null;
   return (
     <article className="rounded-lg border border-border p-3">
@@ -112,6 +129,11 @@ function PickCard({ p, asOf, hit, ranked }: { p: BuyPick; asOf: string; hit: { d
         <dd className="text-right font-mono">
           {p.stop == null ? <span className="font-sans text-xs">None: too few daily prices to measure its usual move</span> : price(p.stop)}
           {below != null && <span className="block font-sans text-xs text-muted">{pct(below)} below entry</span>}
+        </dd>
+        <dt className="text-muted">Latest stored close</dt>
+        <dd className="text-right font-mono">
+          {now ? price(now.last) : "–"}
+          <span className="block font-sans text-xs text-muted">{now ? `${now.day}: ${now.vsEntry == null ? "–" : `${now.vsEntry >= 0 ? "+" : ""}${signedPct(now.vsEntry)}`} vs entry, ${now.toStop == null ? "no stop" : `${signedPct(now.toStop)} above the stop`}` : "not stored yet"}</span>
         </dd>
         <dt className="text-muted">Usual 20-session move at entry</dt>
         <dd className="text-right font-mono">{p.move == null || !Number.isFinite(p.move) ? "–" : pct(p.move, 1)}</dd>
@@ -147,6 +169,7 @@ function PickCard({ p, asOf, hit, ranked }: { p: BuyPick; asOf: string; hit: { d
         )}
       </div>
       <StockFactsFor symbol={p.symbol} className="mt-2" />
+      <PickLean symbol={p.symbol} />
     </article>
   );
 }
@@ -563,6 +586,21 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
   const state = board?.state ?? null;
   const hits = board?.stopsLive && state && board.stopsLive.asOf === state.asOf ? board.stopsLive.hits : {};
   const buyPassed = history.verdicts.buy === "PASS ON HISTORY";
+  // The newest stored close for each listed stock, from the month-end close and the scan's daily moves since (no outside request).
+  const fetchSince = useServerFn(loadSinceDay);
+  const [since, setSince] = useState<SinceDay | null>(null);
+  const [view, setView] = useState<"cards" | "table">("cards");
+  const monthEnd = state?.asOf ? (state.asOf.length === 7 ? lastSessionOfMonth(`${state.asOf}-01`) : state.asOf) : "";
+  const symbols = (state?.buy ?? []).map((p) => p.symbol).join(",");
+  useEffect(() => {
+    if (!monthEnd || !symbols) return;
+    let alive = true;
+    fetchSince({ data: { symbols: symbols.split(","), after: monthEnd } }).then((got) => alive && setSince(got)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [fetchSince, monthEnd, symbols]);
+  const sectorMix = Object.entries((state?.buy ?? []).reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.sector || "Other"]: (acc[p.sector || "Other"] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
 
   return (
     <div className="space-y-4">
@@ -608,11 +646,53 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
               {state.stopsHit.length ? ` In the month to the ${monthName(state.asOf)} month-end, ${state.stopsHit.length} stop${state.stopsHit.length === 1 ? " was" : "s were"} hit: ${state.stopsHit.map((h) => h.symbol).join(", ")}.` : ""}
               {state.unchecked.length ? ` The daily prices of ${state.unchecked.join(", ")} could not be read at the month-end, so their stops were not checked that month.` : ""}
             </p>
-            <div className="mt-3 grid gap-3 md:grid-cols-2">
-              {state.buy.map((p) => (
-                <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} ranked={state.ranked} />
+            <p className="mt-1 text-xs text-muted">
+              {board?.stopsLive?.checked && board.stopsLive.asOf === state.asOf ? `Stops checked on daily closes through ${dayName(board.stopsLive.checked)}.` : "Stops since the month-end have not been checked yet."}
+              {since?.day ? ` Latest closes are the daily scan's, through ${dayName(since.day)}.` : ""}
+            </p>
+            {sectorMix.length > 0 && (
+              <p className="mt-1 text-xs text-muted">Sector mix: {sectorMix.map(([name, n]) => `${name} ${n}`).join(" · ")}.</p>
+            )}
+            <div className="mt-2 flex gap-2" role="group" aria-label="View">
+              {(["cards", "table"] as const).map((v) => (
+                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${view === v ? "border-primary text-primary" : "border-border text-muted"}`}>{v === "cards" ? "Cards" : "Compact table"}</button>
               ))}
             </div>
+            {view === "table" ? (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="text-[11px] uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="sticky left-0 bg-surface py-1 pr-2 font-medium">Stock</th>
+                      <th className="px-2 py-1 text-right font-medium">Place</th>
+                      <th className="px-2 py-1 text-right font-medium">Latest</th>
+                      <th className="px-2 py-1 text-right font-medium">vs entry</th>
+                      <th className="py-1 pl-2 text-right font-medium">Above stop</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono">
+                    {state.buy.map((p) => {
+                      const n = pickNow(p, since);
+                      return (
+                        <tr key={p.symbol} className={`border-t border-border ${hits[p.symbol] ? "text-down" : ""}`}>
+                          <td className="sticky left-0 bg-surface py-1.5 pr-2">{p.symbol}{hits[p.symbol] ? <span className="ml-1 font-sans">stop hit</span> : null}</td>
+                          <td className="px-2 py-1.5 text-right">{placeText(p.place)}</td>
+                          <td className="px-2 py-1.5 text-right">{n ? price(n.last) : "–"}</td>
+                          <td className="px-2 py-1.5 text-right">{n?.vsEntry == null ? "–" : signedPct(n.vsEntry)}</td>
+                          <td className="py-1.5 pl-2 text-right">{n?.toStop == null ? "–" : signedPct(n.toStop)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="mt-3 grid gap-3 md:grid-cols-2">
+                {state.buy.map((p) => (
+                  <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} ranked={state.ranked} now={pickNow(p, since)} />
+                ))}
+              </div>
+            )}
             {state.buySells.length > 0 && (
               <Fold summary={`Left the list this month (${state.buySells.length})`} className="mt-3">
                 <ul className="space-y-1 text-xs">
@@ -644,6 +724,17 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
       <Record board={board} history={history} />
       <PicksHistory results={history} />
       <RuleSweepTable />
+    </div>
+  );
+}
+
+/** Options lean for one pick: context only, in no score (see the Options tab for its test status). */
+function PickLean({ symbol }: { symbol: string }) {
+  const lean = useOptionsLeanBadges([symbol]);
+  if (!lean) return null;
+  return (
+    <div className="mt-2 text-xs">
+      <OptionsLeanBadge lean={lean.leans[symbol.toUpperCase()]} evidence={lean.evidence} />
     </div>
   );
 }

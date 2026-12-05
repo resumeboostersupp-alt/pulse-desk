@@ -28,6 +28,7 @@ import { EntrySpread } from "@/components/entry-spread";
 import { EntryEarnings } from "@/components/entry-earnings";
 import { CheapStocks } from "@/components/cheap-stocks";
 import { OptionsActivity } from "@/components/options-activity";
+import { OptionsLeanCard, OptionsLeanTabEvidence } from "@/components/options-lean";
 import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
@@ -76,7 +77,7 @@ import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { SCREENS } from "@/lib/screens";
 import { screenResults } from "@/lib/screen-results";
 import { nyClock, PREMARKET_MULTIPLE } from "@/lib/premarket";
-import { loadScreener, searchUniverse, type Found, type ScreenerResult } from "@/lib/screener.functions";
+import { loadScreener, searchUniverse, type Found, type ScreenerResult, type ScreenRow } from "@/lib/screener.functions";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
@@ -99,7 +100,11 @@ import { CensusIndicators, CropProgress, FilmCalendar, CollegeFootball, FinraOtc
 import { CryptoMood } from "@/components/crypto-mood";
 import { CryptoBoard } from "@/components/crypto-board";
 import { ListedDirectory } from "@/components/listed-directory";
-import { BOARD_COIN_IDS } from "@/lib/market-lists";
+import { BOARD_COIN_IDS, futuresPageNote } from "@/lib/market-lists";
+import { NflDesk } from "@/components/nfl-desk";
+import { NflPropsContext } from "@/components/nfl-props-context";
+import { PriceAt } from "@/components/ui/price-at";
+import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
 import { ImpliedMove } from "@/components/implied-move";
 import { CompanyFundamentals } from "@/components/company-fundamentals";
@@ -114,11 +119,19 @@ import { RevenueLag } from "@/components/revenue-lag";
 import { WeatherPickTables } from "@/components/weather-pick-tables";
 import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
+import { EconomyExtras } from "@/components/economy-extras";
+import { WeatherOutlooks } from "@/components/weather-outlooks";
+import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
+import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
+import { changeSince, groupAverages, printAge, rangeStats, relativeChange, relativeLine, signedPct, sortQuotes, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 
 // The exploder study is large and only read when its tab opens (audit L15).
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
+const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
+const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
+const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
 
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
@@ -438,6 +451,8 @@ export function Desk() {
     setSelected(board?.find((row) => row.id === quote.id) ?? quote);
     setTab("markets");
   };
+  const openBreakout = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) =>
+    openMarket({ id: m.id, symbol: m.kind === "crypto" ? m.id.replace(/-USD$/, "") : m.id, name: m.name, kind: m.kind, price: 0, change: 0 });
 
   // While a page is open, nudge the collector every few minutes. The server
   // decides whether a run is actually due.
@@ -470,7 +485,7 @@ export function Desk() {
       const r = reads.current;
       if (older(r.weather?.[0]?.readAt, 10 * 60_000)) fetchWeather().then((cities) => cities.length && setWeather(cities)).catch(() => {});
       if (older(r.economy?.[0]?.readAt, 15 * 60_000)) fetchEconomy().then((rows) => rows.length && setEconomy(rows)).catch(() => {});
-      if (older(r.politics?.readAt, 20 * 60_000)) fetchPolitics().then((data) => (data.kalshi.length || data.poly.length) && setPolitics(data)).catch(() => {});
+      if (older(r.politics?.readAt, 10 * 60_000)) fetchPolitics().then((data) => (data.kalshi.length || data.poly.length) && setPolitics(data)).catch(() => {});
       if (older(r.props?.readAt, 10 * 60_000)) fetchProps().then((board) => board.games.length && setProps(board)).catch(() => {});
       if (older(r.nfl?.readAt, 5 * 60_000)) fetchNfl().then((slate) => setNfl(slate)).catch(() => {});
       if (older(r.events?.[0]?.readAt, 5 * 60_000)) fetchEvents().then((headlines) => headlines.length && setEvents(headlines)).catch(() => {});
@@ -619,13 +634,30 @@ export function Desk() {
      
   }, [feedKey]);
 
+  // Reopening a market read in the last ten minutes shows the series already held instead of clearing it and reading
+  // it again (audit upgrade); an older one is shown at once and refreshed behind it.
+  const seriesCache = useRef(new Map<string, { at: number; series: Series; news: CompanyNews | null }>());
+  useEffect(() => {
+    if (series && selected && series.id === selected.id) {
+      const prev = seriesCache.current.get(series.id);
+      seriesCache.current.set(series.id, { at: prev?.series === series ? prev.at : Date.now(), series, news });
+    }
+  }, [series, news, selected]);
   useEffect(() => {
     if (!selected) return;
     let cancel = false;
-    setLoadingSeries(true);
+    const held = seriesCache.current.get(selected.id);
     setSeriesError(null);
-    setSeries(null);
-    setNews(null);
+    if (held) {
+      setSeries(held.series);
+      setNews(held.news);
+      setLoadingSeries(false);
+      if (Date.now() - held.at < 10 * 60_000) return;
+    } else {
+      setLoadingSeries(true);
+      setSeries(null);
+      setNews(null);
+    }
     void fetchSeries({
       data: { id: selected.id, kind: selected.kind, symbol: selected.symbol, name: selected.name },
     })
@@ -633,7 +665,8 @@ export function Desk() {
         if (!cancel) setSeries(s);
       })
       .catch((err: unknown) => {
-        if (!cancel) {
+        // A failed refresh keeps the series already on screen.
+        if (!cancel && !held) {
           setSeries(null);
           setSeriesError(err instanceof Error ? err.message : "History unavailable");
         }
@@ -647,7 +680,7 @@ export function Desk() {
           if (!cancel) setNews(row);
         })
         .catch(() => {
-          if (!cancel) setNews(null);
+          if (!cancel && !held) setNews(null);
         });
     }
     return () => {
@@ -703,8 +736,15 @@ export function Desk() {
     });
   }, [series, selected, plays, livePrice]);
 
+  // The market against its benchmark (the S&P 500 fund for stocks, Bitcoin for coins), drawn on the chart when asked.
+  const [showRel, setShowRel] = useState(false);
+  const benchBars = series?.kind === "crypto" ? (series.id === "BTC-USD" ? null : btcBars) : series?.kind === "equity" ? (series.id === "SPY" ? null : spyBars) : null;
+  const benchName = series?.kind === "crypto" ? "Bitcoin" : "the S&P 500 (SPY)";
+  const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice) : null), [series, selected, livePrice]);
+  const relWindow = useMemo(() => (series && benchBars ? relativeChange(series.bars, benchBars, span) : null), [series, benchBars, span]);
   const chartData = useMemo(() => {
     const bars = series?.bars ?? [];
+    const rel = benchBars ? relativeLine(bars, benchBars, span) : null;
     const closes = bars.map((b) => b.c);
     const roll = (n: number, i: number) => {
       if (i + 1 < n) return null;
@@ -720,9 +760,10 @@ export function Desk() {
         sma20: roll(20, i),
         sma50: roll(50, i),
         sma200: roll(200, i),
+        rel: rel?.[idx] ?? null,
       };
     });
-  }, [series, span]);
+  }, [series, span, benchBars]);
 
   const needle = quoteQuery.trim().toLowerCase();
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
@@ -848,6 +889,8 @@ export function Desk() {
             onGo={go}
             onOpen={openMarket}
             board0={<ActionBoard portfolio={portfolio} onGo={go} />}
+            spyBars={spyBars}
+            btcBars={btcBars}
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
@@ -912,7 +955,10 @@ export function Desk() {
           <Macro readings={macro} />
         ) : tab === "nfl" ? (
           <>
-            <Nfl board={nfl} error={nflError} />
+            <NflDesk />
+            <div className="mt-4">
+              <Nfl board={nfl} error={nflError} />
+            </div>
             <div className="mt-4">
               <NflverseUsage />
             </div>
@@ -930,7 +976,10 @@ export function Desk() {
         ) : tab === "weather" ? (
           <WeatherPage cities={weather} />
         ) : tab === "props" ? (
-          <PropsPage board={props} />
+          <>
+            <PropsPage board={props} />
+            <div className="mt-4"><NflPropsContext /></div>
+          </>
         ) : tab === "econ" ? (
           <Economy events={economy} />
         ) : tab === "politics" ? (
@@ -939,13 +988,19 @@ export function Desk() {
           <Picks />
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the study…</p>}>
+            <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
             <ExploderStudy />
           </Suspense>
         ) : tab === "cheap" ? (
           <CheapStocks />
         ) : tab === "options" ? (
-          <OptionsActivity />
+          <>
+            <OptionsActivity />
+            <OptionsLeanTabEvidence />
+          </>
         ) : tab === "live" ? null : tab === "screener" ? (
+          <>
+          <div className="mb-4"><Suspense fallback={null}><BreakoutWatchlist onOpen={openBreakout} /></Suspense></div>
           <Screener
             result={screener}
             onOpen={(market, price, change) => {
@@ -955,6 +1010,7 @@ export function Desk() {
               openMarket({ id: market.s, symbol: market.s, name: market.n, kind: "equity", price: 0, change: 0 });
             }}
           />
+          </>
         ) : tab === "holdings" ? (
           <>
           {holdingNote && <p className="mb-3 text-sm text-down">{holdingNote}</p>}
@@ -965,6 +1021,8 @@ export function Desk() {
             suggestions={watch}
             onAdd={addHolding}
             onPaid={(id, paid) => saveHoldings((cur) => cur.map((h) => (h.id === id ? { ...h, paid } : h)))}
+            onQty={(id, qty) => saveHoldings((cur) => cur.map((h) => (h.id === id ? (qty == null ? (({ qty: _drop, ...rest }) => rest)(h) : { ...h, qty }) : h)))}
+            onReplace={(list) => saveHoldings(() => list)}
             onRemove={(id) => saveHoldings((cur) => cur.filter((h) => h.id !== id))}
             onOpen={(holding) => openMarket({ id: holding.id, symbol: holding.symbol, name: holding.name, kind: holding.kind as Quote["kind"], price: 0, change: 0 })}
           />
@@ -1110,6 +1168,28 @@ export function Desk() {
                       </span>
                     </p>
                   </div>
+                  {/* Where the price sits in its own year and against its averages: arithmetic on the loaded daily closes, not a signal. */}
+                  <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs sm:grid-cols-3 lg:grid-cols-6">
+                    {([
+                      ["52-week high", stats ? fmt(stats.high, stats.high < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromHigh)} from it${stats.highDay !== "now" ? ` · ${stats.highDay}` : " · today"}` : ""],
+                      ["52-week low", stats ? fmt(stats.low, stats.low < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromLow)} above it${stats.lowDay !== "now" ? ` · ${stats.lowDay}` : " · today"}` : ""],
+                      ["vs 20-day", signedPct(stats?.vs20), "average close"],
+                      ["vs 50-day", signedPct(stats?.vs50), "average close"],
+                      ["vs 200-day", signedPct(stats?.vs200), "average close"],
+                      ["ATR (14 days)", stats?.atr != null ? `${(stats.atr * 100).toFixed(2)}%` : "–", stats?.atr != null && stats.last > 0 ? `about ${fmt(stats.atr * stats.last, stats.last < 20 ? 4 : 2)} a day` : "typical daily range"],
+                    ] as const).map(([label, value, note]) => (
+                      <div key={label} className="min-w-0 bg-surface px-3 py-2">
+                        <dt className="text-[11px] uppercase tracking-wider text-muted">{label}</dt>
+                        <dd className="font-mono text-sm">{value}</dd>
+                        <dd className="truncate text-[11px] text-muted">{note}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {stats && (
+                    <p className="-mt-2 mb-4 text-[11px] text-muted">
+                      From {stats.sessions < 252 ? `${stats.sessions} sessions (a young listing)` : "the last 252 daily closes"} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. Descriptions only; none of these is a tested signal.
+                    </p>
+                  )}
 
                   <div className="mb-4">
                     <MarketCard
@@ -1138,6 +1218,7 @@ export function Desk() {
                       <div className="mb-4">
                         <ImpliedMove symbol={selected.symbol} price={headPrice} />
                       </div>
+                      <OptionsLeanCard symbol={selected.symbol} />
                       <div className="mb-4">
                         <CompanyFundamentals symbol={selected.symbol} price={headPrice} />
                       </div>
@@ -1152,6 +1233,7 @@ export function Desk() {
                   <div className="mb-4">
                     <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} />
                   </div>
+                  {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                   <div className="mb-3 flex flex-wrap gap-2">
                     {([
                       [60, "3M"],
@@ -1166,6 +1248,9 @@ export function Desk() {
                     <button type="button" onClick={() => setShow20((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
                     <button type="button" onClick={() => setShow50((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
                     <button type="button" onClick={() => setShow200((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
+                    {benchBars && (
+                      <button type="button" onClick={() => setShowRel((v) => !v)} aria-pressed={showRel} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${showRel ? "border-primary text-fg" : "border-border text-muted"}`}>vs {series?.kind === "crypto" ? "BTC" : "SPY"}</button>
+                    )}
                   </div>
                   <div className="h-72 w-full">
                     {loadingSeries && <p className="text-sm text-muted">Loading history…</p>}
@@ -1190,12 +1275,19 @@ export function Desk() {
                           {show50 && <Line type="monotone" dataKey="sma50" stroke="var(--color-muted)" dot={false} strokeWidth={1} />}
                           {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
                           {show20 && <Line type="monotone" dataKey="sma20" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} />}
+                          {showRel && benchBars && <Line type="monotone" dataKey="rel" stroke="#b07cc6" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls name="vs benchmark" />}
                           <Area type="monotone" dataKey="c" stroke="var(--color-fg)" fill="var(--color-fg)" fillOpacity={0.06} strokeWidth={2} />
                         </ComposedChart>
                       </ResponsiveContainer>
                     )}
                   </div>
-                  <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}. Ten years of daily closes are loaded.</p>
+                  <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showRel && benchBars ? ` · dashed purple: price relative to ${benchName}, started level with the price (rising means it did better)` : ""}. Ten years of daily closes are loaded.</p>
+                  {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}</p>}
+                  {relWindow && (
+                    <p className="mt-1 font-mono text-xs text-muted">
+                      Over this window: {selected.symbol} {signedPct(relWindow.own)}, {benchName} {signedPct(relWindow.bench)}. A description, not a tested signal.
+                    </p>
+                  )}
 
                   {status && (
                     <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
@@ -1212,7 +1304,7 @@ export function Desk() {
                     <p className="mt-3 text-xs text-muted">FX quotes are spot levels. Change may be session-only.</p>
                   )}
                   {selected.kind === "futures" && (
-                    <p className="mt-3 text-xs text-muted">Futures are the front contract. A price here is not an entry.</p>
+                    <p className="mt-3 text-xs text-muted">{futuresPageNote(selected.id)}</p>
                   )}
                 </>
               )}
@@ -1361,7 +1453,7 @@ function Card({ title, badge, action, onAction, children }: { title: string; bad
   );
 }
 
-function QuoteRow({ symbol, name, price, change, onClick }: { symbol: string; name: string; price: number | null; change: number | null; onClick: () => void }) {
+function QuoteRow({ symbol, name, price, change, onClick, asOf, now }: { symbol: string; name: string; price: number | null; change: number | null; onClick: () => void; /** When the print is from (ms), so a Friday close does not read as today's (audit upgrade). */ asOf?: number | null; now?: number }) {
   return (
     <li>
       <button type="button" onClick={onClick} className="flex min-h-11 w-full items-center justify-between gap-3 py-1.5 text-left hover:text-primary">
@@ -1372,6 +1464,8 @@ function QuoteRow({ symbol, name, price, change, onClick }: { symbol: string; na
         <span className="shrink-0 text-right font-mono text-xs">
           {price ? fmt(price, price < 20 ? 4 : 2) : ""}
           {change != null && price ? <span className={`ml-2 ${change >= 0 ? "text-up" : "text-down"}`}>{pct(change)}</span> : null}
+          {!price && "–"}
+          {now != null && price ? <span className="block text-[11px] text-muted" suppressHydrationWarning>{printAge(asOf, now, asOf != null && now - asOf < 90_000)}</span> : null}
         </span>
       </button>
     </li>
@@ -1393,7 +1487,12 @@ function Today({
   onOpen,
   readings,
   board0,
+  spyBars,
+  btcBars,
 }: {
+  /** Daily closes already loaded for the market strip's 50-day state. */
+  spyBars: Series["bars"] | null;
+  btcBars: Series["bars"] | null;
   readings: ReactNode;
   /** The "what to do now" board, first on the page. */
   board0: ReactNode;
@@ -1424,10 +1523,33 @@ function Today({
     const day = isMarketOpen(now) ? newYorkNow(now).day : lastClosedSession(now, 0);
     return Date.parse(`${day}T00:00:00Z`);
   })();
-  const movers = [...(board ?? [])]
+  const fresh = [...(board ?? [])]
     .filter((quote) => quote.price && Number.isFinite(quote.change) && (quote.kind === "crypto" || (quote.asOf != null && quote.asOf >= sessionStart)))
-    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
-    .slice(0, 6);
+    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
+  // Split by kind, so a 0.4% currency move does not crowd out stocks and coins (audit upgrade).
+  const moverGroups: Array<[string, Quote[]]> = [
+    ["Stocks and funds", fresh.filter((quote) => quote.kind === "equity").slice(0, 4)],
+    ["Coins", fresh.filter((quote) => quote.kind === "crypto").slice(0, 3)],
+    ["Futures and currencies", fresh.filter((quote) => quote.kind === "futures" || quote.kind === "fx").slice(0, 3)],
+  ];
+  const [moverKind, setMoverKind] = useState(0);
+  // The market strip: five yardsticks from the board, each with its 50-day state where its daily closes are loaded.
+  const above50 = (bars: Series["bars"] | null, price: number | null) => {
+    const closes = (bars ?? []).map((bar) => bar.c).filter((c) => Number.isFinite(c) && c > 0);
+    if (closes.length < 50 || price == null || !(price > 0)) return null;
+    const line = closes.slice(-50).reduce((a, b) => a + b, 0) / 50;
+    return price / line - 1;
+  };
+  const strip = ([
+    ["SPY", "S&P 500", spyBars],
+    ["QQQ", "Nasdaq 100", null],
+    ["BTC-USD", "Bitcoin", btcBars],
+    ["ZN=F", "10-year note", null],
+    ["DXY", "Dollar", null],
+  ] as const).map(([id, label, bars]) => {
+    const quote = board?.find((row) => row.id === id) ?? null;
+    return { id, label, quote, vs50: bars ? above50(bars, quote?.price ?? null) : null, hasBars: bars != null };
+  });
   const btcLive = board?.find((quote) => quote.id === "BTC-USD")?.price ?? pulse?.last ?? null;
   const left = pulse ? Math.round((Date.parse(pulse.settle) - now) / 1000) : null;
   const est = pulse?.model && btcLive != null && left != null && left > 0 ? estimateBtc(pulse.model, pulse.line, btcLive, left) : null;
@@ -1446,6 +1568,23 @@ function Today({
           What the tested rule says to hold, then what you hold and watch, what is moving and what is coming up.
         </p>
       </div>
+
+      <ul aria-label="Market strip" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-5">
+        {strip.map((item) => (
+          <li key={item.id} className="min-w-0 bg-surface">
+            <button type="button" disabled={!item.quote} onClick={() => item.quote && onOpen(item.quote)} className="block w-full px-3 py-2 text-left hover:bg-surface-2 disabled:hover:bg-surface">
+              <span className="block text-[11px] uppercase tracking-wider text-muted">{item.label}</span>
+              <span className="block font-mono text-sm">
+                {item.quote && item.quote.price > 0 ? fmt(item.quote.price, item.quote.price < 20 ? 4 : 2) : "–"}
+                <span className={`ml-1.5 text-xs ${!item.quote || !(item.quote.price > 0) ? "text-muted" : item.quote.change >= 0 ? "text-up" : "text-down"}`}>{item.quote && item.quote.price > 0 ? pct(item.quote.change) : "–"}</span>
+              </span>
+              <span className="block truncate text-[11px] text-muted" suppressHydrationWarning>
+                {item.hasBars ? (item.vs50 == null ? "50-day: –" : `${item.vs50 >= 0 ? "above" : "below"} its 50-day (${signedPct(item.vs50)})`) : item.quote ? printAge(item.quote.asOf, now) : "not on the board"}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
 
       {board0}
 
@@ -1493,16 +1632,22 @@ function Today({
           <ul className="divide-y divide-border">
             {watch.map((item) => {
               const live = board?.find((quote) => quote.id === item.id);
-              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? 0 })} />;
+              return <QuoteRow key={item.id} symbol={item.symbol} name={item.name} price={live?.price ?? null} change={live?.change ?? null} asOf={live?.asOf ?? null} now={now} onClick={() => onOpen({ ...item, price: live?.price ?? 0, change: live?.change ?? 0 })} />;
             })}
           </ul>
         </Card>
 
         <Card title="Biggest moves on the board" action="All stocks" onAction={() => onGo("equity")}>
           {!board && <p className="text-sm text-muted">Loading prices…</p>}
+          <div role="tablist" aria-label="Kind of market" className="-mt-1 mb-1 flex gap-1.5 overflow-x-auto">
+            {moverGroups.map(([label], k) => (
+              <button key={label} type="button" role="tab" aria-selected={moverKind === k} onClick={() => setMoverKind(k)} className={`min-h-9 shrink-0 rounded-full border px-2.5 text-xs ${moverKind === k ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
+            ))}
+          </div>
+          {board && !moverGroups[moverKind][1].length && <p className="text-sm text-muted">No move from the current session yet. Stocks count only once their session has printed.</p>}
           <ul className="divide-y divide-border">
-            {movers.map((quote) => (
-              <QuoteRow key={quote.id} symbol={quote.symbol} name={quote.name} price={quote.price} change={quote.change} onClick={() => onOpen(quote)} />
+            {moverGroups[moverKind][1].map((quote) => (
+              <QuoteRow key={quote.id} symbol={quote.symbol} name={quote.name} price={quote.price} change={quote.change} asOf={quote.asOf ?? null} now={now} onClick={() => onOpen(quote)} />
             ))}
           </ul>
         </Card>
@@ -1545,7 +1690,7 @@ function Today({
                 <p className="text-sm font-medium">
                   {game.away} at {game.home}
                   <span className="ml-2 font-mono text-xs font-normal text-muted" suppressHydrationWarning>
-                    {new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
+                    {new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                   </span>
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
@@ -2044,11 +2189,38 @@ function PriceBook({
   onOpen: (quote: Quote) => void;
 }) {
   const now = useNow();
-  const [movers, setMovers] = useState(false);
-  const ordered = groups.map(([label, rows]) => [
-    label,
-    [...rows].sort((a, b) => (movers ? Math.abs(b.change) - Math.abs(a.change) : a.symbol.localeCompare(b.symbol))),
-  ] as [string, Quote[]]);
+  // Sortable columns (audit upgrade): symbol, age of the print, change, and for stocks the stored 5- and 20-day change.
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "symbol", desc: false });
+  const [bySector, setBySector] = useState(false);
+  const fetchTrends = useServerFn(loadBoardTrends);
+  const [trends, setTrends] = useState<BoardTrends | null>(null);
+  const stockSymbols = kind === "equity" ? allQuotes.filter((quote) => quote.kind === "equity").map((quote) => quote.symbol).sort().join(",") : "";
+  useEffect(() => {
+    if (!stockSymbols) return;
+    let alive = true;
+    // Read once per list of names (not on every 15-second poll); a failed read keeps the columns already shown.
+    fetchTrends({ data: { symbols: stockSymbols.split(",") } }).then((got) => alive && (got.day || !trends) && setTrends(got)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stockSymbols]);
+  const extra = trends?.rows ?? {};
+  const showTrend = kind === "equity";
+  const pick = (key: SortKey) => setSort((cur) => (cur.key === key ? { key, desc: !cur.desc } : { key, desc: key !== "symbol" }));
+  const sorted = groups.map(([label, rows]) => [label, sortQuotes(rows, sort.key, sort.desc, extra)] as [string, Quote[]]);
+  const ordered: Array<[string, Quote[], number | null]> = showTrend && bySector
+    ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
+    : sorted.map(([label, rows]) => [label, rows, null]);
+  const head = (key: SortKey, label: string, className = "") => (
+    <th className={`px-4 py-2 font-medium ${className}`} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
+      <button type="button" onClick={() => pick(key)} className={`inline-flex min-h-9 items-center gap-1 uppercase tracking-wider ${sort.key === key ? "text-primary" : "hover:text-fg"}`}>
+        {label}
+        <span aria-hidden="true">{sort.key === key ? (sort.desc ? "↓" : "↑") : ""}</span>
+      </button>
+    </th>
+  );
+  const sortChips: Array<[SortKey, string]> = [["symbol", "A–Z"], ["change", "Day move"], ["age", "Newest print"], ...(showTrend ? ([["ret5", "5 days"], ["ret20", "20 days"]] as Array<[SortKey, string]>) : [])];
   return (
     <section className="mb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -2058,9 +2230,15 @@ function PriceBook({
             {loading ? "Loading the latest print for each name…" : `${total} names. ${blurb}`}
           </p>
         </div>
-        <div className="flex gap-2">
-          <button type="button" onClick={() => setMovers(false)} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${movers ? "border-border text-muted" : "border-primary text-primary"}`}>A–Z</button>
-          <button type="button" onClick={() => setMovers(true)} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${movers ? "border-primary text-primary" : "border-border text-muted"}`}>Biggest move</button>
+        <div className="flex max-w-full gap-2 overflow-x-auto">
+          {sortChips.map(([key, label]) => (
+            <button key={key} type="button" onClick={() => pick(key)} aria-pressed={sort.key === key} className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${sort.key === key ? "border-primary text-primary" : "border-border text-muted"}`}>
+              {label}{sort.key === key ? (sort.desc ? " ↓" : " ↑") : ""}
+            </button>
+          ))}
+          {showTrend && (
+            <button type="button" onClick={() => setBySector((on) => !on)} aria-pressed={bySector} className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${bySector ? "border-primary text-primary" : "border-border text-muted"}`}>By sector</button>
+          )}
         </div>
       </div>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -2080,6 +2258,11 @@ function PriceBook({
           </p>
         </div>
       </div>
+      {showTrend && (
+        <p className="mt-2 text-xs text-muted">
+          {trends?.day ? `The 5- and 20-day columns are the daily scan's stored change to the ${trends.day} close, not live. Sectors are from the stock list; funds have none.` : trends?.unavailable ? "The 5- and 20-day columns need the stored scan, which did not answer; they show –." : "Reading the stored 5- and 20-day changes…"}
+        </p>
+      )}
       <input
         value={query}
         onChange={(event) => onQuery(event.target.value)}
@@ -2089,39 +2272,57 @@ function PriceBook({
       />
       <PriceAlerts quotes={allQuotes} />
       {error && <p className="mt-3 text-sm text-down">{error}</p>}
-      {!loading && ordered.map(([label, rows]) => (
+      {!loading && ordered.map(([label, rows, avg]) => (
         <div key={label} className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
-          <h2 className="border-b border-border px-4 py-2 text-xs uppercase tracking-wider text-muted">{label} · {rows.length}</h2>
+          <h2 className="border-b border-border px-4 py-2 text-xs uppercase tracking-wider text-muted">
+            {label} · {rows.length}
+            {bySector && showTrend ? <span className={`ml-2 font-mono normal-case ${avg == null ? "" : avg >= 0 ? "text-up" : "text-down"}`}>average {avg == null ? "–" : pct(avg)} today</span> : null}
+          </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
-                  <th className="px-4 py-2 font-medium">Symbol</th>
+                  {head("symbol", "Symbol")}
                   <th className="hidden px-4 py-2 font-medium sm:table-cell">Name</th>
-                  <th className="hidden px-4 py-2 font-medium sm:table-cell">Status</th>
+                  {head("age", "Status", "hidden sm:table-cell")}
                   <th className="px-4 py-2 text-right font-medium">Last print</th>
-                  <th className="px-4 py-2 text-right font-medium">{kind === "crypto" ? "Since 00:00 UTC" : "Vs prior close"}</th>
+                  {head("change", kind === "crypto" ? "Since 00:00 UTC (Coinbase-only coins: 24 hours)" : "Vs prior close", "text-right")}
+                  {showTrend && head("ret5", "5 days", "hidden text-right md:table-cell")}
+                  {showTrend && head("ret20", "20 days", "hidden text-right md:table-cell")}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((quote) => (
-                  <tr key={quote.id} className="border-b border-border last:border-0">
-                    <td className="px-4 py-2">
-                      <button type="button" onClick={() => onOpen(quote)} className="-my-2 flex min-h-11 min-w-11 flex-col items-start justify-center text-left hover:underline">
-                        <span className="font-mono font-medium text-primary">{quote.symbol}</span>
-                        {/* On a phone the name column is hidden, so the name rides under the symbol. */}
-                        <span className="max-w-[9rem] truncate text-xs text-muted sm:hidden">
-                          {quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · </span> : null}
-                          {quote.name}
-                        </span>
-                      </button>
-                    </td>
-                    <td className="hidden px-4 py-2 text-muted sm:table-cell">{quote.name}</td>
-                    <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{quote.asOf && liveIds.includes(quote.id) ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf) / 1000))}s</span> : <span className="text-muted">Last print · {quote.asOf ? new Date(quote.asOf).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "no print"}</span>}</td>
-                    <td className="px-4 py-2 text-right font-mono">{fmt(quote.price)}</td>
-                    <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{pct(quote.change)}</td>
-                  </tr>
-                ))}
+                {rows.map((quote) => {
+                  const live = !!quote.asOf && liveIds.includes(quote.id);
+                  const t = extra[quote.symbol];
+                  return (
+                    <tr key={quote.id} className="border-b border-border last:border-0">
+                      <td className="px-4 py-2">
+                        <button type="button" onClick={() => onOpen(quote)} className="-my-2 flex min-h-11 min-w-11 flex-col items-start justify-center text-left hover:underline">
+                          <span className="font-mono font-medium text-primary">{quote.symbol}</span>
+                          {/* On a phone the name column is hidden, so the name rides under the symbol. */}
+                          <span className="max-w-[9rem] truncate text-xs text-muted sm:hidden">
+                            {live ? <span className="text-primary">Live · </span> : null}
+                            {quote.name}
+                          </span>
+                        </button>
+                      </td>
+                      <td className="hidden px-4 py-2 text-muted sm:table-cell">{quote.name}</td>
+                      <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{live ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf!) / 1000))}s</span> : <span className="text-muted">Last print · {quote.asOf ? nyTime(quote.asOf) : "no print"}</span>}</td>
+                      <td className="px-4 py-2 text-right font-mono">
+                        {quote.price > 0 ? fmt(quote.price) : "–"}
+                        {/* The status column is hidden on a phone, so the print's age rides under the price. */}
+                        <span className={`block text-[11px] sm:hidden ${live ? "text-primary" : "text-muted"}`} suppressHydrationWarning>{printAge(quote.asOf, now, live)}</span>
+                        {showTrend && (
+                          <span className="block text-[11px] text-muted md:hidden">5d {signedPct(t?.ret5)} · 20d {signedPct(t?.ret20)}</span>
+                        )}
+                      </td>
+                      <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{quote.price > 0 ? pct(quote.change) : "–"}</td>
+                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret5 == null ? "text-muted" : t.ret5 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret5)}</td>}
+                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret20 == null ? "text-muted" : t.ret20 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret20)}</td>}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -2569,7 +2770,7 @@ function MarketSearch({ board, onPick }: { board: Quote[]; onPick: (quote: Quote
                     <span className="font-mono text-sm">{quote.symbol}</span>
                     <span className="ml-2 text-sm">{quote.name}</span>
                   </span>
-                  <span className="shrink-0 text-xs text-muted">{quote.kind === "equity" ? sectors.get(quote.id) ?? "Stock" : KIND_NAME[quote.kind] ?? quote.kind}</span>
+                  <span className="shrink-0 text-xs text-muted">{quote.kind === "equity" ? sectors.get(quote.id) ?? "Stock" : (quote.group === "World stock indexes" || quote.group === "Treasury yields" ? quote.group : KIND_NAME[quote.kind] ?? quote.kind)}</span>
                 </button>
               </li>
             ))}
@@ -2626,9 +2827,33 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
   );
 }
 
+type ScreenSort = "size" | "z" | "d1" | "d5" | "d20" | "volume";
 function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void }) {
+  const [order, setOrder] = useState<ScreenSort>("size");
+  // The heavy-volume list for the same session, so a flagged row can show its volume against usual (one stored read).
+  const fetchSpikes = useServerFn(loadSpikes);
+  const [spikes, setSpikes] = useState<SpikesResult | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchSpikes().then((got) => alive && setSpikes(got)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [fetchSpikes]);
   if (!result) return <p className="text-sm text-muted">Loading the latest scan…</p>;
   const board = result.board;
+  const volumeOf = new Map(spikes?.day && spikes.day === board?.day ? spikes.rows.map((r) => [r.symbol, r.volumeRatio]) : []);
+  const sortRow = (a: ScreenRow, b: ScreenRow) => {
+    const num = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? -Infinity : x);
+    switch (order) {
+      case "z": return num(Math.abs(b.z ?? NaN)) - num(Math.abs(a.z ?? NaN));
+      case "d1": return num(Math.abs(b.ret1)) - num(Math.abs(a.ret1));
+      case "d5": return num(b.ret5) - num(a.ret5);
+      case "d20": return num(b.ret20) - num(a.ret20);
+      case "volume": return num(volumeOf.get(b.symbol)) - num(volumeOf.get(a.symbol));
+      default: return (result.names[b.symbol]?.cap ?? 0) - (result.names[a.symbol]?.cap ?? 0);
+    }
+  };
   const pc = (hits: number, n: number) => (n ? `${((100 * hits) / n).toFixed(1)}%` : "—");
   const signed = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
   const avgMove = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : signed(x, 2));
@@ -2648,12 +2873,27 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
           // Which session the lists are from, when a later one has closed but is not scanned yet (audit H5).
           const closed = lastClosedSession(Date.now(), 20);
           const behind = sessionsBetween(board.day, closed);
-          return behind > 0 ? (
-            <p className="mt-3 text-sm text-down">
-              These lists are from the {board.day} close; {behind} later {behind === 1 ? "session has" : "sessions have"} not been scanned yet.
-            </p>
-          ) : null;
+          return (
+            <>
+              <p className="mt-3 font-mono text-xs text-muted">
+                Close of {board.day} · {board.scanned.toLocaleString()} of {result.universe.markets.toLocaleString()} stocks measured{board.scanned < result.universe.markets * 0.8 ? " (a partial scan)" : ""} · {board.days} sessions stored
+              </p>
+              {behind > 0 && (
+                <p className="mt-2 rounded-md border border-down/50 px-3 py-2 text-sm text-down">
+                  These lists are from the {board.day} close; {behind} later {behind === 1 ? "session has" : "sessions have"} not been scanned yet.
+                </p>
+              )}
+            </>
+          );
         })()}
+        {board?.day && (
+          <div className="mt-3 flex gap-1.5 overflow-x-auto" role="group" aria-label="Order every list by">
+            {([["size", "Largest"], ["z", "× usual move"], ["d1", "Day move"], ["d5", "5 days"], ["d20", "20 days"], ["volume", "Volume × usual"]] as const).map(([id, label]) => (
+              <button key={id} type="button" onClick={() => setOrder(id)} aria-pressed={order === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${order === id ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
+            ))}
+          </div>
+        )}
+        {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this session yet, so the volume order has nothing to sort by.</p>}
       </section>
 
       <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />
@@ -2663,9 +2903,12 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
       {board && board.day && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {SCREENS.map((screen) => {
-            const rows = board.rows
-              .filter((row) => row[column[screen.id]])
-              .sort((a, b) => (result.names[b.symbol]?.cap ?? 0) - (result.names[a.symbol]?.cap ?? 0));
+            const rows = board.rows.filter((row) => row[column[screen.id]]).sort(sortRow);
+            const bySector = Object.entries(rows.reduce<Record<string, number>>((acc, row) => {
+              const sec = result.names[row.symbol]?.sec || "Other";
+              acc[sec] = (acc[sec] ?? 0) + 1;
+              return acc;
+            }, {})).sort((x, y) => y[1] - x[1]);
             const past = screenResults.rows.find((row) => row.id === screen.id);
             const live = board.record.find((row) => row.id === screen.id);
             const pastN = past ? past.first.n + past.second.n : 0;
@@ -2681,6 +2924,7 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-muted">{screen.blurb}</p>
+                  {bySector.length > 1 && <p className="mt-1 text-xs text-muted">By sector: {bySector.slice(0, 6).map(([sec, n]) => `${sec} ${n}`).join(" · ")}{bySector.length > 6 ? ` · ${bySector.length - 6} more` : ""}</p>}
                   {past && (
                     <p className="mt-2 text-xs text-muted">
                       On ten years of {screenResults.names} of today's largest markets (a sample of survivors, about a quarter of them funds, unlike the stocks scanned here): higher {screenResults.horizon} sessions later {pc(past.first.hits + past.second.hits, pastN)} of {pastN.toLocaleString()} times, against {pc(past.first.baseHits + past.second.baseHits, pastBaseN)} on any day. Verdict: {past.verdict}.
@@ -2711,7 +2955,13 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                           </span>
                           <span className="text-right font-mono text-xs">
                             <span className={row.ret1 >= 0 ? "text-up" : "text-down"}>{signed(row.ret1)}</span>
-                            <span className="block text-xs text-muted">{row.z != null ? `${Math.abs(row.z).toFixed(1)}× usual` : ""} · 5d {Number.isFinite(row.ret5) ? signed(row.ret5, 0) : "–"} · 20d {signed(row.ret20, 0)}</span>
+                            {/* Chips wrap cleanly on a phone instead of breaking mid-phrase. */}
+                            <span className="mt-0.5 flex flex-wrap justify-end gap-1 text-[11px] text-muted">
+                              {row.z != null && <span className="rounded border border-border px-1">{Math.abs(row.z).toFixed(1)}× move</span>}
+                              {volumeOf.has(row.symbol) && <span className="rounded border border-primary/40 px-1 text-primary">{volumeOf.get(row.symbol)!.toFixed(1)}× volume</span>}
+                              <span className="rounded border border-border px-1">5d {Number.isFinite(row.ret5) ? signed(row.ret5, 0) : "–"}</span>
+                              <span className="rounded border border-border px-1">20d {Number.isFinite(row.ret20) ? signed(row.ret20, 0) : "–"}</span>
+                            </span>
                           </span>
                         </button>
                       </li>
@@ -2848,6 +3098,9 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const [strong, setStrong] = useState(true);
   const [more, setMore] = useState(false);
   const [shown, setShown] = useState("reversal");
+  const [fresh, setFresh] = useState(false);
+  const [lastMonth, setLastMonth] = useState<"any" | "up" | "down">("any");
+  const [copied, setCopied] = useState<string | null>(null);
   const pc = (x: number, digits = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
   const lead = factorResults.rows.find((row) => row.id === "momentum");
   const guarded = factorResults.rows.find((row) => row.id === "momentum+market");
@@ -2868,7 +3121,30 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const strongCount = all.filter(isStrong).length;
   const window = result?.plays ? buyWindow(result.plays.asOf, new Date()) : null;
   const checks = variableChecks();
-  const list = all.filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size && (!only || pick.six) && (!strong || !strongCount || isStrong(pick))).sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
+  const list = all
+    .filter((pick) => (sector === "All" || pick.sector === sector) && pick.cap >= size && (!only || pick.six) && (!strong || !strongCount || isStrong(pick)))
+    .filter((pick) => (!fresh || pick.months === 1) && (lastMonth === "any" || (pick.month1 != null && (lastMonth === "up" ? pick.month1 >= 0 : pick.month1 < 0))))
+    .sort((a, b) => (order === "size" ? b.cap - a.cap : (a.rank ?? 0) - (b.rank ?? 0)));
+  const freshCount = all.filter((pick) => pick.months === 1).length;
+  // "Since ranked": each candidate's move from the ranking month-end close to the newest stored close, from the scan.
+  const fetchSince = useServerFn(loadSinceDay);
+  const [since, setSince] = useState<SinceDay | null>(null);
+  const rankedAt = result?.plays?.asOf ?? "";
+  const sinceKey = all.map((pick) => pick.symbol).join(",");
+  useEffect(() => {
+    if (!rankedAt || !sinceKey) return;
+    let alive = true;
+    fetchSince({ data: { symbols: sinceKey.split(","), after: rankedAt } }).then((got) => alive && setSince(got)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rankedAt, sinceKey]);
+  const copyList = () => {
+    const text = list.map((pick) => pick.symbol).join(" ");
+    void navigator.clipboard?.writeText(text).then(() => setCopied(`${list.length} symbols copied`), () => setCopied("Copy was blocked by the browser"));
+    globalThis.setTimeout(() => setCopied(null), 2500);
+  };
   const rec = result?.record;
   const factor = FACTORS.find((f) => f.id === shown) ?? FACTORS[0];
   const other = result?.plays?.lists[factor.id] ?? [];
@@ -2967,6 +3243,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString()} stocks.` : "The ranking is refreshed once a day after the close."}
               {dropped > 0 ? ` ${dropped} of the top tenth were left out for falling below their level of a year ago.` : ""}
               {result?.updatedAt ? ` The stored lists were last written ${result.updatedAt} UTC.` : ""}
+              {since?.day ? ` "Since ranked" runs from the ${rankedAt} close to the ${since.day} close, from the daily scan; it describes, it does not grade.` : ""}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -2992,6 +3269,18 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 Six-month winners too ({doubles})
               </label>
             )}
+            {freshCount > 0 && (
+              <label className="flex items-center gap-1.5 rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
+                <input type="checkbox" checked={fresh} onChange={(event) => setFresh(event.target.checked)} />
+                New this month ({freshCount})
+              </label>
+            )}
+            <select aria-label="Last month's move" value={lastMonth} onChange={(event) => setLastMonth(event.target.value === "up" ? "up" : event.target.value === "down" ? "down" : "any")} className={select}>
+              <option value="any">Any last month</option>
+              <option value="up">Up last month</option>
+              <option value="down">Down last month</option>
+            </select>
+            <button type="button" onClick={copyList} disabled={!list.length} className="min-h-11 rounded-md border border-border px-3 text-sm text-muted hover:text-fg disabled:opacity-50 sm:min-h-0 sm:py-1.5">{copied ?? `Copy ${list.length} symbols`}</button>
             <select aria-label="Order" value={order} onChange={(event) => setOrder(event.target.value === "size" ? "size" : "strength")} className={select}>
               <option value="size">Largest first</option>
               <option value="strength">Strongest first</option>
@@ -3010,7 +3299,11 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                   <span className="font-mono text-sm font-medium">{pick.symbol}</span>
                   <span className="ml-2 text-sm">{pick.name}</span>
                   <span className="mt-0.5 block text-xs text-muted">{pick.sector}{pick.cap ? ` · ${capText(pick.cap)}` : ""}</span>
-                  <span className="mt-1.5 flex flex-wrap gap-1.5">
+                  {/* On a phone the six badges fold into one line; the full set shows from the small breakpoint up. */}
+                  <span className="mt-1 block truncate text-xs text-muted sm:hidden">
+                    {[`Rank ${pick.rank}`, isStrong(pick) ? "strongest twentieth" : null, pick.months === 1 ? "new" : pick.months != null ? `${pick.months >= 12 ? "12+" : pick.months} mo` : null, pick.six ? "6-mo winner" : null, pick.month1 != null ? `last month ${gainText(pick.month1)}` : null].filter(Boolean).join(" · ")}
+                  </span>
+                  <span className="mt-1.5 hidden flex-wrap gap-1.5 sm:flex">
                     <span className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
                     <span className="rounded-full border border-up/40 px-2 py-0.5 text-xs uppercase tracking-wider text-up">Above its level a year ago</span>
                     {isStrong(pick) && <span className="rounded-full border border-primary/60 bg-primary/10 px-2 py-0.5 text-xs uppercase tracking-wider text-primary">Strongest twentieth</span>}
@@ -3024,6 +3317,9 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                 <span className="shrink-0 text-right">
                   <span className="block font-mono text-xl text-up">{gainText(pick.score)}</span>
                   <span className="block text-xs uppercase tracking-wider text-muted">{(result?.plays && gainSpan(result.plays.asOf)) ?? "Ranked gain"}</span>
+                  <span className={`mt-0.5 block font-mono text-xs ${since?.rows[pick.symbol] == null ? "text-muted" : since.rows[pick.symbol].change >= 0 ? "text-up" : "text-down"}`} title={since?.day ? `From the ${rankedAt} close to the ${since.day} close, compounded from the stored daily moves` : undefined}>
+                    since ranked {signedPct(since?.rows[pick.symbol]?.change)}
+                  </span>
                   <span className="mt-1 block text-xs text-primary">Chart and levels →</span>
                 </span>
               </button>
@@ -3649,8 +3945,10 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
-                  <th className="px-4 py-2 font-medium">Fund</th>
+                  <th className="sticky left-0 z-10 bg-surface px-4 py-2 font-medium">Fund</th>
                   <th className="px-2 py-2 font-medium">Trend</th>
+                  <th className="px-2 py-2 text-right font-medium">Room to check level</th>
+                  <th className="px-2 py-2 font-medium">If the month ended today</th>
                   <th className="px-2 py-2 text-right font-medium">Past 60 days' swing</th>
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
                   <th className="px-2 py-2 text-right font-medium">Ten-month average</th>
@@ -3662,13 +3960,19 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
-                {now.funds.map((fund) => (
+                {now.funds.map((fund) => {
+                  // Today's close against the level the next month-end check uses: a preview of that check, not the rule's reading.
+                  const room = fund.exit != null && fund.exit > 0 ? fund.price / fund.exit - 1 : null;
+                  const preview = room == null || !Number.isFinite(room) ? null : room >= 0 ? "in" : "out";
+                  return (
                   <tr key={fund.symbol} className="border-t border-border">
-                    <td className="px-4 py-2 font-sans">
+                    <td className="sticky left-0 z-10 bg-surface px-4 py-2 font-sans">
                       <span className="font-mono">{fund.symbol}</span>
-                      <span className="ml-2 text-xs text-muted">{PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1]}</span>
+                      <span className="ml-2 hidden text-xs text-muted sm:inline">{PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1]}</span>
                     </td>
                     <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up == null ? "—" : fund.up ? "up" : "down"}</td>
+                    <td className={`px-2 py-2 text-right ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{signedPct(room)}</td>
+                    <td className="px-2 py-2 font-sans">{preview == null ? "–" : preview === "in" ? (fund.up === false ? <span className="text-up">would come back in</span> : <span className="text-up">stays in</span>) : fund.up === false ? <span className="text-down">stays out</span> : <span className="text-down">would go out</span>}</td>
                     <td className="px-2 py-2 text-right text-muted">{pc(fund.yearlySwing, 0)}</td>
                     <td className="px-2 py-2 text-right">{money(fund.price)}</td>
                     <td className="px-2 py-2 text-right text-muted">{money(fund.line)}</td>
@@ -3678,15 +3982,16 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                       <td key={rule.id} className="px-2 py-2 text-right">{rule.weights[fund.symbol] ? pc(rule.weights[fund.symbol], 0) : <span className="text-muted">—</span>}</td>
                     ))}
                   </tr>
-                ))}
+                  );
+                })}
                 <tr className="border-t border-border">
-                  <td className="px-4 py-2 font-sans" colSpan={7}>Cash</td>
+                  <td className="px-4 py-2 font-sans" colSpan={9}>Cash</td>
                   {now.rules.map((rule) => (
                     <td key={rule.id} className="px-2 py-2 text-right">{rule.cash > 0.005 ? pc(rule.cash, 0) : <span className="text-muted">—</span>}</td>
                   ))}
                 </tr>
                 <tr className="border-t border-border text-primary">
-                  <td className="px-4 py-2 font-sans" colSpan={7}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
+                  <td className="px-4 py-2 font-sans" colSpan={9}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
                   {now.rules.map((rule) => (
                     <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
                   ))}
@@ -3697,7 +4002,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
         )}
         {now && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted">
-            Prices count dividends, as the rules were scored. "Ten-month average" is the fund's average month-end close over the last ten finished months: the trend rules hold a fund only while it closed the last month above that. "Next check level" is what its close must beat at the next month-end check{now.funds[0]?.checkOn ? `, on ${now.funds[0].checkOn}` : ""}, to stay held. "Dip day" is a description of today: the fund is above its 200-session average and closed at the lowest of its last ten sessions. Over the latest session the nine funds moved {now.dayMove != null && Number.isFinite(now.dayMove) ? `${now.dayMove >= 0 ? "+" : "−"}${Math.abs(now.dayMove * 100).toFixed(2)}%` : "–"} on average, which is what holding all nine in equal amounts did that day; one day says nothing about the next.
+            Prices count dividends, as the rules were scored. "Ten-month average" is the fund's average month-end close over the last ten finished months: the trend rules hold a fund only while it closed the last month above that. "Next check level" is what its close must beat at the next month-end check{now.funds[0]?.checkOn ? `, on ${now.funds[0].checkOn}` : ""}, to stay held. "Room to check level" is today's close against that level, and "If the month ended today" says what the check would read at today's close; the real check uses the month-end close, and a few days can change it. "Dip day" is a description of today: the fund is above its 200-session average and closed at the lowest of its last ten sessions. Over the latest session the nine funds moved {now.dayMove != null && Number.isFinite(now.dayMove) ? `${now.dayMove >= 0 ? "+" : "−"}${Math.abs(now.dayMove * 100).toFixed(2)}%` : "–"} on average, which is what holding all nine in equal amounts did that day; one day says nothing about the next.
           </p>
         )}
       </section>
@@ -3745,6 +4050,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
       <WeatherNormals />
       <WeatherLiveSources />
       <Hazards />
+      <WeatherOutlooks />
       <p className="max-w-3xl text-sm text-muted">
         Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
       </p>
@@ -3753,6 +4059,29 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         <p className="text-xs text-muted">
           Prices <ReadAt at={cities[0]?.readAt} every="10 min" />
         </p>
+      )}
+      {cities && cities.some((city) => city.days.length) && (
+        <section className="rounded-xl border border-border bg-surface">
+          <h2 className="border-b border-border px-4 py-2 text-xs font-semibold uppercase tracking-wider text-muted">One line per station: the next open day</h2>
+          <ul className="divide-y divide-border text-xs">
+            {cities.filter((city) => city.days.length).map((city) => {
+              const d = city.days[0];
+              const fav = d.rows.filter((row) => !row.loose).sort((a, b) => b.crowd - a.crowd)[0];
+              const shut = d.closes ? Date.parse(d.closes) : NaN;
+              const left = Number.isFinite(shut) ? Math.round((shut - Date.now()) / 60_000) : null;
+              return (
+                <li key={city.series} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-4 py-2 sm:grid-cols-[10rem_6rem_minmax(0,1fr)_auto]">
+                  <span className="truncate font-medium">{city.place} <span className="font-normal text-muted">{city.kind}</span></span>
+                  <span className="text-right font-mono text-muted sm:text-left">{d.day}</span>
+                  <span className="truncate">
+                    crowd {fav ? `${fav.label} ${crowdPct(fav.crowd)}` : "–"} · ours {temp(d.center)}{d.nws != null ? ` · NWS ${d.nws}°F` : ""}
+                  </span>
+                  <span className="text-right font-mono text-muted" suppressHydrationWarning>{left == null ? "close –" : left <= 0 ? "closed" : left < 120 ? `closes in ${left} min` : `closes in ${Math.round(left / 60)} h`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {(cities ?? []).map((city) => (
@@ -3812,8 +4141,8 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                       </thead>
                       <tbody className="font-mono text-xs">
                         {forecast.rows.map((row) => (
-                          <tr key={row.ticker} className="border-t border-border">
-                            <td className="py-1.5 pr-3 font-sans">{row.label}</td>
+                          <tr key={row.ticker} className={`border-t border-border ${row.loose ? "opacity-50" : ""}`}>
+                            <td className="py-1.5 pr-3 font-sans">{row.label}{row.loose ? <span className="ml-1 text-[10px] text-muted">loose quote</span> : null}</td>
                             <td className={`py-1.5 pr-3 text-right ${row === crowdTop ? "text-primary" : ""}`} title={row.loose ? "The bid and the ask are far apart, so this is a rough figure (the last trade, kept inside the quote), not an agreed price. It is never used as a pick." : undefined}>{row.loose ? "about " : ""}{crowdPct(row.crowd)}</td>
                             <td className={`py-1.5 text-right ${row === oursTop ? "text-fg" : "text-muted"}`}>{row.ours == null ? "—" : crowdPct(row.ours)}</td>
                           </tr>
@@ -3848,6 +4177,22 @@ const sidePick = (p: number) => `${p >= 0.5 ? "Yes" : "No"} ${crowdPct(Math.max(
 
 function PropsPage({ board }: { board: PropBoard | null }) {
   const r = propsResults;
+  const now = useNow();
+  const [stat, setStat] = useState<string>("all");
+  const [byGap, setByGap] = useState(false);
+  const stats = [...new Set((board?.games ?? []).flatMap((game) => game.rows.map((row) => row.stat)))];
+  // A game that kicked off after the read is left out, so no in-game line is shown as a pre-game price (audit M11).
+  const games = (board?.games ?? [])
+    .filter((game) => !game.when || !Number.isFinite(Date.parse(game.when)) || Date.parse(game.when) > now)
+    .map((game) => {
+      const rows = game.rows.filter((row) => stat === "all" || row.stat === stat);
+      return { ...game, rows: byGap ? rows.filter((row) => row.ours != null).sort((a, b) => Math.abs((b.ours ?? 0) - b.crowd) - Math.abs((a.ours ?? 0) - a.crowd)) : rows };
+    })
+    .filter((game) => game.rows.length);
+  const kickoff = (iso: string) => {
+    const min = Math.round((Date.parse(iso) - now) / 60_000);
+    return !Number.isFinite(min) ? "" : min < 60 ? ` · in ${min} min` : min < 48 * 60 ? ` · in ${Math.round(min / 60)} h` : ` · in ${Math.round(min / 1440)} days`;
+  };
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -3887,13 +4232,23 @@ function PropsPage({ board }: { board: PropBoard | null }) {
       )}
       {!board && <p className="text-sm text-muted">Loading open prop contracts…</p>}
       {board && !board.games.length && <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>}
+      {board && board.games.length > 0 && (
+        <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Filter and order">
+          <button type="button" onClick={() => setStat("all")} aria-pressed={stat === "all"} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${stat === "all" ? "border-primary text-primary" : "border-border text-muted"}`}>Every stat</button>
+          {stats.map((id) => (
+            <button key={id} type="button" onClick={() => setStat(id)} aria-pressed={stat === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${stat === id ? "border-primary text-primary" : "border-border text-muted"}`}>{PROP_INFO[id as keyof typeof PROP_INFO]?.label ?? id}</button>
+          ))}
+          <button type="button" onClick={() => setByGap((on) => !on)} aria-pressed={byGap} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${byGap ? "border-primary text-primary" : "border-border text-muted"}`}>{byGap ? "Widest gap first (rows with our figure)" : "Order by gap, ours − crowd"}</button>
+        </div>
+      )}
+      {board && board.games.length > 0 && !games.length && <p className="text-sm text-muted">No line matches; any game that has kicked off since the read is left out.</p>}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {(board?.games ?? []).map((game) => (
+        {games.map((game) => (
           <section key={game.key} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-sm font-medium">{game.label}</h2>
               <p className="font-mono text-xs text-muted" suppressHydrationWarning>
-                {game.when ? `Kicks off ${new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}` : game.day}
+                {game.when ? `Kicks off ${new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${kickoff(game.when)}` : game.day}
               </p>
             </div>
             <div className="max-h-[30rem] overflow-auto">
@@ -3901,10 +4256,10 @@ function PropsPage({ board }: { board: PropBoard | null }) {
                 <thead className="sticky top-0 bg-surface text-xs uppercase tracking-wider text-muted">
                   <tr className="border-b border-border">
                     <th className="px-4 py-2 font-medium">Player</th>
-                    <th className="px-2 py-2 font-medium">Line</th>
+                    <th className="hidden px-2 py-2 font-medium sm:table-cell">Line</th>
                     <th className="px-2 py-2 text-right font-medium">Crowd pick</th>
                     <th className="px-2 py-2 text-right font-medium">Our pick</th>
-                    <th className="px-4 py-2 text-right font-medium">Season avg</th>
+                    <th className="hidden px-4 py-2 text-right font-medium sm:table-cell">Season avg</th>
                   </tr>
                 </thead>
                 <tbody className="font-mono text-xs">
@@ -3913,11 +4268,13 @@ function PropsPage({ board }: { board: PropBoard | null }) {
                       <td className="px-4 py-2 font-sans">
                         {row.player}
                         {row.team ? <span className="ml-2 font-mono text-xs text-muted">{row.team}</span> : null}
+                        {/* On a phone the line and the season average ride under the name. */}
+                        <span className="block font-mono text-[11px] text-muted sm:hidden">{row.threshold}+ {PROP_INFO[row.stat].unit} · avg {row.average == null ? "–" : `${row.average.toFixed(1)} in ${row.games}`}</span>
                       </td>
-                      <td className="px-2 py-2">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-xs text-muted">{PROP_INFO[row.stat].label}</span></td>
+                      <td className="hidden px-2 py-2 sm:table-cell">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-xs text-muted">{PROP_INFO[row.stat].label}</span></td>
                       <td className="px-2 py-2 text-right text-primary">{sidePick(row.crowd)}</td>
                       <td className={`px-2 py-2 text-right ${row.ours != null && row.ours >= 0.5 !== row.crowd >= 0.5 ? "font-semibold text-fg" : ""}`}>{row.ours == null ? <span className="font-sans text-muted">none (too few games)</span> : sidePick(row.ours)}</td>
-                      <td className="px-4 py-2 text-right text-muted">{row.average == null ? "—" : `${row.average.toFixed(1)} in ${row.games}`}</td>
+                      <td className="hidden px-4 py-2 text-right text-muted sm:table-cell">{row.average == null ? "–" : `${row.average.toFixed(1)} in ${row.games}`}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -3946,6 +4303,20 @@ function OddsBar({ label, p, note }: { label: string; p: number; note?: string }
 
 function Economy({ events }: { events: EconEvent[] | null }) {
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time not posted");
+  const now = useNow();
+  const [week, setWeek] = useState(false);
+  // How long until a release, in plain words; "–" when the time is not posted.
+  const countdown = (iso: string | null) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    if (!Number.isFinite(t)) return "–";
+    const min = Math.round((t - now) / 60_000);
+    if (min <= 0) return "out";
+    if (min < 60) return `in ${min} min`;
+    if (min < 48 * 60) return `in ${Math.round(min / 60)} h`;
+    return `in ${Math.round(min / 1440)} days`;
+  };
+  const weekEnd = now + 7 * 86_400_000;
+  const shown = (events ?? []).filter((event) => !week || (event.when != null && Date.parse(event.when) <= weekEnd));
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -3960,18 +4331,23 @@ function Economy({ events }: { events: EconEvent[] | null }) {
       </section>
       <PickScore group="Economy" />
       {events && events.length > 0 && (
-        <p className="text-xs text-muted">
-          Prices <ReadAt at={events[0]?.readAt} every="15 min" />
-        </p>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <span>
+            Prices <ReadAt at={events[0]?.readAt} every="15 min" />
+          </span>
+          <button type="button" onClick={() => setWeek((on) => !on)} aria-pressed={week} className={`ml-auto min-h-9 rounded-full border px-3 ${week ? "border-primary text-primary" : "border-border"}`}>
+            {week ? `Releases in the next 7 days (${shown.length})` : "Only the next 7 days"}
+          </button>
+        </div>
       )}
       {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
       {events && !events.length && <p className="text-sm text-down">No economic contracts loaded.</p>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {(events ?? []).map((event) => (
+        {shown.map((event) => (
           <section key={event.id} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-sm font-medium">{event.title}</h2>
-              <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}{Number.isFinite(event.volume) && event.volume > 0 ? ` · ${Math.round(event.volume).toLocaleString()} contracts traded so far` : ""}</p>
+              <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}{event.when ? <span className="text-primary"> · {countdown(event.when)}</span> : null}{Number.isFinite(event.volume) && event.volume > 0 ? ` · ${Math.round(event.volume).toLocaleString()} contracts traded so far` : ""}</p>
             </div>
             <div className="px-4 py-3">
               <EconPicks event={event} />
@@ -3990,6 +4366,8 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           </section>
         ))}
       </div>
+      {week && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
+      <EconomyExtras />
     </div>
   );
 }
@@ -4246,7 +4624,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
       <PickScore group="Politics" />
       {data.readAt && (
         <p className="text-xs text-muted">
-          Prices <ReadAt at={data.readAt} every="20 min" />
+          Prices <ReadAt at={data.readAt} every="10 min" />
         </p>
       )}
 
@@ -4256,8 +4634,9 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           <p className="text-xs text-muted">Paired by the names they list and the words in their titles, not by reading the rules. The two questions are worded differently and can settle differently, so a gap is a prompt to read both, not free money.</p>
         </div>
         {!data.matches.length && <p className="px-4 py-6 text-sm text-muted">No pair of events shares three names right now.</p>}
+        {data.matches.length > 0 && <p className="px-4 pt-2 text-xs text-muted">Pairs and names are ordered by the widest gap first.</p>}
         <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
-          {data.matches.map((match) => (
+          {[...data.matches].sort((a, b) => Math.max(0, ...b.shared.map((r) => Math.abs(r.gap))) - Math.max(0, ...a.shared.map((r) => Math.abs(r.gap)))).map((match) => (
             <div key={`${match.kalshi.id}-${match.poly.id}`} className="border-b border-border px-4 py-3">
               <p className="text-sm font-medium">{match.kalshi.title}</p>
               <p className="text-xs text-muted">Polymarket: {match.poly.title}</p>
@@ -4272,7 +4651,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
                     </tr>
                   </thead>
                   <tbody className="font-mono text-xs">
-                    {match.shared.map((row) => (
+                    {[...match.shared].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap)).map((row) => (
                       <tr key={row.name} className="border-t border-border">
                         <td className="py-1.5 pr-3 font-sans">{row.name}</td>
                         <td className="py-1.5 pr-3 text-right">{crowdPct(row.kalshi)}</td>
@@ -4525,7 +4904,6 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
   const graded = kinds.reduce((sum, row) => sum + row.graded, 0);
   const waiting = kinds.reduce((sum, row) => sum + row.waiting, 0);
   const voided = kinds.reduce((sum, row) => sum + row.voided, 0);
-  const lastRun = record.runs[0];
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -4691,20 +5069,37 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
 
       <PriceMarks />
 
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">Collector</h2>
-          <p className="text-xs text-muted">{lastRun ? `Last ran ${lastRun.at.slice(0, 16)} UTC and took ${(lastRun.ms / 1000).toFixed(1)} seconds.` : "It has not run yet."}</p>
-        </div>
-        <ul className="divide-y divide-border">
-          {record.runs.map((run) => (
-            <li key={run.id} className="px-4 py-2 font-mono text-xs">
-              <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · <span className="text-muted">took {Number.isFinite(run.ms) ? `${(run.ms / 1000).toFixed(1)}s` : "–"}{run.ok ? "" : ", with a failure"}</span> · {run.note}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <CollectorRuns runs={record.runs} />
     </div>
+  );
+}
+
+/** The collector's recent runs, with a filter for the ones that hit a problem (a failure, or a note saying something failed or was skipped). */
+function CollectorRuns({ runs }: { runs: NonNullable<RecordResult["record"]>["runs"] }) {
+  const [problems, setProblems] = useState(false);
+  const lastRun = runs[0];
+  const bad = (run: (typeof runs)[number]) => !run.ok || /fail|refus|error|skipp|timed out|paused/i.test(run.note ?? "");
+  const shown = problems ? runs.filter(bad) : runs;
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-border px-4 py-3">
+        <div>
+          <h2 className="text-sm font-medium">Collector</h2>
+          <p className="text-xs text-muted">{lastRun ? `Last ran ${lastRun.at.slice(0, 16)} UTC and took ${Number.isFinite(lastRun.ms) ? (lastRun.ms / 1000).toFixed(1) : "–"} seconds.` : "It has not run yet."}</p>
+        </div>
+        <button type="button" onClick={() => setProblems((on) => !on)} aria-pressed={problems} className={`min-h-9 rounded-full border px-3 text-xs ${problems ? "border-primary text-primary" : "border-border text-muted"}`}>
+          {problems ? `Runs with a problem (${shown.length} of ${runs.length})` : "Only runs with a problem"}
+        </button>
+      </div>
+      {problems && !shown.length && <p className="px-4 py-3 text-xs text-muted">None of the {runs.length} runs shown failed or noted a failure.</p>}
+      <ul className="divide-y divide-border">
+        {shown.map((run) => (
+          <li key={run.id} className={`px-4 py-2 font-mono text-xs ${bad(run) ? "bg-down/5" : ""}`}>
+            <span className={run.ok ? "text-muted" : "text-down"}>{run.at.slice(0, 16)}</span> · <span className="text-muted">took {Number.isFinite(run.ms) ? `${(run.ms / 1000).toFixed(1)}s` : "–"}{run.ok ? "" : ", with a failure"}</span> · {run.note}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -4803,7 +5198,8 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               </tbody>
             </table>
           </div>
-          <div className="border-t border-border px-4 py-3">
+          <Fold summary="Every method compared, and where the figures come from" hint={`${scores.variants.length} methods`} className="border-t border-border">
+          <div>
             <p className="text-xs text-muted">Average miss per player, by method (lower is better):</p>
             <ul className="mt-1 grid gap-x-6 font-mono text-xs sm:grid-cols-2">
               {scores.variants.map((v) => (
@@ -4848,6 +5244,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               The defense, betting-total and missing-teammate figures beside each player are shown for context. They move the ranking only when the method in use includes them, which it does when that method has the smallest miss. Snap counts are not published in any free feed, so a player's share of carries and targets stands in for them. A scratch announced after the injury report, or a role change this week, is not in any of this.
             </p>
           </div>
+          </Fold>
         </section>
       )}
 
@@ -4859,7 +5256,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-semibold">{game.away} at {game.home}</h2>
                 <p className="font-mono text-xs text-muted" suppressHydrationWarning>
-                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" })}
+                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                 </p>
               </div>
               <p className="mt-1 text-xs text-muted">
@@ -5134,6 +5531,13 @@ function SetupFacts({ s, className = "pb-2" }: { s: Setup; className?: string })
       <p className="mt-1 font-mono">
         checklist {Number.isFinite(s.score) ? s.score : "–"} of 6 · lower band {n(s.stop)} · upper band {n(s.target)} · higher five sessions later {s.upOdds != null && Number.isFinite(s.upOdds) ? `${Math.round(s.upOdds * 100)}%` : "–"}
       </p>
+      <p className="mt-1 flex flex-wrap gap-1 font-mono text-[11px]">
+        <span className="rounded border border-border px-1">RSI {s.rsi != null && Number.isFinite(s.rsi) ? Math.round(s.rsi) : "–"}</span>
+        <span className="rounded border border-border px-1">vs 20-day {signedPct(s.vs20)}</span>
+        <span className="rounded border border-border px-1">vs 50-day {signedPct(s.vs50)}</span>
+        <span className="rounded border border-border px-1">avg move {s.atrPct != null && Number.isFinite(s.atrPct) ? `${(s.atrPct * 100).toFixed(1)}%` : "–"}</span>
+        <span className="rounded border border-border px-1">{s.day ? `closed bar ${s.day}` : "bar date –"}</span>
+      </p>
     </div>
   );
 }
@@ -5232,11 +5636,14 @@ function Setups({
   spyFailed: boolean;
   onOpen: (s: Setup) => void;
 }) {
+  // Which kinds of market the lists below show (a display filter; the scan itself is unchanged).
+  const [kinds, setKinds] = useState<"all" | "equity" | "crypto" | "other">("all");
+  const keep = (s: Setup) => kinds === "all" || (kinds === "other" ? s.kind === "fx" || s.kind === "futures" : s.kind === kinds);
   // analyze() never returns stance "enter", so there is no entry list to show (audit M28).
   const blocked = (setups ?? []).filter((s) => s.pattern === "pullback" && s.kind !== "crypto");
   const coinsBlocked = (setups ?? []).filter((s) => s.pattern === "pullback" && s.kind === "crypto");
-  const exits = (setups ?? []).filter((s) => s.stance === "exit");
-  const waits = (setups ?? []).filter((s) => s.stance === "wait" && s.pattern !== "pullback");
+  const exits = (setups ?? []).filter((s) => s.stance === "exit" && keep(s));
+  const waits = (setups ?? []).filter((s) => s.stance === "wait" && s.pattern !== "pullback" && keep(s));
   const market = marketState(spyCloses);
   return (
     <div className="space-y-4">
@@ -5285,6 +5692,11 @@ function Setups({
       )}
     <div className="space-y-3">
       <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. No name here is a buy or a sell.</p>
+      <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Kind of market">
+        {([["all", "All"], ["equity", "Stocks and funds"], ["crypto", "Coins"], ["other", "Futures and currencies"]] as const).map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setKinds(id)} aria-pressed={kinds === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${kinds === id ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
+        ))}
+      </div>
       <p className="max-w-3xl text-xs text-muted">
         Under each name is what the scan stored for it. The sentence is the scan's own reason. "Checklist" is points out of 6 for trend conditions being met: 1 for a close above the 50-day average, 2 for a rising 20-day average above the 50-day, 3 for a pullback to the 20-day or 2 for a close through the prior 20-day high; for a trend break it is counted the other way round. The two bands are the last close minus 1.5 and plus 2.2 of the market's average daily moves: they show how far the price usually swings, and are not a tested stop or a price target. "Higher five sessions later" is how often this market closed higher five sessions after sitting above its 50-day average, on the later part of its own history; a dash means that rate did not clear the any-day rate, so it is not used.
       </p>

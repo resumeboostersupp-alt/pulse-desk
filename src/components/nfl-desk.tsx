@@ -1,0 +1,357 @@
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Fold } from "@/components/ui/fold";
+import { ReadAt } from "@/components/ui/read-at";
+import { NflTeamPage } from "@/components/nfl-team";
+import { loadNflDeskView, type ExchangePrice, type Matchup, type NflDeskView, type Side, type Weather } from "@/lib/nfl-desk.functions";
+import { nflGameResults } from "@/lib/nfl-game-results";
+
+const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
+const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
+const num = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : "–");
+const ord = (x: number | null | undefined) => (ok(x) ? `${x}${x % 100 >= 11 && x % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][x % 10] ?? "th"}` : "–");
+const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
+const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }));
+
+/** "ATL by 6.5" from the home side's spread (points the home team is favoured by). */
+function spreadText(m: Pick<Matchup, "home" | "away">, homeBy: number | null | undefined): string {
+  if (!ok(homeBy)) return "–";
+  if (Math.abs(homeBy) < 0.05) return "even";
+  return homeBy > 0 ? `${m.home.team} by ${num(Math.abs(homeBy), 1).replace(/\.0$/, "")}` : `${m.away.team} by ${num(Math.abs(homeBy), 1).replace(/\.0$/, "")}`;
+}
+
+const MODEL_PASSED = nflGameResults.parts.find((p) => p.id === "A")?.pass === true;
+const CALIBRATED = nflGameResults.parts.find((p) => p.id === "B")?.pass === true;
+
+/** The model's standing in one line, read from its results file. */
+function modelStanding(): string {
+  const r = nflGameResults;
+  if (MODEL_PASSED) return r.headline;
+  return `Being tested. On ${whole(r.games)} games from ${r.test[0]} to ${r.test[1]}, the betting market's win chances were better than this model's (log loss ${num(r.overall.market.logLoss, 3)} against ${num(r.overall.model.logLoss, 3)}; lower is better). So the model's figure is shown beside the market's for reference, never as a pick or an edge.`;
+}
+
+function PriceRow({ label, home, sub, tone = "" }: { label: string; home: number | null | undefined; sub?: React.ReactNode; tone?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 py-0.5">
+      <span className="text-xs text-muted">{label}</span>
+      <span className={`font-mono text-sm ${tone}`}>
+        {pct(home)}
+        {sub && <span className="ml-1 text-xs text-muted">{sub}</span>}
+      </span>
+    </div>
+  );
+}
+
+function exchangeSub(p: ExchangePrice | null | undefined) {
+  if (!p) return null;
+  return (
+    <>
+      {ok(p.changeDay) && Math.round(p.changeDay * 100) !== 0 ? `${p.changeDay > 0 ? "+" : "−"}${Math.abs(Math.round(p.changeDay * 100))} pts today · ` : ""}
+      <ReadAt at={p.seenAt} every="1 hour" />
+    </>
+  );
+}
+
+function weatherText(m: Matchup, w: Weather | undefined): string {
+  if (/^(dome|closed)$/i.test(m.roof)) return "Indoors";
+  if (m.played) return m.roof === "outdoors" ? "Played outdoors" : m.roof === "open" ? "Played with the roof open" : "–";
+  const maybeShut = /retractable/i.test(m.roof) || m.roof === "";
+  if (!w) return maybeShut ? "Roof may be open or closed; no forecast read yet" : "Outdoors; no forecast read yet";
+  const bits = [ok(w.tempF) ? `${Math.round(w.tempF)}°F` : null, ok(w.windMph) ? `wind ${Math.round(w.windMph)} mph${ok(w.gustMph) ? ` (gusts ${Math.round(w.gustMph)})` : ""}` : null, ok(w.precipChance) ? `${Math.round(w.precipChance)}% chance of rain or snow` : null].filter(Boolean);
+  return `${maybeShut ? "If the roof is open: " : ""}${bits.join(", ") || "–"} at kickoff`;
+}
+
+function SideLine({ s, home }: { s: Side; home: boolean }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs uppercase tracking-wider text-muted">{home ? "Home" : "Away"} · {s.team}</p>
+      <p className="text-sm">
+        QB <span className="font-medium">{s.qb.qb?.name ?? "–"}</span>
+        <span className="text-xs text-muted"> ({s.qb.source}{s.qb.injury ? `, ${s.qb.injury.toLowerCase()}` : ""})</span>
+        {s.qbChange && <span className="ml-1 rounded bg-down/10 px-1 text-xs text-down">new starter</span>}
+      </p>
+      <p className="text-xs text-muted">
+        Rest {s.rest != null ? `${s.rest} days` : "–"} · travel {s.miles != null ? `${whole(s.miles)} mi` : "–"} · Elo {whole(s.elo)}
+      </p>
+      <p className="text-xs text-muted">
+        EPA ranks: net {ord(s.netRank)}, pass O {ord(s.passOffRank)}, rush O {ord(s.rushOffRank)}, pass D {ord(s.passDefRank)}, rush D {ord(s.rushDefRank)}
+      </p>
+      {s.out.length > 0 && (
+        <p className="text-xs">
+          <span className="text-down">Out or doubtful:</span> {s.out.slice(0, 6).map((i) => `${i.name} (${i.pos})`).join(", ")}
+          {s.out.length > 6 ? ` and ${s.out.length - 6} more` : ""}
+        </p>
+      )}
+      {s.questionable.length > 0 && <p className="text-xs text-muted">Questionable: {s.questionable.map((i) => `${i.name} (${i.pos})`).join(", ")}</p>}
+    </div>
+  );
+}
+
+export function MatchupCard({ m, weather, prices, onTeam }: { m: Matchup; weather?: Weather; prices?: { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }; onTeam: (team: string) => void }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-semibold">
+            <button type="button" className="underline-offset-2 hover:underline" onClick={() => onTeam(m.away.team)}>{m.away.team}</button>
+            {m.neutral ? " vs " : " at "}
+            <button type="button" className="underline-offset-2 hover:underline" onClick={() => onTeam(m.home.team)}>{m.home.team}</button>
+            {m.div && <span className="ml-2 text-xs font-normal text-muted">division game</span>}
+          </h2>
+          <p className="font-mono text-xs text-muted" suppressHydrationWarning>
+            {m.played ? `Final: ${m.away.team} ${m.awayScore}, ${m.home.team} ${m.homeScore}` : kickoffText(m.kickoff)}
+          </p>
+        </div>
+        <p className="mt-1 text-xs text-muted">{m.stadium || "–"}{m.neutral ? " (neutral site)" : ""} · {weatherText(m, weather)}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-4 px-4 py-3 sm:grid-cols-2">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-muted">Chance {m.home.team} wins</p>
+          <PriceRow label="Betting market (moneyline, margin removed)" home={m.market.home} />
+          <PriceRow label="Kalshi" home={prices?.kalshi?.home} sub={exchangeSub(prices?.kalshi)} />
+          <PriceRow label="Polymarket" home={prices?.polymarket?.home} sub={exchangeSub(prices?.polymarket)} />
+          <PriceRow label={MODEL_PASSED ? "Model" : CALIBRATED ? "Model (being tested)" : "Model rating (being tested)"} home={m.model?.home} tone="text-muted" />
+          <PriceRow label="Elo alone (being tested)" home={m.eloHome} tone="text-muted" />
+          <div className="mt-1 flex items-baseline justify-between gap-2 border-t border-border pt-1">
+            <span className="text-xs text-muted">Spread: market / model</span>
+            <span className="font-mono text-sm">{spreadText(m, m.market.spread)} <span className="text-muted">/ {spreadText(m, m.model?.margin)}</span></span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs text-muted">Total points (market)</span>
+            <span className="font-mono text-sm">{num(m.market.total, 1)}</span>
+          </div>
+          {m.firstSpread != null && m.market.spread != null && m.firstSpread !== m.market.spread && (
+            <p className="text-xs text-muted">The spread moved from {spreadText(m, m.firstSpread)} since the site first read it this week.</p>
+          )}
+        </div>
+        <div className="space-y-3">
+          <SideLine s={m.away} home={false} />
+          <SideLine s={m.home} home />
+        </div>
+      </div>
+      {m.notes.length > 0 && (
+        <ul className="border-t border-border px-4 py-2 text-xs text-muted">
+          {m.notes.map((n) => (
+            <li key={n}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Moved({ view }: { view: NflDeskView }) {
+  const mv = view.core.data?.moved;
+  if (!mv) return null;
+  const list = (title: string, rows: Array<{ text: string }>) => (
+    <div className="min-w-0 rounded-xl border border-border bg-bg px-3 py-2">
+      <p className="text-xs text-muted">{title}</p>
+      {rows.length ? (
+        <ul className="mt-1 space-y-0.5 text-sm">
+          {rows.map((r) => (
+            <li key={r.text}>{r.text}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-sm text-muted">Nothing to show.</p>
+      )}
+    </div>
+  );
+  const exchanges = Object.entries(view.exchanges.data ?? {})
+    .flatMap(([id, p]) => (["kalshi", "polymarket"] as const).map((venue) => ({ id, venue, p: p[venue] })))
+    .filter((x) => x.p && ok(x.p.changeDay) && Math.abs(x.p.changeDay) >= 0.03)
+    .sort((a, b) => Math.abs(b.p!.changeDay!) - Math.abs(a.p!.changeDay!))
+    .slice(0, 6)
+    .map((x) => {
+      const m = view.core.data?.matchups.find((g) => g.id === x.id);
+      return { text: `${m ? `${m.away.team} at ${m.home.team}` : x.id}: ${x.venue === "kalshi" ? "Kalshi" : "Polymarket"} ${x.p!.side} ${x.p!.changeDay! > 0 ? "up" : "down"} ${Math.abs(Math.round(x.p!.changeDay! * 100))} pts today` };
+    });
+  return (
+    <section className="rounded-xl border border-border bg-surface px-4 py-3">
+      <h2 className="text-sm font-medium">What moved this week</h2>
+      <p className="text-xs text-muted">Since week {mv.week ?? "–"}'s games and since the site first read this week's lines. Facts, not forecasts.</p>
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {list("Biggest Elo changes from the last game", mv.elo)}
+        {list("EPA-per-play rank changes", mv.epa)}
+        {list("Point spreads that moved", mv.lines)}
+        {list("Quarterback changes and flags", mv.qb)}
+        {list("Skill players out or doubtful", mv.injuries.slice(0, 10))}
+        {list("Exchange prices that moved 3 points or more today", exchanges)}
+      </div>
+    </section>
+  );
+}
+
+function Record({ view }: { view: NflDeskView }) {
+  const r = nflGameResults;
+  const f = view.forward;
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="px-4 py-3">
+        <h2 className="text-sm font-medium">The model's record against the betting market</h2>
+        <p className="mt-1 text-sm">{r.headline}</p>
+        <p className="mt-1 text-xs text-muted">Register entries 2026-12-05-nfl-game-model-history (history) and 2026-12-05-nfl-game-model-forward (from week 14 of 2026, written before each kickoff). Fitted on {r.train[0]}–{r.train[1]}, tested on {r.test[0]}–{r.test[1]}, never shuffled.</p>
+      </div>
+      <Fold summary="The four registered parts" hint={r.passed.length ? `${r.passed.length} passed` : "none passed"} className="border-t border-border">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-normal">Part</th>
+                <th className="py-1 pr-3 font-normal">Verdict</th>
+                <th className="py-1 font-normal">Numbers</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.parts.map((p) => (
+                <tr key={p.id} className="border-t border-border align-top">
+                  <td className="py-1 pr-3">{p.id}. {p.label}</td>
+                  <td className={`py-1 pr-3 ${p.pass ? "text-up" : "text-down"}`}>{p.verdict}</td>
+                  <td className="py-1 font-mono text-xs">
+                    {p.id === "A" && `market minus model log loss ${num(r.partA.mean, 4)} (t ${num(r.partA.t, 1)}); halves ${num(r.partA.firstHalf, 4)} / ${num(r.partA.secondHalf, 4)}`}
+                    {p.id === "B" && `slope ${num(r.partB.slope, 2)}, intercept ${num(r.partB.intercept, 2)} (market: ${num(r.partB.marketSlope, 2)}, ${num(r.partB.marketIntercept, 2)})`}
+                    {p.id === "C" && `${whole(r.partC.picks)} picks, ${whole(r.partC.wins)} won, ${num(r.partC.mean * 100, 1)}% per unit (t ${num(r.partC.t, 1)})`}
+                    {p.id === "D" && `${whole(r.partD.picks)} picks, ${whole(r.partD.wins)} won, ${whole(r.partD.pushes)} pushes, ${num(r.partD.mean * 100, 1)}% per unit (t ${num(r.partD.t, 1)})`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-xs text-muted">Where the model's and the market's favourites differed ({whole(r.favouritesDiffer.games)} games), the market's was right {whole(r.favouritesDiffer.marketRight)} times and the model's {whole(r.favouritesDiffer.modelRight)}.</p>
+      </Fold>
+      <Fold summary="Season by season" hint={`${r.bySeason.length} seasons`} className="border-t border-border">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[480px] text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-normal">Season</th>
+                <th className="py-1 pr-3 text-right font-normal">Games</th>
+                <th className="py-1 pr-3 text-right font-normal">Market log loss</th>
+                <th className="py-1 pr-3 text-right font-normal">Model log loss</th>
+                <th className="py-1 text-right font-normal">Elo alone</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {r.bySeason.map((s) => (
+                <tr key={s.season} className="border-t border-border">
+                  <td className="py-1 pr-3 font-sans">{s.season}</td>
+                  <td className="py-1 pr-3 text-right">{s.games}</td>
+                  <td className="py-1 pr-3 text-right">{num(s.market.logLoss, 3)}</td>
+                  <td className="py-1 pr-3 text-right">{num(s.model.logLoss, 3)}</td>
+                  <td className="py-1 text-right">{num(s.elo.logLoss, 3)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Fold>
+      <Fold summary="Calibration: when it said X%, how often the home side won" hint="ten bands" className="border-t border-border">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[460px] text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-normal">Chance band</th>
+                <th className="py-1 pr-3 text-right font-normal">Model: games, said, happened</th>
+                <th className="py-1 text-right font-normal">Market: games, said, happened</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {r.reliability.model.map((b, i) => {
+                const k = r.reliability.market[i];
+                return (
+                  <tr key={b.from} className="border-t border-border">
+                    <td className="py-1 pr-3 font-sans">{Math.round(b.from * 100)}–{Math.round(b.to * 100)}%</td>
+                    <td className="py-1 pr-3 text-right">{b.n} · {pct(b.said)} · {pct(b.happened)}</td>
+                    <td className="py-1 text-right">{k.n} · {pct(k.said)} · {pct(k.happened)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Fold>
+      <Fold summary="Forward record from week 14 of 2026" hint={f ? `${f.graded} graded, filling in` : "not read"} className="border-t border-border">
+        {f ? (
+          <p className="text-sm">
+            {whole(f.written)} games written before kickoff; {whole(f.graded)} graded ({whole(f.withMarket)} with a market price). Log loss so far: model {num(f.modelLogLoss, 3)}, market {num(f.marketLogLoss, 3)}. Filling in: nothing is decided until {f.need} graded games or the end of the 2027 regular season.
+          </p>
+        ) : (
+          <p className="text-sm text-muted">The forward record could not be read just now.</p>
+        )}
+      </Fold>
+      <Fold summary="What the model uses, and what it leaves out" className="border-t border-border">
+        <div className="space-y-1 text-xs text-muted">
+          <p>Inputs: an Elo rating (every game since 1999, home field 48 points, a third of the way back to average each summer), EPA per play for offense and defense (nflverse's team statistics, which it sums from its play-by-play; the last 20 games, recent games weighted more), the rest gap, the away team's travel, a change of starting quarterback, and home field. Fitted coefficients: {r.fit.names.map((n, i) => `${n} ${num(r.fit.coef[i], 2)}`).join(", ")}; spread of outcomes {num(r.fit.s, 1)} points.</p>
+          <p>{r.note}</p>
+          <p>Weather, injuries other than the quarterback, and the exchange prices are shown for context only; the model does not use them.</p>
+          <p>Nothing on this page is advice, and no stake size is suggested anywhere.</p>
+        </div>
+      </Fold>
+    </section>
+  );
+}
+
+/** The NFL desk: this week's matchups, what moved, team pages and the model's record against the market. */
+export function NflDesk() {
+  const fetchView = useServerFn(loadNflDeskView);
+  const [view, setView] = useState<NflDeskView | null | undefined>(undefined);
+  const [team, setTeam] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchView()
+      .then((v) => alive && setView(v ?? null))
+      .catch(() => alive && setView(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchView]);
+  const core = view?.core.data ?? null;
+  const teams = useMemo(() => (core?.teams ?? []).map((t) => t.team).sort(), [core]);
+
+  if (view === undefined) return <p className="text-sm text-muted">Reading this week's matchups…</p>;
+  if (view === null) return <p className="text-sm text-muted">The NFL matchups could not be read just now.</p>;
+  return (
+    <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface px-4 py-4">
+        <p className="text-xs uppercase tracking-wider text-muted">NFL matchups · {core ? `${core.season} week ${core.week}` : "–"}</p>
+        <h1 className="mt-1 text-xl font-semibold">Every game: the market, the exchanges, and a model being tested</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">{modelStanding()}</p>
+        <div className="mt-2 space-y-0.5 text-xs text-muted">
+          <p>Schedule, lines, team statistics, injury report and depth charts from nflverse <ReadAt at={view.core.readAt} every="6 hours" />{core?.depthAt ? ` (depth chart of ${core.depthAt.slice(0, 10)}, injury report week ${core.injuryWeek ?? "–"})` : ""}.</p>
+          <p>Stadium forecasts from Open-Meteo <ReadAt at={view.weather.readAt} every="3 hours" />. Kalshi and Polymarket prices as stored by this site <ReadAt at={view.exchanges.readAt} every="1 hour" />.</p>
+          {[view.core.note, view.weather.note, view.exchanges.note].filter(Boolean).map((n) => (
+            <p key={n!} className="text-down">{n}</p>
+          ))}
+          {core && core.leftOut.length > 0 && <p>Left out of the last read: {core.leftOut.join("; ")}.</p>}
+        </div>
+        {teams.length > 0 && (
+          <label className="mt-3 block text-xs text-muted">
+            Team page{" "}
+            <select value={team ?? ""} onChange={(e) => setTeam(e.target.value || null)} className="ml-1 min-h-9 rounded-lg border border-border bg-bg px-2 text-sm text-fg">
+              <option value="">This week's games</option>
+              {teams.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </section>
+
+      {core && team && <NflTeamPage core={core} team={team} onClose={() => setTeam(null)} onTeam={setTeam} />}
+
+      {core && !team && (
+        <>
+          <Moved view={view} />
+          {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {core.matchups.map((m) => (
+              <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} onTeam={setTeam} />
+            ))}
+          </div>
+        </>
+      )}
+      <Record view={view} />
+    </div>
+  );
+}

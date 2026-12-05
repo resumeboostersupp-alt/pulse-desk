@@ -8,12 +8,14 @@ import type { BaseTally } from "@/lib/cheap-forward";
 import { COLLECTOR_EVERY_MIN, FIGURES_PER_PASS, finishSentence } from "@/lib/cheap-growth-pace";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { ContextFigures, ContextLines, Hidden, LeanCell, OPTIONS_LEAN_LABEL, type ContextKit } from "@/components/cheap-context";
+import { passes, sortRows, type Filterable } from "@/lib/cheap-context";
 
 /** Matches LivePrices in cheap-stocks.tsx. */
 type LivePrices = Record<string, { price: number; asOf: number | null }>;
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
-const signed = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+const signed = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%` : "–");
 const money = (x: number) => (Number.isFinite(x) ? `$${x.toFixed(x < 2 ? 3 : 2)}` : "n/a");
 
 /** A dollar amount in short form: $1.2B (billion), $3.4M (million), $560K (thousand). */
@@ -86,14 +88,70 @@ function RecordLine({ t, base }: { t: GrowthTally; base: BaseTally }) {
   );
 }
 
-function ListTable({ rows, live, day }: { rows: GrowthRow[]; live?: LivePrices; day: string | null }) {
+function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePrices; day: string | null; kit?: ContextKit }) {
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock met this rule{day ? ` on ${day}` : ""}.</p>;
+  const today = new Date().toISOString().slice(0, 10);
+  const view = kit?.view ?? null;
+  const priceOf = (r: GrowthRow) => {
+    const now = live?.[r.symbol];
+    return now && Number.isFinite(now.price) && now.price > 0 ? now.price : Number.isFinite(r.close) ? r.close : null;
+  };
+  // The growth rows carry no list place of their own; "rank" keeps the order the list gave them.
+  const all: Array<Filterable & { r: GrowthRow }> = rows.map((r, i) => ({ r, symbol: r.symbol, price: priceOf(r), ret: null, rank: i + 1, ctx: view?.rows[r.symbol] ?? null, lists: kit?.lists[r.symbol] ?? 0 }));
+  const shown = kit ? sortRows(all.filter((x) => passes(x, kit.filters)), kit.sort) : all;
+  const compact = kit?.compact ?? false;
+  const priceCell = (r: GrowthRow) => {
+    const now = live?.[r.symbol];
+    const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
+    return fresh ? (
+      <span title={`Live. Close on ${day} was ${money(r.close)}.`}>
+        {money(fresh.price)} {Number.isFinite(r.close) && r.close > 0 && <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>}
+      </span>
+    ) : (
+      <span title={`Close on ${day}`}>{money(r.close)}</span>
+    );
+  };
   return (
-    <div className="mt-3 overflow-x-auto">
+    <div className="mt-3">
+      {/* Phones: one card a stock instead of the nine-column table. */}
+      <ul className="space-y-2 sm:hidden">
+        {shown.map(({ r, ctx }) => {
+          const f = r.facts;
+          return (
+            <li key={r.symbol} className="rounded-lg border border-border p-2.5 text-sm">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="min-w-0 truncate">
+                  <span className="font-mono font-medium">{r.symbol}</span> {!compact && <span className="text-xs text-muted">{r.name}</span>}
+                </span>
+                <span className="shrink-0 font-mono">{priceCell(r)}</span>
+              </div>
+              {!r.counted && <p className="text-[10px] text-muted">listed earlier, not counted again</p>}
+              <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
+                <div><dt className="inline text-muted">Quarter revenue </dt><dd className="inline font-mono">{f ? usd(f.revenue) : "–"}</dd></div>
+                <div><dt className="inline text-muted">On a year earlier </dt><dd className="inline font-mono">{dash(f?.yoy)}</dd></div>
+                <div><dt className="inline text-muted">Quarters up </dt><dd className="inline font-mono">{f && f.rises != null ? `${f.rises} of ${f.steps}` : "–"}</dd></div>
+                <div><dt className="inline text-muted">Last four quarters </dt><dd className="inline font-mono">{usd(f?.ttm)}</dd></div>
+                <div className="col-span-2">
+                  <dt className="inline text-muted">Cash </dt>
+                  <dd className="inline font-mono">{usd(f?.cash)}</dd>
+                  {f && f.runway != null && Number.isFinite(f.runway) && <span className="text-[10px] text-muted"> · {f.runway.toFixed(1)} quarters at the last quarter's use</span>}
+                  {f?.noBurn && <span className="text-[10px] text-muted"> · not using cash</span>}
+                </div>
+                {kit && <div className="col-span-2 flex items-center gap-1"><dt className="text-muted">Options</dt><dd><LeanCell symbol={r.symbol} kit={kit} /></dd></div>}
+              </dl>
+              {f && <p className="mt-0.5 text-[10px] text-muted">Figures to {f.latestEnd}{f.firstRevenue ? "; first revenue on file" : ""}</p>}
+              {!compact && <p className="mt-1 text-xs">{r.summary}{r.ageNote && <span className="block text-muted">{r.ageNote}</span>}</p>}
+              {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
+              {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
+            </li>
+          );
+        })}
+      </ul>
+      <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[56rem] text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wider text-muted">
-            <th className="py-1 pr-3 font-medium">Symbol</th>
+            <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Symbol</th>
             <th className="py-1 pr-3 font-medium">Name</th>
             <th className="py-1 pr-3 text-right font-medium">Price</th>
             <th className="py-1 pr-3 text-right font-medium">Latest quarter revenue</th>
@@ -101,30 +159,22 @@ function ListTable({ rows, live, day }: { rows: GrowthRow[]; live?: LivePrices; 
             <th className="py-1 pr-3 text-right font-medium">Quarters up</th>
             <th className="py-1 pr-3 text-right font-medium">Last four quarters</th>
             <th className="py-1 pr-3 text-right font-medium">Cash</th>
+            {kit && <th className="py-1 pr-3 font-medium" title={OPTIONS_LEAN_LABEL}>Options lean</th>}
             <th className="py-1 font-medium">The business, in plain words</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
-            const now = live?.[r.symbol];
-            const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
+          {shown.map(({ r, ctx }) => {
             const f = r.facts;
             return (
-              <tr key={r.symbol} className="border-t border-border align-top">
-                <td className="py-1.5 pr-3 font-mono">
+              <tr key={r.symbol} className={`border-t border-border align-top ${compact ? "whitespace-nowrap" : ""}`}>
+                <td className="sticky left-0 z-10 bg-surface py-1.5 pr-3 font-mono">
                   {r.symbol}
                   {!r.counted && <span className="block text-[10px] text-muted" title={`Already counted in this list in the last ${GROWTH_RULE.horizon} sessions, so not counted again in the record.`}>listed earlier</span>}
+                  {!compact && kit && <span className="block max-w-[18rem]"><ContextLines c={ctx ?? undefined} today={today} /></span>}
                 </td>
                 <td className="max-w-[12rem] truncate py-1.5 pr-3" title={r.name}>{r.name}</td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
-                  {fresh ? (
-                    <span title={`Live. Close on ${day} was ${money(r.close)}.`}>
-                      {money(fresh.price)} <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>
-                    </span>
-                  ) : (
-                    <span title={`Close on ${day}`}>{money(r.close)}</span>
-                  )}
-                </td>
+                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{priceCell(r)}</td>
                 <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
                   {f ? usd(f.revenue) : "–"}
                   {f && <span className="block text-[10px] text-muted">to {f.latestEnd}</span>}
@@ -141,15 +191,19 @@ function ListTable({ rows, live, day }: { rows: GrowthRow[]; live?: LivePrices; 
                   {f && f.runway != null && Number.isFinite(f.runway) && <span className="block text-[10px] text-muted">{f.runway.toFixed(1)} quarters at the last quarter's use</span>}
                   {f?.noBurn && <span className="block text-[10px] text-muted">not using cash</span>}
                 </td>
-                <td className="min-w-[16rem] py-1.5">
+                {kit && <td className="py-1.5 pr-3"><LeanCell symbol={r.symbol} kit={kit} /></td>}
+                <td className={`${compact ? "max-w-[24rem] truncate" : "min-w-[16rem]"} py-1.5`} title={compact ? r.summary : undefined}>
                   {r.summary}
-                  {r.ageNote && <span className="block text-xs text-muted">{r.ageNote}</span>}
+                  {!compact && r.ageNote && <span className="block text-xs text-muted">{r.ageNote}</span>}
                 </td>
               </tr>
             );
           })}
         </tbody>
       </table>
+      </div>
+      {kit && <Hidden shown={shown.length} total={rows.length} />}
+      {kit && <p className="mt-1 text-xs text-muted">{OPTIONS_LEAN_LABEL}. The lines under each symbol are filed facts read for context; none is used by these lists' rules or records.</p>}
       <p className="mt-1 text-xs text-muted">
         The figures the rule read, as the source reported them on the list's day. "On a year earlier" is the latest quarter's revenue against the same quarter a year before; where the source rounds its figures, the smaller line is the range the true change could lie in. "Quarters up" counts how many of the last quarter-to-quarter steps rose. K is thousand, M million, B billion. These are descriptions of filed figures, not a tested signal.
       </p>
@@ -239,8 +293,8 @@ function JudgementLine({ t }: { t: GrowthTally }) {
  * and each list carries its forward record. Pass `load` (even while it is still
  * undefined, i.e. loading) to reuse a parent's fetch; leave the prop out to fetch here.
  */
-export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad | null }) {
-  const { live } = props;
+export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad | null; /** The Under $10 page's filters, sort, row mode and context; leave out to show the lists unfiltered. */ kit?: ContextKit }) {
+  const { live, kit } = props;
   // The prop's presence, not its value, decides: a parent still loading passes undefined and must not cause a second fetch.
   const external = "load" in props;
   const own = useCheapGrowth(!external);
@@ -294,7 +348,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
               </Pill>
             </div>
             <p className="mt-1 text-sm text-muted">{l.blurb}</p>
-            <ListTable rows={l.rows} live={live} day={board.day} />
+            <ListTable rows={l.rows} live={live} day={board.day} kit={kit} />
             <div className="mt-3 space-y-1.5">
               <RecordLine t={l.forward} base={board.base} />
               <p className="text-xs text-muted">
@@ -312,7 +366,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                 <p className="text-xs text-muted">
                   This is a check on the good-news list, not a list of its own: the same rule with the headline score reversed. If it did as well as the list above, the headlines would be adding nothing. It has not passed any test.
                 </p>
-                <ListTable rows={board.flippedRows} live={live} day={board.day} />
+                <ListTable rows={board.flippedRows} live={live} day={board.day} kit={kit} />
                 <div className="mt-3 space-y-1.5">
                   <RecordLine t={board.flipped} base={board.base} />
                   <p className="text-xs text-muted">

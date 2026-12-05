@@ -779,7 +779,7 @@ export async function runClaimed(options: Parameters<typeof runCollector>[0] & {
   }
 }
 
-export type Spike = { symbol: string; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[] };
+export type Spike = { symbol: string; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[]; /** Shares traded that day and the average of the 20 sessions before (display only; absent on rows stored before 2026-12-05). */ volume?: number; avgVolume?: number };
 
 /**
  * Heavy-volume days from the latest stored session. The scan has no volume, so
@@ -816,12 +816,15 @@ async function collectSpikes(sql: Sql): Promise<string> {
         const day = spikeAt(bars, at);
         if (!day || day.volumeRatio < SPIKE_VOLUME) return;
         const kinds = SPIKE_KINDS.filter((kind) => kind.is(day)).map((kind) => kind.id);
-        if (kinds.length) rows.push({ symbol, ret1: day.ret1, z: day.z, volumeRatio: day.volumeRatio, closeAt: day.closeAt, close: bars[at].c, kinds });
+        const avgVolume = at >= 20 ? bars.slice(at - 20, at).reduce((sum, bar) => sum + bar.v, 0) / 20 : NaN;
+        if (kinds.length) rows.push({ symbol, ret1: day.ret1, z: day.z, volumeRatio: day.volumeRatio, closeAt: day.closeAt, close: bars[at].c, kinds, volume: bars[at].v, ...(Number.isFinite(avgVolume) ? { avgVolume } : {}) });
       } catch { /* one stock can fail */ }
     }));
   }
   if (moved.length && !read) return "spikes: the volume lookups failed";
   rows.sort((a, b) => b.volumeRatio - a.volumeRatio);
+  // The previous session's list is kept once, so the page can show how each name did the next day ("day 2").
+  await sql`insert into kv (key, value, at) select 'spikes-prev', value, at from kv where key = 'spikes' and value->>'day' <> ${meta.day} on conflict (key) do update set value = excluded.value, at = excluded.at`;
   await sql`insert into kv (key, value, at) values ('spikes', ${JSON.stringify({ day: meta.day, checked: read, moved: moved.length, tries: Number(have?.tries ?? 0) + 1, rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return `spikes ${rows.length} of ${read} big movers`;
 }
@@ -1024,6 +1027,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     exams: async () => (await import("@/lib/exam-ledger.server")).collectExams(Date.now()),
     "weather forward": () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()),
     "props book": async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql),
+    "nfl desk": async () => (await import("@/lib/nfl-data.server")).collectNflDesk(sql),
     "props gate": async () => {
       // The freezer lists settled events on the exchange, so it takes one turn every six hours, not one a pass.
       const turn = await sql.query(`insert into kv (key, value, at) values ('props-gate-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - interval '6 hours' returning key`);
@@ -1036,8 +1040,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade cheap": async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql),
     "exploder forward": async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql),
     "grade exploder forward": async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql),
+    "breakout forward": async (until) => (await import("@/lib/breakout-forward.server")).collectBreakoutForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "cheap growth": async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql),
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
+    "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),
     options: async () => (await import("@/lib/options-activity.server")).collectOptions(sql),
     "grade options": async () => (await import("@/lib/options-activity.server")).gradeOptions(sql),

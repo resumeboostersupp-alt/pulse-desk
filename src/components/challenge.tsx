@@ -8,6 +8,7 @@ import { challengeResults } from "@/lib/challenge-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { Fold } from "@/components/ui/fold";
 import { StockFactsFor } from "@/components/stock-facts";
+import { dateFractions, drawdowns, monthlyReturns, signedPct } from "@/lib/desk-figures";
 
 const money = (x: number, digits = 2) => `$${x.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 /** "takes about N years", or "never gets" when the rate never reaches the goal. */
@@ -25,7 +26,13 @@ function ValueChart({ history }: { history: Array<{ day: string; value: number; 
   const lo = Math.min(...all, CHALLENGE_START);
   const hi = Math.max(...all, CHALLENGE_START);
   const span = hi - lo || 1;
-  const x = (k: number) => pad.l + (k / (pts.length - 1)) * (W - pad.l - pad.r);
+  // Points sit on a calendar axis, so a weekend or a missed session shows as a gap in time, not as one step (audit upgrade).
+  const frac = dateFractions(pts.map((p) => p.day));
+  const x = (k: number) => pad.l + frac[k] * (W - pad.l - pad.r);
+  // Month ticks along the bottom: the first marked day of each month, thinned to at most six labels.
+  const ticks = pts.map((p, k) => ({ k, month: p.day.slice(0, 7) })).filter((t, i, all) => i === 0 || all[i - 1].month !== t.month);
+  const step = Math.max(1, Math.ceil(ticks.length / 6));
+  const shownTicks = ticks.filter((_, i) => i % step === 0);
   const y = (v: number) => pad.t + (1 - (v - lo) / span) * (H - pad.t - pad.b);
   const line = (get: (p: (typeof pts)[number]) => number | undefined) => {
     let d = "";
@@ -48,7 +55,17 @@ function ValueChart({ history }: { history: Array<{ day: string; value: number; 
         <line x1={pad.l} x2={W - pad.r} y1={y(CHALLENGE_START)} y2={y(CHALLENGE_START)} stroke="currentColor" strokeOpacity="0.25" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
         {hasBench && <path d={line((p) => p.bench)} fill="none" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />}
         <path d={line((p) => p.value)} fill="none" stroke="currentColor" className="text-primary" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        {shownTicks.map((t) => (
+          <line key={t.month} x1={x(t.k)} x2={x(t.k)} y1={H - pad.b} y2={H - pad.b + 4} stroke="currentColor" strokeOpacity="0.4" vectorEffect="non-scaling-stroke" />
+        ))}
       </svg>
+      <div className="relative h-4 text-[10px] text-muted" aria-hidden="true">
+        {shownTicks.map((t) => (
+          <span key={t.month} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(x(t.k) / W) * 100}%` }}>
+            {new Date(`${t.month}-15T12:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "2-digit", timeZone: "UTC" })}
+          </span>
+        ))}
+      </div>
       <figcaption className="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs text-muted">
         <span>{pts[0].day} to {pts[pts.length - 1].day} · scale {money(lo, 0)} to {money(hi, 0)}</span>
         <span>
@@ -85,6 +102,10 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
   const complete = outside.equal;
   const trades = account?.trades ?? [];
   const peak = history.reduce((max, point) => Math.max(max, point.value), CHALLENGE_START);
+  const dd = drawdowns(history);
+  const months = monthlyReturns(history);
+  // Each holding's share of the account at the newest prices (cash counted), shown beside its worth.
+  const holdingsTotal = (result?.holdings ?? []).reduce((sum, h) => sum + (Number.isFinite(h.value) ? h.value : 0), 0) + (account?.cash ?? 0);
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
@@ -119,6 +140,20 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             <p className="text-xs text-muted">{account && value != null ? `paid in trading costs. ${value < peak ? `${signed(value / peak - 1)} from its high.` : "At its high."}` : "—"}</p>
           </div>
         </div>
+        {dd && history.length > 1 && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-border bg-bg px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">Below its high</p>
+              <p className={`mt-1 font-mono text-xl ${dd.now < 0 ? "text-down" : ""}`}>{dd.now < 0 ? signedPct(dd.now, 2) : "At its high"}</p>
+              <p className="text-xs text-muted">High {money(dd.peak)} on {dd.peakDay}. Worst fall so far {signedPct(dd.worst, 2)}.</p>
+            </div>
+            <div className="rounded-xl border border-border bg-bg px-4 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-muted">The yardstick below its high</p>
+              <p className={`mt-1 font-mono text-xl ${(dd.benchNow ?? 0) < 0 ? "text-down" : ""}`}>{dd.benchNow == null ? "–" : dd.benchNow < 0 ? signedPct(dd.benchNow, 2) : "At its high"}</p>
+              <p className="text-xs text-muted">Its worst fall so far {signedPct(dd.benchWorst, 2)}, over the same {history.length} marked sessions.</p>
+            </div>
+          </div>
+        )}
         {(() => {
           const bench = history.at(-1)?.bench;
           if (value == null || bench == null) return null;
@@ -289,6 +324,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                   <th className="px-2 py-2 font-medium">Paid</th>
                   <th className="px-2 py-2 font-medium">Last close{result?.pricedAt ? ` (${result.pricedAt})` : ""}</th>
                   <th className="px-2 py-2 font-medium">Worth</th>
+                  <th className="px-2 py-2 font-medium">Share</th>
                   <th className="px-4 py-2 font-medium">Change</th>
                 </tr>
               </thead>
@@ -305,6 +341,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                     <td className="px-2 py-2">{money(h.paid)}</td>
                     <td className="px-2 py-2">{money(h.price)}</td>
                     <td className="px-2 py-2">{money(h.value)}</td>
+                    <td className="px-2 py-2">{holdingsTotal > 0 && Number.isFinite(h.value) ? `${((h.value / holdingsTotal) * 100).toFixed(1)}%` : "–"}</td>
                     <td className={`px-4 py-2 ${h.price >= h.paid ? "text-up" : "text-down"}`}>{signed(h.price / h.paid - 1)}</td>
                   </tr>
                 ))}
@@ -390,6 +427,32 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             <p className="text-xs text-muted">The account's value at every stored close, against the yardstick. {history.length < 20 ? "This is far too few sessions to mean anything yet." : "A line being ahead for a stretch is not a finding; the test above says what would be."}</p>
           </div>
           <ValueChart history={history} />
+          {months.length > 0 && (
+            <div className="overflow-x-auto border-t border-border">
+              <table className="w-full text-left text-xs">
+                <caption className="px-4 pt-3 text-left text-[11px] uppercase tracking-wider text-muted">Month by month, from the last mark of the month before</caption>
+                <thead className="text-[11px] uppercase tracking-wider text-muted">
+                  <tr>
+                    <th className="px-4 py-1 font-medium">Month</th>
+                    <th className="px-2 py-1 text-right font-medium">Account</th>
+                    <th className="px-2 py-1 text-right font-medium">Yardstick</th>
+                    <th className="px-4 py-1 text-right font-medium">Gap</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono">
+                  {[...months].reverse().map((m) => (
+                    <tr key={m.month} className="border-t border-border">
+                      <td className="px-4 py-1.5">{m.month}{m.running ? <span className="ml-1 font-sans text-muted">(so far)</span> : null}</td>
+                      <td className={`px-2 py-1.5 text-right ${m.own == null ? "text-muted" : m.own >= 0 ? "text-up" : "text-down"}`}>{signedPct(m.own, 2)}</td>
+                      <td className="px-2 py-1.5 text-right text-muted">{signedPct(m.bench, 2)}</td>
+                      <td className="px-4 py-1.5 text-right">{m.own != null && m.bench != null ? signedPct(m.own - m.bench, 2) : "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="px-4 pb-3 pt-1 text-[11px] text-muted">The first month runs from the opening mark. A month or two ahead or behind is not a finding.</p>
+            </div>
+          )}
           <ul className="divide-y divide-border font-mono text-xs">
             {[...history].reverse().slice(0, 30).map((point, k, list) => {
               const prior = list[k + 1]?.value;

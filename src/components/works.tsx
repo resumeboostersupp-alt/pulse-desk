@@ -10,6 +10,8 @@ import { shortSignalResults } from "@/lib/short-signal-results";
 import { priceDrivers } from "@/lib/price-drivers";
 import { fundTiming } from "@/lib/fund-timing-results";
 import { pullbackRepeat } from "@/lib/pullback-repeat-results";
+import { useState } from "react";
+import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -32,6 +34,18 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
   const passedSince = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves")).length;
   const held = (now?.funds ?? []).filter((fund) => fund.up !== false);
   const out = (now?.funds ?? []).filter((fund) => fund.up === false);
+  // Sorting by room to the line puts the funds nearest a change of reading first (a display order only).
+  const [byRoom, setByRoom] = useState(false);
+  const roomOf = (fund: { price: number; exit: number | null; line: number | null }) => {
+    const level = fund.exit ?? fund.line;
+    const r = level ? fund.price / level - 1 : null;
+    return r != null && Number.isFinite(r) ? r : null;
+  };
+  const fundRows = now ? (byRoom ? [...now.funds].sort((a, b) => Math.abs(roomOf(a) ?? Infinity) - Math.abs(roomOf(b) ?? Infinity)) : now.funds) : [];
+  // How many trading sessions are left to the month-end check, and whether the readings are behind the last close.
+  const checkOn = now?.funds[0]?.checkOn ?? null;
+  const sessionsLeft = now && checkOn ? sessionsBetween(now.asOf, checkOn) : null;
+  const behind = now ? sessionsBetween(now.asOf, lastClosedSession(Date.now())) : 0;
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
@@ -93,6 +107,17 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         {now === undefined && <p className="px-4 py-6 text-sm text-muted">Loading the funds…</p>}
         {now === null && <p className="px-4 py-6 text-sm text-down">The fund prices did not load.</p>}
         {now && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-xs">
+            <span className="text-muted">
+              {sessionsLeft != null && checkOn ? `${sessionsLeft} trading session${sessionsLeft === 1 ? "" : "s"} after the ${now.asOf} close until the ${checkOn} check.` : "Next check: –"}
+            </span>
+            {behind > 1 && <span className="rounded-full border border-down/50 px-2 py-0.5 text-down">These readings are {behind} sessions old: the newest closes did not load.</span>}
+            <button type="button" onClick={() => setByRoom((on) => !on)} aria-pressed={byRoom} className={`ml-auto min-h-9 rounded-full border px-3 ${byRoom ? "border-primary text-primary" : "border-border text-muted"}`}>
+              {byRoom ? "Nearest the line first" : "Sort by room to the line"}
+            </button>
+          </div>
+        )}
+        {now && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-muted">
@@ -103,13 +128,14 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                   <th className="px-2 py-2 font-medium">Exit line</th>
                   <th className="px-2 py-2 font-medium">Room above the line</th>
                   <th className="px-2 py-2 font-medium">Next check</th>
+                  <th className="px-2 py-2 font-medium">Last change</th>
                   <th className="px-2 py-2 font-medium">Pullback day?</th>
                   <th className="px-2 py-2 font-medium">Equal amounts</th>
                   <th className="px-4 py-2 font-medium">Equal risk</th>
                 </tr>
               </thead>
               <tbody className="font-mono text-xs">
-                {now.funds.map((fund) => {
+                {fundRows.map((fund) => {
                   // The level the next month-end close must beat, the same one the action board uses; the plain average is the fallback.
                   const level = fund.exit ?? fund.line;
                   const room = level ? fund.price / level - 1 : null;
@@ -125,6 +151,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                       <td className="px-2 py-2">{level ? money(level) : "–"}</td>
                       <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null || !Number.isFinite(room) ? "–" : signed(room)}</td>
                       <td className="whitespace-nowrap px-2 py-2">{fund.checkOn || "–"}</td>
+                      <td className="whitespace-nowrap px-2 py-2 font-sans">{fund.switched ? <><span className={fund.switched.to === "in" ? "text-up" : "text-down"}>{fund.switched.to === "in" ? "In" : "Out"}</span> <span className="font-mono text-muted">{fund.switched.day}</span></> : "–"}</td>
                       <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "Yes" : `No: ${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low`}</td>
                       <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
                       <td className="px-4 py-2">{parityNow ? pct(parityNow.weights[fund.symbol] ?? 0) : "—"}</td>
@@ -133,7 +160,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                 })}
                 <tr className="border-t border-border text-muted">
                   <td className="px-4 py-2 font-sans">Cash</td>
-                  <td className="px-2 py-2" colSpan={6}></td>
+                  <td className="px-2 py-2" colSpan={7}></td>
                   <td className="px-2 py-2">{trendNow ? pct(trendNow.cash) : "—"}</td>
                   <td className="px-4 py-2">{parityNow ? pct(parityNow.cash) : "—"}</td>
                 </tr>

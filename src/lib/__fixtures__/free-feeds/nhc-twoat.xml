@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="https://purl.org/dc/elements/1.1/">
+  <channel>
+    <pubDate>Wed, 02 Dec 2026 11:00:07 +0000</pubDate>
+    <lastBuildDate>Wed, 02 Dec 2026 11:00:07 +0000</lastBuildDate>
+    <title>Atlantic Tropical Weather Outlook</title>
+    <description>National Hurricane Center - Atlantic Tropical Weather Outlook</description>
+    <link>https://www.nhc.noaa.gov/</link>
+    <copyright>none</copyright>
+    <managingEditor>nhcwebmaster@noaa.gov (nhcwebmaster)</managingEditor>
+    <language>en-us</language>
+    <webMaster>nhcwebmaster@noaa.gov (nhcwebmaster)</webMaster>
+    <image>
+      <url>https://www.nhc.noaa.gov/gifs/xml_logo_nhc.gif</url>
+      <link>https://www.nhc.noaa.gov/</link>
+      <description>NOAA logo</description>
+      <title>Atlantic Tropical Weather Outlook</title>
+      <width>95</width>
+      <height>45</height>
+    </image>
+    <item>
+      <title>Atlantic Tropical Weather Outlook</title>
+      <description>
+        <![CDATA[000<br />ABNT20 KNHC 302309<br />TWOAT <br /><br />Tropical Weather Outlook<br />NWS National Hurricane Center Miami FL<br />700 PM EST Mon Nov 30 2026<br /><br />For the North Atlantic...Caribbean Sea and the Gulf of America:<br /><br />Tropical cyclone formation is not expected during the next 7 days.<br /><br />This is the last regularly scheduled Tropical Weather Outlook of the <br />2026 Atlantic Hurricane Season. Routine issuance of the Tropical <br />Weather Outlook will resume on May 15, 2027. During the off-season, <br />Special Tropical Weather Outlooks will be issued as conditions <br />warrant.<br /><br />$$<br />Forecaster Adams]]>
+      </description>
+      <pubDate>Mon, 30 Nov 2026 23:09:57 +0000</pubDate>
+      <link>https://www.nhc.noaa.gov/text/MIATWOAT.shtml</link>
+      <guid>202611302309</guid>
+      <author>nhcwebmaster@noaa.gov (nhcwebmaster)</author>
+    </item>
+  </channel>
+</rss>

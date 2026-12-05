@@ -237,12 +237,14 @@ test("/api/mcp: initialize, tools/list (all read-only) and tools/call with a val
 
   const list = await (await mcp({ jsonrpc: "2.0", id: 2, method: "tools/list" }, tokens.access_token)).json();
   const names = list.result.tools.map((t: { name: string }) => t.name);
-  for (const n of ["search_markets", "get_stock", "under_10_lists", "test_results", "feed_health", "echo"]) assert.ok(names.includes(n), n);
+  for (const n of ["search_markets", "get_stock", "under_10_lists", "options_lean", "test_results", "feed_health", "echo"]) assert.ok(names.includes(n), n);
   for (const t of list.result.tools) {
     assert.equal(t.annotations.readOnlyHint, true, t.name);
     if (t.name !== "echo") assert.match(t.description, /Read-only/, t.name);
     assert.doesNotMatch(t.name, /trade|order|buy|sell|size/i);
   }
+  const options = list.result.tools.find((t: { name: string }) => t.name === "options_lean");
+  assert.match(options.description, /being tested, not used in any score/i);
 
   const called = await (await mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "echo", arguments: { word: "hi" } } }, tokens.access_token)).json();
   assert.equal(called.result.isError, false);

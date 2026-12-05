@@ -140,6 +140,7 @@ export const CONNECTIONS: Connection[] = [
   { id: "treasurydirect", name: "TreasuryDirect (auction results and upcoming auctions)", host: "www.treasurydirect.gov", probe: "https://www.treasurydirect.gov/TA_WS/securities/upcoming?format=json", needsKey: null, file: "src/lib/outside/rates-feeds.ts" },
   // The index is one xlsx file; only the status is read, and it is checked at most once a day.
   { id: "dallas-fed", name: "Dallas Fed Weekly Economic Index", host: "www.dallasfed.org", probe: "https://www.dallasfed.org/-/media/documents/research/wei/weekly-economic-index.xlsx", needsKey: null, file: "src/lib/outside/activity-feeds.ts", everyHours: 24 },
+  { id: "chicago-fed", name: "Chicago Fed (NFCI and CARTS)", host: "api.data.chicagofed.org", probe: "https://api.data.chicagofed.org/CARTS/recent_monthly_values.csv", needsKey: null, file: "src/lib/outside/chicago-fed.ts" },
 
   // ------------------------------------------------------------ weather and the natural world
   { id: "open-meteo", name: "Open-Meteo (forecast models)", host: "api.open-meteo.com", probe: "https://api.open-meteo.com/v1/forecast?latitude=40.71&longitude=-74.01&daily=temperature_2m_max&forecast_days=1", needsKey: null, file: "src/lib/outside/weather-models.ts" },
@@ -157,6 +158,9 @@ export const CONNECTIONS: Connection[] = [
   { id: "spc", name: "NOAA Storm Prediction Center (storm reports)", host: "www.spc.noaa.gov", probe: "https://www.spc.noaa.gov/climo/reports/yesterday.csv", needsKey: null, file: "src/lib/outside/hazard-feeds.ts" },
   { id: "swpc", name: "NOAA Space Weather Prediction Center", host: "services.swpc.noaa.gov", probe: "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json", needsKey: null, file: "src/lib/outside/hazard-feeds.ts" },
   { id: "fema", name: "OpenFEMA (disaster declarations)", host: "www.fema.gov", probe: "https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries?$select=disasterNumber&$top=1", needsKey: null, file: "src/lib/outside/hazard-feeds.ts" },
+  // The 6-10 and 8-14 day outlooks are KML files of about 1 MB; the probe asks one of them at most once a day.
+  { id: "cpc", name: "NOAA Climate Prediction Center (6-10 and 8-14 day outlooks)", host: "www.cpc.ncep.noaa.gov", probe: "https://www.cpc.ncep.noaa.gov/products/predictions/610day/610temp_latest.kml", needsKey: null, file: "src/lib/outside/cpc-outlooks.ts", everyHours: 24 },
+  { id: "noaa-tides", name: "NOAA Tides & Currents (water levels)", host: "api.tidesandcurrents.noaa.gov", probe: "https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=water_level&station=8518750&date=latest&datum=MLLW&units=english&time_zone=gmt&format=json&application=PulseDesk", needsKey: null, file: "src/lib/outside/tides.ts" },
 
   // ------------------------------------------------------------ sports
   { id: "espn-site", name: "ESPN (scoreboards)", host: "site.api.espn.com", probe: "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard", needsKey: null, file: "src/lib/outside/espn.ts" },

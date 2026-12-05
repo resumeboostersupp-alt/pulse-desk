@@ -118,3 +118,14 @@ test("the holdings cap is enforced when adding, with a message, and dates are th
   assert.equal(isDay("2026-12-04"), true);
   assert.equal(isDay("2026-13-01"), false);
 });
+
+test("parseHoldings keeps a positive quantity and drops a bad one", () => {
+  const rows = parseHoldings(JSON.stringify([
+    { id: "A", symbol: "A", name: "A", kind: "equity", paid: 1, since: "2026-01-02", qty: 3 },
+    { id: "B", symbol: "B", name: "B", kind: "equity", paid: 1, since: "2026-01-02", qty: -1 },
+    { id: "C", symbol: "C", name: "C", kind: "equity", paid: 1, since: "2026-01-02", qty: "x" },
+  ]));
+  assert.equal(rows[0].qty, 3);
+  assert.equal("qty" in rows[1], false);
+  assert.equal("qty" in rows[2], false);
+});

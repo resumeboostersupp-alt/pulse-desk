@@ -377,6 +377,8 @@ export function answersFor(symbols: readonly string[], heldNow: ReadonlyMap<stri
 // ---------------------------------------------------------------------------------------------------------------
 const COINBASE = "https://api.exchange.coinbase.com";
 let coinList: { at: number; value: CoinProducts } | null = null;
+/** Every online Coinbase USD product from the same day's read (no 300 limit), for search and single pages. */
+let coinAll: CoinProduct[] = [];
 let coinListPending: Promise<CoinProducts> | null = null;
 
 type CbProduct = { id?: string; base_currency?: string; quote_currency?: string; status?: string; trading_disabled?: boolean; cancel_only?: boolean; auction_mode?: boolean; fx_stablecoin?: boolean };
@@ -408,7 +410,9 @@ export function rankCoinProducts(products: CbProduct[], stats: CbStats, currenci
 export const COIN_LIMIT = 300;
 
 /** (c) Coinbase USD products worth watching, kept for a day. Products, stats and names are three public requests. */
-export const loadCoinProducts = createServerFn({ method: "GET" }).handler(async (): Promise<CoinProducts> => {
+export const loadCoinProducts = createServerFn({ method: "GET" }).handler(async (): Promise<CoinProducts> => readCoinProducts());
+
+async function readCoinProducts(): Promise<CoinProducts> {
   const now = Date.now();
   if (coinList && now - coinList.at < DAY_MS && coinList.value.products.length) return coinList.value;
   if (coinListPending) return coinListPending;
@@ -422,7 +426,9 @@ export const loadCoinProducts = createServerFn({ method: "GET" }).handler(async 
       } catch {
         currencies = [];
       }
+      const every = rankCoinProducts(Array.isArray(products) ? products : [], stats ?? {}, Array.isArray(currencies) ? currencies : [], Number.MAX_SAFE_INTEGER);
       const value: CoinProducts = { products: rankCoinProducts(Array.isArray(products) ? products : [], stats ?? {}, Array.isArray(currencies) ? currencies : [], COIN_LIMIT), fetchedAt: Date.now(), refused: false, error: null };
+      if (every.length) coinAll = every;
       coinList = { at: Date.now(), value };
       return value;
     } catch (error) {
@@ -435,7 +441,16 @@ export const loadCoinProducts = createServerFn({ method: "GET" }).handler(async 
     }
   })();
   return coinListPending;
-});
+}
+
+/**
+ * Every coin Coinbase trades against the dollar (name, ticker, product id), most traded first, from the day's product
+ * read above: no extra request when the list is already in memory. Server-side only (the search box reads it).
+ */
+export async function everyCoinbaseCoin(): Promise<CoinProduct[]> {
+  if (!coinAll.length || !coinList || Date.now() - coinList.at >= DAY_MS) await readCoinProducts().catch(() => null);
+  return coinAll.length ? coinAll : coinList?.value.products ?? [];
+}
 
 let coinStats: { at: number; value: CoinSnapshot } | null = null;
 let coinStatsPending: Promise<CoinSnapshot> | null = null;

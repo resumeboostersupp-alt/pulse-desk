@@ -1,0 +1,331 @@
+// Small display figures the desk pages work out from data they already hold: a market's daily bars, the board's
+// quotes, the stored holdings list and the challenge account's marked history. Nothing here is a tested rule, a
+// score or a forecast; each function only re-states the numbers it is given, and returns null (shown as "–") when
+// they are too thin to say anything.
+//
+//   node --experimental-strip-types --test src/lib/desk-figures.test.ts
+
+export type DayBar = { t: number; c: number; h?: number; l?: number };
+
+const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+const clean = (bars: readonly DayBar[]) => bars.filter((bar) => ok(bar.t) && ok(bar.c) && bar.c > 0);
+
+export type RangeStats = {
+  /** The last close the figures are measured from, and its day (YYYY-MM-DD, UTC). */
+  last: number;
+  day: string;
+  /** The highest and lowest close over the last 252 sessions (about 52 weeks), with their days. */
+  high: number;
+  highDay: string;
+  low: number;
+  lowDay: string;
+  /** How far the price is from each, as a fraction (−0.1 is 10% under the high). */
+  fromHigh: number;
+  fromLow: number;
+  /** How far the price is above (+) or below (−) its 20-, 50- and 200-day average of closes. null with too few bars. */
+  vs20: number | null;
+  vs50: number | null;
+  vs200: number | null;
+  /** The 14-day average true range, as a fraction of price; close-to-close when highs and lows are missing. */
+  atr: number | null;
+  /** How many sessions the 52-week figures cover (fewer than 252 for a young listing). */
+  sessions: number;
+};
+
+const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+function mean(xs: readonly number[]): number {
+  let s = 0;
+  for (const x of xs) s += x;
+  return s / xs.length;
+}
+
+/**
+ * The 52-week high and low, distance to the 20/50/200-day averages and the 14-day ATR, from daily bars.
+ * `price` (the live print) is used for the distances when given; the averages and range come from closes only.
+ */
+export function rangeStats(bars: readonly DayBar[], price: number | null = null): RangeStats | null {
+  const rows = clean(bars);
+  if (rows.length < 20) return null;
+  const closes = rows.map((bar) => bar.c);
+  const last = price != null && ok(price) && price > 0 ? price : closes[closes.length - 1];
+  const year = rows.slice(-252);
+  let hi = year[0];
+  let lo = year[0];
+  for (const bar of year) {
+    if (bar.c > hi.c) hi = bar;
+    if (bar.c < lo.c) lo = bar;
+  }
+  // A live print above the stored high is the new high, said as 0% from it.
+  const high = Math.max(hi.c, last);
+  const low = Math.min(lo.c, last);
+  const vs = (n: number) => (closes.length >= n ? last / mean(closes.slice(-n)) - 1 : null);
+  let atr: number | null = null;
+  if (rows.length >= 15) {
+    const tr: number[] = [];
+    for (let i = rows.length - 14; i < rows.length; i++) {
+      const bar = rows[i];
+      const prev = rows[i - 1].c;
+      const h = ok(bar.h) && bar.h >= bar.c ? bar.h : bar.c;
+      const l = ok(bar.l) && bar.l > 0 && bar.l <= bar.c ? bar.l : bar.c;
+      tr.push(Math.max(h - l, Math.abs(h - prev), Math.abs(l - prev)));
+    }
+    const a = mean(tr) / closes[closes.length - 1];
+    atr = ok(a) && a > 0 ? a : null;
+  }
+  return {
+    last,
+    day: dayOf(rows[rows.length - 1].t),
+    high,
+    highDay: high === hi.c ? dayOf(hi.t) : "now",
+    low,
+    lowDay: low === lo.c ? dayOf(lo.t) : "now",
+    fromHigh: last / high - 1,
+    fromLow: last / low - 1,
+    vs20: vs(20),
+    vs50: vs(50),
+    vs200: vs(200),
+    atr,
+    sessions: year.length,
+  };
+}
+
+/**
+ * The market's price divided by a benchmark's (SPY for stocks, Bitcoin for coins), matched by day and rebased so the
+ * line starts at the market's own first price in the window: it can then share the price axis. Rising means it did
+ * better than the benchmark over that stretch. Days the benchmark lacks are left blank.
+ */
+export function relativeLine(bars: readonly DayBar[], bench: readonly DayBar[], span: number): Array<number | null> {
+  const rows = bars.slice(-span);
+  const byDay = new Map(clean(bench).map((bar) => [dayOf(bar.t), bar.c]));
+  const ratios = rows.map((bar) => {
+    const b = ok(bar.t) ? byDay.get(dayOf(bar.t)) : undefined;
+    return b && ok(bar.c) && bar.c > 0 ? bar.c / b : null;
+  });
+  const k = ratios.findIndex((r) => r != null);
+  if (k < 0) return rows.map(() => null);
+  const scale = rows[k].c / (ratios[k] as number);
+  return ratios.map((r) => (r == null ? null : r * scale));
+}
+
+/** The market's change over the window against the benchmark's over the same days, both as fractions. null when either is missing. */
+export function relativeChange(bars: readonly DayBar[], bench: readonly DayBar[], span: number): { own: number; bench: number } | null {
+  const rows = clean(bars).slice(-span);
+  if (rows.length < 2) return null;
+  const byDay = new Map(clean(bench).map((bar) => [dayOf(bar.t), bar.c]));
+  const first = rows.find((bar) => byDay.has(dayOf(bar.t)));
+  const last = [...rows].reverse().find((bar) => byDay.has(dayOf(bar.t)));
+  if (!first || !last || first === last) return null;
+  return { own: last.c / first.c - 1, bench: (byDay.get(dayOf(last.t)) as number) / (byDay.get(dayOf(first.t)) as number) - 1 };
+}
+
+// ---- Board sorting ----
+
+export type SortKey = "symbol" | "change" | "age" | "ret5" | "ret20";
+export type SortableQuote = { symbol: string; change: number; asOf?: number; price: number };
+
+/**
+ * Sorts board rows by a column. Missing values (no print, no stored 5- or 20-day change) always go last, whichever
+ * way the column is sorted. `extra` gives the stored 5- and 20-day change by symbol.
+ */
+export function sortQuotes<Q extends SortableQuote>(rows: readonly Q[], key: SortKey, desc: boolean, extra: Record<string, { ret5: number | null; ret20: number | null }> = {}): Q[] {
+  const value = (q: Q): number | string | null => {
+    if (key === "symbol") return q.symbol;
+    if (key === "change") return q.price > 0 && ok(q.change) ? q.change : null;
+    if (key === "age") return ok(q.asOf) ? q.asOf : null;
+    const v = extra[q.symbol]?.[key];
+    return ok(v) ? v : null;
+  };
+  return [...rows].sort((a, b) => {
+    const x = value(a);
+    const y = value(b);
+    if (x == null && y == null) return a.symbol.localeCompare(b.symbol);
+    if (x == null) return 1;
+    if (y == null) return -1;
+    const c = typeof x === "string" ? x.localeCompare(y as string) : (x as number) - (y as number);
+    return (desc ? -c : c) || a.symbol.localeCompare(b.symbol);
+  });
+}
+
+/** A short age for a print: "live 4s", "12 min", "3:59 PM", or "Fri 4:00 PM" when it is from an earlier day. */
+export function printAge(asOf: number | null | undefined, now: number, live = false): string {
+  if (!ok(asOf)) return "no print";
+  const sec = Math.max(0, Math.round((now - asOf) / 1000));
+  if (live) return `live ${sec < 120 ? `${sec}s` : `${Math.round(sec / 60)} min`}`;
+  if (sec < 3600) return `${Math.max(1, Math.round(sec / 60))} min ago`;
+  const at = new Date(asOf);
+  const sameDay = at.toDateString() === new Date(now).toDateString();
+  return sameDay ? at.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : at.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+}
+
+/** Rows grouped by a label, each group with its count and average change; groups with the most names first. */
+export function groupAverages<Q extends { change: number; price: number }>(rows: readonly Q[], label: (q: Q) => string): Array<{ label: string; rows: Q[]; avg: number | null }> {
+  const by = new Map<string, Q[]>();
+  for (const q of rows) {
+    const k = label(q) || "Other";
+    by.set(k, [...(by.get(k) ?? []), q]);
+  }
+  return [...by.entries()]
+    .map(([k, list]) => {
+      const moves = list.filter((q) => q.price > 0 && ok(q.change)).map((q) => q.change);
+      return { label: k, rows: list, avg: moves.length ? mean(moves) : null };
+    })
+    .sort((a, b) => b.rows.length - a.rows.length || a.label.localeCompare(b.label));
+}
+
+// ---- Holdings ----
+
+export type HoldingValue = { id: string; value: number | null; cost: number | null; gain: number | null; weight: number | null };
+
+/**
+ * Dollar value, cost and gain for each holding that has a quantity and a price, and its weight in the priced total.
+ * A holding with no quantity or no price is listed with nulls and left out of the total.
+ */
+export function holdingValues(rows: ReadonlyArray<{ id: string; paid: number; qty?: number | null }>, price: (id: string) => number | null): { rows: HoldingValue[]; total: number | null; cost: number | null; priced: number } {
+  const base = rows.map((h) => {
+    const p = price(h.id);
+    const qty = ok(h.qty) && h.qty > 0 ? h.qty : null;
+    const value = qty != null && p != null && ok(p) && p > 0 ? qty * p : null;
+    const cost = qty != null && ok(h.paid) && h.paid > 0 ? qty * h.paid : null;
+    return { id: h.id, value, cost, gain: value != null && cost != null ? value - cost : null };
+  });
+  const valued = base.filter((r) => r.value != null);
+  const total = valued.length ? valued.reduce((s, r) => s + (r.value as number), 0) : null;
+  const costed = valued.filter((r) => r.cost != null);
+  const cost = costed.length ? costed.reduce((s, r) => s + (r.cost as number), 0) : null;
+  return {
+    rows: base.map((r) => ({ ...r, weight: r.value != null && total ? r.value / total : null })),
+    total,
+    cost,
+    priced: valued.length,
+  };
+}
+
+/** The benchmark's change from the first close on or after `since` (YYYY-MM-DD) to its latest close. null when it does not reach back that far. */
+export function changeSince(bench: readonly DayBar[], since: string): { change: number; from: string } | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(since)) return null;
+  const rows = clean(bench);
+  const start = rows.find((bar) => dayOf(bar.t) >= since);
+  const end = rows[rows.length - 1];
+  if (!start || !end || start === end) return null;
+  return { change: end.c / start.c - 1, from: dayOf(start.t) };
+}
+
+/** The holdings list as a file to keep (JSON), with the date it was written. */
+export function exportHoldings(rows: readonly unknown[], at: Date = new Date()): string {
+  return JSON.stringify({ kind: "pulse-desk-holdings", written: at.toISOString(), holdings: rows }, null, 2);
+}
+
+/** Reads a file written by exportHoldings, or a bare list; returns the raw list for parseHoldings to check, or null. */
+export function importHoldingsText(text: string): unknown[] | null {
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && typeof parsed === "object" && Array.isArray((parsed as { holdings?: unknown }).holdings)) return (parsed as { holdings: unknown[] }).holdings;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// ---- Challenge account ----
+
+export type MarkPoint = { day: string; value: number; bench?: number };
+
+/** The highest marked value and its day, and how far the latest mark is below it; the same for the yardstick. */
+export function drawdowns(history: readonly MarkPoint[]): { peak: number; peakDay: string; now: number; worst: number; benchNow: number | null; benchWorst: number | null } | null {
+  const rows = history.filter((p) => ok(p.value) && p.value > 0);
+  if (!rows.length) return null;
+  const walk = (get: (p: MarkPoint) => number | undefined) => {
+    let peak = -Infinity;
+    let peakDay = "";
+    let worst = 0;
+    let now: number | null = null;
+    for (const p of rows) {
+      const v = get(p);
+      if (!ok(v) || v <= 0) continue;
+      if (v > peak) {
+        peak = v;
+        peakDay = p.day;
+      }
+      now = v / peak - 1;
+      worst = Math.min(worst, now);
+    }
+    return now == null ? null : { peak, peakDay, now, worst };
+  };
+  const own = walk((p) => p.value);
+  if (!own) return null;
+  const bench = walk((p) => p.bench);
+  return { peak: own.peak, peakDay: own.peakDay, now: own.now, worst: own.worst, benchNow: bench?.now ?? null, benchWorst: bench?.worst ?? null };
+}
+
+/**
+ * Month by month, the account's and the yardstick's change from the last mark of the month before (or the first mark,
+ * for the first month) to the month's last mark. The running month is included and flagged.
+ */
+export function monthlyReturns(history: readonly MarkPoint[], today: string = new Date().toISOString().slice(0, 10)): Array<{ month: string; own: number | null; bench: number | null; running: boolean }> {
+  const rows = history.filter((p) => ok(p.value) && p.value > 0 && /^\d{4}-\d{2}/.test(p.day)).sort((a, b) => (a.day < b.day ? -1 : 1));
+  const out: Array<{ month: string; own: number | null; bench: number | null; running: boolean }> = [];
+  let prev: MarkPoint | null = rows[0] ?? null;
+  for (let i = 0; i < rows.length; i++) {
+    const month = rows[i].day.slice(0, 7);
+    if (i + 1 < rows.length && rows[i + 1].day.slice(0, 7) === month) continue;
+    const end = rows[i];
+    const from = prev;
+    out.push({
+      month,
+      own: from && from !== end ? end.value / from.value - 1 : null,
+      bench: from && from !== end && ok(from.bench) && ok(end.bench) && from.bench > 0 ? end.bench / from.bench - 1 : null,
+      running: month === today.slice(0, 7),
+    });
+    prev = end;
+  }
+  return out;
+}
+
+/** Day positions for a chart drawn on a date axis: each point's x as a fraction of the calendar span. */
+export function dateFractions(days: readonly string[]): number[] {
+  const ts = days.map((d) => Date.parse(`${d}T00:00:00Z`));
+  const lo = Math.min(...ts.filter(ok));
+  const hi = Math.max(...ts.filter(ok));
+  const span = hi - lo;
+  return ts.map((t) => (!ok(t) || !(span > 0) ? 0 : (t - lo) / span));
+}
+
+/** Each holding's share of the account's value. */
+export function weightsOf<T extends { value: number }>(rows: readonly T[], cash = 0): Array<T & { weight: number | null }> {
+  const total = rows.reduce((s, r) => s + (ok(r.value) ? r.value : 0), 0) + (ok(cash) ? cash : 0);
+  return rows.map((r) => ({ ...r, weight: total > 0 && ok(r.value) ? r.value / total : null }));
+}
+
+/** Plain "+1.2%" / "−3.4%", or "–" for a missing number (never NaN). */
+export function signedPct(x: number | null | undefined, digits = 1): string {
+  if (!ok(x)) return "–";
+  return `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+}
+
+// ---- US stock session ----
+
+/**
+ * Which part of the US stock day it is in New York: pre-market (4:00 to the open), the regular session, after hours
+ * (the close to 20:00), or overnight / closed (weekends and holidays). Half days close at 13:00.
+ */
+export function stockSession(ms: number, cal: { newYorkNow: (ms: number) => { day: string; minute: number }; closeMinuteOf: (day: string) => number | null; OPEN_MINUTE: number }): "pre" | "regular" | "after" | "overnight" | "closed" {
+  const { day, minute } = cal.newYorkNow(ms);
+  const close = cal.closeMinuteOf(day);
+  if (close == null) return "closed";
+  if (minute >= 4 * 60 && minute < cal.OPEN_MINUTE) return "pre";
+  if (minute >= cal.OPEN_MINUTE && minute < close) return "regular";
+  if (minute >= close && minute < 20 * 60) return "after";
+  return "overnight";
+}
+
+export const SESSION_WORD: Record<ReturnType<typeof stockSession>, string> = { pre: "Pre-market", regular: "Regular session", after: "After hours", overnight: "Overnight", closed: "Market closed today" };
+
+/** The biggest risers and fallers among rows with a price and a change, n of each. */
+export function topMovers<R extends { change: number | null; price: number | null }>(rows: readonly R[], n = 3): { up: R[]; down: R[] } {
+  const priced = rows.filter((r) => r.price != null && r.price > 0 && ok(r.change));
+  const up = [...priced].filter((r) => (r.change as number) > 0).sort((a, b) => (b.change as number) - (a.change as number)).slice(0, n);
+  const down = [...priced].filter((r) => (r.change as number) < 0).sort((a, b) => (a.change as number) - (b.change as number)).slice(0, n);
+  return { up, down };
+}

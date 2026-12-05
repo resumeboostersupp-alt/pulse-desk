@@ -15,6 +15,8 @@ export type Holding = {
   paid: number;
   /** The day it was added, YYYY-MM-DD. */
   since: string;
+  /** How many shares or units, as typed by the visitor; absent when not given. Used only for dollar value and weights. */
+  qty?: number;
 };
 
 export type HoldingInput = {
@@ -154,6 +156,11 @@ export function parseHoldings(raw: string | null): Holding[] {
     return parsed
       .filter((item): item is Holding => !!item && typeof item.id === "string" && typeof item.symbol === "string" && typeof item.kind === "string" && Number.isFinite(item.paid))
       .map((item) => (isDay(item.since) ? item : { ...item, since: "" }))
+      .map((item) => {
+        // A quantity is kept only when it is a positive number; anything else is dropped, never shown as NaN.
+        const { qty, ...rest } = item;
+        return typeof qty === "number" && Number.isFinite(qty) && qty > 0 ? { ...rest, qty } : rest;
+      })
       .slice(0, MAX_HOLDINGS);
   } catch {
     return [];

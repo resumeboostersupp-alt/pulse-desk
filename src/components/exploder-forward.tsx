@@ -5,6 +5,7 @@ import { exploderResults } from "@/lib/exploder-results";
 import { FORWARD, type ForwardTally, type Side } from "@/lib/exploder-forward";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { StockFactsFor } from "@/components/stock-facts";
 
 // The forward test of the exploder score (register 2026-12-02-exploder-score-forward), for the
@@ -200,8 +201,22 @@ export function ExploderForward() {
     };
   }, [fetchBoard]);
 
-  const [listOpen, setListOpen] = useState(false);
+  // This week's list opens first (audit upgrade); the graded weeks stay folded below it.
+  const [listOpen, setListOpen] = useState(true);
   const board = load?.board ?? null;
+  // Each pick's move since the list's close, compounded from the daily scan's stored moves (no outside request).
+  const fetchSince = useServerFn(loadSinceDay);
+  const [since, setSince] = useState<SinceDay | null>(null);
+  const pickKey = board?.day ? `${board.day}|${board.picks.map((p) => p.symbol).join(",")}` : "";
+  useEffect(() => {
+    if (!pickKey) return;
+    const [day, list] = pickKey.split("|");
+    let alive = true;
+    fetchSince({ data: { symbols: list.split(",").filter(Boolean), after: day } }).then((got) => alive && setSince(got)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [fetchSince, pickKey]);
   const tally = board?.tally ?? null;
   // A test the collector has stopped is not "being tested", whatever its last tally says.
   const words = board?.stopped && (tally?.status ?? "collecting") === "collecting" ? { text: "Forward test stopped", tone: "muted" as const } : STATUS_WORDS[tally?.status ?? "collecting"];
@@ -244,6 +259,7 @@ export function ExploderForward() {
                       <th className="py-1 pr-3 font-medium">Symbol</th>
                       <th className="py-1 pr-3 font-medium">Name</th>
                       <th className="py-1 pr-3 text-right font-medium">Close {board.day}</th>
+                      <th className="py-1 pr-3 text-right font-medium">Since{since?.day ? ` (to ${since.day})` : ""}</th>
                       <th className="py-1 text-right font-medium">Score (rank only)</th>
                     </tr>
                   </thead>
@@ -257,13 +273,14 @@ export function ExploderForward() {
                           {listOpen && p.rank <= FACTS_FOR && <StockFactsFor symbol={p.symbol} className="mt-0.5" />}
                         </td>
                         <td className="py-1.5 pr-3 text-right font-mono">{money(p.close)}</td>
+                        <td className={`py-1.5 pr-3 text-right font-mono ${since?.rows[p.symbol] == null ? "text-muted" : since.rows[p.symbol].change >= 0 ? "text-up" : "text-down"}`}>{since?.rows[p.symbol] ? signed(since.rows[p.symbol].change) : "–"}</td>
                         <td className="py-1.5 text-right font-mono">{p.score.toFixed(2)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 <p className="mt-1 text-xs text-muted">
-                  {board.picks.length > FACTS_FOR ? `The facts this site has on record (halts, short interest, analysts, options) are shown under the first ${FACTS_FOR} picks only. ` : ""}The score is a ranking, not a forecast for any one stock.{history ? ` On history, ${pc(history.top.collapseRate)} of picks like these ${FALL} within ${WINDOW}, and ${pc(history.top.explodeRate)} ${RISE}.` : ""}
+                  {board.picks.length > FACTS_FOR ? `The facts this site has on record (halts, short interest, analysts, options) are shown under the first ${FACTS_FOR} picks only. ` : ""}The score is a ranking, not a forecast for any one stock. "Since" is each pick's move after the list's close, from the daily scan; it is not the grade, which comes after the full window.{history ? ` On history, ${pc(history.top.collapseRate)} of picks like these ${FALL} within ${WINDOW}, and ${pc(history.top.explodeRate)} ${RISE}.` : ""}
                 </p>
               </div>
             </Fold>

@@ -88,11 +88,12 @@ test("the loader: one chain read an hour through the existing reader, with the e
   const kept = (await m.get("implied-move:ACME")) as { chain: Chain };
   assert.deepEqual([...new Set(kept.chain.contracts.map((x) => x.expiry))], ["2026-12-04", "2026-12-11", "2026-12-18"], "only the three nearest expiries are kept");
 
-  const again = await loadImpliedMove("ACME", null, new Date(NOW.getTime() + 30 * 60_000), deps);
-  assert.equal(reads, 1, "kept an hour");
+  // NOW is inside the stock session, so the stored chain is reused ten minutes, not an hour (feed audit 2026-12-05).
+  const again = await loadImpliedMove("ACME", null, new Date(NOW.getTime() + 5 * 60_000), deps);
+  assert.equal(reads, 1, "kept ten minutes in the session");
   assert.deepEqual([again.priceFrom, again.price, again.rows[0].strike], ["chain", 101, 101], "without a page price the chain's own price is used");
-  await loadImpliedMove("ACME", 100, new Date(NOW.getTime() + 61 * 60_000), deps);
-  assert.equal(reads, 2, "read again after an hour");
+  await loadImpliedMove("ACME", 100, new Date(NOW.getTime() + 11 * 60_000), deps);
+  assert.equal(reads, 2, "read again after ten minutes in the session");
   assert.doesNotMatch(JSON.stringify([v, again]), /NaN|undefined|Invalid Date/);
 });
 

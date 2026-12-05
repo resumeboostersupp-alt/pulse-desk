@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { takeOptionsFocus } from "@/lib/options-focus";
+import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
 import { loadOptions, type BoardRow, type OptionsLoad } from "@/lib/options.functions";
 import { OPTIONS_RULE } from "@/lib/options-activity";
@@ -9,7 +11,8 @@ import { Fold } from "@/components/ui/fold";
 const int = (x: number) => Math.round(x).toLocaleString("en-US");
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
 const signed = (x: number | null) => (x == null || !Number.isFinite(x) ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)}%`);
-const when = (iso: string) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+// New York time, labelled ET (feed audit 2026-12-05: the clock was the browser's own, unlabelled).
+const when = (iso: string) => nyTime(Date.parse(iso));
 
 const LEAN_WORDS: Record<BoardRow["lean"], string> = { "call-heavy": "Mostly calls", "put-heavy": "Mostly puts", mixed: "Mixed" };
 
@@ -39,6 +42,15 @@ type SortKey = "symbol" | "total" | "multiple" | "callShare";
 function StockTable({ rows, label, empty, showMultiple }: { rows: BoardRow[]; label: string; empty: string; showMultiple: boolean }) {
   const [typed, setTyped] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; down: boolean }>({ key: showMultiple ? "multiple" : "total", down: true });
+  // Opened from another tab at one stock (the Under $10 page's "options busy" mark): filter to it and bring it into view.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const f = takeOptionsFocus(rows.map((r) => r.symbol));
+    if (!f) return;
+    setTyped(f);
+    // After the filtered table has drawn, so the row is where the scroll lands.
+    window.setTimeout(() => box.current?.scrollIntoView({ block: "start" }), 50);
+  }, [rows]);
   const shown = useMemo(() => {
     const q = typed.trim().toLowerCase();
     const kept = q ? rows.filter((r) => r.symbol.toLowerCase().includes(q) || (r.name ?? "").toLowerCase().includes(q)) : rows;
@@ -59,7 +71,7 @@ function StockTable({ rows, label, empty, showMultiple }: { rows: BoardRow[]; la
     </th>
   );
   return (
-    <div className="mt-3">
+    <div ref={box} className="mt-3 scroll-mt-40">
       <input type="search" aria-label={`Search ${label}`} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Filter symbol or name" className="min-h-11 w-full rounded-lg border border-border bg-bg px-3 text-base sm:w-64 sm:text-sm" />
       {!shown.length ? (
         <p className="mt-3 text-sm text-muted">{rows.length ? "Nothing matches." : empty}</p>

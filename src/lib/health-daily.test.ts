@@ -28,8 +28,73 @@ function healthy(): DailyFacts {
     sources: { watch: { at: minsAgo(20), ok: true, counts: { total: 108, ok: 80, pausedReader: 0, trouble: 2, needsKey: 13, notProbed: 13 }, alarms: [], watch: [], lifted: [] }, watchAgeHours: 0.3, pauses: [], keysSet: ["FRED_API_KEY", "EIA_API_KEY"], keysSetBefore: ["FRED_API_KEY"] },
     results: { files: [{ registerId: "a", file: "src/lib/a-results.ts", generatedAt: "2026-12-02T10:00:00Z", verdict: "did not pass" }], registerIds: ["a"], ledgerIds: ["a"], macroTakenAt: "2026-12-02T11:15:29.802Z" },
     tabs: [{ id: "record", name: "Record", ok: true, ms: 800, error: null, empty: false, poison: [] }],
+    feeds: healthyFeeds(),
   };
 }
+
+/** The board as read at 13:30Z Saturday: stocks from Friday's close, coins live, currencies and futures from Friday's last prints. */
+function healthyFeeds(): NonNullable<DailyFacts["feeds"]> {
+  const at = NOW - 10 * 60_000;
+  const fridayClose = Date.parse("2026-12-04T21:00:00Z");
+  const fxClose = Date.parse("2026-12-04T21:59:00Z");
+  return {
+    board: {
+      at,
+      rows: [
+        ...["SPY", "QQQ", "AAPL", "MSFT"].map((s) => ({ id: s, symbol: s, kind: "equity" as const, asOf: fridayClose })),
+        ...["BTC", "ETH", "SOL", "XRP"].map((s) => ({ id: `${s}-USD`, symbol: s, kind: "crypto" as const, asOf: at - 30_000 })),
+        ...["EUR", "JPY", "GBP", "AUD"].map((s) => ({ id: s, symbol: s, kind: "fx" as const, asOf: fxClose })),
+        ...["GC=F", "CL=F", "^FTSE", "^TNX"].map((s) => ({ id: s, symbol: s, kind: "futures" as const, asOf: fxClose - 5 * 60_000 })),
+      ],
+    },
+    optionsAt: Date.parse("2026-12-04T20:30:00Z"),
+    stores: [{ key: "feed:deribit-vol", at: NOW - 3600_000, paused: false }],
+  };
+}
+
+test("price feeds: late quotes while the market trades are red, a few are amber, an old board read is amber", () => {
+  const f = healthy();
+  // Read on Friday at 15:00 New York time (session open): stocks should be minutes old.
+  const at = Date.parse("2026-12-04T20:00:00Z");
+  f.feeds!.board = {
+    at,
+    rows: [
+      ...["SPY", "QQQ", "AAPL"].map((s) => ({ id: s, symbol: s, kind: "equity" as const, asOf: at - 3 * 3600_000 })),
+      { id: "MSFT", symbol: "MSFT", kind: "equity" as const, asOf: at - 60_000 },
+      ...["EUR", "JPY", "GBP", "AUD"].map((s) => ({ id: s, symbol: s, kind: "fx" as const, asOf: at - 60_000 })),
+      { id: "X", symbol: "X", kind: "crypto" as const, asOf: null },
+    ],
+  };
+  const h = judgeDaily(f);
+  assert.equal(h.items.find((i) => i.id === "feed-board-equity")!.level, "red");
+  assert.match(h.items.find((i) => i.id === "feed-board-equity")!.text, /1 on time, 3 late \(SPY, QQQ, AAPL\), 0 with no trade time/);
+  assert.equal(h.items.find((i) => i.id === "feed-board-fx")!.level, "green");
+  // A single coin with no trade time: amber (more than a quarter unknown).
+  assert.equal(h.items.find((i) => i.id === "feed-board-crypto")!.level, "amber");
+  assert.equal(h.items.find((i) => i.id === "feed-board")!.level, "green");
+  assert.equal(h.ok, false);
+  assert.doesNotMatch(JSON.stringify(h), /NaN|undefined|Invalid Date|Infinity/);
+});
+
+test("price feeds: options chains by weekdays, kept-copy feeds by days, and no facts at all", () => {
+  const f = healthy();
+  f.feeds!.optionsAt = Date.parse("2026-12-01T20:00:00Z"); // Tuesday; Saturday is 3 weekdays on
+  f.feeds!.stores.push({ key: "feed:okx-positioning", at: NOW - 9 * 86400_000, paused: false }, { key: "feed:bybit-positioning", at: null, paused: true });
+  let h = judgeDaily(f);
+  assert.equal(h.items.find((i) => i.id === "feed-options")!.level, "amber");
+  assert.equal(h.items.find((i) => i.id === "feed-stores")!.level, "amber");
+  assert.match(h.items.find((i) => i.id === "feed-stores")!.text, /3 kept-copy feeds: 2 with no figures read for 7 days \(okx-positioning, bybit-positioning\); 1 paused after a refusal \(bybit-positioning\)\./);
+  f.feeds!.optionsAt = Date.parse("2026-11-27T20:00:00Z");
+  h = judgeDaily(f);
+  assert.equal(h.items.find((i) => i.id === "feed-options")!.level, "red");
+  f.feeds = undefined;
+  h = judgeDaily(f);
+  assert.equal(h.items.find((i) => i.id === "feed-board")!.level, "amber");
+  f.feeds = { board: { at: NOW - 5 * 86400_000, rows: [] }, optionsAt: null, stores: [] };
+  h = judgeDaily(f);
+  assert.equal(h.items.find((i) => i.id === "feed-board")!.level, "amber");
+  assert.equal(h.items.find((i) => i.id === "feed-options")!.level, "amber");
+});
 
 const ids = (h: DailyHealth, level: string) => h.items.filter((i) => i.level === level).map((i) => i.id);
 

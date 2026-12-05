@@ -82,3 +82,14 @@ test("a kept read is dropped once it is behind the newest closed session, after 
   assert.equal(keepRead(t0, "2026-12-04", t0 + 50 * 60_000, "2026-12-04"), true);
   assert.equal(keepRead(t0, "2026-12-04", t0 + 61 * 60_000, "2026-12-04"), false); // over an hour old
 });
+
+test("lastSwitch finds the latest month-end where the ten-month reading flipped", async () => {
+  const { lastSwitch } = await import("./portfolio-readings.ts");
+  const closes = [10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 12, 9, 8, 7];
+  const days = closes.map((_, i) => `2026-${String((i % 12) + 1).padStart(2, "0")}-28`);
+  const s = lastSwitch(closes, days);
+  assert.ok(s);
+  assert.equal(s.to, "out");
+  assert.equal(s.day, days[11]);
+  assert.equal(lastSwitch([1, 2, 3], ["a", "b", "c"]), null);
+});

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExchangeBoard, type BoardRow, type ExchangeBoard } from "@/lib/exchange-board.functions";
+import { nyTime } from "@/lib/feed-freshness";
 
 const usd = (x: number | null | undefined) => {
   if (x == null) return "–";
@@ -59,7 +60,7 @@ export function CryptoBoard() {
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Every coin on Coinbase and Binance</h2>
-        {board && <span className="text-xs text-muted">Read {new Date(board.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}; re-read every two minutes</span>}
+        {board && <span className="text-xs text-muted" suppressHydrationWarning>Read {nyTime(Date.parse(board.at))}; re-read every two minutes</span>}
       </div>
       {board === undefined && <p className="mt-2 text-sm text-muted">Reading the two exchanges…</p>}
       {board === null && <p className="mt-2 text-sm text-muted">The exchange figures did not load.</p>}
@@ -103,7 +104,12 @@ export function CryptoBoard() {
                 {rows.slice(0, shown).map((r) => (
                   <tr key={r.id} className="border-t border-border">
                     <td className="py-1 pr-2 font-mono font-semibold">
-                      <a className="underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(r.id)}&k=crypto&n=${encodeURIComponent(r.coin)}`}>{r.coin}</a>
+                      {/* A coin page reads Coinbase's daily candles, so only a coin Coinbase trades against the dollar links to one. */}
+                      {r.coinbase ? (
+                        <a className="underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(r.id)}&k=crypto&n=${encodeURIComponent(r.coin)}`}>{r.coin}</a>
+                      ) : (
+                        <span title="Binance only: no Coinbase dollar market, so no page of its own">{r.coin}</span>
+                      )}
                     </td>
                     <td className="py-1 pr-2 text-right font-mono">{usd(r.coinbase?.last)}</td>
                     <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeCoinbase)}`}>{pct(r.changeCoinbase)}</td>
@@ -134,7 +140,7 @@ export function CryptoBoard() {
       )}
       <div className="mt-3 space-y-1 text-xs text-muted">
         <p>Coinbase prices are in US dollars; Binance prices are in USDT, a coin meant to be worth a dollar but not exactly one, so a small gap between the two is normal. A wide gap on a thinly traded coin usually means one exchange has had no recent trade, not a profit to collect. "Place in range" is where the last price sits between the 24-hour low (0%) and high (100%).</p>
-        <p>The list includes coins meant to hold a fixed price and very small coins that barely trade. Being listed here says nothing about a coin's quality. A coin's name opens its own page; the large coins there also show funding, options, fund flows and positions, and a small coin may show little beyond these two exchanges.</p>
+        <p>The list includes coins meant to hold a fixed price and very small coins that barely trade. Being listed here says nothing about a coin's quality. A coin's name opens its own page (coins Coinbase trades against the dollar; a Binance-only coin has none); the large coins there also show funding, options, fund flows and positions, and a small coin may show little beyond these two exchanges.</p>
         <p>These are facts from the two exchanges, not a forecast and not advice. Nothing in this table changes any prediction on this site; no test here has shown that any of these figures tells you where a coin goes next.</p>
         <p>Sources: Coinbase Exchange and Binance public market data, no key.</p>
       </div>

@@ -1,0 +1,39 @@
+{
+ "chart": {
+  "result": [
+   {
+    "meta": {
+     "regularMarketPrice": 0,
+     "regularMarketTime": 0
+    },
+    "timestamp": [
+     1764599400,
+     1764685800,
+     1764772200,
+     1764858600
+    ],
+    "events": {
+     "splits": {
+      "1764772200": {
+       "date": 1764772200,
+       "numerator": 1,
+       "denominator": 10
+      }
+     }
+    },
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        2.0,
+        2.1,
+        21.0,
+        2.2
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

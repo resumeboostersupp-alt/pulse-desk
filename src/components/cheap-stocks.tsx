@@ -10,6 +10,9 @@ import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
 import { StockFactsFor } from "@/components/stock-facts";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
+import { passes, pct, share, sortRows, usd as usdShort, type Filterable } from "@/lib/cheap-context";
+import { CheapBreakoutChecklist, DtcCell, explodeFor, useCheapBreakout } from "@/components/cheap-breakout";
+import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources, Hidden, LeanCell, OPTIONS_LEAN_LABEL, RankCell, RunningFlags, UnusualOptionsMark, useCheapContext, useContextKit, type ContextKit } from "@/components/cheap-context";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -39,51 +42,113 @@ const FORWARD_WORDS: Record<ArmTally["status"], string> = {
   VOID: "Forward test void (too few flags)",
 };
 
-function FlagTable({ rows, live, day }: { rows: CheapRow[]; live?: LivePrices; day: string | null }) {
+function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]; live?: LivePrices; day: string | null; kit?: ContextKit }) {
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock was flagged{day ? ` on ${day}` : ""}.</p>;
+  const today = new Date().toISOString().slice(0, 10);
+  const view = kit?.view ?? null;
+  const priceOf = (r: CheapRow) => {
+    const now = live?.[r.symbol];
+    return now && Number.isFinite(now.price) && now.price > 0 ? now.price : r.close;
+  };
+  const all: Array<Filterable & { r: CheapRow }> = rows.map((r) => ({ r, symbol: r.symbol, price: priceOf(r), ret: Number.isFinite(r.ret20) ? r.ret20 : null, rank: Number.isFinite(r.rank) ? r.rank : null, ctx: view?.rows[r.symbol] ?? null, lists: kit?.lists[r.symbol] ?? 1 }));
+  const shown = kit ? sortRows(all.filter((x) => passes(x, kit.filters)), kit.sort) : all;
+  const compact = kit?.compact ?? false;
+  const move = (symbol: string) => view?.moves.find((m) => m.arm === arm && m.symbol === symbol);
+  const flagOf = (symbol: string) => view?.running.find((f) => f.arm === arm && f.symbol === symbol && f.day === day);
+  const priceCell = (r: CheapRow) => {
+    const now = live?.[r.symbol];
+    const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
+    return fresh ? (
+      <span title={`${fresh.live === false ? "Last price" : "Live"}${fresh.asOf != null ? `, ${time(fresh.asOf)}` : ""}. Flagged at the ${day} close of ${money(r.close)}.`}>
+        {money(fresh.price)} <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>
+      </span>
+    ) : (
+      <span title={`Close on ${day}`}>{money(r.close)}</span>
+    );
+  };
   return (
-    <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[30rem] text-sm">
-        <thead>
-          <tr className="text-left text-xs uppercase tracking-wider text-muted">
-            <th className="py-1 pr-3 text-right font-medium" title="Place in this list on the flag day, by the measure the rule ranks on">#</th>
-            <th className="py-1 pr-3 font-medium">Symbol</th>
-            <th className="py-1 pr-3 font-medium">Name</th>
-            <th className="py-1 pr-3 text-right font-medium">Price</th>
-            <th className="py-1 pr-3 text-right font-medium">20-session change</th>
-            <th className="py-1 text-right font-medium">Volume vs usual</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const now = live?.[r.symbol];
-            const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
-            return (
-              <tr key={r.symbol} className="border-t border-border align-top">
-                <td className="py-1.5 pr-3 text-right font-mono text-muted">{Number.isFinite(r.rank) ? r.rank : "–"}</td>
-                <td className="py-1.5 pr-3 font-mono">
-                  {r.symbol}
-                  <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[18rem] whitespace-normal font-sans" />
+    <div className="mt-3">
+      {/* Phones: one card a stock. */}
+      <ul className="space-y-2 sm:hidden">
+        {shown.map(({ r, ctx }) => (
+          <li key={r.symbol} className="rounded-lg border border-border p-2.5 text-sm">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="min-w-0 truncate">
+                <span className="font-mono text-muted">#{Number.isFinite(r.rank) ? r.rank : "–"}</span> <span className="font-mono font-medium">{r.symbol}</span>
+                <UnusualOptionsMark flag={flagOf(r.symbol)} />
+              </span>
+              <span className="shrink-0 font-mono">{priceCell(r)}</span>
+            </div>
+            <RankCell move={move(r.symbol)} />
+            {!compact && <p className="truncate text-xs text-muted" title={r.name}>{r.name}</p>}
+            <p className="mt-1 flex flex-wrap gap-x-3 text-xs">
+              <span><span className="text-muted">20 sessions </span><span className={`font-mono ${r.ret20 >= 0 ? "text-up" : "text-down"}`}>{signed(r.ret20)}</span></span>
+              <span><span className="text-muted">Volume </span><span className="font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x usual` : "–"}</span></span>
+              {kit && <span><span className="text-muted">Days to cover </span><span className="font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></span></span>}
+              {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Options</span> <LeanCell symbol={r.symbol} kit={kit} /></span>}
+            </p>
+            {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
+            {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
+            {!compact && <StockFactsFor symbol={r.symbol} className="mt-1" />}
+          </li>
+        ))}
+      </ul>
+      {/* Wider screens: the table, with the symbol column kept in view while it scrolls sideways. */}
+      <div className="hidden overflow-x-auto sm:block">
+        <table className={`w-full text-sm ${kit ? "min-w-[58rem]" : "min-w-[30rem]"}`}>
+          <thead>
+            <tr className="text-left text-xs uppercase tracking-wider text-muted">
+              <th className="py-1 pr-3 text-right font-medium" title="Place in this list on the flag day, by the measure the rule ranks on, and the move since the list before">#</th>
+              <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Symbol</th>
+              <th className="py-1 pr-3 font-medium">Name</th>
+              <th className="py-1 pr-3 text-right font-medium">Price</th>
+              <th className="py-1 pr-3 text-right font-medium">20-session change</th>
+              <th className="py-1 pr-3 text-right font-medium">Volume vs usual</th>
+              {kit && <th className="py-1 pr-3 text-right font-medium" title="Short sales as a share of off-exchange volume reported to FINRA, newest file. Untested.">Short-sale share</th>}
+              {kit && <th className="py-1 pr-3 text-right font-medium" title="FINRA short interest: shares short ÷ usual daily volume, newest report. Untested.">Days to cover</th>}
+              {kit && <th className="py-1 pr-3 text-right font-medium" title="Average close × volume over 20 sessions">$ a day</th>}
+              {kit && <th className="py-1 pr-3 text-right font-medium" title="Newest close against the highest close in a year">From 52-wk high</th>}
+              {kit && <th className="py-1 font-medium" title={OPTIONS_LEAN_LABEL}>Options lean</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(({ r, ctx }) => (
+              <tr key={r.symbol} className={`border-t border-border align-top ${compact ? "whitespace-nowrap" : ""}`}>
+                <td className="py-1.5 pr-3 text-right font-mono text-muted">
+                  {Number.isFinite(r.rank) ? r.rank : "–"}
+                  {kit && <RankCell move={move(r.symbol)} />}
                 </td>
-                <td className="max-w-[14rem] truncate py-1.5 pr-3" title={r.name}>{r.name}</td>
-                <td className="py-1.5 pr-3 text-right font-mono">
-                  {fresh ? (
-                    <span title={`${fresh.live === false ? "Last price" : "Live"}${fresh.asOf != null ? `, ${time(fresh.asOf)}` : ""}. Flagged at the ${day} close of ${money(r.close)}.`}>
-                      {money(fresh.price)} <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>
+                <td className={`sticky left-0 z-10 bg-surface py-1.5 pr-3 font-mono ${compact ? "" : "min-w-[11rem] lg:min-w-[16rem]"}`}>
+                  {r.symbol}
+                  <UnusualOptionsMark flag={flagOf(r.symbol)} />
+                  {!compact && <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[18rem] whitespace-normal font-sans" />}
+                  {!compact && kit && <span className="block max-w-[20rem]"><ContextLines c={ctx ?? undefined} today={today} /></span>}
+                </td>
+                <td className="max-w-[14rem] truncate py-1.5 pr-3" title={r.name}>
+                  {r.name}
+                  {!compact && kit && ctx && (ctx.exchange || ctx.marketCap != null) && (
+                    <span className="block text-[10px] text-muted" title={ctx.marketCapBasis === "shares × close" ? "Market value: shares on file × the newest close" : "Market value from the cheap list's build"}>
+                      {[ctx.exchange, ctx.marketCap != null ? `worth ${usdShort(ctx.marketCap)}` : null, ctx.sector].filter(Boolean).join(" · ")}
                     </span>
-                  ) : (
-                    <span title={`Close on ${day}`}>{money(r.close)}</span>
                   )}
                 </td>
+                <td className="py-1.5 pr-3 text-right font-mono">{priceCell(r)}</td>
                 <td className={`py-1.5 pr-3 text-right font-mono ${r.ret20 >= 0 ? "text-up" : "text-down"}`}>{signed(r.ret20)}</td>
-                <td className="py-1.5 text-right font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x` : "–"}</td>
+                <td className="py-1.5 pr-3 text-right font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x` : "–"}</td>
+                {kit && <td className="py-1.5 pr-3 text-right font-mono" title={ctx?.shortDay ? `FINRA file for ${ctx.shortDay}` : "Not read"}>{share(ctx?.shortShare)}</td>}
+                {kit && <td className="py-1.5 pr-3 text-right font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></td>}
+                {kit && <td className="py-1.5 pr-3 text-right font-mono">{usdShort(ctx?.dollarVolume20)}</td>}
+                {kit && <td className="py-1.5 pr-3 text-right font-mono">{pct(ctx?.fromHigh)}</td>}
+                {kit && <td className="py-1.5"><LeanCell symbol={r.symbol} kit={kit} /></td>}
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {kit && <Hidden shown={shown.length} total={rows.length} />}
       <p className="mt-1 text-xs text-muted">
-        # is the stock's place in this list on the flag day, by the measure the rule ranks on. {live ? "Price is the latest quote where one is in (live in market hours, otherwise the last print; hover for its time); the small figure is its change since the flag-day close. Otherwise it is the close." : `Price is the close on ${day}.`}
+        # is the stock's place in this list on the flag day, by the measure the rule ranks on{kit ? ", with its move since the list before" : ""}. {live ? "Price is the latest quote where one is in (live in market hours, otherwise the last print; hover for its time); the small figure is its change since the flag-day close. Otherwise it is the close." : `Price is the close on ${day}.`}
+        {kit ? ` The columns after volume are context, read from outside sources: none is used by the rule or its record, and none has been tested. ${OPTIONS_LEAN_LABEL}.` : ""}
       </p>
     </div>
   );
@@ -99,7 +164,7 @@ function RecordLine({ label, n, jump, drop, baseJump, baseDrop }: { label: strin
   );
 }
 
-function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, counted = null }: { id: ArmId; label: string; blurb: string; rows: CheapRow[]; live?: LivePrices; day: string | null; history: CheapStocksResults; forward: ArmTally | null; base: BaseTally | null; counted?: number | null }) {
+function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, counted = null, kit }: { id: ArmId; label: string; blurb: string; rows: CheapRow[]; live?: LivePrices; day: string | null; history: CheapStocksResults; forward: ArmTally | null; base: BaseTally | null; counted?: number | null; kit?: ContextKit }) {
   const h = history.arms.find((a) => a.id === id) ?? null;
   const words = h ? HISTORY_WORDS[h.verdict] : null;
   return (
@@ -112,7 +177,7 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
         </div>
       </div>
       <p className="mt-1 text-sm text-muted">{blurb}</p>
-      {forward !== null && <FlagTable rows={rows} live={live} day={day} />}
+      {forward !== null && <FlagTable arm={id} rows={rows} live={live} day={day} kit={kit} />}
       <div className="mt-3 space-y-1.5">
         {h && !history.void ? (
           <RecordLine label={`History ${history.from} to ${history.to}`} n={h.summary.flagged.n} jump={h.summary.flagged.jumpRate} drop={h.summary.flagged.dropRate} baseJump={history.base.whole.jumpRate} baseDrop={history.base.whole.dropRate} />
@@ -237,6 +302,20 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
     if (!hub.prices.size) return undefined;
     return Object.fromEntries([...hub.prices].map(([symbol, v]) => [symbol, { price: v.price, asOf: v.asOf, live: v.status === "live" }]));
   }, [live, hub.prices]);
+  // Context: one stored read for the whole page (no outside request on a view), and the shared options-lean reader.
+  const ctxLoad = useCheapContext();
+  const ctxView = ctxLoad?.view ?? null;
+  const ctxSymbols = useMemo(() => [...new Set([...flagged, ...Object.keys(ctxView?.rows ?? {})])], [flagged, ctxView]);
+  const { kit: baseKit, setFilters, setSort, setCompact } = useContextKit(ctxView, ctxSymbols);
+  // The breakout checklist's stored figures: days to cover for the tables, chart rules and EXPLODE outcomes.
+  const breakoutLoad = useCheapBreakout();
+  const kit: ContextKit = { ...baseKit, breakout: breakoutLoad?.view ?? null };
+  const outcomes = useMemo(() => {
+    const bv = breakoutLoad?.view;
+    if (!bv || !ctxView) return undefined;
+    return Object.fromEntries(ctxView.running.map((f) => [`${f.symbol}|${f.day}`, explodeFor(bv, f.symbol, f.day)]));
+  }, [breakoutLoad, ctxView]);
+  const behind = board?.day ? sessionsBetween(board.day, lastClosedSession(Date.now(), 20)) : 0;
   const passed = history?.arms.some((a) => a.verdict === "PASS ON HISTORY") ?? false;
   const forwardPassed = board?.arms.some((a) => a.forward.status === "PASS") ?? false;
 
@@ -268,23 +347,26 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
         {load && !board && <p className="mt-3 text-sm text-muted">No forward record on this host: {load.unavailable}</p>}
         {board && (
           <p className="mt-3 text-xs text-muted">
+            {board.day && <span className="mr-2 inline-block align-middle"><AgeBadge behind={behind} /></span>}
             {board.day ? `Lists from the ${board.day} close; ${board.groupSize.toLocaleString()} stocks were in the cheap group that day.` : "No session has been written down yet."}
-            {(() => {
-              // A list written sessions ago must not read as today's, whatever stopped the writer.
-              const behind = board.day ? sessionsBetween(board.day, lastClosedSession(Date.now(), 20)) : 0;
-              return behind > 0 ? <span className="text-down">{` These lists are ${behind} session${behind === 1 ? "" : "s"} old: ${behind === 1 ? "the latest close has" : "later closes have"} not been written down yet.`}</span> : null;
-            })()}
+            {/* A list written sessions ago must not read as today's, whatever stopped the writer. */}
+            {behind > 0 ? <span className="text-down">{` These lists are ${behind} session${behind === 1 ? "" : "s"} old: ${behind === 1 ? "the latest close has" : "later closes have"} not been written down yet.`}</span> : null}
             {board.stage && board.stage.phase === "chart" ? ` The next session is being read: ${board.stage.todo} stocks to go.` : ""}
             {board.refusal ? ` The price feed refused a request (${board.refusal.status}), so reads are paused for a day.` : ""}
           </p>
         )}
       </div>
+      {board && <ContextControls kit={kit} setFilters={setFilters} setSort={setSort} setCompact={setCompact} />}
+      {ctxLoad && !ctxView && <p className="text-xs text-muted">The extra columns did not load: {ctxLoad.unavailable}</p>}
       {history &&
         ARMS.map((arm) => {
           const b = board?.arms.find((a) => a.id === arm.id) ?? null;
-          return <ArmBlock key={arm.id} id={arm.id} label={arm.label} blurb={arm.blurb} rows={b?.rows ?? []} live={liveMap} day={board?.day ?? null} history={history} forward={b?.forward ?? null} base={board?.base ?? null} counted={b?.counted ?? null} />;
+          return <ArmBlock key={arm.id} id={arm.id} label={arm.label} blurb={arm.blurb} rows={b?.rows ?? []} live={liveMap} day={board?.day ?? null} history={history} forward={b?.forward ?? null} base={board?.base ?? null} counted={b?.counted ?? null} kit={kit} />;
         })}
-      <CheapGrowthLists live={liveMap} load={growth} />
+      {ctxView && <RunningFlags view={ctxView} live={liveMap} outcomes={outcomes} />}
+      {ctxView && <CheapBreakoutChecklist view={ctxView} kit={kit} load={breakoutLoad} />}
+      {ctxView && <ContextSources view={ctxView} />}
+      <CheapGrowthLists live={liveMap} load={growth} kit={kit} />
       {history && (
         <p className="text-xs text-muted">
           Test registered {history.registerId.slice(0, 10)} before any cheap-stock history was read. History: {history.listed.toLocaleString()} listed stocks, {history.noHistory.toLocaleString()} with no usable history; {history.source}. Run {history.generatedAt.slice(0, 10)}.

@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { cleanBars } from "@/lib/price-quality";
 import { fredSeries } from "@/lib/fred";
 import { MACRO_SERIES, MACRO_STATES, usableIndex, type Point } from "@/lib/macro";
 
@@ -22,12 +23,9 @@ async function yahooSeries(symbol: string): Promise<Point[]> {
   if (!res.ok) throw new Error(`Yahoo ${res.status}`);
   const result = ((await res.json()) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> } }).chart?.result?.[0];
   const closes = result?.indicators?.quote?.[0]?.close ?? [];
-  const out: Point[] = [];
-  (result?.timestamp ?? []).forEach((stamp, i) => {
-    const c = closes[i];
-    if (c != null && Number.isFinite(c) && c > 0) out.push({ d: new Date(stamp * 1000).toISOString().slice(0, 10), v: c });
-  });
-  return out;
+  // Through the shared bad-print filter (src/lib/price-quality.ts): no zero closes, repeats, disorder or one-day spikes.
+  const rows = (result?.timestamp ?? []).map((stamp, i) => ({ t: stamp * 1000, c: closes[i] as number }));
+  return cleanBars(rows).bars.map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), v: bar.c }));
 }
 
 // These series change once a day at most, so one fetch serves half an hour of page loads.

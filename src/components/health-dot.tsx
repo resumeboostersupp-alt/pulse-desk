@@ -13,7 +13,7 @@ const LOOK: Record<Level, { dot: string; text: string; word: string }> = {
   amber: { dot: "bg-primary", text: "text-primary", word: "Something to look at" },
   red: { dot: "bg-down", text: "text-down", word: "Needs a person" },
 };
-const GROUPS: ItemGroup[] = ["collector", "stores", "forward", "sources", "results", "tabs"];
+const GROUPS: ItemGroup[] = ["collector", "stores", "forward", "sources", "feeds", "results", "tabs"];
 const isLevel = (x: unknown): x is Level => x === "green" || x === "amber" || x === "red";
 const when = (iso: unknown) => (typeof iso === "string" && Number.isFinite(Date.parse(iso)) ? `${iso.slice(0, 16).replace("T", " ")} UTC` : "–");
 

@@ -1,0 +1,66 @@
+{
+ "chart": {
+  "result": [
+   {
+    "meta": {
+     "regularMarketPrice": 104.0,
+     "regularMarketTime": 1765207800,
+     "chartPreviousClose": 103.0,
+     "exchangeTimezoneName": "America/New_York",
+     "currency": "USD"
+    },
+    "timestamp": [
+     1764599400,
+     1764685800,
+     1764772200,
+     1764858600,
+     1764945000,
+     1765031400,
+     1765204200,
+     1765117800,
+     1765204200
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "close": [
+        100.0,
+        101.0,
+        null,
+        520.0,
+        102.0,
+        0.0,
+        103.5,
+        103.0,
+        104.0
+       ],
+       "high": [
+        101.0,
+        50.0,
+        null,
+        506.0,
+        103.0,
+        null,
+        104.5,
+        104.0,
+        105.0
+       ],
+       "low": [
+        99.0,
+        100.0,
+        null,
+        504.0,
+        101.0,
+        null,
+        102.5,
+        102.0,
+        103.0
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "error": null
+ }
+}

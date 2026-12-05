@@ -87,6 +87,11 @@ test("a database the collector has been filling reads green where it should, and
   await exec(`insert into estimates (kind, subject, slot, made_at, due_at, detail) values ('crowd', 'K1', 'd', now() - interval '1 hour', now() + interval '1 day', '{}')`);
   await exec(`insert into kv (key, value) values ('source-watch', '{"at":"2026-12-05T13:00:00Z","ok":true,"counts":{"total":1,"ok":1,"pausedReader":0,"trouble":0,"needsKey":0,"notProbed":0},"alarms":[],"watch":[],"lifted":[]}')`);
   await exec(`insert into kv (key, value) values ('daily-health', '{"keysSet":["FRED_API_KEY","EIA_API_KEY"]}')`);
+  // The board as stored ten minutes ago: four coins, each with a trade time a minute before the read.
+  const readAt = Date.now() - 10 * 60_000;
+  const coins = ["BTC", "ETH", "SOL", "XRP"].map((c) => ({ id: `${c}-USD`, symbol: c, name: c, kind: "crypto", price: 1, change: 0, asOf: readAt - 60_000 }));
+  await sql`insert into kv (key, value) values ('board-quotes:v1:crypto', ${JSON.stringify({ at: readAt, rows: coins })}::jsonb)`;
+  await sql`insert into kv (key, value) values ('feed:deribit-vol', ${JSON.stringify({ at: Date.now() - 3600_000, data: {} })}::jsonb)`;
   const h = await runDailyHealth(sql, deps({ tabs: [] }));
   const level = (id: string) => h.items.find((i) => i.id === id)?.level;
   assert.equal(level("collector-last"), "green");
@@ -96,6 +101,11 @@ test("a database the collector has been filling reads green where it should, and
   assert.equal(level("watch"), "green");
   assert.equal(level("register-ledger"), "green");
   assert.equal(level("keys"), "red", "EIA_API_KEY was set at the last check and is not now");
+  assert.equal(level("feed-board"), "green");
+  assert.equal(level("feed-board-crypto"), "green");
+  assert.match(h.items.find((i) => i.id === "feed-board-crypto")!.text, /4 on time, 0 late, 0 with no trade time/);
+  assert.equal(level("feed-stores"), "green");
+  assert.equal(level("feed-options"), "amber", "no chains stored");
   const [log] = await sql<{ value: unknown }>`select value from kv where key = ${DAILY_LOG_KEY}`;
   assert.ok(Array.isArray(log.value));
   const [row] = await sql<{ n: number }>`select count(*)::int as n from kv where key = ${DAILY_KEY}`;

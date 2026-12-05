@@ -8,6 +8,12 @@ import { StockFactsFor } from "@/components/stock-facts";
 
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
 const share = (x: number) => `${Math.round(x * 100)}%`;
+/** Shares or dollars in short form: 1.2M, 340K, $4.5B. "–" when unknown. */
+const short = (x: number | null | undefined, money = false) => {
+  if (x == null || !Number.isFinite(x) || x <= 0) return "–";
+  const [d, unit] = x >= 1e9 ? [1e9, "B"] : x >= 1e6 ? [1e6, "M"] : x >= 1e3 ? [1e3, "K"] : [1, ""];
+  return `${money ? "$" : ""}${(x / d).toFixed(x / d >= 100 ? 0 : 1)}${unit}`;
+};
 const capText = (cap: number) => (cap >= 1000 ? `$${(cap / 1000).toFixed(0)}B` : cap ? `$${cap}M` : "");
 
 /** How often a day of this kind still held half its move, pooled over both halves of the scored history. */
@@ -56,6 +62,9 @@ function SpikeCard({ item, onOpen, studyFloor }: { item: SpikeItem; onOpen: (pic
           <span className="shrink-0 text-right">
             <span className={`block font-mono text-xl ${up ? "text-up" : "text-down"}`}>{signed(item.ret1)}</span>
             <span className="block font-mono text-[11px] text-muted">{Number.isFinite(item.volumeRatio) ? `${item.volumeRatio.toFixed(1)}×` : "–"} usual volume</span>
+            <span className="block font-mono text-[11px] text-muted" title="Shares traded that day, against the average of the 20 sessions before; and that day's dollar volume (shares × close)">
+              {short(item.volume)} vs {short(item.avgVolume)} avg · {short(item.volume != null && Number.isFinite(item.close) ? item.volume * item.close : null, true)}
+            </span>
             <span className="block font-mono text-[11px] text-muted">closed at {Number.isFinite(item.close) ? `$${item.close.toFixed(item.close < 2 ? 3 : 2)}` : "–"}</span>
           </span>
         </div>
@@ -75,6 +84,12 @@ function SpikeCard({ item, onOpen, studyFloor }: { item: SpikeItem; onOpen: (pic
               </li>
             ))}
           </ul>
+        )}
+        {item.next && (
+          <p className="mt-1 text-xs">
+            <span className="text-muted">Day 2 ({item.next.day}): </span>
+            <span className={`font-mono ${item.next.ret1 >= 0 ? "text-up" : "text-down"}`}>{signed(item.next.ret1)}</span>
+          </p>
         )}
         <StockFactsFor symbol={item.symbol} className="mt-2" />
         <button type="button" onClick={why} aria-expanded={!!news} className="mt-2 text-xs text-primary hover:underline">
@@ -113,7 +128,18 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
       alive = false;
     };
   }, [fetchSpikes]);
-  const rows = result?.rows ?? [];
+  // Filters and sort for the list (display only; the stored list is not changed).
+  const [side, setSide] = useState<"all" | "up" | "down">("all");
+  const [close, setClose] = useState<"all" | "strong" | "faded">("all");
+  const [band, setBand] = useState<"all" | "large" | "mid" | "small">("all");
+  const [order, setOrder] = useState<"volume" | "move" | "size">("volume");
+  const allRows = result?.rows ?? [];
+  const rows = allRows
+    .filter((r) => side === "all" || (side === "up" ? r.ret1 >= 0 : r.ret1 < 0))
+    .filter((r) => close === "all" || (close === "strong" ? (r.ret1 >= 0 ? r.closeAt >= 0.75 : r.closeAt <= 0.25) : r.ret1 >= 0 ? r.closeAt < 0.5 : r.closeAt > 0.5))
+    .filter((r) => band === "all" || (band === "large" ? r.cap >= 10_000 : band === "mid" ? r.cap >= 2_000 && r.cap < 10_000 : r.cap < 2_000))
+    .sort((a, b) => (order === "move" ? Math.abs(b.z) - Math.abs(a.z) : order === "size" ? b.cap - a.cap : b.volumeRatio - a.volumeRatio));
+  const chip = (on: boolean) => `min-h-9 shrink-0 rounded-full border px-2.5 text-xs ${on ? "border-primary text-primary" : "border-border text-muted"}`;
   const same = volumeResults.heldSameSize;
   const sameHolds = same.some((row) => row.horizons.some((h) => h.holds));
   const carries = volumeResults.rows.filter((row) => ["up", "down"].includes(row.id)).some((row) => row.horizons.some((h) => h.verdict === "carries on"));
@@ -128,13 +154,29 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           <h2 className="text-sm font-medium">Heavy-volume days{result?.day ? `, ${result.day} session` : ""}</h2>
           <p className="text-xs text-muted">
             Stocks that moved at least {SPIKE_MOVE} times their usual daily amount on at least {SPIKE_VOLUME} times their usual volume.
-            {result?.day ? ` ${rows.length} found among the ${result.checked} biggest movers of the ${result.scanned != null ? `${result.scanned.toLocaleString()} ` : ""}stocks scanned. Heaviest volume first.` : ""}
+            {result?.day ? ` ${allRows.length} found among the ${result.checked} biggest movers of the ${result.scanned != null ? `${result.scanned.toLocaleString()} ` : ""}stocks scanned. Heaviest volume first.` : ""}
           </p>
         </div>
+        {allRows.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto border-b border-border px-4 py-2" role="group" aria-label="Filter and sort">
+            {([["all", "Up and down"], ["up", "Up"], ["down", "Down"]] as const).map(([v, label]) => <button key={v} type="button" onClick={() => setSide(v)} aria-pressed={side === v} className={chip(side === v)}>{label}</button>)}
+            <span className="w-px shrink-0 bg-border" aria-hidden="true" />
+            {([["all", "Any close"], ["strong", "Closed strong"], ["faded", "Faded"]] as const).map(([v, label]) => <button key={v} type="button" onClick={() => setClose(v)} aria-pressed={close === v} className={chip(close === v)}>{label}</button>)}
+            <span className="w-px shrink-0 bg-border" aria-hidden="true" />
+            {([["all", "Any size"], ["large", "$10B+"], ["mid", "$2–10B"], ["small", "Under $2B"]] as const).map(([v, label]) => <button key={v} type="button" onClick={() => setBand(v)} aria-pressed={band === v} className={chip(band === v)}>{label}</button>)}
+            <span className="w-px shrink-0 bg-border" aria-hidden="true" />
+            <select aria-label="Order" value={order} onChange={(e) => setOrder(e.target.value === "move" ? "move" : e.target.value === "size" ? "size" : "volume")} className="min-h-9 shrink-0 rounded-md border border-border bg-bg px-2 text-xs">
+              <option value="volume">Heaviest volume</option>
+              <option value="move">Biggest move</option>
+              <option value="size">Largest company</option>
+            </select>
+          </div>
+        )}
+        {allRows.length > 0 && !rows.length && <p className="px-4 py-6 text-sm text-muted">None of the {allRows.length} matches those filters.</p>}
         {!result && <p className="px-4 py-6 text-sm text-muted">Loading…</p>}
         {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The list could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !result.day && <p className="px-4 py-6 text-sm text-muted">Nothing stored yet. The list is built on the collector's next run after a session is scanned.</p>}
-        {result?.day && !rows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
+        {result?.day && !allRows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
         <ul className="grid lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
             <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} />
@@ -146,6 +188,27 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           </button>
         )}
       </section>
+
+      {result?.previous && result.previous.rows.length > 0 && (
+        <section className="rounded-xl border border-border bg-surface">
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="text-sm font-medium">The {result.previous.day} list, one session on</h2>
+            <p className="text-xs text-muted">Each name's move on the spike day and over the next stored session, from the daily scan. A description of what happened, not a tested pattern: the table below is what was scored.</p>
+          </div>
+          <ul className="divide-y divide-border font-mono text-xs">
+            {result.previous.rows.slice(0, 30).map((r) => (
+              <li key={r.symbol} className="flex items-center justify-between gap-3 px-4 py-2">
+                <button type="button" onClick={() => onOpen(r)} className="min-w-0 truncate text-left hover:text-primary">{r.symbol} <span className="font-sans text-muted">{r.name}</span></button>
+                <span className="shrink-0">
+                  <span className={r.ret1 >= 0 ? "text-up" : "text-down"}>{signed(r.ret1)}</span>
+                  <span className="ml-2 text-muted">then</span>{" "}
+                  <span className={r.next == null ? "text-muted" : r.next.ret1 >= 0 ? "text-up" : "text-down"}>{r.next ? signed(r.next.ret1) : "–"}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">

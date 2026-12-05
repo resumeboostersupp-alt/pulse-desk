@@ -1,0 +1,433 @@
+// The breakout forward test (register 2026-12-05-breakout-rules-forward): the collector step, the grader and the
+// loaders behind the Explosion radar, the Breakout watchlist and the Breakout checklist. The arithmetic is in
+// breakout-forward.ts and breakout-rules.ts.
+//
+// WHO IS READ, AND WHEN. Never on a radar page view: the radar reads the store only. The collector step reads
+// query1.finance.yahoo.com only: one daily chart (range 2y) per market on the frozen list (breakout-forward-list.ts),
+// one request at a time with a pause, at most `budgetMs` (20 s) a run, between 21:30 UTC on session D and 13:30 UTC
+// on the next session. It waits while the exploder forward test's weekly read is running (kv "exploder-forward-stage"),
+// so one reader asks that host at a time. A 403, 418, 429, 451 or a web page is a refusal: kv
+// "breakout-forward-refusal", no Yahoo read by this step (or the checklist) for 24 hours, no other host or client
+// tried, and a session not finished in its window is written SKIPPED. A market's read that fails is tried again on
+// later runs; after 3 failures in a session it is left out of that session and named.
+//
+// Each read also grades: the same 2-year series carries the 60 later bars of every earlier stored session, so no
+// extra request is made for grading.
+//
+// SEC: in the finishing run, at most GROWTH_PER_RUN stocks have their quarters refreshed through
+// company-fundamentals.server.ts (its own day-long copy and the shared SEC refusal). FINRA: the stored short-interest
+// readings (short-interest.server.ts readingsFor), no read.
+//
+// Stored: estimates kind "breakout-day" (subject "day", slot D): the session's DayRecord, written before any outcome
+// exists, graded once by adding `outcome`. kv "breakout-radar" (the page's rows), "breakout-forward-stage",
+// "breakout-forward-reads:<D>" (deleted when D is written), "breakout-forward-grades:<D>" (deleted when D is graded),
+// "breakout-forward-tally", "breakout-growth".
+import type { Sql } from "@/lib/db";
+import { breakoutForwardList } from "./breakout-forward-list.ts";
+import { parseYahooBars, type BreakoutBars, type Growth } from "./breakout-rules.ts";
+import {
+  FIRST_DAY,
+  FORWARD_ID,
+  OPENS_UTC_MINUTE,
+  SHUTS_UTC_MINUTE,
+  dayRecord,
+  forwardTally,
+  gradeFrom,
+  growthFromQuarters,
+  keepJudged,
+  radarRows,
+  readMarket,
+  type DayRecord,
+  type Extras,
+  type ForwardTally,
+  type Graded,
+  type GradedDay,
+  type ListKind,
+  type MarketRead,
+  type RadarRow,
+} from "./breakout-forward.ts";
+import { lastClosedSession, nextSession, previousSession } from "./nyse-calendar.ts";
+
+export const DAY_KIND = "breakout-day";
+const HOST = "query1.finance.yahoo.com";
+const HEADERS = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
+export const STAGE_KEY = "breakout-forward-stage";
+export const RADAR_KEY = "breakout-radar";
+export const REFUSAL_KEY = "breakout-forward-refusal";
+export const TALLY_KEY = "breakout-forward-tally";
+export const GROWTH_KEY = "breakout-growth";
+export const BOUGHT_OUT_KEY = "breakout-forward-bought-out";
+const READS_PREFIX = "breakout-forward-reads:";
+const GRADES_PREFIX = "breakout-forward-grades:";
+const EXPLODER_STAGE_KEY = "exploder-forward-stage";
+const COOL_OFF_MS = 24 * 3600_000;
+const PAUSE_MS = 400;
+const MAX_TRIES = 3;
+export const GROWTH_PER_RUN = 6;
+const GROWTH_EVERY_MS = 7 * 24 * 3600_000;
+const REFUSAL_STATUS = new Set([403, 418, 429, 451]);
+
+export type Fetcher = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>;
+export type ForwardDeps = {
+  fetch?: Fetcher;
+  pauseMs?: number;
+  /** Narrows the frozen list (tests only). */
+  markets?: ReadonlyArray<[string, string, string, ListKind]>;
+  /** SEC quarters for a stock, oldest first; null when none. */
+  quarters?: (symbol: string, now: number) => Promise<ReadonlyArray<{ end: string; epsDiluted: number | null; revenue: number | null }> | null>;
+  /** Stored FINRA readings for the symbols. */
+  shortReadings?: (symbols: readonly string[]) => Promise<Map<string, { daysToCover: number | null; short: number; date: string }>>;
+};
+
+type Stage = { day: string; shutsAt: string; cursor: number; tries: Record<string, number>; failed: string[]; note: string | null };
+type Refusal = { status: number; at: string; host: string };
+type GrowthStore = Record<string, { at: number; growth: Growth | null }>;
+
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+  return row ? asJson<T>(row.value) : null;
+}
+async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+async function kvDel(sql: Sql, key: string): Promise<void> {
+  await sql`delete from kv where key = ${key}`;
+}
+
+class Refused extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super(`${HOST} refused (${status})`);
+    this.status = status;
+  }
+}
+
+const chartUrl = (yahoo: string) => `https://${HOST}/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=2y`;
+
+/** One chart as bars cut at the session's end. Throws Refused (stop), or Error (try again later). Null: no data. */
+export async function readChart(fetcher: Fetcher, yahoo: string, kind: ListKind, through: string): Promise<BreakoutBars | null> {
+  const res = await fetcher(chartUrl(yahoo), { headers: HEADERS, signal: AbortSignal.timeout(10_000) });
+  const type = res.headers.get("content-type") ?? "";
+  if (REFUSAL_STATUS.has(res.status) || /text\/html/i.test(type)) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new Refused(res.status);
+  }
+  if (res.status === 404) {
+    await res.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  if (!res.ok) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new Error(`status ${res.status}`);
+  }
+  return parseYahooBars(await res.json(), kind, through);
+}
+
+/** The last bar day a market's read may keep for session D: D for stocks and futures; the UTC day before `now` for coins. */
+export function throughFor(kind: ListKind, day: string, nowMs: number): string {
+  if (kind !== "crypto") return day;
+  return new Date(nowMs - 86400_000).toISOString().slice(0, 10);
+}
+
+/** The session the read is for and its window, or null when no window is open now. */
+export function windowAt(nowMs: number): { day: string; opensAt: number; shutsAt: number } | null {
+  const day = lastClosedSession(nowMs);
+  const opensAt = Date.parse(`${day}T00:00:00Z`) + OPENS_UTC_MINUTE * 60_000;
+  const shutsAt = Date.parse(`${nextSession(day)}T00:00:00Z`) + SHUTS_UTC_MINUTE * 60_000;
+  return nowMs >= opensAt && nowMs < shutsAt ? { day, opensAt, shutsAt } : null;
+}
+
+async function refusedNow(sql: Sql, nowMs: number): Promise<Refusal | null> {
+  const r = await kvGet<Refusal>(sql, REFUSAL_KEY);
+  return r && nowMs - Date.parse(r.at) < COOL_OFF_MS ? r : null;
+}
+
+async function exploderReading(sql: Sql, nowMs: number): Promise<boolean> {
+  const s = await kvGet<{ phase?: string; shutsAt?: string }>(sql, EXPLODER_STAGE_KEY);
+  return !!s && (s.phase === "market" || s.phase === "stocks") && !!s.shutsAt && nowMs < Date.parse(s.shutsAt);
+}
+
+/** Every stored session, oldest first (skipped ones included). */
+async function storedDays(sql: Sql): Promise<Array<{ slot: string; detail: DayRecord; outcome: Array<Graded | null> | null }>> {
+  const rows = await sql<{ slot: string; detail: unknown; outcome: unknown }>`select slot, detail, outcome from estimates where kind = ${DAY_KIND} order by slot`;
+  return rows.map((r) => ({ slot: r.slot, detail: asJson<DayRecord>(r.detail), outcome: r.outcome == null ? null : asJson<{ o: Array<Graded | null> }>(r.outcome).o }));
+}
+
+async function writeDay(sql: Sql, rec: DayRecord): Promise<void> {
+  const due = new Date(Date.parse(`${rec.day}T00:00:00Z`) + 100 * 86400_000).toISOString();
+  await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${rec.day}, ${due}::timestamptz, ${rec.ids.length}::float8, ${JSON.stringify(rec)}::jsonb) on conflict (kind, subject, slot) do nothing`;
+}
+
+/** Sessions from FIRST_DAY up to (not including) `day` with no stored row: written SKIPPED with the reason. */
+async function fillSkipped(sql: Sql, day: string, stored: ReadonlySet<string>, reason: string): Promise<number> {
+  let n = 0;
+  for (let d = previousSession(day); d >= FIRST_DAY; d = previousSession(d)) {
+    if (stored.has(d)) break;
+    await writeDay(sql, { day: d, ids: [], kinds: [], barDays: [], closes: [], sharp: [], flags: [], listed: 0, failed: [], skipped: reason });
+    n++;
+  }
+  return n;
+}
+
+const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+
+/**
+ * One collector run. Returns a plain note for the run record. `now`/`budgetMs`/`deps` are for tests.
+ */
+export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budgetMs?: number; deps?: ForwardDeps } = {}): Promise<string> {
+  const nowMs = (opts.now ?? new Date()).getTime();
+  const until = nowMs + (opts.budgetMs ?? 20_000);
+  const deps = opts.deps ?? {};
+  const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
+  const markets = deps.markets ?? breakoutForwardList.markets;
+  const win = windowAt(nowMs);
+  if (!win) return "breakout forward waits for the close";
+  if (win.day < FIRST_DAY) return `breakout forward starts with the session of ${FIRST_DAY}`;
+  const all = await storedDays(sql);
+  const have = new Set(all.map((d) => d.slot));
+  if (have.has(win.day)) return `breakout forward: ${win.day} already written`;
+  const refusal = await refusedNow(sql, nowMs);
+  if (refusal) return `breakout forward paused for a day: ${refusal.host} turned a request down (${refusal.status}) at ${refusal.at}`;
+  if (await exploderReading(sql, nowMs)) return "breakout forward waits: the exploder forward test is reading the same host";
+
+  let stage = await kvGet<Stage>(sql, STAGE_KEY);
+  if (!stage || stage.day !== win.day) {
+    if (stage && !have.has(stage.day) && stage.day < win.day) {
+      await writeDay(sql, { day: stage.day, ids: [], kinds: [], barDays: [], closes: [], sharp: [], flags: [], listed: markets.length, failed: [], skipped: "not finished before the next session opened" });
+      have.add(stage.day);
+      await kvDel(sql, READS_PREFIX + stage.day);
+    }
+    await fillSkipped(sql, win.day, have, "no run reached this session's window");
+    stage = { day: win.day, shutsAt: new Date(win.shutsAt).toISOString(), cursor: 0, tries: {}, failed: [], note: null };
+  }
+  const reads = (await kvGet<Record<string, MarketRead>>(sql, READS_PREFIX + stage.day)) ?? {};
+  // Sessions waiting for their outcome.
+  const open = all.filter((d) => d.outcome == null && !d.detail.skipped && d.slot < win.day);
+  const grades = new Map<string, Record<string, Graded>>();
+  for (const d of open) grades.set(d.slot, (await kvGet<Record<string, Graded>>(sql, GRADES_PREFIX + d.slot)) ?? {});
+  const boughtOut = new Set(Object.keys((await kvGet<Record<string, string>>(sql, BOUGHT_OUT_KEY)) ?? {}));
+  const gradeWith = (id: string, bars: BreakoutBars | null) => {
+    for (const d of open) {
+      const i = d.detail.ids.indexOf(id);
+      if (i < 0) continue;
+      const g = grades.get(d.slot) as Record<string, Graded>;
+      if (g[String(i)] != null) continue;
+      const got = gradeFrom(d.detail, i, bars, win.day, boughtOut);
+      if (got != null) g[String(i)] = got;
+    }
+  };
+
+  let readNow = 0;
+  let refusedBy: Refused | null = null;
+  while (stage.cursor < markets.length && Date.now() < until) {
+    const [id, yahoo, name, kind] = markets[stage.cursor];
+    try {
+      const bars = await readChart(fetcher, yahoo, kind, throughFor(kind, stage.day, nowMs));
+      if (bars) {
+        const r = readMarket(id, name, kind, bars);
+        if (r) reads[id] = r;
+        gradeWith(id, bars);
+      } else {
+        if (!stage.failed.includes(id)) stage.failed.push(id);
+        gradeWith(id, null);
+      }
+      stage.cursor++;
+      readNow++;
+    } catch (e) {
+      if (e instanceof Refused) {
+        refusedBy = e;
+        break;
+      }
+      stage.tries[id] = (stage.tries[id] ?? 0) + 1;
+      if (stage.tries[id] >= MAX_TRIES) {
+        if (!stage.failed.includes(id)) stage.failed.push(id);
+        stage.cursor++;
+      } else break; // try it again next run
+    }
+    await sleep(deps.pauseMs ?? PAUSE_MS);
+  }
+  for (const [slot, g] of grades) await kvSet(sql, GRADES_PREFIX + slot, g);
+  if (refusedBy) {
+    await kvSet(sql, REFUSAL_KEY, { status: refusedBy.status, at: new Date(nowMs).toISOString(), host: HOST } satisfies Refusal);
+    stage.note = `refused (${refusedBy.status})`;
+    await kvSet(sql, STAGE_KEY, stage);
+    await kvSet(sql, READS_PREFIX + stage.day, reads);
+    return `breakout forward paused for a day: ${HOST} turned a request down (${refusedBy.status})`;
+  }
+  if (stage.cursor < markets.length) {
+    await kvSet(sql, STAGE_KEY, stage);
+    await kvSet(sql, READS_PREFIX + stage.day, reads);
+    return `breakout forward reading ${stage.day}: ${stage.cursor} of ${markets.length} markets`;
+  }
+
+  // Every market tried: finish the session.
+  const values = Object.values(reads);
+  const symbols = values.filter((r) => r.kind === "equity").map((r) => r.id);
+  const extras = await extrasFor(sql, symbols, nowMs, until, deps);
+  const rows = radarRows(values, extras);
+  const rec = dayRecord(stage.day, rows, markets.length, stage.failed);
+  await writeDay(sql, rec);
+  await kvSet(sql, RADAR_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), listed: markets.length, failed: stage.failed, rows } satisfies RadarStore);
+  await kvDel(sql, READS_PREFIX + stage.day);
+  await kvSet(sql, STAGE_KEY, { ...stage, note: "written" });
+
+  // Close every open session whose markets all have an outcome (or never will: failed today, past 90 days).
+  let graded = 0;
+  for (const d of open) {
+    const g = grades.get(d.slot) as Record<string, Graded>;
+    for (let i = 0; i < d.detail.ids.length; i++) if (g[String(i)] == null && stage.failed.includes(d.detail.ids[i])) {
+      const got = gradeFrom(d.detail, i, null, win.day, boughtOut);
+      if (got != null) g[String(i)] = got;
+    }
+    if (d.detail.ids.every((_, i) => g[String(i)] != null)) {
+      const o = d.detail.ids.map((_, i) => g[String(i)]);
+      await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify({ o })}::jsonb where kind = ${DAY_KIND} and subject = ${"day"} and slot = ${d.slot} and graded_at is null`;
+      await kvDel(sql, GRADES_PREFIX + d.slot);
+      graded++;
+    } else await kvSet(sql, GRADES_PREFIX + d.slot, g);
+  }
+  if (graded) await refreshTally(sql, win.day);
+  return `breakout forward wrote ${stage.day}: ${rows.length} markets read, ${stage.failed.length} not answered${graded ? `, ${graded} earlier session${graded === 1 ? "" : "s"} graded` : ""}`;
+}
+
+/** Recounts the tally from every graded session; a judged verdict is kept as judged. */
+export async function refreshTally(sql: Sql, nowDay: string): Promise<ForwardTally> {
+  const days: GradedDay[] = (await storedDays(sql)).filter((d) => d.outcome && !d.detail.skipped).map((d) => ({ rec: d.detail, outcomes: d.outcome as Array<Graded | null> }));
+  const next = keepJudged(await kvGet<ForwardTally>(sql, TALLY_KEY), forwardTally(days, nowDay));
+  await kvSet(sql, TALLY_KEY, next);
+  return next;
+}
+
+/** Growth (SEC quarters, refreshed for at most GROWTH_PER_RUN stocks a run) and days to cover (stored FINRA). */
+async function extrasFor(sql: Sql, symbols: readonly string[], nowMs: number, until: number, deps: ForwardDeps): Promise<Map<string, Extras>> {
+  const store = (await kvGet<GrowthStore>(sql, GROWTH_KEY)) ?? {};
+  const quarters =
+    deps.quarters ??
+    (async (symbol: string, now: number) => {
+      const { loadFundamentals } = await import("./company-fundamentals.server.ts");
+      const v = await loadFundamentals(symbol, null, now, { sql });
+      return v.status === "ok" && v.data ? v.data.quarters : null;
+    });
+  const due = [...symbols].filter((s) => !store[s] || nowMs - store[s].at >= GROWTH_EVERY_MS).sort((a, b) => (store[a]?.at ?? 0) - (store[b]?.at ?? 0));
+  for (const s of due.slice(0, GROWTH_PER_RUN)) {
+    if (Date.now() > until + 10_000) break;
+    try {
+      const q = await quarters(s, nowMs);
+      store[s] = { at: nowMs, growth: q && q.length ? growthFromQuarters(q) : null };
+    } catch {
+      /* tried again next run */
+    }
+  }
+  await kvSet(sql, GROWTH_KEY, store);
+  let shorts = new Map<string, { daysToCover: number | null; short: number; date: string }>();
+  try {
+    shorts = deps.shortReadings ? await deps.shortReadings(symbols) : await (await import("./short-interest.server.ts")).readingsFor(symbols);
+  } catch {
+    /* no stored readings */
+  }
+  const out = new Map<string, Extras>();
+  for (const s of symbols) {
+    const r = shorts.get(s.replace(/[./ ]/g, "-").toUpperCase());
+    out.set(s, { growth: store[s]?.growth ?? null, daysToCover: r?.daysToCover ?? null, shortShare: null, shortDate: r?.date ?? null });
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ loaders
+
+export type RadarStore = { day: string; at: string; listed: number; failed: string[]; rows: RadarRow[] };
+
+export type BreakoutRadarView = {
+  radar: RadarStore | null;
+  tally: ForwardTally | null;
+  daysWritten: number;
+  daysSkipped: number;
+  daysGraded: number;
+  firstDay: string;
+  refusal: { status: number; at: string } | null;
+  stage: { day: string; read: number; of: number; shutsAt: string; note: string | null } | null;
+  registerId: string;
+};
+
+export async function loadBreakoutRadar(sqlIn?: Sql, nowMs: number = Date.now()): Promise<BreakoutRadarView> {
+  const sql = sqlIn ?? (await (await import("@/lib/db")).getSql());
+  const [counts] = await sql<{ written: number; skipped: number; graded: number }>`
+    select count(*) filter (where detail->>'skipped' is null)::int as written,
+           count(*) filter (where detail->>'skipped' is not null)::int as skipped,
+           count(*) filter (where graded_at is not null)::int as graded
+    from estimates where kind = ${DAY_KIND}`;
+  const stage = await kvGet<Stage>(sql, STAGE_KEY);
+  const refusal = await refusedNow(sql, nowMs);
+  return {
+    radar: await kvGet<RadarStore>(sql, RADAR_KEY),
+    tally: await kvGet<ForwardTally>(sql, TALLY_KEY),
+    daysWritten: Number(counts?.written ?? 0),
+    daysSkipped: Number(counts?.skipped ?? 0),
+    daysGraded: Number(counts?.graded ?? 0),
+    firstDay: FIRST_DAY,
+    refusal: refusal ? { status: refusal.status, at: refusal.at } : null,
+    stage: stage && stage.note !== "written" ? { day: stage.day, read: stage.cursor, of: breakoutForwardList.markets.length, shutsAt: stage.shutsAt, note: stage.note } : null,
+    registerId: FORWARD_ID,
+  };
+}
+
+export type ChecklistView = {
+  id: string;
+  kind: ListKind;
+  /** "radar": from the stored session; "read": read for this page (not on the list); null row: nothing could be read. */
+  source: "radar" | "read" | null;
+  row: RadarRow | null;
+  note: string | null;
+  /** Rank rules for a market off the list are ranked against the list's same-class markets. */
+  rankedAgainstList: boolean;
+};
+
+const CHECK_PREFIX = "breakout-check:";
+
+/** The checklist for one market: the stored radar row when it is on the list, else one read (memoised for the day). */
+export async function loadBreakoutChecklist(id: string, kind: ListKind, name: string, deps: ForwardDeps & { sql?: Sql; now?: number } = {}): Promise<ChecklistView> {
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const nowMs = deps.now ?? Date.now();
+  const radar = await kvGet<RadarStore>(sql, RADAR_KEY);
+  const onList = radar?.rows.find((r) => r.id === id) ?? null;
+  if (onList) return { id, kind, source: "radar", row: onList, note: null, rankedAgainstList: false };
+  const day = lastClosedSession(nowMs);
+  const memo = await kvGet<{ day: string; view: ChecklistView }>(sql, CHECK_PREFIX + id);
+  if (memo && memo.day === day) return memo.view;
+  const refusal = await refusedNow(sql, nowMs);
+  if (refusal) return { id, kind, source: null, row: null, note: `The price feed turned a request down at ${refusal.at.slice(0, 16).replace("T", " ")} UTC, so the site is not asking it for a day.`, rankedAgainstList: false };
+  const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
+  // A coin off the list is not read: Yahoo's plain <COIN>-USD can be a different token of the same ticker, and the
+  // list holds every coin whose Yahoo history the site has checked.
+  if (kind === "crypto") return { id, kind, source: null, row: null, note: "Breakout rules are read for the coins whose daily history the site has checked on Yahoo; this coin is not one of them.", rankedAgainstList: false };
+  const yahoo = id;
+  let view: ChecklistView;
+  try {
+    const bars = await readChart(fetcher, yahoo, kind, throughFor(kind, day, nowMs));
+    const read = bars ? readMarket(id, name, kind, bars) : null;
+    if (!read) view = { id, kind, source: null, row: null, note: "Fewer than 300 daily bars, so the breakout rules cannot be read for this market.", rankedAgainstList: false };
+    else {
+      const peers = (radar?.rows ?? []).filter((r) => r.kind === kind);
+      const extras = kind === "equity" ? await extrasFor(sql, [id], nowMs, Date.now() + 8000, deps) : new Map<string, Extras>();
+      // Ranked against the list's own markets of the class, as stored for the session.
+      const row = radarRows([read], extras, peers)[0];
+      if (row && !peers.length) {
+        // Nothing to rank against yet: the rank rules cannot be read.
+        row.rsPercentile = null;
+        row.flags.trendTemplate = null;
+        row.flags.watchlist = null;
+        row.flags.watchlistGrowth = null;
+      }
+      view = { id, kind, source: "read", row: row ?? null, note: null, rankedAgainstList: !!peers.length };
+    }
+  } catch (e) {
+    if (e instanceof Refused) {
+      await kvSet(sql, REFUSAL_KEY, { status: e.status, at: new Date(nowMs).toISOString(), host: HOST } satisfies Refusal);
+      return { id, kind, source: null, row: null, note: "The price feed turned the request down, so the site is not asking it for a day.", rankedAgainstList: false };
+    }
+    return { id, kind, source: null, row: null, note: "The price history could not be read just now.", rankedAgainstList: false };
+  }
+  await kvSet(sql, CHECK_PREFIX + id, { day, view }).catch(() => undefined);
+  return view;
+}

@@ -24,6 +24,8 @@
 // the busiest strikes are ranked by the day's volume instead, and the card says so. A chain summary the collector
 // stored from Cboe may carry open interest on its largest contracts; that is shown as stored.
 import type { Chain, ChainContract, ChainSummary, TopContract } from "./options-activity.ts";
+import { isMarketOpen } from "./nyse-calendar.ts";
+import { sessionKeepMs } from "./feed-freshness.ts";
 import { AlpacaRefused, alpacaKeys, fetchChain, type AlpacaKeys } from "./outside/alpaca.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
@@ -36,7 +38,10 @@ const DAY_KIND = "options-day";
 const CBOE_HOST = "cdn.cboe.com";
 /** The collector's own pause lengths (alpacaPauseMs in options-activity.server.ts). */
 const alpacaPauseMs = (status: number) => (status === 429 ? 3600_000 : 6 * 3600_000);
-const KEEP_MS = 3600_000;
+/** A stored chain is reused 10 minutes while the stock session is open and an hour outside it (feed audit 2026-12-05;
+ * it was an hour at all times, so a chain from the open could be priced against the afternoon's stock price). */
+const KEEP_OPEN_MS = 10 * 60_000;
+const KEEP_SHUT_MS = 3600_000;
 const SYMBOL = /^[A-Z]{1,5}$/;
 
 export type StrikeCount = { strike: number; calls: number; puts: number; total: number };
@@ -220,7 +225,7 @@ export async function loadImpliedMove(symbolIn: string, priceIn: number | null, 
   // The chain: this file's hourly copy, else one read through the existing Alpaca reader.
   const cacheKey = `implied-move:${symbol}`;
   let kept = await readKv<Kept>(sql, cacheKey).catch(() => null);
-  if (kept && !(t - kept.at < KEEP_MS)) kept = null;
+  if (kept && !(t - kept.at < sessionKeepMs(t, KEEP_OPEN_MS, KEEP_SHUT_MS))) kept = null;
   if (!kept) {
     const keys = deps.keys !== undefined ? deps.keys : alpacaKeys();
     const pause = await readKv<AlpacaPause>(sql, ALPACA_PAUSE_KEY).catch(() => null);
@@ -251,7 +256,11 @@ export async function loadImpliedMove(symbolIn: string, priceIn: number | null, 
     const price = pagePrice ?? (kept.chain.spot > 0 ? kept.chain.spot : null);
     const rows = price != null ? expiryRows(kept.chain, price, today, view.earnings) : [];
     if (rows.length) {
-      const asOf = kept.chain.asOf && Number.isFinite(Date.parse(kept.chain.asOf)) ? kept.chain.asOf : new Date(kept.at).toISOString();
+      const stamped = !!kept.chain.asOf && Number.isFinite(Date.parse(kept.chain.asOf));
+      const asOf = stamped ? (kept.chain.asOf as string) : new Date(kept.at).toISOString();
+      if (!stamped) view.notes.push("The chain source gave no quote time; the time shown is when the site read it.");
+      const age = t - Date.parse(asOf);
+      if (isMarketOpen(t) && age > 20 * 60_000) view.notes.push(`These option prices are ${Math.round(age / 60_000)} minutes old while the market is open; the stock price beside them is newer.`);
       if (!rows.some((r) => r.topOi.length)) view.notes.push("This chain source carries no open interest, so the open-interest ratio is blank and the busiest strikes are ranked by today's volume.");
       if (kept.truncated) view.notes.push("Only part of the chain was read, so the volumes are low.");
       return { ...view, status: "live", source: "alpaca", price, priceFrom: pagePrice != null ? "page" : "chain", rows, partial: kept.truncated, readAt: asOf };

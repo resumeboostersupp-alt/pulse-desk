@@ -157,7 +157,7 @@ export function searchEverything(
   for (const m of universe) place(0, { s: m.s, n: m.n, sec: m.sec, ind: m.ind, cap: m.cap, k: "equity" }, [m.s.toLowerCase()], m.n);
   for (const m of board) {
     const symbols = [m.id.toLowerCase(), m.symbol.toLowerCase()];
-    place(1, { s: m.id, n: m.name, sec: m.kind === "equity" ? m.group || BOARD_LABEL.equity : m.group ? `${BOARD_LABEL[m.kind]}: ${m.group}` : BOARD_LABEL[m.kind], ind: "", cap: 0, k: m.kind }, symbols, m.name);
+    place(1, { s: m.id, n: m.name, sec: m.kind === "equity" ? m.group || BOARD_LABEL.equity : m.group === "World stock indexes" || m.group === "Treasury yields" ? m.group : m.group ? `${BOARD_LABEL[m.kind]}: ${m.group}` : BOARD_LABEL[m.kind], ind: "", cap: 0, k: m.kind }, symbols, m.name);
   }
   for (const t of directory) {
     const id = pageSymbol(t[0]);

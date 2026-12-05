@@ -1,0 +1,302 @@
+// Loaders for the NFL desk. Each one is kept in the site's kv table with a time budget, keeps the last figures on any
+// failure, and says how old they are.
+//
+//   nfl-desk-core     github.com (nflverse release files): the games file, team statistics by week for this season and
+//                     the last, the injury report and the newest depth-chart snapshot. At most once every 6 hours; a
+//                     failed read is not tried again for 30 minutes. One file at a time. The depth-chart file is large,
+//                     so it is streamed and the read stops at the end of the newest day's snapshot.
+//   nfl-desk-weather  api.open-meteo.com: one request for every outdoor stadium with a game in the next 7 days, at most
+//                     once every 3 hours (sooner when the list of games changes).
+//   nfl-game-forward  the forward record of register entry 2026-12-05-nfl-game-model-forward (no outside request).
+//   Kalshi and Polymarket prices are read from the site's own bets table; no exchange is asked anything here.
+//
+// A 403, 418, 429 or 451, or a web page where a data file was asked for, pauses that host for a day; the site never
+// retries around a refusal and never switches host. github.com is also left alone while the player-usage loader
+// (nflverse-usage) has it paused, and api.open-meteo.com while the weather forward test (weather-forward-refusals) has.
+import { NFLVERSE_BASE, parseCsv, seasonFor } from "./outside/nflverse-usage.ts";
+import { gamesFromRows, teamGamesFromRows, type Game, type TeamGame } from "./nfl-game-model.ts";
+import {
+  buildCore, csvSink, depthSink, exchangePrices, forwardTally, forwardWrite, injurySink, parseWeather, weatherTargets, weatherUrl,
+  type BetRow, type DepthChart, type ExchangePrice, type ForwardRow, type ForwardTally, type Injury, type NflCore, type RowSink, type Weather,
+} from "./nfl-data.ts";
+import { nflGameResults } from "./nfl-game-results.ts";
+
+type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
+export type FetchLike = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
+export type NflDeps = { sql?: Sql; fetch?: FetchLike; budgetMs?: number };
+
+const HOUR = 3600_000;
+const DAY = 24 * HOUR;
+export const CORE_KEEP_MS = 6 * HOUR;
+export const CORE_RETRY_MS = HOUR / 2;
+export const WEATHER_KEEP_MS = 3 * HOUR;
+export const PAUSE_MS = DAY;
+const UA = "PulseDesk/1.0 (personal research)";
+const REFUSED = new Set([403, 418, 429, 451]);
+
+export class NflRefused extends Error {
+  status: number;
+  host: string;
+  constructor(status: number, host: string) {
+    super(`${host} refused (${status})`);
+    this.status = status;
+    this.host = host;
+  }
+}
+
+type Kept<T> = { at?: number; data?: T | null; triedAt?: number; pausedAt?: number; status?: number; host?: string; extra?: Record<string, unknown> };
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+
+async function readKv<T>(sql: Sql, key: string): Promise<T | null> {
+  try {
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+    return row ? asJson<T>(row.value) : null;
+  } catch {
+    return null;
+  }
+}
+async function writeKv(sql: Sql, key: string, value: unknown): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+}
+
+/** Streams one CSV (gunzipped for .gz) through a sink. "missing" on 404; throws NflRefused on a refusal or a web page. */
+export async function streamCsv(fetchImpl: FetchLike, url: string, sink: RowSink, signal: AbortSignal): Promise<"ok" | "missing"> {
+  const res = await fetchImpl(url, { headers: { "User-Agent": UA, Accept: "*/*" }, signal });
+  const host = new URL(url).host;
+  if (REFUSED.has(res.status)) throw new NflRefused(res.status, host);
+  if (res.status === 404) return "missing";
+  if (res.status !== 200 || !res.body) throw new Error(`status ${res.status}`);
+  if (/text\/html/i.test(res.headers.get("content-type") ?? "")) throw new NflRefused(res.status, host);
+  const s = csvSink(sink);
+  const bytes = url.endsWith(".gz") ? res.body.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>) : res.body;
+  const reader = bytes.getReader();
+  const decoder = new TextDecoder();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (s.push(decoder.decode(value, { stream: true }))) {
+      // The sink has what it needs: stop reading the rest of the file.
+      await reader.cancel().catch(() => undefined);
+      return "ok";
+    }
+  }
+  s.push(decoder.decode());
+  s.end();
+  return "ok";
+}
+
+export const gamesUrl = () => `${NFLVERSE_BASE}/schedules/games.csv.gz`;
+export const teamWeekUrl = (season: number) => `${NFLVERSE_BASE}/stats_team/stats_team_week_${season}.csv.gz`;
+export const injuriesUrl = (season: number) => `${NFLVERSE_BASE}/injuries/injuries_${season}.csv.gz`;
+export const depthUrl = (season: number) => `${NFLVERSE_BASE}/depth_charts/depth_charts_${season}.csv.gz`;
+
+/** Fetches the nflverse files and builds the desk's figures. Throws NflRefused on any refusal. */
+export async function readCore(now: number, fetchImpl: FetchLike, budgetMs: number, firstSpread: Record<string, number> = {}): Promise<NflCore | null> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), budgetMs);
+  const leftOut: string[] = [];
+  try {
+    const season = seasonFor(now);
+    // The games file: its header is needed, so it is read as raw text rows.
+    const gamesText = await rawText(fetchImpl, gamesUrl(), stop.signal);
+    if (gamesText == null) return null;
+    const games: Game[] = gamesFromRows(parseCsv(gamesText));
+    if (!games.length) return null;
+    const stats: TeamGame[] = [];
+    for (const y of [season - 1, season]) {
+      const text = await rawText(fetchImpl, teamWeekUrl(y), stop.signal);
+      if (text == null) leftOut.push(`Team statistics for ${y}: no file yet`);
+      else stats.push(...teamGamesFromRows(parseCsv(text)));
+    }
+    const injuries: Injury[] = [];
+    try {
+      if ((await streamCsv(fetchImpl, injuriesUrl(season), injurySink(injuries), stop.signal)) === "missing") leftOut.push("Injury report: no file for this season yet");
+    } catch (e) {
+      if (e instanceof NflRefused) throw e;
+      injuries.length = 0;
+      leftOut.push("Injury report: could not be read in time");
+    }
+    let depth: DepthChart | null = { at: "", rows: [] };
+    try {
+      if ((await streamCsv(fetchImpl, depthUrl(season), depthSink(depth), stop.signal)) === "missing" || !depth.rows.length) {
+        depth = null;
+        leftOut.push("Depth charts: no file for this season yet");
+      }
+    } catch (e) {
+      if (e instanceof NflRefused) throw e;
+      depth = null;
+      leftOut.push("Depth charts: could not be read in time");
+    }
+    return buildCore({ games, stats, injuries, depth, fit: nflGameResults.fit, now, firstSpread, leftOut });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** A whole file as text (gunzipped for .gz), or null on 404. */
+async function rawText(fetchImpl: FetchLike, url: string, signal: AbortSignal): Promise<string | null> {
+  const res = await fetchImpl(url, { headers: { "User-Agent": UA, Accept: "*/*" }, signal });
+  const host = new URL(url).host;
+  if (REFUSED.has(res.status)) throw new NflRefused(res.status, host);
+  if (res.status === 404) return null;
+  if (res.status !== 200 || !res.body) throw new Error(`status ${res.status}`);
+  if (/text\/html/i.test(res.headers.get("content-type") ?? "")) throw new NflRefused(res.status, host);
+  const bytes = url.endsWith(".gz") ? res.body.pipeThrough(new DecompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>) : res.body;
+  return await new Response(bytes).text();
+}
+
+export type KeptView<T> = { data: T | null; readAt: string | null; note: string | null };
+
+/** Whether github.com is paused by this loader or by the player-usage loader. */
+async function githubPaused(sql: Sql, store: Kept<unknown>, now: number): Promise<boolean> {
+  if (store.pausedAt != null && now - store.pausedAt < PAUSE_MS) return true;
+  const usage = await readKv<{ pausedAt?: number }>(sql, "nflverse-usage");
+  return usage?.pausedAt != null && now - usage.pausedAt < PAUSE_MS;
+}
+
+export const CORE_KEY = "nfl-desk-core";
+
+export async function loadNflCore(now: number = Date.now(), deps: NflDeps = {}): Promise<KeptView<NflCore>> {
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const store: Kept<NflCore> = (await readKv<Kept<NflCore>>(sql, CORE_KEY)) ?? {};
+  const view = (note: string | null): KeptView<NflCore> => ({ data: store.data ?? null, readAt: store.data && store.at ? new Date(store.at).toISOString() : null, note });
+  if (await githubPaused(sql, store, now)) return view(`GitHub turned a request down, so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
+  if (store.data && store.at != null && now - store.at < CORE_KEEP_MS) return view(null);
+  if (store.triedAt != null && now - store.triedAt < CORE_RETRY_MS) return view(store.data ? "The newest nflverse files could not be read a little while ago; these are the last figures read." : "The nflverse files could not be read a little while ago. The site will try again within half an hour.");
+  store.triedAt = now;
+  let note: string | null = null;
+  try {
+    const core = await readCore(now, deps.fetch ?? (fetch as FetchLike), deps.budgetMs ?? 15000, store.data?.firstSpread ?? {});
+    if (core) {
+      store.data = core;
+      store.at = now;
+      delete store.pausedAt;
+    } else note = store.data ? "nflverse's games file was not found; these are the last figures read." : "nflverse's games file was not found.";
+  } catch (e) {
+    if (e instanceof NflRefused) {
+      store.pausedAt = now;
+      store.status = e.status;
+      store.host = e.host;
+      note = `GitHub turned a request down just now (answer ${e.status}), so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`;
+    } else note = store.data ? "The newest nflverse files could not be read in time; these are the last figures read." : "The nflverse files could not be read in time.";
+  }
+  await writeKv(sql, CORE_KEY, store);
+  return view(note);
+}
+
+// ---------------------------------------------------------------- weather
+
+export const WEATHER_KEY = "nfl-desk-weather";
+type WeatherStore = { byGame: Record<string, Weather>; targets: string };
+
+export async function loadNflWeather(core: NflCore | null, now: number = Date.now(), deps: NflDeps = {}): Promise<KeptView<Record<string, Weather>>> {
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const store: Kept<WeatherStore> = (await readKv<Kept<WeatherStore>>(sql, WEATHER_KEY)) ?? {};
+  const view = (note: string | null): KeptView<Record<string, Weather>> => ({ data: store.data?.byGame ?? null, readAt: store.data && store.at ? new Date(store.at).toISOString() : null, note });
+  const targets = core ? weatherTargets(core.matchups, now) : [];
+  const targetKey = targets.map((m) => m.id).sort().join(",");
+  if (!targets.length) return view(null);
+  if (store.pausedAt != null && now - store.pausedAt < PAUSE_MS) return view(`Open-Meteo turned a request down, so the site is not asking it again for a day.${store.data ? " The forecasts below are the last ones read." : ""}`);
+  const shared = await readKv<Record<string, string>>(sql, "weather-forward-refusals");
+  const sharedAt = shared?.["api.open-meteo.com"] ? Date.parse(String(shared["api.open-meteo.com"]).split(" ")[0]) : NaN;
+  if (Number.isFinite(sharedAt) && now - sharedAt < PAUSE_MS) return view("Open-Meteo turned a request from the weather pages down, so the site is not asking it again for a day.");
+  if (store.data && store.at != null && now - store.at < WEATHER_KEEP_MS && store.data.targets === targetKey) return view(null);
+  if (store.triedAt != null && now - store.triedAt < CORE_RETRY_MS && store.data?.targets === targetKey) return view(store.data ? "The newest forecast could not be read a little while ago; these are the last ones read." : "The forecast could not be read a little while ago.");
+  store.triedAt = now;
+  let note: string | null = null;
+  const url = weatherUrl(targets)!;
+  try {
+    const res = await (deps.fetch ?? (fetch as FetchLike))(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(deps.budgetMs ?? 8000) });
+    if (REFUSED.has(res.status)) throw new NflRefused(res.status, "api.open-meteo.com");
+    if (res.status !== 200) throw new Error(`status ${res.status}`);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      // A web page where JSON was asked for is a refusal.
+      throw new NflRefused(res.status, "api.open-meteo.com");
+    }
+    const byGame = parseWeather(body, targets);
+    store.data = { byGame, targets: targetKey };
+    store.at = now;
+  } catch (e) {
+    if (e instanceof NflRefused) {
+      store.pausedAt = now;
+      store.status = e.status;
+      note = `Open-Meteo turned a request down just now (answer ${e.status}), so the site is not asking it again for a day.`;
+    } else note = store.data ? "The newest forecast could not be read just now; these are the last ones read." : "The forecast could not be read just now.";
+  }
+  await writeKv(sql, WEATHER_KEY, store);
+  return view(note);
+}
+
+// ---------------------------------------------------------------- Kalshi and Polymarket, from the site's own store
+
+export async function loadNflExchanges(core: NflCore | null, deps: NflDeps = {}): Promise<KeptView<Record<string, { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }>>> {
+  if (!core) return { data: null, readAt: null, note: null };
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const nicks = ["Cardinals", "Falcons", "Ravens", "Bills", "Panthers", "Bears", "Bengals", "Browns", "Cowboys", "Broncos", "Lions", "Packers", "Texans", "Colts", "Jaguars", "Chiefs", "Rams", "Chargers", "Raiders", "Dolphins", "Vikings", "Patriots", "Saints", "Giants", "Jets", "Eagles", "Steelers", "Seahawks", "49ers", "Buccaneers", "Titans", "Commanders"];
+  try {
+    const rows = (await sql.query(
+      `select venue, id, event, outcome, other, price, bid, ask, change_day, closes_at::text as closes_at, seen_at::text as seen_at, url from bets
+       where (venue = 'kalshi' and id like 'KXNFLGAME-%') or (venue = 'polymarket' and outcome = any($1::text[]) and other = any($1::text[]))`,
+      [nicks],
+    )) as BetRow[];
+    const seen = rows.map((r) => (r.seen_at ? Date.parse(r.seen_at) : NaN)).filter(Number.isFinite);
+    return { data: exchangePrices(rows, core.matchups), readAt: seen.length ? new Date(Math.max(...seen)).toISOString() : null, note: rows.length ? null : "No Kalshi or Polymarket NFL game prices are stored right now." };
+  } catch {
+    return { data: null, readAt: null, note: "The stored exchange prices could not be read just now." };
+  }
+}
+
+// ---------------------------------------------------------------- the forward record
+
+export const FORWARD_KEY = "nfl-game-forward";
+type ForwardStore = { rows: Record<string, ForwardRow>; at?: number };
+
+/** Writes this week's rows (rewritable until an hour before kickoff) and returns the tally. Never edits a locked row. */
+export async function recordNflForward(core: NflCore | null, prices: Record<string, { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }> | null, now: number = Date.now(), deps: NflDeps = {}): Promise<ForwardTally | null> {
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const store: ForwardStore = (await readKv<ForwardStore>(sql, FORWARD_KEY)) ?? { rows: {} };
+  store.rows ??= {};
+  if (core && (store.at == null || now - store.at >= 30 * 60_000)) {
+    const changed = forwardWrite(store.rows, core.matchups, prices ?? {}, now);
+    store.at = now;
+    if (changed) await writeKv(sql, FORWARD_KEY, store);
+  }
+  return core ? forwardTally(store.rows, core.results) : null;
+}
+
+// ---------------------------------------------------------------- the whole desk
+
+export type NflDeskView = {
+  core: KeptView<NflCore>;
+  weather: KeptView<Record<string, Weather>>;
+  exchanges: KeptView<Record<string, { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }>>;
+  forward: ForwardTally | null;
+};
+
+export async function loadNflDesk(now: number = Date.now(), deps: NflDeps = {}): Promise<NflDeskView> {
+  const core = await loadNflCore(now, deps);
+  const [weather, exchanges] = await Promise.all([
+    loadNflWeather(core.data, now, deps).catch(() => ({ data: null, readAt: null, note: "The forecast could not be read just now." })),
+    loadNflExchanges(core.data, deps),
+  ]);
+  const forward = await recordNflForward(core.data, exchanges.data, now, deps).catch(() => null);
+  return { core, weather, exchanges, forward };
+}
+
+/**
+ * The collector's step: reads the desk (each loader keeps its own interval, so most runs ask nothing outside) and
+ * writes the forward record's rows for games inside their window. The note is plain: routine, paused (degraded) or
+ * kept-old (degraded); never a failure for a host that is merely slow.
+ */
+export async function collectNflDesk(sql?: Sql, now: number = Date.now()): Promise<string> {
+  const desk = await loadNflDesk(now, { sql });
+  const core = desk.core.data;
+  if (!core) return desk.core.note && /turned a request down/.test(desk.core.note) ? "nfl desk paused for a day after a refusal by GitHub; nothing kept yet" : "nfl desk has no figures yet; the nflverse read timed out or found no file";
+  const head = `nfl desk ${core.season} week ${core.week}, ${core.matchups.length} games, forward ${desk.forward?.written ?? 0} written, ${desk.forward?.graded ?? 0} graded`;
+  if (desk.core.note && /turned a request down/.test(desk.core.note)) return `${head}; paused for a day after a refusal by GitHub, last figures kept`;
+  if (desk.core.note) return `${head}; last figures kept (the newest read timed out)`;
+  return head;
+}

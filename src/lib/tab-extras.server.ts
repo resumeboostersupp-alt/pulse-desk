@@ -12,6 +12,7 @@
 //
 // This module imports only relative files at load time, so its test runs it with fake readers and no network.
 import { CFTC_PAGE, cotRequestUrl, marketFor, parseCotRows } from "./outside/cftc.ts";
+import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, type BankData } from "./outside/central-banks.ts";
 import { cftcKey, changesFrom, cotLine, futuresGroup, parseCboeCloses, rateGap, yieldCards, type Changes, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
@@ -89,7 +90,9 @@ export function yahooCloses(raw: unknown): Close[] | null {
     const close = c[i];
     if (Number.isFinite(ts) && typeof close === "number" && Number.isFinite(close) && close > 0) out.push({ t: ts * 1000, c: close });
   }
-  return out.length >= 2 ? out : null;
+  // The shared bad-print filter (src/lib/price-quality.ts): repeated or out-of-order rows and one-day spikes out.
+  const clean = cleanBars(out).bars;
+  return clean.length >= 2 ? clean : null;
 }
 
 const realCloses = async (feed: string): Promise<Close[] | null> => {

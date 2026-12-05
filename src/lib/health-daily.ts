@@ -7,9 +7,10 @@ import { noteState } from "./collector-budget.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
 import type { Pause, SourceWatch } from "./source-watch.ts";
+import { priceAge, type PriceKind } from "./feed-freshness.ts";
 
 export type Level = "green" | "amber" | "red";
-export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "results" | "tabs";
+export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs";
 export type DailyItem = { id: string; group: ItemGroup; level: Level; text: string };
 export type DailyHealth = { at: string; level: Level; ok: boolean; counts: Record<Level, number>; items: DailyItem[] };
 /** One day's summary in the 90-day log: enough to see when an item first went red. */
@@ -20,6 +21,7 @@ export const GROUP_TITLE: Record<ItemGroup, string> = {
   stores: "Stored data",
   forward: "Forward records",
   sources: "Outside sources",
+  feeds: "Price feeds",
   results: "Results files and copy",
   tabs: "Tabs",
 };
@@ -70,6 +72,19 @@ export type DailyFacts = {
     macroTakenAt: string | null;
   };
   tabs: TabSmoke[];
+  /** Per-feed staleness facts (feed audit 2026-12-05). Absent in older callers: the item then says it was not checked. */
+  feeds?: FeedFacts;
+};
+
+/** One quote as the board stored it: the source's own trade time (ms), null when it gave none. */
+export type StoredQuote = { id: string; symbol: string; kind: PriceKind; asOf: number | null };
+export type FeedFacts = {
+  /** The newest stored board read (kv board-quotes:v1:*): when it was read (ms) and each quote's trade time. */
+  board: { at: number; rows: StoredQuote[] } | null;
+  /** The options collector's stored chains (kv options-chains): when last written (ms). */
+  optionsAt: number | null;
+  /** The kept-copy feeds (kv feed:*): when each last read figures (ms) and whether it is paused after a refusal. */
+  stores: Array<{ key: string; at: number | null; paused: boolean }>;
 };
 
 // ------------------------------------------------------------------ limits
@@ -109,6 +124,75 @@ export const RESULTS_STALE_DAYS = 45;
 /** The macro snapshot: amber past this many weekdays old, red past the second figure. */
 export const MACRO_AMBER_WEEKDAYS = 3;
 export const MACRO_RED_WEEKDAYS = 10;
+/**
+ * Price feeds (feed audit 2026-12-05, docs/feed-freshness.md). The board is judged on the trade times its last read
+ * carried, at the moment of that read, with the market hours of each kind (src/lib/feed-freshness.ts):
+ * - a kind with FEED_LATE_RED or more of its quotes late is RED (the source was handing out old prints while the
+ *   market traded), FEED_LATE_AMBER or more is AMBER; quotes with no trade time at all past FEED_UNKNOWN_AMBER: AMBER;
+ * - the board read itself older than FEED_BOARD_AMBER_HOURS is AMBER (it is read when someone opens a price tab, so
+ *   an old read means nobody looked or every read failed, never RED on its own); no stored read is AMBER;
+ * - the options collector's chains: AMBER after FEED_OPTIONS_AMBER_WEEKDAYS weekdays without a write, RED after
+ *   FEED_OPTIONS_RED_WEEKDAYS;
+ * - kept-copy feeds (feed:*) are read when a tab is opened: one with no figures for FEED_STORE_AMBER_DAYS is AMBER.
+ */
+export const FEED_LATE_RED = 0.25;
+export const FEED_LATE_AMBER = 0.05;
+export const FEED_UNKNOWN_AMBER = 0.25;
+export const FEED_MIN_ROWS = 4;
+export const FEED_BOARD_AMBER_HOURS = 72;
+export const FEED_OPTIONS_AMBER_WEEKDAYS = 1;
+export const FEED_OPTIONS_RED_WEEKDAYS = 3;
+export const FEED_STORE_AMBER_DAYS = 7;
+const FEED_KIND_NAME: Record<PriceKind, string> = { equity: "Stock and fund", crypto: "Coin", fx: "Currency", futures: "Futures, index and yield" };
+
+/** The per-feed staleness items. Pure. */
+export function judgeFeeds(feeds: FeedFacts | undefined, now: number): DailyItem[] {
+  const items: DailyItem[] = [];
+  const add = (id: string, level: Level, text: string) => items.push({ id, group: "feeds", level, text });
+  if (!feeds) {
+    add("feed-board", "amber", "The price feeds were not checked (no facts were gathered).");
+    return items;
+  }
+  const b = feeds.board;
+  if (!b || !Number.isFinite(b.at)) add("feed-board", "amber", "No board read is stored, so the price feeds could not be judged.");
+  else {
+    const ageH = (now - b.at) / 3600_000;
+    add("feed-board", ageH > FEED_BOARD_AMBER_HOURS ? "amber" : "green", `The price board was last read ${ageText(ageH)} ago${ageH > FEED_BOARD_AMBER_HOURS ? " (it is read when someone opens a price tab)" : ""}; ${b.rows.length} quotes were stored.`);
+    for (const kind of ["equity", "crypto", "fx", "futures"] as PriceKind[]) {
+      const rows = b.rows.filter((r) => r.kind === kind);
+      if (!rows.length) continue;
+      const states = rows.map((r) => ({ r, a: priceAge(r.asOf, kind, b.at) }));
+      const late = states.filter((x) => x.a.state === "late");
+      const unknown = states.filter((x) => x.a.state === "unknown");
+      const lateShare = late.length / rows.length;
+      const unknownShare = unknown.length / rows.length;
+      const enough = rows.length >= FEED_MIN_ROWS;
+      const level: Level = enough && lateShare >= FEED_LATE_RED ? "red" : (enough && lateShare >= FEED_LATE_AMBER) || (late.length > 0 && !enough) || unknownShare > FEED_UNKNOWN_AMBER ? "amber" : "green";
+      const names = late.slice(0, 3).map((x) => x.r.symbol).join(", ");
+      const text = `${FEED_KIND_NAME[kind]} quotes at the last read: ${rows.length - late.length - unknown.length} on time, ${late.length} late${late.length ? ` (${names}${late.length > 3 ? " and others" : ""})` : ""}, ${unknown.length} with no trade time.`;
+      add(`feed-board-${kind}`, level, text);
+    }
+  }
+  if (feeds.optionsAt == null || !Number.isFinite(feeds.optionsAt)) add("feed-options", "amber", "The options collector has stored no chains.");
+  else {
+    const days = weekdaysBetween(feeds.optionsAt, now);
+    const level: Level = days > FEED_OPTIONS_RED_WEEKDAYS ? "red" : days > FEED_OPTIONS_AMBER_WEEKDAYS ? "amber" : "green";
+    add("feed-options", level, `The options collector last stored chains ${ageText((now - feeds.optionsAt) / 3600_000)} ago (${plural(days, "weekday")}).`);
+  }
+  const stores = Array.isArray(feeds.stores) ? feeds.stores : [];
+  const old = stores.filter((x) => x.at == null || !Number.isFinite(x.at) || now - x.at > FEED_STORE_AMBER_DAYS * 86400_000);
+  const paused = stores.filter((x) => x.paused);
+  const label = (k: string) => k.replace(/^feed:/, "");
+  add(
+    "feed-stores",
+    old.length || paused.length ? "amber" : "green",
+    stores.length
+      ? `${plural(stores.length, "kept-copy feed")}: ${old.length ? `${old.length} with no figures read for ${FEED_STORE_AMBER_DAYS} days (${old.slice(0, 5).map((x) => label(x.key)).join(", ")}${old.length > 5 ? " and others" : ""})` : `all read in the last ${FEED_STORE_AMBER_DAYS} days`}${paused.length ? `; ${paused.length} paused after a refusal (${paused.slice(0, 5).map((x) => label(x.key)).join(", ")})` : ""}.`
+      : "No kept-copy feed is stored yet.",
+  );
+  return items;
+}
+
 /** A tab loader slower than this is amber. */
 export const TAB_SLOW_MS = 15_000;
 
@@ -297,6 +381,9 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
           : `${t.name}: loaded in ${show(ms == null ? null : ms / 1000, 1)} s${t.live ? " (it asked for live data, which this check does not send)" : ""}.`;
     add("tabs", `tab-${t.id}`, level, text);
   }
+
+  // 7. Price feeds ----------------------------------------------------------------------------------------------
+  items.push(...judgeFeeds(f.feeds, f.now));
 
   const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
   for (const i of items) counts[i.level]++;

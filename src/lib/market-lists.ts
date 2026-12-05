@@ -119,11 +119,53 @@ export const ADDED_FX: Array<{ id: string; symbol: string; name: string; yahoo: 
   { id: "USDPHP", symbol: "PHP", name: "Philippine peso", yahoo: "USDPHP=X", group: "Dollar against other currencies" },
   { id: "USDCLP", symbol: "CLP", name: "Chilean peso", yahoo: "USDCLP=X", group: "Dollar against other currencies" },
   { id: "USDCOP", symbol: "COP", name: "Colombian peso", yahoo: "USDCOP=X", group: "Dollar against other currencies" },
+  // Added later on 2026-12-05 (feeds round): more crosses and emerging-market pairs. Each symbol was answered by Yahoo's
+  // batched quote that day with a current price and a trade time.
+  { id: "EURSEK", symbol: "EURSEK", name: "Euro in Swedish krona", yahoo: "EURSEK=X", group: "Crosses" },
+  { id: "EURNOK", symbol: "EURNOK", name: "Euro in Norwegian krone", yahoo: "EURNOK=X", group: "Crosses" },
+  { id: "EURPLN", symbol: "EURPLN", name: "Euro in Polish zloty", yahoo: "EURPLN=X", group: "Crosses" },
+  { id: "EURHUF", symbol: "EURHUF", name: "Euro in Hungarian forint", yahoo: "EURHUF=X", group: "Crosses" },
+  { id: "EURCZK", symbol: "EURCZK", name: "Euro in Czech koruna", yahoo: "EURCZK=X", group: "Crosses" },
+  { id: "EURTRY", symbol: "EURTRY", name: "Euro in Turkish lira", yahoo: "EURTRY=X", group: "Crosses" },
+  { id: "EURZAR", symbol: "EURZAR", name: "Euro in South African rand", yahoo: "EURZAR=X", group: "Crosses" },
+  { id: "EURMXN", symbol: "EURMXN", name: "Euro in Mexican peso", yahoo: "EURMXN=X", group: "Crosses" },
+  { id: "EURSGD", symbol: "EURSGD", name: "Euro in Singapore dollars", yahoo: "EURSGD=X", group: "Crosses" },
+  { id: "EURHKD", symbol: "EURHKD", name: "Euro in Hong Kong dollars", yahoo: "EURHKD=X", group: "Crosses" },
+  { id: "EURDKK", symbol: "EURDKK", name: "Euro in Danish krone", yahoo: "EURDKK=X", group: "Crosses" },
+  { id: "GBPNZD", symbol: "GBPNZD", name: "Pound in New Zealand dollars", yahoo: "GBPNZD=X", group: "Crosses" },
+  { id: "GBPSGD", symbol: "GBPSGD", name: "Pound in Singapore dollars", yahoo: "GBPSGD=X", group: "Crosses" },
+  { id: "GBPZAR", symbol: "GBPZAR", name: "Pound in South African rand", yahoo: "GBPZAR=X", group: "Crosses" },
+  { id: "NZDCAD", symbol: "NZDCAD", name: "New Zealand dollar in Canadian dollars", yahoo: "NZDCAD=X", group: "Crosses" },
+  { id: "NZDCHF", symbol: "NZDCHF", name: "New Zealand dollar in Swiss francs", yahoo: "NZDCHF=X", group: "Crosses" },
+  { id: "AUDCHF", symbol: "AUDCHF", name: "Aussie in Swiss francs", yahoo: "AUDCHF=X", group: "Crosses" },
+  { id: "AUDSGD", symbol: "AUDSGD", name: "Aussie in Singapore dollars", yahoo: "AUDSGD=X", group: "Crosses" },
+  { id: "CADCHF", symbol: "CADCHF", name: "Canadian dollar in Swiss francs", yahoo: "CADCHF=X", group: "Crosses" },
+  { id: "SGDJPY", symbol: "SGDJPY", name: "Singapore dollar in yen", yahoo: "SGDJPY=X", group: "Crosses" },
+  { id: "USDPEN", symbol: "PEN", name: "Peruvian sol", yahoo: "USDPEN=X", group: "Dollar against other currencies" },
+  { id: "USDARS", symbol: "ARS", name: "Argentine peso (official)", yahoo: "USDARS=X", group: "Dollar against other currencies" },
+  { id: "USDMYR", symbol: "MYR", name: "Malaysian ringgit", yahoo: "USDMYR=X", group: "Dollar against other currencies" },
+  { id: "USDVND", symbol: "VND", name: "Vietnamese dong", yahoo: "USDVND=X", group: "Dollar against other currencies" },
+  { id: "USDPKR", symbol: "PKR", name: "Pakistani rupee", yahoo: "USDPKR=X", group: "Dollar against other currencies" },
+  { id: "USDBDT", symbol: "BDT", name: "Bangladeshi taka", yahoo: "USDBDT=X", group: "Dollar against other currencies" },
+  { id: "USDLKR", symbol: "LKR", name: "Sri Lankan rupee", yahoo: "USDLKR=X", group: "Dollar against other currencies" },
+  { id: "USDKZT", symbol: "KZT", name: "Kazakh tenge", yahoo: "USDKZT=X", group: "Dollar against other currencies" },
+  { id: "USDUAH", symbol: "UAH", name: "Ukrainian hryvnia", yahoo: "USDUAH=X", group: "Dollar against other currencies" },
+  { id: "USDRON", symbol: "RON", name: "Romanian leu", yahoo: "USDRON=X", group: "Dollar against other currencies" },
+  { id: "USDISK", symbol: "ISK", name: "Icelandic krona", yahoo: "USDISK=X", group: "Dollar against other currencies" },
+  { id: "USDSAR", symbol: "SAR", name: "Saudi riyal", yahoo: "USDSAR=X", group: "Dollar against other currencies" },
+  { id: "USDAED", symbol: "AED", name: "UAE dirham", yahoo: "USDAED=X", group: "Dollar against other currencies" },
+  { id: "USDQAR", symbol: "QAR", name: "Qatari riyal", yahoo: "USDQAR=X", group: "Dollar against other currencies" },
+  { id: "USDEGP", symbol: "EGP", name: "Egyptian pound", yahoo: "USDEGP=X", group: "Dollar against other currencies" },
+  { id: "USDNGN", symbol: "NGN", name: "Nigerian naira", yahoo: "USDNGN=X", group: "Dollar against other currencies" },
+  { id: "USDKES", symbol: "KES", name: "Kenyan shilling", yahoo: "USDKES=X", group: "Dollar against other currencies" },
+  { id: "USDGHS", symbol: "GHS", name: "Ghanaian cedi", yahoo: "USDGHS=X", group: "Dollar against other currencies" },
+  { id: "USDMAD", symbol: "MAD", name: "Moroccan dirham", yahoo: "USDMAD=X", group: "Dollar against other currencies" },
+  { id: "USDJMD", symbol: "JMD", name: "Jamaican dollar", yahoo: "USDJMD=X", group: "Dollar against other currencies" },
   // Yahoo has no continuous dollar-index future (DX=F did not answer); this is ICE's spot index.
   { id: "DXY", symbol: "DXY", name: "Dollar index", yahoo: "DX-Y.NYB", group: "Dollar index" },
 ];
 
-export type FuturesGroup = "Stock indexes" | "Interest rates" | "Energy" | "Metals" | "Grains" | "Softs" | "Livestock" | "Currencies" | "Crypto";
+export type FuturesGroup = "Stock indexes" | "Interest rates" | "Energy" | "Metals" | "Grains" | "Softs" | "Livestock" | "Currencies" | "Crypto" | "World stock indexes" | "Treasury yields";
 
 /** Every futures contract on the board with its group: the original 14 and the added ones. */
 export const FUTURES_GROUP: Record<string, FuturesGroup> = {
@@ -155,6 +197,73 @@ export const ADDED_FUTURES: Array<[string, string]> = [
   ["6C=F", "Canadian dollar futures"], ["6S=F", "Swiss franc futures"], ["6M=F", "Mexican peso futures"], ["6N=F", "New Zealand dollar futures"],
   ["BTC=F", "Bitcoin futures (CME)"], ["ETH=F", "Ether futures (CME)"],
 ];
+
+/**
+ * World stock indexes as Yahoo carries them (the index level itself, not a fund or a future), added 2026-12-05 in the
+ * feeds round. They sit with the futures (kind "futures", group "World stock indexes") because, like futures, they
+ * have no company behind them: no earnings, filings or option chains. Every symbol was answered by Yahoo's batched
+ * quote that day with a current level and the exchange's own time zone (tz below). Left out: Argentina's MERVAL
+ * (Yahoo's last print was weeks old) and Istanbul's BIST 100 (no answer).
+ */
+export const WORLD_INDEXES: Array<{ id: string; name: string; tz: string }> = [
+  { id: "^GSPC", name: "S&P 500 index", tz: "America/New_York" },
+  { id: "^DJI", name: "Dow Jones Industrial Average", tz: "America/New_York" },
+  { id: "^IXIC", name: "Nasdaq Composite", tz: "America/New_York" },
+  { id: "^RUT", name: "Russell 2000 index", tz: "America/New_York" },
+  { id: "^VIX", name: "Cboe Volatility Index (VIX)", tz: "America/Chicago" },
+  { id: "^GSPTSE", name: "S&P/TSX Composite (Toronto)", tz: "America/Toronto" },
+  { id: "^MXX", name: "IPC (Mexico)", tz: "America/Mexico_City" },
+  { id: "^BVSP", name: "Ibovespa (Brazil)", tz: "America/Sao_Paulo" },
+  { id: "^FTSE", name: "FTSE 100 (London)", tz: "Europe/London" },
+  { id: "^GDAXI", name: "DAX (Frankfurt)", tz: "Europe/Berlin" },
+  { id: "^FCHI", name: "CAC 40 (Paris)", tz: "Europe/Paris" },
+  { id: "^STOXX50E", name: "Euro Stoxx 50", tz: "Europe/Zurich" },
+  { id: "^STOXX", name: "Stoxx Europe 600", tz: "Europe/Zurich" },
+  { id: "^N100", name: "Euronext 100", tz: "Europe/Paris" },
+  { id: "^AEX", name: "AEX (Amsterdam)", tz: "Europe/Amsterdam" },
+  { id: "^BFX", name: "BEL 20 (Brussels)", tz: "Europe/Brussels" },
+  { id: "^IBEX", name: "IBEX 35 (Madrid)", tz: "Europe/Madrid" },
+  { id: "FTSEMIB.MI", name: "FTSE MIB (Milan)", tz: "Europe/Rome" },
+  { id: "^SSMI", name: "SMI (Zurich)", tz: "Europe/Zurich" },
+  { id: "^OMXC25", name: "OMX Copenhagen 25", tz: "Europe/Copenhagen" },
+  { id: "^TA125.TA", name: "TA-125 (Tel Aviv)", tz: "Asia/Jerusalem" },
+  { id: "^N225", name: "Nikkei 225 (Tokyo)", tz: "Asia/Tokyo" },
+  { id: "^HSI", name: "Hang Seng (Hong Kong)", tz: "Asia/Hong_Kong" },
+  { id: "000001.SS", name: "Shanghai Composite", tz: "Asia/Shanghai" },
+  { id: "^KS11", name: "KOSPI (Seoul)", tz: "Asia/Seoul" },
+  { id: "^TWII", name: "Taiwan Weighted (TAIEX)", tz: "Asia/Taipei" },
+  { id: "^BSESN", name: "Sensex (Mumbai)", tz: "Asia/Kolkata" },
+  { id: "^NSEI", name: "Nifty 50 (India)", tz: "Asia/Kolkata" },
+  { id: "^STI", name: "Straits Times (Singapore)", tz: "Asia/Singapore" },
+  { id: "^KLSE", name: "FTSE Bursa Malaysia KLCI", tz: "Asia/Kuala_Lumpur" },
+  { id: "^JKSE", name: "Jakarta Composite", tz: "Asia/Jakarta" },
+  { id: "^SET.BK", name: "SET (Thailand)", tz: "Asia/Bangkok" },
+  { id: "^AXJO", name: "S&P/ASX 200 (Australia)", tz: "Australia/Sydney" },
+  { id: "^NZ50", name: "S&P/NZX 50 (New Zealand)", tz: "Pacific/Auckland" },
+];
+
+/**
+ * US Treasury yields as Cboe's yield indexes on Yahoo, added 2026-12-05. The level is the yield in percent (5.02
+ * means 5.02%), so a "change" on these is the change in the yield, not in a bond's price. Each answered that day.
+ * The full daily curve from the Treasury itself stays on the Futures tab (src/lib/tab-extras.server.ts).
+ */
+export const TREASURY_YIELDS: Array<{ id: string; name: string }> = [
+  { id: "^IRX", name: "13-week Treasury bill yield" },
+  { id: "^FVX", name: "5-year Treasury yield" },
+  { id: "^TNX", name: "10-year Treasury yield" },
+  { id: "^TYX", name: "30-year Treasury yield" },
+];
+
+/** Index and yield ids, for readers that open them by id. */
+export const INDEX_AND_YIELD_IDS: ReadonlySet<string> = new Set([...WORLD_INDEXES.map((x) => x.id), ...TREASURY_YIELDS.map((x) => x.id)]);
+
+/** The note a market page shows under the chart for a market on the futures list, by what it really is. */
+export function futuresPageNote(id: string): string {
+  if (TREASURY_YIELDS.some((x) => x.id === id)) return "A Treasury yield in percent (Cboe's yield index). The change shown is the change in the yield, not in a bond's price. A level here is not an entry.";
+  const index = WORLD_INDEXES.find((x) => x.id === id);
+  if (index) return `A stock index level, not something you can buy directly; its prints follow its own exchange's hours (${index.tz.replace(/_/g, " ")}) and many arrive 15 to 20 minutes late. A level here is not an entry.`;
+  return "Futures are the front contract. A price here is not an entry.";
+}
 
 /** A market from the widened lists, for the search box. */
 export type ListedMarket = { id: string; symbol: string; name: string; kind: BoardKind; group: string };

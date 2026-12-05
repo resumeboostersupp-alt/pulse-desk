@@ -323,6 +323,7 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
     failed,
   };
   // A read where one venue failed or stopped part way is kept for a minute only (audit H3).
-  if (kalshiAll.length || polyAll.length) politicsCache = { at: Date.now(), keepMs: failed.length ? PARTIAL_KEEP_MS : 20 * 60 * 1000, data };
+  // A full read is kept ten minutes (it was twenty): these markets trade around the clock; the page shows the read time.
+  if (kalshiAll.length || polyAll.length) politicsCache = { at: Date.now(), keepMs: failed.length ? PARTIAL_KEEP_MS : 10 * 60 * 1000, data };
   return data;
 });

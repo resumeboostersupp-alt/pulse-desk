@@ -8,8 +8,9 @@
 // Imports of the app's own modules are lazy and can be replaced (Deps), so health-daily.server.test.ts can run the
 // whole check under plain Node against PGlite with fakes for everything built by the bundler.
 import type { Sql } from "./db.ts";
-import { appendLog, judgeDaily, poisonIn, redSince, type DailyFacts, type DailyHealth, type DailyLogEntry, type KindFacts, type ResultFile, type TabSmoke } from "./health-daily.ts";
+import { appendLog, judgeDaily, poisonIn, redSince, type DailyFacts, type DailyHealth, type DailyLogEntry, type FeedFacts, type KindFacts, type ResultFile, type TabSmoke } from "./health-daily.ts";
 import { lastClosedSession } from "./nyse-calendar.ts";
+import type { PriceKind } from "./feed-freshness.ts";
 import { PAUSE_KEYS, readPauses, type SourceWatch } from "./source-watch.ts";
 import { withoutOutside } from "./no-outside.ts";
 
@@ -142,6 +143,31 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
     files.push({ registerId: id, file: out.file, generatedAt, verdict: out.verdict });
   }
 
+  // 5b. Price feeds (feed audit 2026-12-05): the newest stored board read with each quote's trade time, the options
+  // collector's last write, and the kept-copy feeds' last figures. Read-only, from kv.
+  const boardRows = await safe(() => sql<{ key: string; value: unknown }>`select key, value from kv where key like 'board-quotes:v1:%'`, []);
+  let board: FeedFacts["board"] = null;
+  for (const r of boardRows) {
+    const v = asJson<{ at?: unknown; rows?: unknown }>(r.value);
+    const atMs = typeof v?.at === "number" && Number.isFinite(v.at) ? v.at : null;
+    if (atMs == null || !Array.isArray(v?.rows) || (board && board.at >= atMs)) continue;
+    const rows = (v.rows as Array<Record<string, unknown>>).flatMap((q) =>
+      q && typeof q.id === "string" && (q.kind === "equity" || q.kind === "crypto" || q.kind === "fx" || q.kind === "futures")
+        ? [{ id: q.id, symbol: typeof q.symbol === "string" ? q.symbol : q.id, kind: q.kind as PriceKind, asOf: typeof q.asOf === "number" && Number.isFinite(q.asOf) && q.asOf > 0 ? q.asOf : null }]
+        : [],
+    );
+    board = { at: atMs, rows };
+  }
+  const [options] = await safe(() => sql<{ at: number | null }>`select extract(epoch from at) * 1000 as at from kv where key = 'options-chains'`, [{ at: null }]);
+  const storeRows = await safe(() => sql<{ key: string; value: unknown }>`select key, value from kv where key like 'feed:%'`, []);
+  const stores = storeRows.map((r) => {
+    const v = asJson<{ at?: unknown; pausedAt?: unknown }>(r.value);
+    const atMs = typeof v?.at === "number" && Number.isFinite(v.at) ? v.at : null;
+    const pausedAt = typeof v?.pausedAt === "number" && Number.isFinite(v.pausedAt) ? v.pausedAt : null;
+    return { key: r.key, at: atMs, paused: pausedAt != null && at - pausedAt < 86400_000 };
+  });
+  const feeds: FeedFacts = { board, optionsAt: numOr(options?.at), stores };
+
   // 6. Tabs, one at a time, each with its own time limit, all inside TABS_MS so the route ends well inside the host's
   // limit. A tab not reached in time is listed as not checked (amber), never as passed.
   const tabs: TabSmoke[] = [];
@@ -175,6 +201,7 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
     sources: { watch: watch?.value ?? null, watchAgeHours: watch?.ageHours ?? null, pauses, keysSet, keysSetBefore },
     results: { files, registerIds: entriesList.map((e) => e.id), ledgerIds: ledger.ids, macroTakenAt: await safe(() => deps.macroTakenAt(), null) },
     tabs,
+    feeds,
     keysSet,
   };
 }

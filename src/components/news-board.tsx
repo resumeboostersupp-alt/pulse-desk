@@ -26,6 +26,7 @@ export function NewsBoard() {
   const [find, setFind] = useState("");
   const [topic, setTopic] = useState<NewsItem["topic"] | "all">("all");
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [via, setVia] = useState<string>("all");
   useEffect(() => {
     let alive = true;
     // A failed re-read keeps what is on screen.
@@ -44,18 +45,25 @@ export function NewsBoard() {
     const words = find.toLowerCase().split(/\s+/).filter(Boolean);
     const items = (board?.items ?? []).filter((i) => {
       if (topic !== "all" && i.topic !== topic) return false;
+      if (via !== "all" && i.via !== via) return false;
       if (!words.length) return true;
       const hay = `${i.title} ${i.outlet} ${i.via} ${i.symbols.join(" ")}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
     return TOPIC_LABELS.map(([id, label]) => ({ id, label, items: items.filter((i) => i.topic === id) })).filter((g) => g.items.length > 0);
-  }, [board, find, topic]);
+  }, [board, find, topic, via]);
+  // The readers that gave headlines, with counts, for the filter by source.
+  const readers = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const i of board?.items ?? []) c.set(i.via, (c.get(i.via) ?? 0) + 1);
+    return [...c.entries()].sort((a, b) => b[1] - a[1]);
+  }, [board]);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
     for (const i of board?.items ?? []) c[i.topic] = (c[i.topic] ?? 0) + 1;
     return c;
   }, [board]);
-  const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`;
+  const chip = (on: boolean) => `min-h-9 rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -75,6 +83,14 @@ export function NewsBoard() {
                 {label} ({counts[id]})
               </button>
             ))}
+            {readers.length > 1 && (
+              <select aria-label="Source" value={via} onChange={(e) => setVia(e.target.value)} className="min-h-9 rounded-md border border-border bg-bg px-2 text-xs">
+                <option value="all">Every source</option>
+                {readers.map(([name, n]) => (
+                  <option key={name} value={name}>{name} ({n})</option>
+                ))}
+              </select>
+            )}
           </div>
           {board.items.length === 0 && <p className="mt-3 text-sm text-muted">No reader gave headlines just now.</p>}
           {board.items.length > 0 && groups.length === 0 && <p className="mt-3 text-sm text-muted">No headline matches that filter.</p>}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
+import { nyTime } from "@/lib/feed-freshness";
 import { loadImpliedMoveView, type ExpiryRow, type ImpliedMoveView, type StrikeCount } from "@/lib/implied-move.functions";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -13,9 +14,10 @@ const day = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso.length === 10 ? `${iso}T12:00:00Z` : iso) : NaN;
   return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "–";
 };
+// New York time, labelled, so a reader elsewhere is not misled (feed audit 2026-12-05).
 const when = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "–";
+  return Number.isFinite(t) ? nyTime(t) : "–";
 };
 const strikes = (rows: StrikeCount[]) => (rows.length ? rows.map((s) => `${strike(s.strike)} (${whole(s.total)})`).join(", ") : "–");
 const earningsWord = (r: ExpiryRow) => (r.earningsBefore == null ? "–" : r.earningsBefore ? "Yes" : "No");

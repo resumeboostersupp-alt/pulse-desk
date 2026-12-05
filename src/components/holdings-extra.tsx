@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { PriceAt } from "@/components/ui/price-at";
+import { priceAge } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
 import { loadHoldingsExtra, type HoldingsExtra as Extra } from "@/lib/holdings-extra.functions";
 import { positionRows } from "@/lib/holdings-extra";
@@ -46,9 +48,15 @@ export function HoldingsExtra({ holdings, board }: { holdings: HoldingLike[]; bo
     };
   }, [fetchExtra, key]);
   const rows = useMemo(() => positionRows(holdings, board.map((q) => ({ id: q.id, price: q.price }))), [holdings, board]);
+  // The held quote that is most behind its own market's hours (feed audit 2026-12-05): a trade time is not a read
+  // time, so it is judged with the market's hours, not as "read N ago" (which went red every weekend).
   const boardAt = useMemo(() => {
-    const times = board.filter((q) => holdings.some((h) => h.id === q.id)).map((q) => q.asOf ?? NaN).filter((t) => Number.isFinite(t) && t > 0);
-    return times.length ? Math.min(...times) : null;
+    const held = board.filter((q) => holdings.some((h) => h.id === q.id) && q.asOf != null && Number.isFinite(q.asOf) && q.asOf > 0);
+    if (!held.length) return null;
+    const now = Date.now();
+    const rank = { late: 0, recent: 1, closed: 2, live: 3, unknown: 4 } as const;
+    const worst = [...held].sort((a, b) => rank[priceAge(a.asOf, a.kind, now).state] - rank[priceAge(b.asOf, b.kind, now).state] || (a.asOf as number) - (b.asOf as number))[0];
+    return { asOf: worst.asOf as number, kind: worst.kind };
   }, [board, holdings]);
 
   if (!holdings.length) return <HoldingsExample />;
@@ -59,7 +67,7 @@ export function HoldingsExtra({ holdings, board }: { holdings: HoldingLike[]; bo
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">What the site has on your holdings</h2>
         <span className="flex gap-3">
-          {boardAt && <span className="text-xs text-muted">Prices (Yahoo): <ReadAt at={boardAt} every="5 min" /></span>}
+          {boardAt && <span className="text-xs text-muted">Prices (Yahoo, Coinbase): <PriceAt asOf={boardAt.asOf} kind={boardAt.kind} /></span>}
           {extra && <span className="text-xs text-muted">Stored facts: <ReadAt at={extra.at} every="5 min" /></span>}
         </span>
       </div>

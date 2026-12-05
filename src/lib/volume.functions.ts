@@ -1,12 +1,14 @@
 import { createServerFn } from "@tanstack/react-start";
 import { studyFloorOf } from "@/lib/volume";
 
-export type SpikeItem = { symbol: string; name: string; sector: string; cap: number; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[] };
+export type SpikeItem = { symbol: string; name: string; sector: string; cap: number; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[]; volume?: number; avgVolume?: number; /** The stock's move over the next stored session, once it exists. */ next?: { day: string; ret1: number } | null };
 export type SpikesResult = {
   day: string | null;
   checked: number;
   rows: SpikeItem[];
   unavailable: string | null;
+  /** The session before's list with each name's next-session move ("day 2"), from the stored scan. */
+  previous?: { day: string; rows: SpikeItem[] } | null;
   /** How many stocks the scan covers today. null when the list was not read. */
   scanned?: number | null;
   /** The market value ($ millions) of the smallest of the 400 largest stocks on today's list: the size the history rates were scored on (scripts/backtest-volume.mjs). */
@@ -26,13 +28,32 @@ export const loadSpikes = createServerFn({ method: "GET" }).handler(async (): Pr
     if (!raw) return { day: null, checked: 0, rows: [], unavailable: null, scanned, studyFloor };
     const value = (typeof raw === "string" ? JSON.parse(raw) : raw) as { day: string; checked: number; rows: Array<Omit<SpikeItem, "name" | "sector" | "cap">> };
     const info = new Map(universe.markets.map((m) => [m.s, m]));
+    const named = (row: Omit<SpikeItem, "name" | "sector" | "cap">): SpikeItem => ({ ...row, name: info.get(row.symbol)?.n ?? row.symbol, sector: info.get(row.symbol)?.sec ?? "", cap: info.get(row.symbol)?.cap ?? 0 });
+    // Day 2: each listed stock's move over the next stored session, read from the scan (no outside request).
+    const nextOf = async (day: string, symbols: string[]) => {
+      if (!symbols.length) return new Map<string, { day: string; ret1: number }>();
+      const rows = await sql<{ symbol: string; day: string; ret1: number }>`select distinct on (symbol) symbol, day::text as day, ret1 from screen_days where day > ${day}::date and symbol = any(${symbols}::text[]) and ret1 is not null order by symbol, day`;
+      return new Map(rows.map((r) => [String(r.symbol), { day: String(r.day).slice(0, 10), ret1: Number(r.ret1) }]));
+    };
+    const latest = value.rows.map(named);
+    const latestNext = await nextOf(value.day, latest.map((r) => r.symbol)).catch(() => new Map<string, { day: string; ret1: number }>());
+    let previous: SpikesResult["previous"] = null;
+    try {
+      const [prevRow] = await sql<{ value: unknown }>`select value from kv where key = 'spikes-prev'`;
+      const prev = prevRow?.value == null ? null : ((typeof prevRow.value === "string" ? JSON.parse(prevRow.value) : prevRow.value) as { day: string; rows: Array<Omit<SpikeItem, "name" | "sector" | "cap">> });
+      if (prev?.day && prev.day < value.day && Array.isArray(prev.rows)) {
+        const next = await nextOf(prev.day, prev.rows.map((r) => r.symbol));
+        previous = { day: prev.day, rows: prev.rows.map((r) => ({ ...named(r), next: next.get(r.symbol) ?? null })) };
+      }
+    } catch { /* the previous list is optional */ }
     return {
       day: value.day,
       checked: value.checked,
-      rows: value.rows.map((row) => ({ ...row, name: info.get(row.symbol)?.n ?? row.symbol, sector: info.get(row.symbol)?.sec ?? "", cap: info.get(row.symbol)?.cap ?? 0 })),
+      rows: latest.map((r) => ({ ...r, next: latestNext.get(r.symbol) ?? null })),
       unavailable: null,
       scanned,
       studyFloor,
+      previous,
     };
   } catch (error) {
     return { day: null, checked: 0, rows: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
