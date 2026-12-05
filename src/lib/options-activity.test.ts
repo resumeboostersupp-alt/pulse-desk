@@ -18,6 +18,7 @@ import {
   parseCboeChain,
   parseOccVolume,
   parseOptionId,
+  replyKind,
   previousWeekday,
   recentWeekdays,
   REGISTERED_ON,
@@ -251,4 +252,17 @@ test("a Thursday is the monthly expiry only when the third Friday is a holiday; 
   assert.equal(impliedMove(chain as unknown as Parameters<typeof impliedMove>[0], "2026-12-15")!.expiry, "2026-12-18");
   assert.equal(impliedMove(chain as unknown as Parameters<typeof impliedMove>[0], "2026-12-17")!.expiry, "2027-01-15");
   assert.equal(impliedMove(chain as unknown as Parameters<typeof impliedMove>[0], "2026-12-18")!.expiry, "2027-01-15");
+});
+
+test("a server error page is a failed read to retry, not a refusal; blocks and challenge pages are refusals", () => {
+  assert.equal(replyKind(520, "text/html; charset=UTF-8"), "failed", "the Cloudflare 520 page OCC sent on 2026-12-03");
+  assert.equal(replyKind(503, "text/html"), "failed");
+  assert.equal(replyKind(500, "text/plain"), "failed");
+  assert.equal(replyKind(403, "text/html"), "refused");
+  assert.equal(replyKind(429, "application/json"), "refused");
+  assert.equal(replyKind(451, ""), "refused");
+  assert.equal(replyKind(200, "text/html"), "refused", "a challenge page in place of the file");
+  assert.equal(replyKind(200, "text/csv"), "ok");
+  assert.equal(replyKind(404, "text/plain"), "failed");
+  assert.equal(replyKind(404, "text/html"), "failed", "a file not published yet");
 });

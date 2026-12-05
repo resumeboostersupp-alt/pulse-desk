@@ -44,6 +44,7 @@ import {
   previousWeekday,
   recentWeekdays,
   REGISTERED_ON,
+  replyKind,
   summariseChain,
   testWritable,
   type Arm,
@@ -113,15 +114,16 @@ async function noteRefusal(sql: Sql, host: string, status: number): Promise<void
   await writeKv(sql, REFUSALS_KEY, { ...before, [host]: { status, at: new Date().toISOString() } });
 }
 
-/** One GET. A 403, a 429 or an HTML page throws Refused; other failures return null. */
+/** One GET. A refusal (see replyKind: 403, 418, 429, 451, or a challenge page) throws Refused; a server error or any other failure returns null, to be tried again later. */
 async function fetchText(url: string, host: string, accept: string, ms: number): Promise<{ status: number; text: string } | null> {
   const res = await fetch(url, { headers: { "User-Agent": UA, Accept: accept }, signal: AbortSignal.timeout(ms), redirect: "follow" });
   const type = res.headers.get("content-type") ?? "";
-  if (res.status === 403 || res.status === 429 || /text\/html/i.test(type)) {
+  const kind = replyKind(res.status, type);
+  if (kind === "refused") {
     await res.body?.cancel().catch(() => undefined);
     throw new Refused(host, res.status);
   }
-  if (res.status !== 200) {
+  if (kind === "failed") {
     await res.body?.cancel().catch(() => undefined);
     return null;
   }

@@ -623,3 +623,16 @@ export function recentWeekdays(from: string, n: number): string[] {
 
 /** Due time for a flag row: about 9 calendar days later after the close (5 sessions plus a weekend and a holiday). */
 export const dueAtFor = (day: string): string => new Date(Date.parse(`${day}T21:30:00Z`) + 9 * 86400000).toISOString();
+
+/**
+ * How an outside reply is read. "refused": the host turned the site away (403, 418, 429, 451, or a web page sent with a 200
+ * in place of the data, which is what a bot challenge looks like); reads then stop until a
+ * person lifts the pause. "failed": anything else that is not a 200, including server errors (5xx) and the error
+ * pages some hosts send with them; the read is tried again later. Before 2026-12-05 a 520 error page from OCC counted
+ * as a refusal and stopped options reads for three days.
+ */
+export function replyKind(status: number, contentType: string): "ok" | "refused" | "failed" {
+  if ([403, 418, 429, 451].includes(status)) return "refused";
+  if (status !== 200) return "failed";
+  return /text\/html/i.test(contentType) ? "refused" : "ok";
+}
