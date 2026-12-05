@@ -30,6 +30,12 @@ export const Route = createFileRoute("/api/collect")({
           // A read-only look at what was written down, for checking a record. Runs nothing.
           if (params.get("only") === "props-book-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-book-line.server")).exportPropsBookLine(await getSql())); }
           if (params.get("only") === "props-gate-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-gate.server")).exportPropsGate(await getSql())); }
+          // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
+          if (params.get("only") === "occ-retry") {
+            const { getSql } = await import("@/lib/db");
+            const { retryOccOnce } = await import("@/lib/options-activity.server");
+            return Response.json(await retryOccOnce(await getSql()));
+          }
           const show = params.get("show");
           if (show) {
             const { showEstimates } = await import("@/lib/ledger.server");

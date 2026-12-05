@@ -193,6 +193,23 @@ export async function collectOptions(sql: Sql, now: Date = new Date()): Promise<
   return notes.join("; ");
 }
 
+/**
+ * The owner's one retry after an OCC refusal: lifts only OCC's entry in "options-refusals" (the lifted record is kept
+ * in "options-refusals-lifted"), then makes one OCC read exactly as the collector would. A new refusal is recorded
+ * again and stops reads as before. Reached only through the secret-guarded /api/collect?only=occ-retry.
+ */
+export async function retryOccOnce(sql: Sql, now: Date = new Date()): Promise<{ lifted: { status: number; at: string } | null; result: string }> {
+  const before = await refusals(sql);
+  const lifted = before[OCC_HOST] ?? null;
+  if (lifted) {
+    const { [OCC_HOST]: _gone, ...rest } = before;
+    const history = (await readKv<Array<{ host: string; status: number; at: string; liftedAt: string }>>(sql, "options-refusals-lifted"))?.value ?? [];
+    await writeKv(sql, "options-refusals-lifted", [...history, { host: OCC_HOST, ...lifted, liftedAt: now.toISOString() }].slice(-20));
+    await writeKv(sql, REFUSALS_KEY, rest);
+  }
+  return { lifted, result: await collectOcc(sql, now) };
+}
+
 async function collectOcc(sql: Sql, now: Date): Promise<string> {
   const iso = now.toISOString().slice(0, 10);
   // The newest session that has closed, and the two before it.
