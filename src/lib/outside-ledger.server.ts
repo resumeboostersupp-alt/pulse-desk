@@ -114,9 +114,12 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
         const row = named.length === 1 ? named[0] : null;
         if (!row || !row.fresh || row.closed) continue;
         // Amendment 1: only a chance that is comparable to the exchange's price is written, and how it was made is kept.
+        // The closing time written is this outcome's own (as the exchange gave it just now), not the question's
+        // earliest open close: outcomes of one question can close on different dates (audit C2). The test of the
+        // mark (admitMark) still uses the question's close, as it always has, so which marks are admitted is unchanged.
         if (!admitMark(read, { title: detail.title, rules: detail.rules, closesAt: detail.closesAt }, Date.now())) continue;
         await sql`insert into outside_marks (venue, id, source, day, event_id, event, outcome, url, chance, bid, ask, closes_at, rev, method, source_as_of)
-          values (${detail.venue}, ${row.id}, ${String(read.id).slice(0, 60)}, current_date, ${q.key}, ${detail.title}, ${row.outcome}, ${detail.url}, ${read.chance}, ${row.bid}, ${row.ask}, ${detail.closesAt}, 2, ${String(read.method ?? "").slice(0, 600)}, ${String(read.asOf ?? "").slice(0, 40)})
+          values (${detail.venue}, ${row.id}, ${String(read.id).slice(0, 60)}, current_date, ${q.key}, ${detail.title}, ${row.outcome}, ${detail.url}, ${read.chance}, ${row.bid}, ${row.ask}, ${row.closesAt ?? detail.closesAt}, 2, ${String(read.method ?? "").slice(0, 600)}, ${String(read.asOf ?? "").slice(0, 40)})
           on conflict do nothing`;
         written += 1;
       }

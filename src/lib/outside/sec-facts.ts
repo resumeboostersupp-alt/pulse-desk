@@ -59,8 +59,12 @@ export function parseCompanyFacts(json: unknown): SecFacts {
 
 type Fetch = typeof fetch;
 
-async function get(url: string, fetchImpl: Fetch, ms: number): Promise<unknown | null> {
-  const headers = secHeaders();
+/**
+ * One sec.gov request with the declared contact. Null without a contact (nothing is requested) or on any answer
+ * other than 200; a 403 or 429 throws SecRefused so the caller can stop asking.
+ */
+export async function secRequest(url: string, fetchImpl: Fetch = fetch, ms = 15_000, accept?: string): Promise<Response | null> {
+  const headers = secHeaders(accept);
   if (!headers) return null;
   const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(ms) });
   if (res.status === 403 || res.status === 429) {
@@ -71,10 +75,15 @@ async function get(url: string, fetchImpl: Fetch, ms: number): Promise<unknown |
     await res.body?.cancel().catch(() => undefined);
     return null;
   }
-  return res.json();
+  return res;
 }
 
-export const fetchTickers = async (only: ReadonlySet<string>, fetchImpl: Fetch = fetch): Promise<Record<string, string> | null> => {
+async function get(url: string, fetchImpl: Fetch, ms: number): Promise<unknown | null> {
+  const res = await secRequest(url, fetchImpl, ms);
+  return res ? res.json() : null;
+}
+
+export const fetchTickers = async (only?: ReadonlySet<string>, fetchImpl: Fetch = fetch): Promise<Record<string, string> | null> => {
   const json = await get("https://www.sec.gov/files/company_tickers.json", fetchImpl, 15_000);
   return json ? parseTickers(json, only) : null;
 };
@@ -84,6 +93,10 @@ export const fetchCompanyFacts = async (cik: string, fetchImpl: Fetch = fetch): 
   const json = await get(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, fetchImpl, 15_000);
   return json ? parseCompanyFacts(json) : null;
 };
+
+/** The whole facts file as the SEC sends it, for a caller that reads more than revenue from the one request. */
+export const fetchCompanyFactsJson = async (cik: string, fetchImpl: Fetch = fetch): Promise<unknown | null> =>
+  get(`https://data.sec.gov/api/xbrl/companyfacts/CIK${cik}.json`, fetchImpl, 20_000);
 
 export type SecView = { end: string; revenue: number; yearAgo: number | null; yoy: number | null; filed: string | null; ageDays: number };
 
@@ -97,4 +110,354 @@ export function secView(facts: SecFacts, day: string): SecView | null {
     return gap >= 345 && gap <= 385;
   });
   return { end: last.end, revenue: last.val, yearAgo: ya ? ya.val : null, yoy: ya && ya.val > 0 ? last.val / ya.val - 1 : null, filed: facts.filed, ageDays: daysBetween(last.end, day) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// A company's main figures from the same facts file: the last eight quarters and the last four fiscal years.
+//
+// Like the reader above, this is built from the SEC's documented shape of companyfacts
+// (facts -> taxonomy -> tag -> units -> unit -> [{ start?, end, val, form, fp, fy, filed }]); no live answer was seen
+// on the machine it was written on. Assumptions that need a look at a live file are listed in FUNDAMENTALS_ASSUMPTIONS.
+//
+// The traps handled:
+//   - a filing repeats a period that an earlier filing reported (comparatives, restatements): newest `filed` wins;
+//   - a 10-Q reports three months AND the year to date for the same end date: a period is sorted by its length;
+//   - cash-flow items are filed year to date only: a quarter is the year to date minus the year to date a quarter
+//     earlier, and the fourth quarter is the year minus nine months;
+//   - a company moves to a new tag and leaves the old one behind: the tag with the newest period is read first, and
+//     an older tag only fills periods the newer one does not cover;
+//   - balance-sheet items are a moment, not a period (no `start`): they are matched to a period by its last day.
+// Averages (weighted share counts) cannot be subtracted, so only their three-month and full-year figures are used.
+// ---------------------------------------------------------------------------------------------------------------
+
+export const FUNDAMENTALS_ASSUMPTIONS = [
+  "dei:EntityCommonStockSharesOutstanding is filed under units.shares with `end` set to the cover-page date, a few weeks after the period ends",
+  "per-share profit is filed under the unit key \"USD/shares\"",
+  "us-gaap:LongTermDebt includes the part due within a year; us-gaap:LongTermDebtNoncurrent does not",
+  "companies with more than one share class may have no cover-page share count in this file (facts split by class are left out of it)",
+];
+
+type XFact = Fact;
+type TagBook = Record<string, { units?: Record<string, XFact[] | undefined> } | undefined>;
+type Cell = { val: number; form: string; filed: string; derived: boolean };
+type Series = { tag: string; q: Map<string, Cell>; y: Map<string, Cell>; newest: string };
+
+const FILING_FORMS = new Set(["10-Q", "10-K", "10-Q/A", "10-K/A"]);
+const okNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const between = (x: number, lo: number, hi: number) => x >= lo && x <= hi;
+const later = (a: string, b: string) => (a > b ? a : b);
+
+/** One tag's facts as three-month and full-year figures keyed by the period's last day. */
+function durationSeries(tag: string, facts: XFact[], additive: boolean): Series {
+  const newest = new Map<string, XFact>();
+  for (const row of facts) {
+    if (!row || !row.start || !row.end || !okNum(row.val) || !row.form || !FILING_FORMS.has(row.form)) continue;
+    const key = `${row.start}|${row.end}`;
+    const seen = newest.get(key);
+    if (!seen || (row.filed ?? "") > (seen.filed ?? "")) newest.set(key, row);
+  }
+  const rows = [...newest.values()].map((r) => ({ start: r.start!, end: r.end!, val: r.val!, form: r.form!, filed: r.filed ?? "", span: daysBetween(r.start!, r.end!) }));
+  const q = new Map<string, Cell>();
+  const y = new Map<string, Cell>();
+  // When two periods share an end day (a shifted calendar), the one filed last is kept.
+  const put = (m: Map<string, Cell>, end: string, c: Cell) => {
+    const had = m.get(end);
+    if (!had || c.filed >= had.filed) m.set(end, c);
+  };
+  for (const r of rows) {
+    if (between(r.span, 80, 100)) put(q, r.end, { val: r.val, form: r.form, filed: r.filed, derived: false });
+    else if (between(r.span, 350, 380)) put(y, r.end, { val: r.val, form: r.form, filed: r.filed, derived: false });
+  }
+  if (additive) {
+    for (const r of rows) {
+      if (r.span < 170 || r.span > 380 || q.has(r.end)) continue;
+      const prev = rows.find((p) => p.start === r.start && between(r.span - p.span, 80, 100));
+      if (prev) q.set(r.end, { val: r.val - prev.val, form: r.form, filed: later(r.filed, prev.filed), derived: true });
+    }
+  }
+  let last = "";
+  for (const end of q.keys()) last = later(last, end);
+  for (const end of y.keys()) last = later(last, end);
+  return { tag, q, y, newest: last };
+}
+
+/** One tag's balance-sheet facts keyed by their day. */
+function instantSeries(facts: XFact[] | undefined, anyForm = false): Map<string, Cell> {
+  const out = new Map<string, Cell>();
+  for (const row of facts ?? []) {
+    if (!row || row.start || !row.end || !okNum(row.val) || !row.form) continue;
+    if (!anyForm && !FILING_FORMS.has(row.form)) continue;
+    const seen = out.get(row.end);
+    if (!seen || (row.filed ?? "") > seen.filed) out.set(row.end, { val: row.val, form: row.form, filed: row.filed ?? "", derived: false });
+  }
+  return out;
+}
+
+const N = null as number | null;
+export type FundPeriod = {
+  /** The period's last day, and the form its income figures came from. */
+  end: string;
+  form: string | null;
+  revenue: number | null;
+  grossProfit: number | null;
+  operatingIncome: number | null;
+  netIncome: number | null;
+  epsDiluted: number | null;
+  operatingCashFlow: number | null;
+  /** Spending on property and equipment, as a positive number. */
+  capex: number | null;
+  freeCashFlow: number | null;
+  cash: number | null;
+  totalDebt: number | null;
+  netDebt: number | null;
+  totalAssets: number | null;
+  equity: number | null;
+  sharesOutstanding: number | null;
+  dilutedShares: number | null;
+  grossMargin: number | null;
+  operatingMargin: number | null;
+  netMargin: number | null;
+  /** Figures worked out by subtraction (a fourth quarter, or a quarter of a year-to-date item) rather than filed on their own. */
+  derived: string[];
+};
+export type FundTtm = {
+  /** The last day the twelve months run to; null when twelve months could not be put together. */
+  end: string | null;
+  basis: "four quarters" | "fiscal year" | null;
+  revenue: number | null;
+  netIncome: number | null;
+  eps: number | null;
+  operatingCashFlow: number | null;
+  freeCashFlow: number | null;
+};
+export type Fundamentals = {
+  entity: string | null;
+  /** Oldest first: at most eight quarters and four fiscal years. */
+  quarters: FundPeriod[];
+  years: FundPeriod[];
+  ttm: FundTtm;
+  /** The newest share count on file, and where it came from. */
+  shares: { value: number; asOf: string; basis: "cover page" | "balance sheet" | "diluted average" } | null;
+  /** The newest balance-sheet figures (from the newest quarter or year, whichever ends later). */
+  latest: { end: string; cash: number | null; totalDebt: number | null; netDebt: number | null; equity: number | null; totalAssets: number | null } | null;
+  /** The day the filing holding the newest period reached the SEC. */
+  filed: string | null;
+  /** Which tag each figure was read from first. */
+  tags: Record<string, string | null>;
+};
+
+const DURATION_TAGS = {
+  revenue: REVENUE_TAGS,
+  grossProfit: ["GrossProfit"],
+  costOfRevenue: ["CostOfRevenue", "CostOfGoodsAndServicesSold", "CostOfGoodsSold"],
+  operatingIncome: ["OperatingIncomeLoss"],
+  netIncome: ["NetIncomeLoss", "ProfitLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"],
+  operatingCashFlow: ["NetCashProvidedByUsedInOperatingActivities", "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"],
+  capex: ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+} as const;
+const EPS_TAGS = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"];
+const DILUTED_SHARE_TAGS = ["WeightedAverageNumberOfDilutedSharesOutstanding"];
+
+/** a / b, or null when either is missing or b is zero or negative (a ratio on such a base means nothing). */
+export function safeDiv(a: number | null | undefined, b: number | null | undefined): number | null {
+  if (!okNum(a) || !okNum(b) || !(b > 0)) return null;
+  const r = a / b;
+  return Number.isFinite(r) ? r : null;
+}
+
+/** data.sec.gov/api/xbrl/companyfacts/CIK##########.json -> the company's main figures. Pure; never throws. */
+export function parseFundamentals(json: unknown): Fundamentals {
+  const root = (json && typeof json === "object" ? json : {}) as { entityName?: unknown; facts?: { "us-gaap"?: TagBook; dei?: TagBook } };
+  const gaap: TagBook = root.facts?.["us-gaap"] ?? {};
+  const dei: TagBook = root.facts?.dei ?? {};
+  const tags: Record<string, string | null> = {};
+
+  // Each figure's tags, the one with the newest period first; ties keep the order of the list.
+  const ranked = (name: string, list: readonly string[], unit: string, additive: boolean): Series[] => {
+    const all = list.map((tag) => durationSeries(tag, gaap[tag]?.units?.[unit] ?? [], additive)).filter((s) => s.newest);
+    all.sort((a, b) => (a.newest === b.newest ? 0 : a.newest > b.newest ? -1 : 1));
+    tags[name] = all[0]?.tag ?? null;
+    return all;
+  };
+  const at = (series: Series[], kind: "q" | "y", end: string): Cell | null => {
+    for (const s of series) {
+      const c = s[kind].get(end);
+      if (c) return c;
+    }
+    return null;
+  };
+  const d = {
+    revenue: ranked("revenue", DURATION_TAGS.revenue, "USD", true),
+    grossProfit: ranked("grossProfit", DURATION_TAGS.grossProfit, "USD", true),
+    costOfRevenue: ranked("costOfRevenue", DURATION_TAGS.costOfRevenue, "USD", true),
+    operatingIncome: ranked("operatingIncome", DURATION_TAGS.operatingIncome, "USD", true),
+    netIncome: ranked("netIncome", DURATION_TAGS.netIncome, "USD", true),
+    operatingCashFlow: ranked("operatingCashFlow", DURATION_TAGS.operatingCashFlow, "USD", true),
+    capex: ranked("capex", DURATION_TAGS.capex, "USD", true),
+    // A fourth quarter's profit a share is the year minus nine months: the usual approximation, marked as derived.
+    eps: ranked("epsDiluted", EPS_TAGS, "USD/shares", true),
+    dilutedShares: ranked("dilutedShares", DILUTED_SHARE_TAGS, "shares", false),
+  };
+
+  const inst = (tag: string) => instantSeries(gaap[tag]?.units?.USD);
+  const bs = {
+    cash: [inst("CashAndCashEquivalentsAtCarryingValue"), inst("CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents")],
+    assets: [inst("Assets")],
+    equity: [inst("StockholdersEquity"), inst("StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")],
+    debtAll: [inst("DebtLongtermAndShorttermCombinedAmount")],
+    debtLongOnly: [inst("LongTermDebtNoncurrent"), inst("LongTermDebtAndCapitalLeaseObligations")],
+    debtLongWithCurrent: [inst("LongTermDebt"), inst("LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities")],
+    debtCurrentAll: [inst("DebtCurrent")],
+    debtLongCurrent: [inst("LongTermDebtCurrent"), inst("LongTermDebtAndCapitalLeaseObligationsCurrent")],
+    debtShort: [inst("ShortTermBorrowings"), inst("CommercialPaper")],
+  };
+  const on = (maps: Array<Map<string, Cell>>, end: string): number | null => {
+    for (const m of maps) {
+      const c = m.get(end);
+      if (c) return c.val;
+    }
+    return null;
+  };
+  /** Long-term debt plus the debt due within a year, from whichever tags the company uses on that day. */
+  const debtOn = (end: string): number | null => {
+    const all = on(bs.debtAll, end);
+    if (all != null) return all;
+    const longOnly = on(bs.debtLongOnly, end);
+    const withCurrent = on(bs.debtLongWithCurrent, end);
+    const currentAll = on(bs.debtCurrentAll, end);
+    const longCurrent = on(bs.debtLongCurrent, end);
+    const short = on(bs.debtShort, end);
+    if (longOnly != null) return longOnly + (currentAll ?? (longCurrent ?? 0) + (short ?? 0));
+    if (withCurrent != null) return withCurrent + (short ?? 0);
+    if (currentAll != null) return currentAll;
+    if (longCurrent != null || short != null) return (longCurrent ?? 0) + (short ?? 0);
+    return null;
+  };
+
+  const cover = [...instantSeries(dei.EntityCommonStockSharesOutstanding?.units?.shares, true).entries()].filter(([, c]) => c.val > 0).sort((a, b) => a[0].localeCompare(b[0]));
+  const sheetShares = instantSeries(gaap.CommonStockSharesOutstanding?.units?.shares);
+  const sharesFor = (end: string): number | null => {
+    const c = cover.find(([day]) => day >= end && daysBetween(end, day) <= 100);
+    if (c) return c[1].val;
+    const s = sheetShares.get(end);
+    return s && s.val > 0 ? s.val : null;
+  };
+
+  const period = (kind: "q" | "y", end: string): FundPeriod => {
+    const derived: string[] = [];
+    const take = (name: string, series: Series[]): number | null => {
+      const c = at(series, kind, end);
+      if (c?.derived) derived.push(name);
+      return c ? c.val : null;
+    };
+    const revenue = take("revenue", d.revenue);
+    let grossProfit = take("grossProfit", d.grossProfit);
+    if (grossProfit == null && revenue != null) {
+      const cost = at(d.costOfRevenue, kind, end);
+      if (cost) {
+        grossProfit = revenue - cost.val;
+        if (cost.derived && !derived.includes("grossProfit")) derived.push("grossProfit");
+      }
+    }
+    const operatingIncome = take("operatingIncome", d.operatingIncome);
+    const netIncome = take("netIncome", d.netIncome);
+    const epsDiluted = take("epsDiluted", d.eps);
+    const operatingCashFlow = take("operatingCashFlow", d.operatingCashFlow);
+    const capexRaw = take("capex", d.capex);
+    const capex = capexRaw == null ? null : Math.abs(capexRaw);
+    const cash = on(bs.cash, end);
+    const totalDebt = debtOn(end);
+    const head = at(d.revenue, kind, end) ?? at(d.netIncome, kind, end) ?? at(d.operatingCashFlow, kind, end);
+    return {
+      end, form: head?.form ?? null, revenue, grossProfit, operatingIncome, netIncome, epsDiluted, operatingCashFlow, capex,
+      freeCashFlow: operatingCashFlow != null && capex != null ? operatingCashFlow - capex : null,
+      cash, totalDebt, netDebt: totalDebt != null && cash != null ? totalDebt - cash : null,
+      totalAssets: on(bs.assets, end), equity: on(bs.equity, end),
+      sharesOutstanding: sharesFor(end), dilutedShares: take("dilutedShares", d.dilutedShares),
+      grossMargin: safeDiv(grossProfit, revenue), operatingMargin: safeDiv(operatingIncome, revenue), netMargin: safeDiv(netIncome, revenue),
+      derived,
+    };
+  };
+
+  // The periods shown are those the income statement or the cash-flow statement reports.
+  const axis = (kind: "q" | "y", keep: number): string[] => {
+    const ends = new Set<string>();
+    for (const list of [d.revenue, d.netIncome, d.operatingIncome, d.operatingCashFlow]) for (const s of list) for (const end of s[kind].keys()) ends.add(end);
+    return [...ends].sort().slice(-keep);
+  };
+  const quarters = axis("q", 8).map((end) => period("q", end));
+  const years = axis("y", 4).map((end) => period("y", end));
+
+  const lastQ = quarters[quarters.length - 1];
+  const lastY = years[years.length - 1];
+  const four = quarters.slice(-4);
+  const fourInARow = four.length === 4 && four.every((p, i) => i === 0 || between(daysBetween(four[i - 1].end, p.end), 80, 100));
+  const sum = (key: "revenue" | "netIncome" | "epsDiluted" | "operatingCashFlow" | "freeCashFlow"): number | null => {
+    let total = 0;
+    for (const p of four) {
+      const v = p[key];
+      if (v == null) return null;
+      total += v;
+    }
+    return total;
+  };
+  let ttm: FundTtm = { end: null, basis: null, revenue: N, netIncome: N, eps: N, operatingCashFlow: N, freeCashFlow: N };
+  if (fourInARow) ttm = { end: lastQ.end, basis: "four quarters", revenue: sum("revenue"), netIncome: sum("netIncome"), eps: sum("epsDiluted"), operatingCashFlow: sum("operatingCashFlow"), freeCashFlow: sum("freeCashFlow") };
+  else if (lastY && (!lastQ || lastY.end >= lastQ.end)) ttm = { end: lastY.end, basis: "fiscal year", revenue: lastY.revenue, netIncome: lastY.netIncome, eps: lastY.epsDiluted, operatingCashFlow: lastY.operatingCashFlow, freeCashFlow: lastY.freeCashFlow };
+
+  const newest = lastQ && lastY ? (lastQ.end >= lastY.end ? lastQ : lastY) : lastQ ?? lastY ?? null;
+  let shares: Fundamentals["shares"] = null;
+  const lastCover = cover[cover.length - 1];
+  const lastSheet = [...sheetShares.entries()].filter(([, c]) => c.val > 0).sort((a, b) => a[0].localeCompare(b[0])).pop();
+  const lastDiluted = [...quarters, ...years].filter((p) => p.dilutedShares != null && p.dilutedShares > 0).sort((a, b) => a.end.localeCompare(b.end)).pop();
+  if (lastCover) shares = { value: lastCover[1].val, asOf: lastCover[0], basis: "cover page" };
+  else if (lastSheet) shares = { value: lastSheet[1].val, asOf: lastSheet[0], basis: "balance sheet" };
+  else if (lastDiluted) shares = { value: lastDiluted.dilutedShares as number, asOf: lastDiluted.end, basis: "diluted average" };
+
+  let filed: string | null = null;
+  if (newest) {
+    const kind = newest === lastQ ? "q" : "y";
+    for (const list of [d.revenue, d.netIncome, d.operatingCashFlow]) {
+      const c = at(list, kind, newest.end);
+      if (c?.filed && (!filed || c.filed < filed)) filed = c.filed;
+    }
+  }
+  return {
+    entity: typeof root.entityName === "string" ? root.entityName.slice(0, 120) : null,
+    quarters, years, ttm, shares,
+    latest: newest ? { end: newest.end, cash: newest.cash, totalDebt: newest.totalDebt, netDebt: newest.netDebt, equity: newest.equity, totalAssets: newest.totalAssets } : null,
+    filed, tags,
+  };
+}
+
+/** A ratio, or why there is none: a figure is missing, or the base is zero or negative so the ratio means nothing. */
+export type Ratio = { value: number | null; why: null | "missing" | "not meaningful" };
+export type Valuation = {
+  price: number | null;
+  marketValue: number | null;
+  /** Price over the last twelve months' profit a share; over sales; over stockholders' equity; free cash flow over market value. */
+  priceToEarnings: Ratio;
+  priceToSales: Ratio;
+  priceToBook: Ratio;
+  fcfYield: Ratio;
+};
+
+const ratio = (a: number | null | undefined, b: number | null | undefined): Ratio => {
+  if (!okNum(a) || !okNum(b)) return { value: null, why: "missing" };
+  const v = safeDiv(a, b);
+  return v == null ? { value: null, why: "not meaningful" } : { value: v, why: null };
+};
+
+/** Arithmetic on the filed figures and a share price. Pure. */
+export function valuation(f: Fundamentals | null | undefined, price: number | null | undefined): Valuation {
+  const p = okNum(price) && price > 0 ? price : null;
+  const shares = f?.shares && f.shares.value > 0 ? f.shares.value : null;
+  const marketValue = p != null && shares != null ? p * shares : null;
+  return {
+    price: p, marketValue,
+    priceToEarnings: ratio(p, f?.ttm.eps),
+    priceToSales: ratio(marketValue, f?.ttm.revenue),
+    priceToBook: ratio(marketValue, f?.latest?.equity),
+    fcfYield: ratio(f?.ttm.freeCashFlow, marketValue),
+  };
 }

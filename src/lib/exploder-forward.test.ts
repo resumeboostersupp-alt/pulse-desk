@@ -13,6 +13,7 @@ const { parseChart } = (await import(new URL("../../scripts/backtest-cheap-stock
 const { CUTOFF, parseMarket } = (await import(new URL("../../scripts/backtest-exploder.mjs", import.meta.url).href)) as { CUTOFF: string; parseMarket: (json: unknown) => Closes };
 import { exploderScore, type ExploderGroups } from "./exploder-score.ts";
 import { cheapUniverse } from "./cheap-universe-data.ts";
+import { exploderForwardList } from "./exploder-forward-list.ts";
 import {
   FIRST_WEEK,
   FORWARD,
@@ -50,12 +51,12 @@ const readJson = (f: string): unknown => JSON.parse(readFileSync(f, "utf8"));
 
 /** A fixed spread of cached stocks: every 97th symbol of the frozen list (symbol order) that has a cache file. */
 function fixtureSymbols(n = 40): string[] {
-  const all = [...new Set(cheapUniverse.markets.map((m) => m.s))].sort();
+  const all = [...new Set(exploderForwardList.markets.map((m) => m[0]))].sort();
   const out: string[] = [];
   for (let k = 0; k < all.length && out.length < n; k += 97) if (existsSync(stockFile(all[k]))) out.push(all[k]);
   return out;
 }
-const sectorOf = new Map(cheapUniverse.markets.map((m) => [m.s, m.sec]));
+const sectorOf = new Map(exploderForwardList.markets.map((m) => [m[0], m[2]]));
 
 // ------------------------------------------------------------------ the register's numbers
 
@@ -78,7 +79,19 @@ test("the rule numbers are the register's and the study's", () => {
   assert.deepEqual(READ_IDS, [1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15]);
   assert.deepEqual([...FUNDS].sort(), [...L.SECTOR_FUNDS].sort());
   assert.equal(L.RULE.lookback + 1, FORWARD.minBars);
-  assert.equal(cheapUniverse.builtAt.slice(0, 10), FORWARD.frozenListDate, "the frozen stock list");
+  assert.equal(exploderForwardList.builtAt.slice(0, 10), FORWARD.frozenListDate, "the frozen stock list");
+});
+
+test("the test's own copy of the stock list is the cheap list as built on the frozen date (audit H4)", () => {
+  const symbols = exploderForwardList.markets.map((m) => m[0]);
+  assert.equal(new Set(symbols).size, symbols.length, "each symbol once");
+  assert.deepEqual(symbols, [...symbols].sort(), "in symbol order");
+  // While the cheap list is still the frozen build, the copy must match it exactly; after a rebuild the copy stands alone.
+  if (cheapUniverse.builtAt === exploderForwardList.builtAt) {
+    const seen = new Map<string, [string, string]>();
+    for (const m of cheapUniverse.markets) if (!seen.has(m.s)) seen.set(m.s, [m.n, m.sec]);
+    assert.deepEqual(exploderForwardList.markets, [...seen].map(([s, [n, sec]]) => [s, n, sec]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
+  }
 });
 
 // ------------------------------------------------------------------ calendar

@@ -112,14 +112,49 @@ export function gainOn(paid: number, last: number): number | null {
   return paid > 0 && last > 0 ? last / paid - 1 : null;
 }
 
-/** Reads a stored list defensively: anything malformed is dropped. */
+/** The most holdings one browser keeps. addHolding refuses past it, so nothing shown is dropped on reload. */
+export const MAX_HOLDINGS = 40;
+
+/** A real calendar day as YYYY-MM-DD. */
+export const isDay = (day: unknown): day is string => {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
+  const ms = Date.parse(`${day}T00:00:00Z`);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === day;
+};
+
+/** The visitor's own calendar day (not the UTC one, which is already tomorrow on a US evening). */
+export function localDay(at: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
+/**
+ * Adds a holding to the list, or says why not. A market already held is left as it is; past MAX_HOLDINGS nothing is
+ * added and `refused` says so, so the page can show it. `today` is the visitor's own date (localDay).
+ */
+export function addHolding(cur: Holding[], market: { id: string; symbol: string; name: string; kind: string }, paid: number, today: string = localDay()): { list: Holding[]; refused: string | null } {
+  if (!(paid > 0) || !Number.isFinite(paid)) return { list: cur, refused: "Type the price you paid, above zero." };
+  if (cur.some((h) => h.id === market.id)) return { list: cur, refused: null };
+  if (cur.length >= MAX_HOLDINGS) return { list: cur, refused: `This page keeps at most ${MAX_HOLDINGS} holdings. Remove one to add ${market.symbol}.` };
+  const since = isDay(today) ? today : localDay();
+  return { list: [...cur, { id: market.id, symbol: market.symbol, name: market.name, kind: market.kind, paid: Number(paid.toFixed(paid < 20 ? 4 : 2)), since }], refused: null };
+}
+
+/** Whole days from `since` to `today`, never below zero; null when `since` is not a real day. */
+export function daysHeld(since: string, today: string = localDay()): number | null {
+  if (!isDay(since) || !isDay(today)) return null;
+  return Math.max(0, Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${since}T00:00:00Z`)) / 86400000));
+}
+
+/** Reads a stored list defensively: anything malformed is dropped, and a missing or broken date is left blank rather than shown as "NaN days". */
 export function parseHoldings(raw: string | null): Holding[] {
   try {
     const parsed = raw ? (JSON.parse(raw) as unknown) : [];
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((item): item is Holding => !!item && typeof item.id === "string" && typeof item.symbol === "string" && typeof item.kind === "string" && Number.isFinite(item.paid))
-      .slice(0, 40);
+      .map((item) => (isDay(item.since) ? item : { ...item, since: "" }))
+      .slice(0, MAX_HOLDINGS);
   } catch {
     return [];
   }

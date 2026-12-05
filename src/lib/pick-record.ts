@@ -1,8 +1,25 @@
 // How the two picks on the events pages have done against each other: the crowd's pick and this site's, on events
 // that have since settled. Counted from the site's own forward ledger (rows written before the outcome existed).
 // Pure arithmetic, kept apart from the database so it can be tested.
+import { rungOf } from "./bets.ts";
 
-export type PickRow = { group: string; title: string; slot: string; label: string; crowd: number; ours: number | null; hit: boolean; /** The weight the model had when the row was written; null on rows from before the pick rule (2026-12-02). */ b?: number | null };
+export type PickRow = {
+  group: string;
+  title: string;
+  slot: string;
+  label: string;
+  crowd: number;
+  ours: number | null;
+  hit: boolean;
+  /** The weight the model had when the row was written; null on rows from before the pick rule (2026-12-02). */
+  b?: number | null;
+  /**
+   * Whether the row's event is one where exactly one outcome can win, as written by the collector. A ladder of
+   * "above X" rungs, or a set of separate yes/no questions, is not: its "likeliest outcome" is not a pick the page
+   * shows (audit C4). null or missing on rows written before 2026-12-05; then it is worked out from the rows.
+   */
+  oneWinner?: boolean | null;
+};
 
 export type PickTally = {
   group: string;
@@ -26,6 +43,30 @@ export type PickTally = {
 
 /** Yes-or-no lines (a player reaching a total) are one pick each; everything else is one pick per event: its likeliest outcome. */
 const perLine = (group: string) => group === "Props";
+
+/**
+ * Whether an event's rows can be scored as "the crowd's likeliest outcome against ours" (audit C4). Only an event
+ * where exactly one outcome can win can be. The collector's own flag decides when it wrote one. For older rows:
+ * more than one outcome came true (so they were not exclusive), or every label reads as a rung of a ladder ("Above
+ * 3.1%", "250 or more", "By March 31"). An Economy ladder's card shows the crowd's MIDDLE, not its surest rung, and
+ * a set of separate yes/no questions has no single pick at all, so scoring their top-priced row measured a pick the
+ * page never showed.
+ */
+export function scorablePick(list: PickRow[]): boolean {
+  const flags = list.map((r) => r.oneWinner).filter((x): x is boolean => typeof x === "boolean");
+  if (flags.length) return flags.every((x) => x);
+  if (list.filter((r) => r.hit).length > 1) return false;
+  // A ladder is every row a rung. A set of ranges with an open-ended bucket at each end ("39° or below", "40° to
+  // 41°", ..., "50° or above") is one-winner and stays scorable.
+  return !(list.length >= 2 && list.every((r) => isRung(r.label)));
+}
+
+/** "Above 3.1%", "At least 40", "By March 31", and the figure-first forms "250 or more", "3% or below". */
+function isRung(label: string): boolean {
+  if (rungOf(label) != null) return true;
+  const s = label.trim();
+  return (s.match(/\d[\d,]*\.?\d*/g) ?? []).length === 1 && /\bor (more|above|higher|greater|over|below|less|fewer|lower|under)$/i.test(s);
+}
 
 export function pickRecord(rows: PickRow[]): PickTally[] {
   const out = new Map<string, PickTally>();
@@ -77,6 +118,8 @@ export function pickRecord(rows: PickRow[]): PickTally[] {
       continue;
     }
     if (list.length < 2) continue;
+    // Brier rows above still count every contract (each is its own yes/no); only the named pick needs one winner.
+    if (!scorablePick(list)) continue;
     const crowdTop = [...list].sort((a, b) => b.crowd - a.crowd)[0];
     const oursTop = [...list].sort((a, b) => (b.ours as number) - (a.ours as number))[0];
     score(group, crowdTop.hit, oursTop.hit, crowdTop.label !== oursTop.label, list[0].b === 0);

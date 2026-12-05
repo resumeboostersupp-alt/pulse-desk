@@ -6,6 +6,7 @@ import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type Mode
 import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
 import { PAPER_START, paperNow, type PaperAccount } from "@/lib/paper-account";
 import { Pill } from "@/components/ui/pill";
+import { wordIs } from "@/lib/verdict-words";
 import { StockFactsFor } from "@/components/stock-facts";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
@@ -368,7 +369,7 @@ function FirstRun({ first }: { first: ModelLoad["firstHistory"] }) {
     <Fold summary="The first history run in full" hint="kept on file; the second run is the result of record" className="mt-3" inset>
       <p className="text-sm">{first.headline}</p>
       <p className="mt-1 text-xs text-muted">
-        Result: {first.verdict}{first.verdict === "PASS" ? "" : `, because ${first.why}`}. {first.stocks.toLocaleString()} stocks, {first.from} to {first.to}, halves split at {first.split}; {first.source}. Run {first.generatedAt.slice(0, 10)}.
+        Result: {first.verdict}{wordIs(first.verdict, "passNoEdgeVoid", "PASS") ? "" : `, because ${first.why}`}. {first.stocks.toLocaleString()} stocks, {first.from} to {first.to}, halves split at {first.split}; {first.source}. Run {first.generatedAt.slice(0, 10)}.
       </p>
       {run && (
         <div className="mt-2 overflow-x-auto">
@@ -518,8 +519,8 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
                     Worst fall: {pc(Math.abs(run.whole.portfolio.worstFall), 0)} from a peak, against {pc(Math.abs(run.whole.yardstick.worstFall), 0)} for every stock. It swung {pc(run.whole.portfolio.swing, 0)} a year against {pc(run.whole.yardstick.swing, 0)}.
                   </li>
                   <li>
-                    The registered test: ahead of owning every stock by at least 2 standard errors in both halves of history, after costs. Result: {history.verdict}{history.verdict === "PASS" ? "" : `, because ${history.why}`}.
-                    {history.verdict !== "PASS" && " So this list is only what the rule holds; it has not beaten the yardstick and is not a recommendation."}
+                    The registered test: ahead of owning every stock by at least 2 standard errors in both halves of history, after costs. Result: {history.verdict}{wordIs(history.verdict, "passNoEdgeVoid", "PASS") ? "" : `, because ${history.why}`}.
+                    {!wordIs(history.verdict, "passNoEdgeVoid", "PASS") && " So this list is only what the rule holds; it has not beaten the yardstick and is not a recommendation."}
                   </li>
                   <li>
                     Latest 5 years: {pc(run.recent.portfolio.yearly)} a year against {pc(run.recent.yardstick.yearly)}, worst fall {pc(Math.abs(run.recent.portfolio.worstFall), 0)} against {pc(Math.abs(run.recent.yardstick.worstFall), 0)}.

@@ -28,7 +28,7 @@ export function impliedMiddle(rungs: Rung[]): number | null {
  */
 export type CardReadFull = import("./card-reads").CardRead & { detail?: string; chance?: number; chanceFor?: string; method?: string };
 
-export type Outcome = { name: string; p: number; ticker?: string };
+export type Outcome = { name: string; p: number; ticker?: string; /** This outcome's own closing time, when the venue gives one (audit M6). */ closes?: string | null };
 export type FieldPick = { label: string; chance: number };
 export type Field = {
   venue: "Kalshi" | "Polymarket";
@@ -39,6 +39,13 @@ export type Field = {
   outcomes: Outcome[];
   /** The question's own rules, used only to ask outside sources; not sent to the page. */
   rules?: string;
+  /**
+   * Whether exactly one outcome can win, as the venue says (Kalshi's mutually_exclusive). false: a set of separate
+   * yes/no questions, which names no crowd pick and no pick of ours. Missing where the venue does not say (audit C4).
+   */
+  exclusive?: boolean;
+  /** A named outside source's chance for each outcome it speaks on, by ticker, when it spoke on enough to count; for the collector. */
+  sourceChances?: Record<string, number>;
   /** What the prices favour, and what this site picks: an outside source's call, or the crowd's when none speaks. */
   crowdPick?: FieldPick | null;
   /** Up to four outside figures about this question, for the card. */
@@ -105,4 +112,9 @@ export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): Fiel
     usedP.add(match.poly.id);
     return true;
   });
+}
+
+/** A list path with Kalshi's place-in-the-list added, encoded (audit M7): a raw "+", "/" or "=" in it broke the next page. */
+export function withCursor(path: string, cursor: string | null | undefined): string {
+  return cursor ? `${path}${path.includes("?") ? "&" : "?"}cursor=${encodeURIComponent(cursor)}` : path;
 }

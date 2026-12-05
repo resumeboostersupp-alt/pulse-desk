@@ -4,6 +4,7 @@ import type { Bet } from "./bets.ts";
 import {
   asOfFor, cleanBet, cleanBets, eventsRead, forgetRefusals, getJson, gradeRows, isMediaRead, isOutsideReads, kalshiResult, kalshiStep, keepOld, liveState,
   mayPrunePass, noteRefusal, openOnExchange, parseKept, parseKey, polymarketResult, refusalsNow, refusedSince, sharedFill, COOL_MS,
+  crowdSettlement, kalshiVerdict, liveCloseOf, pastCeiling, polymarketVerdict, readKalshiMarkets, readPolymarketMarkets, VOID_CEILING_DAYS,
 } from "./bets-guard.ts";
 
 // Every exchange answer here is made up. No request leaves this machine: fetch is replaced for each test.
@@ -130,14 +131,85 @@ test("grading never writes a result from a refusal or an unanswered request", ()
   // Kalshi refused: nothing answered for K1 and K2. Polymarket answered for P1..P3; P1 settled yes, the others are not in the answer.
   const found = new Map([["polymarket|P1", true]]);
   const answered = new Set(["polymarket|P1", "polymarket|P2", "polymarket|P3"]);
-  assert.deepEqual(gradeRows(due, found, answered), [
-    { venue: "polymarket", id: "P1", yes: true },
-    { venue: "polymarket", id: "P3", yes: null },
-  ]);
+  // Audit C1: P3 was in an answered batch but did not come back. That says nothing about P3, so it is NOT voided.
+  assert.deepEqual(gradeRows(due, found, answered), [{ venue: "polymarket", id: "P1", yes: true }]);
   // A Kalshi answer that did say "no" is written even though it is old.
   assert.deepEqual(gradeRows([{ venue: "kalshi", id: "K1", old: true }], new Map([["kalshi|K1", false]]), new Set(["kalshi|K1"])), [{ venue: "kalshi", id: "K1", yes: false }]);
   // A bet listed twice is graded once.
   assert.equal(gradeRows([due[2], due[2]], found, answered).length, 1);
+});
+
+test("C1: a void is written only when the exchange said void for that market, or past the 120-day ceiling", () => {
+  const due = [
+    { venue: "kalshi", id: "K-VOID", old: true },
+    { venue: "kalshi", id: "K-MISSING", old: true },
+    { venue: "kalshi", id: "K-OPEN-OLD", old: true, ceiling: true },
+    { venue: "kalshi", id: "K-PENDING-OLD", old: true, ceiling: true },
+    { venue: "kalshi", id: "K-MISSING-OLD", old: true, ceiling: true },
+    { venue: "kalshi", id: "K-PENDING", old: true },
+  ];
+  // Only three markets came back; K-MISSING and K-MISSING-OLD were asked but are not in the reply.
+  const read = readKalshiMarkets(["K-VOID", "K-MISSING", "K-OPEN-OLD", "K-PENDING-OLD", "K-MISSING-OLD", "K-PENDING"], [
+    { ticker: "K-VOID", status: "finalized", result: "void", close_time: "2026-10-01T00:00:00Z" },
+    { ticker: "K-OPEN-OLD", status: "active", result: "", close_time: "2027-03-01T00:00:00Z" },
+    { ticker: "K-PENDING-OLD", status: "closed", result: "" },
+    { ticker: "K-PENDING", status: "determined", result: "" },
+    { ticker: "NOT-ASKED", status: "finalized", result: "void" },
+  ]);
+  assert.equal(read.said.has("kalshi|K-MISSING"), false, "a ticker missing from the reply gets no verdict");
+  assert.equal(read.said.has("kalshi|NOT-ASKED"), false);
+  assert.equal(read.closes.get("kalshi|K-OPEN-OLD"), "2027-03-01T00:00:00.000Z", "the live closing time is kept for the due list");
+  assert.deepEqual(gradeRows(due, read.found, read.said), [
+    { venue: "kalshi", id: "K-VOID", yes: null, reason: "exchange-void" },
+    // Past the ceiling and not trading: void, with the reason stored.
+    { venue: "kalshi", id: "K-PENDING-OLD", yes: null, reason: "ceiling" },
+    // Past the ceiling with no answer at all still voids by the ceiling, with that reason; a trading one never does.
+    { venue: "kalshi", id: "K-MISSING-OLD", yes: null, reason: "ceiling" },
+  ]);
+});
+
+test("C1: Polymarket is read without closed=true; open markets are 'open', 50/50 resolved is void", () => {
+  const read = readPolymarketMarkets(["1", "2", "3", "4", "5"], [
+    { id: 1, closed: true, umaResolutionStatus: "resolved", outcomePrices: '["1","0"]', endDate: "2026-11-01T00:00:00Z" },
+    { id: "2", closed: false, active: true, outcomePrices: '["0.4","0.6"]', endDate: "2026-11-01T00:00:00Z" },
+    { id: "3", closed: true, umaResolutionStatus: "resolved", outcomePrices: '["0.5","0.5"]' },
+    { id: "4", closed: true, umaResolutionStatus: "proposed", outcomePrices: '["0.5","0.5"]' },
+  ]);
+  assert.equal(read.found.get("polymarket|1"), true);
+  assert.equal(read.said.get("polymarket|2"), "open");
+  assert.equal(read.said.get("polymarket|3"), "void");
+  assert.equal(read.said.get("polymarket|4"), "pending", "a proposal is not a resolution");
+  assert.equal(read.said.has("polymarket|5"), false);
+  // An open market past its stored end date is never voided, even past the ceiling.
+  assert.deepEqual(gradeRows([{ venue: "polymarket", id: "2", old: true, ceiling: true }], read.found, read.said), []);
+});
+
+test("C1: verdict and ceiling helpers", () => {
+  assert.equal(kalshiVerdict({ result: "yes" }), "yes");
+  assert.equal(kalshiVerdict({ result: "", status: "active" }), "open");
+  assert.equal(kalshiVerdict({ result: "", status: "settled" }), "pending");
+  assert.equal(kalshiVerdict({ result: "cancelled" }), "void");
+  assert.equal(polymarketVerdict({ closed: false }), "open");
+  const now = Date.parse("2026-12-05T00:00:00Z");
+  assert.equal(pastCeiling("2026-08-01T00:00:00Z", now), true);
+  assert.equal(pastCeiling("2026-09-01T00:00:00Z", now), false);
+  assert.equal(pastCeiling(null, now), false);
+  assert.equal(VOID_CEILING_DAYS, 120);
+  assert.equal(liveCloseOf("kalshi", { close_time: "nonsense" }), null);
+});
+
+test("C3: a failed or refused Kalshi request settles nothing; only Kalshi's own void or the ceiling voids", () => {
+  const now = Date.parse("2026-12-05T00:00:00Z");
+  const old = "2026-11-01T00:00:00Z"; // 34 days past due: past the old 14-day rule, inside the ceiling
+  const ancient = "2026-07-01T00:00:00Z";
+  assert.deepEqual(crowdSettlement({ failed: true, market: undefined, dueAt: ancient, now }), { settle: false }, "a refusal is never an answer, even past the ceiling");
+  assert.deepEqual(crowdSettlement({ failed: false, market: undefined, dueAt: old, now }), { settle: false });
+  assert.deepEqual(crowdSettlement({ failed: false, market: { status: "closed", result: "" }, dueAt: old, now }), { settle: false });
+  assert.deepEqual(crowdSettlement({ failed: false, market: { status: "finalized", result: "yes" }, dueAt: old, now }), { settle: true, hit: true });
+  assert.deepEqual(crowdSettlement({ failed: false, market: { status: "finalized", result: "no" }, dueAt: old, now }), { settle: true, hit: false });
+  assert.deepEqual(crowdSettlement({ failed: false, market: { status: "finalized", result: "void" }, dueAt: old, now }), { settle: true, hit: null, reason: "exchange-void" });
+  assert.deepEqual(crowdSettlement({ failed: false, market: { status: "closed", result: "" }, dueAt: ancient, now }), { settle: true, hit: null, reason: "ceiling" });
+  assert.deepEqual(crowdSettlement({ failed: false, market: { status: "active", result: "" }, dueAt: ancient, now }), { settle: false }, "still trading: never voided");
 });
 
 test("a settled result needs one side paid in full and no dispute", () => {

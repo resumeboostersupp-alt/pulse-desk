@@ -9,16 +9,22 @@ import { Pill } from "@/components/ui/pill";
 import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
 import { StockFactsFor } from "@/components/stock-facts";
+import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
-const signed = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
+const signed = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%` : "–");
 const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
 const points = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)} points`);
 const num = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(digits));
-const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+/** The time of a price, with its date when it is not from today, so Friday's last print does not read as Monday's. */
+const time = (ms: number) => {
+  const at = new Date(ms);
+  const clock = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return at.toDateString() === new Date().toDateString() ? clock : `${at.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} ${clock}`;
+};
 
 const HISTORY_WORDS: Record<CheapArmResult["verdict"], { text: string; tone: "up" | "muted" | "accent" }> = {
   "PASS ON HISTORY": { text: "More jumps on history, and more falls", tone: "accent" },
@@ -70,7 +76,7 @@ function FlagTable({ rows, live, day }: { rows: CheapRow[]; live?: LivePrices; d
                   )}
                 </td>
                 <td className={`py-1.5 pr-3 text-right font-mono ${r.ret20 >= 0 ? "text-up" : "text-down"}`}>{signed(r.ret20)}</td>
-                <td className="py-1.5 text-right font-mono">{r.volumeMultiple.toFixed(1)}x</td>
+                <td className="py-1.5 text-right font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x` : "–"}</td>
               </tr>
             );
           })}
@@ -180,13 +186,13 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
         <Fold summary="The forward record in full" hint={`${forward.written.toLocaleString()} flags written down, ${forward.graded.toLocaleString()} graded`} className="mt-3" inset>
           <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
             <li>
-              Flags: {forward.written.toLocaleString()} written down over {forward.sessions.toLocaleString()} sessions, on {forward.stocks.toLocaleString()} different stocks; {forward.graded.toLocaleString()} graded, {forward.pending.toLocaleString()} waiting for their 20 sessions, {forward.noPrice.toLocaleString()} closed with no price to grade.{counted != null ? ` ${counted.toLocaleString()} new flags were counted on ${day ?? "the newest session"} (a stock already counted in the last 20 sessions is not counted again).` : ""}
+              Flags: {forward.written.toLocaleString()} written down over {forward.sessions.toLocaleString()} sessions, on {forward.stocks.toLocaleString()} different stocks; {forward.graded.toLocaleString()} graded, {forward.pending.toLocaleString()} waiting for their 20 sessions, {forward.noPrice.toLocaleString()} closed with no price to grade.{forward.stopped || forward.vanished ? ` Of the graded, ${forward.stopped.toLocaleString()} stopped trading inside the 20 sessions and were graded on their last close, and ${forward.vanished.toLocaleString()} left the price feed altogether and are counted as a 30% fall.` : ""}{counted != null ? ` ${counted.toLocaleString()} new flags were counted on ${day ?? "the newest session"} (a stock already counted in the last 20 sessions is not counted again).` : ""}
             </li>
             <li>
               Graded flags: {forward.jumps.toLocaleString()} rose 30% or more, {forward.drops.toLocaleString()} fell 30% or more; average 20-session return {pc(forward.avg)}, median {pc(forward.median)}.
             </li>
             <li>
-              Any cheap stock: {base.days.toLocaleString()} sessions written down, {base.graded.toLocaleString()} graded, {base.missing.toLocaleString()} with no price; {base.n.toLocaleString()} stock-days, of which {base.jumps.toLocaleString()} rose 30% and {base.drops.toLocaleString()} fell 30%; average return {pc(base.avg)}, median {pc(base.median)}.
+              Any cheap stock: {base.days.toLocaleString()} sessions written down, {base.graded.toLocaleString()} graded, {base.missing.toLocaleString()} with no price{base.stopped ? `, ${base.stopped.toLocaleString()} graded on their last close after they stopped trading` : ""}; {base.n.toLocaleString()} stock-days, of which {base.jumps.toLocaleString()} rose 30% and {base.drops.toLocaleString()} fell 30%; average return {pc(base.avg)}, median {pc(base.median)}.
             </li>
             {forward.comparison ? (
               <li>
@@ -263,6 +269,11 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
         {board && (
           <p className="mt-3 text-xs text-muted">
             {board.day ? `Lists from the ${board.day} close; ${board.groupSize.toLocaleString()} stocks were in the cheap group that day.` : "No session has been written down yet."}
+            {(() => {
+              // A list written sessions ago must not read as today's, whatever stopped the writer.
+              const behind = board.day ? sessionsBetween(board.day, lastClosedSession(Date.now(), 20)) : 0;
+              return behind > 0 ? <span className="text-down">{` These lists are ${behind} session${behind === 1 ? "" : "s"} old: ${behind === 1 ? "the latest close has" : "later closes have"} not been written down yet.`}</span> : null;
+            })()}
             {board.stage && board.stage.phase === "chart" ? ` The next session is being read: ${board.stage.todo} stocks to go.` : ""}
             {board.refusal ? ` The price feed refused a request (${board.refusal.status}), so reads are paused for a day.` : ""}
           </p>

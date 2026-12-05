@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCompanyNews, type CompanyNews } from "@/lib/market.functions";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME } from "@/lib/volume";
@@ -18,20 +18,31 @@ function keptRate(id: string, sessions: number): { rate: number; n: number } | n
   return n ? { rate: (h.first.kept * h.first.n + h.second.kept * h.second.n) / n, n } : null;
 }
 
-function SpikeCard({ item, onOpen }: { item: SpikeItem; onOpen: (pick: { symbol: string; name: string }) => void }) {
+function SpikeCard({ item, onOpen, studyFloor }: { item: SpikeItem; onOpen: (pick: { symbol: string; name: string }) => void; studyFloor: number | null }) {
   const fetchNews = useServerFn(loadCompanyNews);
   const [news, setNews] = useState<CompanyNews | null | "loading" | "failed">(null);
+  // Each headline request gets a number; a reply to an older request, or one that lands after the card is gone or
+  // the headlines were closed, is dropped.
+  const asked = useRef(0);
+  useEffect(() => () => {
+    asked.current = -1;
+  }, []);
   const up = item.ret1 >= 0;
   const main = up ? "up" : "down";
   const week = keptRate(main, 5);
   const month = keptRate(main, 20);
+  // The history rates were scored on the 400 largest stocks; a smaller stock is outside what they describe.
+  const large = studyFloor != null && item.cap >= studyFloor;
   const where = item.closeAt >= 0.75 ? "closed near the day's high" : item.closeAt <= 0.25 ? "closed near the day's low" : item.closeAt < 0.5 ? "closed in the lower half of the day's range" : "closed in the upper half of the day's range";
   // Every kind of day this one counts as, in the scored history's own words. An unknown id is shown as stored.
   const kinds = (item.kinds ?? []).map((id) => SPIKE_KINDS.find((k) => k.id === id) ?? { id, label: id, blurb: "A kind this page has no description for." });
   const why = () => {
+    const ticket = ++asked.current;
     if (news) return setNews(null);
     setNews("loading");
-    fetchNews({ data: { symbol: item.symbol } }).then(setNews).catch(() => setNews("failed"));
+    fetchNews({ data: { symbol: item.symbol } })
+      .then((got) => ticket === asked.current && setNews(got))
+      .catch(() => ticket === asked.current && setNews("failed"));
   };
   return (
     <li className="border-b border-border lg:border-r">
@@ -44,13 +55,17 @@ function SpikeCard({ item, onOpen }: { item: SpikeItem; onOpen: (pick: { symbol:
           </button>
           <span className="shrink-0 text-right">
             <span className={`block font-mono text-xl ${up ? "text-up" : "text-down"}`}>{signed(item.ret1)}</span>
-            <span className="block font-mono text-[11px] text-muted">{item.volumeRatio.toFixed(1)}× usual volume</span>
+            <span className="block font-mono text-[11px] text-muted">{Number.isFinite(item.volumeRatio) ? `${item.volumeRatio.toFixed(1)}×` : "–"} usual volume</span>
             <span className="block font-mono text-[11px] text-muted">closed at {Number.isFinite(item.close) ? `$${item.close.toFixed(item.close < 2 ? 3 : 2)}` : "–"}</span>
           </span>
         </div>
         <p className="mt-2 text-xs text-muted">
-          {Math.abs(item.z).toFixed(1)} times its usual daily move, and it {where}.
-          {week && month ? ` Of ${week.n.toLocaleString()} ${up ? "jumps" : "drops"} like this, ${share(week.rate)} still held at least half the move a week later and ${share(month.rate)} a month later.` : ""}
+          {Number.isFinite(item.z) ? `${Math.abs(item.z).toFixed(1)} times its usual daily move, and it ${where}.` : `It ${where}.`}
+          {week && month
+            ? large
+              ? ` Among large stocks, of ${week.n.toLocaleString()} ${up ? "jumps" : "drops"} like this, ${share(week.rate)} still held at least half the move a week later and ${share(month.rate)} a month later.`
+              : ` The history rates were measured on large stocks only (${volumeResults.names} of the 400 largest on the list); this one is smaller, so they are not shown for it.`
+            : ""}
         </p>
         {kinds.length > 0 && (
           <ul className="mt-2 space-y-0.5 text-xs">
@@ -90,7 +105,13 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
   const [result, setResult] = useState<SpikesResult | null>(null);
   const [more, setMore] = useState(false);
   useEffect(() => {
-    fetchSpikes().then(setResult).catch(() => setResult({ day: null, checked: 0, rows: [], unavailable: "The list did not load." }));
+    let alive = true;
+    fetchSpikes()
+      .then((got) => alive && setResult(got))
+      .catch(() => alive && setResult({ day: null, checked: 0, rows: [], unavailable: "The list did not load." }));
+    return () => {
+      alive = false;
+    };
   }, [fetchSpikes]);
   const rows = result?.rows ?? [];
   const same = volumeResults.heldSameSize;
@@ -107,16 +128,16 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           <h2 className="text-sm font-medium">Heavy-volume days{result?.day ? `, ${result.day} session` : ""}</h2>
           <p className="text-xs text-muted">
             Stocks that moved at least {SPIKE_MOVE} times their usual daily amount on at least {SPIKE_VOLUME} times their usual volume.
-            {result?.day ? ` ${rows.length} found among the ${result.checked} biggest movers of ${volumeResults.names > 0 ? "about 2,400" : "the"} stocks scanned. Heaviest volume first.` : ""}
+            {result?.day ? ` ${rows.length} found among the ${result.checked} biggest movers of the ${result.scanned != null ? `${result.scanned.toLocaleString()} ` : ""}stocks scanned. Heaviest volume first.` : ""}
           </p>
         </div>
         {!result && <p className="px-4 py-6 text-sm text-muted">Loading…</p>}
-        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">No database is attached, so the list cannot be stored.</p>}
+        {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The list could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !result.day && <p className="px-4 py-6 text-sm text-muted">Nothing stored yet. The list is built on the collector's next run after a session is scanned.</p>}
         {result?.day && !rows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
         <ul className="grid lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
-            <SpikeCard key={item.symbol} item={item} onOpen={onOpen} />
+            <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} />
           ))}
         </ul>
         {rows.length > 10 && (
@@ -152,7 +173,10 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
                 const week = row?.horizons.find((h) => h.sessions === 5);
                 const month = row?.horizons.find((h) => h.sessions === 20);
                 if (!row || !week || !month) return null;
-                const keptText = (id: string, s: number) => (kind.side === 0 ? "—" : share(keptRate(id, s)?.rate ?? 0));
+                const keptText = (id: string, s: number) => {
+                  const kept = keptRate(id, s);
+                  return kind.side === 0 || !kept ? "–" : share(kept.rate);
+                };
                 return (
                   <tr key={kind.id} className="border-t border-border">
                     <td className="px-4 py-2 font-sans">

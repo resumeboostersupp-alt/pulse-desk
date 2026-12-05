@@ -39,6 +39,7 @@ import { ensureEnvAliases } from "./env-alias.ts";
 
 import { matchEarnings } from "./earnings-calendar.ts";
 import type { OutsideRead, OutsideReader } from "./types.ts";
+import { stampReaderLater } from "../reader-stamp.ts";
 
 export const ALPHA_VANTAGE_ENV = "ALPHA_VANTAGE_API_KEY";
 const API = "https://www.alphavantage.co/query";
@@ -172,8 +173,10 @@ async function call(cacheKey: string, params: Record<string, string>, keepMs: nu
           return null;
         }
         if ("Error Message" in j) return null;
+        stampReaderLater("alpha-vantage");
         return csv ? null : j;
       }
+      if (csv) stampReaderLater("alpha-vantage");
       return csv ? text : null;
     } catch {
       return null;

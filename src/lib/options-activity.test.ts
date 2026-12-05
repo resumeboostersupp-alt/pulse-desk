@@ -234,3 +234,21 @@ test("the write window and dates", () => {
   assert.deepEqual(recentWeekdays("2026-12-07", 3), ["2026-12-07", "2026-12-04", "2026-12-03"]);
   assert.equal(dueAtFor("2026-12-02"), "2026-12-11T21:30:00.000Z");
 });
+
+test("a Thursday is the monthly expiry only when the third Friday is a holiday; the implied move skips an expiry under 2 days away (audit M20)", () => {
+  // December 2026: the third Friday is the 18th and the market is open; Thursday the 17th is a daily expiry, not the monthly.
+  assert.ok(!isMonthlyExpiry("2026-12-17"));
+  assert.ok(isMonthlyExpiry("2026-12-18"));
+  // March 2027: Good Friday is the 26th, a fourth Friday, so the third Friday (19th) stays the monthly.
+  assert.ok(isMonthlyExpiry("2027-03-19"));
+  assert.ok(!isMonthlyExpiry("2027-03-18"));
+  // June 2026: the third Friday (19th) is Juneteenth, so the monthly moves to Thursday the 18th and the Friday is not it.
+  assert.ok(isMonthlyExpiry("2026-06-18"));
+  assert.ok(!isMonthlyExpiry("2026-06-19"));
+  // A straddle on the expiry day itself (or the day before) prices hours, not the month: the next monthly is used.
+  const contract = (expiry: string, type: "C" | "P", bid: number, ask: number) => ({ id: `${expiry}${type}`, expiry, type, strike: 100, volume: 10, openInterest: 100, bid, ask, last: null, iv: null });
+  const chain = { symbol: "SPY", spot: 100, contracts: [contract("2026-12-18", "C", 0.4, 0.6), contract("2026-12-18", "P", 0.4, 0.6), contract("2027-01-15", "C", 3, 3.2), contract("2027-01-15", "P", 2.8, 3)] };
+  assert.equal(impliedMove(chain as unknown as Parameters<typeof impliedMove>[0], "2026-12-15")!.expiry, "2026-12-18");
+  assert.equal(impliedMove(chain as unknown as Parameters<typeof impliedMove>[0], "2026-12-17")!.expiry, "2027-01-15");
+  assert.equal(impliedMove(chain as unknown as Parameters<typeof impliedMove>[0], "2026-12-18")!.expiry, "2027-01-15");
+});

@@ -46,7 +46,7 @@
 // This module imports only relative files and types, so its tests can run it with a fake
 // database and a fake feed; the loader imports "@/lib/db" lazily.
 import type { Sql } from "@/lib/db";
-import { cheapUniverse } from "./cheap-universe-data.ts";
+import { exploderForwardList } from "./exploder-forward-list.ts";
 import {
   FORWARD,
   FUNDS,
@@ -145,19 +145,24 @@ async function coolingOff(sql: Sql, now: Date): Promise<{ status: number; at: st
 
 const pause = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
-/** Universe symbols in a fixed order (the frozen list, symbol order). */
+/**
+ * The frozen stock list in a fixed order (symbol order). It is the test's own copy of the cheap list as built on
+ * 2026-12-02 (src/lib/exploder-forward-list.ts), so rebuilding the cheap list for other pages does not stop the test.
+ */
 function universe(): Array<{ s: string; n: string; sec: string }> {
   const seen = new Set<string>();
   const out: Array<{ s: string; n: string; sec: string }> = [];
-  for (const m of cheapUniverse.markets) {
-    if (seen.has(m.s)) continue;
-    seen.add(m.s);
-    out.push({ s: m.s, n: m.n, sec: m.sec });
+  for (const [s, n, sec] of exploderForwardList.markets) {
+    if (seen.has(s)) continue;
+    seen.add(s);
+    out.push({ s, n, sec });
   }
   return out.sort((a, b) => (a.s < b.s ? -1 : a.s > b.s ? 1 : 0));
 }
 
-const frozenListOk = () => cheapUniverse.builtAt.slice(0, 10) === FORWARD.frozenListDate;
+const frozenListOk = () => exploderForwardList.builtAt.slice(0, 10) === FORWARD.frozenListDate;
+/** Where the collector writes why it has stopped for good, so the page can say so instead of "being tested". */
+const STOPPED_KEY = "exploder-forward-stopped";
 
 // ------------------------------------------------------------------ collector
 
@@ -222,7 +227,11 @@ export async function collectExploderForward(sql: Sql, options: RunOptions = {})
   const budgetMs = options.budgetMs ?? 20_000;
   const fetcher: Fetcher = options.fetch ?? ((url, init) => fetch(url, init));
   const pauseMs = options.pauseMs ?? PAUSE_MS;
-  if (!frozenListOk()) return `exploder-forward stopped: the stock list was rebuilt (${cheapUniverse.builtAt}); the test reads only the list frozen on ${FORWARD.frozenListDate}`;
+  if (!frozenListOk()) {
+    const reason = `the stock list it reads was built ${exploderForwardList.builtAt.slice(0, 10)}, not on ${FORWARD.frozenListDate}, and the test reads only the frozen list`;
+    await writeKv(sql, STOPPED_KEY, { reason, at: now.toISOString() });
+    return `exploder-forward stopped: ${reason}`;
+  }
   const win = pickWindow(now);
   if (!win) return "exploder-forward: no pick day yet";
   let stage = (await readKv<Stage>(sql, STAGE_KEY))?.value ?? null;
@@ -475,7 +484,10 @@ export async function gradeExploderForward(sql: Sql, options: RunOptions = {}): 
         else if (r.reason instanceof Refused) {
           refusedErr = r.reason;
           refusedHere.push([k, attempts]);
-        } else if (r.reason instanceof NoData || attempts + 1 >= FORWARD.noPriceAttempts) put(k, gradeMember(null, g!.day, g!.g));
+        } else if (attempts + 1 >= FORWARD.noPriceAttempts) put(k, gradeMember(null, g!.day, g!.g));
+        // An empty or not-found reply is retried like any other failure (after the rest of the week is read), so one
+        // blip on a live stock is not recorded as a fall to nothing. Only a stock the feed still does not know after
+        // every attempt counts as no price.
         else g!.retry.push([k, attempts + 1]);
       });
       if (refusedErr) {
@@ -560,6 +572,8 @@ export type ExploderForwardBoard = {
   stage: { day: string; phase: Stage["phase"]; read: number; toGo: number; shutsAt: string; note: string | null } | null;
   grading: { day: string; read: number; of: number } | null;
   refusal: { status: number; at: string } | null;
+  /** Set when the collector has stopped the test for good, with why. */
+  stopped: { reason: string; at: string } | null;
 };
 
 export async function loadExploderForward(now: Date = new Date()): Promise<ExploderForwardBoard> {
@@ -600,6 +614,7 @@ export async function loadExploderForward(now: Date = new Date()): Promise<Explo
   const grade = (await readKv<GradeStage>(sql, GRADE_KEY))?.value ?? null;
   const tally = (await readKv<ForwardTally>(sql, TALLY_KEY))?.value ?? null;
   const refusal = await coolingOff(sql, now);
+  const stopped = (await readKv<{ reason: string; at: string }>(sql, STOPPED_KEY))?.value ?? null;
   const listed = universe().length;
   return {
     registerId: REGISTER_ID,
@@ -615,5 +630,6 @@ export async function loadExploderForward(now: Date = new Date()): Promise<Explo
     stage: stage ? { day: stage.day, phase: stage.phase, read: stage.read, toGo: Math.max(0, listed - stage.cursor) + stage.retry.length, shutsAt: stage.shutsAt, note: stage.note ?? null } : null,
     grading: grade ? { day: grade.day, read: grade.cursor - grade.retry.length, of: grade.s.length } : null,
     refusal,
+    stopped,
   };
 }

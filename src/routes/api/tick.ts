@@ -16,7 +16,8 @@ async function nudge(request: Request) {
     // A browser sends its own name; a timed pinger sends its service's.
     const agent = request.headers.get("user-agent") ?? "";
     const source = /cron-job/i.test(agent) ? "pinger" : /Mozilla/i.test(agent) ? "open page" : "other caller";
-    const result = await runIfDue(source);
+    // The collector keeps to its share of this nudge, counted from when the nudge began (audit C1).
+    const result = await runIfDue(source, 14, started);
     // The exchange lists ride on the same nudge. They refresh themselves only when half an hour old, and used to
     // wait for a separate job that its host ran a few times a day at best.
     // Whatever time the collector took comes off the exchanges' share, so the two together cannot overrun.

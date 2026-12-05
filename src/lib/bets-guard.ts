@@ -206,26 +206,188 @@ export function asOfFor(latest: Array<{ venue: string; at: string | null }>, ven
   return known.sort()[0];
 }
 
-// ------------------------------------------------------------------ grading
-
-export type Due = { venue: string; id: string; old: boolean };
+// ------------------------------------------------------------------ fields
 
 /**
- * Which results to write. A result is written only when the exchange said "yes" or "no". A bet is written as void
- * only when it closed over two weeks ago AND the request that asked about it was answered in the right shape;
- * a refusal, a timeout or an error page says nothing about the bet and writes nothing.
+ * Which stored events are a field: several outcomes of which one will win (audit M9). The exchange's own flag where
+ * it is set. Kalshi leaves some real fields unflagged, so there an event whose prices add up to about one counts
+ * too, unless two or more of its outcomes read as rungs of one ladder, the same way ("Above 3.1%" and "Above 3.3%",
+ * "250 or more" and "300 or more", two "By" dates; one open-ended bucket at each end of a set of ranges is not):
+ * two or three open rungs of a ladder can add up to about one by chance, and several can all come true. The one rule
+ * for the Kalshi and Polymarket tabs (bets.server.ts FIELDS) and the health picture (bets-health.server.ts).
+ * Reads the columns of `bets`; used inside a `group by venue, event_id`.
  */
-export function gradeRows(due: Due[], found: Map<string, boolean>, answered: Set<string>): Array<{ venue: string; id: string; yes: boolean | null }> {
-  const rows: Array<{ venue: string; id: string; yes: boolean | null }> = [];
+export const FIELD_RULE_SQL = `(bool_or(exclusive) and count(*) >= 2) or (venue = 'kalshi' and count(*) >= 2 and sum(price) between 0.6 and 1.25
+    and count(*) filter (where outcome ~* '^\\s*(above|over|at least|more than|greater than)\\s' or outcome ~* '(or more|or above|or higher|\\+)\\s*$') < 2
+    and count(*) filter (where outcome ~* '^\\s*(below|under|less than|fewer than)\\s' or outcome ~* '(or below|or less|or lower|or fewer)\\s*$') < 2
+    and count(*) filter (where outcome ~* '^\\s*(by|before)\\s') < 2)`;
+
+// ------------------------------------------------------------------ grading
+
+/**
+ * A bet is `old` once it closed over two weeks ago (kept for the health picture). `ceiling` is set by the caller
+ * when the bet's REAL closing time (re-read from the exchange, see liveCloseOf) is more than VOID_CEILING_DAYS ago.
+ */
+export type Due = { venue: string; id: string; old: boolean; ceiling?: boolean };
+
+/** Days past a bet's real closing time after which a bet the exchange still has not settled is written as void, with the reason "ceiling". */
+export const VOID_CEILING_DAYS = 120;
+
+/**
+ * What the exchange said about one market, read from a market it actually returned:
+ * "yes" / "no" — settled; "void" — the exchange itself says the market was voided or cancelled;
+ * "open" — still trading; "pending" — closed but not settled yet (in review, disputed, awaiting the figure).
+ */
+export type Verdict = "yes" | "no" | "void" | "open" | "pending";
+
+/** Why a row was written as void: the exchange said so, or the long ceiling passed with no settlement. */
+export type VoidReason = "exchange-void" | "ceiling";
+
+export type GradeRow = { venue: string; id: string; yes: boolean | null; reason?: VoidReason };
+
+/**
+ * Which results to write. A result is written when the exchange said "yes" or "no". A bet is written as void only
+ * when the exchange itself said void or cancelled for that very market, or when the caller marks it past the long
+ * ceiling (VOID_CEILING_DAYS after its real close) and the exchange did not just say it is still trading.
+ *
+ * A missing answer, a refusal, a timeout or an error page is never an answer. In particular a market that was in the
+ * batch asked about but did not come back in the reply says nothing at all about that market.
+ *
+ * The third argument used to be the set of ids in every batch that was answered ("answered"). That set cannot tell a
+ * returned market from one left out of the reply (audit C1), so a Set is still accepted for the old caller but writes
+ * no voids at all: only a Map of verdicts read from returned markets (readKalshiMarkets / readPolymarketMarkets) can.
+ */
+export function gradeRows(due: Due[], found: Map<string, boolean>, said: Set<string> | Map<string, Verdict>): GradeRow[] {
+  const rows: GradeRow[] = [];
   const done = new Set<string>();
+  const verdicts = said instanceof Map ? said : null;
   for (const d of due) {
     const key = `${d.venue}|${d.id}`;
     if (done.has(key)) continue;
     done.add(key);
-    if (found.has(key)) rows.push({ venue: d.venue, id: d.id, yes: found.get(key) as boolean });
-    else if (d.old && answered.has(key)) rows.push({ venue: d.venue, id: d.id, yes: null });
+    if (found.has(key)) {
+      rows.push({ venue: d.venue, id: d.id, yes: found.get(key) as boolean });
+      continue;
+    }
+    if (!verdicts) continue;
+    const verdict = verdicts.get(key);
+    if (verdict === "void") rows.push({ venue: d.venue, id: d.id, yes: null, reason: "exchange-void" });
+    else if (d.ceiling === true && verdict !== "open") rows.push({ venue: d.venue, id: d.id, yes: null, reason: "ceiling" });
   }
   return rows;
+}
+
+const isoOf = (x: unknown): string | null => {
+  const t = typeof x === "string" ? Date.parse(x) : NaN;
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
+
+/** A market's closing time as the exchange gives it now (Kalshi `close_time`, Polymarket `endDate`), or null. */
+export function liveCloseOf(venue: string, m: Record<string, unknown>): string | null {
+  return isoOf(venue === "kalshi" ? m.close_time : (m.endDate ?? m.end_date_iso));
+}
+
+/** Kalshi's word on one returned market. Only "yes" and "no" settle it; "void" only when Kalshi's own result says void or cancelled. */
+export function kalshiVerdict(m: { result?: unknown; status?: unknown }): Verdict {
+  const result = typeof m.result === "string" ? m.result.toLowerCase() : "";
+  if (result === "yes") return "yes";
+  if (result === "no") return "no";
+  if (result === "void" || result === "voided" || result === "cancelled" || result === "canceled") return "void";
+  const status = typeof m.status === "string" ? m.status.toLowerCase() : "";
+  if (status === "active" || status === "open" || status === "initialized" || status === "unopened" || status === "paused") return "open";
+  return "pending";
+}
+
+/**
+ * Polymarket's word on one returned market. Settled one way when one side is paid in full (polymarketResult). "void"
+ * only when the market is closed, its resolution is final ("resolved"), and both sides are paid the same (50/50):
+ * that is how Polymarket settles a cancelled or unknowable question. Not closed is "open"; anything else is "pending".
+ */
+export function polymarketVerdict(m: { closed?: unknown; outcomePrices?: unknown; umaResolutionStatus?: unknown }): Verdict {
+  const yes = polymarketResult(m);
+  if (yes === true) return "yes";
+  if (yes === false) return "no";
+  if (m.closed !== true) return "open";
+  const status = typeof m.umaResolutionStatus === "string" ? m.umaResolutionStatus.toLowerCase() : "";
+  if (status !== "resolved") return "pending";
+  let prices: unknown = m.outcomePrices;
+  try {
+    if (typeof prices === "string") prices = JSON.parse(prices);
+  } catch {
+    return "pending";
+  }
+  if (Array.isArray(prices) && prices.length === 2 && prices.every((p) => Math.abs(Number(p) - 0.5) < 0.011)) return "void";
+  return "pending";
+}
+
+export type MarketsRead = { found: Map<string, boolean>; said: Map<string, Verdict>; closes: Map<string, string> };
+
+/** Empty reads, to be filled batch by batch. */
+export const emptyRead = (): MarketsRead => ({ found: new Map(), said: new Map(), closes: new Map() });
+
+/**
+ * Reads one Kalshi `/markets?tickers=…` reply into `into`. Only markets present in the reply, whose ticker was
+ * among those asked, are read; an asked ticker missing from the reply gets no verdict at all.
+ */
+export function readKalshiMarkets(asked: string[], markets: unknown, into: MarketsRead = emptyRead()): MarketsRead {
+  const wanted = new Set(asked);
+  for (const m of Array.isArray(markets) ? markets : []) {
+    if (!m || typeof m !== "object") continue;
+    const ticker = (m as { ticker?: unknown }).ticker;
+    if (typeof ticker !== "string" || !wanted.has(ticker)) continue;
+    const key = `kalshi|${ticker}`;
+    const verdict = kalshiVerdict(m as Record<string, unknown>);
+    into.said.set(key, verdict);
+    if (verdict === "yes" || verdict === "no") into.found.set(key, verdict === "yes");
+    const close = liveCloseOf("kalshi", m as Record<string, unknown>);
+    if (close) into.closes.set(key, close);
+  }
+  return into;
+}
+
+/**
+ * Reads one Polymarket `/markets?id=…` reply into `into`. Ask WITHOUT `closed=true`: a market still trading must come
+ * back as "open", not be left out (audit C1). Only returned markets whose id was asked are read.
+ */
+export function readPolymarketMarkets(asked: string[], body: unknown, into: MarketsRead = emptyRead()): MarketsRead {
+  const wanted = new Set(asked.map(String));
+  for (const m of Array.isArray(body) ? body : []) {
+    if (!m || typeof m !== "object") continue;
+    const raw = (m as { id?: unknown }).id;
+    const id = raw == null ? "" : String(raw);
+    if (!id || !wanted.has(id)) continue;
+    const key = `polymarket|${id}`;
+    const verdict = polymarketVerdict(m as Record<string, unknown>);
+    into.said.set(key, verdict);
+    if (verdict === "yes" || verdict === "no") into.found.set(key, verdict === "yes");
+    const close = liveCloseOf("polymarket", m as Record<string, unknown>);
+    if (close) into.closes.set(key, close);
+  }
+  return into;
+}
+
+/** Whether a bet whose real closing time is `closesAt` is past the void ceiling at `now`. An unknown time never is. */
+export function pastCeiling(closesAt: string | null | undefined, now = Date.now()): boolean {
+  const t = closesAt ? Date.parse(closesAt) : NaN;
+  return Number.isFinite(t) && now - t > VOID_CEILING_DAYS * 86400000;
+}
+
+/**
+ * How one row of the events ledger (estimates kind "crowd") should be settled from Kalshi's answer about its ticker
+ * (audit C3). `failed` is true when the request threw or was not sent (a refusal, cooling off, a full queue, a
+ * timeout): that is no answer, and nothing is settled. A yes or no settles. Void only when Kalshi's own answer says
+ * void, or when the row is past the long ceiling and Kalshi does not say it is still trading.
+ */
+export function crowdSettlement(input: { failed: boolean; market: { result?: unknown; status?: unknown } | null | undefined; dueAt: string; now?: number }):
+  | { settle: false }
+  | { settle: true; hit: boolean | null; reason?: VoidReason } {
+  if (input.failed || !input.market || typeof input.market !== "object") return { settle: false };
+  const verdict = kalshiVerdict(input.market);
+  if (verdict === "yes") return { settle: true, hit: true };
+  if (verdict === "no") return { settle: true, hit: false };
+  if (verdict === "void") return { settle: true, hit: null, reason: "exchange-void" };
+  if (verdict !== "open" && pastCeiling(input.dueAt, input.now ?? Date.now())) return { settle: true, hit: null, reason: "ceiling" };
+  return { settle: false };
 }
 
 /** How a closed Polymarket market settled: "yes" or "no" when one side is paid in full, else null (not settled, or split). */

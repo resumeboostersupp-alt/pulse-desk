@@ -4,7 +4,8 @@ import type { PremarketScan } from "@/lib/premarket";
 
 export type { ScreenBoard, ScreenRow, ScreenTally } from "@/lib/ledger.server";
 
-export type Found = { s: string; n: string; sec: string; ind: string; cap: number };
+/** k: which kind of page the market opens (absent means a stock or fund). cap is 0 where the size is not known. */
+export type Found = { s: string; n: string; sec: string; ind: string; cap: number; k?: "equity" | "crypto" | "fx" | "futures" };
 export type ScreenerResult = {
   board: ScreenBoard | null;
   unavailable: string | null;
@@ -31,22 +32,21 @@ export const loadScreener = createServerFn({ method: "GET" }).handler(async (): 
   }
 });
 
-/** Finds markets by symbol or name across the whole universe. */
+/**
+ * Finds markets by symbol or name: the $1B+ stock list first (largest first), then every market on the board (coins,
+ * currencies, futures, the board's stocks and funds), then every US-listed stock and fund. Exact symbols lead,
+ * then symbols or names that start with the text, then names that contain it.
+ */
 export const searchUniverse = createServerFn({ method: "POST" })
-  .validator((input: { q: string }) => input)
+  .validator((input: { q: string }) => ({ q: typeof input?.q === "string" ? input.q : "" }))
   .handler(async ({ data }): Promise<Found[]> => {
     const q = data.q.trim().toLowerCase().slice(0, 40);
     if (!q) return [];
-    const { universe } = await import("@/lib/universe-data");
-    const exact: Found[] = [];
-    const starts: Found[] = [];
-    const within: Found[] = [];
-    // The list is sorted largest first, so each group comes out largest first too.
-    for (const market of universe.markets) {
-      const symbol = market.s.toLowerCase();
-      if (symbol === q) exact.push(market);
-      else if (symbol.startsWith(q) || market.n.toLowerCase().startsWith(q)) starts.push(market);
-      else if (q.length >= 3 && market.n.toLowerCase().includes(q)) within.push(market);
-    }
-    return [...exact, ...starts, ...within].slice(0, 12);
+    const [{ universe }, { BOARD_MARKETS }, { listedDirectory }, { searchEverything }] = await Promise.all([
+      import("@/lib/universe-data"),
+      import("@/lib/market.functions"),
+      import("@/lib/listed-directory-data"),
+      import("@/lib/listed-directory"),
+    ]);
+    return searchEverything(q, universe.markets, BOARD_MARKETS, listedDirectory.rows, 15);
   });

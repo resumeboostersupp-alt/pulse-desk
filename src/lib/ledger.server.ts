@@ -9,13 +9,21 @@ import { sayFor } from "./stack.ts";
 import { dbSource, getSql, type Sql } from "@/lib/db";
 import * as LIMITS from "@/lib/function-limits";
 import { estimateBtc } from "@/lib/btc-estimate";
-import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, mark, openAccount, rebalance, type Account } from "@/lib/challenge";
+import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, creditDistributions, mark, openAccount, rebalance, type Account, type DayMove, type Distribution } from "@/lib/challenge";
+import { isMarketOpen, isSession, lastClosedSession } from "@/lib/nyse-calendar";
+import { afterClose as afterCloseAt, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
+import { collectorDeadline, planStep, quarterHour, runState, stepOrder, timedNote } from "@/lib/collector-budget";
+import { claimRun, finishRun, holderName } from "@/lib/run-lock";
+import { windowStart } from "@/lib/retention";
+import { crowdBandsDaily, crowdBandsLast, crowdPaired, kindCounts, screenTallySql, type BandCell, type KindCount } from "@/lib/ledger-sql";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME, spikeAt, type VolBar } from "@/lib/volume";
 import { lastFullMonth } from "@/lib/buy-window";
 import { entryLevels, entryVol, exitLevels, ENTRY_HORIZON, type DayBar } from "@/lib/entry";
 import { entryResults } from "@/lib/entry-results";
-import { bandOf, brier, PRICE_BANDS } from "@/lib/events";
-import { listBoard, loadBoard, loadBtcPulse } from "@/lib/market.functions";
+import { crowdSettlement } from "@/lib/bets-guard";
+// scoredBoardQuotes is the board as it stood before it was widened on 2026-12-05: the prices stored and the entry and
+// exit levels written here cover the same markets as before.
+import { loadBoard, loadBtcPulse, scoredBoardQuotes } from "@/lib/market.functions";
 import { loadNfl } from "@/lib/nfl.functions";
 import { FACTORS, topTenth } from "@/lib/factors";
 import { points, POSITIONS, type Line, type Pos } from "@/lib/nfl-model";
@@ -56,10 +64,21 @@ type EstimateRow = [kind: string, subject: string, slot: string, dueAt: string, 
 const writeEstimates = (sql: Sql, rows: EstimateRow[]) =>
   insertMany(sql, "insert into estimates (kind, subject, slot, due_at, quoted, detail)", "on conflict (kind, subject, slot) do nothing", 6, rows, ["", "", "", "::timestamptz", "::float8", "::jsonb"]);
 
+/**
+ * NFL pre-game rows (audit C6): re-written on every run until an hour before kickoff, then frozen, so the recorded
+ * pick and line are the ones that stood an hour before the game, not the first sighting days earlier. A row is due
+ * four and a half hours after kickoff, so "an hour before kickoff" is five and a half hours before it is due.
+ * A row already graded is never touched.
+ */
+export const NFL_FREEZE_SQL = `on conflict (kind, subject, slot) do update set made_at = now(), due_at = excluded.due_at, quoted = excluded.quoted, detail = excluded.detail
+  where estimates.graded_at is null and now() < estimates.due_at - interval '5 hours 30 minutes'`;
+const writeNflEstimates = (sql: Sql, rows: EstimateRow[]) =>
+  insertMany(sql, "insert into estimates (kind, subject, slot, due_at, quoted, detail)", NFL_FREEZE_SQL, 6, rows, ["", "", "", "::timestamptz", "::float8", "::jsonb"]);
+
 // ---------------------------------------------------------------- collecting
 
 async function collectPrices(sql: Sql): Promise<string> {
-  const quotes = await listBoard();
+  const quotes = await scoredBoardQuotes();
   const rows = quotes.filter((q) => q.asOf && Number.isFinite(q.price) && q.price > 0).map((q) => [q.feed ?? (q.kind === "crypto" ? `${q.id}@coinbase` : q.id), q.kind, new Date(q.asOf!).toISOString(), q.price]);
   // The quote's own time is the key, so a closed market adds nothing on a repeat run.
   await insertMany(sql, "insert into price_points (symbol, kind, at, price)", "on conflict do nothing", 4, rows, ["", "", "::timestamptz", "::float8"]);
@@ -90,14 +109,15 @@ async function collectNfl(sql: Sql): Promise<string> {
       const due = new Date(Date.parse(game.when) + 4.5 * 3600 * 1000).toISOString();
       rows.push(["nfl-top", game.id, position, due, null, JSON.stringify({ pid: pick.pid, name: pick.name, team: pick.team, proj: pick.proj, game: `${game.away} at ${game.home}`, week: board.week, method: board.variant })]);
     }
-    if (game.homeWin != null) {
+    // An even line names no favorite: a row for it would grade as a coin toss called "home" (audit C6).
+    if (game.homeWin != null && game.homeWin !== 0.5) {
       // The betting line's favorite and the chance it implies.
       const side = game.homeWin >= 0.5 ? "home" : "away";
       const due = new Date(Date.parse(game.when) + 4.5 * 3600 * 1000).toISOString();
       rows.push(["game", game.id, "line", due, Math.max(game.homeWin, 1 - game.homeWin), JSON.stringify({ side, team: side === "home" ? game.home : game.away, game: `${game.away} at ${game.home}`, homeWin: game.homeWin, total: game.total, line: game.line, homeImplied: game.homeImplied, awayImplied: game.awayImplied })]);
     }
   }
-  await writeEstimates(sql, rows);
+  await writeNflEstimates(sql, rows);
   return `nfl ${rows.length}`;
 }
 
@@ -125,18 +145,20 @@ async function collectCrowd(sql: Sql): Promise<string> {
   for (const event of await loadEconomy().catch(() => [])) {
     for (const row of event.rows) {
       if (!soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b })]);
+      // A ladder of "above X" rungs is not one-winner: its card's pick is the middle, so no row of it is scored as a pick (audit C4).
+      rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Economy", title: event.title, label: row.label, ours: row.ours ?? null, hoursLeft: hoursTo(row.closes!), b: sayFor("Economy").b, oneWinner: !event.ladder })]);
     }
   }
   for (const city of await loadWeather().catch(() => [])) {
     for (const forecast of city.days) {
       // A day already under way is not a forecast any more: the crowd is reading
-      // the thermometer. Only days that have not started are written down.
-      if (forecast.settled || forecast.day < day) continue;
+      // the thermometer. Only days that have not started AT THE STATION (its own
+      // standard-time date, not the UTC date) are written down (audit M1).
+      if (forecast.settled || forecast.day <= city.today) continue;
       for (const row of forecast.rows) {
         // Only an agreed price is written down for grading; a wide quote is not one.
         if (row.loose || !soon(row.closes) || !(row.crowd > 0 && row.crowd < 1)) continue;
-        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b })]);
+        rows.push(["crowd", row.ticker, day, dueOf(row.closes!), row.crowd, JSON.stringify({ group: "Weather", title: `${city.place} ${city.kind}, ${forecast.day}`, label: row.label, ours: row.ours, hoursLeft: hoursTo(row.closes!), b: sayFor("Weather").b, oneWinner: true })]);
       }
     }
   }
@@ -149,77 +171,87 @@ async function collectCrowd(sql: Sql): Promise<string> {
   }
   const politics = await loadPolitics().catch(() => null);
   for (const field of politics?.kalshi ?? []) {
-    if (!soon(field.closes)) continue;
     for (const outcome of field.outcomes) {
+      // Each outcome is due at its own close, not the event's earliest (audit M6).
+      const closes = outcome.closes ?? field.closes;
+      if (!soon(closes)) continue;
       if (!outcome.ticker || !(outcome.p > 0 && outcome.p < 1)) continue;
-      rows.push(["crowd", outcome.ticker, day, dueOf(field.closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: field.ourPick?.basis === "source" && !field.ourPick.partial ? (field.ourPick.byTicker?.[outcome.ticker] ?? null) : null, hoursLeft: hoursTo(field.closes!), b: sayFor("Politics").b })]);
+      // Ours is the named source's own chance for this outcome; a set of separate yes/no questions is not one-winner (audit C4).
+      rows.push(["crowd", outcome.ticker, day, dueOf(closes!), outcome.p, JSON.stringify({ group: "Politics", title: field.title, label: outcome.name, ours: field.sourceChances?.[outcome.ticker] ?? null, hoursLeft: hoursTo(closes!), b: sayFor("Politics").b, oneWinner: field.exclusive === true })]);
     }
   }
   await writeEstimates(sql, rows);
   return `crowd ${rows.length}`;
 }
 
-/** Six months of daily highs, lows and closes per market. One request each, a few at a time. */
-async function recentRanges(symbols: string[]): Promise<Map<string, DayBar[]>> {
-  const out = new Map<string, DayBar[]>();
+/** Six months of daily highs, lows and closes per market, with each bar's date. One request each, a few at a time. */
+async function recentRanges(symbols: string[]): Promise<Map<string, { bars: DayBar[]; days: string[] }>> {
+  const out = new Map<string, { bars: DayBar[]; days: string[] }>();
   for (let i = 0; i < symbols.length; i += 8) {
     await Promise.all(symbols.slice(i, i + 8).map(async (symbol) => {
       try {
-        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=6mo`)) as { chart?: { result?: Array<{ indicators?: { quote?: Array<{ close?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null> }> } }> } }).chart?.result?.[0];
+        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=6mo`)) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null>; high?: Array<number | null>; low?: Array<number | null> }> } }> } }).chart?.result?.[0];
         const quote = result?.indicators?.quote?.[0];
+        const stamps = result?.timestamp ?? [];
         const bars: DayBar[] = [];
+        const days: string[] = [];
         (quote?.close ?? []).forEach((c, k) => {
           const h = quote?.high?.[k];
           const l = quote?.low?.[k];
-          if (c != null && Number.isFinite(c) && c > 0) bars.push(h != null && l != null && h > 0 && l > 0 ? { c, h: Math.max(h, c), l: Math.min(l, c) } : { c });
+          if (c != null && Number.isFinite(c) && c > 0) {
+            bars.push(h != null && l != null && h > 0 && l > 0 ? { c, h: Math.max(h, c), l: Math.min(l, c) } : { c });
+            days.push(stamps[k] ? new Date(stamps[k] * 1000).toISOString().slice(0, 10) : "");
+          }
         });
-        if (bars.length > 70) out.set(symbol, bars);
+        if (bars.length > 70) out.set(symbol, { bars, days });
       } catch { /* one market can fail */ }
     }));
   }
   return out;
 }
 
-/** Daily closes for many symbols in a few requests. */
-export async function recentCloses(symbols: string[]): Promise<Map<string, number[]>> {
-  const out = new Map<string, number[]>();
-  for (let i = 0; i < symbols.length; i += 20) {
-    try {
-      const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${symbols.slice(i, i + 20).map(encodeURIComponent).join(",")}&range=3mo&interval=1d`;
-      const data = (await getJson(url)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } };
-      for (const row of data.spark?.result ?? []) {
-        const closes = (row.response?.[0]?.indicators?.quote?.[0]?.close ?? []).filter((c): c is number => c != null && Number.isFinite(c) && c > 0);
-        if (row.symbol && closes.length > 25) out.set(row.symbol, closes);
-      }
-    } catch { /* one batch can fail */ }
-  }
-  return out;
-}
+// The calendar rules (when the close has settled, which day a run belongs to, a coin's finished day) live in
+// collector-rules.ts, with their tests.
+const afterClose = (now: Date) => afterCloseAt(now.getTime());
+const sessionDay = (now: Date) => sessionDayAt(now.getTime());
 
-/** True from the US close (21:00 UTC) until shortly before the next open (13:00 UTC). */
-const afterClose = (now: Date) => now.getUTCHours() >= 21 || now.getUTCHours() < 13;
-
-/** The session a run belongs to: today's once it has closed, otherwise the one before. */
-const sessionDay = (now: Date) => new Date(now.getTime() - (now.getUTCHours() >= 21 ? 0 : 86400000)).toISOString().slice(0, 10);
-
-/** Once a day, after the US close: the three entry levels for every market on the board. */
+/**
+ * Once a day per market class: the entry and exit levels for every market on the board.
+ *
+ * Stocks, funds, currencies and futures: once per NYSE session, after its close has settled, keyed to that session
+ * (a weekday holiday is not a session, so the day before is no longer written twice; audit M3, H2).
+ * Coins: once per UTC day, every day of the week as before, anchored on the newest FINISHED daily bar and keyed to
+ * that bar's date (a low reached in the running day before the levels were written cannot count as a fill; audit L16).
+ */
 async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const now = new Date();
-  // Any run between the US close and the next open will do: the last bar is final then.
-  if (!force && !afterClose(now)) return "entries wait for the close";
+  const equitiesOpen = force ? !isMarketOpen(now.getTime()) : afterClose(now);
   const day = sessionDay(now);
-  const seen = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'exit' and slot like ${`${day}|%`}`;
-  if (seen[0]?.n) return "entries done for this session";
-  // On a Saturday or Sunday session only coins have a new bar; every other market's last bar is still Friday's,
-  // and writing it again would count Friday's levels two or three times.
-  const weekend = [0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay());
-  const quotes = (await listBoard()).filter((q) => q.feed && (!weekend || q.kind === "crypto"));
+  const coinDay = finishedUtcDay(now.getTime());
+  const [seen] = await sql<{ coins: number; others: number }>`
+    select count(*) filter (where detail->>'kind' = 'crypto' and slot like ${`${coinDay}|%`})::int as coins,
+      count(*) filter (where detail->>'kind' <> 'crypto' and slot like ${`${day}|%`})::int as others
+    from estimates where kind = 'exit' and (slot like ${`${coinDay}|%`} or slot like ${`${day}|%`})`;
+  const wantOthers = equitiesOpen && isSession(day) && !Number(seen?.others);
+  const wantCoins = !Number(seen?.coins);
+  if (!wantOthers && !wantCoins) return equitiesOpen ? "entries done for this session" : "entries wait for the close";
+  const quotes = (await scoredBoardQuotes()).filter((q) => q.feed && (q.kind === "crypto" ? wantCoins : wantOthers));
   const history = await recentRanges(quotes.map((q) => q.feed!));
   // Five sessions can span a weekend and a holiday.
   const due = new Date(now.getTime() + 8 * 86400000).toISOString();
   const rows: EstimateRow[] = [];
   for (const quote of quotes) {
-    const series = history.get(quote.feed!);
+    const got = history.get(quote.feed!);
+    let series: DayBar[] | undefined = got?.bars;
+    let rowDay = day;
+    if (got) {
+      // Coins: the running UTC day's bar is dropped, and the newest kept bar must be the finished day the rows are
+      // keyed to. Others: a bar after the session (the next morning's pre-market) is not part of it.
+      const coin = quote.kind === "crypto";
+      rowDay = coin ? coinDay : day;
+      const end = lastUsableBar(got.days, rowDay, coin);
+      series = end >= 0 ? got.bars.slice(0, end + 1) : undefined;
+    }
     const scored = entryResults.classes.find((cls) => cls.kind === quote.kind);
     const grid = scored?.grid;
     if (!series || !scored || !grid) continue;
@@ -227,23 +259,24 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
     if (!vol) continue;
     const last = series[series.length - 1].c;
     for (const level of entryLevels(grid, last, vol)) {
-      rows.push(["entry", quote.feed!, `${day}|${level.odds}`, due, level.odds, JSON.stringify({ kind: quote.kind, level: level.price, last, day })]);
+      rows.push(["entry", quote.feed!, `${rowDay}|${level.odds}`, due, level.odds, JSON.stringify({ kind: quote.kind, level: level.price, last, day: rowDay })]);
     }
     for (const level of exitLevels(scored.riseGrid, last, vol)) {
-      rows.push(["exit", quote.feed!, `${day}|${level.odds}`, due, level.odds, JSON.stringify({ kind: quote.kind, level: level.price, last, day })]);
+      rows.push(["exit", quote.feed!, `${rowDay}|${level.odds}`, due, level.odds, JSON.stringify({ kind: quote.kind, level: level.price, last, day: rowDay })]);
     }
   }
   await writeEstimates(sql, rows);
   return `entries ${rows.length}`;
 }
 
-/** Daily closes and the date of the newest one, for many symbols at once. */
-async function recentBars(symbols: string[]): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
+/** Daily closes and their dates, for many symbols at once. No batch starts after `until`, so a slow host cannot spend the run. */
+async function recentBars(symbols: string[], until = Infinity): Promise<Map<string, { closes: number[]; days: string[]; day: string }>> {
   const out = new Map<string, { closes: number[]; days: string[]; day: string }>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
   // A few requests at a time: enough to finish in seconds, few enough to stay polite.
   for (let i = 0; i < chunks.length; i += 5) {
+    if (Date.now() > until) break;
     await Promise.all(chunks.slice(i, i + 5).map(async (chunk) => {
       try {
         const url = `https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=6mo&interval=1d`;
@@ -269,25 +302,50 @@ async function recentBars(symbols: string[]): Promise<Map<string, { closes: numb
   return out;
 }
 
-/** Once a day, after the US close: every market in the universe, measured and flagged. */
-async function collectScreen(sql: Sql, force: boolean): Promise<string> {
+/**
+ * Once a day, after the US close: every market in the universe, measured and flagged.
+ *
+ * Done when the newest closed session (New York time, holidays and half days included) is stored for most of the
+ * universe, read from screen_days itself, not from a run note that a killed run never wrote (audit H1, H4). Never
+ * during the session, even when forced: the bars then are not closes (H2). The newest session is written with
+ * "do update" (a partial bar stored earlier is replaced by the close), and up to nine earlier sessions the scan
+ * missed are filled in. Bars after the session are dropped.
+ */
+async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promise<string> {
+  // A forced scan during the session would store partial bars as closes (audit H2).
+  if (isMarketOpen(Date.now())) return "scan not run: the market is open, so today's bars are not closes";
+  const { universe } = await import("@/lib/universe-data");
+  const want = sessionDay(new Date());
   if (!force) {
     if (!afterClose(new Date())) return "scan waits for the close";
-    // On a weekend the newest session is already stored, so the run log is the guard.
-    const recent = await sql<{ n: number }>`select count(*) as n from collector_runs where note like '%scan stored%' and at > now() - interval '20 hours'`;
-    if (recent[0]?.n) return "scan done today";
+    const [have] = await sql<{ n: number; newest: string | null }>`select count(*) filter (where day = ${want}::date)::int as n, max(day)::text as newest from screen_days where day >= ${want}::date`;
+    if (have?.newest != null && have.newest >= want && scanDone(Number(have.n), universe.markets.length)) return "scan done today";
+    // A short or failed scan is tried again, at most once an hour.
+    const [tried] = await sql<{ n: number }>`select count(*)::int as n from kv where key = 'scan-tried' and value->>'day' = ${want} and at > now() - interval '1 hour'`;
+    if (Number(tried?.n)) return "scan waits: tried within the hour";
   }
-  const { universe } = await import("@/lib/universe-data");
-  const bars = await recentBars(universe.markets.map((m) => m.s));
+  await sql`insert into kv (key, value, at) values ('scan-tried', ${JSON.stringify({ day: want })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  const bars = await recentBars(universe.markets.map((m) => m.s), until);
   const rows: unknown[][] = [];
-  for (const [symbol, { closes, day }] of bars) {
-    const m = metricsAt(closes, closes.length - 1);
-    if (!m) continue;
-    const flags = Object.fromEntries(SCREENS.map((screen) => [screen.id, screen.flag(m)])) as Record<ScreenId, boolean>;
-    rows.push([symbol, day, m.close, m.ret1, m.ret5, m.ret20, m.z, flags.surge, flags.plunge, flags.high, flags.low]);
+  const backfill: unknown[][] = [];
+  for (const [symbol, { closes, days }] of bars) {
+    let end = days.length - 1;
+    while (end >= 0 && days[end] > want) end--;
+    for (let k = Math.max(0, end - 9); k <= end; k++) {
+      // metricsAt reads closes[0..k] only.
+      const m = metricsAt(closes, k);
+      if (!m) continue;
+      const flags = Object.fromEntries(SCREENS.map((screen) => [screen.id, screen.flag(m)])) as Record<ScreenId, boolean>;
+      (k === end ? rows : backfill).push([symbol, days[k], m.close, m.ret1, m.ret5, m.ret20, m.z, flags.surge, flags.plunge, flags.high, flags.low]);
+    }
   }
-  await insertMany(sql, "insert into screen_days (symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63)", "on conflict do nothing", 11, rows, ["", "::date", "::float8", "::float8", "::float8", "::float8", "::float8", "::boolean", "::boolean", "::boolean", "::boolean"]);
-  return `scan stored ${rows.length} of ${universe.markets.length}`;
+  const casts = ["", "::date", "::float8", "::float8", "::float8", "::float8", "::float8", "::boolean", "::boolean", "::boolean", "::boolean"];
+  const cols = "insert into screen_days (symbol, day, close, ret1, ret5, ret20, z, surge, plunge, high63, low63)";
+  await insertMany(sql, cols, "on conflict (symbol, day) do update set close = excluded.close, ret1 = excluded.ret1, ret5 = excluded.ret5, ret20 = excluded.ret20, z = excluded.z, surge = excluded.surge, plunge = excluded.plunge, high63 = excluded.high63, low63 = excluded.low63", 11, rows, casts);
+  await insertMany(sql, cols, "on conflict do nothing", 11, backfill, casts);
+  // The Screener's tallies are worked out once here and kept, not on every page view (audit M24).
+  if (rows.length) await storeScreenBoard(sql).catch(() => undefined);
+  return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept` : ""}`;
 }
 
 /**
@@ -392,44 +450,57 @@ async function collectPlays(sql: Sql, force: boolean): Promise<string> {
 }
 
 /** A month on: did the stocks a rule picked beat the average stock? Read from the nightly scans. */
-async function gradePlays(sql: Sql): Promise<string> {
+/** A list that still cannot be graded this long after it was written is closed without a verdict (audit L6). */
+const PLAYS_VOID_DAYS = 60;
+
+async function gradePlays(sql: Sql, until = Infinity): Promise<string> {
   const open = await openOf(sql, "factor", 12);
   if (!open.length) return "plays graded 0";
   const [end] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   if (!end?.day) return "plays graded 0";
   // Is any list old enough to grade? Checked before the download, which is only worth making once a month.
-  const ready = open.filter((row) => Date.parse(end.day!) - Date.parse(String(asDetail(row.detail).from)) >= 27 * 86400000);
+  const span = (row: Open) => playsSpan(String(asDetail(row.detail).asOf ?? row.slot));
+  const ready = open.filter((row) => end.day! >= span(row).to);
   if (!ready.length) return "plays graded 0";
   // Each stock's move is read from one freshly fetched series, which the feed has already
   // restated for splits. Stored closes from different days cannot be compared that way:
   // a two-for-one split between them would look like a fall of half.
   const { universe } = await import("@/lib/universe-data");
-  const bars = await recentBars(universe.markets.map((m) => m.s));
+  const bars = await recentBars(universe.markets.map((m) => m.s), until);
   if (bars.size < 500) return "plays grading skipped: prices did not load";
   let done = 0;
   for (const row of ready) {
     const detail = asDetail(row.detail);
-    const from = String(detail.from);
+    const { from, to } = span(row);
     const picks = (detail.symbols as string[]) ?? [];
     const moveOf = (symbol: string): { move: number; carried: boolean } | null => {
       const series = bars.get(symbol);
       if (!series) return null;
-      const i0 = series.days.findIndex((day) => day >= from);
-      if (i0 < 0) return null;
+      // The close on the ranking month-end (or the last before it) and on the next month-end (or the last before it).
+      const at = spanIndexes(series.days, from, to);
+      if (!at) return null;
+      const { i0, i1 } = at;
       // A stock whose prices stop early was acquired or delisted: it is counted at its last price.
-      const carried = Date.parse(end.day!) - Date.parse(series.day) > 5 * 86400000;
-      return { move: series.closes[series.closes.length - 1] / series.closes[i0] - 1, carried };
+      const carried = series.days[i1] < to;
+      return { move: series.closes[i1] / series.closes[i0] - 1, carried };
     };
     const top = picks.map(moveOf);
     const all = [...bars.keys()].map(moveOf).filter((m): m is { move: number; carried: boolean } => m != null);
     const held = top.filter((m): m is { move: number; carried: boolean } => m != null);
-    if (held.length < 20 || all.length < 500) continue;
+    if (held.length < 20 || all.length < 500) {
+      // Six months of prices reach back past the list's start for about four months. A list that has not been
+      // gradable for 60 days never will be: it is closed without a verdict rather than left open for ever (audit L6).
+      if (Date.now() - Date.parse(row.made_at) > PLAYS_VOID_DAYS * 86400000) {
+        await settle(sql, row.id, null, { unsettled: true, reason: `could not be graded within ${PLAYS_VOID_DAYS} days`, held: held.length, all: all.length, from, to });
+      }
+      continue;
+    }
     const avg = (list: Array<{ move: number }>) => list.reduce((sum, m) => sum + m.move, 0) / list.length;
     await settle(sql, row.id, avg(held) > avg(all), {
       top: avg(held),
       all: avg(all),
       from,
-      to: end.day,
+      to,
       held: held.length,
       // Names on the list with no price series at all, and names whose series ended early.
       missing: top.length - held.length,
@@ -512,13 +583,30 @@ function boxLines(summary: Box): Line[] {
   return [...lines.values()];
 }
 
+/**
+ * When each ticker was last asked about, per server (audit M5). A ticker asked within the hour is skipped, so tickers
+ * that are unsettled but not yet old cannot take the first sixty places on every run and starve newer rows.
+ */
+const crowdAskedAt = new Map<string, number>();
+const CROWD_ASK_GAP_MS = 3600_000;
+
 /** Reads each closed contract's result from the exchange. Slowly: it allows only a modest request rate. */
-async function gradeCrowd(sql: Sql): Promise<string> {
+export async function gradeCrowd(sql: Sql, until = Infinity): Promise<string> {
   const open = await openOf(sql, "crowd", 400);
   if (!open.length) return "crowd graded 0";
   let done = 0;
-  const tickers = [...new Set(open.map((row) => row.subject))].slice(0, 60);
+  let voided = 0;
+  let stopped = false;
+  const now = Date.now();
+  for (const [ticker, at] of crowdAskedAt) if (now - at >= CROWD_ASK_GAP_MS) crowdAskedAt.delete(ticker);
+  const tickers = [...new Set(open.map((row) => row.subject))].filter((ticker) => !crowdAskedAt.has(ticker)).slice(0, 60);
+  let outOfTime = false;
   for (const ticker of tickers) {
+    // The run's share for this step is spent: the rest wait for the next run (audit C1).
+    if (Date.now() > until) {
+      outOfTime = true;
+      break;
+    }
     let market: { result?: string; status?: string; expiration_value?: string } | undefined;
     let failed = false;
     try {
@@ -526,24 +614,41 @@ async function gradeCrowd(sql: Sql): Promise<string> {
     } catch {
       failed = true;
     }
-    if (!failed) await new Promise((resolve) => setTimeout(resolve, 150));
-    if (market?.result !== "yes" && market?.result !== "no") {
-      // A contract with no yes or no two weeks past its due time is closed without a score, as entry rows are,
-      // so one delayed or voided event cannot fill the grading window and hold every other contract back.
-      for (const row of open.filter((r) => r.subject === ticker)) {
-        if (Date.now() - Date.parse(row.due_at) > 14 * 86400000) await settle(sql, row.id, null, { result: market?.result ?? null, unsettled: true });
-      }
-      continue;
+    // A failed request (a refusal, cooling off, a full queue, a timeout) is no answer: nothing is settled, and the
+    // run stops asking, since the next ticker would meet the same refusal (audit C3).
+    if (failed) {
+      stopped = true;
+      break;
     }
+    crowdAskedAt.set(ticker, Date.now());
+    await new Promise((resolve) => setTimeout(resolve, 150));
     for (const row of open.filter((r) => r.subject === ticker)) {
-      await settle(sql, row.id, market.result === "yes", { result: market.result, value: market.expiration_value ?? null });
+      const verdict = crowdSettlement({ failed, market, dueAt: row.due_at });
+      if (!verdict.settle) continue;
+      if (verdict.hit == null) {
+        // Void only when Kalshi itself said void, or the row is past the long ceiling and Kalshi does not say it is trading.
+        await settle(sql, row.id, null, { result: market?.result ?? null, unsettled: true, reason: verdict.reason ?? null });
+        voided += 1;
+        continue;
+      }
+      await settle(sql, row.id, verdict.hit, { result: market?.result ?? null, value: market?.expiration_value ?? null });
       done += 1;
     }
   }
-  return `crowd graded ${done}`;
+  return `crowd graded ${done}${voided ? `, ${voided} void` : ""}${stopped ? "; stopped: Kalshi did not answer" : ""}${outOfTime ? "; the rest wait: out of time" : ""}`;
 }
 
-async function gradeNfl(sql: Sql): Promise<string> {
+const NFL_VOID_DAYS = 7;
+
+/** Whether `pid` scored the most points at its position, a tie for the top counting as the top (audit L9). */
+export function topPick(field: Array<{ pid: unknown; points: number }>, pid: unknown): boolean {
+  if (!field.length) return false;
+  const best = Math.max(...field.map((l) => l.points));
+  const mine = field.find((l) => l.pid === pid);
+  return mine != null && mine.points === best;
+}
+
+export async function gradeNfl(sql: Sql): Promise<string> {
   const open = [...(await openOf(sql, "nfl-top", 120)), ...(await openOf(sql, "game", 60))];
   if (!open.length) return "nfl graded 0";
   const { nflSeason } = await import("@/lib/nfl-season");
@@ -555,7 +660,16 @@ async function gradeNfl(sql: Sql): Promise<string> {
     } catch {
       continue;
     }
-    if (!summary.header?.competitions?.[0]?.status?.type?.completed) continue;
+    if (!summary.header?.competitions?.[0]?.status?.type?.completed) {
+      // A postponed or cancelled game never completes. Only when ESPN answered about this very game, and seven days
+      // have passed since the row was due, is it closed without a score (audit M4); a failed read is no answer.
+      if (summary.header?.competitions?.[0]) {
+        for (const row of open.filter((r) => r.subject === gameId)) {
+          if (Date.now() - Date.parse(row.due_at) > NFL_VOID_DAYS * 86400000) await settle(sql, row.id, null, { unsettled: true, reason: "not completed 7 days after due" });
+        }
+      }
+      continue;
+    }
     const lines = boxLines(summary);
     const sides = summary.header?.competitions?.[0]?.competitors ?? [];
     for (const row of open.filter((r) => r.subject === gameId)) {
@@ -569,8 +683,9 @@ async function gradeNfl(sql: Sql): Promise<string> {
       }
       const field = lines.filter((l) => nflSeason.pos[l.pid] === (row.slot as Pos)).sort((a, b) => points(b) - points(a));
       const rank = field.findIndex((l) => l.pid === detail.pid);
-      // A pick who never touched the ball is a miss, not a void.
-      await settle(sql, row.id, rank === 0, { rank: rank < 0 ? null : rank + 1, of: field.length, best: field[0]?.name ?? null, bestPoints: field[0] ? points(field[0]) : null, pickPoints: rank >= 0 ? points(field[rank]) : 0 });
+      // A pick who never touched the ball is a miss, not a void. A pick tied with the top scorer is a hit, whatever
+      // order the sort left the tie in (audit L9).
+      await settle(sql, row.id, topPick(field.map((l) => ({ pid: l.pid, points: points(l) })), detail.pid), { rank: rank < 0 ? null : rank + 1, of: field.length, best: field[0]?.name ?? null, bestPoints: field[0] ? points(field[0]) : null, pickPoints: rank >= 0 ? points(field[rank]) : 0 });
       done += 1;
     }
   }
@@ -587,7 +702,7 @@ async function gradeEntries(sql: Sql): Promise<string> {
     await Promise.all(symbols.slice(i, i + 8).map(async (symbol) => {
       let bars: Array<{ day: string; low: number; high: number }> = [];
       try {
-        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1mo`)) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ low?: Array<number | null>; high?: Array<number | null>; close?: Array<number | null> }> } }> } }).chart?.result?.[0];
+        const result = ((await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=3mo`)) as { chart?: { result?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ low?: Array<number | null>; high?: Array<number | null>; close?: Array<number | null> }> } }> } }).chart?.result?.[0];
         const quote = result?.indicators?.quote?.[0];
         bars = (result?.timestamp ?? []).map((stamp, k) => ({
           day: new Date(stamp * 1000).toISOString().slice(0, 10),
@@ -595,17 +710,25 @@ async function gradeEntries(sql: Sql): Promise<string> {
           high: Math.max(quote?.high?.[k] ?? -Infinity, quote?.close?.[k] ?? -Infinity),
         })).filter((bar) => Number.isFinite(bar.low) && Number.isFinite(bar.high));
         // Today's bar is unfinished until the close (and a coin's until midnight UTC): a level touched later in the
-        // day would be scored as a miss, so it is left out until it is final.
+        // day would be scored as a miss, so it is left out until it is final. The close is New York's, holidays and
+        // half days included (audit H2).
         const clock = new Date();
-        const today = clock.toISOString().slice(0, 10);
-        const final = !/-USD$/.test(symbol) && clock.getUTCHours() >= 21;
-        if (!final) bars = bars.filter((bar) => bar.day < today);
+        if (/-USD$/.test(symbol)) {
+          const today = clock.toISOString().slice(0, 10);
+          bars = bars.filter((bar) => bar.day < today);
+        } else {
+          const closed = lastClosedSession(clock.getTime(), SETTLE_MINUTES);
+          bars = bars.filter((bar) => bar.day <= closed);
+        }
       } catch {
         return;
       }
       for (const row of open.filter((r) => r.subject === symbol)) {
         const detail = asDetail(row.detail);
-        const after = bars.filter((bar) => bar.day > String(detail.day)).slice(0, ENTRY_HORIZON);
+        // The fetched bars must reach back to the level's own day, or the first sessions after it are missing and a
+        // later five would be graded instead (audit M26).
+        const reaches = bars.length > 0 && bars[0].day <= String(detail.day);
+        const after = reaches ? bars.filter((bar) => bar.day > String(detail.day)).slice(0, ENTRY_HORIZON) : [];
         if (after.length < ENTRY_HORIZON) {
           if (Date.now() - Date.parse(row.due_at) > 14 * 86400000) await settle(sql, row.id, null, { missing: true });
           continue;
@@ -631,13 +754,29 @@ export type RunReport = { ok: boolean; ms: number; notes: string[]; persistent: 
  * call from anywhere, any number of times: the most a caller can do is make
  * the scheduled work happen on time.
  */
-export async function runIfDue(source: string, minutes = 14): Promise<{ ran: boolean; report?: RunReport }> {
+export async function runIfDue(source: string, minutes = 14, started = Date.now()): Promise<{ ran: boolean; report?: RunReport }> {
   const sql = await getSql();
-  const [last] = await sql<{ age: number | null }>`select extract(epoch from (now() - max(at))) as age from collector_runs`;
-  if (last?.age != null && Number(last.age) < minutes * 60) return { ran: false };
-  // Two callers can arrive together; the second sees this marker and stands down.
-  await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`;
-  return { ran: true, report: await runCollector({ source }) };
+  // Check-then-insert let two callers both pass. One statement claims the run: only one caller gets the lease, and
+  // only when the last run started at least `minutes` ago and has finished (or was killed long ago) (audit H5, M25).
+  const holder = holderName(source);
+  if (!(await claimRun(sql, { holder, dueMinutes: minutes }))) return { ran: false };
+  try {
+    return { ran: true, report: await runCollector({ source, deadline: collectorDeadline(started) }) };
+  } finally {
+    await finishRun(sql, holder).catch(() => undefined);
+  }
+}
+
+/** A run asked for directly (/api/collect): the same lease, so it never overlaps a nudge's run. null when one is under way. */
+export async function runClaimed(options: Parameters<typeof runCollector>[0] & { source: string }, started = Date.now()): Promise<RunReport | null> {
+  const sql = await getSql();
+  const holder = holderName(options.source);
+  if (!(await claimRun(sql, { holder, dueMinutes: 0 }))) return null;
+  try {
+    return await runCollector({ ...options, deadline: options.deadline ?? collectorDeadline(started, 0) });
+  } finally {
+    await finishRun(sql, holder).catch(() => undefined);
+  }
 }
 
 export type Spike = { symbol: string; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[] };
@@ -650,8 +789,9 @@ export type Spike = { symbol: string; ret1: number; z: number; volumeRatio: numb
 async function collectSpikes(sql: Sql): Promise<string> {
   const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   if (!meta?.day) return "spikes wait for a stored session";
-  const [have] = await sql<{ n: number }>`select count(*) as n from kv where key = 'spikes' and value->>'day' = ${meta.day}`;
-  if (have?.n) return "spikes up to date";
+  // Done when every big mover was read, or after three tries for the session (audit M15).
+  const [have] = await sql<{ checked: number | null; moved: number | null; tries: number | null }>`select (value->>'checked')::int as checked, (value->>'moved')::int as moved, coalesce((value->>'tries')::int, 1) as tries from kv where key = 'spikes' and value->>'day' = ${meta.day}`;
+  if (spikesDone(have)) return "spikes up to date";
   const moved = await sql<{ symbol: string; z: number }>`select symbol, z from screen_days where day = ${meta.day}::date and z is not null and abs(z) >= ${SPIKE_MOVE} order by abs(z) desc limit 160`;
   const rows: Spike[] = [];
   let read = 0;
@@ -682,7 +822,7 @@ async function collectSpikes(sql: Sql): Promise<string> {
   }
   if (moved.length && !read) return "spikes: the volume lookups failed";
   rows.sort((a, b) => b.volumeRatio - a.volumeRatio);
-  await sql`insert into kv (key, value, at) values ('spikes', ${JSON.stringify({ day: meta.day, checked: read, rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  await sql`insert into kv (key, value, at) values ('spikes', ${JSON.stringify({ day: meta.day, checked: read, moved: moved.length, tries: Number(have?.tries ?? 0) + 1, rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   return `spikes ${rows.length} of ${read} big movers`;
 }
 
@@ -707,8 +847,17 @@ async function runChallenge(sql: Sql): Promise<string> {
   let invest = 1;
   let asOf = "";
   let day = meta.day;
-  let benchMove: number | null = null;
+  // One session's move, or every session's move since the last mark (compounded by mark(); audit C2).
+  let benchMove: number | null | DayMove[] = null;
+  // Dividends the funds paid, by ex-date (audit C3).
+  let payouts: Distribution[] = [];
   let what = "";
+  // The average stock's move on every stored session after `after`, up to the newest one.
+  const stockMoves = async (after: string): Promise<DayMove[]> =>
+    (await sql<{ day: string; move: number | null }>`select day::text as day, avg(ret1) as move from screen_days where day > ${after}::date and day <= ${meta.day}::date group by day`)
+      .filter((row) => row.move != null && Number.isFinite(Number(row.move)))
+      .map((row) => ({ day: row.day, move: Number(row.move) }));
+  const lastMarked = read<Account>("challenge")?.history.at(-1)?.day ?? meta.day;
   if (CHALLENGE_RULE === "funds") {
     const { portfolioNow } = await import("@/lib/portfolio.functions");
     const now = await portfolioNow();
@@ -720,9 +869,13 @@ async function runChallenge(sql: Sql): Promise<string> {
     asOf = lastFullMonth(new Date());
     // A fund month is only readable once its last session is in the prices.
     if (now.asOf.slice(0, 7) < asOf) return "challenge waits for the month's last fund prices";
+    // A fund read older than the newest stored session would mark today with an older session's prices, and every
+    // later run would then say "up to date" (audit C1). Wait for the read to catch up instead.
+    if (now.asOf < meta.day) return `challenge waits for fund prices of ${meta.day} (the read is from ${now.asOf})`;
     for (const fund of now.funds) prices.set(fund.symbol, fund.price);
-    day = now.asOf > meta.day ? now.asOf : meta.day;
-    benchMove = now.dayMove;
+    day = now.asOf;
+    benchMove = now.dayMoves;
+    payouts = now.distributions;
     what = `${picks.length} of ${now.funds.length} funds in uptrends, ${Math.round((1 - invest) * 100)}% in cash`;
   } else {
     const plays = read<{ asOf: string; lists: Record<string, Array<{ symbol: string; name: string; up12?: boolean | null }>> }>("plays");
@@ -731,8 +884,7 @@ async function runChallenge(sql: Sql): Promise<string> {
     picks = ranked.slice(0, Math.ceil(ranked.length * CHALLENGE_SHARE)).filter((pick) => pick.up12 !== false);
     if (!plays || picks.length < 20) return "challenge waits for a ranking";
     asOf = plays.asOf;
-    const [avg] = await sql<{ move: number | null }>`select avg(ret1) as move from screen_days where day = ${meta.day}::date`;
-    benchMove = avg?.move == null ? null : Number(avg.move);
+    benchMove = await stockMoves(lastMarked);
     what = `${picks.length} stocks from the strongest-tenth list`;
   }
 
@@ -747,6 +899,8 @@ async function runChallenge(sql: Sql): Promise<string> {
     const moved = new Map<string, number>();
     for (const row of rets) if (mine.has(row.symbol)) moved.set(row.symbol, (moved.get(row.symbol) ?? 1) * (1 + Number(row.ret1)));
     account = applySplits(account, prices, moved, day);
+    // Dividends since the last mark go to cash; the yardstick's adjusted closes already include them (audit C3).
+    if ((account.rule ?? "winners") === "funds") account = creditDistributions(account, payouts, day);
   }
   const switching = !!account && (account.rule ?? "winners") !== CHALLENGE_RULE;
   if (!account) {
@@ -765,8 +919,7 @@ async function runChallenge(sql: Sql): Promise<string> {
   }
   // Until the switch happens the old rule's benchmark stays in force.
   if ((account.rule ?? "winners") === "winners" && CHALLENGE_RULE === "funds") {
-    const [avg] = await sql<{ move: number | null }>`select avg(ret1) as move from screen_days where day = ${meta.day}::date`;
-    benchMove = avg?.move == null ? null : Number(avg.move);
+    benchMove = await stockMoves(lastMarked);
     day = meta.day;
   }
   account = mark(account, prices, day, benchMove);
@@ -785,11 +938,6 @@ export async function showEstimates(kind: string, limit = 200): Promise<unknown[
   return sql`select subject, slot, to_char(made_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS') as made_at, quoted, detail, hit, outcome from estimates where kind = ${kind} order by id desc limit ${safe}`;
 }
 
-/**
- * The prediction-market list on its own. It is slow, so it is kept out of the
- * quarter-hourly pass and called separately a couple of times an hour; it does
- * nothing unless the stored list is four hours old.
- */
 /**
  * How long one nudge may spend on the exchanges, all steps together. The host stops a function after its time
  * limit; a run cut off half-way leaves a step's claim taken and nothing written, so every step is given a share of
@@ -831,68 +979,109 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
   }
 }
 
-/** One pass: store, write down, grade. Each step fails alone. */
-export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string } = {}): Promise<RunReport> {
+/** Totals of the price store, kept in kv so the Record page never counts the whole table (audit L17, retention.ts). */
+async function storeStats(sql: Sql): Promise<string> {
+  const [fresh] = await sql<{ n: number }>`select count(*)::int as n from kv where key = 'store-stats' and at > now() - interval '1 hour'`;
+  if (Number(fresh?.n)) return "store stats up to date";
+  const [prices] = await sql<{ points: number; markets: number; first: string | null; last: string | null }>`select count(*)::int as points, count(distinct symbol)::int as markets, to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as first, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as last from price_points`;
+  await sql`insert into kv (key, value, at) values ('store-stats', ${JSON.stringify({ prices: prices ?? null })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return `store stats ${Number(prices?.points ?? 0)} prices`;
+}
+
+/**
+ * One pass: store, write down, grade. Each step fails alone.
+ *
+ * The run keeps to a deadline (audit C1): a nudge's share of the host's limit (collector-budget.ts). A step that
+ * would start with too little time left is skipped and named in the notes; the heavy downloads get a ceiling of their
+ * own. Collecting and grading steps take turns going first (stepOrder), so a run cut short still grades every other
+ * time. A step's note that says it did not do its work fails the run, as a thrown error does (H3). Each note carries
+ * the step's time. The run row is written in `finally`, so a step that throws past its own catch still leaves one.
+ */
+export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string; deadline?: number } = {}): Promise<RunReport> {
   const started = Date.now();
   const sql = await getSql();
+  const deadline = options.deadline ?? collectorDeadline(started);
+  // Marks the start, so a run the host kills shows as started and never finished (the daily health check counts them).
+  await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`.catch(() => undefined);
   // What set this run off, so the Record tab can show whether the schedule is doing its job.
   const notes: string[] = [`via ${options.source ?? "schedule"}`];
-  let ok = true;
-  const step = async (name: string, work: () => Promise<string>) => {
+  const stepNotes: string[] = [];
+  let threw = false;
+  const steps: Record<string, (until: number) => Promise<string>> = {
+    prices: () => collectPrices(sql),
+    btc: () => collectBtc(sql),
+    nfl: () => collectNfl(sql),
+    entries: () => collectEntries(sql, options.forceEntries === true),
+    crowd: () => collectCrowd(sql),
+    "grade crowd": (until) => gradeCrowd(sql, until),
+    "grade exams": async () => (await import("@/lib/exam-ledger.server")).settleExams(Date.now()),
+    "settle weather forward": () => import("@/lib/weather-forward.server").then((m) => m.settleWeatherForward()),
+    "grade props book": async () => (await import("@/lib/props-book-line.server")).gradePropsBookLine(sql),
+    "grade btc": () => gradeBtc(sql),
+    "grade nfl": () => gradeNfl(sql),
+    "grade entries": () => gradeEntries(sql),
+    // Registered forward tests, each written before its outcome exists. Every one catches its own failures.
+    exams: async () => (await import("@/lib/exam-ledger.server")).collectExams(Date.now()),
+    "weather forward": () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()),
+    "props book": async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql),
+    "props gate": async () => {
+      // The freezer lists settled events on the exchange, so it takes one turn every six hours, not one a pass.
+      const turn = await sql.query(`insert into kv (key, value, at) values ('props-gate-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - interval '6 hours' returning key`);
+      return turn.length ? (await import("@/lib/props-gate.server")).collectPropsGate(sql) : "props gate waits its turn";
+    },
+    scan: (until) => collectScreen(sql, options.forceScan === true, until),
+    premarket: async () => (await import("@/lib/premarket.server")).collectPremarket(sql),
+    halts: async () => (await import("@/lib/halts.server")).collectHalts(sql),
+    cheap: async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }),
+    "grade cheap": async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql),
+    "exploder forward": async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql),
+    "grade exploder forward": async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql),
+    "cheap growth": async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql),
+    "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
+    "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),
+    options: async () => (await import("@/lib/options-activity.server")).collectOptions(sql),
+    "grade options": async () => (await import("@/lib/options-activity.server")).gradeOptions(sql),
+    "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
+    spikes: () => collectSpikes(sql),
+    plays: () => collectPlays(sql, options.forcePlays === true),
+    "model portfolio": async () => (await import("@/lib/model-portfolio.server")).stepModelPortfolio(sql),
+    "grade model portfolio": async () => (await import("@/lib/model-portfolio.server")).gradeModelPortfolio(sql),
+    picks: async () => (await import("@/lib/picks.server")).stepPicks(sql),
+    "grade picks": async () => (await import("@/lib/picks.server")).gradePicks(sql),
+    "grade earnings beat": async () => (await import("@/lib/earnings-outlook.server")).gradeEarningsBeat(sql),
+    "grade plays": (until) => gradePlays(sql, until),
+    challenge: () => runChallenge(sql),
+    "store stats": () => storeStats(sql),
+  };
+  const step = async (name: string, work: (until: number) => Promise<string>) => {
+    const plan = planStep(name, Date.now(), deadline);
+    if (!plan.run) {
+      stepNotes.push(plan.note);
+      notes.push(plan.note);
+      return;
+    }
+    const t0 = Date.now();
     try {
-      notes.push(await work());
+      const note = await work(plan.until);
+      // The note's own words decide too: "scan stored 0 of 2488" is a failure even though nothing threw (audit H3).
+      stepNotes.push(note);
+      notes.push(timedNote(note, Date.now() - t0));
     } catch (error) {
-      ok = false;
-      notes.push(`${name} failed: ${error instanceof Error ? error.message : "unknown"}`);
+      threw = true;
+      const note = `${name} failed: ${error instanceof Error ? error.message : "unknown"}`;
+      stepNotes.push(note);
+      notes.push(timedNote(note, Date.now() - t0));
     }
   };
-  await step("prices", () => collectPrices(sql));
-  await step("btc", () => collectBtc(sql));
-  await step("nfl", () => collectNfl(sql));
-  await step("entries", () => collectEntries(sql, options.forceEntries === true));
-  await step("crowd", () => collectCrowd(sql));
-  // Registered forward tests, each written before its outcome exists. Every one catches its own failures.
-  await step("exams", async () => (await import("@/lib/exam-ledger.server")).collectExams(Date.now()));
-  await step("weather forward", () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()));
-  await step("props book", async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql));
-  await step("props gate", async () => {
-    // The freezer lists settled events on the exchange, so it takes one turn every six hours, not one a pass.
-    const turn = await sql.query(`insert into kv (key, value, at) values ('props-gate-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - interval '6 hours' returning key`);
-    return turn.length ? (await import("@/lib/props-gate.server")).collectPropsGate(sql) : "props gate waits its turn";
-  });
-  await step("scan", () => collectScreen(sql, options.forceScan === true));
-  await step("premarket", async () => (await import("@/lib/premarket.server")).collectPremarket(sql));
-  await step("halts", async () => (await import("@/lib/halts.server")).collectHalts(sql));
-  await step("cheap", async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }));
-  await step("grade cheap", async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql));
-  await step("exploder forward", async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql));
-  await step("grade exploder forward", async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql));
-  await step("cheap growth", async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql));
-  await step("grade cheap growth", async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql));
-  await step("analyst insider", async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql));
-  await step("options", async () => (await import("@/lib/options-activity.server")).collectOptions(sql));
-  await step("grade options", async () => (await import("@/lib/options-activity.server")).gradeOptions(sql));
-  await step("short interest", async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql));
-  await step("spikes", () => collectSpikes(sql));
-  await step("plays", () => collectPlays(sql, options.forcePlays === true));
-  await step("model portfolio", async () => (await import("@/lib/model-portfolio.server")).stepModelPortfolio(sql));
-  await step("grade model portfolio", async () => (await import("@/lib/model-portfolio.server")).gradeModelPortfolio(sql));
-  await step("picks", async () => (await import("@/lib/picks.server")).stepPicks(sql));
-  await step("grade picks", async () => (await import("@/lib/picks.server")).gradePicks(sql));
-  await step("grade earnings beat", async () => (await import("@/lib/earnings-outlook.server")).gradeEarningsBeat(sql));
-  await step("grade plays", () => gradePlays(sql));
-  await step("challenge", () => runChallenge(sql));
-  await step("grade crowd", () => gradeCrowd(sql));
-  await step("grade exams", async () => (await import("@/lib/exam-ledger.server")).settleExams(Date.now()));
-  await step("settle weather forward", () => import("@/lib/weather-forward.server").then((m) => m.settleWeatherForward()));
-  await step("grade props book", async () => (await import("@/lib/props-book-line.server")).gradePropsBookLine(sql));
-  await step("grade btc", () => gradeBtc(sql));
-  await step("grade nfl", () => gradeNfl(sql));
-  await step("grade entries", () => gradeEntries(sql));
-
-  const ms = Date.now() - started;
-  await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`;
-  return { ok, ms, notes, persistent: dbSource === "neon" };
+  let ok = true;
+  try {
+    for (const name of stepOrder(Object.keys(steps), quarterHour(started))) await step(name, steps[name]);
+  } finally {
+    ok = runState(stepNotes, threw) !== "failed";
+    const ms = Date.now() - started;
+    await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`;
+  }
+  return { ok, ms: Date.now() - started, notes, persistent: dbSource === "neon" };
 }
 
 // --------------------------------------------------------------- the record
@@ -902,6 +1091,8 @@ export type RecordRow = { group: string; label: string; quoted: number | null; g
 export type TrackRecord = {
   persistent: boolean;
   prices: { points: number; markets: number; first: string | null; last: string | null };
+  /** Every estimate kind in the table: graded (a yes or no), hits, voided and waiting (audit M4). */
+  kinds: KindCount[];
   entry: RecordRow[];
   exit: RecordRow[];
   btc: { graded: number; hits: number; quoted: number | null; inRange: number; pending: number };
@@ -912,11 +1103,14 @@ export type TrackRecord = {
   crowd: {
     graded: number;
     pending: number;
-    bands: Array<{ band: number; n: number; yes: number; price: number | null }>;
+    /** Every settled daily price, bucketed in the database with no row limit (audit M5). */
+    bands: BandCell[];
+    /** One row per contract: the last price written before it closed. */
+    lastBands: BandCell[];
     /** Contracts where the site gave its own odds too: both miss scores, by kind of contract. */
     paired: Array<{ group: string; n: number; crowd: number; ours: number }>;
   };
-  runs: Array<{ at: string; ok: boolean; ms: number; note: string }>;
+  runs: Array<{ id: number; at: string; ok: boolean; ms: number; note: string }>;
 };
 
 export type ScreenRow = { symbol: string; close: number; ret1: number; ret5: number; ret20: number; z: number | null; surge: boolean; plunge: boolean; high63: boolean; low63: boolean };
@@ -926,112 +1120,113 @@ export type ScreenBoard = {
   days: number;
   scanned: number;
   rows: ScreenRow[];
-  /** Graded forward: flags whose close five sessions later is now known. */
+  /** Graded forward: flags whose next five stored sessions are now known. */
   record: ScreenTally[];
   base: { n: number; up: number; avg: number | null };
 };
 
-/** The newest scan's flagged markets, and what past flags went on to do. */
-export async function screenBoard(): Promise<ScreenBoard> {
-  const sql = await getSql();
-  const [meta] = await sql<{ day: string | null; days: number }>`select max(day)::text as day, count(distinct day) as days from screen_days`;
+/** The newest scan's flagged markets, and what past flags went on to do, worked out from the table. */
+async function computeScreenBoard(sql: Sql): Promise<ScreenBoard> {
+  const [meta] = await sql<{ day: string | null; days: number }>`select max(day)::text as day, count(distinct day)::int as days from screen_days`;
   if (!meta?.day) return { day: null, days: 0, scanned: 0, rows: [], record: [], base: { n: 0, up: 0, avg: null } };
-  const [{ n: scanned }] = await sql<{ n: number }>`select count(*) as n from screen_days where day = ${meta.day}::date`;
+  const [{ n: scanned }] = await sql<{ n: number }>`select count(*)::int as n from screen_days where day = ${meta.day}::date`;
   const rows = await sql<ScreenRow>`select symbol, close, ret1, ret5, ret20, z, surge, plunge, high63, low63 from screen_days where day = ${meta.day}::date and (surge or plunge or high63 or low63)`;
-  const graded = await sql<Record<string, number | null>>`
-    with later as (
-      select surge, plunge, high63, low63, close, lead(close, ${SCREEN_HORIZON}) over (partition by symbol order by day) as then_close from screen_days
-    )
-    select count(*) as n, count(*) filter (where then_close > close) as up, avg(then_close / close - 1) as avg,
-      count(*) filter (where surge) as surge_n, count(*) filter (where surge and then_close > close) as surge_up, avg(then_close / close - 1) filter (where surge) as surge_avg,
-      count(*) filter (where plunge) as plunge_n, count(*) filter (where plunge and then_close > close) as plunge_up, avg(then_close / close - 1) filter (where plunge) as plunge_avg,
-      count(*) filter (where high63) as high_n, count(*) filter (where high63 and then_close > close) as high_up, avg(then_close / close - 1) filter (where high63) as high_avg,
-      count(*) filter (where low63) as low_n, count(*) filter (where low63 and then_close > close) as low_up, avg(then_close / close - 1) filter (where low63) as low_avg
-    from later where then_close is not null`;
+  // Each flag graded on the next SCREEN_HORIZON stored sessions' own returns, compounded (audit C4).
+  const graded = await sql.query<Record<string, number | null>>(screenTallySql(SCREEN_HORIZON));
   const g = graded[0] ?? {};
   const num = (key: string) => Number(g[key] ?? 0);
   const avg = (key: string) => (g[key] == null ? null : Number(g[key]));
   return {
     day: meta.day,
-    days: meta.days,
-    scanned,
+    days: Number(meta.days),
+    scanned: Number(scanned),
     rows,
     record: SCREENS.map((screen) => ({ id: screen.id, flagged: num(`${screen.id}_n`), up: num(`${screen.id}_up`), avg: avg(`${screen.id}_avg`) })),
     base: { n: num("n"), up: num("up"), avg: avg("avg") },
   };
 }
 
+/** Works the Screener out once after a scan and keeps it in kv 'screen-board' (audit M24). */
+async function storeScreenBoard(sql: Sql): Promise<void> {
+  const board = await computeScreenBoard(sql);
+  await sql`insert into kv (key, value, at) values ('screen-board', ${JSON.stringify(board)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+
+/** The Screener: the copy kept after the last scan when it is for the newest stored session, else worked out now. */
+export async function screenBoard(): Promise<ScreenBoard> {
+  const sql = await getSql();
+  const [kept] = await sql<{ value: unknown; newest: string | null }>`select value, (select max(day)::text from screen_days) as newest from kv where key = 'screen-board'`;
+  const board = kept ? ((typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as ScreenBoard) : null;
+  if (board?.day && kept?.newest && board.day >= kept.newest) return board;
+  const fresh = await computeScreenBoard(sql);
+  if (fresh.day) await storeScreenBoard(sql).catch(() => undefined);
+  return fresh;
+}
+
 export async function trackRecord(): Promise<TrackRecord> {
   const sql = await getSql();
-  const [prices] = await sql<{ points: number; markets: number; first: string | null; last: string | null }>`select count(*) as points, count(distinct symbol) as markets, to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as first, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as last from price_points`;
+  // Price-store totals come from kv (kept by the collector at most an hour old); the table is counted only when
+  // nothing is kept yet (audit L17).
+  const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'store-stats'`;
+  const keptPrices = kept ? ((typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as { prices?: TrackRecord["prices"] | null }).prices : null;
+  const [counted] = keptPrices ? [null] : await sql<{ points: number; markets: number; first: string | null; last: string | null }>`select count(*)::int as points, count(distinct symbol)::int as markets, to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as first, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as last from price_points`;
+  const prices = keptPrices ?? counted;
   const entry = await sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
     select detail->>'kind' as kind, quoted,
-      count(*) filter (where hit is not null) as graded,
-      count(*) filter (where hit) as hits,
-      count(*) filter (where graded_at is null) as pending
+      count(*) filter (where hit is not null)::int as graded,
+      count(*) filter (where hit)::int as hits,
+      count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'entry' group by 1, 2 order by 1, 2 desc`;
   const exit = await sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
     select detail->>'kind' as kind, quoted,
-      count(*) filter (where hit is not null) as graded,
-      count(*) filter (where hit) as hits,
-      count(*) filter (where graded_at is null) as pending
+      count(*) filter (where hit is not null)::int as graded,
+      count(*) filter (where hit)::int as hits,
+      count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'exit' group by 1, 2 order by 1, 2 desc`;
   const [btc] = await sql<{ graded: number; hits: number; quoted: number | null; in_range: number; pending: number }>`
-    select count(*) filter (where hit is not null) as graded,
-      count(*) filter (where hit) as hits,
+    select count(*) filter (where hit is not null)::int as graded,
+      count(*) filter (where hit)::int as hits,
       avg(quoted) filter (where hit is not null) as quoted,
-      count(*) filter (where (outcome->>'inRange')::boolean) as in_range,
-      count(*) filter (where graded_at is null) as pending
+      count(*) filter (where (outcome->>'inRange')::boolean)::int as in_range,
+      count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'btc15'`;
   const nfl = await sql<{ slot: string; graded: number; hits: number; pending: number }>`
     select slot,
-      count(*) filter (where hit is not null) as graded,
-      count(*) filter (where hit) as hits,
-      count(*) filter (where graded_at is null) as pending
+      count(*) filter (where hit is not null)::int as graded,
+      count(*) filter (where hit)::int as hits,
+      count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'nfl-top' group by 1 order by 1`;
   const [games] = await sql<{ graded: number; hits: number; quoted: number | null; pending: number }>`
-    select count(*) filter (where hit is not null) as graded,
-      count(*) filter (where hit) as hits,
+    select count(*) filter (where hit is not null)::int as graded,
+      count(*) filter (where hit)::int as hits,
       avg(quoted) filter (where hit is not null) as quoted,
-      count(*) filter (where graded_at is null) as pending
+      count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'game'`;
-  const settled = await sql<{ quoted: number; hit: boolean; ours: number | null; grp: string | null }>`
-    select quoted, hit, (detail->>'ours')::float8 as ours, detail->>'group' as grp from estimates where kind = 'crowd' and hit is not null order by graded_at desc limit 8000`;
-  const [{ n: crowdPending }] = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'crowd' and graded_at is null`;
-  const [{ n: crowdGraded }] = await sql<{ n: number }>`select count(*) as n from estimates where kind = 'crowd' and hit is not null`;
-  const bands = PRICE_BANDS.map((_, band) => ({ band, n: 0, yes: 0, sum: 0 }));
-  const paired = new Map<string, { n: number; crowd: number; ours: number }>();
-  for (const row of settled) {
-    const band = bands[bandOf(row.quoted)];
-    if (band) {
-      band.n += 1;
-      band.sum += row.quoted;
-      if (row.hit) band.yes += 1;
-    }
-    if (row.ours != null) {
-      const group = row.grp === "Climate" ? "Weather" : row.grp ?? "Other";
-      const cell = paired.get(group) ?? { n: 0, crowd: 0, ours: 0 };
-      cell.n += 1;
-      cell.crowd += brier(row.quoted, row.hit);
-      cell.ours += brier(row.ours, row.hit);
-      paired.set(group, cell);
-    }
-  }
-  const runs = await sql<{ at: string; ok: boolean; ms: number; note: string }>`select to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs where note <> 'started' order by id desc limit 6`;
+  const kinds = await kindCounts(sql);
+  const crowdKind = kinds.find((k) => k.kind === "crowd");
+  const [bands, lastBands, paired] = [await crowdBandsDaily(sql), await crowdBandsLast(sql), await crowdPaired(sql)];
+  // The last week of finished runs (retention.ts: collector_runs is kept whole, pages read a window of it).
+  const since = windowStart("collector_runs", Date.now()) ?? new Date(Date.now() - 7 * 86400000).toISOString();
+  const runs = await sql<{ id: number; at: string; ok: boolean; ms: number; note: string }>`select id, to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs where note <> 'started' and at > ${since}::timestamptz order by id desc limit 6`;
+  const n = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? 0 : Number(v));
+  const nOrNull = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+  const row = (r: { kind: string; quoted: number; graded: number; hits: number; pending: number }) => ({ group: r.kind, label: `${Math.round(Number(r.quoted) * 100)}% level`, quoted: nOrNull(r.quoted), graded: n(r.graded), hits: n(r.hits), pending: n(r.pending) });
   return {
     persistent: dbSource === "neon",
-    prices: prices ?? { points: 0, markets: 0, first: null, last: null },
-    entry: entry.map((row) => ({ group: row.kind, label: `${Math.round(row.quoted * 100)}% level`, quoted: row.quoted, graded: row.graded, hits: row.hits, pending: row.pending })),
-    exit: exit.map((row) => ({ group: row.kind, label: `${Math.round(row.quoted * 100)}% level`, quoted: row.quoted, graded: row.graded, hits: row.hits, pending: row.pending })),
-    btc: { graded: btc?.graded ?? 0, hits: btc?.hits ?? 0, quoted: btc?.quoted ?? null, inRange: btc?.in_range ?? 0, pending: btc?.pending ?? 0 },
-    games: { graded: games?.graded ?? 0, hits: games?.hits ?? 0, quoted: games?.quoted ?? null, pending: games?.pending ?? 0 },
+    prices: prices ? { points: n(prices.points), markets: n(prices.markets), first: prices.first ?? null, last: prices.last ?? null } : { points: 0, markets: 0, first: null, last: null },
+    kinds,
+    entry: entry.map(row),
+    exit: exit.map(row),
+    btc: { graded: n(btc?.graded), hits: n(btc?.hits), quoted: nOrNull(btc?.quoted), inRange: n(btc?.in_range), pending: n(btc?.pending) },
+    games: { graded: n(games?.graded), hits: n(games?.hits), quoted: nOrNull(games?.quoted), pending: n(games?.pending) },
     crowd: {
-      graded: crowdGraded,
-      pending: crowdPending,
-      bands: bands.map((b) => ({ band: b.band, n: b.n, yes: b.yes, price: b.n ? b.sum / b.n : null })),
-      paired: [...paired.entries()].map(([group, cell]) => ({ group, n: cell.n, crowd: cell.crowd / cell.n, ours: cell.ours / cell.n })),
+      graded: crowdKind?.graded ?? 0,
+      pending: crowdKind?.waiting ?? 0,
+      bands,
+      lastBands,
+      paired,
     },
-    nfl: nfl.map((row) => ({ group: "nfl", label: row.slot, quoted: null, graded: row.graded, hits: row.hits, pending: row.pending })),
-    runs,
+    nfl: nfl.map((r) => ({ group: "nfl", label: r.slot, quoted: null, graded: n(r.graded), hits: n(r.hits), pending: n(r.pending) })),
+    runs: runs.map((r) => ({ id: Number(r.id), at: String(r.at), ok: !!r.ok, ms: Number(r.ms), note: String(r.note) })),
   };
 }

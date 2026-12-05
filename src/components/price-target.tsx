@@ -5,6 +5,7 @@ import { Pill } from "@/components/ui/pill";
 import { loadPriceTargetView, type PriceTargetView } from "@/lib/price-target.functions";
 import { money, monthWords, reasons, TARGET_CAVEATS } from "@/lib/price-target";
 import { priceTargetResults as R } from "@/lib/price-target-results";
+import { wordIs } from "@/lib/verdict-words";
 import { RuleFlagLines } from "@/components/rule-sweep";
 
 const pc = (x: number) => `${Math.round(x * 100)}%`;
@@ -24,7 +25,7 @@ export function PriceTarget({ symbol, price }: { symbol: string; price?: number 
     };
   }, [fetchView, symbol]);
 
-  const passed = R.verdict === "PASS";
+  const passed = wordIs(R.verdict, "passFail", "PASS");
   const own = passed ? view?.own ?? null : null;
   const analyst = view?.analyst ?? null;
   const now = price != null && price > 0 ? price : view?.price ?? null;

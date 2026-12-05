@@ -1,47 +1,114 @@
 // The source watch: turns the connection check and the collectors' own refusal records into a short list of what
 // needs a person. Pure; the reading and storing is in source-watch.server.ts. A source is an ALARM when it has been
-// not answering or refusing for a day or more, or when a collector has held itself off a source for a day or more.
+// not answering or refusing for a day or more, when it has been in trouble on at least half of its checks over the
+// last day (a source that keeps flapping), when a collector has held itself off a source for a day or more and will
+// not start again by itself, or when a reader that pauses itself for a day has done so on 3 of the last 5 days.
 // Anything newer, and any key not set, is listed as WATCH and raises no alarm.
 import type { ConnReport, ConnState } from "./connections.ts";
 
-export type SourceHistory = Record<string, { name: string; state: ConnState; since: string; lastOk: string | null }>;
+export type SourceHistoryEntry = {
+  name: string;
+  state: ConnState;
+  /** When the current run of probed results of one kind (answering, or in trouble) began. */
+  since: string;
+  lastOk: string | null;
+  /** The state of the last check that actually probed the source. "not probed" and "needs key" never replace it. */
+  probed?: ConnState;
+  /** Probed checks in the last day, as [time, 1 in trouble / 0 answering]; kept only while one of them is trouble. */
+  recent?: Array<[string, 0 | 1]>;
+};
+export type SourceHistory = Record<string, SourceHistoryEntry>;
 export const ALARM_HOURS = 24;
 /** A hold a collector never lifts by itself is lifted here after this long, so the source gets one more try a week. */
 export const RETRY_DAYS = 7;
+/** A flapping source: at least this many probed checks over at least FLAP_SPAN_HOURS, at least FLAP_SHARE in trouble. */
+export const FLAP_MIN_CHECKS = 8;
+export const FLAP_SPAN_HOURS = 20;
+export const FLAP_SHARE = 0.5;
+/** A day-rule pause set again on this many of the last RECUR_DAYS days needs a person. */
+export const RECUR_TIMES = 3;
+export const RECUR_DAYS = 5;
 const HOUR = 3600_000;
 
-const group = (s: ConnState) => (s === "ok" ? "ok" : s === "down" || s === "refusing" || s === "cooling off" ? "trouble" : s);
+type Group = "ok" | "trouble" | "needs key" | "not probed";
+const group = (s: ConnState): Group => (s === "ok" ? "ok" : s === "down" || s === "refusing" || s === "cooling off" ? "trouble" : s);
+/** Results that say nothing about whether the source answers: no request was sent. */
+const unprobed = (g: Group) => g === "not probed" || g === "needs key";
 
-/** Carries each source's "since" forward while it stays in the same kind of state, and remembers when it last answered. */
+/**
+ * Carries each source's "since" forward while it stays in the same kind of state, and remembers when it last answered.
+ * A check that sent no request ("not probed": the Kalshi queue was busy; "needs key") neither starts nor ends a spell,
+ * so a source that is down, then skipped once, then down again keeps its first "since".
+ */
 export function updateHistory(prev: SourceHistory, report: ConnReport): SourceHistory {
   const next: SourceHistory = {};
   for (const r of report.results) {
     const was = prev[r.id];
-    const same = was && group(was.state) === group(r.state);
-    next[r.id] = { name: r.name, state: r.state, since: same ? was.since : r.at, lastOk: r.state === "ok" ? r.at : was?.lastOk ?? null };
+    const g = group(r.state);
+    if (unprobed(g)) {
+      next[r.id] = was ? { ...was, name: r.name, state: r.state } : { name: r.name, state: r.state, since: r.at, lastOk: null };
+      continue;
+    }
+    const before = was ? group(was.probed ?? was.state) : null;
+    const same = before === g;
+    const recent = addRecent(was?.recent, r.at, g === "trouble" ? 1 : 0);
+    next[r.id] = { name: r.name, state: r.state, since: same && was ? was.since : r.at, lastOk: r.state === "ok" ? r.at : was?.lastOk ?? null, probed: r.state, ...(recent ? { recent } : {}) };
   }
   return next;
 }
 
-/** The collectors' own refusal records in the kv table. "day": the collector tries again a day later by itself. "manual": it never does. */
-export const PAUSE_KEYS: Record<string, { source: string; rule: "day" | "manual" }> = {
-  "short-interest-pause": { source: "FINRA short interest", rule: "manual" },
-  "analyst-insider-refusal": { source: "Nasdaq analyst forecasts, insider trades and analysts' targets", rule: "manual" },
-  "cheap-growth-refusal": { source: "Nasdaq company figures (Under $10 business notes)", rule: "manual" },
-  "cheap-refusal": { source: "The Under $10 price reader", rule: "day" },
-  "sec-pause": { source: "SEC company filings", rule: "day" },
-  "options-alpaca-pause": { source: "Alpaca option chains", rule: "day" },
-  "options-refusals": { source: "Option chain readers (Cboe, OCC)", rule: "day" },
-  "picks-refusal": { source: "Yahoo prices for the Picks page", rule: "day" },
-  "model-portfolio-refusal": { source: "Yahoo prices for the model portfolio", rule: "day" },
-  "exploder-forward-refusal": { source: "Yahoo prices for the sharp-rise record", rule: "day" },
-  "price-target-refusal": { source: "Yahoo prices for the price target", rule: "day" },
-  "weather-forward-refusals": { source: "Weather forecast readers", rule: "day" },
-  "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day" },
+/** Adds one probed check to the last day's list; a reused result (same time) is not counted twice. */
+function addRecent(list: SourceHistoryEntry["recent"], at: string, trouble: 0 | 1): SourceHistoryEntry["recent"] {
+  const t = Date.parse(at);
+  if (!Number.isFinite(t)) return list;
+  const kept = (Array.isArray(list) ? list : []).filter(([x]) => {
+    const tx = Date.parse(x);
+    return Number.isFinite(tx) && t - tx < ALARM_HOURS * HOUR && tx !== t;
+  });
+  const out: Array<[string, 0 | 1]> = [...kept, [at, trouble]];
+  // An all-answering day cannot raise an alarm, so nothing is kept for it.
+  return out.some(([, x]) => x === 1) ? out : undefined;
+}
+
+/** How a source has done over the last day of probed checks: null when there are too few, or too short a span, to say. */
+export function flapping(h: SourceHistoryEntry, now: number): { checks: number; trouble: number } | null {
+  const rows = (h.recent ?? []).map(([at, x]) => [Date.parse(at), x] as const).filter(([t]) => Number.isFinite(t) && now - t < ALARM_HOURS * HOUR && t <= now);
+  if (rows.length < FLAP_MIN_CHECKS) return null;
+  const oldest = Math.min(...rows.map(([t]) => t));
+  if (now - oldest < FLAP_SPAN_HOURS * HOUR) return null;
+  const trouble = rows.filter(([, x]) => x === 1).length;
+  return trouble / rows.length >= FLAP_SHARE ? { checks: rows.length, trouble } : null;
+}
+
+/**
+ * The collectors' own refusal records in the kv table. "day": the collector tries again a day later by itself.
+ * "manual": it never does. `connections` names the CONNECTIONS ids on the hosts the reader is held off, so a source can
+ * be shown as answering the check while a reader of it is paused. `field`: only that part of the stored value is the
+ * pause (the halts reader keeps its pause inside its wider state record). A record may also carry its own `rule` and
+ * `until`; when it does, those win over this table.
+ */
+export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string };
+export const PAUSE_KEYS: Record<string, PauseDef> = {
+  "short-interest-pause": { source: "FINRA short interest", rule: "manual", connections: ["finra-short-interest"] },
+  "analyst-insider-refusal": { source: "Nasdaq analyst forecasts, insider trades and analysts' targets", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
+  "cheap-growth-refusal": { source: "Nasdaq company figures (Under $10 business notes)", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
+  "cheap-refusal": { source: "The Under $10 price reader", rule: "day", connections: ["yahoo-chart"] },
+  "sec-pause": { source: "SEC company filings", rule: "day", connections: ["sec-data", "sec-efts"] },
+  "options-alpaca-pause": { source: "Alpaca option chains", rule: "day", connections: ["alpaca-options"] },
+  // Both readers write the refused host down and never ask it again until a person clears the key
+  // (options-activity.server.ts, weather-forward.server.ts), so they are manual, not day.
+  "options-refusals": { source: "Option chain readers (Cboe, OCC)", rule: "manual", connections: ["occ", "cboe-csv", "yahoo-chart"] },
+  "picks-refusal": { source: "Yahoo prices for the Picks page", rule: "day", connections: ["yahoo-chart"] },
+  "model-portfolio-refusal": { source: "Yahoo prices for the model portfolio", rule: "day", connections: ["yahoo-chart"] },
+  "exploder-forward-refusal": { source: "Yahoo prices for the sharp-rise record", rule: "day", connections: ["yahoo-chart"] },
+  "price-target-refusal": { source: "Yahoo prices for the price target", rule: "day", connections: ["yahoo-chart"] },
+  "weather-forward-refusals": { source: "Weather forecast readers", rule: "manual", connections: ["nws", "open-meteo"] },
+  "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"] },
+  "halts-state": { source: "Trading halts reader (Nasdaq Trader)", rule: "manual", connections: ["nasdaqtrader-halts"], field: "paused" },
 };
 
 /** The newest time found anywhere in a stored record (ISO strings, or epoch milliseconds under a time-like name). */
-export function newestTime(value: unknown, depth = 0): number | null {
+export function newestTime(value: unknown, depth = 0, skip: ReadonlySet<string> = new Set()): number | null {
   if (depth > 4 || value == null) return null;
   if (typeof value === "string") {
     const t = /^\d{4}-\d{2}-\d{2}T/.test(value) ? Date.parse(value) : NaN;
@@ -50,69 +117,199 @@ export function newestTime(value: unknown, depth = 0): number | null {
   if (typeof value === "number") return value > 1.5e12 && value < 4e12 ? value : null;
   if (typeof value !== "object") return null;
   let best: number | null = null;
-  for (const v of Array.isArray(value) ? value : Object.values(value as Record<string, unknown>)) {
-    const t = newestTime(v, depth + 1);
+  const entries = Array.isArray(value) ? value.map((v) => ["", v] as const) : Object.entries(value as Record<string, unknown>);
+  for (const [k, v] of entries) {
+    if (skip.has(k)) continue;
+    const t = newestTime(v, depth + 1, skip);
     if (t != null && (best == null || t > best)) best = t;
   }
   return best;
 }
 
-export type Pause = { key: string; source: string; rule: "day" | "manual"; at: string; hours: number; active: boolean; retry: boolean };
+/** Fields that say when a pause ENDS, not when it began. */
+const END_KEYS = new Set(["until", "retryAt"]);
 
-/** Which stored refusal records are holding a source off now, and which are old enough to lift for one more try. */
-export function readPauses(rows: Array<{ key: string; value: unknown; at: string | null }>, now: number): Pause[] {
+/** The latest end time named anywhere in a record (an `until` or `retryAt` field), or null. */
+function endTime(value: unknown, depth = 0): number | null {
+  if (depth > 4 || value == null || typeof value !== "object") return null;
+  let best: number | null = null;
+  const entries = Array.isArray(value) ? value.map((v) => ["", v] as const) : Object.entries(value as Record<string, unknown>);
+  for (const [k, v] of entries) {
+    const t = END_KEYS.has(k) ? newestTime(v, depth + 1) : endTime(v, depth + 1);
+    if (t != null && (best == null || t > best)) best = t;
+  }
+  return best;
+}
+
+/** When a pause began and when it ends (null: no end is named). The start never reads a future `until`. */
+export function pauseTimes(value: unknown): { at: number | null; until: number | null } {
+  return { at: newestTime(value, 0, END_KEYS), until: endTime(value) };
+}
+
+/** The hosts a per-host record names as its keys ("api.nasdaq.com": {...}); empty when its keys are not hosts. */
+function hostKeys(value: unknown): string[] {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return [];
+  return Object.keys(value).filter((k) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(k));
+}
+
+export type Pause = {
+  key: string;
+  source: string;
+  rule: "day" | "manual";
+  /** When the pause began (ISO). */
+  at: string;
+  /** When the record says it ends (ISO), or null. */
+  until: string | null;
+  /** Hours since it began, never negative. */
+  hours: number;
+  active: boolean;
+  retry: boolean;
+  /** CONNECTIONS ids held off by it. */
+  connections: string[];
+};
+
+/**
+ * Which stored refusal records are holding a source off now, and which are old enough to lift for one more try.
+ * `hostOf` maps a connection id to its host, so a record keyed by host holds off only the connections on those hosts.
+ */
+export function readPauses(rows: Array<{ key: string; value: unknown; at: string | null }>, now: number, hostOf: (id: string) => string | undefined = () => undefined): Pause[] {
   const out: Pause[] = [];
   for (const row of rows) {
     const def = PAUSE_KEYS[row.key];
     if (!def) continue;
-    const empty = row.value == null || (typeof row.value === "object" && Object.keys(row.value as object).length === 0);
+    const value = def.field ? (row.value != null && typeof row.value === "object" ? (row.value as Record<string, unknown>)[def.field] : undefined) : row.value;
+    const empty = value == null || value === false || (typeof value === "object" && Object.keys(value as object).length === 0);
     if (empty) continue;
-    const t = newestTime(row.value) ?? (row.at ? Date.parse(row.at) : NaN);
-    if (!Number.isFinite(t)) continue;
-    const hours = (now - t) / HOUR;
-    const active = def.rule === "manual" ? true : hours < 24;
-    out.push({ key: row.key, source: def.source, rule: def.rule, at: new Date(t).toISOString(), hours, active, retry: def.rule === "manual" && hours >= RETRY_DAYS * 24 });
+    const own = value as { rule?: unknown };
+    const rule = own && typeof own === "object" && (own.rule === "day" || own.rule === "manual") ? own.rule : def.rule;
+    const times = pauseTimes(value);
+    const start = times.at ?? (row.at ? Date.parse(row.at) : NaN);
+    if (!Number.isFinite(start)) continue;
+    const hours = Math.max(0, (now - start) / HOUR);
+    // A named end decides on its own: past it, the reader asks again by itself.
+    const active = times.until != null ? times.until > now : rule === "manual" ? true : hours < 24;
+    const hosts = hostKeys(value);
+    const connections = hosts.length ? def.connections.filter((id) => { const h = hostOf(id); return h == null || hosts.includes(h); }) : def.connections;
+    out.push({
+      key: row.key,
+      source: def.source,
+      rule,
+      at: new Date(start).toISOString(),
+      until: times.until != null ? new Date(times.until).toISOString() : null,
+      hours,
+      active,
+      retry: rule === "manual" && times.until == null && hours >= RETRY_DAYS * 24,
+      connections,
+    });
   }
   return out;
 }
 
+/** UTC dates on which each pause key was seen set (its start date), kept for two weeks: the recurring-pause alarm. */
+export type PauseDays = Record<string, string[]>;
+
+export function updatePauseDays(prev: PauseDays, pauses: Pause[], now: number): PauseDays {
+  const cutoff = new Date(now - 14 * 24 * HOUR).toISOString().slice(0, 10);
+  const next: PauseDays = {};
+  for (const [k, days] of Object.entries(prev ?? {})) {
+    const kept = (Array.isArray(days) ? days : []).filter((d) => typeof d === "string" && d >= cutoff);
+    if (kept.length) next[k] = kept;
+  }
+  for (const p of pauses) {
+    const day = p.at.slice(0, 10);
+    if (day < cutoff) continue;
+    const list = new Set(next[p.key] ?? []);
+    list.add(day);
+    next[p.key] = [...list].sort();
+  }
+  return next;
+}
+
+/** On how many of the last RECUR_DAYS UTC days (today included) a key was set. */
+export function recurCount(days: string[] | undefined, now: number): number {
+  const from = new Date(now - (RECUR_DAYS - 1) * 24 * HOUR).toISOString().slice(0, 10);
+  return (days ?? []).filter((d) => d >= from).length;
+}
+
 export type WatchItem = { id: string; name: string; text: string };
-export type SourceWatch = { at: string; ok: boolean; counts: { total: number; ok: number; trouble: number; needsKey: number; notProbed: number }; alarms: WatchItem[]; watch: WatchItem[]; lifted: string[] };
+export type WatchCounts = {
+  total: number;
+  /** Answering the check, with no reader of it paused. */
+  ok: number;
+  /** Answering the check, but a reader of the same host has paused itself. */
+  pausedReader: number;
+  trouble: number;
+  needsKey: number;
+  notProbed: number;
+};
+export type SourceWatch = { at: string; ok: boolean; counts: WatchCounts; alarms: WatchItem[]; watch: WatchItem[]; lifted: string[] };
 
 const span = (hours: number) => (hours < 1 ? "under an hour" : hours < 48 ? `${Math.round(hours)} hours` : `${Math.round(hours / 24)} days`);
+const utc = (iso: string) => `${iso.slice(0, 16).replace("T", " ")} UTC`;
 const WORD: Partial<Record<ConnState, string>> = { down: "has not answered", refusing: "has refused requests", "cooling off": "has been left alone after a refusal" };
 
 /** What a reader last stored, for sources the connection check does not probe. `hours` null: nothing stored yet. */
 export type Stored = { id: string; name: string; hours: number | null; limitHours: number };
 
-export function judgeSources(history: SourceHistory, pauses: Pause[], now: number, lifted: string[] = [], stored: Stored[] = []): SourceWatch {
+export function judgeSources(history: SourceHistory, pauses: Pause[], now: number, lifted: string[] = [], stored: Stored[] = [], pauseDays: PauseDays = {}): SourceWatch {
   const alarms: WatchItem[] = [], watch: WatchItem[] = [];
-  const counts = { total: 0, ok: 0, trouble: 0, needsKey: 0, notProbed: 0 };
+  const counts: WatchCounts = { total: 0, ok: 0, pausedReader: 0, trouble: 0, needsKey: 0, notProbed: 0 };
+  const live = pauses.filter((p) => p.active);
+  const heldBy = (id: string) => live.filter((p) => p.connections.includes(id));
   for (const [id, h] of Object.entries(history)) {
     counts.total++;
     const g = group(h.state);
-    if (g === "ok") counts.ok++;
-    else if (g === "needs key") {
+    if (g === "ok") {
+      if (heldBy(id).length) counts.pausedReader++;
+      else counts.ok++;
+    } else if (g === "needs key") {
       counts.needsKey++;
       watch.push({ id, name: h.name, text: `${h.name} is waiting for a key to be set on the host.` });
     } else if (g === "trouble") {
       counts.trouble++;
-      const hours = (now - Date.parse(h.since)) / HOUR;
-      const last = h.lastOk ? `It last answered ${h.lastOk.slice(0, 16).replace("T", " ")} UTC.` : "It has not answered since this watch began.";
+      const hours = Math.max(0, (now - Date.parse(h.since)) / HOUR);
+      const last = h.lastOk ? `It last answered ${utc(h.lastOk)}.` : "It has not answered since this watch began.";
       const text = `${h.name} ${WORD[h.state] ?? "is in trouble"} for ${span(hours)}. ${last}`;
       (hours >= ALARM_HOURS ? alarms : watch).push({ id, name: h.name, text });
     } else counts.notProbed++;
+    // Flapping: never a full day in one spell, yet in trouble on at least half of the last day's checks.
+    if (!alarms.some((a) => a.id === id)) {
+      const f = flapping(h, now);
+      if (f) {
+        const i = watch.findIndex((w) => w.id === id);
+        if (i >= 0) watch.splice(i, 1);
+        alarms.push({ id, name: h.name, text: `${h.name} was in trouble on ${f.trouble} of its ${f.checks} checks over the last day, without staying down for a whole day at a time.` });
+      }
+    }
   }
-  for (const p of pauses) {
-    if (!p.active) continue;
-    const text = p.rule === "manual"
-      ? `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and does not start again by itself. It is given one more try ${RETRY_DAYS} days after the refusal.`
-      : `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and tries again a day after it.`;
-    (p.rule === "manual" && p.hours >= ALARM_HOURS ? alarms : watch).push({ id: p.key, name: p.source, text });
+  for (const p of live) {
+    const answering = p.connections.map((id) => history[id]).filter((h): h is SourceHistoryEntry => h != null && group(h.state) === "ok").map((h) => h.name);
+    const also = answering.length ? ` The connection check still finds ${answering.join(" and ")} answering, so the stop is this reader's own.` : "";
+    const times = recurCount(pauseDays[p.key], now);
+    const base = p.until
+      ? `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and starts again by itself after ${utc(p.until)}.`
+      : p.rule === "manual"
+        ? `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and does not start again by itself. It is given one more try ${RETRY_DAYS} days after the refusal.`
+        : `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and tries again a day after it.`;
+    const recurring = p.rule === "day" && times >= RECUR_TIMES;
+    const text = `${base}${recurring ? ` It has stopped itself on ${times} of the last ${RECUR_DAYS} days.` : ""}${also}`;
+    const alarm = recurring || (p.rule === "manual" && !p.until && p.hours >= ALARM_HOURS);
+    (alarm ? alarms : watch).push({ id: p.key, name: p.source, text });
   }
   for (const s of stored) {
     if (s.hours == null) watch.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing has been stored yet.` });
     else if (s.hours > s.limitHours) alarms.push({ id: `stored-${s.id}`, name: s.name, text: `${s.name}: nothing new has been stored for ${span(s.hours)} (it should be no more than ${span(s.limitHours)}).` });
   }
   return { at: new Date(now).toISOString(), ok: alarms.length === 0, counts, alarms, watch, lifted };
+}
+
+/** The counts sentence the Sources tab and the daily job show. Any missing figure reads "–". */
+export function countsSentence(c: Partial<WatchCounts> | null | undefined): string {
+  if (!c) return "";
+  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+  const s = (x: number | null) => (x == null ? "–" : String(x));
+  const total = n(c.total), ok = n(c.ok), paused = n(c.pausedReader) ?? 0, trouble = n(c.trouble), key = n(c.needsKey), notProbed = n(c.notProbed);
+  const probed = total != null && key != null && notProbed != null ? total - key - notProbed : null;
+  const pausedPart = paused ? `, ${paused} answering but with a reader of it paused` : "";
+  return `Of ${s(total)} sources: ${s(probed)} probed (${s(ok)} answering${pausedPart}, ${s(trouble)} not answering or refusing), ${s(notProbed)} not probed, ${s(key)} waiting for a key.`;
 }

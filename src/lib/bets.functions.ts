@@ -23,13 +23,18 @@ const failedWith = (error: unknown, what: string): Failed => {
 export const loadBets = createServerFn({ method: "POST" })
   .validator((input: BetQuery) => input)
   .handler(async ({ data }): Promise<BetsResult> => {
+    // Only a database that cannot be attached is "unavailable" (audit H1). A query that fails on a working database
+    // (a statement timeout, a dropped connection) throws, so the page keeps the list it already shows instead of
+    // replacing it with an empty one that says no database is attached.
+    let sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
     try {
       const { getSql } = await import("@/lib/db");
-      const { searchBets } = await import("@/lib/bets.server");
-      return { ...(await searchBets(await getSql(), data)), unavailable: null };
+      sql = await getSql();
     } catch (error) {
       return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
+    const { searchBets } = await import("@/lib/bets.server");
+    return { ...(await searchBets(sql, data)), unavailable: null };
   });
 
 /** The forward record of backing the likelier side on one exchange. null when the database is not there. */
@@ -87,13 +92,18 @@ export type QuestionsResult = QuestionPage & { unavailable: string | null };
 export const loadQuestions = createServerFn({ method: "POST" })
   .validator((input: BetQuery) => input)
   .handler(async ({ data }): Promise<QuestionsResult> => {
+    // Only a database that cannot be attached is "unavailable" (audit H1). A query that fails on a working database
+    // (a statement timeout, a dropped connection) throws, so the page keeps the list it already shows instead of
+    // replacing it with an empty one that says no database is attached.
+    let sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
     try {
       const { getSql } = await import("@/lib/db");
-      const { searchQuestions } = await import("@/lib/bets.server");
-      return { ...(await searchQuestions(await getSql(), data)), unavailable: null };
+      sql = await getSql();
     } catch (error) {
       return { rows: [], total: 0, asOf: null, cover: null, counts: [], categories: [], unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
+    const { searchQuestions } = await import("@/lib/bets.server");
+    return { ...(await searchQuestions(sql, data)), unavailable: null };
   });
 
 /** One question in full, with live quotes, sizes, rules and a month of price. null when it is not in the stored list; a reason when the read failed. */

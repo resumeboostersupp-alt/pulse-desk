@@ -25,6 +25,7 @@
 // NOTE: the Cboe chain's shape is UNVERIFIED (this was written on a machine Cboe refuses). parseCboeChain returns
 // null on any other shape, and probeCboeShape returns the key names from one read so the owner can check it.
 import { getSql, type Sql } from "@/lib/db";
+import { isMarketOpen } from "@/lib/nyse-calendar";
 import {
   BASE_KIND,
   boardFor,
@@ -131,8 +132,8 @@ async function fetchText(url: string, host: string, accept: string, ms: number):
 }
 
 const isWeekday = (now: Date) => ![0, 6].includes(now.getUTCDay());
-/** Roughly the US session in UTC (13:30 to 21:00), wide enough for both daylight and standard time. */
-const marketHours = (now: Date) => isWeekday(now) && now.getUTCHours() * 60 + now.getUTCMinutes() >= 13 * 60 + 30 && now.getUTCHours() < 21;
+/** The regular US session on New York time (9:30 to 16:00, 13:00 on a half day), with exchange holidays, so chain reads are not spent on closed markets. */
+const marketHours = (now: Date) => isMarketOpen(now.getTime());
 
 // ------------------------------------------------------------------ names
 
@@ -397,8 +398,9 @@ export async function probeCboeShape(symbol = "AAPL"): Promise<{ ok: boolean; no
     return { ok: true, note: "Read once", ...chainShape(json), parsed: parseCboeChain(json, s) != null };
   } catch (error) {
     if (error instanceof Refused) {
-      await noteRefusal(sql, CBOE_HOST, error.status);
-      return { ok: false, note: `Refused (${error.status}); recorded, not asked again` };
+      // The probe is public, so it does not record the refusal for good (that would stop the collector's reads until
+      // the key is cleared by hand). The collector records its own refusals; the probe waits PROBE_EVERY_MS as usual.
+      return { ok: false, note: `Refused (${error.status}); not recorded, the collector's own reads decide` };
     }
     return { ok: false, note: error instanceof Error ? error.message : "Failed" };
   }
@@ -515,7 +517,9 @@ export async function gradeOptions(sql: Sql, now: Date = new Date()): Promise<st
     for (const f of flags.filter((x) => x.slot === b.slot)) {
       const r = stage.rets[f.subject]?.[b.slot];
       const o = r == null || mean == null ? { noPrice: true } : { ret: r, base: mean, excess: r - mean };
-      await sql`update estimates set graded_at = now(), hit = ${r == null || mean == null ? null : r > mean}, outcome = ${JSON.stringify(o)}::jsonb where id = ${f.id} and graded_at is null`;
+      // The put arm's claim is "lower after", so a put flag is a hit when it trails the base.
+      const hit = r == null || mean == null ? null : f.kind === FLAG_KINDS.put ? r < mean : r > mean;
+      await sql`update estimates set graded_at = now(), hit = ${hit}, outcome = ${JSON.stringify(o)}::jsonb where id = ${f.id} and graded_at is null`;
     }
     await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify(outcome)}::jsonb where id = ${b.id} and graded_at is null`;
     graded++;
@@ -567,46 +571,47 @@ export type OptionsBoard = {
   alpaca: { connected: boolean; paused: { status: number; until: string } | null };
 };
 
-export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsBoard> {
-  const sql = await getSql();
-  let board = (await readKv<BoardCache>(sql, BOARD_KEY))?.value ?? null;
-  const [latest] = await sql<{ slot: string | null; n: number }>`select max(slot) as slot, count(*) as n from estimates where kind = ${DAY_KIND} and subject = 'occ'`;
-  if (latest?.slot && (!board || board.day !== latest.slot)) board = await buildBoard(sql, latest.slot);
-  const chains = Object.values((await readKv<Chains>(sql, CHAINS_KEY))?.value ?? {}).sort((a, b) => (a.symbol < b.symbol ? -1 : 1));
-  const today = now.toISOString().slice(0, 10);
-  const rows = await sql<{ kind: string; subject: string; slot: string; detail: unknown; outcome: unknown }>`select kind, subject, slot, detail, outcome from estimates where kind in (${FLAG_KINDS.call}, ${FLAG_KINDS.put})`;
+/** The test's tallies, kept in kv between views: they change only when a row is written or graded, or the day changes. */
+const TALLY_KEY = "options-tally";
+type KeptTally = { key: string; arms: ArmTally[] };
+
+type FlagDbRow = { kind: string; subject: string; slot: string; detail: unknown; outcome: unknown };
+
+function flagRowOf(r: FlagDbRow): FlagRow {
+  const numOr = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const arm: Arm = r.kind === FLAG_KINDS.call ? "call" : "put";
+  const o = r.outcome == null ? null : asJson<{ ret?: number; base?: number; noPrice?: boolean }>(r.outcome);
+  const d = (r.detail == null ? null : asJson<Partial<FlagDetail>>(r.detail)) ?? {};
+  return { arm, symbol: r.subject, name: typeof d.name === "string" ? d.name : null, day: r.slot, calls: numOr(d.calls), puts: numOr(d.puts), total: numOr(d.total), callShare: numOr(d.callShare), usual: numOr(d.usual), multiple: numOr(d.multiple), sessions: numOr(d.sessions), ret: numOr(o?.ret), base: numOr(o?.base), noPrice: o?.noPrice === true, earnings: typeof d.earnings === "boolean" ? d.earnings : null };
+}
+
+/** Both arms' tallies from every stored flag and base day. Reads every flag row and, at decision time, every base day's returns for the placebo. */
+async function computeTallies(sql: Sql, today: string): Promise<ArmTally[]> {
+  const rows = await sql<FlagDbRow>`select kind, subject, slot, jsonb_build_object('earnings', detail->'earnings') as detail, outcome from estimates where kind in (${FLAG_KINDS.call}, ${FLAG_KINDS.put})`;
   const graded: GradedFlag[] = [];
   const written: Record<Arm, number> = { call: 0, put: 0 };
   const missing: Missing = { flags: [], bases: [] };
-  const flagRows: FlagRow[] = [];
-  const numOr = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
   for (const r of rows) {
-    const arm: Arm = r.kind === FLAG_KINDS.call ? "call" : "put";
-    written[arm]++;
-    const o = r.outcome == null ? null : asJson<{ ret?: number; base?: number; noPrice?: boolean }>(r.outcome);
-    const d = (r.detail == null ? null : asJson<Partial<FlagDetail>>(r.detail)) ?? {};
-    flagRows.push({ arm, symbol: r.subject, name: typeof d.name === "string" ? d.name : null, day: r.slot, calls: numOr(d.calls), puts: numOr(d.puts), total: numOr(d.total), callShare: numOr(d.callShare), usual: numOr(d.usual), multiple: numOr(d.multiple), sessions: numOr(d.sessions), ret: numOr(o?.ret), base: numOr(o?.base), noPrice: o?.noPrice === true, earnings: typeof d.earnings === "boolean" ? d.earnings : null });
-    if (o && typeof o.ret === "number" && typeof o.base === "number") graded.push({ arm, symbol: r.subject, day: r.slot, ret: o.ret, base: o.base, earnings: asJson<FlagDetail>(r.detail).earnings ?? null });
-    else if (o?.noPrice) missing.flags.push({ arm, day: r.slot });
+    const f = flagRowOf(r);
+    written[f.arm]++;
+    if (f.ret != null && f.base != null) graded.push({ arm: f.arm, symbol: f.symbol, day: f.day, ret: f.ret, base: f.base, earnings: f.earnings });
+    else if (f.noPrice) missing.flags.push({ arm: f.arm, day: f.day });
   }
   const baseCounts = await sql<{ slot: string; n: number | null; missing: number | null }>`select slot, (outcome->>'n')::float8 as n, (outcome->>'missing')::float8 as missing from estimates where kind = ${BASE_KIND} and outcome is not null`;
   for (const b of baseCounts) if (b.n != null && b.missing != null) missing.bases.push({ day: b.slot, n: b.n, missing: b.missing });
-  // Sessions stored since registration whose OCC file came too late for the test window (no base row written).
-  let skippedDays = 0;
-  if (REGISTERED_ON != null) {
-    const [s] = await sql<{ n: number }>`select count(*) as n from estimates d where d.kind = ${DAY_KIND} and d.subject = 'occ' and d.slot >= ${REGISTERED_ON} and not exists (select 1 from estimates b where b.kind = ${BASE_KIND} and b.subject = 'all' and b.slot = d.slot)`;
-    skippedDays = s?.n ?? 0;
-  }
   const arms: ArmTally[] = [];
+  let pool: Map<string, number[]> | null = null;
   for (const arm of ["call", "put"] as Arm[]) {
     let t = armTally(arm, graded, written[arm], today, REGISTERED_ON, undefined, missing);
     if (t.status === "PASS" || t.status === "NO EDGE") {
-      // Decision time: run the placebo on every optionable stock's excess return on the same days.
-      const pool = new Map<string, number[]>();
-      const bases = await sql<{ slot: string; outcome: unknown }>`select slot, outcome from estimates where kind = ${BASE_KIND} and outcome is not null`;
-      for (const b of bases) {
-        const o = asJson<{ mean?: number; rets?: number[] }>(b.outcome);
-        if (typeof o.mean === "number" && Array.isArray(o.rets)) pool.set(b.slot, o.rets.map((r) => r - o.mean!));
+      // Decision time: run the placebo on every optionable stock's excess return on the same days (read once for both arms).
+      if (!pool) {
+        pool = new Map<string, number[]>();
+        const bases = await sql<{ slot: string; outcome: unknown }>`select slot, outcome from estimates where kind = ${BASE_KIND} and outcome is not null`;
+        for (const b of bases) {
+          const o = asJson<{ mean?: number; rets?: number[] }>(b.outcome);
+          if (typeof o.mean === "number" && Array.isArray(o.rets)) pool.set(b.slot, o.rets.map((r) => r - o.mean!));
+        }
       }
       t = armTally(arm, graded, written[arm], today, REGISTERED_ON, pool, missing);
       // A day still waiting to be graded, on or before the day the count was reached, could change the decision
@@ -619,8 +624,42 @@ export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsB
     }
     arms.push(t);
   }
+  return arms;
+}
+
+export async function loadOptionsBoard(now: Date = new Date()): Promise<OptionsBoard> {
+  const sql = await getSql();
+  let board = (await readKv<BoardCache>(sql, BOARD_KEY))?.value ?? null;
+  const [latest] = await sql<{ slot: string | null; n: number }>`select max(slot) as slot, count(*) as n from estimates where kind = ${DAY_KIND} and subject = 'occ'`;
+  if (latest?.slot && (!board || board.day !== latest.slot)) {
+    // Rebuilt once and kept, not rebuilt on every view.
+    board = await buildBoard(sql, latest.slot);
+    if (board) await writeKv(sql, BOARD_KEY, board).catch(() => undefined);
+  }
+  const chains = Object.values((await readKv<Chains>(sql, CHAINS_KEY))?.value ?? {}).sort((a, b) => (a.symbol < b.symbol ? -1 : 1));
+  const today = now.toISOString().slice(0, 10);
+  // Only the flags the page shows are read in full.
+  const shown = await sql<FlagDbRow>`select kind, subject, slot, detail, outcome from estimates where kind in (${FLAG_KINDS.call}, ${FLAG_KINDS.put}) order by slot desc, subject limit ${FLAGS_SHOWN}`;
+  const [fingerprint] = await sql<{ n: number; graded: number; last: string | null; bases: number }>`
+    select count(*) filter (where kind in (${FLAG_KINDS.call}, ${FLAG_KINDS.put}))::int as n,
+           count(graded_at)::int as graded, max(graded_at)::text as last,
+           count(*) filter (where kind = ${BASE_KIND})::int as bases
+    from estimates where kind in (${FLAG_KINDS.call}, ${FLAG_KINDS.put}, ${BASE_KIND})`;
+  const key = `${today}|${REGISTERED_ON ?? ""}|${fingerprint?.n ?? 0}|${fingerprint?.graded ?? 0}|${fingerprint?.bases ?? 0}|${fingerprint?.last ?? ""}`;
+  let kept = (await readKv<KeptTally>(sql, TALLY_KEY))?.value ?? null;
+  if (!kept || kept.key !== key) {
+    kept = { key, arms: await computeTallies(sql, today) };
+    // A verdict still waiting on an ungraded day depends on the clock (due_at < now()), so only keep settled tallies.
+    if (!kept.arms.some((t) => /^Waiting for /.test(t.note ?? ""))) await writeKv(sql, TALLY_KEY, kept).catch(() => undefined);
+  }
+  // Sessions stored since registration whose OCC file came too late for the test window (no base row written).
+  let skippedDays = 0;
+  if (REGISTERED_ON != null) {
+    const [s] = await sql<{ n: number }>`select count(*) as n from estimates d where d.kind = ${DAY_KIND} and d.subject = 'occ' and d.slot >= ${REGISTERED_ON} and not exists (select 1 from estimates b where b.kind = ${BASE_KIND} and b.subject = 'all' and b.slot = d.slot)`;
+    skippedDays = s?.n ?? 0;
+  }
   const pause = (await readKv<AlpacaPause>(sql, ALPACA_PAUSE_KEY))?.value;
   const alpaca = { connected: alpacaKeys() != null, paused: pause && Date.parse(pause.until) > now.getTime() ? { status: pause.status, until: pause.until } : null };
-  flagRows.sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : a.symbol < b.symbol ? -1 : 1));
-  return { board, flags: flagRows.slice(0, FLAGS_SHOWN), flagsStored: flagRows.length, chains, storedDays: latest?.n ?? 0, registeredOn: REGISTERED_ON, arms, skippedDays, refusals: await refusals(sql), alpaca };
+  const flagRows = shown.map(flagRowOf).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : a.symbol < b.symbol ? -1 : 1));
+  return { board, flags: flagRows, flagsStored: fingerprint?.n ?? flagRows.length, chains, storedDays: latest?.n ?? 0, registeredOn: REGISTERED_ON, arms: kept.arms, skippedDays, refusals: await refusals(sql), alpaca };
 }

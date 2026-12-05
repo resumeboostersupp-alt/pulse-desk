@@ -11,6 +11,8 @@ import { picksEngineResults } from "@/lib/picks-engine-results";
 import { PAPER_START, type PaperAccount } from "@/lib/paper-account";
 
 const pct = (x: number | null | undefined, digits = 0) => (x == null || !Number.isFinite(x) ? "not known" : `${Math.abs(x * 100).toFixed(digits)}%`);
+/** A worst fall as a positive share, or "–" when it is not known (never "0%"). */
+const fallText = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${Math.abs(x * 100).toFixed(0)}%`);
 const signedPct = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "not known" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
 const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "not known" : `$${x.toFixed(2)}`);
 const dollars = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "not known" : `$${Math.round(x).toLocaleString("en-US")}`);
@@ -401,7 +403,7 @@ function Record({ board, history }: { board: PicksBoard | null; history: PicksRe
             <li>
               {monthsWord(rec.months)} graded. The highest-ranked list at equal amounts, after costs and with no stops,{" "}
               {rec.months >= 12 ? `returned ${signedPct(rec.list?.yearly)} a year, against ${signedPct(rec.average?.yearly)} for the average stock.` : `returned ${signedPct(total(t?.buyMonths ?? [], "port"))} over those months in all, against ${signedPct(total(t?.buyMonths ?? [], "yard"))} for the average stock. A yearly figure is not shown before 12 months.`}{" "}
-              Worst fall from a peak: {pct(Math.abs(rec.list?.worstFall ?? 0))}, against {pct(Math.abs(rec.average?.worstFall ?? 0))} for the average stock.
+              Worst fall from a peak: {fallText(rec.list?.worstFall)}, against {fallText(rec.average?.worstFall)} for the average stock.
             </li>
             <li>
               Counting each pick once for each graded month it was listed ({rec.stockMonths.toLocaleString("en-US")} in all), {pct(rec.beat)} beat the average stock that month and {pct(rec.trailed)} did not; {pct(rec.lost)} lost money that month. {rec.stoppedOut ? `${rec.stoppedOut} were sold at their stop in the account with stops.` : ""}

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/collect")({
           return new Response("Not allowed", { status: 401 });
         }
         try {
-          const { runCollector, runBets } = await import("@/lib/ledger.server");
+          const { runBets } = await import("@/lib/ledger.server");
           const params = new URL(request.url).searchParams;
           // The prediction-market list alone: slow, so it has its own call.
           if (params.get("only") === "bets") {
@@ -35,7 +35,10 @@ export const Route = createFileRoute("/api/collect")({
             const { showEstimates } = await import("@/lib/ledger.server");
             return Response.json({ kind: show, rows: await showEstimates(show.replace(/[^a-z0-9-]/gi, ""), Number(params.get("limit") ?? 200)) });
           }
-          const report = await runCollector({ forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now", forcePlays: params.get("plays") === "now" });
+          // The same one-run-at-a-time lease as the nudge (audit H5): a run already under way is not doubled.
+          const { runClaimed } = await import("@/lib/ledger.server");
+          const report = await runClaimed({ source: "collect route", forceEntries: params.get("entries") === "now", forceScan: params.get("scan") === "now", forcePlays: params.get("plays") === "now" });
+          if (!report) return Response.json({ ok: true, ran: false, note: "Another collector run is under way, so this one did not start." });
           return Response.json(report, { status: report.ok ? 200 : 207 });
         } catch (error) {
           // Only an authorized caller reaches this, so the reason is safe to return.

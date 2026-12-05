@@ -24,7 +24,8 @@
 // "cheap-refusal" and the section's reads stop for a day; no other client is tried.
 import { getSql, type Sql } from "@/lib/db";
 import { ARMS, armA, armBTop, CHEAP_RULE, dayStats, rankArm, type ArmId, type Bars, type DayStats } from "@/lib/cheap-screen";
-import { armTally, BASE_KIND, baseTally, cheapCandidates, dueAtFor, FORWARD_KINDS, givenUp, gradeBase, gradeFlag, type ArmTally, type BaseAggregate, type BaseRecord, type BaseTally, type FlagRecord } from "@/lib/cheap-forward";
+import { armTally, BASE_KIND, baseTally, cheapCandidates, dueAtFor, FORWARD_KINDS, givenUp, gradeBase, gradeFlag, VANISHED, type ArmTally, type BaseAggregate, type BaseRecord, type BaseTally, type FlagRecord } from "@/lib/cheap-forward";
+import { closeMinuteOf, lastClosedSession, newYorkNow } from "@/lib/nyse-calendar";
 
 const UA = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
 const HOST = "query1.finance.yahoo.com";
@@ -73,10 +74,24 @@ async function coolingOff(sql: Sql, now: Date): Promise<boolean> {
   return Number.isFinite(at) && now.getTime() - at < COOL_OFF_MS;
 }
 
-/** True from the US close (21:00 UTC) until shortly before the next open (13:00 UTC). Same window as the collector's scan. */
-const afterClose = (now: Date) => now.getUTCHours() >= 21 || now.getUTCHours() < 13;
-/** The session a run belongs to: today's once it has closed, otherwise the one before. */
-const sessionLabel = (now: Date) => new Date(now.getTime() - (now.getUTCHours() >= 21 ? 0 : 86400000)).toISOString().slice(0, 10);
+/** Minutes after the New York close before the day's bars are read as final. */
+const SETTLE_MINUTES = 20;
+/**
+ * True from 20 minutes after the New York close (1 pm on a half day) until 9:00 the next session morning, and all day
+ * on weekends and holidays. Read on New York time, so it does not shift with daylight saving.
+ */
+const afterClose = (now: Date) => {
+  const { day, minute } = newYorkNow(now.getTime());
+  const close = closeMinuteOf(day);
+  return close == null || minute < 9 * 60 || minute >= close + SETTLE_MINUTES;
+};
+/** The session a run belongs to: the newest one that has closed. */
+const sessionLabel = (now: Date) => lastClosedSession(now.getTime(), SETTLE_MINUTES);
+/** Today's New York date while its session is open or still settling, else null: a bar with that date is not final. */
+const unfinishedDay = (now: Date): string | null => {
+  const { day } = newYorkNow(now.getTime());
+  return closeMinuteOf(day) != null && lastClosedSession(now.getTime(), SETTLE_MINUTES) < day ? day : null;
+};
 
 type SparkSeries = { days: string[]; closes: number[] };
 
@@ -172,7 +187,7 @@ export async function collectCheap(sql: Sql, options: { now?: Date; force?: bool
       let newest: string | null = null;
       const closes = new Map<string, number[]>();
       // A forced run during the session must not write today's unfinished bar as a close.
-      const openDay = afterClose(now) ? null : now.toISOString().slice(0, 10);
+      const openDay = unfinishedDay(now);
       for (const [s, raw] of spark) {
         const v = openDay && raw.days[raw.days.length - 1] === openDay ? { days: raw.days.slice(0, -1), closes: raw.closes.slice(0, -1) } : raw;
         closes.set(s, v.closes);
@@ -301,19 +316,28 @@ export async function gradeCheap(sql: Sql, now: Date = new Date()): Promise<stri
   }
   let graded = 0;
   let closed = 0;
+  let vanished = 0;
+  // The newest session the market has closed, for grading a stock that stopped trading on the closes it has.
+  const marketLast = lastClosedSession(now.getTime());
   for (const row of due) {
     if (row.kind === BASE_KIND) continue;
-    const o = gradeFlag(row.slot, Number(row.quoted), series.get(row.subject));
+    const own = series.get(row.subject);
+    const o = gradeFlag(row.slot, Number(row.quoted), own, marketLast);
     if (o) {
       await sql`update estimates set graded_at = now(), hit = ${o.jump}, outcome = ${JSON.stringify(o)}::jsonb where id = ${row.id} and graded_at is null`;
       graded += 1;
     } else if (givenUp(row.slot, now)) {
-      await sql`update estimates set graded_at = now(), hit = null, outcome = ${JSON.stringify({ noPrice: true })}::jsonb where id = ${row.id} and graded_at is null`;
-      closed += 1;
+      // No series at all after every retry: the stock has left the feed, which for a cheap stock is mostly a
+      // delisting. It is counted as a fall, not dropped (see cheap-forward.ts). A series without the flag day
+      // (re-dated or re-adjusted) is still closed with no price.
+      const outcome = own ? { noPrice: true } : VANISHED;
+      await sql`update estimates set graded_at = now(), hit = ${own ? null : false}, outcome = ${JSON.stringify(outcome)}::jsonb where id = ${row.id} and graded_at is null`;
+      if (own) closed += 1;
+      else vanished += 1;
     }
   }
   for (const b of bases) {
-    const agg = gradeBase(b.slot, b.detail.members, series);
+    const agg = gradeBase(b.slot, b.detail.members, series, marketLast);
     if (agg) {
       await sql`update estimates set graded_at = now(), outcome = ${JSON.stringify(agg)}::jsonb where id = ${b.id} and graded_at is null`;
       graded += 1;
@@ -322,7 +346,7 @@ export async function gradeCheap(sql: Sql, now: Date = new Date()): Promise<stri
       closed += 1;
     }
   }
-  return `cheap graded ${graded}${closed ? `, ${closed} closed without prices` : ""}`;
+  return `cheap graded ${graded}${vanished ? `, ${vanished} gone from the feed counted as falls` : ""}${closed ? `, ${closed} closed without prices` : ""}`;
 }
 
 // ------------------------------------------------------------------ the board
@@ -339,47 +363,60 @@ export type CheapBoard = {
   refusal: { status: number; at: string } | null;
 };
 
+/** The record's counts, kept in kv between views: they change only when a row is graded or the day changes. */
+const TALLY_KEY = "cheap-tally";
+type KeptTally = { key: string; arms: Record<ArmId, ArmTally>; base: BaseTally };
+
 export async function loadCheapRecord(now: Date = new Date()): Promise<CheapBoard> {
   const sql = await getSql();
-  const rows = await sql<{ kind: string; subject: string; slot: string; quoted: number | null; detail: unknown; outcome: unknown; graded_at: string | null }>`
-    select kind, subject, slot, quoted, detail, outcome, graded_at::text as graded_at from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B}, ${BASE_KIND}) order by slot`;
+  const day = now.toISOString().slice(0, 10);
+  // The flags are small (at most 40 a session). The base rows are not: each carries every member and every return,
+  // so only what the board needs is read from them, and the full returns only when the counts must be redone.
+  const flagRows = await sql<{ kind: string; subject: string; slot: string; detail: unknown; outcome: unknown }>`
+    select kind, subject, slot, detail, outcome from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B}) order by slot`;
+  const [latestRow] = await sql<{ slot: string; counted: unknown; members: number | null }>`
+    select slot, detail->'counted' as counted, jsonb_array_length(detail->'members') as members from estimates where kind = ${BASE_KIND} order by slot desc limit 1`;
+  const [fingerprint] = await sql<{ n: number; graded: number; last: string | null }>`
+    select count(*)::int as n, count(graded_at)::int as graded, max(graded_at)::text as last from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B}, ${BASE_KIND})`;
+  const key = `${day}|${fingerprint?.n ?? 0}|${fingerprint?.graded ?? 0}|${fingerprint?.last ?? ""}`;
+
   const flags: FlagRecord[] = [];
-  const base: BaseRecord[] = [];
-  let latest: { day: string; detail: BaseDetail } | null = null;
   const today: Record<ArmId, CheapRow[]> = { A: [], B: [] };
-  for (const r of rows) {
+  for (const r of flagRows) {
     const outcome = r.outcome == null ? null : asJson<Record<string, unknown>>(r.outcome);
-    if (r.kind === BASE_KIND) {
-      const detail = asJson<BaseDetail>(r.detail);
-      base.push({ day: r.slot, agg: outcome && !outcome.noPrice ? (outcome as unknown as BaseAggregate) : null });
-      if (!latest || r.slot > latest.day) latest = { day: r.slot, detail };
-      continue;
-    }
     const arm: ArmId = r.kind === FORWARD_KINDS.A ? "A" : "B";
     const noPrice = outcome?.noPrice === true;
     flags.push({ arm, symbol: r.subject, day: r.slot, outcome: outcome && !noPrice ? (outcome as unknown as FlagRecord["outcome"]) : null, noPrice });
-  }
-  if (latest) {
-    for (const r of rows) {
-      if (r.slot !== latest.day || r.kind === BASE_KIND) continue;
+    if (latestRow && r.slot === latestRow.slot) {
       const d = asJson<FlagDetail>(r.detail);
-      today[r.kind === FORWARD_KINDS.A ? "A" : "B"].push({ symbol: r.subject, name: d.name, close: d.close, ret20: d.ret20, volumeMultiple: d.volumeMultiple, rank: d.rank });
+      today[arm].push({ symbol: r.subject, name: d.name, close: d.close, ret20: d.ret20, volumeMultiple: d.volumeMultiple, rank: d.rank });
     }
   }
-  const day = now.toISOString().slice(0, 10);
+
+  let kept = (await readKv<KeptTally>(sql, TALLY_KEY))?.value ?? null;
+  if (!kept || kept.key !== key) {
+    const baseRows = await sql<{ slot: string; outcome: unknown }>`select slot, outcome from estimates where kind = ${BASE_KIND} order by slot`;
+    const base: BaseRecord[] = baseRows.map((r) => {
+      const outcome = r.outcome == null ? null : asJson<Record<string, unknown>>(r.outcome);
+      return { day: r.slot, agg: outcome && !outcome.noPrice ? (outcome as unknown as BaseAggregate) : null };
+    });
+    kept = { key, arms: { A: armTally("A", flags, base, day), B: armTally("B", flags, base, day) }, base: baseTally(base) };
+    await writeKv(sql, TALLY_KEY, kept).catch(() => undefined);
+  }
+  const counted = latestRow?.counted == null ? null : asJson<Partial<Record<ArmId, string[]>>>(latestRow.counted);
   const stage = (await readKv<Stage>(sql, STAGE_KEY))?.value ?? null;
   const refusal = (await readKv<{ status: number; at: string }>(sql, REFUSAL_KEY))?.value ?? null;
   return {
-    day: latest?.day ?? null,
-    groupSize: latest?.detail.members.length ?? 0,
+    day: latestRow?.slot ?? null,
+    groupSize: Number(latestRow?.members ?? 0),
     arms: ARMS.map((a) => ({
       ...a,
       rows: today[a.id].sort((x, y) => x.rank - y.rank),
-      counted: latest?.detail.counted?.[a.id]?.length ?? 0,
-      forward: armTally(a.id, flags, base, day),
+      counted: counted?.[a.id]?.length ?? 0,
+      forward: kept!.arms[a.id],
     })),
-    base: baseTally(base),
+    base: kept.base,
     stage: stage ? { label: stage.label, day: stage.day, phase: stage.phase, todo: stage.todo.length, read: stage.read } : null,
-    refusal: refusal && Date.now() - Date.parse(refusal.at) < COOL_OFF_MS ? refusal : null,
+    refusal: refusal && now.getTime() - Date.parse(refusal.at) < COOL_OFF_MS ? refusal : null,
   };
 }

@@ -1,0 +1,199 @@
+// Pure arithmetic and labels for the Futures and Currencies tabs' extra sections (tab-extras.server.ts reads the
+// data). No imports at load time, so the browser bundle and the tests can use it freely.
+// Everything here describes prices and positions already published; none of it is a forecast, and none of it has
+// been tested here as a signal.
+
+export type Close = { t: number; c: number };
+
+export type Changes = {
+  price: number | null;
+  /** When the last close was printed, ms. */
+  lastAt: number | null;
+  d1: number | null;
+  w1: number | null;
+  m1: number | null;
+  y1: number | null;
+  lo52: number | null;
+  hi52: number | null;
+  /** Where the price sits between the 52-week low (0) and high (1). */
+  place52: number | null;
+  /** Number of daily closes the figures rest on. */
+  closes: number;
+};
+
+const DAY = 86400_000;
+const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+
+/**
+ * Changes over a day (the previous close), a week, a month and a year (the last close on or before that many
+ * calendar days back), and the place in the range of the last 52 weeks' daily closes. A period the history does not
+ * reach is null, never a guess.
+ */
+export function changesFrom(input: Close[]): Changes {
+  const bars = input.filter((b) => b && finite(b.t) && finite(b.c) && b.c > 0).sort((a, b) => a.t - b.t);
+  const blank: Changes = { price: null, lastAt: null, d1: null, w1: null, m1: null, y1: null, lo52: null, hi52: null, place52: null, closes: bars.length };
+  if (!bars.length) return blank;
+  const last = bars[bars.length - 1];
+  const back = (days: number): number | null => {
+    const cut = last.t - days * DAY;
+    // Must reach at least that far back: the first close has to be on or before the cut.
+    if (bars[0].t > cut + DAY / 2) return null;
+    let at: Close | null = null;
+    for (const b of bars) {
+      if (b.t <= cut + DAY / 2) at = b;
+      else break;
+    }
+    return at ? last.c / at.c - 1 : null;
+  };
+  const year = bars.filter((b) => b.t >= last.t - 365 * DAY);
+  const lo = Math.min(...year.map((b) => b.c));
+  const hi = Math.max(...year.map((b) => b.c));
+  const span = year.length >= 2 && year[0].t <= last.t - 300 * DAY;
+  return {
+    price: last.c,
+    lastAt: last.t,
+    d1: bars.length >= 2 ? last.c / bars[bars.length - 2].c - 1 : null,
+    w1: back(7),
+    m1: back(30),
+    y1: back(365),
+    lo52: span ? lo : null,
+    hi52: span ? hi : null,
+    place52: span && hi > lo ? (last.c - lo) / (hi - lo) : null,
+    closes: bars.length,
+  };
+}
+
+/** The futures root of a Yahoo symbol: "GC=F" is GC. */
+export const futuresRoot = (feed: string): string => String(feed ?? "").toUpperCase().replace(/=F$/, "");
+
+const GROUPS: Array<[string, string[]]> = [
+  ["Stock indexes", ["ES", "NQ", "YM", "RTY", "MES", "MNQ", "MYM", "M2K", "NKD"]],
+  ["Interest rates", ["ZN", "ZB", "ZF", "ZT", "UB", "TN", "SR3", "ZQ"]],
+  ["Energy", ["CL", "BZ", "NG", "RB", "HO", "QM", "MCL"]],
+  ["Metals", ["GC", "SI", "HG", "PL", "PA", "MGC", "SIL", "ALI"]],
+  ["Grains and oilseeds", ["ZC", "ZW", "ZS", "ZL", "ZM", "ZO", "ZR", "KE"]],
+  ["Softs and livestock", ["KC", "SB", "CC", "CT", "OJ", "LE", "HE", "GF", "LBS", "LBR"]],
+  ["Currencies", ["6E", "6J", "6B", "6A", "6C", "6S", "6N", "6M", "DX"]],
+  ["Crypto", ["BTC", "MBT", "ETH", "MET"]],
+];
+export const FUTURES_GROUP_ORDER = [...GROUPS.map(([g]) => g), "Other"];
+
+/** The kind of market a future is, by its root. One not in the table is "Other". */
+export function futuresGroup(feed: string): string {
+  const root = futuresRoot(feed);
+  for (const [group, roots] of GROUPS) if (roots.includes(root)) return group;
+  return "Other";
+}
+
+/** The key the CFTC table (outside/cftc.ts marketFor) knows a board market by: "GC=F" is GC, "EURUSD=X" EUR, "JPY=X" JPY; a cross maps to nothing. */
+export function cftcKey(feed: string, kind: "futures" | "fx"): string {
+  const s = String(feed ?? "").toUpperCase();
+  if (kind === "futures") return futuresRoot(s);
+  // The CFTC's currency futures are each priced against the dollar, so only the dollar pairs map: a cross such as
+  // EUR/JPY has no single future behind it.
+  const pair = s.replace(/=X$/, "");
+  if (pair === "EURUSD" || pair === "EUR") return "EUR";
+  if (pair === "JPY" || pair === "USDJPY") return "JPY";
+  return pair;
+}
+
+export type CotWeekLite = { date: string; largeSpecNet: number; openInterest: number; netShareOfOpenInterest: number };
+export type CotLine = {
+  plain: string;
+  reportDate: string;
+  /** Large speculators' net contracts (long minus short). */
+  net: number;
+  /** Net as a share of open interest. */
+  share: number;
+  /** Net contracts against the week before; null when that week is missing. */
+  change: number | null;
+  /** The previous report's date, when there is one. */
+  prevDate: string | null;
+};
+
+/** The latest week and its change against the report before it. Weeks oldest first. */
+export function cotLine(plain: string, weeks: CotWeekLite[]): CotLine | null {
+  const ok = weeks.filter((w) => w && /^\d{4}-\d{2}-\d{2}$/.test(w.date) && finite(w.largeSpecNet) && finite(w.netShareOfOpenInterest));
+  if (!ok.length) return null;
+  const last = ok[ok.length - 1];
+  const prev = ok.length >= 2 ? ok[ok.length - 2] : null;
+  // A previous report more than three weeks before is not "last week".
+  const near = prev && Date.parse(`${last.date}T00:00:00Z`) - Date.parse(`${prev.date}T00:00:00Z`) <= 21 * DAY ? prev : null;
+  return { plain, reportDate: last.date, net: last.largeSpecNet, share: last.netShareOfOpenInterest, change: near ? last.largeSpecNet - near.largeSpecNet : null, prevDate: near?.date ?? null };
+}
+
+/** Currencies whose policy rate the site reads (central-banks.ts for CAD, EUR, GBP; FRED for USD). */
+export type RateCcy = "USD" | "EUR" | "GBP" | "CAD";
+export type PolicyRate = { ccy: RateCcy; bank: string; rate: number; label: string; date: string; source: string; url: string };
+
+/** The two currencies of a board pair from its Yahoo symbol: "EURUSD=X" is EUR/USD, "JPY=X" is USD/JPY. */
+export function pairOf(feed: string): { base: string; quote: string } | null {
+  const s = String(feed ?? "").toUpperCase().replace(/=X$/, "");
+  if (/^[A-Z]{6}$/.test(s)) return { base: s.slice(0, 3), quote: s.slice(3) };
+  if (/^[A-Z]{3}$/.test(s)) return { base: "USD", quote: s };
+  return null;
+}
+
+export type RateGap = { base: string; quote: string; baseRate: number | null; quoteRate: number | null; gap: number | null; missing: string[] };
+
+/** The first currency's policy rate less the second's, in percentage points; the currencies with no rate are named. */
+export function rateGap(feed: string, rates: Partial<Record<string, PolicyRate>>): RateGap | null {
+  const pair = pairOf(feed);
+  if (!pair) return null;
+  const b = rates[pair.base]?.rate ?? null;
+  const q = rates[pair.quote]?.rate ?? null;
+  const missing = [pair.base, pair.quote].filter((c) => rates[c] == null);
+  return { base: pair.base, quote: pair.quote, baseRate: b, quoteRate: q, gap: b != null && q != null ? Math.round((b - q) * 1000) / 1000 : null, missing };
+}
+
+export const RATE_GAP_NOTE =
+  "A higher policy rate tends to attract money to that currency, but the rate gap has not been tested here as a signal.";
+
+/** A Cboe history CSV ("DATE,OPEN,HIGH,LOW,CLOSE", dates MM/DD/YYYY) as daily closes, oldest first. */
+export function parseCboeCloses(csv: string): Close[] {
+  const lines = String(csv ?? "").trim().split(/\r?\n/);
+  if (lines.length < 2 || !/^date,/i.test(lines[0].trim())) return [];
+  const head = lines[0].split(",").map((h) => h.trim().toUpperCase());
+  const ci = head.indexOf("CLOSE");
+  if (ci < 0) return [];
+  const out: Close[] = [];
+  for (const line of lines.slice(1)) {
+    const cells = line.split(",");
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((cells[0] ?? "").trim());
+    const c = Number(cells[ci]);
+    if (m && Number.isFinite(c) && c > 0) out.push({ t: Date.parse(`${m[3]}-${m[1]}-${m[2]}T21:00:00Z`), c });
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
+export type YieldRowLite = { date: string; values: Partial<Record<"2" | "5" | "10" | "30", number>> };
+export type YieldCard = { tenor: "2" | "5" | "10" | "30"; value: number; date: string; week: number | null; month: number | null };
+
+/** The latest published yield per tenor, and its change in percentage points over five and twenty-one published days. */
+export function yieldCards(rows: YieldRowLite[]): YieldCard[] {
+  const sorted = [...rows].filter((r) => r && /^\d{4}-\d{2}-\d{2}$/.test(r.date)).sort((a, b) => a.date.localeCompare(b.date));
+  const out: YieldCard[] = [];
+  for (const tenor of ["2", "5", "10", "30"] as const) {
+    const have = sorted.filter((r) => finite(r.values?.[tenor]));
+    if (!have.length) continue;
+    const last = have[have.length - 1];
+    const v = last.values[tenor] as number;
+    const ago = (n: number) => (have.length > n ? Math.round((v - (have[have.length - 1 - n].values[tenor] as number)) * 100) / 100 : null);
+    out.push({ tenor, value: v, date: last.date, week: ago(5), month: ago(21) });
+  }
+  return out;
+}
+
+/** Signed percent with two places, "–" when missing. */
+export const pctText = (x: number | null | undefined, d = 2): string => (finite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : "–");
+/** Percentage points, signed, "–" when missing. */
+export const ptsText = (x: number | null | undefined, d = 2): string => (finite(x) ? `${x >= 0 ? "+" : ""}${x.toFixed(d)} pts` : "–");
+/** A whole number with separators, signed when asked, "–" when missing. */
+export const countText = (x: number | null | undefined, signed = false): string =>
+  finite(x) ? `${signed && x > 0 ? "+" : ""}${Math.round(x).toLocaleString("en-US")}` : "–";
+/** A price at a sensible number of places, "–" when missing. */
+export function levelText(x: number | null | undefined): string {
+  if (!finite(x)) return "–";
+  const d = x >= 1000 ? 2 : x >= 10 ? 2 : x >= 1 ? 4 : 5;
+  return x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}

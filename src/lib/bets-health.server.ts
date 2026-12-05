@@ -3,7 +3,7 @@
 // one fails alone: a query that errors leaves its part of the picture empty rather than throwing. The rules that
 // judge the picture are in src/lib/bets-health.ts.
 import type { Sql } from "@/lib/db";
-import { parseKept, isCover, COOL_MS } from "@/lib/bets-guard";
+import { parseKept, isCover, COOL_MS, FIELD_RULE_SQL } from "@/lib/bets-guard";
 import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
 
 /** How far back the grading queue is counted: past the two-week void rule and the broken line of fifteen days. */
@@ -115,7 +115,7 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
       rows(
         sql,
         `with fields as (
-           select venue, event_id, (bool_or(exclusive) and count(*) >= 2) or (venue = 'kalshi' and count(*) >= 2 and sum(price) between 0.6 and 1.25) as field
+           select venue, event_id, ${FIELD_RULE_SQL} as field
            from bets where closes_at is null or closes_at > now() group by venue, event_id)
          select b.venue, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as n
          from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id

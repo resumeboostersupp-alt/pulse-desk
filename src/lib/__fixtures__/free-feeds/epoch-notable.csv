@@ -1,0 +1,23 @@
+Model,Organization,Publication date,Domain,Parameters,Training compute (FLOP),Link,Abstract,Open model weights?
+Gemini 4 Carbon,Google DeepMind,2026-11-10,"Language,Multimodal,Vision",,,https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/,"Line one, with a comma.
+Line two ""quoted"".",No
+Claude Mythos 5.2,Anthropic,2026-11-09,"Language,Multimodal,Vision",,,"https://www.anthropic.com/claude-fable-and-mythos-5-2 
+
+https://x.com/claudeai/status/2119867114450268322","Line one, with a comma.
+Line two ""quoted"".",
+Claude Fable 5.2,Anthropic,2026-11-09,"Language,Multimodal,Vision",,,"https://www.anthropic.com/claude-fable-and-mythos-5-2 
+
+https://x.com/claudeai/status/2119867114450268322","Line one, with a comma.
+Line two ""quoted"".",No
+Inkling 2 Small,Thinking Machines,2026-11-05,"Language,Vision,Multimodal",594000000000.0,2.13418e+23,"https://thinkingmachines.ai/news/inkling-2-small/ 
+
+https://venturebeat.com/technology/thinking-machines-launches-inkling-2-small-with-near-frontier-performance-on-enterprise-benchmarks","Line one, with a comma.
+Line two ""quoted"".",Yes
+Inkling 2 Small,Thinking Machines,2026-11-05,"Language,Vision,Multimodal",594000000000.0,2.13418e+23,"https://thinkingmachines.ai/news/inkling-2-small/ 
+
+https://venturebeat.com/technology/thinking-machines-launches-inkling-2-small-with-near-frontier-performance-on-enterprise-benchmarks","Line one, with a comma.
+Line two ""quoted"".",Yes
+Ripple-65B Preview,Ricursive Intelligence,2026-11-04,Language,65000000000.0,4.83717e+24,"https://www.ricursive.com/ripple
+
+https://huggingface.co/ricursiveAI/Ripple-65B-Preview ","Line one, with a comma.
+Line two ""quoted"".",Yes

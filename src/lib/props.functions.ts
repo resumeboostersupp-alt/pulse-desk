@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { loadNfl } from "@/lib/nfl.functions";
 import { kalshi } from "@/lib/odds.functions";
-import { nameKey } from "@/lib/odds";
-import { PROP_INFO, PROP_STATS, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PropStat } from "@/lib/props";
+import { nameKey, withCursor } from "@/lib/odds";
+import { logFor, notStarted, PROP_INFO, PROP_STATS, parseProp, parsePropEvent, propChance, recalibrate, statOf, type PlayerLog, type PropStat } from "@/lib/props";
 import { propsResults } from "@/lib/props-results";
 
 export type PropRow = {
@@ -24,23 +24,37 @@ export type PropGame = { key: string; day: string; label: string; when: string |
 // The exchange and the scoreboard spell a few teams differently.
 const SPELLINGS: Record<string, string[]> = { JAX: ["JAC", "JAX"], WSH: ["WAS", "WSH"], LAR: ["LA", "LAR"], LV: ["LV", "LVR"] };
 const spellings = (abbr: string) => SPELLINGS[abbr] ?? [abbr];
-export type PropBoard = { games: PropGame[]; contracts: number; throughWeek: number };
+export type PropBoard = {
+  games: PropGame[];
+  contracts: number;
+  throughWeek: number;
+  /** When this site read Kalshi's contracts (ISO). A kept copy keeps its first read time (audit H4). */
+  readAt?: string;
+  /** Stats whose contract list failed or stopped part way, so some of their ladders may be missing (audit H3). */
+  partial?: PropStat[];
+};
 
 type KMarket = { ticker?: string; event_ticker?: string; title?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; close_time?: string };
 
-let cache: { at: number; board: PropBoard } | null = null;
+let cache: { at: number; keepMs: number; board: PropBoard } | null = null;
 
 export const loadProps = createServerFn({ method: "GET" }).handler(async (): Promise<PropBoard> => {
-  if (cache && Date.now() - cache.at < 10 * 60 * 1000) return cache.board;
+  if (cache && Date.now() - cache.at < cache.keepMs) return notStarted(cache.board);
+  const readAt = new Date().toISOString();
   const { nflSeason } = await import("@/lib/nfl-season");
-  // Every player's earlier games, by name. Only finished games are in the season file.
-  const logs = new Map<string, Array<{ team: string; rush: number; recyds: number; rec: number }>>();
+  // Every player's earlier games, by player id, and the ids that go by each name. Only finished games are in the season file.
+  const byPid = new Map<string, PlayerLog>();
+  const pidsByName = new Map<string, string[]>();
   for (const game of [...nflSeason.games].sort((a, b) => a.week - b.week)) {
     for (const line of game.lines) {
-      const key = nameKey(line.name);
-      const list = logs.get(key) ?? [];
+      const id = line.pid || `name:${nameKey(line.name)}`;
+      const list = byPid.get(id) ?? [];
       list.push({ team: line.team, rush: statOf(line, "rush"), recyds: statOf(line, "recyds"), rec: statOf(line, "rec") });
-      logs.set(key, list);
+      byPid.set(id, list);
+      const key = nameKey(line.name);
+      const ids = pidsByName.get(key) ?? [];
+      if (!ids.includes(id)) ids.push(id);
+      pidsByName.set(key, ids);
     }
   }
   // Only games that have not kicked off are shown. Once a game starts, the
@@ -55,19 +69,23 @@ export const loadProps = createServerFn({ method: "GET" }).handler(async (): Pro
   } catch { /* with no schedule nothing can be shown as upcoming */ }
   const games = new Map<string, PropGame>();
   let contracts = 0;
+  const partial: PropStat[] = [];
   for (const stat of PROP_STATS) {
     const markets: KMarket[] = [];
     let cursor = "";
     // A full slate runs to a few thousand contracts a stat. Stopping early left whole games out and could cut a player's ladder in two.
     for (let page = 0; page < 20; page++) {
       try {
-        const data = (await kalshi(`/markets?series_ticker=${PROP_INFO[stat].series}&status=open&limit=200${cursor ? `&cursor=${cursor}` : ""}`)) as { markets?: KMarket[]; cursor?: string };
+        // The place in the list is passed encoded (audit M7): a raw "+", "/" or "=" broke the next page.
+        const data = (await kalshi(withCursor(`/markets?series_ticker=${PROP_INFO[stat].series}&status=open&limit=200`, cursor))) as { markets?: KMarket[]; cursor?: string };
         markets.push(...(data.markets ?? []));
         cursor = data.cursor ?? "";
         if (!cursor) break;
         // Paced, so a full slate is not sixty requests in a row.
         await new Promise((resolve) => setTimeout(resolve, 150));
       } catch {
+        // A page that failed leaves this stat's list short; the read is marked partial and kept only briefly.
+        partial.push(stat);
         break;
       }
     }
@@ -86,7 +104,7 @@ export const loadProps = createServerFn({ method: "GET" }).handler(async (): Pro
       const id = `${event.day}|${event.teams}|${nameKey(prop.name)}`;
       const seen = lines.get(id);
       if (seen && Math.abs(seen.crowd - 0.5) <= Math.abs(crowd - 0.5)) continue;
-      const log = logs.get(nameKey(prop.name)) ?? [];
+      const log = logFor(byPid, pidsByName, prop.name, event.teams, spellings);
       const history = log.map((g) => g[stat]);
       lines.set(id, {
         key: `${event.day}|${event.teams}`,
@@ -117,7 +135,10 @@ export const loadProps = createServerFn({ method: "GET" }).handler(async (): Pro
     games: [...games.values()].map((game) => ({ ...game, rows: game.rows.sort((a, b) => a.player.localeCompare(b.player) || a.stat.localeCompare(b.stat)) })).sort((a, b) => (a.when ?? a.day).localeCompare(b.when ?? b.day) || a.label.localeCompare(b.label)),
     contracts,
     throughWeek: nflSeason.throughWeek,
+    readAt,
+    partial,
   };
-  if (board.games.length) cache = { at: Date.now(), board };
-  return board;
+  // A read where a stat's list stopped part way is kept for a minute only, so truncated ladders are not served for ten (audit H3).
+  if (board.games.length) cache = { at: Date.now(), keepMs: partial.length ? 60 * 1000 : 10 * 60 * 1000, board };
+  return notStarted(board);
 });

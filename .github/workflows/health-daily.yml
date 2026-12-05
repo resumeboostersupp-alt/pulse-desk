@@ -1,0 +1,47 @@
+name: Daily health
+
+# Once a day, after the 12:15 collector cron, the 12:40 macro job and the 13:20 sources job, asks the live site to run
+# its standing health check (/api/health/daily): the collector's last day, the stored data against the exchange
+# calendar, every forward record, the source watch and readers' own pauses, the results files, and a smoke read of
+# each tab. The site answers 503 when any item is red; the job then fails and GitHub emails the repository's owner.
+# The printed list names every item, red first.
+on:
+  schedule:
+    - cron: "40 13 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: health-daily
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Run the daily health check
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o daily.json -w "%{http_code}" --max-time 280 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            https://pulse-desk-kappa-two.vercel.app/api/health/daily || echo 000)
+          python3 - <<'PY'
+          import json
+          try:
+              d = json.load(open("daily.json"))
+          except Exception:
+              print("The site gave no readable answer."); raise SystemExit(0)
+          c = d.get("counts") or {}
+          print(f"Overall: {d.get('level', 'unknown')} ({c.get('red', '–')} red, {c.get('amber', '–')} amber, {c.get('green', '–')} green), checked {d.get('at', '–')}.")
+          since = d.get("redSince") or {}
+          for level in ("red", "amber", "green"):
+              rows = [i for i in (d.get("items") or []) if i.get("level") == level]
+              if not rows: continue
+              print(f"\n{level.upper()} ({len(rows)}):")
+              for i in rows:
+                  extra = f" [red since {since[i['id']]}]" if level == "red" and i.get("id") in since else ""
+                  print(f" - {i.get('text')}{extra}")
+          PY
+          echo "HTTP $code"
+          test "$code" = "200"

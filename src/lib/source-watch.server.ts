@@ -2,24 +2,36 @@
 // reads the collectors' refusal records, lifts a never-ending hold after a week so the source gets one more try, and
 // stores the verdict in kv "source-watch" for the page and the daily alarm.
 import { checkConnections } from "@/lib/connections.server";
-import { judgeSources, PAUSE_KEYS, readPauses, updateHistory, type SourceHistory, type SourceWatch, type Stored } from "@/lib/source-watch";
+import { CONNECTIONS } from "@/lib/connections";
+import { judgeSources, PAUSE_KEYS, readPauses, updateHistory, updatePauseDays, type PauseDays, type SourceHistory, type SourceWatch, type Stored } from "@/lib/source-watch";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const HISTORY_KEY = "source-history";
+/** UTC days on which each refusal record was seen set, for the recurring-pause alarm. */
+const PAUSE_DAYS_KEY = "source-pause-days";
 export const WATCH_KEY = "source-watch";
 
 /**
  * When each reader that the connection check does not probe last stored anything. Limits allow for a long weekend
  * (these readers only work on trading days); short interest comes out twice a month and SEC figures are re-read weekly.
+ * The `reader-ok:*` rows are written by stampReader (src/lib/reader-stamp.ts) once a reader has been wired to it; until a
+ * reader writes its stamp the row is optional and left out, so it can never raise a false alarm.
  */
-const STORES: Array<{ id: string; name: string; limitHours: number; kv?: string; kvLike?: string; kind?: string; optional?: true }> = [
+export const STORES: Array<{ id: string; name: string; limitHours: number; kv?: string; kvLike?: string; kind?: string; optional?: true }> = [
   { id: "halts", name: "Trading halts (Nasdaq Trader)", limitHours: 100, kv: "halts-feed" },
   { id: "analyst-insider", name: "Analyst forecasts and insider trades (Nasdaq)", limitHours: 100, kind: "analyst-insider" },
   { id: "options-chains", name: "Option chains (Alpaca, Cboe)", limitHours: 100, kv: "options-chains" },
   { id: "premarket", name: "The pre-market scan (Alpaca)", limitHours: 100, kv: "premarket-scan" },
   { id: "short-interest", name: "Short interest (FINRA)", limitHours: 20 * 24, kv: "short-interest-index" },
   { id: "sec-facts", name: "Company filings (SEC)", limitHours: 9 * 24, kvLike: "sec-facts:%", optional: true },
+  // Rationed readers the connection check never probes. Read only when a page asks, so the limit is a week.
+  { id: "iem", name: "Iowa Environmental Mesonet climate reports", limitHours: 7 * 24, kv: "reader-ok:iem", optional: true },
+  { id: "nyt", name: "New York Times Article Search", limitHours: 7 * 24, kv: "reader-ok:nyt", optional: true },
+  { id: "gnews", name: "GNews", limitHours: 7 * 24, kv: "reader-ok:gnews", optional: true },
+  { id: "guardian", name: "The Guardian Open Platform", limitHours: 7 * 24, kv: "reader-ok:guardian", optional: true },
+  { id: "alpha-vantage", name: "Alpha Vantage", limitHours: 7 * 24, kv: "reader-ok:alpha-vantage", optional: true },
+  { id: "sec-efts", name: "SEC EDGAR full-text search", limitHours: 7 * 24, kv: "reader-ok:sec-efts", optional: true },
 ];
 
 async function storedAges(sql: Sql): Promise<Stored[]> {
@@ -41,20 +53,27 @@ async function storedAges(sql: Sql): Promise<Stored[]> {
   return out;
 }
 
+const HOST_OF = new Map(CONNECTIONS.map((c) => [c.id, c.host]));
+
 export async function runSourceWatch(sql: Sql, now: Date = new Date()): Promise<SourceWatch & { sources: Array<{ id: string; name: string; state: string; status: number | null; since: string; lastOk: string | null }> }> {
   const report = await checkConnections(sql);
   const [kept] = await sql<{ value: unknown }>`select value from kv where key = ${HISTORY_KEY}`;
   const history = updateHistory(kept ? asJson<SourceHistory>(kept.value) : {}, report);
   const rows = await sql<{ key: string; value: unknown; at: string | null }>`select key, value, at::text as at from kv where key = any(${Object.keys(PAUSE_KEYS)}::text[])`;
-  const pauses = readPauses(rows.map((r) => ({ ...r, value: asJson<unknown>(r.value) })), now.getTime());
+  const pauses = readPauses(rows.map((r) => ({ ...r, value: asJson<unknown>(r.value) })), now.getTime(), (id) => HOST_OF.get(id));
+  const [keptDays] = await sql<{ value: unknown }>`select value from kv where key = ${PAUSE_DAYS_KEY}`;
+  const pauseDays = updatePauseDays(keptDays ? asJson<PauseDays>(keptDays.value) ?? {} : {}, pauses, now.getTime());
   const lifted: string[] = [];
   for (const p of pauses) {
     if (!p.retry) continue;
-    await sql`delete from kv where key = ${p.key}`;
+    const field = PAUSE_KEYS[p.key]?.field;
+    // A pause kept inside a wider record loses only that field; the rest of the record stays.
+    if (field) await sql`update kv set value = value - ${field}::text, at = now() where key = ${p.key}`;
+    else await sql`delete from kv where key = ${p.key}`;
     lifted.push(`${p.source}: the hold from ${p.at.slice(0, 10)} was lifted so the reader gets one more try.`);
   }
-  const verdict = judgeSources(history, pauses.filter((p) => !p.retry), now.getTime(), lifted, await storedAges(sql));
-  for (const [key, value] of [[HISTORY_KEY, history], [WATCH_KEY, verdict]] as const) {
+  const verdict = judgeSources(history, pauses.filter((p) => !p.retry), now.getTime(), lifted, await storedAges(sql), pauseDays);
+  for (const [key, value] of [[HISTORY_KEY, history], [PAUSE_DAYS_KEY, pauseDays], [WATCH_KEY, verdict]] as const) {
     await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
   }
   // Each source's state, for ?detail=1. Names, states and times only.

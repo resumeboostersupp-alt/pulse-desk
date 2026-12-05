@@ -20,6 +20,7 @@ import { loadExams, type ExamRecord as ExamData } from "@/lib/exam-ledger.functi
 import { ExamRecord } from "@/components/exam-record";
 import { TestDetailView } from "@/components/test-figures";
 import { SourceWatchBlock } from "@/components/sources";
+import { verdictIs } from "@/lib/test-ledger";
 
 // The site's predictive model on one page: how a prediction is made, how accurate the price has been, what the
 // registered tests found, every outside source's track record, the forward paper record and what data is missing.
@@ -388,11 +389,11 @@ function AccuracySection({ tests }: { tests: RegisteredTest[] | null }) {
             : `The live audit read ${whole(k.bets)} settled ${k.bets === 1 ? "bet" : "bets"}${k.refused ? ` before ${k.refused}` : ""}, too few to say anything.`}{" "}
           {kr.rows ? (
             <>
-              Its record comes from its own trade history instead{kalshiTest ? `, registered ${kalshiTest.date} as ${kalshiTest.verdict === "descriptive record" ? "a descriptive record with no pass or fail" : `a test (${kalshiTest.verdict})`}` : ""}: on {whole(kr.rows)} price-and-outcome rows, bets whose scheduled date (the game's start, or the date the question names) fell from {day(kr.from)} to {day(kr.to)}, the price read a fixed time before that date scored a Brier of {num(kr.brier)} and a log loss of {num(kr.logLoss)}. A bet can be read at more than one time before that date, so rows are not separate bets.
+              Its record comes from its own trade history instead{kalshiTest ? `, registered ${kalshiTest.date} as ${verdictIs(kalshiTest.verdict, "descriptive record") ? "a descriptive record with no pass or fail" : `a test (${kalshiTest.verdict})`}` : ""}: on {whole(kr.rows)} price-and-outcome rows, bets whose scheduled date (the game's start, or the date the question names) fell from {day(kr.from)} to {day(kr.to)}, the price read a fixed time before that date scored a Brier of {num(kr.brier)} and a log loss of {num(kr.logLoss)}. A bet can be read at more than one time before that date, so rows are not separate bets.
             </>
           ) : kalshiTest ? (
             <>
-              An audit on Kalshi's own trade history is registered ({kalshiTest.date}): "{kalshiTest.claim}" {kalshiTest.verdict === "see results file" ? "Its results are not in yet." : `It reads: ${kalshiTest.verdict}.`}
+              An audit on Kalshi's own trade history is registered ({kalshiTest.date}): "{kalshiTest.claim}" {verdictIs(kalshiTest.verdict, "see results file") ? "Its results are not in yet." : `It reads: ${kalshiTest.verdict}.`}
             </>
           ) : tests ? (
             "An audit on Kalshi's own trade history is registered; its entry could not be read here."
@@ -441,7 +442,7 @@ function AccuracySection({ tests }: { tests: RegisteredTest[] | null }) {
 
 // ------------------------------------------------------------------ (3) the registered tests
 
-type Bucket = "passed" | "part" | "failed" | "too few" | "void" | "record" | "open";
+type Bucket = "passed" | "part" | "failed" | "too few" | "void" | "record" | "open" | "unrun";
 const BUCKETS: Array<{ id: Bucket | "all"; label: string }> = [
   { id: "all", label: "All" },
   { id: "passed", label: "Passed" },
@@ -451,6 +452,7 @@ const BUCKETS: Array<{ id: Bucket | "all"; label: string }> = [
   { id: "void", label: "Void or withdrawn" },
   { id: "record", label: "Records" },
   { id: "open", label: "Running" },
+  { id: "unrun", label: "Not yet run" },
 ];
 /** Each verdict's list and pill; the verdict itself is read from the test's results file through the ledger. */
 const VERDICT_PILL: Record<Verdict, { bucket: Bucket; tone: PillTone; label: string }> = {
@@ -462,6 +464,7 @@ const VERDICT_PILL: Record<Verdict, { bucket: Bucket; tone: PillTone; label: str
   withdrawn: { bucket: "void", tone: "muted", label: "Withdrawn" },
   "descriptive record": { bucket: "record", tone: "accent", label: "Record, no pass or fail" },
   running: { bucket: "open", tone: "muted", label: "Running" },
+  "not yet run": { bucket: "unrun", tone: "muted", label: "Not yet run" },
   "see results file": { bucket: "open", tone: "muted", label: "Not settled yet" },
 };
 const VERDICT_MEANING: Partial<Record<Verdict, string>> = {
@@ -470,6 +473,7 @@ const VERDICT_MEANING: Partial<Record<Verdict, string>> = {
   withdrawn: "A later entry found a fault in its measure and withdrew its result.",
   "descriptive record": "Published whatever it shows: a record with no pass or fail.",
   running: "A forward record: it fills over time and decides nothing until its count is reached.",
+  "not yet run": "Written down, with its pass rule, before any data was read; it has not been run yet, so it has decided nothing.",
 };
 
 const bucketOf = (t: RegisteredTest): Bucket => VERDICT_PILL[t.verdict]?.bucket ?? "open";
@@ -480,7 +484,7 @@ const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, 
 
 /** The register in one sentence: each verdict counted, passes named, and for each part-pass the parts that passed. */
 function ledgerSummary(tests: RegisteredTest[]): string {
-  const of = (v: Verdict) => tests.filter((t) => t.verdict === v);
+  const of = (v: Verdict) => tests.filter((t) => verdictIs(t.verdict, v));
   const passed = of("passed");
   const part = of("passed in part");
   const rest = [
@@ -490,6 +494,7 @@ function ledgerSummary(tests: RegisteredTest[]): string {
     of("withdrawn").length ? `${plural(of("withdrawn").length, "was", "were")} withdrawn` : "",
     of("descriptive record").length ? `${plural(of("descriptive record").length, "is a descriptive record", "are descriptive records")} with no pass or fail` : "",
     of("running").length ? `${plural(of("running").length, "is a forward record", "are forward records")} still running` : "",
+    of("not yet run").length ? `${plural(of("not yet run").length, "is written down but not yet run", "are written down but not yet run")}` : "",
     of("see results file").length ? `${of("see results file").length} cannot be settled from ${of("see results file").length === 1 ? "its file" : "their files"}` : "",
   ].filter(Boolean);
   const parts = [
@@ -525,7 +530,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
     return rows.sort((a, b) => pin(a.b) - pin(b.b) || b.t.date.localeCompare(a.t.date) || b.i - a.i);
   }, [tests]);
   const counts = useMemo(() => {
-    const c: Record<Bucket, number> = { passed: 0, part: 0, failed: 0, "too few": 0, void: 0, record: 0, open: 0 };
+    const c: Record<Bucket, number> = { passed: 0, part: 0, failed: 0, "too few": 0, void: 0, record: 0, open: 0, unrun: 0 };
     for (const r of ordered) c[r.b] += 1;
     return c;
   }, [ordered]);
@@ -552,7 +557,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
       id="model-tests"
       eyebrow="3 · Tests"
       title="What has passed, and what has not"
-      headline={`${tests.length} registered: ${counts.passed} passed, ${counts.part} passed in part, ${counts.failed} did not pass, ${counts["too few"]} too few to tell, ${counts.void} void or withdrawn, ${counts.record} ${counts.record === 1 ? "record" : "records"} with no pass or fail, ${tests.filter((t) => t.verdict === "running").length} running${tests.some((t) => t.verdict === "see results file") ? `, ${tests.filter((t) => t.verdict === "see results file").length} not settled from ${tests.filter((t) => t.verdict === "see results file").length === 1 ? "its file" : "their files"}` : ""}. Each test was written down, with its pass rule, before its data was read.`}
+      headline={`${tests.length} registered: ${counts.passed} passed, ${counts.part} passed in part, ${counts.failed} did not pass, ${counts["too few"]} too few to tell, ${counts.void} void or withdrawn, ${counts.record} ${counts.record === 1 ? "record" : "records"} with no pass or fail, ${tests.filter((t) => verdictIs(t.verdict, "running")).length} running, ${counts.unrun} not yet run${tests.some((t) => verdictIs(t.verdict, "see results file")) ? `, ${tests.filter((t) => verdictIs(t.verdict, "see results file")).length} not settled from ${tests.filter((t) => verdictIs(t.verdict, "see results file")).length === 1 ? "its file" : "their files"}` : ""}. Each test was written down, with its pass rule, before its data was read.`}
     >
       <div role="group" aria-label="Show tests" className="flex flex-wrap gap-2">
         {BUCKETS.map((b) => {
@@ -596,7 +601,7 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
                 {VERDICT_MEANING[t.verdict] && <p className="mt-2 text-xs text-muted">{VERDICT_MEANING[t.verdict]}</p>}
                 {t.parts && <PartsLine parts={t.parts} />}
                 {t.said && <p className="mt-2">Its results say: {t.said}</p>}
-                {t.verdict === "see results file" && !t.said && <p className="mt-2 text-muted">{t.resultsFile ? "Its results file cannot settle the pass rule on its own; see the file." : "No results file is scored for it yet: a forward record that fills over time, or a test still to run."}</p>}
+                {verdictIs(t.verdict, "see results file") && !t.said && <p className="mt-2 text-muted">{t.resultsFile ? "Its results file cannot settle the pass rule on its own; see the file." : "No results file is scored for it yet: a forward record that fills over time, or a test still to run."}</p>}
                 {t.resultsFile && <p className="mt-2 text-xs text-muted">Results file: {t.resultsFile}</p>}
                 {t.claimFull && t.claimFull !== t.claim && (
                   <p className="mt-2 text-xs text-muted">

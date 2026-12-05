@@ -5,6 +5,7 @@ import { loadRuleForwardView } from "@/lib/model.functions";
 import type { RuleForward } from "@/lib/rule-forward.server";
 import { Pill } from "@/components/ui/pill";
 import { ruleSweepResults as R } from "@/lib/rule-sweep-results";
+import { wordIs } from "@/lib/verdict-words";
 import { RULE_CAVEATS, SURVIVOR_PRONE, type RuleFlags } from "@/lib/rule-flags";
 
 const pc = (x: number | null, d = 1) => (x == null ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
@@ -12,7 +13,7 @@ const share = (x: number | null) => (x == null ? "–" : `${Math.round(x * 100)}
 
 /** The passed rules that flag one stock, inside its price-target card. Shows nothing while loading; says so when none flag it. */
 export function RuleFlagLines({ rules }: { rules: RuleFlags | null | undefined }) {
-  const passed = R.rules.filter((r) => r.verdict === "PASS");
+  const passed = R.rules.filter((r) => wordIs(r.verdict, "passNoEdgeVoid", "PASS"));
   if (!passed.length) return <p className="mt-3 text-sm text-muted">Buy and sell rules: {R.rules.length} were tested on history and none cleared the bar, so no rule flags any stock.</p>;
   if (!rules) return null;
   const sellPassed = R.passed.sell.length;
@@ -91,8 +92,8 @@ export function RuleSweepTable() {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className="border-t border-border align-top">
-              <td className="py-1 pr-2">{r.label}{r.verdict === "PASS" && SURVIVOR_PRONE.has(r.id) && <span className="text-xs text-muted"> (most flattered by missing failed companies)</span>}</td>
-              <td className="py-1 pr-2"><Pill tone={r.verdict === "PASS" ? "accent" : "muted"}>{r.verdict === "PASS" ? "Passed on history" : r.verdict === "VOID" ? "Void" : "No edge"}</Pill></td>
+              <td className="py-1 pr-2">{r.label}{wordIs(r.verdict, "passNoEdgeVoid", "PASS") && SURVIVOR_PRONE.has(r.id) && <span className="text-xs text-muted"> (most flattered by missing failed companies)</span>}</td>
+              <td className="py-1 pr-2"><Pill tone={wordIs(r.verdict, "passNoEdgeVoid", "PASS") ? "accent" : "muted"}>{wordIs(r.verdict, "passNoEdgeVoid", "PASS") ? "Passed on history" : wordIs(r.verdict, "passNoEdgeVoid", "VOID") ? "Void" : "No edge"}</Pill></td>
               <td className="py-1 pr-2 text-right font-mono">{pc(r.gap.first, 2)}</td>
               <td className="py-1 pr-2 text-right font-mono">{pc(r.gap.second, 2)}</td>
               <td className="py-1 pr-2 text-right font-mono">{pc(r.gap.last5, 2)}</td>

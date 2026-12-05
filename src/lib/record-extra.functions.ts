@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { bandOf, PRICE_BANDS } from "@/lib/events";
+import { PRICE_BANDS } from "@/lib/events";
 
 // Read-only views for the Record page of things the collector already stores and the page did not show: the settled
 // crowd contracts split by the page they came from, the ones closed without a score, the newest settled rows in full,
@@ -53,8 +53,14 @@ export const loadRecordExtra = createServerFn({ method: "GET" }).handler(async (
         count(*) filter (where graded_at is not null and hit is null) as voided,
         count(*) filter (where graded_at is null) as waiting
       from estimates where kind = 'crowd' group by 1`;
-    const settled = await sql<{ grp: string | null; quoted: number | null; hit: boolean }>`
-      select detail->>'group' as grp, quoted, hit from estimates where kind = 'crowd' and hit is not null and quoted is not null order by graded_at desc limit 50000`;
+    // Bucketed in the database over every settled row, with the same band edges as the Record headline table, so the
+    // two tables agree (audit M5; this used to read the newest 50,000 rows).
+    const { BAND_EDGES, BAND_TOP } = await import("@/lib/ledger-sql");
+    const settled = await sql.query<{ grp: string | null; band: number; n: number; yes: number; total: number }>(
+      `select detail->>'group' as grp, width_bucket(quoted, $1::float8[]) as band, count(*)::int as n, count(*) filter (where hit)::int as yes, sum(quoted) as total
+       from estimates where kind = 'crowd' and hit is not null and quoted >= 0 and quoted < $2 group by 1, 2`,
+      [BAND_EDGES, BAND_TOP],
+    );
     const groups = new Map<string, CrowdGroup & { sums: number[] }>();
     const cell = (name: string) => {
       let g = groups.get(name);
@@ -68,13 +74,12 @@ export const loadRecordExtra = createServerFn({ method: "GET" }).handler(async (
       g.waiting += Number(row.waiting) || 0;
     }
     for (const row of settled) {
-      const quoted = Number(row.quoted);
-      const band = bandOf(quoted);
-      if (band < 0) continue;
+      const band = Number(row.band);
       const g = cell(groupOf(row.grp));
-      g.bands[band].n += 1;
-      g.sums[band] += quoted;
-      if (row.hit) g.bands[band].yes += 1;
+      if (!g.bands[band]) continue;
+      g.bands[band].n += Number(row.n) || 0;
+      g.sums[band] += Number(row.total) || 0;
+      g.bands[band].yes += Number(row.yes) || 0;
     }
     const newest = await sql<Record<string, unknown>>`
       select subject, slot, to_char(graded_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as graded, quoted, hit,

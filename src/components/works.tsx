@@ -122,8 +122,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                       </td>
                       <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up === false ? "Out: in cash" : fund.up ? "Held" : "Held, too new to read"}</td>
                       <td className="px-2 py-2">{money(fund.price)}</td>
-                      <td className="px-2 py-2">{level ? money(level) : "—"}</td>
-                      <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null ? "—" : signed(room)}</td>
+                      <td className="px-2 py-2">{level ? money(level) : "–"}</td>
+                      <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null || !Number.isFinite(room) ? "–" : signed(room)}</td>
                       <td className="whitespace-nowrap px-2 py-2">{fund.checkOn || "–"}</td>
                       <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "Yes" : `No: ${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low`}</td>
                       <td className="px-2 py-2">{trendNow ? pct(trendNow.weights[fund.symbol] ?? 0) : "—"}</td>
@@ -146,7 +146,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             <li className="text-fg">
               {held.length} of {now.funds.length} funds are held{out.length ? `; ${out.map((fund) => fund.symbol).join(", ")} ${out.length === 1 ? "is" : "are"} below ${out.length === 1 ? "its" : "their"} line and held as cash` : ""}.
             </li>
-            <li>The reading is taken at month-ends only, as it was when scored. A fund that dips below its line mid-month and recovers by month-end was never sold. "Room above the line" uses the latest close against the line as it stood at the last month-end, so it is a guide to how close an exit is, not the test itself. These lines count dividends, as the rule was scored, so a fund's line here sits a little below the one on its chart, which uses prices as traded.</li>
+            <li>The reading is taken at month-ends only, as it was when scored. A fund that dips below its line mid-month and recovers by month-end was never sold. "Exit line" is the level the next month-end close must beat for the fund to stay held: the average of the nine finished month-end closes before it, which with that close makes the ten-month average (the plain ten-month average at the last month-end is shown when there are too few months for that). "Room above the line" is the latest close against that level, so it is a guide to how close an exit is, not the test itself. These lines count dividends, as the rule was scored, so a fund's line here sits a little below the one on its chart, which uses prices as traded.</li>
             <li>
               Over the latest session ({now.asOf}) the nine funds moved {typeof now.dayMove === "number" && Number.isFinite(now.dayMove) ? signed(now.dayMove, 2) : "–"} on average: what always holding all nine in equal amounts did that day. One day's move is shown for the record and says nothing about the next.
             </li>
@@ -273,7 +273,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             </tbody>
           </table>
           <p className="px-4 pb-3 pt-2 text-xs text-muted">
-            So there is no tested entry day. The gap is positive in two of the four samples and about nothing in the other two, and none reaches the bar. "Could have detected" is the smallest gap each sample would have shown clearly: an edge smaller than that could exist and not be seen here. The "Pullback entry day?" column that was added to the table above has been removed.
+            So there is no tested entry day. The gap is positive in two of the four samples and about nothing in the other two, and none reaches the bar. "Could have detected" is the smallest gap each sample would have shown clearly: an edge smaller than that could exist and not be seen here. The "Pullback day?" column in the table above is kept for the record only: it is not a tested entry signal.
           </p>
         </div>
         <div className="overflow-x-auto border-t border-border">

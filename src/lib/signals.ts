@@ -8,6 +8,31 @@ export type Bar = { t: number; c: number; h?: number; l?: number };
 
 export type Pattern = "pullback" | "other-entry" | "trend-break" | "stretched" | "none";
 
+/** The title analyze gives a pullback when its market (the S&P, or Bitcoin for coins) is under its 50-day. */
+export const PULLBACK_MARKET_DOWN = "Pullback, market down";
+
+/** Whether a scored row is a pullback whose market was under its 50-day. A pullback with the market above it, or not checked, is not. */
+export const pullbackMarketDown = (s: { pattern: Pattern; title: string }): boolean => s.pattern === "pullback" && s.title === PULLBACK_MARKET_DOWN;
+
+/**
+ * The daily bars with an unfinished last bar left out, so a pattern is read on closes, not on a price in the middle
+ * of a session. Stocks and funds: a bar dated on a New York day whose session has not closed (`closedThrough` is the
+ * newest closed session, from nyse-calendar's lastClosedSession). Coins: a bar dated on the current UTC day, which is
+ * still running. Other kinds are returned as they are. Also returns the date of the last bar kept.
+ */
+export function finishedBars<T extends { t: number }>(bars: T[], kind: "equity" | "crypto" | "fx" | "futures", nowMs: number, closedThrough: string): { bars: T[]; day: string | null; dropped: boolean } {
+  const dayOf = (bar: T) => new Date(bar.t).toISOString().slice(0, 10);
+  const last = bars[bars.length - 1];
+  let drop = false;
+  if (last) {
+    if (kind === "crypto") drop = dayOf(last) >= new Date(nowMs).toISOString().slice(0, 10);
+    else if (kind === "equity") drop = dayOf(last) > closedThrough;
+  }
+  const kept = drop ? bars.slice(0, -1) : bars;
+  const tail = kept[kept.length - 1];
+  return { bars: kept, day: tail ? dayOf(tail) : null, dropped: drop };
+}
+
 export type Signal = {
   stance: Stance;
   pattern: Pattern;
@@ -164,7 +189,7 @@ export function snapAt(closes: number[], end: number, market?: number[], marketL
 
   if (pullback && rsiOk) {
     pattern = "pullback";
-    title = marketUp === false ? "Pullback, market down" : "Pullback pattern";
+    title = marketUp === false ? PULLBACK_MARKET_DOWN : "Pullback pattern";
     const name = `${marketLabel[0].toUpperCase()}${marketLabel.slice(1)}`;
     const marketNote =
       marketUp == null

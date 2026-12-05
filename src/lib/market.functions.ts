@@ -1,10 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
-import { analyze, type Bar, type Pattern } from "@/lib/signals";
+import { analyze, finishedBars as finishedDailyBars, type Bar, type Pattern } from "@/lib/signals";
+import { lastClosedSession } from "@/lib/nyse-calendar";
+import { stampReaderLater } from "@/lib/reader-stamp";
 import { fitBtc, type Bar5, type BtcModel } from "@/lib/btc-estimate";
 import { crowdResults } from "@/lib/crowd-results";
 import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
+import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
 
 export type Quote = {
   id: string;
@@ -16,11 +19,13 @@ export type Quote = {
   asOf?: number;
   /** The symbol this market goes by on the streaming feed. */
   feed?: string;
+  /** Futures: the contract's group (Energy, Metals, …). Currencies: Majors, Crosses, … Absent elsewhere. */
+  group?: string;
 };
 
 export type Series = Quote & { bars: Bar[] };
 
-export type Headline = { title: string; url: string; source: string; date: string };
+export type Headline = { title: string; url: string; source: string; date: string; /** When the feed was read (ISO), for the page's "read N min ago" (audit L6). */ readAt?: string };
 
 export type ContextCard = { label: string; value: string; detail: string };
 
@@ -58,6 +63,8 @@ export type Setup = {
   exitBaseRate: number | null;
   upOdds: number | null;
   why: string;
+  /** The date of the last daily close the row was read on (an unfinished session's bar is never used). */
+  day?: string | null;
 };
 
 export type BoardRow = {
@@ -154,7 +161,9 @@ const MORE2: Array<[string, string]> = [
 // (TON-USD there is "TON Token", not Toncoin). The board id stays the exchange's own (TON-USD on Coinbase).
 // Toncoin has no daily history on Yahoo under any symbol, so its bars come from Coinbase's own daily candles
 // (about 350 days; the history is shorter than the other coins' and the page says where it is from).
-const COINBASE_BARS = new Set(["TON-USD"]);
+// Coins added on 2026-12-05 outside the long-established few (src/lib/market-lists.ts YAHOO_PLAIN_COINS) read
+// Coinbase's candles too: a wrong coin's history under a right coin's name is the worst outcome.
+const COINBASE_BARS = new Set(["TON-USD", ...COINBASE_ONLY_COINS]);
 const YAHOO_COIN: Record<string, string> = { "UNI-USD": "UNI7083-USD", "APT-USD": "APT21794-USD", "SUI-USD": "SUI20947-USD" };
 export const yahooCoin = (id: string): string => YAHOO_COIN[id] ?? id;
 
@@ -195,6 +204,36 @@ const FUTURES: Array<[string, string]> = [
   ["ES=F", "S&P futures"], ["NQ=F", "Nasdaq futures"],
   ["RB=F", "Gasoline futures"], ["HO=F", "Heating oil"], ["ZN=F", "10-year note"], ["ZB=F", "Treasury bond"],
 ];
+
+// NAMES, MORE, MORE2, COINS, FX and FUTURES above are the board as it stood before 2026-12-05 and stay frozen: the
+// setups scan (SCAN), the collector (scoredBoardQuotes, which stores prices and entry/exit levels) and
+// scripts/backtest-entry-open-close.mjs (which reads those six lists from this file's text) see only them.
+// The lists below widen what the page shows, searches and opens; nothing scored reads them.
+type BoardItem = { id: string; symbol: string; name: string; kind: Quote["kind"]; yahoo: string; group?: string };
+
+const SCORED_BOARD_ITEMS = (): BoardItem[] => [
+  ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...MORE.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...MORE2.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
+  ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo })),
+  ...FUTURES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol })),
+];
+
+const WIDE_BOARD_ITEMS: BoardItem[] = [
+  ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...MORE.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...MORE2.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...[...COINS, ...ADDED_COINS].map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
+  ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: "Majors" })),
+  ...ADDED_FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: c.group as string })),
+  ...[...FUTURES, ...ADDED_FUTURES].map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol, group: FUTURES_GROUP[symbol] as string | undefined })),
+];
+
+/** Every market on the widened board, for the search box. */
+export const BOARD_MARKETS: ListedMarket[] = WIDE_BOARD_ITEMS.map((item) => ({ id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, group: item.group ?? "" }));
+
+const ADDED_FX_YAHOO = new Map(ADDED_FX.map((c) => [c.id, c.yahoo]));
 
 type KalshiMarket = {
   ticker?: string;
@@ -245,7 +284,10 @@ async function coinbaseBars(id: string): Promise<{ price: number; change: number
   if (bars.length < 2) return null;
   const last = bars[bars.length - 1].c;
   const prev = bars[bars.length - 2].c;
-  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Math.floor(Date.now() / 60000) * 60000, bars };
+  // The newest candle's own start time, not the time of this read: a stale feed must not look fresh (audit L2).
+  // The candles are sorted oldest first above, so the newest is the last.
+  const newestStart = bars[bars.length - 1].t;
+  return { price: last, change: prev ? last / prev - 1 : 0, asOf: Number.isFinite(newestStart) ? newestStart : Math.floor(Date.now() / 60000) * 60000, bars };
 }
 
 /** A market's daily bars from the source that actually carries it. */
@@ -308,15 +350,13 @@ async function sparkMap(symbols: string[]): Promise<Map<string, { price: number;
   return out;
 }
 
-export const listBoard = createServerFn({ method: "GET" }).handler(async (): Promise<Quote[]> => {
-  const items: Array<{ id: string; symbol: string; name: string; kind: Quote["kind"]; yahoo: string }> = [
-    ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
-    ...MORE.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
-    ...MORE2.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
-    ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
-    ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo })),
-    ...FUTURES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol })),
-  ];
+/**
+ * The board as it stood before 2026-12-05, quoted exactly as listBoard quoted it then (no cache). The collector
+ * (src/lib/ledger.server.ts) stores these prices and writes entry and exit levels for these markets, so its list and
+ * its reads stay as they were.
+ */
+export async function scoredBoardQuotes(): Promise<Quote[]> {
+  const items = SCORED_BOARD_ITEMS();
   const rows: Quote[] = [];
   const chunks: typeof items[] = [];
   for (let i = 0; i < items.length; i += 20) chunks.push(items.slice(i, i + 20));
@@ -338,37 +378,197 @@ export const listBoard = createServerFn({ method: "GET" }).handler(async (): Pro
   rows.push(...part.filter((row): row is NonNullable<(typeof part)[number]> => row != null));
   rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
   return rows;
-});
+}
+
+/** How long a board answer is reused for every viewer, in this server's memory and in the kv table. */
+const BOARD_TTL_MS = 60_000;
+/** Yahoo chart requests a refresh may spend on symbols the batched read left out. */
+const BOARD_FALLBACKS = 10;
+const BOARD_KINDS: Array<Quote["kind"]> = ["equity", "crypto", "fx", "futures"];
+const boardMemo = new Map<string, { at: number; rows: Quote[] }>();
+const boardPending = new Map<string, Promise<Quote[]>>();
+
+/** Coinbase's 24-hour summary for every product, in one request: last trade and the price 24 hours before. */
+async function coinbaseDay(): Promise<Map<string, { price: number; change: number }>> {
+  const out = new Map<string, { price: number; change: number }>();
+  const raw = (await getJson("https://api.exchange.coinbase.com/products/stats")) as Record<string, { stats_24hour?: { open?: string; last?: string } } | undefined>;
+  for (const [id, row] of Object.entries(raw ?? {})) {
+    const price = Number(row?.stats_24hour?.last);
+    const open = Number(row?.stats_24hour?.open);
+    if (Number.isFinite(price) && price > 0 && Number.isFinite(open) && open > 0) out.set(id, { price, change: price / open - 1 });
+  }
+  return out;
+}
+
+/**
+ * Quotes for the widened board. Yahoo's batched read takes 20 symbols a request; symbols it leaves out get at most
+ * BOARD_FALLBACKS single reads. Coins whose prices come from Coinbase share one request for all of them, and their
+ * change is over the last 24 hours (Coinbase's day summary), not since a daily close.
+ */
+async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
+  const fromYahoo = items.filter((item) => !COINBASE_BARS.has(item.yahoo));
+  const fromCoinbase = items.filter((item) => COINBASE_BARS.has(item.yahoo));
+  const chunks: BoardItem[][] = [];
+  for (let i = 0; i < fromYahoo.length; i += 20) chunks.push(fromYahoo.slice(i, i + 20));
+  const [maps, day] = await Promise.all([
+    Promise.all(chunks.map((chunk) => sparkMap(chunk.map((item) => item.yahoo)).catch(() => new Map<string, { price: number; change: number; asOf: number }>()))),
+    fromCoinbase.length ? coinbaseDay().catch(() => new Map<string, { price: number; change: number }>()) : Promise.resolve(new Map<string, { price: number; change: number }>()),
+  ]);
+  const latest = new Map<string, { price: number; change: number; asOf: number }>();
+  for (const map of maps) for (const [symbol, quote] of map) latest.set(symbol, quote);
+  const missing = fromYahoo.filter((item) => !latest.has(item.yahoo)).slice(0, BOARD_FALLBACKS);
+  for (const item of missing) {
+    const q = await quoteOf(item.yahoo);
+    if (q) latest.set(item.yahoo, q);
+  }
+  const minute = Math.floor(Date.now() / 60000) * 60000;
+  const rows: Quote[] = [];
+  for (const item of items) {
+    const viaCoinbase = COINBASE_BARS.has(item.yahoo);
+    const q = viaCoinbase ? (day.get(item.id) ? { ...day.get(item.id)!, asOf: minute } : null) : latest.get(item.yahoo) ?? null;
+    if (!q || !Number.isFinite(q.price) || !Number.isFinite(q.change)) continue;
+    // No Yahoo feed is handed out for a coin read from Coinbase, so nothing downstream reads the wrong token's history.
+    const row: Quote = { id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, price: q.price, change: q.change, asOf: q.asOf, feed: viaCoinbase ? undefined : item.yahoo };
+    if (item.group) row.group = item.group;
+    rows.push(row);
+  }
+  rows.sort((a, b) => a.symbol.localeCompare(b.symbol));
+  return rows;
+}
+
+async function readBoardKv(key: string): Promise<{ at: number; rows: Quote[] } | null> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+    const value = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { at?: number; rows?: Quote[] } | undefined;
+    return value && typeof value.at === "number" && Array.isArray(value.rows) ? { at: value.at, rows: value.rows } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeBoardKv(key: string, value: { at: number; rows: Quote[] }): Promise<void> {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  } catch {
+    /* the memory copy still serves this instance */
+  }
+}
+
+/** The widened board for one kind or all of them, shared by every viewer for a minute. */
+async function wideBoard(kind: Quote["kind"] | null): Promise<Quote[]> {
+  const key = kind ?? "all";
+  const now = Date.now();
+  const fresh = (hit: { at: number } | null | undefined) => hit != null && now - hit.at < BOARD_TTL_MS && now >= hit.at;
+  const own = boardMemo.get(key);
+  if (fresh(own)) return own!.rows;
+  // A whole-board answer already in hand covers any one kind.
+  const whole = boardMemo.get("all");
+  if (kind && fresh(whole)) return whole!.rows.filter((row) => row.kind === kind);
+  const pending = boardPending.get(key);
+  if (pending) return pending;
+  const job = (async () => {
+    const kvKey = `board-quotes:v1:${key}`;
+    const stored = await readBoardKv(kvKey);
+    if (fresh(stored) && stored!.rows.length) {
+      boardMemo.set(key, stored!);
+      return stored!.rows;
+    }
+    const rows = await quoteWide(kind ? WIDE_BOARD_ITEMS.filter((item) => item.kind === kind) : WIDE_BOARD_ITEMS);
+    if (rows.length) {
+      const entry = { at: Date.now(), rows };
+      boardMemo.set(key, entry);
+      await writeBoardKv(kvKey, entry);
+    }
+    return rows;
+  })().finally(() => boardPending.delete(key));
+  boardPending.set(key, job);
+  return job;
+}
+
+/**
+ * Prices for the board. With no input, every market on the widened board; with { kind }, only that kind's markets
+ * (fewer outside requests for a page that shows one kind). Shared by every viewer for a minute.
+ */
+export const listBoard = createServerFn({ method: "GET" })
+  .validator((input?: { kind?: Quote["kind"] } | null) => ({ kind: input?.kind && BOARD_KINDS.includes(input.kind) ? input.kind : null }))
+  .handler(async ({ data }): Promise<Quote[]> => wideBoard(data.kind));
 
 const SCAN = [
   ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
   ...COINS.map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
 ];
 
+/** Patterns are read on daily closes, so one reading serves every viewer until the next close (audit H7). */
+const setupsMemo: { key: string; rows: Setup[] } = { key: "", rows: [] };
+
+/** The key a Patterns reading is good for: the newest closed NYSE session and, for the coins, the UTC day. */
+const setupsKey = (now: number) => `${lastClosedSession(now)}|${new Date(now).toISOString().slice(0, 10)}`;
+
 export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Promise<Setup[]> => {
+  const key = setupsKey(Date.now());
+  if (setupsMemo.key === key && setupsMemo.rows.length) return setupsMemo.rows;
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = 'setups'`;
+    const value = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { key?: string; rows?: Setup[] } | undefined;
+    if (value?.key === key && Array.isArray(value.rows) && value.rows.length) {
+      setupsMemo.key = key;
+      setupsMemo.rows = value.rows;
+      return value.rows;
+    }
+  } catch {
+    /* no database: read the feeds */
+  }
+  const rows = await readSetups();
+  if (rows.length) {
+    setupsMemo.key = key;
+    setupsMemo.rows = rows;
+    try {
+      const { getSql } = await import("@/lib/db");
+      const sql = await getSql();
+      await sql`insert into kv (key, value, at) values ('setups', ${JSON.stringify({ key, at: Date.now(), rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    } catch {
+      /* the memory copy still serves this instance */
+    }
+  }
+  return rows;
+});
+
+async function readSetups(): Promise<Setup[]> {
+  const now = Date.now();
+  const closed = lastClosedSession(now);
+  // An unfinished session's bar is not a close (audit M27): stocks keep bars through the newest closed session, coins
+  // through yesterday (UTC).
+  const done = <T extends { t: number }>(bars: T[] | undefined, kind: "equity" | "crypto") => (bars ? finishedDailyBars(bars, kind, now, closed).bars : undefined);
   let spyBars: Bar[] | undefined;
   let btcBars: Bar[] | undefined;
   try {
-    spyBars = yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/SPY?interval=1d&range=10y"))?.bars;
+    spyBars = done(yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/SPY?interval=1d&range=10y"))?.bars, "equity");
   } catch { spyBars = undefined; }
   try {
-    btcBars = yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=1d&range=10y"))?.bars;
+    btcBars = done(yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=1d&range=10y"))?.bars, "crypto");
   } catch { btcBars = undefined; }
   const rows: Setup[] = [];
   for (let i = 0; i < SCAN.length; i += 8) {
     await Promise.all(SCAN.slice(i, i + 8).map(async (item) => {
       try {
-        const parsed = await barsOf(item.yahoo);
-        if (!parsed) return;
+        const got = await barsOf(item.yahoo);
+        if (!got) return;
         const crypto = item.kind === "crypto";
+        const kept = finishedDailyBars(got.bars, crypto ? "crypto" : "equity", now, closed);
         const market = crypto ? (item.yahoo === "BTC-USD" ? undefined : btcBars) : item.yahoo === "SPY" ? undefined : spyBars;
-        const signal = analyze(parsed.bars, market, crypto ? "Bitcoin" : "the S&P");
+        const signal = analyze(kept.bars, market, crypto ? "Bitcoin" : "the S&P");
         if (!signal) return;
         rows.push({
           id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, stance: signal.stance, pattern: signal.pattern,
           title: signal.title, score: signal.score, last: signal.last, above50: signal.above50, stop: signal.stop, target: signal.target,
           exitHitRate: signal.exitHitRate, exitSamples: signal.exitSamples, exitRight: signal.exitRight,
-          exitBaseRate: signal.exitBaseRate, upOdds: signal.upOdds, why: signal.why,
+          exitBaseRate: signal.exitBaseRate, upOdds: signal.upOdds, why: signal.why, day: kept.day,
         });
       } catch { /* one name can fail */ }
     }));
@@ -376,13 +576,16 @@ export const scanSetups = createServerFn({ method: "GET" }).handler(async (): Pr
   const rank = { enter: 0, exit: 1, wait: 2 };
   rows.sort((a, b) => rank[a.stance] - rank[b.stance] || b.score - a.score);
   return rows;
-});
+}
 
 export const loadSeries = createServerFn({ method: "POST" })
   .validator((input: { id: string; kind: Quote["kind"]; symbol: string; name: string }) => input)
   .handler(async ({ data }): Promise<Series> => {
-    const yahoo = data.kind === "crypto" ? yahooCoin(data.id) : data.kind === "fx" ? `${data.id}=X` : data.id;
-    const parsed = await barsOf(yahoo);
+    const yahoo = data.kind === "crypto" ? yahooCoin(data.id) : data.kind === "fx" ? (ADDED_FX_YAHOO.get(data.id) ?? `${data.id}=X`) : data.id;
+    // A coin outside the board's checked lists (one opened from a link, say) reads Coinbase's candles: Yahoo's plain
+    // <COIN>-USD can be a different token of the same ticker.
+    const unchecked = data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
+    const parsed = unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id) : null) : await barsOf(yahoo);
     if (!parsed) throw new Error("No price history");
     return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, bars: parsed.bars };
   });
@@ -398,23 +601,36 @@ const plain = (text: string) =>
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
 
+/** How long one read of the news feed is kept and shared by every visitor (audit L6). */
+export const EVENTS_KEEP_MS = 5 * 60 * 1000;
+let eventsCache: { at: number; rows: Headline[] } | null = null;
+
 export const loadEvents = createServerFn({ method: "GET" }).handler(async (): Promise<Headline[]> => {
-  const res = await fetch("https://feeds.bbci.co.uk/news/business/rss.xml", {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) return [];
-  const xml = await res.text();
-  const headlines: Headline[] = [];
-  for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 12)) {
-    const block = match[1];
-    const title = plain(block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
-      .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/\s+/g, " ").trim();
-    const url = plain(block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "");
-    const date = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]?.trim() ?? "";
-    if (title && url && !headlines.some((h) => h.url === url)) headlines.push({ title, url, source: "BBC", date });
+  if (eventsCache && Date.now() - eventsCache.at < EVENTS_KEEP_MS) return eventsCache.rows;
+  // A timeout or a failed read is an empty list, never an error the page has to catch (audit L6).
+  try {
+    const res = await fetch("https://feeds.bbci.co.uk/news/business/rss.xml", {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) return eventsCache?.rows ?? [];
+    const xml = await res.text();
+    const readAt = new Date().toISOString();
+    const headlines: Headline[] = [];
+    for (const match of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 12)) {
+      const block = match[1];
+      const title = plain(block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/)?.[1] ?? "")
+        .replace(/<!\[CDATA\[|\]\]>/g, "").replace(/\s+/g, " ").trim();
+      const url = plain(block.match(/<link>([\s\S]*?)<\/link>/)?.[1]?.trim() ?? "");
+      const date = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1]?.trim() ?? "";
+      if (title && url && !headlines.some((h) => h.url === url)) headlines.push({ title, url, source: "BBC", date, readAt });
+    }
+    if (headlines.length) eventsCache = { at: Date.now(), rows: headlines };
+    return headlines;
+  } catch {
+    // The last good read, if there is one, rather than nothing; it carries its own read time.
+    return eventsCache?.rows ?? [];
   }
-  return headlines;
 });
 
 const UP_WORDS = ["beat", "beats", "surge", "upgrade", "record", "raises", "bullish", "soar", "jump", "buyback", "approval"];
@@ -718,6 +934,8 @@ export async function stationDays(station: string): Promise<Map<string, { high: 
   const year = new Date().getUTCFullYear();
   for (const y of new Date().getUTCMonth() === 0 ? [year - 1, year] : [year]) {
     const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=${y}`)) as { results?: Array<{ valid?: string; high?: number | string; low?: number | string }> };
+    // A good answer: the source watch reads this stamp's age (reader-stamp.ts).
+    if (Array.isArray(data.results)) stampReaderLater("iem");
     for (const row of data.results ?? []) {
       const high = Number(row.high);
       const low = Number(row.low);
@@ -830,6 +1048,7 @@ async function monthInches(station: string, year: number, month: number): Promis
   try {
     const prefix = `${year}-${String(month).padStart(2, "0")}`;
     const data = (await getJson(`https://mesonet.agron.iastate.edu/json/cli.py?station=${station}&year=${year}&month=${month}`)) as { results?: Array<{ valid?: string; precip_month?: number | string }> };
+    if (Array.isArray(data.results)) stampReaderLater("iem");
     const inMonth = (data.results ?? []).filter((row) => row.valid?.startsWith(prefix)).sort((a, b) => (a.valid ?? "").localeCompare(b.valid ?? ""));
     const last = inMonth.at(-1);
     const inches = Number(last?.precip_month);

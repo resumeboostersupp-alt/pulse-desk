@@ -151,3 +151,49 @@ test("the forward test is judged once: flags after the decision day do not move 
   assert.equal(decisionEnd([{ day: "2027-01-02" }], "2027-03-01"), null);
   assert.equal(decisionEnd([{ day: "2027-01-02" }], "2027-07-01"), "2027-05-26");
 });
+
+// ------------------------------------------------------------------ survivorship (audit C6, M17)
+
+test("a stock that stopped trading after its flag is graded on its last close, not dropped", async () => {
+  const { STOP_GAP, VANISHED } = await import("./cheap-forward.ts");
+  const { nextSession } = await import("./nyse-calendar.ts");
+  const sessions: string[] = ["2026-12-01"];
+  while (sessions.length < 40) sessions.push(nextSession(sessions.at(-1)!));
+  // Trades 8 sessions after the flag, the last at 6 (-40%), then stops.
+  const series = { days: sessions.slice(0, 9), closes: [10, 9, 9, 8, 8, 7, 7, 6.5, 6] };
+  // While the market has had fewer than 20 sessions, it waits.
+  assert.equal(gradeFlag(sessions[0], 10, series, sessions[15]), null);
+  // Once the market has 20 sessions after the flag and the stock is well behind, it is graded on what it has.
+  const o = gradeFlag(sessions[0], 10, series, sessions[25])!;
+  assert.equal(o.status, "s");
+  assert.equal(o.drop, true);
+  assert.equal(o.jump, false);
+  assert.ok(Math.abs(o.ret - -0.4) < 1e-12);
+  // A stock only a few sessions behind the market may be lagging or halted: it waits.
+  const lagging = { days: sessions.slice(0, 18), closes: sessions.slice(0, 18).map(() => 10) };
+  assert.equal(gradeFlag(sessions[0], 10, lagging, sessions[20]), null);
+  assert.ok(STOP_GAP >= 3);
+  assert.deepEqual(VANISHED, { jump: false, drop: true, ret: -1, status: "n" });
+  // In the base the same stock is counted, not missing.
+  const agg = gradeBase(sessions[0], [["GONE", 10], ["LIVE", 10]], new Map([["GONE", series], ["LIVE", { days: sessions.slice(0, 26), closes: sessions.slice(0, 26).map(() => 10) }]]), sessions[25])!;
+  assert.equal(agg.n, 2);
+  assert.equal(agg.missing, 0);
+  assert.equal(agg.stopped, 1);
+  assert.equal(agg.drops, 1);
+});
+
+test("stopped and vanished flags are counted as graded, and different stocks counts every written flag", () => {
+  const flags: FlagRecord[] = [
+    { arm: "A", symbol: "S", day: "2027-01-04", outcome: { jump: false, drop: true, ret: -0.5, status: "s" } },
+    { arm: "A", symbol: "N", day: "2027-01-04", outcome: { jump: false, drop: true, ret: -1, status: "n" } },
+    { arm: "A", symbol: "W", day: "2027-01-05", outcome: null },
+    { arm: "A", symbol: "W", day: "2027-01-06", outcome: null },
+  ];
+  const t = armTally("A", flags, [], "2027-02-01", 50);
+  assert.equal(t.graded, 2);
+  assert.equal(t.stopped, 1);
+  assert.equal(t.vanished, 1);
+  assert.equal(t.dropRate, 1);
+  assert.equal(t.written, 4);
+  assert.equal(t.stocks, 3);
+});

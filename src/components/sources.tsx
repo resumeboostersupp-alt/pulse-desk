@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { SOURCES_MISSING, SOURCES_USED, type SourceGap } from "@/lib/sources";
+import { CONNECTIONS } from "@/lib/connections";
+import { countsSentence } from "@/lib/source-watch";
 import { loadSourceWatchView, type SourceWatch } from "@/lib/model.functions";
 import { Fold } from "@/components/ui/fold";
 
@@ -40,7 +42,6 @@ export function SourceWatchBlock({ className = "" }: { className?: string }) {
   const watching = Array.isArray(watch.watch) ? watch.watch : [];
   const lifted = Array.isArray(watch.lifted) ? watch.lifted : [];
   const c = watch.counts;
-  const n = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? String(x) : "–");
   return (
     <div className={box}>
       <p className="font-medium">
@@ -49,7 +50,7 @@ export function SourceWatchBlock({ className = "" }: { className?: string }) {
       </p>
       <p className="mt-1 text-xs text-muted">
         Overall: {watch.ok ? "all clear (no alarm)" : "not clear (at least one alarm)"}.
-        {c ? ` Of ${n(c.total)} sources that are tested directly: ${n(c.ok)} answering, ${n(c.trouble)} not answering or refusing, ${n(c.needsKey)} waiting for a key, ${n(c.notProbed)} not tested.` : ""}
+        {c ? ` ${countsSentence(c)}` : ""}
       </p>
       {alarms.length > 0 && (
         <ul className="mt-1 list-disc space-y-1 pl-5 text-down">
@@ -83,14 +84,15 @@ const STATUS: Record<SourceGap["status"], { label: string; style: string }> = {
 };
 
 export function SourcesPage() {
-  const used = SOURCES_USED.reduce((sum, group) => sum + group.sources.length, 0);
+  // One count of sources in use: every host the site reads, from the same list the source watch checks.
+  const used = CONNECTIONS.length;
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Sources</p>
         <h1 className="mt-1 text-2xl font-semibold">{used} sources in use, {SOURCES_MISSING.length} free ones not used yet</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">
-          Everything on this site comes from free, public data. This page lists each source, what it feeds, and where it falls short. Below that are the free sources the site does not read yet, with what each would let it test. More data does not by itself make a prediction better: a new source earns a place only when a rule built on it clears the same bar as everything else.
+          Everything on this site comes from free, public data. The count is every outside address the site reads, the same list the source watch below checks. After the watch, the sources are grouped by what they feed, with where each falls short. Below that are the free sources the site does not read yet, with what each would let it test. More data does not by itself make a prediction better: a new source earns a place only when a rule built on it clears the same bar as everything else.
         </p>
       </section>
 

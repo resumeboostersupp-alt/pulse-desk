@@ -1,0 +1,110 @@
+import { useEffect, useState, type ReactNode } from "react";
+import type { FeedView } from "@/lib/feed-cache.server";
+
+// Shared pieces for the free-feed panels added 2026-12-05 (crypto-derivatives, bitcoin-network, polymarket-history,
+// ai-attention, health-signals, keyed-sources). Every figure that is missing shows "–", never NaN or undefined.
+
+export const UNTESTED = "Untested — shown as context, not used in any score.";
+
+const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
+export const dash = "–";
+export const pct = (x: number | null | undefined, d = 1, sign = true) => (ok(x) ? `${sign && x > 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : dash);
+export const num = (x: number | null | undefined, d = 0) => (ok(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : dash);
+export const usd = (x: number | null | undefined) => {
+  if (!ok(x)) return dash;
+  const a = Math.abs(x);
+  const sgn = x < 0 ? "−" : "";
+  if (a >= 1e9) return `${sgn}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sgn}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${sgn}$${(a / 1e3).toFixed(0)}K`;
+  return `${sgn}$${a.toFixed(0)}`;
+};
+export const tone = (x: number | null | undefined) => (!ok(x) ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
+export const when = (iso: string | null | undefined) => {
+  if (!iso) return dash;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : dash;
+};
+export const day = (iso: string | null | undefined) => {
+  if (!iso) return dash;
+  const t = Date.parse(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : dash;
+};
+
+/** Reads once on mount and every `everyMs`; a failed re-read keeps what is on screen. undefined = still loading, null = failed with nothing kept. */
+export function useFeed<T>(read: () => Promise<T | null>, everyMs = 5 * 60_000): T | null | undefined {
+  const [v, setV] = useState<T | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    const go = () =>
+      read()
+        .then((x) => alive && setV((old) => x ?? old ?? null))
+        .catch(() => alive && setV((old) => old ?? null));
+    go();
+    const t = setInterval(go, everyMs);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [read, everyMs]);
+  return v;
+}
+
+export function Panel({ title, intro, children }: { title: string; intro: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">{title}</h2>
+        <p className="text-xs text-muted">{intro}</p>
+        <p className="mt-1 text-xs text-muted">{UNTESTED}</p>
+      </div>
+      <div className="space-y-4 px-4 py-3">{children}</div>
+    </section>
+  );
+}
+
+/** One source block: heading, source and read time, any note or switched-off text, then the body when there is data. */
+export function FeedBlock<T>({ title, feed, href, children, extra }: { title: string; feed: FeedView<T> | null | undefined; href?: string; children: (data: T) => ReactNode; extra?: ReactNode }) {
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3 className="text-sm font-medium">{title}</h3>
+        <span className="text-xs text-muted">
+          Source: {href ? <a href={href} className="underline underline-offset-2" target="_blank" rel="noreferrer">{feed?.source ?? title}</a> : feed?.source ?? title}
+          {feed?.readAt ? ` · read ${when(feed.readAt)}` : ""}
+        </span>
+      </div>
+      {feed === undefined && <p className="text-sm text-muted">Reading…</p>}
+      {feed === null && <p className="text-sm text-muted">Could not be read just now.</p>}
+      {feed?.off && <p className="mt-1 text-sm text-muted">{feed.off}</p>}
+      {feed?.note && <p className="mt-1 text-xs text-muted">{feed.note}</p>}
+      {feed?.data != null && <div className="mt-2">{children(feed.data)}</div>}
+      {extra}
+    </div>
+  );
+}
+
+export function Table({ head, rows, min = 520 }: { head: string[]; rows: ReactNode[][]; min?: number }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-xs" style={{ minWidth: min }}>
+        <thead className="text-muted">
+          <tr>
+            {head.map((h, i) => (
+              <th key={i} className={`py-1 pr-2 font-normal ${i > 0 ? "text-right" : ""}`}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i} className="border-t border-border">
+              {r.map((c, j) => (
+                <td key={j} className={`py-1 pr-2 ${j > 0 ? "text-right font-mono" : ""}`}>{c}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

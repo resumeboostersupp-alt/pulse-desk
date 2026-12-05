@@ -148,19 +148,44 @@ export function openAccount(day: string): Account {
   return { opened: day, asOf: "", cash: CHALLENGE_START, positions: [], history: [], trades: [], costs: 0, rebalances: 0 };
 }
 
+/** One session's benchmark move, as a fraction (0.01 is +1%). */
+export type DayMove = { day: string; move: number };
+
+/**
+ * How far the benchmark grew over every session after `after` up to and including `through`, as growth (1.02 is +2%).
+ * Each session's move is compounded once, so a session the collector missed is still counted when the next mark is
+ * written. null when no move in that stretch is known.
+ */
+export function benchGrowth(moves: readonly DayMove[], after: string, through: string): number | null {
+  let growth = 1;
+  let seen = 0;
+  const done = new Set<string>();
+  for (const m of moves) {
+    if (!(m.day > after && m.day <= through) || done.has(m.day) || !Number.isFinite(m.move)) continue;
+    done.add(m.day);
+    growth *= 1 + m.move;
+    seen++;
+  }
+  return seen ? growth : null;
+}
+
 /**
  * Writes the day's value into the history, replacing an earlier mark for the
- * same day. `allMove` is the average stock's move that session; the benchmark
- * starts at the same $1,000 and follows it, so the two lines can be compared.
+ * same day. The benchmark starts at the same $1,000 and follows the average
+ * holding's move, so the two lines can be compared. `allMove` is either one
+ * session's move (the old form, right only when no session was missed) or the
+ * list of each session's move, which is compounded over every session since
+ * the last mark.
  */
-export function mark(account: Account, prices: Prices, day: string, allMove?: number | null): Account {
+export function mark(account: Account, prices: Prices, day: string, allMove?: number | null | readonly DayMove[]): Account {
   const value = valueOf(account, prices);
   const earlier = account.history.filter((point) => point.day < day);
   const last = earlier.at(-1);
-  // The first mark is the starting line. After that the benchmark compounds the average stock's daily move.
+  // The first mark is the starting line. After that the benchmark compounds the average holding's daily moves.
   // An account opened before the benchmark existed starts it level at its first mark.
   const before = last ? (last.bench ?? CHALLENGE_START) : null;
-  const bench = before == null ? CHALLENGE_START : allMove != null && Number.isFinite(allMove) ? before * (1 + allMove) : before;
+  const growth = Array.isArray(allMove) ? (last ? benchGrowth(allMove as readonly DayMove[], last.day, day) : null) : typeof allMove === "number" && Number.isFinite(allMove) ? 1 + allMove : null;
+  const bench = before == null ? CHALLENGE_START : growth != null ? before * growth : before;
   const history = account.history.filter((point) => point.day !== day);
   history.push({ day, value, bench });
   // Remember the price each holding was valued at, for the next day's split check and for days it has no price.
@@ -168,6 +193,36 @@ export function mark(account: Account, prices: Prices, day: string, allMove?: nu
   const unpriced = account.positions.filter((p) => !prices.has(p.symbol)).length;
   history.sort((a, b) => (a.day < b.day ? -1 : 1));
   return { ...account, positions, unpriced, history: history.slice(-3000) };
+}
+
+/** A cash payout by a fund or stock: `perShare` dollars for every share held at the close before `day` (the ex-date). */
+export type Distribution = { symbol: string; day: string; perShare: number };
+
+/**
+ * Pays the account the dividends and fund distributions it was owed since its last mark. On the ex-date the price
+ * falls by the payout; without this the account would lose that amount while its benchmark, built from
+ * dividend-adjusted closes, kept it. A position earns a payout when it was held at the last mark and the ex-date
+ * falls after that mark and on or before `through`. The cash is credited at once (the real payment comes a few
+ * days later; the difference is small and is said in the log).
+ */
+export function creditDistributions(account: Account, payouts: readonly Distribution[], through: string): Account {
+  const since = account.history.at(-1)?.day;
+  if (!since || !account.positions.length) return account;
+  let paid = 0;
+  const who: string[] = [];
+  const done = new Set<string>();
+  for (const d of payouts) {
+    const key = `${d.symbol}|${d.day}`;
+    if (done.has(key) || !(d.day > since && d.day <= through) || !(d.perShare > 0) || !Number.isFinite(d.perShare)) continue;
+    const held = account.positions.find((p) => p.symbol === d.symbol);
+    if (!held || !(held.shares > 0)) continue;
+    done.add(key);
+    paid += held.shares * d.perShare;
+    if (!who.includes(d.symbol)) who.push(d.symbol);
+  }
+  if (!(paid > 0)) return account;
+  const text = `Paid $${paid.toFixed(2)} in dividends from ${who.join(", ")}, added to cash on the ex-date.`;
+  return { ...account, cash: account.cash + paid, log: [...(account.log ?? []), { day: through, text }].slice(-200) };
 }
 
 /** Years to turn `from` into `to` at a steady yearly growth rate. null when it never gets there. */

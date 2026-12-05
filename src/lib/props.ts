@@ -3,6 +3,7 @@
 // scoring script and the live page.
 import { phi } from "./events.ts";
 import type { GameRec, Line } from "./nfl-model.ts";
+import { nameKey } from "./odds.ts";
 
 export type PropStat = "rush" | "recyds" | "rec";
 export const PROP_STATS: PropStat[] = ["rush", "recyds", "rec"];
@@ -140,3 +141,32 @@ export function variantChance(variant: PropVariant, history: number[], threshold
   const bar = variant.endsWith("+defense") ? threshold / defense : threshold;
   return propChance(games, bar, cv);
 }
+
+/**
+ * Only games that have not kicked off, judged when the board is handed out, not when it was read (audit M11): the
+ * board is kept for minutes and the schedule under it for minutes more, so a game could be listed as upcoming for
+ * up to a quarter of an hour after kickoff, at pre-game prices.
+ */
+export function notStarted<B extends { games: Array<{ when: string | null }> }>(board: B, now = Date.now()): B {
+  const games = board.games.filter((game) => game.when == null || !(Date.parse(game.when) <= now));
+  return games.length === board.games.length ? board : { ...board, games };
+}
+
+/** One player's earlier games, oldest first. */
+export type PlayerLog = Array<{ team: string; rush: number; recyds: number; rec: number }>;
+
+/**
+ * A player's earlier games, found by his name and the two teams of the game (audit L8). Logs are kept per player id:
+ * two players with one name used to be merged into one history. Where a name belongs to more than one player, the
+ * one whose latest team plays in this game is used; if that still does not single one out, no history is given.
+ */
+export function logFor(byPid: Map<string, PlayerLog>, pidsByName: Map<string, string[]>, name: string, teams: string, spellingsOf: (abbr: string) => string[]): PlayerLog {
+  const pids = pidsByName.get(nameKey(name)) ?? [];
+  if (pids.length === 1) return byPid.get(pids[0]) ?? [];
+  const playing = pids.filter((pid) => {
+    const team = byPid.get(pid)?.at(-1)?.team;
+    return !!team && spellingsOf(team).some((t) => teams.startsWith(t) || teams.endsWith(t));
+  });
+  return playing.length === 1 ? (byPid.get(playing[0]) ?? []) : [];
+}
+

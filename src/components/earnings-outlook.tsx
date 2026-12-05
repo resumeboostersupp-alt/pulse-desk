@@ -5,6 +5,7 @@ import { Fold } from "@/components/ui/fold";
 import { loadEarningsOutlookView, type EarningsOutlook as View } from "@/lib/earnings-outlook.functions";
 import { BEAT_CAVEATS, isBeat } from "@/lib/earnings-beat";
 import { earningsBeatResults as R } from "@/lib/earnings-beat-results";
+import { wordIs } from "@/lib/verdict-words";
 
 const pc = (x: number | null | undefined) => (x == null ? "–" : `${Math.round(x * 100)}%`);
 const day = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -37,12 +38,12 @@ export function EarningsOutlook({ symbol }: { symbol: string }) {
   }, [fetchView, symbol]);
   const c = view?.chance ?? null;
   const rev = view?.revisions ?? null;
-  const tested = R.verdict === "PASS";
+  const tested = wordIs(R.verdict, "passNoEdgeTooFew", "PASS");
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Will it beat earnings next quarter?</h2>
-        <Pill tone={tested ? "accent" : "muted"}>{tested ? "Record tested" : R.verdict === "TOO FEW" ? "Too few to test" : "Record did not pass"}</Pill>
+        <Pill tone={tested ? "accent" : "muted"}>{tested ? "Record tested" : wordIs(R.verdict, "passNoEdgeTooFew", "TOO FEW") ? "Too few to test" : "Record did not pass"}</Pill>
       </div>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the earnings record…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The earnings record did not load.</p>}
@@ -137,7 +138,7 @@ export function EarningsOutlook({ symbol }: { symbol: string }) {
             </Fold>
           )}
           <p className="mt-2 text-xs text-muted">
-            Tested on {R.used} large companies: {pc(R.baseRate)} of all their reports beat the forecast. {R.verdict === "PASS" ? "A company's own record passed its test for sharpening the chance." : `A company's own record did not earn a place in the chance (${R.why}).`} Forward record: {view.forward.graded} graded so far
+            Tested on {R.used} large companies: {pc(R.baseRate)} of all their reports beat the forecast. {wordIs(R.verdict, "passNoEdgeTooFew", "PASS") ? "A company's own record passed its test for sharpening the chance." : `A company's own record did not earn a place in the chance (${R.why}).`} Forward record: {view.forward.graded} graded so far
             {view.forward.graded ? `, ${view.forward.hits} beat` : ""}, {view.forward.open} waiting for a report. Worked out when this page opened from figures read {view.readAt ? new Date(view.readAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "today"}; the source changes them at most daily. Source: Nasdaq (Zacks figures).
           </p>
         </>

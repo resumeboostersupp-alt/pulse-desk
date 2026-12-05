@@ -61,6 +61,8 @@ export const bandLabel = (i: number) => `${Math.round(PRICE_BANDS[i][0] * 100)}â
 
 /** A moneyline such as "+150" or "-180" as the chance it implies, before removing the bookmaker's margin. */
 export function moneylineChance(odds: string | number | null | undefined): number | null {
+  // "EVEN" (also written "EV" or "PK") is even money, +100: a 50% chance before the margin (audit L12).
+  if (typeof odds === "string" && /^\s*(even|ev|pk|pick)\s*$/i.test(odds)) return 0.5;
   const n = Number(String(odds ?? "").replace("+", ""));
   if (!Number.isFinite(n) || n === 0 || Math.abs(n) < 100) return null;
   return n > 0 ? 100 / (n + 100) : -n / (-n + 100);
@@ -71,4 +73,26 @@ export function fairHomeChance(home: string | number | null | undefined, away: s
   const h = moneylineChance(home);
   const a = moneylineChance(away);
   return h == null || a == null ? null : h / (h + a);
+}
+
+/**
+ * A temperature range's price on the Weather page from its bid, ask and last trade (dollars, 0 to 1; NaN when
+ * missing). A quote ten cents wide or less is tight: its middle. A wider one is "loose": its figure is the last trade
+ * held inside the quote, because the middle of bid 0 / ask 0.99 reads as 50% when nobody agreed on anything near it
+ * (audit H5). With no usable last trade a loose range keeps the middle, still marked loose. `mid` is always the
+ * middle, kept for the page's "all but settled" test. null when there is no quote at all.
+ */
+export function rangeQuote(bid: number, ask: number, last: number): { p: number; mid: number; loose: boolean } | null {
+  if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || ask <= 0) return null;
+  const mid = (bid + ask) / 2;
+  if (ask - bid <= 0.1) return { p: mid, mid, loose: false };
+  // Nobody is bidding and the offer is at the ceiling: there is no price at all.
+  if (bid <= 0 && ask >= 1) return null;
+  const held = Number.isFinite(last) && last > 0 && last < 1 ? Math.min(ask, Math.max(bid, last)) : null;
+  return { p: held ?? mid, mid, loose: true };
+}
+
+/** The date (YYYY-MM-DD) at a station whose standard time is `stdOffset` hours behind UTC, all year. */
+export function standardDay(stdOffset: number, now = Date.now()): string {
+  return new Date(now - stdOffset * 3600_000).toISOString().slice(0, 10);
 }

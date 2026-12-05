@@ -1,0 +1,330 @@
+// The standing daily health check (audit 2026-12, section 4). Pure: health-daily.server.ts gathers the facts from the
+// database (no outside request) and this judges them, item by item, green, amber or red. Red on any item makes the
+// route answer 503, so the daily GitHub job fails and GitHub emails the owner.
+//
+// Every figure shown is a number the facts hold; a missing one reads "–", never NaN, undefined or Invalid Date.
+import { noteState } from "./collector-budget.ts";
+import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
+import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
+import type { Pause, SourceWatch } from "./source-watch.ts";
+
+export type Level = "green" | "amber" | "red";
+export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "results" | "tabs";
+export type DailyItem = { id: string; group: ItemGroup; level: Level; text: string };
+export type DailyHealth = { at: string; level: Level; ok: boolean; counts: Record<Level, number>; items: DailyItem[] };
+/** One day's summary in the 90-day log: enough to see when an item first went red. */
+export type DailyLogEntry = { at: string; level: Level; red: string[]; amber: string[] };
+
+export const GROUP_TITLE: Record<ItemGroup, string> = {
+  collector: "Collector",
+  stores: "Stored data",
+  forward: "Forward records",
+  sources: "Outside sources",
+  results: "Results files and copy",
+  tabs: "Tabs",
+};
+
+export type CollectorRun = { at: string; ms: number | null; ok: boolean; note: string };
+export type KindFacts = { kind: string; newestAgeHours: number | null; overdue: number; voided7: number; graded7: number };
+export type TabSmoke = { id: string; name: string; ok: boolean; ms: number; error: string | null; empty: boolean; poison: string[]; live?: boolean; skipped?: boolean };
+export type ResultFile = { registerId: string; file: string | null; generatedAt: string | null; verdict: string };
+
+export type DailyFacts = {
+  now: number;
+  collector: {
+    /** Minutes since the newest finished run (not a 'started' marker); null when there is none. */
+    lastFinishedAgeMin: number | null;
+    /** Finished runs of the last 24 hours, newest first. */
+    runs: CollectorRun[];
+    /** 'started' markers of the last 24 hours (written by the tick before each run). */
+    started: number;
+    /** The whole nudge's ceiling, TICK_MS. */
+    tickMs: number;
+  };
+  stores: {
+    screenDay: string | null;
+    screenCount: number | null;
+    universe: number | null;
+    cryptoAgeMin: number | null;
+    stockLastDay: string | null;
+    entriesForSession: number | null;
+    playsAsOf: string | null;
+    lastFullMonth: string;
+    hoursIntoMonth: number;
+    spikesDay: string | null;
+    challengeDay: string | null;
+  };
+  forward: KindFacts[];
+  sources: {
+    watch: SourceWatch | null;
+    watchAgeHours: number | null;
+    pauses: Pause[];
+    keysSet: string[];
+    /** Keys set at the last daily check; null on the first run. */
+    keysSetBefore: string[] | null;
+  };
+  results: {
+    files: ResultFile[];
+    registerIds: string[];
+    ledgerIds: string[];
+    macroTakenAt: string | null;
+  };
+  tabs: TabSmoke[];
+};
+
+// ------------------------------------------------------------------ limits
+
+/** More than this many runs started and never finished in a day (killed by the host) is red. */
+export const KILLED_RED = 2;
+/** A stored session with fewer than this share of the universe is amber. */
+export const SCAN_SHARE = 0.9;
+/** How new each kind's newest row should be, in hours. Kinds not listed are checked only for backlog and voids. */
+export const CADENCE_HOURS: Record<string, number> = {
+  btc15: 3,
+  crowd: 30,
+  entry: 100,
+  exit: 100,
+  factor: 35 * 24,
+  "weather-fwd": 30,
+  halt: 100,
+  "opt-base": 100,
+  "analyst-insider": 100,
+  "exploder-week": 9 * 24,
+  "exploder-pick": 9 * 24,
+  "picks-list": 35 * 24,
+  "model-portfolio": 35 * 24,
+};
+/** Kinds written only in the NFL season (September to the Super Bowl in February). */
+export const NFL_KINDS = new Set(["nfl-top", "game"]);
+export const NFL_CADENCE_HOURS = 10 * 24;
+/** Rows past due by more than three days and still ungraded: amber above the first figure, red above the second. */
+export const OVERDUE_AMBER = 50;
+export const OVERDUE_RED = 500;
+/** Share of the last week's graded rows that were voided: amber above, red above, with at least VOID_MIN graded. */
+export const VOID_AMBER = 0.25;
+export const VOID_RED = 0.5;
+export const VOID_MIN = 20;
+/** Results files older than this many days are amber (the same limit as "Is the data current?"). */
+export const RESULTS_STALE_DAYS = 45;
+/** The macro snapshot: amber past this many weekdays old, red past the second figure. */
+export const MACRO_AMBER_WEEKDAYS = 3;
+export const MACRO_RED_WEEKDAYS = 10;
+/** A tab loader slower than this is amber. */
+export const TAB_SLOW_MS = 15_000;
+
+// ------------------------------------------------------------------ helpers
+
+const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+const show = (x: number | null, digits = 0) => (x == null ? "–" : digits ? x.toFixed(digits) : String(Math.round(x)));
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export function ageText(hours: number | null): string {
+  const h = num(hours);
+  if (h == null) return "–";
+  if (h < 1) return `${Math.max(0, Math.round(h * 60))} minutes`;
+  if (h < 48) return `${Math.round(h)} hours`;
+  return `${Math.round(h / 24)} days`;
+}
+const isoDay = (x: unknown) => (typeof x === "string" && /^\d{4}-\d{2}-\d{2}/.test(x) ? x.slice(0, 10) : null);
+
+/** The 95th percentile of the given numbers (nearest rank); null for none. */
+export function p95(values: number[]): number | null {
+  const xs = values.filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  if (!xs.length) return null;
+  return xs[Math.min(xs.length - 1, Math.ceil(0.95 * xs.length) - 1)];
+}
+
+/** Paths in a loader's answer that hold NaN, Infinity, an invalid date, or the words "NaN", "undefined" or "Invalid Date". */
+export function poisonIn(value: unknown, path = "", depth = 0, out: string[] = []): string[] {
+  if (out.length >= 5 || depth > 10) return out;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) out.push(`${path || "(top)"} = ${String(value)}`);
+  } else if (typeof value === "string") {
+    if (/\bNaN\b|Invalid Date|\bundefined\b|\bInfinity\b/.test(value)) out.push(`${path || "(top)"} reads "${value.length > 60 ? `${value.slice(0, 60)}…` : value}"`);
+  } else if (value instanceof Date) {
+    if (!Number.isFinite(value.getTime())) out.push(`${path || "(top)"} is an invalid date`);
+  } else if (Array.isArray(value)) {
+    for (let i = 0; i < value.length && out.length < 5; i++) poisonIn(value[i], `${path}[${i}]`, depth + 1, out);
+  } else if (value && typeof value === "object") {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (out.length >= 5) break;
+      poisonIn(v, path ? `${path}.${k}` : k, depth + 1, out);
+    }
+  }
+  return out;
+}
+
+/** Whether NFL rows are expected now: September through mid-February. */
+export const nflInSeason = (now: number) => {
+  const d = new Date(now);
+  const m = d.getUTCMonth() + 1;
+  return m >= 9 || m === 1 || (m === 2 && d.getUTCDate() <= 15);
+};
+
+// ------------------------------------------------------------------ the judgement
+
+export function judgeDaily(f: DailyFacts): DailyHealth {
+  const items: DailyItem[] = [];
+  const add = (group: ItemGroup, id: string, level: Level, text: string) => items.push({ id, group, level, text });
+
+  // 1. Collector ------------------------------------------------------------------------------------------------
+  const c = f.collector;
+  const lastAge = num(c.lastFinishedAgeMin);
+  add("collector", "collector-last", lastAge == null || lastAge > RUN_LIMIT_MIN ? "red" : "green", lastAge == null ? "The collector has not finished a run." : `The collector last finished a run ${ageText(lastAge / 60)} ago (limit ${RUN_LIMIT_MIN} minutes).`);
+  const runs = Array.isArray(c.runs) ? c.runs : [];
+  const viaTick = runs.filter((r) => !/^via schedule\b/.test(r.note)).length;
+  const killed = Math.max(0, (num(c.started) ?? 0) - viaTick);
+  add("collector", "collector-killed", killed > KILLED_RED ? "red" : killed > 0 ? "amber" : "green", killed ? `${plural(killed, "run")} started in the last day and never finished: the host stopped ${killed === 1 ? "it" : "them"} at its time limit.` : `Every run started in the last day finished (${plural(runs.length, "run")}).`);
+  const p = p95(runs.map((r) => num(r.ms) ?? NaN));
+  const tick = num(c.tickMs);
+  add("collector", "collector-time", p == null || tick == null ? "green" : p > tick ? "red" : p > 0.8 * tick ? "amber" : "green", p == null ? "No run time to measure in the last day." : `95 in 100 runs took ${show(p / 1000)} s or less (the whole nudge may take ${show(tick == null ? null : tick / 1000)} s).`);
+  const byStep = new Map<string, { failed: number; degraded: number; example: string; latest: boolean }>();
+  runs.forEach((r, i) => {
+    for (const part of String(r.note ?? "").split(" · ")) {
+      const state = noteState(part);
+      if (state === "ok") continue;
+      const step = part.replace(/^([a-z][a-z -]*?)(:|\s(stored|failed|skipped|stopped|refused|paused|graded|grading|\d)).*$/i, "$1").trim().slice(0, 40) || "a step";
+      const row = byStep.get(step) ?? { failed: 0, degraded: 0, example: part, latest: false };
+      row[state === "failed" ? "failed" : "degraded"]++;
+      if (i === 0) row.latest = true;
+      byStep.set(step, row);
+    }
+  });
+  if (!byStep.size) add("collector", "collector-notes", "green", runs.length ? "No step said it failed, stopped or skipped in the last day." : "No finished run in the last day to read.");
+  for (const [step, row] of byStep) {
+    const level: Level = row.failed && row.latest ? "red" : "amber";
+    const what = [row.failed ? `failed in ${plural(row.failed, "run")}` : "", row.degraded ? `stopped short in ${plural(row.degraded, "run")}` : ""].filter(Boolean).join(", ");
+    add("collector", `step-${step.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}`, level, `${step}: ${what} in the last day${row.latest ? ", the latest run included" : ""}. Latest wording: "${row.example.slice(0, 160)}".`);
+  }
+
+  // 2. Stores, against the NYSE calendar --------------------------------------------------------------------------
+  const s = f.stores;
+  const session = lastClosedSession(f.now);
+  const screenDay = isoDay(s.screenDay);
+  const share = num(s.screenCount) != null && num(s.universe) ? (s.screenCount as number) / (s.universe as number) : null;
+  if (!screenDay) add("stores", "scan", "red", "No stock session is stored.");
+  else if (screenDay < previousSession(session)) add("stores", "scan", "red", `The newest stored stock session is ${screenDay}; the last session was ${session}.`);
+  else if (screenDay < session) add("stores", "scan", "amber", `The newest stored stock session is ${screenDay}; ${session} has closed and is not stored yet.`);
+  else add("stores", "scan", share != null && share < SCAN_SHARE ? "amber" : "green", `The ${screenDay} session is stored for ${show(num(s.screenCount))} of ${show(num(s.universe))} stocks${share != null && share < SCAN_SHARE ? ` (under ${Math.round(SCAN_SHARE * 100)} in 100)` : ""}.`);
+  const crypto = num(s.cryptoAgeMin);
+  add("stores", "prices-crypto", crypto == null || crypto > PRICE_LIMIT_MIN ? "red" : "green", crypto == null ? "No coin price is stored." : `The newest coin price is ${ageText(crypto / 60)} old (limit ${PRICE_LIMIT_MIN} minutes).`);
+  const stockDay = isoDay(s.stockLastDay);
+  add("stores", "prices-stocks", !stockDay ? "amber" : stockDay < previousSession(session) ? "amber" : "green", stockDay ? `The newest stored stock or fund price is from ${stockDay} (last session ${session}).` : "No stock or fund price is stored.");
+  const entries = num(s.entriesForSession);
+  add("stores", "entries", entries == null ? "amber" : entries > 0 ? "green" : "red", entries == null ? "The entry levels could not be counted." : entries > 0 ? `${entries} entry levels are written for the ${session} session.` : `No entry levels are written for the ${session} session.`);
+  const late = s.playsAsOf != null && s.playsAsOf < s.lastFullMonth && s.hoursIntoMonth > 6;
+  add("stores", "plays", s.playsAsOf == null ? "red" : late ? "red" : "green", s.playsAsOf == null ? "No stock ranking is stored." : late ? `The stock ranking is from ${s.playsAsOf}; ${s.lastFullMonth} has ended and should have replaced it.` : `The stock ranking is from ${s.playsAsOf}.`);
+  const spikes = isoDay(s.spikesDay);
+  add("stores", "spikes", !spikes || !screenDay ? "amber" : spikes < screenDay ? "amber" : "green", spikes ? `Volume spikes are from ${spikes}${screenDay && spikes < screenDay ? `; the newest session is ${screenDay}` : ""}.` : "No volume spikes are stored.");
+  const challenge = isoDay(s.challengeDay);
+  add("stores", "challenge", !challenge || !screenDay ? "amber" : challenge < screenDay ? "amber" : "green", challenge ? `The pretend account was last valued on ${challenge}${screenDay && challenge < screenDay ? `; the newest session is ${screenDay}` : ""}.` : "The pretend account has no history stored.");
+
+  // 3. Forward records ------------------------------------------------------------------------------------------
+  for (const k of Array.isArray(f.forward) ? f.forward : []) {
+    const age = num(k.newestAgeHours);
+    const limit = NFL_KINDS.has(k.kind) ? (nflInSeason(f.now) ? NFL_CADENCE_HOURS : null) : CADENCE_HOURS[k.kind] ?? null;
+    const overdue = num(k.overdue) ?? 0;
+    const graded = num(k.graded7) ?? 0;
+    const voided = num(k.voided7) ?? 0;
+    const voidShare = graded >= VOID_MIN ? voided / graded : null;
+    const levels: Level[] = [];
+    const parts: string[] = [];
+    if (limit != null) {
+      const stale = age == null || age > limit;
+      levels.push(stale ? (age != null && age > 3 * limit ? "red" : "amber") : "green");
+      parts.push(age == null ? "nothing written yet" : `newest row ${ageText(age)} old (should be under ${ageText(limit)})`);
+    } else parts.push(age == null ? "nothing written yet" : `newest row ${ageText(age)} old`);
+    levels.push(overdue > OVERDUE_RED ? "red" : overdue > OVERDUE_AMBER ? "amber" : "green");
+    if (overdue) parts.push(`${overdue} past due by over 3 days and not graded`);
+    levels.push(voidShare == null ? "green" : voidShare > VOID_RED ? "red" : voidShare > VOID_AMBER ? "amber" : "green");
+    if (voided) parts.push(`${voided} of ${graded} graded in the last week were voided`);
+    const level: Level = levels.includes("red") ? "red" : levels.includes("amber") ? "amber" : "green";
+    add("forward", `kind-${k.kind}`, level, `${k.kind}: ${parts.join("; ")}.`);
+  }
+
+  // 4. Sources --------------------------------------------------------------------------------------------------
+  const src = f.sources;
+  const w = src.watch;
+  const wAge = num(src.watchAgeHours);
+  if (!w) add("sources", "watch", "red", "No source watch verdict is stored.");
+  else {
+    const alarms = Array.isArray(w.alarms) ? w.alarms : [];
+    add("sources", "watch", alarms.length ? "red" : "green", alarms.length ? `The source watch has ${plural(alarms.length, "alarm")}: ${alarms.map((a) => a.text).join(" ")}` : "The source watch has no alarm.");
+  }
+  if (w) add("sources", "watch-age", wAge == null || wAge > 26 ? "amber" : "green", `The source watch last ran ${ageText(wAge)} ago.`);
+  for (const pz of Array.isArray(src.pauses) ? src.pauses : []) {
+    if (!pz.active) continue;
+    const level: Level = pz.rule === "manual" && !pz.until && pz.hours >= 24 ? "red" : "amber";
+    add("sources", `pause-${pz.key}`, level, `${pz.source}: paused itself ${ageText(pz.hours)} ago (${pz.until ? `until ${pz.until.slice(0, 16).replace("T", " ")} UTC` : pz.rule === "manual" ? "until a person clears it" : "for a day"}).`);
+  }
+  if (src.keysSetBefore) {
+    const lost = src.keysSetBefore.filter((k) => !src.keysSet.includes(k));
+    add("sources", "keys", lost.length ? "red" : "green", lost.length ? `Set at the last check and not set now: ${lost.join(", ")}.` : `${plural(src.keysSet.length, "key")} set, none lost since the last check.`);
+  } else add("sources", "keys", "green", `${plural(src.keysSet.length, "key")} set (first check: nothing to compare with).`);
+
+  // 5. Results and copy -----------------------------------------------------------------------------------------
+  const r = f.results;
+  const regOnly = r.registerIds.filter((id) => !r.ledgerIds.includes(id));
+  const ledOnly = r.ledgerIds.filter((id) => !r.registerIds.includes(id));
+  add("results", "register-ledger", regOnly.length || ledOnly.length ? "red" : "green", regOnly.length || ledOnly.length ? `The register and the ledger disagree: ${[...regOnly.map((id) => `${id} has no ledger mapping`), ...ledOnly.map((id) => `${id} is not registered`)].join("; ")}.` : `The register and the ledger hold the same ${plural(r.registerIds.length, "test")}.`);
+  const unsettled = r.files.filter((x) => x.verdict === "see results file");
+  add("results", "verdicts", unsettled.length ? "red" : "green", unsettled.length ? `${plural(unsettled.length, "test")} could not be read from ${unsettled.length === 1 ? "its" : "their"} results file (a word outside its fixed list, or the file is missing): ${unsettled.map((x) => x.registerId).join(", ")}.` : "Every test's verdict was read from its results file, every word from its fixed list.");
+  const stale = r.files.filter((x) => {
+    const t = x.generatedAt ? Date.parse(x.generatedAt) : NaN;
+    return Number.isFinite(t) && (f.now - t) / 86400_000 > RESULTS_STALE_DAYS;
+  });
+  const dated = r.files.filter((x) => x.generatedAt && Number.isFinite(Date.parse(x.generatedAt)));
+  const newest = dated.map((x) => Date.parse(x.generatedAt as string)).sort((a, b) => b - a)[0];
+  add("results", "results-age", stale.length ? "amber" : "green", stale.length ? `${plural(stale.length, "results file")} older than ${RESULTS_STALE_DAYS} days: ${stale.map((x) => x.file ?? x.registerId).join(", ")}.` : `${plural(dated.length, "results file")} dated, none older than ${RESULTS_STALE_DAYS} days${newest ? `; the newest is from ${new Date(newest).toISOString().slice(0, 10)}` : ""}.`);
+  const taken = r.macroTakenAt ? Date.parse(r.macroTakenAt) : NaN;
+  if (!Number.isFinite(taken)) add("results", "macro-snapshot", "amber", "The macro snapshot has no date.");
+  else {
+    const wd = weekdaysBetween(taken, f.now);
+    add("results", "macro-snapshot", wd > MACRO_RED_WEEKDAYS ? "red" : wd > MACRO_AMBER_WEEKDAYS ? "amber" : "green", `The macro snapshot (used when FRED refuses the host) was taken ${new Date(taken).toISOString().slice(0, 10)}, ${plural(wd, "weekday")} ago (stale past ${MACRO_AMBER_WEEKDAYS}).`);
+  }
+
+  // 6. Tabs -----------------------------------------------------------------------------------------------------
+  for (const t of Array.isArray(f.tabs) ? f.tabs : []) {
+    const ms = num(t.ms);
+    const level: Level = t.skipped ? "amber" : !t.ok || t.poison.length ? "red" : t.empty || (ms != null && ms > TAB_SLOW_MS) ? "amber" : "green";
+    const text = t.skipped
+      ? `${t.name}: not checked, the check ran out of time before it.`
+      : !t.ok
+      ? `${t.name}: its loader failed${t.error ? ` (${t.error.slice(0, 120)})` : ""}.`
+      : t.poison.length
+        ? `${t.name}: its answer holds ${t.poison.join("; ")}.`
+        : t.empty
+          ? `${t.name}: its loader answered with nothing stored.`
+          : `${t.name}: loaded in ${show(ms == null ? null : ms / 1000, 1)} s${t.live ? " (it asked for live data, which this check does not send)" : ""}.`;
+    add("tabs", `tab-${t.id}`, level, text);
+  }
+
+  const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
+  for (const i of items) counts[i.level]++;
+  const level: Level = counts.red ? "red" : counts.amber ? "amber" : "green";
+  return { at: new Date(f.now).toISOString(), level, ok: counts.red === 0, counts, items };
+}
+
+/** Adds today's summary to the log, one entry per UTC day (a rerun replaces the day's entry), last 90 days kept. */
+export function appendLog(log: DailyLogEntry[] | null | undefined, h: DailyHealth, keepDays = 90): DailyLogEntry[] {
+  const day = h.at.slice(0, 10);
+  const entry: DailyLogEntry = { at: h.at, level: h.level, red: h.items.filter((i) => i.level === "red").map((i) => i.id), amber: h.items.filter((i) => i.level === "amber").map((i) => i.id) };
+  const cutoff = new Date(Date.parse(h.at) - (keepDays - 1) * 86400_000).toISOString().slice(0, 10);
+  const kept = (Array.isArray(log) ? log : []).filter((e) => e && typeof e.at === "string" && e.at.slice(0, 10) !== day && e.at.slice(0, 10) >= cutoff);
+  return [entry, ...kept].sort((a, b) => b.at.localeCompare(a.at));
+}
+
+/** For each red item now: the first day of its current unbroken red run in the log (today when it is new). */
+export function redSince(log: DailyLogEntry[], h: DailyHealth): Record<string, string> {
+  const out: Record<string, string> = {};
+  const sorted = [...log].sort((a, b) => b.at.localeCompare(a.at));
+  for (const item of h.items.filter((i) => i.level === "red")) {
+    let since = h.at.slice(0, 10);
+    for (const e of sorted) {
+      if (e.at.slice(0, 10) > since) continue;
+      if (e.red.includes(item.id)) since = e.at.slice(0, 10);
+      else if (e.at.slice(0, 10) < since) break;
+    }
+    out[item.id] = since;
+  }
+  return out;
+}

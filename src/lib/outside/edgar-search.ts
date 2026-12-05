@@ -5,6 +5,7 @@
 
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 import { secHeaders } from "./sec-contact.ts";
+import { stampReaderLater } from "../reader-stamp.ts";
 
 const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
 const DAYS = 30;
@@ -182,6 +183,7 @@ export async function recentFilings(company: string, now: number = Date.now(), t
     const j = await r.json();
     const parsed = parseEfts(j);
     if (!parsed) return null;
+    stampReaderLater("sec-efts");
     const perPage = Array.isArray((j as { hits: { hits: unknown[] } }).hits.hits) ? (j as { hits: { hits: unknown[] } }).hits.hits.length : 100;
     return summarise(name, ticker, parsed, perPage, now);
   } catch {

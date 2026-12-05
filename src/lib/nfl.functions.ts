@@ -48,6 +48,8 @@ export type NflBoard = {
   week: number;
   throughWeek: number;
   builtAt: string;
+  /** When this site read the schedule, lines and injury lists (ISO). A kept copy keeps its first read time (audit H4). */
+  readAt?: string;
   /** True when a finished week is not in the dataset yet. */
   stale: boolean;
   variant: Variant;
@@ -110,6 +112,7 @@ let cache: { at: number; board: NflBoard } | null = null;
 
 export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promise<NflBoard> => {
   if (cache && Date.now() - cache.at < 5 * 60 * 1000) return cache.board;
+  const readAt = new Date().toISOString();
   // The season file is large and only the server needs it.
   const { nflSeason } = await import("@/lib/nfl-season");
   type Slate = { week?: { number?: number }; events?: Event[] };
@@ -226,6 +229,7 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
     week,
     throughWeek: nflSeason.throughWeek,
     builtAt: nflSeason.builtAt,
+    readAt,
     stale: nflSeason.throughWeek < week - 1,
     variant,
     scores: nflSeason.scores,

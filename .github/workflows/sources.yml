@@ -23,7 +23,7 @@ jobs:
           except Exception:
               print("The site gave no readable answer."); raise SystemExit(0)
           c = d.get("counts", {})
-          print(f"{c.get('ok')} of {c.get('total')} sources answering; {c.get('trouble')} in trouble; {c.get('needsKey')} waiting for a key; {c.get('notProbed')} not probed.")
+          print(f"Of {c.get('total')} sources: {c.get('ok')} answering, {c.get('pausedReader', 0)} answering but with a reader of it paused, {c.get('trouble')} in trouble, {c.get('needsKey')} waiting for a key, {c.get('notProbed')} not probed.")
           for title, key in (("NEEDS A PERSON", "alarms"), ("Being watched", "watch")):
               rows = d.get(key) or []
               print(f"\n{title} ({len(rows)}):")

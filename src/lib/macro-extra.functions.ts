@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { CryptoMood, MacroExtra } from "@/lib/macro-extra.server";
 
-export type { BankLine, BlsLine, CryptoMood, EiaLine, MacroExtra, NowcastRow, YieldLine } from "@/lib/macro-extra.server";
+export type { BankLine, BlsLine, CryptoMood, EiaLine, KeyState, MacroExtra, NowcastRow, SectionKey, SectionMeta, StockLine, YieldLine } from "@/lib/macro-extra.server";
+export type { Auction, AuctionsView } from "@/lib/outside/treasury-auctions";
+export type { ClaimsRelease, ReleaseLine } from "@/lib/outside/release-times";
 
 /** Outside figures for the Macro tab: published facts and other markets' prices, each from a reader the site already has. Null only if the gathering itself broke. */
 export const loadMacroExtraFn = createServerFn({ method: "GET" }).handler(async (): Promise<MacroExtra | null> => {

@@ -5,6 +5,7 @@ import { loadCheapGrowthBoard, type GrowthLoad, type GrowthNoteData, type Growth
 import { GROWTH_RULE, type GrowthVerdict } from "@/lib/cheap-growth";
 import type { GrowthTally } from "@/lib/cheap-growth";
 import type { BaseTally } from "@/lib/cheap-forward";
+import { COLLECTOR_EVERY_MIN, FIGURES_PER_PASS, finishSentence } from "@/lib/cheap-growth-pace";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 
@@ -275,6 +276,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
             {board.coverage.group
               ? ` Company figures: ${board.coverage.withFigures.toLocaleString()} of ${board.coverage.group.toLocaleString()} cheap companies have them on file, ${board.coverage.nothingOnFile.toLocaleString()} have none at the source, ${(board.coverage.group - board.coverage.everRead).toLocaleString()} not read yet (each is re-read at most once a week).`
               : ""}
+            {board.coverage.finish && board.coverage.group ? ` ${finishSentence(board.coverage.finish, Date.now())} Up to ${FIGURES_PER_PASS} companies are read a pass, for about a minute, when the collector runs (at most every ${COLLECTOR_EVERY_MIN} minutes); companies on one of the site's lists are read first.` : ""}
             {board.coverage.session
               ? ` On ${board.day}: ${board.coverage.session.usable.toLocaleString()} with usable figures, ${board.coverage.session.stale.toLocaleString()} too old, ${board.coverage.session.unclearG + board.coverage.session.unclearE} too close to a line to tell, ${board.coverage.session.noHeadlines} of ${board.coverage.session.headlineEligible} with no recent headlines${board.coverage.session.newsWaited ? "; the headline feed refused, so the good-news list waited" : ""}.`
               : ""}

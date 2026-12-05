@@ -78,3 +78,23 @@ test("wilson brackets the observed rate", () => {
   assert.ok(low < 0.5 && high > 0.5 && low > 0.39 && high < 0.61);
   assert.deepEqual(wilson(0, 0), [0, 1]);
 });
+
+test("a pullback is called market-down only when its market is under its 50-day (audit C5)", async () => {
+  const { PULLBACK_MARKET_DOWN, pullbackMarketDown } = await import("./signals.ts");
+  assert.equal(pullbackMarketDown({ pattern: "pullback", title: PULLBACK_MARKET_DOWN }), true);
+  assert.equal(pullbackMarketDown({ pattern: "pullback", title: "Pullback pattern" }), false);
+  assert.equal(pullbackMarketDown({ pattern: "none", title: PULLBACK_MARKET_DOWN }), false);
+});
+
+test("an unfinished last bar is left out: a stock's open session, a coin's running UTC day (audit M27, L16)", async () => {
+  const { finishedBars } = await import("./signals.ts");
+  // Yahoo stamps a stock's daily bar at the New York open; a coin's at 00:00 UTC.
+  const stock = [{ t: Date.parse("2026-12-03T14:30:00Z"), c: 1 }, { t: Date.parse("2026-12-04T14:30:00Z"), c: 2 }];
+  const midSession = Date.parse("2026-12-04T17:00:00Z");
+  assert.deepEqual(finishedBars(stock, "equity", midSession, "2026-12-03"), { bars: stock.slice(0, 1), day: "2026-12-03", dropped: true });
+  assert.deepEqual(finishedBars(stock, "equity", Date.parse("2026-12-04T21:30:00Z"), "2026-12-04"), { bars: stock, day: "2026-12-04", dropped: false });
+  const coin = [{ t: Date.parse("2026-12-04T00:00:00Z"), c: 1 }, { t: Date.parse("2026-12-05T00:00:00Z"), c: 2 }];
+  assert.equal(finishedBars(coin, "crypto", Date.parse("2026-12-05T10:00:00Z"), "2026-12-04").day, "2026-12-04");
+  assert.equal(finishedBars(coin, "fx", Date.parse("2026-12-05T10:00:00Z"), "2026-12-04").bars.length, 2);
+  assert.deepEqual(finishedBars([], "equity", 0, "2026-12-04"), { bars: [], day: null, dropped: false });
+});

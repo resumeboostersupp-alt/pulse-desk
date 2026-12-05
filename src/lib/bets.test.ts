@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rungOf, easierOf, matchKey, kalshiFee, fromKalshi, fromPolymarket, impliedText, quoteOf } from "./bets.ts";
+import { rungOf, easierOf, matchKey, kalshiFee, kalshiOrderFee, fromKalshi, fromPolymarket, impliedText, quoteOf } from "./bets.ts";
 
 test("a price is the middle of a real quote, else the last trade, else nothing", () => {
   assert.ok(Math.abs(quoteOf(0.1, 0.13, 0.1)! - 0.115) < 1e-12);
@@ -173,4 +173,132 @@ test("ladder rungs are read with their units, and only like is compared with lik
   assert.ok(by.easy.at > by.hard.at);
   // Different wording is never compared.
   assert.equal(easierOf(rungOf("Above 90")!, rungOf("Above 100 Ft")!), null);
+});
+
+test("M12: a Kalshi order's fee is rounded up to the next cent for the whole order", () => {
+  assert.equal(kalshiOrderFee(0.5, 1), 0.02);
+  assert.equal(kalshiOrderFee(0.5, 100), 1.75);
+  assert.equal(kalshiOrderFee(0.5, 4), 0.07);
+  assert.equal(kalshiOrderFee(0.99, 1), 0.01, "even the smallest fee is a whole cent");
+  assert.equal(kalshiOrderFee(0, 10), 0);
+  assert.equal(kalshiOrderFee(NaN, 1), null);
+  assert.equal(kalshiOrderFee(0.5, 0), null);
+  // The per-contract rate is unchanged.
+  assert.ok(Math.abs(kalshiFee(0.5) - 0.0175) < 1e-12);
+});
+
+// ------------------------------------------------------------------ grading against a database (audit C1, C2, M9)
+// gradeBets and the field rule run against an in-memory Postgres (PGLite) with every migration applied, and a fake
+// exchange that answers from the lists below. No network: every request is answered here.
+
+const daysAgo = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
+
+async function grading() {
+  const { aliasImports, migratedDb } = await import("./test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  const { gradeBets } = await import("./bets.server.ts");
+  const guard = await import("./bets-guard.ts");
+  guard.forgetTurns();
+  guard.forgetRefusals();
+  const mark = (venue: string, id: string, closes: string) =>
+    sql.query(`insert into bet_marks (venue, id, day, price, bid, ask, closes_at) values ($1, $2, current_date - 1, 0.6, 0.59, 0.61, $3)`, [venue, id, closes]);
+  return { sql, gradeBets, guard, mark };
+}
+
+test("C1/C2: gradeBets writes only what a returned market says, voids only at the ceiling, and re-checks ceiling voids", async () => {
+  const { sql, gradeBets, mark } = await grading();
+  await mark("kalshi", "K-YES", daysAgo(3)); // settles yes
+  await mark("kalshi", "K-MISSING", daysAgo(20)); // left out of the reply: the old rule voided it at 14 days
+  await mark("kalshi", "K-PENDING-OLD", daysAgo(130)); // returned, closed, no result, past the ceiling
+  await mark("kalshi", "K-VOID", daysAgo(5)); // the exchange itself says void
+  await mark("kalshi", "K-EXTENDED", daysAgo(130)); // its close was moved: the live list says it closes next month
+  await sql.query(`insert into bets (venue, id, event_id, event, outcome, closes_at) values ('kalshi', 'K-EXTENDED', 'E', 'Extended', 'Yes', $1)`, [new Date(Date.now() + 30 * 86400000).toISOString()]);
+  await mark("kalshi", "K-RECHECK", daysAgo(150)); // voided at the ceiling 8 days ago; now settled no
+  await sql.query(`insert into bet_results (venue, id, yes, reason, checked_at) values ('kalshi', 'K-RECHECK', null, 'ceiling', $1)`, [daysAgo(8)]);
+  await mark("kalshi", "K-FRESHVOID", daysAgo(150)); // voided at the ceiling yesterday: not asked again for a week
+  await sql.query(`insert into bet_results (venue, id, yes, reason, checked_at) values ('kalshi', 'K-FRESHVOID', null, 'ceiling', $1)`, [daysAgo(1)]);
+  await mark("kalshi", "K-ANCIENT", daysAgo(250)); // outside the 200-day window: not asked
+  await mark("polymarket", "101", daysAgo(20)); // still trading
+  await mark("polymarket", "102", daysAgo(4)); // resolved yes
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL) => {
+    const url = String(input);
+    asked.push(url);
+    if (url.includes("kalshi.com")) {
+      return Response.json({ markets: [
+        { ticker: "K-YES", result: "yes", status: "finalized" },
+        { ticker: "K-PENDING-OLD", result: "", status: "closed", close_time: daysAgo(130) },
+        { ticker: "K-VOID", result: "void", status: "finalized" },
+        { ticker: "K-RECHECK", result: "no", status: "finalized" },
+      ] });
+    }
+    if (url.includes("polymarket.com")) {
+      return Response.json([
+        { id: "101", closed: false, outcomePrices: "[\"0.6\",\"0.4\"]" },
+        { id: 102, closed: true, umaResolutionStatus: "resolved", outcomePrices: "[\"1\",\"0\"]" },
+      ]);
+    }
+    throw new Error(`no network in this test (${url})`);
+  }) as typeof fetch;
+  try {
+    const note = await gradeBets(sql, Date.now() + 20000);
+    assert.match(note, /^bets graded 3 of 7 closed, 2 recorded as void$/);
+  } finally {
+    globalThis.fetch = real;
+  }
+  const poly = asked.find((u) => u.includes("polymarket.com"));
+  assert.ok(poly && !poly.includes("closed=true"), "Polymarket is asked without closed=true");
+  assert.ok(!asked.some((u) => /K-ANCIENT|K-EXTENDED|K-FRESHVOID/.test(u)), "bets outside the window, not closed by the live list, or re-checked within the week are not asked");
+  const got = Object.fromEntries((await sql<{ venue: string; id: string; yes: boolean | null; reason: string | null }>`select venue, id, yes, reason from bet_results`).map((r) => [`${r.venue}|${r.id}`, { yes: r.yes, reason: r.reason }]));
+  assert.deepEqual(got["kalshi|K-YES"], { yes: true, reason: null });
+  assert.equal(got["kalshi|K-MISSING"], undefined, "a ticker missing from the reply is never voided");
+  assert.deepEqual(got["kalshi|K-PENDING-OLD"], { yes: null, reason: "ceiling" });
+  assert.deepEqual(got["kalshi|K-VOID"], { yes: null, reason: "exchange-void" });
+  assert.equal(got["kalshi|K-EXTENDED"], undefined);
+  assert.deepEqual(got["kalshi|K-RECHECK"], { yes: false, reason: null }, "a ceiling void asked again is replaced by the result");
+  assert.deepEqual(got["kalshi|K-FRESHVOID"], { yes: null, reason: "ceiling" });
+  assert.equal(got["polymarket|101"], undefined, "a market still trading is not written");
+  assert.deepEqual(got["polymarket|102"], { yes: true, reason: null });
+});
+
+test("C1: a refused or failed request writes nothing, even for bets past the ceiling", async () => {
+  const { sql, gradeBets, guard, mark } = await grading();
+  await mark("kalshi", "K-OLD", daysAgo(140));
+  await mark("polymarket", "7", daysAgo(140));
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL) => (String(input).includes("kalshi.com") ? new Response("busy", { status: 503 }) : new Response("slow down", { status: 429 }))) as typeof fetch;
+  try {
+    const note = await gradeBets(sql, Date.now() + 20000);
+    assert.match(note, /Polymarket refused a request/);
+    assert.match(note, /1 request went unanswered/);
+  } finally {
+    globalThis.fetch = real;
+    guard.forgetRefusals();
+  }
+  assert.equal((await sql<{ n: number }>`select count(*)::int as n from bet_results`)[0].n, 0);
+});
+
+test("M9: two or three open rungs of a Kalshi ladder that add up to about one are not a field", async () => {
+  const { aliasImports, migratedDb } = await import("./test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  const { FIELD_RULE_SQL } = await import("./bets-guard.ts");
+  const add = (id: string, event: string, outcome: string, price: number, exclusive = false) =>
+    sql.query(`insert into bets (venue, id, event_id, event, outcome, price, exclusive) values ('kalshi', $1, $2, $2, $3, $4, $5)`, [id, event, outcome, price, exclusive]);
+  await add("L1", "LADDER", "Above 3.1%", 0.6);
+  await add("L2", "LADDER", "Above 3.3%", 0.25);
+  await add("N1", "NAMES", "Smith", 0.55);
+  await add("N2", "NAMES", "Jones", 0.4);
+  await add("R1", "RUNGS", "250 or more", 0.5);
+  await add("R2", "RUNGS", "300 or more", 0.45);
+  await add("B1", "BUCKETS", "39° or below", 0.3);
+  await add("B2", "BUCKETS", "40° to 41°", 0.4);
+  await add("B3", "BUCKETS", "42° or above", 0.25);
+  await add("F1", "FLAGGED", "Above 1", 0.5, true);
+  await add("F2", "FLAGGED", "Above 2", 0.5, true);
+  const rows = await sql.query<{ event_id: string; field: boolean }>(`select event_id, ${FIELD_RULE_SQL} as field from bets group by venue, event_id`);
+  const field = Object.fromEntries(rows.map((r) => [r.event_id, r.field]));
+  assert.deepEqual(field, { LADDER: false, NAMES: true, RUNGS: false, BUCKETS: true, FLAGGED: true });
 });

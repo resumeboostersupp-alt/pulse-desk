@@ -99,8 +99,24 @@ export function easierOf<T extends Rung>(a: T, b: T): { easy: T; hard: T } | nul
   return a.kind === "up" ? { easy: low, hard: high } : { easy: high, hard: low };
 }
 
-/** Kalshi's standard trading fee for one contract bought at this price: seven cents on the dollar of price times one less price. */
+/**
+ * Kalshi's standard trading fee for one contract bought at this price: seven cents on the dollar of price times one
+ * less price, UNROUNDED. This is the per-contract rate; what an order actually pays is kalshiOrderFee below.
+ */
 export const kalshiFee = (price: number) => 0.07 * price * (1 - price);
+
+/**
+ * What one Kalshi order pays in fees, in dollars: the rate times the number of contracts times price times one less
+ * price, rounded UP to the next cent for the whole order (audit M12). Kalshi's fee schedule states the rounding up;
+ * it could not be re-read from this machine when this was written, so it is the one assumption here. One contract at
+ * 50 cents pays 2 cents, not 1.75; a hundred pay $1.75. null when the inputs are not a price and a count.
+ */
+export function kalshiOrderFee(price: number, contracts: number, rate = 0.07): number | null {
+  if (!(price >= 0 && price <= 1) || !(contracts > 0) || !Number.isFinite(contracts) || !(rate >= 0)) return null;
+  const cents = rate * contracts * price * (1 - price) * 100;
+  // A hair is taken off before rounding up so that a fee of exactly 2 cents in floating point is not read as 2.0000001.
+  return Math.max(0, Math.ceil(cents - 1e-9)) / 100;
+}
 
 const num = (x: unknown): number | null => {
   const n = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;

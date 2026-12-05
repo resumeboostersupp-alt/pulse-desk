@@ -18,6 +18,7 @@ import { ensureEnvAliases } from "./env-alias.ts";
 import type { MediaItem } from "../bet-media.ts";
 import { aboutQuery } from "./news-feeds.ts";
 import { isoOf, makeGate, openableUrl, plainQuery, type NewsDeps } from "./news-budget.ts";
+import { stampReaderLater } from "../reader-stamp.ts";
 
 export const GNEWS_ENV = "GNEWS_API_KEY";
 const ENDPOINT = "https://gnews.io/api/v4/search";
@@ -62,6 +63,8 @@ export async function gnewsHeadlines(query: string, now: number = Date.now(), de
       return [];
     }
     const items = parseGnews(await res.json().catch(() => null), q, key);
+    // A good answer: the source watch reads this stamp's age (reader-stamp.ts).
+    stampReaderLater("gnews");
     gate.keep(q, now, items);
     return items;
   } catch {

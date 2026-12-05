@@ -174,19 +174,64 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
   }, [typed]);
   // A ranking order already keeps out what is settled, and a search or the starred list shows exactly what was asked for.
   const keepSettled = decided || watching || !!q || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout";
+  /** The last live read that answered, kept so the minute's re-read of the stored list does not drop it (audit M10). */
+  const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null }>; refused: boolean } | null>(null);
   useEffect(() => {
     let live = true;
     // A minute's refresh swaps the figures in place; only a change the visitor made dims the list.
-    if (lastTick.current === tick) setBusy(true);
+    const visitorChange = lastTick.current === tick;
+    if (visitorChange) setBusy(true);
     lastTick.current = tick;
+    // The stored price can be a couple of hours old. A question the price shows to be all but settled is set aside,
+    // and the page says how many, with a way to show them.
+    const settled = (row: QuestionRow) => (row.exclusive || row.outcomes === 1) && (leaderOf(row.top, row.exclusive)?.chance ?? 0) >= SETTLED;
+    /** The page with the live quotes laid over the stored prices; the questions whose leader has a live price. */
+    const overlay = (page: QuestionsResult, read: typeof lastLive.current) => {
+      const fresh = new Set<string>();
+      const rows = !read ? page.rows : page.rows.map((row) => {
+        const quoted = new Set<string>();
+        const top = row.top.map((o) => {
+          const quote = read.quotes[`${row.venue}|${o.id}`];
+          // A quote with no price (an empty book just now) is not a live price: the row keeps its stored price and
+          // stays marked "stored price" (audit H2).
+          if (!quote || quote.price == null) return o;
+          quoted.add(String(o.id));
+          // The day's move comes from the stored list. Once the live price has left the stored one by a point or
+          // more, that move is out of date (an in-play game can swing tens of points in minutes), so it is not shown.
+          return { ...o, price: quote.price, bid: quote.bid, ask: quote.ask, change: moveBesideLive(o.price, quote.price, o.change) };
+        });
+        if (row.exclusive && top.length > 1) top.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
+        // A question counts as live only when the outcome shown as its leader has a live quote: a batch cut short
+        // can quote some outcomes and not others, and a leader picked from mixed prices must not be called live.
+        if (top[0] && quoted.has(String(top[0].id))) fresh.add(`${row.venue}|${row.key}`);
+        return { ...row, top };
+      });
+      const kept = keepSettled ? rows : rows.filter((row) => !settled(row));
+      return { kept, aside: rows.length - kept.length, fresh };
+    };
+    const show = (page: QuestionsResult, read: typeof lastLive.current, failedCheck = false) => {
+      const { kept, aside, fresh } = overlay(page, read);
+      setSetAside(aside);
+      setResult({ ...page, rows: kept });
+      if (failedCheck) {
+        setLiveRows(new Set());
+        setLiveAt({ at: new Date().toISOString(), n: 0, refused: false, rows: 0, of: kept.length, failed: true });
+      } else if (read) {
+        setLiveRows(fresh);
+        setLiveAt({ at: read.at, n: Object.keys(read.quotes).length, refused: read.refused, rows: kept.filter((row) => fresh.has(`${row.venue}|${row.key}`)).length, of: kept.length, failed: false });
+      } else {
+        setLiveRows(null);
+        setLiveAt(null);
+      }
+    };
     fetchQuestions({ data: { q, venue, category, sort, offset, floor: watching ? "any" : floor || undefined, minSure, decided: decided || watching, keys: watching ? watch : undefined } })
       .then(async (page) => {
         if (!live) return;
         setFailed(false);
-        setResult(page);
-        setLiveAt(null);
-        setLiveRows(null);
-        setSetAside(0);
+        // On the minute's re-read the last live prices stay on screen until the new ones arrive; a change the
+        // visitor made starts afresh, since those prices were asked for other questions.
+        if (visitorChange) lastLive.current = null;
+        show(page, lastLive.current);
         // The stored list decides what is shown; the prices beside it are then asked of the exchanges now.
         const ids = { kalshi: [] as string[], polymarket: [] as string[] };
         for (const row of page.rows) for (const o of row.top) (row.venue === "polymarket" ? ids.polymarket : ids.kalshi).push(o.id);
@@ -195,35 +240,12 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
         if (!live) return;
         if (!now) {
           // The live check itself failed: every price on screen is the stored one, and the page says so.
-          setLiveRows(new Set());
-          setLiveAt({ at: new Date().toISOString(), n: 0, refused: false, rows: 0, of: page.rows.length, failed: true });
+          lastLive.current = null;
+          show(page, null, true);
           return;
         }
-        const fresh = new Set<string>();
-        const rows = page.rows.map((row) => {
-          const quoted = new Set<string>();
-          const top = row.top.map((o) => {
-            const quote = now.quotes[`${row.venue}|${o.id}`];
-            if (quote) quoted.add(String(o.id));
-            if (!quote) return o;
-            // The day's move comes from the stored list. Once the live price has left the stored one by a point or
-            // more, that move is out of date (an in-play game can swing tens of points in minutes), so it is not shown.
-            return { ...o, price: quote.price ?? o.price, bid: quote.bid, ask: quote.ask, change: moveBesideLive(o.price, quote.price, o.change) };
-          });
-          if (row.exclusive && top.length > 1) top.sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
-          // A question counts as live only when the outcome shown as its leader has a live quote: a batch cut short
-          // can quote some outcomes and not others, and a leader picked from mixed prices must not be called live.
-          if (top[0] && quoted.has(String(top[0].id))) fresh.add(`${row.venue}|${row.key}`);
-          return { ...row, top };
-        });
-        // The stored price can be a couple of hours old. A question the live price shows to be all but settled is set
-        // aside too, and the page says how many, with a way to show them.
-        const settled = (row: QuestionRow) => (row.exclusive || row.outcomes === 1) && (leaderOf(row.top, row.exclusive)?.chance ?? 0) >= SETTLED;
-        const kept = keepSettled ? rows : rows.filter((row) => !settled(row));
-        setSetAside(rows.length - kept.length);
-        setResult({ ...page, rows: kept });
-        setLiveRows(fresh);
-        setLiveAt({ at: now.at, n: Object.keys(now.quotes).length, refused: now.refused, rows: kept.filter((row) => fresh.has(`${row.venue}|${row.key}`)).length, of: kept.length, failed: false });
+        lastLive.current = { at: now.at, quotes: now.quotes, refused: now.refused };
+        show(page, lastLive.current);
       })
       .catch(() => {
         if (!live) return;
@@ -465,8 +487,8 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
         {result && !result.unavailable && !failed && !bets && (
           <Status kind="empty">
             {only
-              ? `Nothing from ${VENUE[only]} is stored here yet. This list fills only from what ${VENUE[only]} answers this site's server, every fifteen minutes; while it stays empty, ${VENUE[only]} is not answering from here. That says nothing about whether questions exist on ${VENUE[only]}.`
-              : "Nothing is stored yet. This list fills only from what the exchanges answer this site's server, every fifteen minutes; while it stays empty, neither is answering from here."}
+              ? `Nothing from ${VENUE[only]} is stored here yet. This list fills only from what ${VENUE[only]} answers this site's server, every half hour; while it stays empty, ${VENUE[only]} is not answering from here. That says nothing about whether questions exist on ${VENUE[only]}.`
+              : "Nothing is stored yet. This list fills only from what the exchanges answer this site's server, every half hour; while it stays empty, neither is answering from here."}
           </Status>
         )}
         {result && bets > 0 && !result.rows.length && !busy && (

@@ -6,7 +6,8 @@
 //
 // Figures: each cheap-group company's filed quarters from the Nasdaq site API
 // (api.nasdaq.com, keyless), at most once every 7 days a company, a bounded number
-// a pass inside a time budget, stored in kv under "cheap-growth-figs:<SYMBOL>"
+// a pass inside a time budget (both set in cheap-growth-pace.ts, with the reading
+// order and the reasoning), stored in kv under "cheap-growth-figs:<SYMBOL>"
 // with the read date. Headlines: Yahoo's per-company RSS feed
 // (feeds.finance.yahoo.com, keyless, the feed loadCompanyNews reads), only for
 // stocks in arm G or E or flagged by the price arms that session, stored in kv
@@ -74,6 +75,7 @@ import { businessNote, figureDoubts, noteSentence, type BusinessNote, type NoteF
 import { BASE_KIND as CHEAP_BASE_KIND, FORWARD_KINDS as CHEAP_KINDS } from "@/lib/cheap-forward";
 import type { BaseRecord, BaseTally } from "@/lib/cheap-forward";
 import type { Obs } from "@/lib/cheap-screen";
+import { FIGURES_PASS_MS, FIGURES_PER_PASS, SESSION_OWN_MS, figuresOrder, finishEstimate, type FinishEstimate } from "@/lib/cheap-growth-pace";
 
 const NASDAQ = "api.nasdaq.com";
 const RSS = "feeds.finance.yahoo.com";
@@ -93,8 +95,8 @@ const VERDICTS_KEY = "cheap-growth-verdicts";
 const COOL_OFF_MS = 24 * 3600 * 1000;
 /** Polite spacing between requests to one host. */
 const GAP_MS = 300;
-/** At most this many companies' figures a pass, whatever the budget. */
-const MAX_COMPANIES = 40;
+/** At most this many companies' figures a pass, whatever the budget (80; it was 40). */
+const MAX_COMPANIES = FIGURES_PER_PASS;
 /** At most this many headline feeds a pass, whatever the budget; the rest wait for the next pass. */
 const MAX_HEADLINE_READS = 60;
 
@@ -155,6 +157,13 @@ async function noteRefusal(sql: Sql, e: Refused): Promise<void> {
 async function cooling(sql: Sql, host: string, now: Date): Promise<boolean> {
   const all = await refusals(sql);
   if (all[host]) return true;
+  // The other readers of the same host (analyst-insider.server.ts, and the on-demand earnings reader) record their
+  // refusals under "analyst-insider-refusal". One reader per host: a refusal any of them met stops this one too,
+  // until a person clears it, as analyst-insider.server.ts itself treats that record.
+  if (host === NASDAQ) {
+    const other = (await readKv<{ host?: string }>(sql, "analyst-insider-refusal"))?.value;
+    if (other && typeof other === "object" && (other.host == null || other.host === NASDAQ)) return true;
+  }
   if (host === CHART) {
     const at = (await readKv<{ at?: string }>(sql, CHEAP_REFUSAL_KEY))?.value?.at;
     const t = at ? Date.parse(at) : NaN;
@@ -272,7 +281,22 @@ export const writeWindowOpen = (day: string, now: Date): boolean => now.getTime(
 
 // ------------------------------------------------------------------ collector
 
-/** Figures for as many due companies as the budget allows: price-flagged first, then never read, then the oldest. */
+/** What the site's lists name now: the newest growth session's lists, the Picks lists, the model portfolio and the spike scan. A store that cannot be read names nothing. */
+async function listedNow(sql: Sql): Promise<Set<string>> {
+  const out = new Set<string>();
+  try {
+    const [row] = await sql<{ detail: unknown }>`select detail from estimates where kind = ${GROWTH_BASE_KIND} order by slot desc limit 1`;
+    const lists = row ? asJson<{ lists?: Record<string, string[]> }>(row.detail).lists : null;
+    for (const list of Object.values(lists ?? {})) for (const s of Array.isArray(list) ? list : []) out.add(String(s));
+  } catch { /* no session yet */ }
+  try {
+    const stores = await (await import("@/lib/stock-lists.server")).loadListStores(sql);
+    for (const s of [...(stores.picks?.buy ?? []), ...(stores.picks?.avoid ?? []), ...(stores.portfolio?.holdings ?? []), ...(stores.spikes?.rows ?? [])]) out.add(s.symbol.toUpperCase());
+  } catch { /* the lists are a reading order only; without them the old order stands */ }
+  return out;
+}
+
+/** Figures for as many due companies as the budget allows: price-flagged first, then never read (those on one of the site's lists before the rest), then the oldest. */
 async function rotateFigures(sql: Sql, members: string[], priority: string[], until: number, now: Date, maxCompanies: number): Promise<string> {
   if (await cooling(sql, NASDAQ, now)) return `figures stopped: ${NASDAQ} refused this server`;
   const index = await figsIndex(sql);
@@ -288,8 +312,7 @@ async function rotateFigures(sql: Sql, members: string[], priority: string[], un
     if (!Number.isFinite(t)) return true;
     return r.status === "error" ? t < dayAgo : t < weekAgo;
   };
-  const inGroup = new Set(members);
-  const order = [...new Set([...priority.filter((s) => inGroup.has(s)), ...members.filter((s) => !index.has(s)), ...[...members].sort((a, b) => (index.get(a)?.readAt ?? "").localeCompare(index.get(b)?.readAt ?? ""))])].filter(due);
+  const order = figuresOrder(members, priority, await listedNow(sql), index).filter(due);
   let read = 0;
   let failed = 0;
   let streak = 0;
@@ -462,13 +485,16 @@ async function writeSession(sql: Sql, cheap: { day: string; members: Array<[stri
 }
 
 /**
- * After the cheap collector: write today's session if it is due and in its
- * window, then spend what is left of about 30 seconds on the figures rotation.
+ * After the cheap collector: the SEC cross-check for the flagged stocks, then the
+ * figures rotation for up to a minute (FIGURES_PASS_MS, counted from when the SEC
+ * check has finished, so that check no longer eats the rotation's time), then
+ * today's session if it is due and in its window. While a session waits, the
+ * rotation gets half its time and the session the other half plus SESSION_OWN_MS.
+ * `budgetMs` is the rotation's time; the request rate to the host is unchanged.
  */
 export async function collectCheapGrowth(sql: Sql, opts: { now?: Date; budgetMs?: number; maxCompanies?: number } = {}): Promise<string> {
   const now = opts.now ?? new Date();
-  const started = Date.now();
-  const budget = opts.budgetMs ?? 30_000;
+  const budget = opts.budgetMs ?? FIGURES_PASS_MS;
   const cheap = await latestCheapSession(sql);
   if (!cheap) return "cheap growth waits for the first cheap session";
   const notes: string[] = [];
@@ -478,8 +504,9 @@ export async function collectCheapGrowth(sql: Sql, opts: { now?: Date; budgetMs?
   try {
     // While a session is waiting, the rotation gets half the budget, price-flagged stocks first.
     notes.push(await (await import("@/lib/sec-check.server")).collectSecCheck(sql, cheap.priceFlagged, now).catch((e) => `sec check failed: ${e instanceof Error ? e.message : "unknown"}`));
+    const started = Date.now();
     notes.push(await rotateFigures(sql, symbols, cheap.priceFlagged, started + (sessionPending ? budget / 2 : budget), now, opts.maxCompanies ?? MAX_COMPANIES));
-    if (sessionPending) notes.push(await writeSession(sql, cheap, started + budget, now));
+    if (sessionPending) notes.push(await writeSession(sql, cheap, started + budget + SESSION_OWN_MS, now));
   } catch (error) {
     if (error instanceof Refused) {
       await noteRefusal(sql, error);
@@ -659,6 +686,8 @@ export type GrowthBoard = {
     nothingOnFile: number;
     /** From the newest written session. */
     session: GrowthBaseDetail["coverage"] | null;
+    /** When the unread companies are expected to be done, from the pace actually kept. null before any price session. */
+    finish: FinishEstimate | null;
   };
   refusals: Array<{ host: string; status: number; at: string }>;
 };
@@ -709,7 +738,7 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
   // Notes for the price arms' newest session, from what is stored now.
   const cheap = await latestCheapSession(sql);
   const notes: Record<string, GrowthNoteData> = {};
-  let coverage: GrowthBoard["coverage"] = { group: 0, everRead: 0, readThisWeek: 0, withFigures: 0, nothingOnFile: 0, session: latest?.coverage ?? null };
+  let coverage: GrowthBoard["coverage"] = { group: 0, everRead: 0, readThisWeek: 0, withFigures: 0, nothingOnFile: 0, session: latest?.coverage ?? null, finish: null };
   if (cheap) {
     const want = new Set(cheap.priceFlagged);
     const figs = await loadPrefixed<StoredFigs>(sql, FIGS, want);
@@ -744,7 +773,9 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
       withFigures: group.filter((s) => index.get(s)?.status === "ok").length,
       nothingOnFile: group.filter((s) => index.get(s)?.status === "none").length,
       session: latest?.coverage ?? null,
+      finish: null,
     };
+    coverage.finish = finishEstimate(group.map((s) => index.get(s)?.readAt ?? "").filter(Boolean), coverage.group - coverage.everRead, now.getTime(), await cooling(sql, NASDAQ, now));
   }
   const refused = await refusals(sql);
   return {

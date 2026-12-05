@@ -127,3 +127,17 @@ test("isConnReport accepts a stored report and rejects other shapes", () => {
   assert.equal(isConnReport(null), false);
   assert.equal(isConnReport([]), false);
 });
+
+test("M11: hosts that serve web pages, or block bots, are probed at most every six hours", () => {
+  const scraped = ["rotten-tomatoes", "billboard", "box-office-mojo", "kworb", "aaa-gas", "dratings", "tennis-abstract", "moneypuck", "bitbo", "yahoo-earnings", "cboe-page", "fed-board", "tsa", "census", "clubelo", "anthropic-docs", "xai-docs", "ons", "occ"];
+  for (const id of scraped) {
+    const c = CONNECTIONS.find((x) => x.id === id);
+    assert.ok(c, id);
+    assert.ok(c.noProbe || (c.everyHours ?? 0) >= 6, `${id} is probed every half hour`);
+  }
+  // An HTML page is the probe most likely to meet a bot challenge: every probe ending in "/" or ".html" (and not under /api/) is rationed.
+  for (const c of CONNECTIONS) {
+    if (c.noProbe || /\/api[./]/.test(c.probe) || !/(\/|\.html?)$/.test(c.probe.split("?")[0])) continue;
+    assert.ok((c.everyHours ?? 0) >= 6, `${c.id} (${c.probe}) is a web page probed every half hour`);
+  }
+});

@@ -16,6 +16,7 @@
 //      parseCboeChain follows the commonly documented shape and returns null on anything else.
 //  (C) Alpha Vantage HISTORICAL_OPTIONS is a premium-only function (its documentation, read 2026-12-02), so it is
 //      not used.
+import { addDays, NYSE_HOLIDAYS } from "./nyse-calendar.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
 // The forward test (draft register entry research/drafts/options-unusual-forward-entry.json).
@@ -298,26 +299,34 @@ export function largestContracts(chain: Chain, n = 5): TopContract[] {
     .map((c) => ({ id: c.id, expiry: c.expiry, type: c.type, strike: c.strike, volume: c.volume, openInterest: c.openInterest, volOi: volumeVsOi(c), iv: c.iv }));
 }
 
-/** True for the third Friday of its month, or the Thursday before it (a holiday Friday moves the expiry). */
+/**
+ * True for the third Friday of its month, or for the Thursday before it only when that Friday is an exchange holiday
+ * (the expiry then moves a day earlier). Funds such as SPY, QQQ and IWM list an expiry every weekday, so an ordinary
+ * Thursday in the third week is not the monthly.
+ */
 export function isMonthlyExpiry(day: string): boolean {
   const d = new Date(`${day}T00:00:00Z`);
   if (!Number.isFinite(d.getTime())) return false;
   const wd = d.getUTCDay();
   const date = d.getUTCDate();
-  if (wd === 5) return date >= 15 && date <= 21;
-  if (wd === 4) return date >= 14 && date <= 20;
+  if (wd === 5) return date >= 15 && date <= 21 && !NYSE_HOLIDAYS.has(day);
+  if (wd === 4) return date >= 14 && date <= 20 && NYSE_HOLIDAYS.has(addDays(day, 1));
   return false;
 }
+
+/** An expiry this close (in calendar days) prices little more than a day's move, so the implied move skips it. */
+export const MIN_DAYS_TO_EXPIRY = 2;
 
 export type ImpliedMove = { expiry: string; strike: number; straddle: number; move: number; spot: number };
 
 /**
- * The move priced to the nearest monthly expiry on or after `today` (YYYY-MM-DD): the at-the-money straddle (the
+ * The move priced to the nearest monthly expiry at least MIN_DAYS_TO_EXPIRY days after `today` (YYYY-MM-DD): the at-the-money straddle (the
  * strike nearest the spot where both the call and the put have a two-sided quote), call mid plus put mid, as a share
  * of the spot. Null when no monthly expiry has such a strike.
  */
 export function impliedMove(chain: Chain, today: string): ImpliedMove | null {
-  const expiries = [...new Set(chain.contracts.map((c) => c.expiry))].filter((e) => e >= today && isMonthlyExpiry(e)).sort();
+  const soonest = addDays(today, MIN_DAYS_TO_EXPIRY);
+  const expiries = [...new Set(chain.contracts.map((c) => c.expiry))].filter((e) => e >= soonest && isMonthlyExpiry(e)).sort();
   const mid = (c: ChainContract | undefined) => (c && c.bid != null && c.ask != null && c.ask > 0 && c.ask >= c.bid ? (c.bid + c.ask) / 2 : null);
   for (const expiry of expiries) {
     const at = chain.contracts.filter((c) => c.expiry === expiry);

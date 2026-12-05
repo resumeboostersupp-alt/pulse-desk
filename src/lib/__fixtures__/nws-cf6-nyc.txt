@@ -1,0 +1,74 @@
+
+000
+CXUS51 KOKX 051010
+CF6NYC
+PRELIMINARY LOCAL CLIMATOLOGICAL DATA (WS FORM: F-6)
+
+                                          STATION:   CENTRAL PARK NY
+                                          MONTH:     DECEMBER
+                                          YEAR:      2026
+                                          LATITUDE:   40 46 N      
+                                          LONGITUDE:  73 58 W    
+
+  TEMPERATURE IN F:       :PCPN:    SNOW:  WIND      :SUNSHINE: SKY     :PK WND 
+================================================================================
+1   2   3   4   5  6A  6B    7    8   9   10  11  12  13   14  15   16   17  18
+                                     12Z  AVG MX 2MIN
+DY MAX MIN AVG DEP HDD CDD  WTR  SNW DPTH SPD SPD DIR MIN PSBL S-S WX    SPD DR
+================================================================================
+
+ 1  49  41  45   2  20   0 0.00  0.0    0  4.8 12 300   M    M   3        21 300
+ 2  49  37  43   0  22   0 0.00  0.0    0  3.4 10  60   M    M   0        14  60
+ 3  57  44  51   8  14   0 0.00  0.0    0  4.7 13 250   M    M   0        23 250
+ 4  59  48  54  12  11   0 0.16  0.0    0  4.0 14  70   M    M   2 1      20 120
+================================================================================
+SM  214  170        67   0  0.16  0.0     16.9          M        5              
+================================================================================
+AV 53.5 42.5                               4.2 FASTST   M    M   1    MAX(MPH)  
+                                 MISC ---->    14  70                 23 250   
+================================================================================
+NOTES:
+# LAST OF SEVERAL OCCURRENCES
+
+COLUMN 17 PEAK WIND IN M.P.H.
+
+PRELIMINARY LOCAL CLIMATOLOGICAL DATA (WS FORM: F-6) , PAGE 2
+
+                                          STATION:   CENTRAL PARK NY
+                                          MONTH:     DECEMBER
+                                          YEAR:      2026
+                                          LATITUDE:   40 46 N      
+                                          LONGITUDE:  73 58 W                   
+
+[TEMPERATURE DATA]      [PRECIPITATION DATA]       SYMBOLS USED IN COLUMN 16    
+
+AVERAGE MONTHLY: 48.0   TOTAL FOR MONTH:   0.16    1 = FOG OR MIST              
+DPTR FM NORMAL:   5.3   DPTR FM NORMAL:   -0.43    2 = FOG REDUCING VISIBILITY  
+HIGHEST:    59 ON  4    GRTST 24HR  0.16 ON  4- 4      TO 1/4 MILE OR LESS      
+LOWEST:     37 ON  2                               3 = THUNDER                  
+                        SNOW, ICE PELLETS, HAIL    4 = ICE PELLETS              
+                        TOTAL MONTH:   0.0 INCH    5 = HAIL                     
+                        GRTST 24HR  0.0            6 = FREEZING RAIN OR DRIZZLE 
+                        GRTST DEPTH:  0            7 = DUSTSTORM OR SANDSTORM:  
+                                                       VSBY 1/2 MILE OR LESS    
+                                                   8 = SMOKE OR HAZE            
+[NO. OF DAYS WITH]      [WEATHER - DAYS WITH]      9 = BLOWING SNOW             
+                                                   X = TORNADO                  
+MAX 32 OR BELOW:   0    0.01 INCH OR MORE:   1                      
+MAX 90 OR ABOVE:   0    0.10 INCH OR MORE:   1                      
+MIN 32 OR BELOW:   0    0.50 INCH OR MORE:   0                      
+MIN  0 OR BELOW:   0    1.00 INCH OR MORE:   0                        
+
+[HDD (BASE 65) ]                                                                
+TOTAL THIS MO.    67    CLEAR  (SCALE 0-3)   3                                  
+DPTR FM NORMAL   -22    PTCLDY (SCALE 4-7)   1                                  
+TOTAL FM JUL 1   651    CLOUDY (SCALE 8-10)  0                                  
+DPTR FM NORMAL  -222                                                            
+
+[CDD (BASE 65) ]                                                                
+TOTAL THIS MO.     0                                                            
+DPTR FM NORMAL     0    [PRESSURE DATA]                                         
+TOTAL FM JAN 1  1269    HIGHEST SLP M ON M        
+DPTR FM NORMAL    47    LOWEST  SLP 30.07 ON  1        
+
+[REMARKS]

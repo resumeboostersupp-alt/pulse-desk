@@ -1,7 +1,7 @@
 import { cardReads } from "@/lib/card-reads";
 import { createServerFn } from "@tanstack/react-start";
 import { eventKey } from "@/lib/feed-math";
-import { impliedMiddle, matchFields, type CardReadFull, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
+import { impliedMiddle, matchFields, withCursor, type CardReadFull, type Field, type FieldMatch, type Outcome } from "@/lib/odds";
 import { crowdPick, ourPick, type CrowdPick, type OurPick, type PickOutcome } from "@/lib/econ-pick";
 
 export type { CardReadFull, Field, FieldMatch, Outcome } from "@/lib/odds";
@@ -25,6 +25,12 @@ function fullReads(reads: RawRead[]): CardReadFull[] {
 }
 
 export type EconRow = { label: string; crowd: number; ticker: string; closes: string | null; /** The outside source's chance for this row, when one speaks on it. */ ours: number | null };
+
+/** How long a complete read is kept, and how long one with a part that failed is kept before it is tried again (audit H3). */
+const FULL_KEEP_MS = 15 * 60 * 1000;
+const PARTIAL_KEEP_MS = 60 * 1000;
+/** The longest the whole Economy read may take; a series not done by then counts as not read (audit H7). */
+const ECON_READ_MS = 25000;
 export type EconEvent = {
   id: string;
   series: string;
@@ -33,6 +39,13 @@ export type EconEvent = {
   when: string | null;
   /** For a ladder of "above X" contracts, the value the crowd puts even money on. */
   middle: number | null;
+  /**
+   * True for a ladder of "above X" contracts: several can come true, and the card's pick is the middle, not one row.
+   * The collector writes this beside each row so the pick record never scores a ladder's surest rung (audit C4).
+   */
+  ladder: boolean;
+  /** When this site read the prices from Kalshi (ISO). A kept copy keeps its first read time (audit H4). */
+  readAt: string;
   /** For a set of either-or contracts, the crowd's favorite. */
   favorite: string | null;
   volume: number;
@@ -45,7 +58,7 @@ export type EconEvent = {
 };
 
 type KMarket = { ticker?: string; yes_sub_title?: string; title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; volume_fp?: string; volume_24h_fp?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; rules_primary?: string; rules_secondary?: string };
-type KEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; markets?: KMarket[] };
+type KEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KMarket[] };
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -64,7 +77,7 @@ export async function kalshi(path: string): Promise<unknown> {
   return res.json();
 }
 
-/** Middle of a tight quote, else the last trade. null when neither is usable. */
+/** Middle of a tight quote (spread of ten cents or less). null otherwise: the last trade is not used here. */
 function priceOf(m: KMarket): number | null {
   const bid = Number(m.yes_bid_dollars);
   const ask = Number(m.yes_ask_dollars);
@@ -89,66 +102,113 @@ async function econReads(question: { title: string; closesAt: string | null; rul
   }
 }
 
-let econCache: { at: number; rows: EconEvent[] } | null = null;
+let econCache: { at: number; keepMs: number; rows: EconEvent[] } | null = null;
+
+/** One series' soonest event as a card, or null when it has none priced. Throws when Kalshi did not answer. */
+async function econSeries(series: string, readAt: string): Promise<EconEvent | null> {
+  const data = (await kalshi(`/events?status=open&with_nested_markets=true&limit=10&series_ticker=${series}`)) as { events?: KEvent[] };
+  const soonest = (data.events ?? []).filter((e) => e.event_ticker && e.markets?.length).sort((a, b) => eventKey(a.event_ticker!) - eventKey(b.event_ticker!))[0];
+  if (!soonest) return null;
+  const priced = (soonest.markets ?? []).map((m) => ({ m, p: priceOf(m) })).filter((x): x is { m: KMarket; p: number } => x.p != null && !!x.m.ticker);
+  if (!priced.length) return null;
+  const ladder = priced.length >= 3 && priced.every((x) => x.m.strike_type === "greater" && x.m.floor_strike != null);
+  const middle = ladder ? impliedMiddle(priced.map((x) => ({ strike: x.m.floor_strike!, p: x.p }))) : null;
+  const ordered = ladder ? [...priced].sort((a, b) => a.m.floor_strike! - b.m.floor_strike!) : [...priced].sort((a, b) => b.p - a.p);
+  // A ladder is shown around its crossing; a set of choices from the favorite down.
+  let start = 0;
+  if (ladder) {
+    const cross = ordered.findIndex((x) => x.p < 0.5);
+    start = Math.max(0, Math.min((cross < 0 ? ordered.length : cross) - 2, ordered.length - 5));
+  }
+  const label = (m: KMarket) => (m.yes_sub_title || m.title || "Contract").replace(/\*\*/g, "");
+  const title = `${soonest.title ?? series}${soonest.sub_title && !String(soonest.title).includes(soonest.sub_title) ? ` (${soonest.sub_title})` : ""}`;
+  const when = priced.map((x) => x.m.close_time).filter((t): t is string => !!t).sort()[0] ?? null;
+  const outcomes: PickOutcome[] = ordered.slice(0, 40).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, strike: ladder ? x.m.floor_strike! : null }));
+  const rules = [priced[0].m.rules_primary, priced[0].m.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
+  // The site's own frozen models for the two weekly questions come first, so the card leads with our forecast.
+  // The outside sources and the models are read at the same time.
+  const [outside, own] = await Promise.all([
+    econReads({ title, closesAt: when, rules, outcomes: outcomes.map((o) => ({ label: o.label, price: o.crowd })) }),
+    import("@/lib/econ-models.server").then(({ modelReads }) => modelReads(series, ordered.slice(0, 40).map((x) => ({ label: label(x.m), level: x.m.floor_strike ?? null })), when, Date.now())),
+  ]);
+  const reads = [...own, ...outside];
+  const ours = ourPick(ladder, outcomes, reads);
+  return {
+    id: soonest.event_ticker!,
+    series,
+    title,
+    when,
+    middle,
+    ladder,
+    readAt,
+    favorite: ladder ? null : label(ordered[0].m),
+    volume: (soonest.markets ?? []).reduce((sum, m) => sum + (Number(m.volume_fp) || 0), 0),
+    rows: ordered.slice(start, start + 5).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, closes: x.m.close_time ?? null, ours: ours?.byTicker[x.m.ticker!] ?? null })),
+    crowdPick: crowdPick(ladder, outcomes),
+    ourPick: ours,
+    reads: fullReads(reads),
+  };
+}
 
 export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): Promise<EconEvent[]> => {
-  if (econCache && Date.now() - econCache.at < 15 * 60 * 1000) return econCache.rows;
-  const out: EconEvent[] = [];
-  for (const series of ECON_SERIES) {
-    try {
-      const data = (await kalshi(`/events?status=open&with_nested_markets=true&limit=10&series_ticker=${series}`)) as { events?: KEvent[] };
-      const soonest = (data.events ?? []).filter((e) => e.event_ticker && e.markets?.length).sort((a, b) => eventKey(a.event_ticker!) - eventKey(b.event_ticker!))[0];
-      if (!soonest) continue;
-      const priced = (soonest.markets ?? []).map((m) => ({ m, p: priceOf(m) })).filter((x): x is { m: KMarket; p: number } => x.p != null && !!x.m.ticker);
-      if (!priced.length) continue;
-      const ladder = priced.length >= 3 && priced.every((x) => x.m.strike_type === "greater" && x.m.floor_strike != null);
-      const middle = ladder ? impliedMiddle(priced.map((x) => ({ strike: x.m.floor_strike!, p: x.p }))) : null;
-      const ordered = ladder ? [...priced].sort((a, b) => a.m.floor_strike! - b.m.floor_strike!) : [...priced].sort((a, b) => b.p - a.p);
-      // A ladder is shown around its crossing; a set of choices from the favorite down.
-      let start = 0;
-      if (ladder) {
-        const cross = ordered.findIndex((x) => x.p < 0.5);
-        start = Math.max(0, Math.min((cross < 0 ? ordered.length : cross) - 2, ordered.length - 5));
+  if (econCache && Date.now() - econCache.at < econCache.keepMs) return econCache.rows;
+  const readAt = new Date().toISOString();
+  // Every series at once (audit H7): Kalshi's own queue paces the requests, and the whole read is capped so a slow
+  // source cannot make the page wait. A series that failed or ran out of time is left out of this read.
+  let failed = 0;
+  const timeout = Symbol("timeout");
+  const settled = await Promise.all(
+    ECON_SERIES.map(async (series) => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const got = await Promise.race([econSeries(series, readAt), new Promise<typeof timeout>((resolve) => { timer = setTimeout(() => resolve(timeout), ECON_READ_MS); })]);
+        if (got === timeout) {
+          failed += 1;
+          return null;
+        }
+        return got;
+      } catch {
+        // One series can fail (a refusal, a full queue) or not exist.
+        failed += 1;
+        return null;
+      } finally {
+        clearTimeout(timer);
       }
-      const label = (m: KMarket) => (m.yes_sub_title || m.title || "Contract").replace(/\*\*/g, "");
-      const title = `${soonest.title ?? series}${soonest.sub_title && !String(soonest.title).includes(soonest.sub_title) ? ` (${soonest.sub_title})` : ""}`;
-      const when = priced.map((x) => x.m.close_time).filter((t): t is string => !!t).sort()[0] ?? null;
-      const outcomes: PickOutcome[] = ordered.slice(0, 40).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, strike: ladder ? x.m.floor_strike! : null }));
-      const rules = [priced[0].m.rules_primary, priced[0].m.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500);
-      const outside = await econReads({ title, closesAt: when, rules, outcomes: outcomes.map((o) => ({ label: o.label, price: o.crowd })) });
-      // The site's own frozen models for the two weekly questions come first, so the card leads with our forecast.
-      const { modelReads } = await import("@/lib/econ-models.server");
-      const own = await modelReads(series, ordered.slice(0, 40).map((x) => ({ label: label(x.m), level: x.m.floor_strike ?? null })), when, Date.now());
-      const reads = [...own, ...outside];
-      const ours = ourPick(ladder, outcomes, reads);
-      out.push({
-        id: soonest.event_ticker!,
-        series,
-        title,
-        when,
-        middle,
-        favorite: ladder ? null : label(ordered[0].m),
-        volume: (soonest.markets ?? []).reduce((sum, m) => sum + (Number(m.volume_fp) || 0), 0),
-        rows: ordered.slice(start, start + 5).map((x) => ({ label: label(x.m), crowd: x.p, ticker: x.m.ticker!, closes: x.m.close_time ?? null, ours: ours?.byTicker[x.m.ticker!] ?? null })),
-        crowdPick: crowdPick(ladder, outcomes),
-        ourPick: ours,
-        reads: fullReads(reads),
-      });
-    } catch { /* one series can fail or not exist */ }
-  }
+    }),
+  );
+  const out = settled.filter((e): e is EconEvent => e != null);
   out.sort((a, b) => (a.when ?? "9").localeCompare(b.when ?? "9"));
-  if (out.length) econCache = { at: Date.now(), rows: out };
+  // A read with a series missing because Kalshi did not answer is kept for a minute only, so the next visit tries again.
+  if (out.length) econCache = { at: Date.now(), keepMs: failed ? PARTIAL_KEEP_MS : FULL_KEEP_MS, rows: out };
   return out;
 });
 
-export type Politics = { kalshi: Field[]; poly: Field[]; matches: FieldMatch[] };
+export type Politics = {
+  kalshi: Field[];
+  poly: Field[];
+  matches: FieldMatch[];
+  /** When this site read both venues (ISO). A kept copy keeps its first read time (audit H4). */
+  readAt?: string;
+  /** Venues whose read failed or stopped part way, so their list is missing or short (audit H3). */
+  failed?: Array<"Kalshi" | "Polymarket">;
+};
 
-async function kalshiPolitics(): Promise<Field[]> {
+async function kalshiPolitics(): Promise<{ fields: Field[]; partial: boolean }> {
   const events: KEvent[] = [];
   let cursor = "";
-  // The listing cannot be filtered by subject, so a few pages are read and sorted here.
+  let partial = false;
+  // The listing cannot be filtered by subject, so a few pages are read and sorted here. The place in the list is
+  // passed encoded (audit M7): a raw "+", "/" or "=" in it broke the next page. A page that fails keeps the pages
+  // already read and marks the read as partial, rather than losing them all.
   for (let page = 0; page < 6; page++) {
-    const data = (await kalshi(`/events?status=open&with_nested_markets=true&limit=200${cursor ? `&cursor=${cursor}` : ""}`)) as { events?: KEvent[]; cursor?: string };
+    let data: { events?: KEvent[]; cursor?: string };
+    try {
+      data = (await kalshi(withCursor("/events?status=open&with_nested_markets=true&limit=200", cursor))) as { events?: KEvent[]; cursor?: string };
+    } catch (error) {
+      if (page === 0) throw error;
+      partial = true;
+      break;
+    }
     events.push(...(data.events ?? []).filter((e) => e.category === "Politics" || e.category === "Elections" || e.category === "World"));
     cursor = data.cursor ?? "";
     if (!cursor) break;
@@ -159,7 +219,8 @@ async function kalshiPolitics(): Promise<Field[]> {
     for (const m of event.markets ?? []) {
       const p = priceOf(m);
       if (p == null || !m.ticker) continue;
-      outcomes.push({ name: (m.yes_sub_title || m.title || "Yes").replace(/\*\*/g, ""), p, ticker: m.ticker });
+      // Each outcome keeps its own closing time: outcomes of one event can close on different dates (audit M6).
+      outcomes.push({ name: (m.yes_sub_title || m.title || "Yes").replace(/\*\*/g, ""), p, ticker: m.ticker, closes: m.close_time ?? null });
     }
     const first = (event.markets ?? [])[0];
     if (!outcomes.length || !event.event_ticker) continue;
@@ -171,9 +232,11 @@ async function kalshiPolitics(): Promise<Field[]> {
       closes: (event.markets ?? []).map((m) => m.close_time).filter((t): t is string => !!t).sort()[0] ?? null,
       outcomes: outcomes.sort((a, b) => b.p - a.p),
       rules: [first?.rules_primary, first?.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").slice(0, 1500),
+      // Kalshi says whether exactly one outcome can win. Only then is "the likeliest outcome" a pick (audit C4).
+      exclusive: event.mutually_exclusive === true,
     });
   }
-  return fields.sort((a, b) => b.volume - a.volume);
+  return { fields: fields.sort((a, b) => b.volume - a.volume), partial };
 }
 
 type PolyMarket = { groupItemTitle?: string; question?: string; outcomePrices?: string; bestBid?: number; bestAsk?: number; closed?: boolean; active?: boolean };
@@ -207,11 +270,21 @@ async function polyPolitics(): Promise<Field[]> {
   return fields;
 }
 
-let politicsCache: { at: number; data: Politics } | null = null;
+let politicsCache: { at: number; keepMs: number; data: Politics } | null = null;
 
 export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): Promise<Politics> => {
-  if (politicsCache && Date.now() - politicsCache.at < 20 * 60 * 1000) return politicsCache.data;
-  const [kalshiAll, polyAll] = await Promise.all([kalshiPolitics().catch(() => [] as Field[]), polyPolitics().catch(() => [] as Field[])]);
+  if (politicsCache && Date.now() - politicsCache.at < politicsCache.keepMs) return politicsCache.data;
+  const readAt = new Date().toISOString();
+  const failed: Politics["failed"] = [];
+  const [kalshiRead, polyAll] = await Promise.all([
+    kalshiPolitics().catch(() => ({ fields: [] as Field[], partial: true })),
+    polyPolitics().catch(() => {
+      failed.push("Polymarket");
+      return [] as Field[];
+    }),
+  ]);
+  if (kalshiRead.partial) failed.unshift("Kalshi");
+  const kalshiAll = kalshiRead.fields;
   // Matching looks at every event; the page then shows the busiest few from each venue.
   const matches = matchFields(kalshiAll, polyAll).slice(0, 8);
   const trim = (field: Field): Field => ({ ...field, rules: undefined, outcomes: field.outcomes.slice(0, 5) });
@@ -219,11 +292,17 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
   // twenty seconds: a question whose sources have not answered by then shows the crowd's pick as ours.
   const picked = async (field: Field): Promise<Field> => {
     const outcomes: PickOutcome[] = field.outcomes.slice(0, 40).map((o) => ({ label: o.name, crowd: o.p, ticker: o.ticker ?? o.name, strike: null }));
-    const crowd = crowdPick(false, outcomes);
+    // A Kalshi event of separate yes/no questions has no single likeliest outcome: no pick is named for it (audit C4).
+    // Polymarket events carry no such flag here and are treated as before.
+    const onePick = field.exclusive !== false;
+    const crowd = onePick ? crowdPick(false, outcomes) : null;
     const fill = (reads: Awaited<ReturnType<typeof econReads>>): Field => {
-      const ours = ourPick(false, outcomes, reads);
+      const sourced = ourPick(false, outcomes, reads);
+      const ours = onePick ? sourced : null;
       return {
         ...trim(field),
+        // What a named source said for each outcome, kept for the forward record whether or not a pick is named.
+        sourceChances: sourced && sourced.basis === "source" && !sourced.partial ? sourced.byTicker : undefined,
         reads: fullReads(reads),
         crowdPick: crowd && crowd.kind === "favorite" ? { label: crowd.label, chance: crowd.chance } : null,
         ourPick: ours && ours.label != null && ours.chance != null ? { label: ours.label, chance: ours.chance, basis: ours.basis, source: ours.source, url: ours.url, agrees: ours.agrees, partial: ours.partial, byTicker: ours.byTicker } : null,
@@ -240,7 +319,10 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
     kalshi: kalshiShown,
     poly: polyShown,
     matches: matches.map((match) => ({ kalshi: trim(match.kalshi), poly: trim(match.poly), shared: match.shared.slice(0, 6) })),
+    readAt,
+    failed,
   };
-  if (kalshiAll.length || polyAll.length) politicsCache = { at: Date.now(), data };
+  // A read where one venue failed or stopped part way is kept for a minute only (audit H3).
+  if (kalshiAll.length || polyAll.length) politicsCache = { at: Date.now(), keepMs: failed.length ? PARTIAL_KEEP_MS : 20 * 60 * 1000, data };
   return data;
 });

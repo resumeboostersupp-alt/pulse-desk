@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { betterPick, pickLine, pickRecord, type PickRow, type PickTally } from "./pick-record.ts";
+import { betterPick, pickLine, pickRecord, scorablePick, type PickRow, type PickTally } from "./pick-record.ts";
 
 const row = (group: string, title: string, slot: string, label: string, crowd: number, ours: number | null, hit: boolean): PickRow => ({ group, title, slot, label, crowd, ours, hit });
 
@@ -63,4 +63,59 @@ test("the better-record pick is ours only with 20 disagreements, at least level,
   assert.equal(betterPick("Props", tally(37, 19, 18)).side, "crowd");
   assert.equal(betterPick("Weather", tally(500, 10, 490)).side, "crowd");
   assert.match(betterPick("Props", tally(37, 18, 19)).why, /luck/);
+});
+
+test("C4: an Economy ladder's surest rung is not scored as the crowd's pick; one-winner events still are", () => {
+  // A CPI ladder: the card shows the crowd's middle, never the 0.92 rung. Several rungs come true.
+  const ladder = [
+    row("Economy", "CPI Nov", "2026-12-01", "Above 2.6%", 0.92, 0.9, true),
+    row("Economy", "CPI Nov", "2026-12-01", "Above 2.7%", 0.75, 0.8, true),
+    row("Economy", "CPI Nov", "2026-12-01", "Above 2.8%", 0.55, 0.6, false),
+    row("Economy", "CPI Nov", "2026-12-01", "Above 2.9%", 0.3, 0.2, false),
+    row("Economy", "CPI Nov", "2026-12-01", "Above 3.0%", 0.1, 0.1, false),
+  ];
+  // A ladder window where only the lowest rung came true is still a ladder: every label is a rung.
+  const ladderOneHit = [
+    row("Economy", "Jobs Nov", "2026-12-01", "Above 100,000", 0.8, 0.7, true),
+    row("Economy", "Jobs Nov", "2026-12-01", "Above 150,000", 0.45, 0.5, false),
+    row("Economy", "Jobs Nov", "2026-12-01", "Above 200,000", 0.2, 0.2, false),
+  ];
+  const fed = [
+    row("Economy", "Fed Dec", "2026-12-01", "Hold", 0.7, 0.6, true),
+    row("Economy", "Fed Dec", "2026-12-01", "Cut 25bps", 0.3, 0.4, false),
+  ];
+  const t = pickRecord([...ladder, ...ladderOneHit, ...fed]).find((x) => x.group === "Economy");
+  assert.equal(t?.events, 1, "only the Fed decision names one pick");
+  assert.equal(t?.crowdRight, 1);
+  // Every contract still counts in the squared-miss comparison.
+  assert.equal(t?.rows, 10);
+});
+
+test("C4: separate yes/no questions (Politics, more than one came true, or flagged) name no pick", () => {
+  const separate = [
+    row("Politics", "Who will speak at the summit?", "d", "Alice", 0.8, 0.7, true),
+    row("Politics", "Who will speak at the summit?", "d", "Bob", 0.6, 0.65, true),
+  ];
+  const flagged = [
+    { ...row("Politics", "Cabinet picks", "d", "Carol", 0.7, 0.6, false), oneWinner: false },
+    { ...row("Politics", "Cabinet picks", "d", "Dan", 0.2, 0.3, false), oneWinner: false },
+  ];
+  const exclusive = [
+    { ...row("Politics", "Next leader", "d", "Erin", 0.6, 0.4, false), oneWinner: true },
+    { ...row("Politics", "Next leader", "d", "Frank", 0.3, 0.5, true), oneWinner: true },
+  ];
+  const t = pickRecord([...separate, ...flagged, ...exclusive]).find((x) => x.group === "Politics");
+  assert.equal(t?.events, 1);
+  assert.equal(t?.oursRight, 1);
+  assert.equal(t?.crowdRight, 0);
+});
+
+test("C4: a weather day with open-ended edge buckets is still one-winner and scored", () => {
+  const rows = [
+    row("Weather", "Austin high, Dec 3", "2026-12-02", "59° or below", 0.1, 0.1, false),
+    row("Weather", "Austin high, Dec 3", "2026-12-02", "60° to 61°", 0.5, 0.3, true),
+    row("Weather", "Austin high, Dec 3", "2026-12-02", "62° or above", 0.4, 0.6, false),
+  ];
+  assert.equal(scorablePick(rows), true);
+  assert.equal(pickRecord(rows)[0].events, 1);
 });

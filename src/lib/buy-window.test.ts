@@ -20,8 +20,8 @@ test("its last day, the day after, and a ranking month still running", () => {
 });
 
 test("year ends and February are handled, and junk is refused", () => {
-  assert.equal(buyWindow("2026-12", at("2027-01-05"))!.closes, "2027-01-31");
-  assert.equal(buyWindow("2027-01", at("2027-02-05"))!.closes, "2027-02-28");
+  assert.equal(buyWindow("2026-12", at("2027-01-05"))!.closes, "2027-01-29"); // the 30th and 31st are a weekend
+  assert.equal(buyWindow("2027-01", at("2027-02-05"))!.closes, "2027-02-26"); // the 27th and 28th are a weekend
   assert.equal(buyWindow("soon", at("2027-02-05")), null);
 });
 
@@ -35,4 +35,18 @@ test("the latest finished month, including across a year end", () => {
   assert.equal(lastFullMonth(new Date("2026-11-30T23:59:00Z")), "2026-10");
   assert.equal(lastFullMonth(new Date("2026-12-01T00:01:00Z")), "2026-11");
   assert.equal(lastFullMonth(new Date("2027-01-03T12:00:00Z")), "2026-12");
+});
+
+test("a month that ends on a weekend or a holiday closes on its last session (audit L7)", () => {
+  // January 2027 ends on a Sunday: the last day is Friday the 29th, not the 31st.
+  const fri = buyWindow("2026-12", at("2027-01-29"))!;
+  assert.equal(fri.closes, "2027-01-29");
+  assert.equal(fri.state, "last");
+  assert.equal(fri.daysLeft, 0);
+  assert.equal(buyWindow("2026-12", at("2027-01-27"))!.daysLeft, 2);
+  assert.equal(buyWindow("2026-12", at("2027-01-31"))!.state, "stale");
+  // May 2027 ends on Memorial Day: the last session is Friday the 28th.
+  assert.equal(buyWindow("2027-04", at("2027-05-10"))!.closes, "2027-05-28");
+  // A US evening is still that day in New York, though it is the next day in UTC.
+  assert.equal(buyWindow("2026-10", new Date("2026-11-30T23:30:00Z"))!.state, "last");
 });

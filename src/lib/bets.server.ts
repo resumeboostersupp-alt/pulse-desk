@@ -1,11 +1,11 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
-import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
-import { asOfFor, cleanBets, eventsRead, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiResult, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, polymarketResult, refusalsNow, timeLeft } from "@/lib/bets-guard";
+import { asOfFor, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, pastCeiling, readKalshiMarkets, readPolymarketMarkets, refusalsNow, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -194,10 +194,51 @@ const BANDS: Record<string, [number, number]> = { long: [0, 0.1], lean_no: [0.1,
  * both, the older of the two, so a list one exchange has stopped answering for is never dated by the other's.
  * A cover entry that is not the expected shape is treated as missing rather than breaking the page.
  */
-async function listMeta(sql: Sql, venue?: string): Promise<{ asOf: string | null; cover: BetCover | null }> {
-  const latest = await sql<{ venue: string; at: string | null }>`select venue, to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets group by venue`;
-  const [coverRow] = await sql<{ value: unknown }>`select value from kv where key = 'bets-cover'`;
-  return { asOf: asOfFor(latest, venue === "kalshi" || venue === "polymarket" ? venue : undefined), cover: parseKept(coverRow?.value, isCover) };
+function metaOf(facets: ListFacets, venue?: string): { asOf: string | null; cover: BetCover | null } {
+  return { asOf: asOfFor(facets.latest, venue === "kalshi" || venue === "polymarket" ? venue : undefined), cover: facets.cover };
+}
+
+/**
+ * The figures every page of the list carries whatever the visitor filtered on: when each exchange was last read,
+ * what that read covered, how many bets and questions are open, and the categories. They change only when the
+ * collector refreshes the list (every half hour), yet each used to be recounted over the whole table, one statement
+ * after another, on every page of every visit. They are now read together and kept for a minute per server.
+ */
+type ListFacets = {
+  latest: Array<{ venue: string; at: string | null }>;
+  cover: BetCover | null;
+  betCounts: Array<{ venue: string; n: number }>;
+  questionCounts: Array<{ venue: string; bets: number; questions: number }>;
+  categories: Array<{ venue: string; category: string; n: number }>;
+};
+export const FACETS_KEPT_MS = 60_000;
+const facetsKept = new WeakMap<object, { at: number; value: Promise<ListFacets> }>();
+export function listFacets(sql: Sql, now = Date.now()): Promise<ListFacets> {
+  const kept = facetsKept.get(sql);
+  if (kept && now - kept.at < FACETS_KEPT_MS) return kept.value;
+  const value = (async (): Promise<ListFacets> => {
+    const [latest, coverRows, betCounts, questionCounts, categories] = await Promise.all([
+      sql<{ venue: string; at: string | null }>`select venue, to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets group by venue`,
+      sql<{ value: unknown }>`select value from kv where key = 'bets-cover'`,
+      sql<{ venue: string; n: number }>`select venue, count(*)::int as n from bets group by venue order by venue`,
+      // Every open bet belongs to exactly one event, so the bets are the events' sizes added up; a field is one
+      // question and every other bet is its own. The same two numbers as joining the bets back and counting.
+      sql.query(`with ${FIELDS} select venue, sum(n)::int as bets, sum(case when field then 1 else n end)::int as questions from fields group by venue order by venue`) as unknown as Promise<Array<{ venue: string; bets: number; questions: number }>>,
+      // Only open bets, as the list itself shows (audit L5): a chip must not count bets the list leaves out.
+      sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' and (closes_at is null or closes_at > now()) group by venue, category having count(*) >= 5 order by count(*) desc limit 60`,
+    ]);
+    return {
+      latest,
+      cover: parseKept(coverRows[0]?.value, isCover),
+      betCounts: betCounts.map((c) => ({ venue: c.venue, n: Number(c.n) })),
+      questionCounts: questionCounts.map((c) => ({ venue: c.venue, bets: Number(c.bets), questions: Number(c.questions) })),
+      categories: categories.map((c) => ({ venue: c.venue, category: c.category, n: Number(c.n) })),
+    };
+  })();
+  facetsKept.set(sql, { at: now, value });
+  // A read that failed is not kept: the next page asks again.
+  value.catch(() => { if (facetsKept.get(sql)?.value === value) facetsKept.delete(sql); });
+  return value;
 }
 
 /** One page of stored bets. Every value from the visitor is passed as a parameter; only the sort is chosen from a fixed list. */
@@ -230,14 +271,18 @@ export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
   const cond = where.map((clause) => `(${clause})`).join(" and ");
   const order = SORTS[query.sort ?? "volume"] ?? SORTS.volume;
   const offset = Math.max(0, Math.min(5000, Math.floor(query.offset ?? 0)));
-  const rows = (await sql.query(
-    `select venue, id, event, outcome, category, price, bid, ask, volume_day as "volumeDay", volume, to_char(closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "closesAt", url from bets where ${cond} order by ${order}, id limit 60 offset ${offset}`,
-    params,
-  )) as unknown as BetRow[];
-  const [count] = (await sql.query(`select count(*)::int as n from bets where ${cond}`, params)) as unknown as Array<{ n: number }>;
-  const { asOf, cover } = await listMeta(sql, query.venue);
-  const counts = await sql<{ venue: string; n: number }>`select venue, count(*)::int as n from bets group by venue order by venue`;
-  const categories = await sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' group by venue, category having count(*) >= 5 order by count(*) desc limit 60`;
+  // The page, its count and the list's standing figures are asked for together rather than one after another.
+  const [rows, [count], facets] = await Promise.all([
+    sql.query(
+      `select venue, id, event, outcome, category, price, bid, ask, volume_day as "volumeDay", volume, to_char(closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "closesAt", url from bets where ${cond} order by ${order}, id limit 60 offset ${offset}`,
+      params,
+    ) as unknown as Promise<BetRow[]>,
+    sql.query(`select count(*)::int as n from bets where ${cond}`, params) as unknown as Promise<Array<{ n: number }>>,
+    listFacets(sql),
+  ]);
+  const { asOf, cover } = metaOf(facets, query.venue);
+  const counts = facets.betCounts;
+  const categories = facets.categories;
   return {
     cover,
     rows: rows.map((row) => ({ ...row, price: row.price == null ? null : Number(row.price), bid: row.bid == null ? null : Number(row.bid), ask: row.ask == null ? null : Number(row.ask), volumeDay: Number(row.volumeDay), volume: Number(row.volume) })),
@@ -270,27 +315,42 @@ async function markBets(sql: Sql): Promise<string> {
 }
 
 /**
- * Looks up how closed bets settled, a few hundred at a time. Called on its own
- * schedule. Each exchange is asked on its own: a refusal from one stops that one
- * and never the other. A bet with no result two weeks after it closed is recorded
- * as void so it is not asked about again, but only when the exchange answered the
- * request that asked about it; a refusal, a timeout or an error page writes nothing.
+ * Looks up how closed bets settled, a few hundred at a time. Called on its own schedule. Each exchange is asked on
+ * its own: a refusal from one stops that one and never the other.
+ *
+ * A bet is due once its close has passed, read from the live list (`bets.closes_at`) while the bet is still stored,
+ * else from the latest close written down for it (audit C2). Only bets that closed within the last 200 days are
+ * asked about, in a random order per exchange so one stuck batch cannot hold the head of the queue for ever.
+ *
+ * A result is written only from a market the exchange actually returned (audit C1): yes or no; void when the
+ * exchange itself says void or cancelled; or void with the reason "ceiling" when the bet is still unsettled 120 days
+ * after its real close and the exchange does not say it is still trading. A ceiling void is asked about again once a
+ * week while it is inside the 200 days, and replaced if a result appears.
  */
 export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promise<string> {
   // Each exchange gets its own share of the queue, so bets one exchange will not answer about cannot fill it.
-  const due = await sql<{ venue: string; id: string; old: boolean }>`
-    select venue, id, old from (
-      select m.venue, m.id, bool_or(m.closes_at < now() - interval '14 days') as old,
-        row_number() over (partition by m.venue order by min(m.closes_at)) as n
-      from (select venue, id, closes_at from bet_marks union all select venue, id, closes_at from outside_marks where closes_at is not null) m
-      where m.closes_at < now() - interval '2 hours'
-        and not exists (select 1 from bet_results r where r.venue = m.venue and r.id = m.id)
-      group by m.venue, m.id) t
+  const due = await sql<{ venue: string; id: string; old: boolean; closes_at: string | null }>`
+    select venue, id, closes < now() - interval '14 days' as old, to_char(closes at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at from (
+      select g.venue, g.id, coalesce(b.closes_at, g.marked) as closes,
+        row_number() over (partition by g.venue order by random()) as n
+      from (
+        select m.venue, m.id, max(m.closes_at) as marked
+        from (select venue, id, closes_at from bet_marks where closes_at > now() - interval '200 days'
+              union all select venue, id, closes_at from outside_marks where closes_at > now() - interval '200 days') m
+        where not exists (
+          select 1 from bet_results r where r.venue = m.venue and r.id = m.id
+            and not (r.yes is null and r.reason = 'ceiling' and r.checked_at < now() - interval '7 days'))
+        group by m.venue, m.id) g
+      left join bets b on b.venue = g.venue and b.id = g.id
+      where coalesce(b.closes_at, g.marked) < now() - interval '2 hours'
+        and coalesce(b.closes_at, g.marked) > now() - interval '200 days') t
     where n <= 300`;
   if (!due.length) return "no closed bets to grade";
   await loadRefusals(sql);
-  const found = new Map<string, boolean>();
-  const answered = new Set<string>();
+  const read = emptyRead();
+  // Ids in a batch the exchange answered. Only these can be voided at the ceiling: a bet never asked about this run
+  // (a refusal, an error page, out of time) has said nothing and writes nothing.
+  const asked = new Set<string>();
   const refused = { kalshi: false, polymarket: false };
   let failed = 0;
   const kalshi = due.filter((d) => d.venue === "kalshi").map((d) => d.id);
@@ -306,17 +366,16 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       failed += 1;
       continue;
     }
-    for (const id of batch) answered.add(`kalshi|${id}`);
-    for (const m of markets as Array<{ ticker?: string; result?: string }>) {
-      const yes = kalshiResult(m);
-      if (m?.ticker && yes != null) found.set(`kalshi|${m.ticker}`, yes);
-    }
+    // Only markets present in the reply get a verdict; a ticker left out of it says nothing.
+    readKalshiMarkets(batch, markets, read);
+    for (const id of batch) asked.add(`kalshi|${id}`);
     await sleep(350);
   }
   const poly = due.filter((d) => d.venue === "polymarket").map((d) => d.id);
   for (let i = 0; i < poly.length && timeLeft(deadline) > 2000; i += 40) {
     const batch = poly.slice(i, i + 40);
-    const { status, body } = await getJson(`${POLYMARKET}/markets?closed=true&limit=100&${batch.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
+    // Asked without closed=true: a market still trading comes back as open rather than being left out.
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${batch.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
     if (isRefusal(status)) {
       refused.polymarket = true;
       break;
@@ -325,29 +384,33 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       failed += 1;
       continue;
     }
-    for (const id of batch) answered.add(`polymarket|${id}`);
-    for (const m of body as Array<{ id?: string | number; closed?: boolean; outcomePrices?: unknown; umaResolutionStatus?: unknown }>) {
-      // A resolved market pays one side in full. Anything in between has not been resolved yet.
-      const yes = m && m.id != null ? polymarketResult(m) : null;
-      if (yes != null) found.set(`polymarket|${m.id}`, yes);
-      // A market still being resolved (proposed or disputed) has a result coming: it is asked about again later,
-      // never written as void because two weeks have passed.
-      else if (m && m.id != null && typeof m.umaResolutionStatus === "string" && m.umaResolutionStatus && m.umaResolutionStatus.toLowerCase() !== "resolved") answered.delete(`polymarket|${m.id}`);
-    }
+    readPolymarketMarkets(batch, body, read);
+    for (const id of batch) asked.add(`polymarket|${id}`);
     await sleep(350);
   }
   await saveRefusals(sql);
-  const rows = gradeRows(due, found, answered);
+  const now = Date.now();
+  const rows = gradeRows(
+    due.map((d) => ({ venue: d.venue, id: d.id, old: d.old === true, ceiling: asked.has(`${d.venue}|${d.id}`) && pastCeiling(read.closes.get(`${d.venue}|${d.id}`) ?? d.closes_at, now) })),
+    read.found,
+    read.said,
+  );
   if (rows.length) {
+    // A ceiling void asked about again is replaced by what the exchange now says; any other result is never changed.
     await sql.query(
-      `insert into bet_results (venue, id, yes) select venue, id, yes from jsonb_to_recordset($1::jsonb) as x(venue text, id text, yes boolean) on conflict (venue, id) do nothing`,
-      [JSON.stringify(rows)],
+      `insert into bet_results (venue, id, yes, reason) select venue, id, yes, reason from jsonb_to_recordset($1::jsonb) as x(venue text, id text, yes boolean, reason text)
+       on conflict (venue, id) do update set yes = excluded.yes, reason = excluded.reason, checked_at = now()
+       where bet_results.yes is null and bet_results.reason = 'ceiling'`,
+      [JSON.stringify(rows.map((r) => ({ venue: r.venue, id: r.id, yes: r.yes, reason: r.yes == null ? (r.reason ?? null) : null })))],
     );
   }
   const settled = rows.filter((r) => r.yes != null).length;
   const why = [refused.kalshi ? "Kalshi refused a request" : "", refused.polymarket ? "Polymarket refused a request" : "", failed ? `${failed} request${failed === 1 ? "" : "s"} went unanswered` : ""].filter(Boolean).join(", ");
   return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${why ? `; ${why}` : ""}`;
 }
+
+/** Kalshi's fee on one contract bought at this price, rounded up to the cent as an order is (audit M12). */
+const orderFee = (price: number) => kalshiOrderFee(price, 1) ?? kalshiFee(price);
 
 const seriesRate = new Map<string, number>();
 /**
@@ -661,7 +724,8 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
         if (!pair) continue;
         const gap = pair.hard.bid - pair.easy.ask;
         if (!(gap > 0.004) || (worst && gap <= worst.gap)) continue;
-        const fee = pair.easy.venue === "kalshi" ? kalshiFee(pair.easy.ask) + kalshiFee(1 - pair.hard.bid) : 0;
+        // Each leg is its own order, and Kalshi rounds an order's fee up to the next cent (audit M12): one contract each.
+        const fee = pair.easy.venue === "kalshi" ? orderFee(pair.easy.ask) + orderFee(1 - pair.hard.bid) : 0;
         worst = { venue: pair.easy.venue, event: pair.easy.event, url: pair.easy.url, easy: { id: pair.easy.id, label: pair.easy.label, ask: pair.easy.ask }, hard: { id: pair.hard.id, label: pair.hard.label, bid: pair.hard.bid }, gap, net: gap - fee, live: null };
       }
     }
@@ -893,7 +957,7 @@ export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<
       continue;
     }
     // Kalshi's fee is taken on its side of the pair: the "yes" bought at its ask, or the "no" bought at one less its bid.
-    const net = gap - kalshiFee(cheap === "kalshi" ? kAsk : 1 - kBid);
+    const net = gap - orderFee(cheap === "kalshi" ? kAsk : 1 - kBid);
     const years = Number.isFinite(Number(row.years)) ? Math.max(1 / 365, Number(row.years)) : null;
     cross.push({
       question: String(row.k_event ?? ""),
@@ -1285,13 +1349,14 @@ export type QuestionPage = { rows: QuestionRow[]; total: number; asOf: string | 
  * Which events are a field: several outcomes of which one will win. The
  * exchange's own flag is used where it is set. Kalshi leaves some real fields
  * unflagged (a nomination where "someone else" is possible), so on Kalshi an
- * event whose outcome prices add up to about one is a field too. Polymarket's
+ * event whose outcome prices add up to about one is a field too, unless its
+ * outcomes read as rungs of a ladder (FIELD_RULE_SQL, audit M9). Polymarket's
  * flag is reliable, and its price ladders can add up to about one by chance, so
  * there only the flag counts. A ladder of thresholds, where several rungs can
  * all come true, stays as separate yes-or-no questions.
  */
 const FIELDS = `fields as (
-  select venue, event_id, count(*)::int as n, (bool_or(exclusive) and count(*) >= 2) or (venue = 'kalshi' and count(*) >= 2 and sum(price) between 0.6 and 1.25) as field
+  select venue, event_id, count(*)::int as n, ${FIELD_RULE_SQL} as field
   from bets where closes_at is null or closes_at > now() group by venue, event_id)`;
 
 const QUESTION_SORTS: Record<string, string> = {
@@ -1304,6 +1369,46 @@ const QUESTION_SORTS: Record<string, string> = {
   // The largest move of any outcome in the question over the last day.
   movers: "move desc nulls last, volume_day desc nulls last",
 };
+
+/**
+ * The outcomes shown under the questions on one page: at most five each, highest price first. Read by the bets' own
+ * keys (a field by its event, a single bet by its id), under the same open and category conditions the page itself
+ * was picked with, so a question never shows an outcome the page's filters left out.
+ */
+async function pageOutcomes(sql: Sql, rows: Array<Record<string, unknown>>, category: string | null): Promise<Map<string, Array<Record<string, unknown>>>> {
+  const out = new Map<string, Array<Record<string, unknown>>>();
+  if (!rows.length) return out;
+  const fields: [string[], string[]] = [[], []];
+  const singles: [string[], string[]] = [[], []];
+  for (const row of rows) {
+    const key = String(row.key);
+    const into = key.startsWith("e:") ? fields : singles;
+    into[0].push(String(row.venue));
+    into[1].push(key.slice(2));
+  }
+  const params: unknown[] = [fields[0], fields[1], singles[0], singles[1]];
+  let extra = "(b.closes_at is null or b.closes_at > now())";
+  if (category) {
+    params.push(category);
+    extra += ` and b.category = $${params.length}`;
+  }
+  const cols = "b.id, b.outcome, b.other, b.price, b.bid, b.ask, b.change_day as change";
+  const found = (await sql.query(
+    `select b.venue, 'e:' || b.event_id as key, ${cols} from bets b join unnest($1::text[], $2::text[]) as k(venue, ref) on b.venue = k.venue and b.event_id = k.ref where ${extra}
+     union all
+     select b.venue, 'b:' || b.id as key, ${cols} from bets b join unnest($3::text[], $4::text[]) as k(venue, ref) on b.venue = k.venue and b.id = k.ref where ${extra}`,
+    params,
+  )) as unknown as Array<Record<string, unknown>>;
+  for (const o of found) {
+    const key = `${String(o.venue)}|${String(o.key)}`;
+    const list = out.get(key) ?? [];
+    list.push(o);
+    out.set(key, list);
+  }
+  const price = (o: Record<string, unknown>) => (o.price == null || !Number.isFinite(Number(o.price)) ? -Infinity : Number(o.price));
+  for (const [key, list] of out) out.set(key, list.sort((a, b) => price(b) - price(a) || (String(a.id) < String(b.id) ? -1 : String(a.id) > String(b.id) ? 1 : 0)).slice(0, 5));
+  return out;
+}
 
 /**
  * Stored bets gathered into questions. Outcomes of which exactly one can win
@@ -1358,9 +1463,14 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
   if (!ranked && !query.decided) having.push("not ((exclusive or event_n = 1) and sure is not null and sure >= 0.985)");
   const order = QUESTION_SORTS[query.sort ?? "volume"] ?? QUESTION_SORTS.volume;
   const offset = Math.max(0, Math.min(5000, Math.floor(query.offset ?? 0)));
-  const grouped = `
+  const cond = where.map((c) => `(${c})`).join(" and ");
+  // One pass over the stored bets gives the page of questions AND how many questions match (the count rides along
+  // as a window total), where there used to be two full passes. Only the columns the grouping reads are picked, and
+  // the outcomes shown under each question are read afterwards for the fifty questions on the page alone, rather
+  // than being built as JSON for every outcome of every stored question and then thrown away.
+  const scored = `
     with ${FIELDS},
-    picked as (select b.*, f.field, f.n as event_n from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where ${where.map((c) => `(${c})`).join(" and ")}),
+    picked as (select b.venue, b.id, b.event_id, b.event, b.category, b.closes_at, b.url, b.volume_day, b.volume, b.price, b.bid, b.ask, b.change_day, f.field, f.n as event_n from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where ${cond}),
     grouped as (
       select venue,
         case when field then 'e:' || event_id else 'b:' || id end as key,
@@ -1374,11 +1484,12 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
         sum(volume_day) as volume_day,
         sum(volume) as volume_all,
         max(price) as best,
-        (array_agg(json_build_object('id', id, 'outcome', outcome, 'other', other, 'price', price, 'bid', bid, 'ask', ask, 'change', change_day) order by price desc nulls last))[1:5] as top,
         max(abs(change_day)) as move,
         bool_or(bid is not null and ask is not null) as quoted,
-        (array_agg(ask order by price desc nulls last))[1] as top_ask,
-        (array_agg(bid order by price desc nulls last))[1] as top_bid
+        -- Ties on price go to the lower id, the same outcome the page shows first (pageOutcomes), so the price to buy
+        -- and the leader shown are always the same outcome. Before, a tie was broken however the database happened to.
+        (array_agg(ask order by price desc nulls last, id collate "C"))[1] as top_ask,
+        (array_agg(bid order by price desc nulls last, id collate "C"))[1] as top_bid
       from picked group by venue, case when field then 'e:' || event_id else 'b:' || id end
     ),
     scored as (
@@ -1386,16 +1497,21 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
         -- What a share of the likelier outcome costs to buy now. A "No" share costs one dollar less the best bid for "Yes".
         case when (exclusive and outcomes > 1) or best >= 0.5 then top_ask else 1 - top_bid end as cost
       from grouped
-    )
-    select * from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""}`;
-  const rows = (await sql.query(`${grouped} order by ${order}, key limit 50 offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;
-  const [count] = (await sql.query(`select count(*)::int as n from (${grouped}) t`, params)) as unknown as Array<{ n: number }>;
-  const { asOf, cover } = await listMeta(sql, query.venue);
-  const counts = (await sql.query(
-    `with ${FIELDS} select b.venue, count(*)::int as bets, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as questions
-     from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where b.closes_at is null or b.closes_at > now() group by b.venue order by b.venue`,
-  )) as unknown as Array<{ venue: string; bets: number; questions: number }>;
-  const categories = await sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' group by venue, category having count(*) >= 5 order by count(*) desc limit 60`;
+    ),
+    kept as (select * from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""})`;
+  const facetsAsked = listFacets(sql);
+  // If the page fails first, the standing figures' own failure must not go unhandled.
+  facetsAsked.catch(() => undefined);
+  const rows = (await sql.query(`${scored} select *, (count(*) over ())::int as total from kept order by ${order}, key limit 50 offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;
+  // A page past the end has no row to carry the total, so only then is it counted on its own.
+  const total = rows.length ? Number(rows[0].total) : offset === 0 ? 0 : Number(((await sql.query(`${scored} select count(*)::int as n from kept`, params)) as unknown as Array<{ n: number }>)[0]?.n ?? 0);
+  const tops = await pageOutcomes(sql, rows, query.category ? query.category.slice(0, 40) : null);
+  for (const row of rows) row.top = tops.get(`${String(row.venue)}|${String(row.key)}`) ?? [];
+  const facets = await facetsAsked;
+  const { asOf, cover } = metaOf(facets, query.venue);
+  const count = { n: total };
+  const counts = facets.questionCounts;
+  const categories = facets.categories;
   const n = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
   return {
     rows: rows.map((row) => {

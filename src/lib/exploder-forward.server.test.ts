@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Sql } from "./db.ts";
-import { cheapUniverse } from "./cheap-universe-data.ts";
+import { exploderForwardList } from "./exploder-forward-list.ts";
 import { collectExploderForward, gradeExploderForward, PICK_KIND, WEEK_KIND, type Fetcher } from "./exploder-forward.server.ts";
 import { FUNDS, gradeDay, gradeMember, parseBars, parseCloses, readStock, scoreDay, sectorFund, type Closes, type Member } from "./exploder-forward.ts";
 
@@ -39,13 +39,18 @@ async function memoryDb(): Promise<Sql> {
 
 type Feed = { fetch: Fetcher; urls: string[] };
 
-/** Serves cached charts; `refuseAt` answers that request number (1-based) with a 429; `unknown` gets a 404. */
-function feed(refuseAt: number | null = null, unknown: string | null = null): Feed {
+/** Serves cached charts; `refuseAt` answers that request number (1-based) with a 429; `unknown` gets a 404; `blip` gets an empty reply the first time only. */
+function feed(refuseAt: number | null = null, unknown: string | null = null, blip: string | null = null): Feed {
   const urls: string[] = [];
+  let blipped = false;
   const fetcher: Fetcher = async (url) => {
     urls.push(url);
     if (refuseAt != null && urls.length >= refuseAt) return new Response("slow down", { status: 429, headers: { "content-type": "text/plain" } });
     const symbol = decodeURIComponent(new URL(url).pathname.split("/").pop()!);
+    if (symbol === blip && !blipped) {
+      blipped = true;
+      return new Response(JSON.stringify({ chart: { result: [] } }), { status: 200, headers: { "content-type": "application/json" } });
+    }
     const file = ["SPY", ...FUNDS].includes(symbol) ? marketFile(symbol) : stockFile(symbol);
     if (symbol === unknown || !existsSync(file)) return new Response(JSON.stringify({ chart: { result: null, error: { code: "Not Found" } } }), { status: 404, headers: { "content-type": "application/json" } });
     return new Response(readFileSync(file, "utf8"), { status: 200, headers: { "content-type": "application/json" } });
@@ -55,7 +60,7 @@ function feed(refuseAt: number | null = null, unknown: string | null = null): Fe
 
 /** A fixed spread of the frozen list: every 61st symbol with a cache file. */
 function fixtureSymbols(): string[] {
-  const all = [...new Set(cheapUniverse.markets.map((m) => m.s))].sort();
+  const all = [...new Set(exploderForwardList.markets.map((m) => m[0]))].sort();
   const out: string[] = [];
   for (let k = 0; k < all.length && out.length < 50; k += 61) if (existsSync(stockFile(all[k]))) out.push(all[k]);
   return out;
@@ -91,7 +96,7 @@ test("the collector spreads the read over runs and writes the picks before the o
   const spy = parseCloses(JSON.parse(readFileSync(marketFile("SPY"), "utf8")));
   const funds: Record<string, Closes> = {};
   for (const fd of FUNDS) funds[fd] = parseCloses(JSON.parse(readFileSync(marketFile(fd), "utf8")));
-  const sectors = new Map(cheapUniverse.markets.map((m) => [m.s, m.sec]));
+  const sectors = new Map(exploderForwardList.markets.map((m) => [m[0], m[2]]));
   const members: Member[] = [];
   for (const s of symbols) {
     if (s === unknown) continue;
@@ -113,9 +118,10 @@ test("the collector spreads the read over runs and writes the picks before the o
     assert.equal(p.quoted, direct.picks[k].close);
   });
 
-  // Grading: one series per eligible stock, spread over runs, then the tally.
+  // Grading: one series per eligible stock, spread over runs, then the tally. One stock's first reply is empty
+  // (audit M19): it is read again, not graded as a fall to nothing.
   const later = new Date("2026-12-02T12:00:00Z");
-  const g = feed();
+  const g = feed(null, null, week.detail.symbols[0]);
   const gradeNotes: string[] = [];
   for (let run = 0; run < 200; run++) {
     const note = await gradeExploderForward(sql, { now: later, budgetMs: 3, fetch: g.fetch, pauseMs: 0 });
@@ -127,6 +133,8 @@ test("the collector spreads the read over runs and writes the picks before the o
   const [graded] = await sql<{ outcome: { g: string; s: string; e: string; c: string; r: number[] } }>`select outcome from estimates where kind = ${WEEK_KIND} and slot = ${D}`;
   const G = gradeDay(spy, D)!;
   assert.equal(graded.outcome.g, G);
+  assert.equal(graded.outcome.s[0], gradeMember(parseCloses(JSON.parse(readFileSync(stockFile(week.detail.symbols[0]), "utf8"))), D, G).status, "an empty reply is retried");
+  assert.notEqual(graded.outcome.s[0], "n");
   week.detail.symbols.forEach((s, k) => {
     const o = gradeMember(parseCloses(JSON.parse(readFileSync(stockFile(s), "utf8"))), D, G);
     assert.equal(graded.outcome.e[k], o.explode ? "1" : "0", s);

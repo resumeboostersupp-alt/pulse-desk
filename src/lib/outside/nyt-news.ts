@@ -24,6 +24,7 @@
 import type { MediaItem } from "../bet-media.ts";
 import { aboutQuery } from "./news-feeds.ts";
 import { isoOf, makeGate, openableUrl, plainQuery, type NewsDeps } from "./news-budget.ts";
+import { stampReaderLater } from "../reader-stamp.ts";
 
 export const NYT_ENV = "NYT_API_KEY";
 const ENDPOINT = "https://api.nytimes.com/svc/search/v2/articlesearch.json";
@@ -70,6 +71,8 @@ export async function nytHeadlines(query: string, now: number = Date.now(), deps
       return [];
     }
     const items = parseNyt(await res.json().catch(() => null), q, key);
+    // A good answer: the source watch reads this stamp's age (reader-stamp.ts).
+    stampReaderLater("nyt");
     gate.keep(q, now, items);
     return items;
   } catch {

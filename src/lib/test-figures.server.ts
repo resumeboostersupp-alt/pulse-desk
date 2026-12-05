@@ -93,6 +93,12 @@ export type TestDetail = {
 /** The results files this build can open, by their path from the project root. For the test. */
 export const openableFiles = (): string[] => Object.keys(FILES);
 
+/** One results file's module, opened only through the list above; null for a file not on it. Read-only. */
+export async function openResultsFile(file: string): Promise<Record<string, unknown> | null> {
+  const load = Object.hasOwn(FILES, file) ? FILES[file] : null;
+  return load ? load() : null;
+}
+
 async function figuresOf(file: string | null, exportName: string | null): Promise<Pick<TestDetail, "figures" | "rowCap" | "cutHard">> {
   const none = { figures: null, rowCap: 0, cutHard: false };
   if (!file || !exportName) return none;

@@ -1,0 +1,66 @@
+// The collector's calendar rules, pure, so collector-rules.test.ts can pin them down without a database or a feed.
+// ledger.server.ts uses every one of these (audit 2026-12, markets H1, H2, L16, M7, M15; plumbing H4, M3).
+import { closeMinuteOf, lastClosedSession, lastSessionOfMonth, newYorkNow } from "./nyse-calendar.ts";
+
+/** Minutes after the New York close before the day's bars are read as final (the closing auction prints by then). */
+export const SETTLE_MINUTES = 20;
+
+/** A scan counts as done for a session only when it stored at least this share of the universe (audit H1). */
+export const SCAN_DONE_SHARE = 0.8;
+
+/**
+ * True from 20 minutes after the New York close (1 pm on a half day) until 9:00 the next morning, and all day on
+ * weekends and holidays. New York time, so it does not shift with daylight saving (audit H2).
+ */
+export function afterClose(ms: number): boolean {
+  const { day, minute } = newYorkNow(ms);
+  const close = closeMinuteOf(day);
+  return close == null || minute < 9 * 60 || minute >= close + SETTLE_MINUTES;
+}
+
+/** The session a run belongs to: the newest one that has closed and settled. On a Saturday this is Friday. */
+export const sessionDay = (ms: number): string => lastClosedSession(ms, SETTLE_MINUTES);
+
+/** The UTC day before this moment's: a coin's newest finished daily bar. */
+export const finishedUtcDay = (ms: number): string => new Date(ms - 86_400_000).toISOString().slice(0, 10);
+
+/** Whether a stored scan of `stored` rows for the wanted session covers enough of a universe of `universe` (audit H1, H4). */
+export const scanDone = (stored: number, universe: number): boolean => universe > 0 && stored >= Math.floor(universe * SCAN_DONE_SHARE);
+
+/**
+ * The bars a set of levels is written from: everything up to and including `day`, and for coins only when the newest
+ * kept bar IS `day` (the finished UTC day the rows are keyed to; audit L16). Returns the index of the last bar to use,
+ * or -1 when the series cannot be used for that day. Bars with no date are kept (they cannot be judged).
+ */
+export function lastUsableBar(days: readonly string[], day: string, coin: boolean): number {
+  let end = days.length - 1;
+  while (end >= 0 && days[end] && days[end] > day) end--;
+  if (coin && (end < 0 || days[end] !== day)) return -1;
+  return end;
+}
+
+/** The stretch a ranking list is graded over: the ranking month's last session to the next month's last session (audit M7). */
+export function playsSpan(asOfMonth: string): { from: string; to: string } {
+  const month = asOfMonth.slice(0, 7);
+  const from = lastSessionOfMonth(`${month}-01`);
+  const next = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 1)).toISOString().slice(0, 10);
+  return { from, to: lastSessionOfMonth(next) };
+}
+
+/** Indexes of the closes on (or the last before) `from` and `to`; null when the series does not span both. */
+export function spanIndexes(days: readonly string[], from: string, to: string): { i0: number; i1: number } | null {
+  let i0 = -1;
+  let i1 = -1;
+  days.forEach((day, k) => {
+    if (day <= from) i0 = k;
+    if (day <= to) i1 = k;
+  });
+  return i0 < 0 || i1 <= i0 ? null : { i0, i1 };
+}
+
+/** Whether the spikes list for a session is finished: every big mover was read, or it has been tried three times (audit M15). */
+export function spikesDone(have: { checked: number | null; moved: number | null; tries: number | null } | null | undefined): boolean {
+  if (!have) return false;
+  if (have.moved == null) return true;
+  return Number(have.checked ?? 0) >= Number(have.moved) || Number(have.tries ?? 1) >= 3;
+}

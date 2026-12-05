@@ -4,10 +4,12 @@
 // month after that: it cleared the bar in the first month, just missed in the
 // second, and was gone after. So the tested window is the calendar month that
 // follows the ranking, and the next list replaces it at that month's end.
+import { lastSessionOfMonth, newYorkNow } from "./nyse-calendar.ts";
 
 export type BuyWindow = {
-  /** The last day of the ranking month and of the month after it, YYYY-MM-DD. */
+  /** The last day of the ranking month, YYYY-MM-DD. */
   formed: string;
+  /** The last trading session of the month after it, YYYY-MM-DD: a month that ends on a weekend or a holiday closes on the session before. */
   closes: string;
   /** Whole days from today to the close, never below zero. */
   daysLeft: number;
@@ -24,15 +26,15 @@ export function lastFullMonth(today: Date): string {
 const lastDay = (year: number, month: number) => new Date(Date.UTC(year, month + 1, 0));
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 
-/** `asOf` is the ranking month, "YYYY-MM". `today` is read in UTC. */
+/** `asOf` is the ranking month, "YYYY-MM". `today` is read as a New York date, the exchange's own. */
 export function buyWindow(asOf: string, today: Date): BuyWindow | null {
   const match = /^(\d{4})-(\d{2})$/.exec(asOf);
   if (!match) return null;
   const year = Number(match[1]);
   const month = Number(match[2]) - 1;
   const formed = lastDay(year, month);
-  const closes = lastDay(year, month + 1);
-  const day = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const closes = new Date(`${lastSessionOfMonth(iso(lastDay(year, month + 1)))}T00:00:00Z`);
+  const day = Date.parse(`${newYorkNow(today.getTime()).day}T00:00:00Z`);
   const daysLeft = Math.max(0, Math.round((closes.getTime() - day) / 86400000));
   const state = day <= formed.getTime() ? "early" : day > closes.getTime() ? "stale" : daysLeft === 0 ? "last" : "open";
   return { formed: iso(formed), closes: iso(closes), daysLeft, state };

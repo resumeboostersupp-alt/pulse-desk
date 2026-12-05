@@ -8,6 +8,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import type { LiveKind, Window } from "@/lib/live-hub";
+import { BOARD_COIN_IDS } from "./market-lists.ts";
 
 export type MonitorItem = {
   /** The symbol the feed knows the market by: Yahoo's ("AAPL", "GC=F", "EURUSD=X") or Coinbase's ("BTC-USD"). */
@@ -119,8 +120,8 @@ const BOARD_FX: Array<[string, string, string]> = [
   ["EURUSD=X", "EUR/USD", "Euro"], ["JPY=X", "USD/JPY", "Yen"], ["GBPUSD=X", "GBP/USD", "Pound"], ["AUDUSD=X", "AUD/USD", "Aussie"],
   ["USDCHF=X", "USD/CHF", "Swiss franc"], ["USDCAD=X", "USD/CAD", "Canadian dollar"], ["NZDUSD=X", "NZD/USD", "New Zealand dollar"],
 ];
-/** The 18 coins the board's own Coinbase socket follows (COIN_IDS in desk.tsx); always kept in the coin list. */
-export const BOARD_COINS = ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "BNB-USD", "DOGE-USD", "LINK-USD", "ADA-USD", "AVAX-USD", "DOT-USD", "LTC-USD", "BCH-USD", "UNI-USD", "ATOM-USD", "NEAR-USD", "APT-USD", "SUI-USD", "TON-USD"];
+/** Every coin on the board (the original 18, then the 44 added on 2026-12-05); always kept in the coin list. */
+export const BOARD_COINS: string[] = BOARD_COIN_IDS;
 
 export type Extra = { symbol: string; name?: string; kind?: LiveKind };
 const KINDS = new Set<LiveKind>(["stock", "fund", "future", "fx", "coin"]);

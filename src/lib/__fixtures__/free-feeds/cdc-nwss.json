@@ -1,0 +1,49 @@
+[
+{
+"site": "101",
+"sample_collect_date": "2026-11-24",
+"pcr_target_detect": "yes",
+"pcr_target_flowpop_lin": "1000"
+},
+{
+"site": "102",
+"sample_collect_date": "2026-11-25",
+"pcr_target_detect": "yes",
+"pcr_target_flowpop_lin": "3000"
+},
+{
+"site": "103",
+"sample_collect_date": "2026-11-26",
+"pcr_target_detect": "no",
+"pcr_target_flowpop_lin": "0"
+},
+{
+"site": "101",
+"sample_collect_date": "2026-12-01",
+"pcr_target_detect": "yes",
+"pcr_target_flowpop_lin": "2000"
+},
+{
+"site": "102",
+"sample_collect_date": "2026-12-02",
+"pcr_target_detect": "yes",
+"pcr_target_flowpop_lin": "4000"
+},
+{
+"site": "102",
+"sample_collect_date": "2026-12-03",
+"pcr_target_detect": "yes"
+},
+{
+"site": "104",
+"sample_collect_date": "2026-12-02",
+"pcr_target_detect": "not tested",
+"pcr_target_flowpop_lin": "5000"
+},
+{
+"site": "bad",
+"sample_collect_date": "not-a-date",
+"pcr_target_detect": "yes",
+"pcr_target_flowpop_lin": "1"
+}
+]

@@ -37,6 +37,7 @@ const STATUS_WORDS: Record<ForwardTally["status"], { text: string; tone: "up" | 
 
 function statusLine(b: ExploderForwardBoard, now: number): string {
   const parts: string[] = [];
+  if (b.stopped) parts.push(`The forward test stopped on ${b.stopped.at.slice(0, 10)}: ${b.stopped.reason}. The counts below are as they stood then.`);
   if (b.refusal) parts.push(`The price feed refused a request (${b.refusal.status}), so reads are paused for a day.`);
   const s = b.stage;
   if (s && (s.phase === "market" || s.phase === "stocks") && now < Date.parse(s.shutsAt)) {
@@ -202,7 +203,8 @@ export function ExploderForward() {
   const [listOpen, setListOpen] = useState(false);
   const board = load?.board ?? null;
   const tally = board?.tally ?? null;
-  const words = STATUS_WORDS[tally?.status ?? "collecting"];
+  // A test the collector has stopped is not "being tested", whatever its last tally says.
+  const words = board?.stopped && (tally?.status ?? "collecting") === "collecting" ? { text: "Forward test stopped", tone: "muted" as const } : STATUS_WORDS[tally?.status ?? "collecting"];
   const history = exploderResults.score;
 
   return (

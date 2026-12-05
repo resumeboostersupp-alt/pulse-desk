@@ -22,10 +22,11 @@ export const loadPickRecord = createServerFn({ method: "GET" }).handler(async ()
   try {
     const [{ getSql }, { pickRecord }] = await Promise.all([import("@/lib/db"), import("@/lib/pick-record")]);
     const sql = await getSql();
-    const rows = await sql<{ grp: string | null; title: string | null; slot: string; label: string | null; crowd: number; ours: number | null; b: number | null; hit: boolean }>`
-      select detail->>'group' as grp, detail->>'title' as title, slot, detail->>'label' as label, quoted as crowd, (detail->>'ours')::float8 as ours, (detail->>'b')::float8 as b, hit
+    // oneWinner is written by the collector from 2026-12-05 (audit C4); older rows have none and pickRecord works it out.
+    const rows = await sql<{ grp: string | null; title: string | null; slot: string; label: string | null; crowd: number; ours: number | null; b: number | null; hit: boolean; one_winner: string | null }>`
+      select detail->>'group' as grp, detail->>'title' as title, slot, detail->>'label' as label, quoted as crowd, (detail->>'ours')::float8 as ours, (detail->>'b')::float8 as b, hit, detail->>'oneWinner' as one_winner
       from estimates where kind = 'crowd' and hit is not null and detail->>'ours' is not null order by graded_at desc limit 20000`;
-    return pickRecord(rows.filter((r) => r.grp && r.title && r.label).map((r) => ({ group: r.grp as string, title: r.title as string, slot: String(r.slot), label: r.label as string, crowd: Number(r.crowd), ours: r.ours == null ? null : Number(r.ours), b: r.b == null ? null : Number(r.b), hit: r.hit })));
+    return pickRecord(rows.filter((r) => r.grp && r.title && r.label).map((r) => ({ group: r.grp as string, title: r.title as string, slot: String(r.slot), label: r.label as string, crowd: Number(r.crowd), ours: r.ours == null ? null : Number(r.ours), b: r.b == null ? null : Number(r.b), hit: r.hit, oneWinner: r.one_winner === "true" ? true : r.one_winner === "false" ? false : null })));
   } catch {
     return [];
   }

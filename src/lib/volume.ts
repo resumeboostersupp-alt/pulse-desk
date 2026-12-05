@@ -90,3 +90,12 @@ export function spikeVerdict(side: number, first: SpikeStat, second: SpikeStat):
   if (first.t * way <= -2 && second.t * way <= -2) return "gives back";
   return "no pattern";
 }
+
+/** How many of the largest stocks the volume study (scripts/backtest-volume.mjs) scored. */
+export const STUDY_SIZE = 400;
+
+/** The market value of the STUDY_SIZE-th largest stock on a list: the smallest size the study's rates describe. null when the list is shorter. */
+export function studyFloorOf(caps: number[]): number | null {
+  const sorted = caps.filter((c) => Number.isFinite(c) && c > 0).sort((a, b) => b - a);
+  return sorted.length >= STUDY_SIZE ? sorted[STUDY_SIZE - 1] : null;
+}

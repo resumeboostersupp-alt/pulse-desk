@@ -8,6 +8,25 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-05",
+    title: "Every US listing, 30 new free sources, and the audit fixes for bets, markets and the collector",
+    changes: [
+      { kind: "feature", text: "Search now reaches every US-listed stock and fund, about 13,270 of them, and the Stocks tab has a searchable directory of them all. The board now carries 62 coins (was 18), 47 currencies (was 7) and 48 futures (was 14). Every scored list and test still uses the original markets." },
+      { kind: "feature", text: "Each stock page gains four cards: the move the options market expects by the next monthly expiry, fundamentals and valuation from the company's SEC filings, insider purchases and sales (Form 4), and how much attention the company is getting. All are shown untested, in no score." },
+      { kind: "feature", text: "Futures and Currencies tabs now show 1-day, 1-week, 1-month and 1-year changes, where each market sits in its 52-week range, Treasury yields, the VIX, large speculators' positions and central-bank policy rates. Holdings shows more per holding, and News is grouped by topic from more sources." },
+      { kind: "feature", text: "Thirty new free sources, shown as context and used in no score: the settlement stations' official climate reports, today's running high and low, NOAA's daily archive, storm reports, space weather, earthquakes and FEMA declarations on Weather; New York Fed repo rates and holdings, Treasury cash, debt, deficit and auctions, Indeed job postings and the Dallas Fed weekly index on Macro; Bitcoin fund flows, network fees and hashrate, and funding and positioning from Deribit, Hyperliquid, OKX, Kraken and Bitfinex on Crypto; a week of prices for Polymarket's busiest markets; trending and new AI models, FDA approvals and recalls and CDC wastewater on News; NFL player usage from nflverse and station normals on Weather." },
+      { kind: "feature", text: "Five more sources are built and switch on when their free key is set in Vercel: Census indicators (CENSUS_API_KEY), USDA crop progress (NASS_API_KEY), a film calendar (TMDB_API_KEY), college football (CFBD_API_KEY) and FINRA dark-pool volume (FINRA_CLIENT_ID and FINRA_CLIENT_SECRET)." },
+      { kind: "fix", text: "Exchange bets are no longer voided because a market was missing from one reply, or because a read failed. A bet is voided only when the exchange says so, or 120 days after its real close with no result, and those are re-checked weekly. A failed read no longer voids Weather, Economy, Politics or Props rows either." },
+      { kind: "fix", text: "The Economy and Politics pick score now counts only events where exactly one outcome can win; ladders such as \"Above 2.6%\" are no longer scored as picks. NFL picks are now the ones that stood an hour before kickoff, and the page no longer claims the bookmaker's pick is scored." },
+      { kind: "fix", text: "The $1K challenge no longer marks the account at the wrong day's prices, adds every missed session to the yardstick, and pays dividends into cash instead of trailing its own yardstick by 2-3% a year. The Screener's 5-day grade no longer reads a stock split as a fall." },
+      { kind: "fix", text: "Under $10 grades a stock that stops trading on its last close instead of dropping it, and its company figures fill in several times faster. The \"Before a sharp rise\" test keeps its own frozen list, so it cannot stop when the Under $10 list is rebuilt." },
+      { kind: "fix", text: "Every closing-time rule now uses a New York market calendar with holidays and early closes, instead of fixed UTC hours that drifted with daylight saving. Coin entry levels are now set from the finished UTC day, not the running one." },
+      { kind: "fix", text: "The collector now keeps to a time limit, cannot run twice at once, and marks a run failed when a step says it failed. Grading runs before the slower steps, so it is no longer the part cut off." },
+      { kind: "fix", text: "The stock page header shows the live price, or \"\u2013\" before one is known, never 0.00. The Patterns tab no longer says Bitcoin is under its 50-day when it is not, reads only finished bars, and is worked out once per session instead of on every visit. The Bets list loads about twice as fast." },
+      { kind: "feature", text: "A daily health check runs at 13:40 UTC, and a dot in the header shows its result. Weather, Economy, Politics, Props, NFL, News and the new panels show when their data was read." },
+    ],
+  },
+  {
     date: "2026-12-02",
     title: "Every tab now shows the data it was holding back, and 890 coins from Coinbase and Binance",
     changes: [

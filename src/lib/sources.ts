@@ -1,6 +1,13 @@
-// Every outside source the site reads, and the free ones it does not read yet.
-// Keep this in step with the code: a source added or dropped gets a line here
-// and an entry in the changelog.
+// What each kind of outside source feeds, and the free ones the site does not read yet.
+// The list of every source the site actually reads, one row per host, is CONNECTIONS in connections.ts: the Sources
+// tab counts from that list, not from this one. A source added or dropped gets a line here and an entry in the
+// changelog, and sources.test.ts fails if SOURCES_MISSING names a source CONNECTIONS already reads.
+// SOURCES_MISSING also keeps sources that are built but read nothing yet: switched off until the owner sets a free key
+// (status "key"), or blocked from this site's machines (status "hard", e.g. Bybit). Those have a CONNECTIONS row too,
+// so each is named in PARTLY_READ in sources.test.ts with the reason it still counts as not used, as is any entry that
+// names an unread part of a host the site does read (Kalshi's archive, the Atlanta Fed's probability tracker).
+// Dec 2026: fundamentals and insider filings (SEC), Treasury auctions, EIA stocks, station normals, the implied move
+// (Alpaca chains, Nasdaq earnings dates and analyst targets) and Wikipedia page views are now read, so they left this list.
 
 export type SourceUse = { name: string; gives: string; feeds: string; limit?: string };
 export type SourceGap = {
@@ -14,6 +21,39 @@ export type SourceGap = {
 };
 
 export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
+  {
+    area: "Weather, hazards, rates and activity context (added Dec 2026, untested, in no score)",
+    sources: [
+      { name: "National Weather Service climate reports (CLI, CF6), api.weather.gov", gives: "Each settlement station's daily climate report and the month so far", feeds: "Weather tab context (untested, in no score)", limit: "Open data, free for any use. Keeps about 7 days." },
+      { name: "Aviation Weather Center METARs, aviationweather.gov", gives: "Hourly airport readings at the settlement stations", feeds: "Weather tab: running high and low today (context)", limit: "US government. Hourly readings can miss the peak." },
+      { name: "NOAA NCEI daily summaries (GHCN-Daily), www.ncei.noaa.gov", gives: "Official daily high, low, rain and snow per station", feeds: "Weather tab context", limit: "NOAA open data. A few days behind." },
+      { name: "NOAA Storm Prediction Center storm reports, www.spc.noaa.gov", gives: "Tornado, wind and hail reports, today and yesterday", feeds: "Weather tab hazards (context)", limit: "NOAA. Preliminary, may contain duplicates." },
+      { name: "NOAA Space Weather Prediction Center, services.swpc.noaa.gov", gives: "Planetary Kp index and X-ray flares", feeds: "Weather tab hazards (context)", limit: "NOAA." },
+      { name: "USGS earthquake catalogue event list, earthquake.usgs.gov", gives: "Quakes of magnitude 4.5 and up in the last 7 days", feeds: "Weather tab hazards (context)", limit: "US government. Magnitudes get revised." },
+      { name: "FEMA OpenFEMA disaster declarations, www.fema.gov", gives: "Declarations in the last 60 days", feeds: "Weather tab hazards (context)", limit: "Free with FEMA's citation; not endorsed by FEMA. 200 requests per 5 minutes." },
+      { name: "New York Fed Markets API (SOFR, BGCR, TGCR, reverse repo, SOMA), markets.newyorkfed.org", gives: "Overnight repo rates, reverse repo take-up, Fed holdings", feeds: "Macro tab context", limit: "Copying allowed with attribution; terms notice, no-endorsement note and DTCC note shown." },
+      { name: "Treasury Fiscal Data (TGA, Debt to the Penny, MTS), api.fiscaldata.treasury.gov", gives: "Treasury cash balance, total debt, monthly deficit", feeds: "Macro tab context", limit: "Free without restriction." },
+      { name: "TreasuryDirect securities API, www.treasurydirect.gov", gives: "Auction results for the last 14 days and upcoming auctions", feeds: "Macro tab context", limit: "US government. Terms page not read." },
+      { name: "Indeed Hiring Lab job postings index, raw.githubusercontent.com", gives: "US job postings index, all and new postings", feeds: "Macro tab context", limit: "CC BY 4.0; cite Indeed Hiring Lab. One site's postings." },
+      { name: "Dallas Fed Weekly Economic Index, www.dallasfed.org", gives: "Weekly activity index scaled to yearly GDP growth", feeds: "Macro tab context", limit: "Site terms not read; authors credited as asked." },
+      { name: "Deribit volatility and funding", gives: "DVOL history, realised volatility, perpetual funding for BTC and ETH", feeds: "Crypto tab derivatives panel", limit: "Context only; not used in any score." },
+      { name: "Hyperliquid predicted funding", gives: "Next funding on Hyperliquid, Binance and Bybit in one request", feeds: "Crypto tab derivatives panel", limit: "Binance and Bybit figures are as Hyperliquid reports them." },
+      { name: "OKX trading statistics", gives: "Long/short account ratio, taker volume, open interest", feeds: "Crypto tab derivatives panel", limit: "OKX's day starts at midnight Hong Kong time." },
+      { name: "Kraken Futures", gives: "Perpetual tickers and Bitcoin funding history", feeds: "Crypto tab derivatives panel" },
+      { name: "Bitfinex stats", gives: "Margin longs and shorts in BTC and ETH", feeds: "Crypto tab derivatives panel", limit: "One exchange's margin book." },
+      { name: "TFTC Bitcoin ETF tracker", gives: "Daily US spot Bitcoin fund flows since 2024-01-11", feeds: "Crypto tab Bitcoin panel", limit: "CC BY 4.0; attribution shown." },
+      { name: "mempool.space", gives: "Fees, difficulty adjustment, hashrate", feeds: "Crypto tab Bitcoin panel" },
+      { name: "Polymarket price history and open interest", gives: "A week of hourly prices and open interest for the busiest markets", feeds: "Polymarket tab", limit: "Not yet graded against outcomes." },
+      { name: "Hugging Face trending", gives: "Trending models with likes and downloads", feeds: "News tab, AI panel" },
+      { name: "Epoch AI notable models", gives: "Newest notable AI models, dates, compute where known", feeds: "News tab, AI panel", limit: "CC BY 4.0; read weekly." },
+      { name: "openFDA", gives: "Original drug approvals (45 days) and newest drug recalls", feeds: "News tab, health panel", limit: "FDA: results unvalidated; not for medical decisions." },
+      { name: "Alpaca option chains (implied move)", gives: "The at-the-money straddle for the next monthly expiry", feeds: "The implied-move card on each stock page", limit: "Shown untested, in no score." },
+      { name: "Wikipedia page views and GDELT (attention)", gives: "Daily page views and news-volume counts for a company", feeds: "The attention card on each stock page", limit: "GDELT refuses this machine's requests; shown untested, in no score." },
+      { name: "nflverse player usage", gives: "Snap shares, targets, carries and Next Gen Stats by player", feeds: "NFL tab usage tables", limit: "CC BY 4.0; FTN data credited. Shown untested, in no score." },
+      { name: "Nasdaq Trader symbol directory", gives: "Every US-listed stock, fund, preferred, note, warrant, unit and right", feeds: "The searchable directory on the Stocks tab and the search box", limit: "Built from the daily files; refreshed by script." },
+      { name: "CDC wastewater (NWSS j9g8-acpt)", gives: "Weekly SARS-CoV-2 wastewater samples, share detected, median level", feeds: "News tab, health panel", limit: "Newest week fills in as labs report." },
+    ],
+  },
   {
     area: "Prices",
     sources: [
@@ -33,7 +73,8 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     area: "Economy",
     sources: [
       { name: "FRED, Federal Reserve Bank of St. Louis", gives: "Rates, inflation, jobs, credit spreads and other series", feeds: "The Macro tab and its thirteen tested states", limit: "The download is flaky from the host, so a saved snapshot is used when it fails." },
-      { name: "SEC EDGAR company facts", gives: "Quarterly revenue from company filings", feeds: "The revenue-growth list", limit: "Only revenue is read today." },
+      { name: "SEC EDGAR company facts", gives: "Revenue, earnings, margins, debt, cash and share counts from company filings", feeds: "The revenue-growth list, and the fundamentals and valuation card on each stock page", limit: "Only revenue feeds a list; the rest is shown untested, in no score." },
+      { name: "SEC EDGAR insider filings (Form 4)", gives: "Purchases and sales by company officers and directors", feeds: "The insider filings card on each stock page", limit: "Shown untested, in no score." },
     ],
   },
   {
@@ -100,12 +141,22 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
 ];
 
 export const SOURCES_MISSING: SourceGap[] = [
-  { name: "SEC EDGAR, the rest of company facts", gives: "Earnings, margins, debt, cash flow and share counts from filings", adds: "Tests of value, profitability and quality: whether cheap or profitable companies went on to beat the rest. Would also put valuation on each chart.", status: "next", note: "Free and official. History here also covers only companies that still file, so results need the same outside check." },
-  { name: "SEC EDGAR insider filings (Form 4)", gives: "Purchases and sales by company officers and directors", adds: "A test of whether insider buying is followed by gains.", status: "next", note: "Free and official. Needs careful parsing; a few days of work." },
-  { name: "US Treasury, BLS and EIA releases", gives: "Yields, auction results, jobs and price data, energy inventories, straight from the agencies", adds: "Release times and actual figures for grading the economic contracts, without waiting for FRED.", status: "key", note: "Treasury is open and BLS answers a few requests a day without a key (now used). EIA is free but needs a registered key." },
-  { name: "nflverse", gives: "Play-by-play, snap counts, routes and next-gen stats back to 1999", adds: "A longer and richer history for player projections than ESPN's box scores.", status: "next", note: "Free, community-maintained." },
-  { name: "NOAA National Blend of Models and station normals", gives: "The Weather Service's own blended forecast and long-run averages", adds: "One more forecast to blend. Earlier blends did not beat the crowd, so the gain may be small.", status: "next" },
-  { name: "GDELT", gives: "A count and tone score for news about any company or topic", adds: "A test of whether news tone is followed by price moves, instead of only showing headlines.", status: "next", note: "Free. Noisy; most published tests find little." },
-  { name: "Yahoo options chains, earnings dates and analyst ratings", gives: "Option prices, the next earnings date, analyst targets", adds: "Market-implied swings for the entry levels, and an earnings-date warning on each chart.", status: "hard", note: "Free to view but the feed needs a session token and breaks often from a server." },
-  { name: "Wikipedia page views and Google Trends", gives: "How much attention a company or topic is getting", adds: "A test of attention as a signal.", status: "hard", note: "Wikipedia is open. Trends has no official feed." },
+  // Built, but reading nothing until the owner sets a free key (each has a row in CONNECTIONS and KEYED).
+  { name: "Census Bureau economic indicators (EITS)", gives: "Advance retail sales, housing starts and new-home sales as released", adds: "Actual figures for the release questions the site has no source for.", status: "key", note: "Built and switched off: set CENSUS_API_KEY (free at api.census.gov/data/key_signup.html). Public domain. Built from the documentation, not yet tried live." },
+  { name: "USDA NASS Quick Stats", gives: "Weekly national crop condition and harvest progress for corn, soybeans and winter wheat", adds: "Context for grain futures questions.", status: "key", note: "Built and switched off: set NASS_API_KEY (free by email). Pages must carry the NASS not-endorsed notice. Not yet tried live." },
+  { name: "TMDB (The Movie Database)", gives: "Films now showing and coming soon in the US, with popularity", adds: "A release calendar beside box-office questions.", status: "key", note: "Built and switched off: set TMDB_API_KEY. Non-commercial use only; TMDB's notice must be shown. Not yet tried live." },
+  { name: "CollegeFootballData", gives: "College football lines, calendar and the current poll", adds: "An outside view on college football, which has none today.", status: "key", note: "Built and switched off: set CFBD_API_KEY (free, 1,000 calls a month; the site would use about 180). Not yet tried live." },
+  { name: "FINRA OTC Transparency weekly summary", gives: "Weekly off-exchange (ATS) volume by stock", adds: "Dark-pool share per stock beside the daily short-sale volume already read.", status: "key", note: "Built and switched off: set FINRA_CLIENT_ID and FINRA_CLIENT_SECRET (free Public credential at developer.finra.org). FINRA must be named, no fee charged, no onward redistribution. Not yet tried live." },
+  // Built or researched, but blocked from this site's machines.
+  { name: "Bybit", gives: "Open interest and the long/short account ratio for Bitcoin and Ether", adds: "A second venue's positioning on the Crypto tab.", status: "hard", note: "Built and switched off: Bybit refused this site's machine on 2026-12-05 (it blocks the country). Set PULSE_BYBIT_ON=1 to try it from the server." },
+  { name: "Delphi Epidata FluView", gives: "Weekly flu and illness rates with years of history", adds: "One clean source for flu-count questions.", status: "hard", note: "Not built: on 2026-12-05 the API said FluView serves no data after 2026-09-22. CDC wastewater is read instead." },
+  { name: "Kalshi historical markets and candlesticks", gives: "The settled-market archive, price bars and the trade tape", adds: "The crowd's price path for grading the crowd against this site's models over time.", status: "hard", note: "Not built: the Kalshi host is read only through the site's paced queue, and these endpoints have not been read from this machine yet." },
+  { name: "GDELT", gives: "A count and tone score for news about any company or topic", adds: "A test of whether news tone is followed by price moves. The stock page's attention card now shows tone and counts (untested, in no score).", status: "hard", note: "Refused from this host: no live answer has been seen. The card asks it from the server and pauses a day after any refusal." },
+  { name: "Google Trends", gives: "How much search attention a company or topic is getting", adds: "A test of attention as a signal. Wikipedia page views are now shown on each stock page (untested, in no score).", status: "hard", note: "No official feed." },
+  { name: "BLS release calendar (.ics)", gives: "Machine-readable release times for CPI, jobs and other BLS figures", adds: "Exact release times for the economic questions; the Macro tab says no BLS time is shown today.", status: "hard", note: "The www.bls.gov schedule pages refused this site's reader; the .ics file on the same host has not been tried." },
+  // Free, no key, not built yet.
+  { name: "NBM text bulletins (National Blend of Models, NOMADS)", gives: "Per-station forecast high and low with a spread (TXN, TXNSD)", adds: "A calibrated per-station high with its uncertainty, the shape of the temperature contracts. The blend's plain forecast is already read through Open-Meteo.", status: "next", note: "NOAA open data. Text files per model run; a few days of work to parse." },
+  { name: "Chicago Fed NFCI and CARTS", gives: "Weekly financial conditions, and a weekly retail-sales nowcast", adds: "An outside view for retail-sales questions.", status: "next", note: "Terms and exact file addresses not yet checked." },
+  { name: "Atlanta Fed Market Probability Tracker", gives: "Rate-path odds implied by SOFR options", adds: "A second market-implied view beside the Fed funds futures read on Fed decision questions.", status: "next", note: "RSS and a data download; file format not yet checked. GDPNow is already read from the same site." },
+  { name: "GovInfo", gives: "The Federal Register (executive orders, rules), bill text and public laws", adds: "Settlement facts for executive-order and law questions, since federalregister.gov shows a bot challenge.", status: "key", note: "Uses an api.data.gov key; the DATA_GOV_API_KEY the site already has should work (not checked)." },
 ];

@@ -1,0 +1,198 @@
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadListedDirectory, type DirectoryView } from "@/lib/listed-directory.functions";
+import type { DirectoryRow, ListedKind } from "@/lib/listed-directory";
+
+// Labels are repeated here (not imported from listed-directory.ts) so the page's first load carries none of the
+// directory code; the rows themselves arrive from the server a page at a time.
+const KINDS: Array<{ id: ListedKind | ""; label: string }> = [
+  { id: "", label: "All kinds" },
+  { id: "stock", label: "Stocks" },
+  { id: "fund", label: "Funds" },
+  { id: "preferred", label: "Preferred shares" },
+  { id: "note", label: "Notes" },
+  { id: "warrant", label: "Warrants" },
+  { id: "unit", label: "Units" },
+  { id: "right", label: "Rights" },
+];
+const KIND_ONE: Record<ListedKind, string> = { stock: "Stock", fund: "Fund", preferred: "Preferred", warrant: "Warrant", unit: "Unit", right: "Right", note: "Note" };
+const EXCHANGES: Array<{ id: string; label: string }> = [
+  { id: "", label: "All exchanges" },
+  { id: "Q", label: "Nasdaq" },
+  { id: "N", label: "NYSE" },
+  { id: "A", label: "NYSE American" },
+  { id: "P", label: "NYSE Arca" },
+  { id: "Z", label: "Cboe BZX" },
+  { id: "F", label: "Texas Stock Exchange" },
+  { id: "V", label: "IEX" },
+  { id: "M", label: "NYSE Texas" },
+];
+const PAGE_SIZE = 50;
+const DASH = "–";
+
+const num = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : DASH);
+const builtDay = (iso: string | null | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : DASH;
+};
+
+/** The single-asset page's address for one listing. */
+export function listingHref(row: Pick<DirectoryRow, "id" | "symbol" | "name">): string {
+  const params = new URLSearchParams({ tab: "markets", s: row.id, k: "equity" });
+  if (row.symbol !== row.id) params.set("sym", row.symbol);
+  if (row.name && row.name !== row.id) params.set("n", row.name);
+  return `?${params.toString()}`;
+}
+
+/**
+ * Every US-listed stock and fund, searchable and a page at a time, each linking to its own price page.
+ * onOpen, when given, opens a listing inside the app instead of following the link.
+ */
+export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => void } = {}) {
+  const fetchPage = useServerFn(loadListedDirectory);
+  const [text, setText] = useState("");
+  const [q, setQ] = useState("");
+  const [kind, setKind] = useState<ListedKind | "">("");
+  const [exchange, setExchange] = useState("");
+  const [page, setPage] = useState(1);
+  const [view, setView] = useState<DirectoryView | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Wait for a pause in typing, then start again from the first page.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setQ(text.trim());
+      setPage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [text]);
+
+  useEffect(() => {
+    let stale = false;
+    setLoading(true);
+    setError(null);
+    fetchPage({ data: { q, kind, exchange, page, pageSize: PAGE_SIZE } })
+      .then((next) => {
+        if (!stale) setView(next);
+      })
+      .catch((err: unknown) => {
+        if (!stale) setError(err instanceof Error ? err.message : "The directory did not load.");
+      })
+      .finally(() => {
+        if (!stale) setLoading(false);
+      });
+    return () => {
+      stale = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q, kind, exchange, page]);
+
+  const counts = view?.byKind;
+  return (
+    <section className="mt-4 rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-medium">Every US-listed stock and fund</h2>
+          <span className="text-xs text-muted">
+            {view ? `${num(view.listed)} listings · list read ${builtDay(view.builtAt)}` : loading ? "Loading…" : DASH}
+          </span>
+        </div>
+        {view && counts && (
+          <p className="mt-1 text-xs text-muted">
+            {num(counts.stock)} stocks, {num(counts.fund)} funds, {num(counts.preferred)} preferred shares, {num(counts.note)} notes, {num(counts.warrant)} warrants, {num(counts.unit)} units and {num(counts.right)} rights, from Nasdaq Trader's lists of Nasdaq and other US exchange listings. {num(view.scannedCount)} are in the daily scan.
+          </p>
+        )}
+        <p className="mt-1 text-xs text-muted">
+          Rows tagged "scanned daily" are in the site's daily scan of US stocks worth $1 billion or more. Every other listing has its own page with prices, and filing facts where the company files them, but it is not in the daily scan or in any tested list. Kinds come from the exchange's symbol and the security's name; funds without an ETF flag (closed-end funds) are recognised by name and a few may be labelled as stocks.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+          <input
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Symbol or name"
+            aria-label="Search every US-listed stock and fund"
+            className="min-h-11 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm"
+          />
+          <select
+            value={kind}
+            onChange={(event) => {
+              setKind(event.target.value as ListedKind | "");
+              setPage(1);
+            }}
+            aria-label="Kind"
+            className="min-h-11 rounded-md border border-border bg-bg px-2 text-sm"
+          >
+            {KINDS.map((k) => (
+              <option key={k.id || "all"} value={k.id}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={exchange}
+            onChange={(event) => {
+              setExchange(event.target.value);
+              setPage(1);
+            }}
+            aria-label="Exchange"
+            className="min-h-11 rounded-md border border-border bg-bg px-2 text-sm"
+          >
+            {EXCHANGES.map((x) => (
+              <option key={x.id || "all"} value={x.id}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      {error && <p className="px-4 py-4 text-sm text-down">{error}</p>}
+      {view && !error && view.total === 0 && <p className="px-4 py-4 text-sm text-muted">No listing matches.</p>}
+      {view && view.rows.length > 0 && (
+        <ul className={`divide-y divide-border ${loading ? "opacity-60" : ""}`}>
+          {view.rows.map((row) => (
+            <li key={row.symbol}>
+              <a
+                href={listingHref(row)}
+                onClick={
+                  onOpen
+                    ? (event) => {
+                        event.preventDefault();
+                        onOpen(row);
+                      }
+                    : undefined
+                }
+                className="flex min-h-11 items-center justify-between gap-3 px-4 py-2 hover:bg-bg"
+              >
+                <span className="min-w-0 truncate">
+                  <span className="font-mono text-sm">{row.symbol}</span>
+                  <span className="ml-2 text-sm">{row.name || DASH}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                  {row.scanned && <span className="rounded-full border border-primary px-2 py-0.5 text-primary">scanned daily</span>}
+                  <span>{KIND_ONE[row.kind] ?? DASH}</span>
+                  <span className="hidden sm:inline">{row.exchangeName || DASH}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {view && view.total > 0 && (
+        <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-2 text-xs text-muted">
+          <span>
+            {num((view.page - 1) * view.pageSize + 1)}–{num(Math.min(view.total, view.page * view.pageSize))} of {num(view.total)}
+          </span>
+          <span className="flex gap-2">
+            <button type="button" disabled={view.page <= 1 || loading} onClick={() => setPage((p) => Math.max(1, p - 1))} className="min-h-11 rounded-md border border-border px-3 disabled:opacity-40">
+              Previous
+            </button>
+            <button type="button" disabled={view.page >= view.pages || loading} onClick={() => setPage((p) => p + 1)} className="min-h-11 rounded-md border border-border px-3 disabled:opacity-40">
+              Next
+            </button>
+          </span>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,904 @@
+[
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T17:54:12.065Z",
+  "obsTime": 1796493060,
+  "reportTime": "2026-12-05T18:00:00.000Z",
+  "temp": 17.8,
+  "dewp": 11.1,
+  "wdir": "VRB",
+  "wspd": 5,
+  "visib": "10+",
+  "altim": 1014,
+  "slp": 1012.9,
+  "qcField": 14,
+  "presTend": -1.7,
+  "maxT": 17.8,
+  "minT": 12.2,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051751Z AUTO VRB05KT 10SM CLR 18/11 A2994 RMK AO2 SLP129 T01780111 10178 20122 56017 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "CLR",
+  "clouds": [],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T16:54:11.090Z",
+  "obsTime": 1796489460,
+  "reportTime": "2026-12-05T17:00:00.000Z",
+  "temp": 16.7,
+  "dewp": 11.7,
+  "wdir": "VRB",
+  "wspd": 4,
+  "visib": "10+",
+  "altim": 1014.3,
+  "slp": 1013.1,
+  "qcField": 14,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051651Z AUTO VRB04KT 10SM CLR 17/12 A2995 RMK AO2 SLP131 T01670117 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "CLR",
+  "clouds": [],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T15:57:11.804Z",
+  "obsTime": 1796486160,
+  "reportTime": "2026-12-05T15:56:00.000Z",
+  "temp": 15.6,
+  "dewp": 11.7,
+  "wdir": "VRB",
+  "wspd": 3,
+  "visib": "10+",
+  "altim": 1015.3,
+  "qcField": 14,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 051556Z AUTO VRB03KT 10SM SCT015 16/12 A2998 RMK AO2 T01560117 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "SCT",
+  "clouds": [
+   {
+    "cover": "SCT",
+    "base": 1500
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T15:54:10.555Z",
+  "obsTime": 1796485860,
+  "reportTime": "2026-12-05T16:00:00.000Z",
+  "temp": 15,
+  "dewp": 11.7,
+  "wdir": "VRB",
+  "wspd": 3,
+  "visib": "10+",
+  "altim": 1015,
+  "slp": 1014.1,
+  "qcField": 14,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051551Z AUTO VRB03KT 10SM BKN014 15/12 A2997 RMK AO2 SLP141 T01500117 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "BKN",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 1400
+   }
+  ],
+  "fltCat": "MVFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T15:04:03.772Z",
+  "obsTime": 1796482920,
+  "reportTime": "2026-12-05T15:02:00.000Z",
+  "temp": 13.9,
+  "dewp": 11.7,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": "10+",
+  "altim": 1015.7,
+  "qcField": 14,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 051502Z AUTO 00000KT 10SM BKN012 14/12 A2999 RMK AO2 T01390117 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "BKN",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 1200
+   }
+  ],
+  "fltCat": "MVFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T14:54:11.495Z",
+  "obsTime": 1796482260,
+  "reportTime": "2026-12-05T15:00:00.000Z",
+  "temp": 14.4,
+  "dewp": 11.7,
+  "visib": "10+",
+  "altim": 1015.7,
+  "slp": 1014.6,
+  "qcField": 14,
+  "presTend": 0.6,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051451Z AUTO 10SM SCT012 14/12 A2999 RMK AO2 SLP146 T01440117 53006 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "SCT",
+  "clouds": [
+   {
+    "cover": "SCT",
+    "base": 1200
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T13:54:08.246Z",
+  "obsTime": 1796478660,
+  "reportTime": "2026-12-05T14:00:00.000Z",
+  "temp": 13.3,
+  "dewp": 11.1,
+  "wdir": "VRB",
+  "wspd": 5,
+  "visib": 9,
+  "altim": 1015,
+  "slp": 1014,
+  "qcField": 14,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051351Z AUTO VRB05KT 9SM CLR 13/11 A2997 RMK AO2 SLP140 T01330111 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "CLR",
+  "clouds": [],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T13:26:08.035Z",
+  "obsTime": 1796477040,
+  "reportTime": "2026-12-05T13:24:00.000Z",
+  "temp": 12.8,
+  "dewp": 11.1,
+  "wdir": 230,
+  "wspd": 5,
+  "visib": 9,
+  "altim": 1015,
+  "qcField": 14,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 051324Z AUTO 23005KT 9SM SCT013 13/11 A2997 RMK AO2 T01280111 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "SCT",
+  "clouds": [
+   {
+    "cover": "SCT",
+    "base": 1300
+   }
+  ],
+  "fltCat": "VFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T12:54:08.895Z",
+  "obsTime": 1796475060,
+  "reportTime": "2026-12-05T13:00:00.000Z",
+  "temp": 12.2,
+  "dewp": 11.1,
+  "visib": 8,
+  "altim": 1015.3,
+  "slp": 1014.4,
+  "qcField": 14,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051251Z AUTO 8SM OVC013 12/11 A2998 RMK AO2 SLP144 T01220111 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 1300
+   }
+  ],
+  "fltCat": "MVFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T12:35:11.541Z",
+  "obsTime": 1796474040,
+  "reportTime": "2026-12-05T12:34:00.000Z",
+  "temp": 12.2,
+  "dewp": 11.1,
+  "wdir": 240,
+  "wspd": 5,
+  "visib": 9,
+  "altim": 1015.3,
+  "qcField": 14,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 051234Z AUTO 24005KT 9SM SCT008 OVC013 12/11 A2998 RMK AO2 T01220111 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "SCT",
+    "base": 800
+   },
+   {
+    "cover": "OVC",
+    "base": 1300
+   }
+  ],
+  "fltCat": "MVFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T11:54:07.024Z",
+  "obsTime": 1796471460,
+  "reportTime": "2026-12-05T12:00:00.000Z",
+  "temp": 12.2,
+  "dewp": 11.1,
+  "wdir": "VRB",
+  "wspd": 3,
+  "visib": 7,
+  "altim": 1015,
+  "slp": 1014,
+  "qcField": 14,
+  "presTend": -0.4,
+  "maxT": 12.8,
+  "minT": 12.2,
+  "precip": 0.005,
+  "pcp6hr": 0.13,
+  "pcp24hr": 0.51,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051151Z AUTO VRB03KT 7SM OVC007 12/11 A2997 RMK AO2 RAE03 SLP140 P0000 60013 70051 T01220111 10128 20122 55004 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 700
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T10:54:07.098Z",
+  "obsTime": 1796467860,
+  "reportTime": "2026-12-05T11:00:00.000Z",
+  "temp": 12.2,
+  "dewp": 11.1,
+  "wdir": 250,
+  "wspd": 6,
+  "visib": 6,
+  "altim": 1014.6,
+  "slp": 1013.7,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.005,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 051051Z AUTO 25006KT 6SM -RA BR OVC007 12/11 A2996 RMK AO2 RAB51 SLP137 P0000 T01220111 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 700
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T09:54:11.033Z",
+  "obsTime": 1796464260,
+  "reportTime": "2026-12-05T10:00:00.000Z",
+  "temp": 12.2,
+  "dewp": 11.7,
+  "visib": 6,
+  "altim": 1015,
+  "slp": 1013.9,
+  "qcField": 14,
+  "wxString": "BR",
+  "precip": 0.01,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 050951Z AUTO 6SM BR OVC007 12/12 A2997 RMK AO2 RAE40 SLP139 P0001 T01220117 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 700
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T08:54:10.816Z",
+  "obsTime": 1796460660,
+  "reportTime": "2026-12-05T09:00:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": "VRB",
+  "wspd": 5,
+  "visib": 8,
+  "altim": 1015.3,
+  "slp": 1014.4,
+  "qcField": 14,
+  "wxString": "-RA",
+  "presTend": -3.1,
+  "precip": 0.03,
+  "pcp3hr": 0.12,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 050851Z AUTO VRB05KT 8SM -RA OVC009 13/12 A2998 RMK AO2 RAE27B51 CIG 007V014 SLP144 P0003 60012 T01280122 56031 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 900
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T08:28:02.724Z",
+  "obsTime": 1796459160,
+  "reportTime": "2026-12-05T08:26:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": "VRB",
+  "wspd": 4,
+  "visib": 3,
+  "altim": 1015.7,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.03,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050826Z AUTO VRB04KT 3SM -RA BR OVC009 13/12 A2999 RMK AO2 P0003 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 900
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T07:54:06.292Z",
+  "obsTime": 1796457060,
+  "reportTime": "2026-12-05T08:00:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 1.5,
+  "altim": 1016.3,
+  "slp": 1015.4,
+  "qcField": 14,
+  "wxString": "RA BR",
+  "precip": 0.05,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 050751Z AUTO 00000KT 1 1/2SM RA BR OVC007 13/12 A3001 RMK AO2 RAE0653B35 SLP154 P0005 T01280122 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 700
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T07:04:02.633Z",
+  "obsTime": 1796454120,
+  "reportTime": "2026-12-05T07:02:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 150,
+  "wspd": 3,
+  "visib": 4,
+  "altim": 1017.4,
+  "qcField": 14,
+  "wxString": "BR",
+  "precip": 0.005,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050702Z AUTO 15003KT 4SM BR BKN007 OVC011 13/12 A3004 RMK AO2 RAE0653 P0000 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 700
+   },
+   {
+    "cover": "OVC",
+    "base": 1100
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T06:54:12.612Z",
+  "obsTime": 1796453460,
+  "reportTime": "2026-12-05T07:00:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 2,
+  "altim": 1017.4,
+  "slp": 1016.4,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.04,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 050651Z AUTO 00000KT 2SM -RA BR BKN007 OVC011 13/12 A3004 RMK AO2 SLP164 P0004 T01280122 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 700
+   },
+   {
+    "cover": "OVC",
+    "base": 1100
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T06:21:03.697Z",
+  "obsTime": 1796451540,
+  "reportTime": "2026-12-05T06:19:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 2.5,
+  "altim": 1018,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.03,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050619Z AUTO 00000KT 2 1/2SM -RA BR OVC008 13/12 A3006 RMK AO2 P0003 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 800
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T06:12:03.290Z",
+  "obsTime": 1796451000,
+  "reportTime": "2026-12-05T06:10:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 1.75,
+  "altim": 1018.4,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.02,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050610Z AUTO 00000KT 1 3/4SM -RA BR OVC008 13/12 A3007 RMK AO2 P0002 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 800
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T06:04:03.084Z",
+  "obsTime": 1796450520,
+  "reportTime": "2026-12-05T06:02:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": "VRB",
+  "wspd": 3,
+  "visib": 2,
+  "altim": 1018.4,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.01,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050602Z AUTO VRB03KT 2SM -RA BR BKN008 OVC014 13/12 A3007 RMK AO2 P0001 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 800
+   },
+   {
+    "cover": "OVC",
+    "base": 1400
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T05:55:05.478Z",
+  "obsTime": 1796449980,
+  "reportTime": "2026-12-05T05:53:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 3,
+  "altim": 1018.4,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.005,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050553Z AUTO 00000KT 3SM -RA BR BKN008 OVC016 13/12 A3007 RMK AO2 P0000 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 800
+   },
+   {
+    "cover": "OVC",
+    "base": 1600
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T05:58:20.727Z",
+  "obsTime": 1796449860,
+  "reportTime": "2026-12-05T06:00:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 180,
+  "wspd": 4,
+  "visib": 2.5,
+  "altim": 1018.4,
+  "slp": 1017.5,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "presTend": -4.2,
+  "maxT": 13.3,
+  "minT": 12.2,
+  "precip": 0.24,
+  "pcp6hr": 0.38,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 050551Z AUTO 18004KT 2 1/2SM -RA BR BKN010 OVC016 13/12 A3007 RMK AO2 SLP175 P0024 60038 T01280122 10133 20122 56042 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 1000
+   },
+   {
+    "cover": "OVC",
+    "base": 1600
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T05:44:14.274Z",
+  "obsTime": 1796449380,
+  "reportTime": "2026-12-05T05:43:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "visib": 2,
+  "altim": 1018.7,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.23,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050543Z AUTO 2SM -RA BR BKN009 OVC014 13/12 A3008 RMK AO2 P0023 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 900
+   },
+   {
+    "cover": "OVC",
+    "base": 1400
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T05:32:10.930Z",
+  "obsTime": 1796448660,
+  "reportTime": "2026-12-05T05:31:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 1.5,
+  "altim": 1019,
+  "qcField": 14,
+  "wxString": "+RA BR",
+  "precip": 0.18,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050531Z AUTO 00000KT 1 1/2SM +RA BR SCT009 OVC014 13/12 A3009 RMK AO2 P0018 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "SCT",
+    "base": 900
+   },
+   {
+    "cover": "OVC",
+    "base": 1400
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T05:05:02.520Z",
+  "obsTime": 1796446980,
+  "reportTime": "2026-12-05T05:03:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 160,
+  "wspd": 3,
+  "visib": 1.75,
+  "altim": 1019.7,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.03,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050503Z AUTO 16003KT 1 3/4SM -RA BR OVC009 13/12 A3011 RMK AO2 P0003 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 900
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T04:54:14.203Z",
+  "obsTime": 1796446260,
+  "reportTime": "2026-12-05T05:00:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 2,
+  "altim": 1019.7,
+  "slp": 1018.7,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "maxT24": 15,
+  "minT24": 8.9,
+  "precip": 0.08,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 050451Z AUTO 00000KT 2SM -RA BR OVC009 13/12 A3011 RMK AO2 SLP187 P0008 T01280122 401500089 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 900
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T04:06:03.724Z",
+  "obsTime": 1796443440,
+  "reportTime": "2026-12-05T04:04:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": "VRB",
+  "wspd": 4,
+  "visib": 2,
+  "altim": 1020.7,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.02,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050404Z AUTO VRB04KT 2SM -RA BR OVC009 13/12 A3014 RMK AO2 CIG 006V013 P0002 T01280122 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "OVC",
+    "base": 900
+   }
+  ],
+  "fltCat": "IFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T03:54:08.807Z",
+  "obsTime": 1796442660,
+  "reportTime": "2026-12-05T04:00:00.000Z",
+  "temp": 12.8,
+  "dewp": 12.2,
+  "wdir": "VRB",
+  "wspd": 3,
+  "visib": 3,
+  "altim": 1021.1,
+  "slp": 1020.2,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.05,
+  "metarType": "METAR",
+  "rawOb": "METAR KNYC 050351Z AUTO VRB03KT 3SM -RA BR BKN012 OVC020 13/12 A3015 RMK AO2 SLP202 P0005 T01280122 $",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 1200
+   },
+   {
+    "cover": "OVC",
+    "base": 2000
+   }
+  ],
+  "fltCat": "MVFR"
+ },
+ {
+  "icaoId": "KNYC",
+  "receiptTime": "2026-12-05T03:46:03.011Z",
+  "obsTime": 1796442240,
+  "reportTime": "2026-12-05T03:44:00.000Z",
+  "temp": 12.8,
+  "dewp": 11.7,
+  "wdir": 0,
+  "wspd": 0,
+  "visib": 2.5,
+  "altim": 1021.4,
+  "qcField": 14,
+  "wxString": "-RA BR",
+  "precip": 0.05,
+  "metarType": "SPECI",
+  "rawOb": "SPECI KNYC 050344Z AUTO 00000KT 2 1/2SM -RA BR BKN010 BKN016 OVC039 13/12 A3016 RMK AO2 P0005 T01280117 $ ",
+  "lat": 40.779,
+  "lon": -73.9692,
+  "elev": 33,
+  "name": "New York/Central Park, NY, US",
+  "cover": "OVC",
+  "clouds": [
+   {
+    "cover": "BKN",
+    "base": 1000
+   },
+   {
+    "cover": "BKN",
+    "base": 1600
+   },
+   {
+    "cover": "OVC",
+    "base": 3900
+   }
+  ],
+  "fltCat": "IFR"
+ }
+]

@@ -47,3 +47,12 @@ test("short history gives no reading, and a verdict needs both halves", () => {
   assert.equal(spikeVerdict(1, s(2.5), s(0.4)), "no pattern");
   assert.equal(spikeVerdict(1, s(2.5, 10), s(2.5)), "too few");
 });
+
+test("the study's size floor is the 400th largest market value (audit M14)", async () => {
+  const { STUDY_SIZE, studyFloorOf } = await import("./volume.ts");
+  assert.equal(STUDY_SIZE, 400);
+  const caps = Array.from({ length: 500 }, (_, k) => 1000 + k);
+  assert.equal(studyFloorOf(caps), 1000 + 500 - 400);
+  assert.equal(studyFloorOf([...caps, NaN, 0, -1]), 1100, "missing values are ignored");
+  assert.equal(studyFloorOf(caps.slice(0, 399)), null);
+});

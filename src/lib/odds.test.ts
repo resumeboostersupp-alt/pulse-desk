@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { impliedMiddle, matchFields, nameKey, type Field } from "./odds.ts";
+import { impliedMiddle, matchFields, nameKey, withCursor, type Field } from "./odds.ts";
 
 test("the middle of a ladder is where the price crosses 50%", () => {
   const middle = impliedMiddle([{ strike: 2.8, p: 0.95 }, { strike: 3.0, p: 0.7 }, { strike: 3.2, p: 0.3 }, { strike: 3.4, p: 0.05 }])!;
@@ -52,4 +52,11 @@ test("an event is used in one pairing only", () => {
   const names: Array<[string, number]> = [["Ann Lee", 0.4], ["Bo Cruz", 0.3], ["Cy Diaz", 0.2]];
   const matches = matchFields([field("Kalshi", "k1", names), field("Kalshi", "k2", names)], [field("Polymarket", "p1", names)]);
   assert.equal(matches.length, 1);
+});
+
+test("M7: Kalshi's place in the list is passed encoded", () => {
+  assert.equal(withCursor("/events?limit=200", "ab+c/d=="), "/events?limit=200&cursor=ab%2Bc%2Fd%3D%3D");
+  assert.equal(withCursor("/events", "x"), "/events?cursor=x");
+  assert.equal(withCursor("/events?limit=200", ""), "/events?limit=200");
+  assert.equal(withCursor("/events?limit=200", null), "/events?limit=200");
 });

@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import { bucketChance, DAY_AHEAD_SPREAD } from "@/lib/events";
+import { bucketChance, DAY_AHEAD_SPREAD, rangeQuote, standardDay } from "@/lib/events";
 import { eventKey } from "@/lib/feed-math";
 import { eventDay, gridTemps, stationDays } from "@/lib/market.functions";
 import { kalshi } from "@/lib/odds.functions";
+import { stdZone } from "@/lib/weather-forward";
 
 /** `loose` marks a range whose bid and ask are far apart: its figure is a rough middle, not an agreed price. */
 export type WeatherRow = { label: string; crowd: number; ours: number | null; ticker: string; closes: string | null; loose?: boolean };
@@ -31,17 +32,33 @@ export type WeatherCity = {
   sample: number;
   within2: number;
   days: WeatherDay[];
+  /** Hours the station's standard time is behind UTC. Kalshi settles on the climate day in standard time, all year. */
+  stdOffset: number;
+  /**
+   * The station's own date right now, in standard time (YYYY-MM-DD). A contract for this day or earlier is a day
+   * already under way, not a forecast (audit M1: the collector compared with the UTC date).
+   */
+  today: string;
+  /** When this site read the city (ISO). A kept copy keeps its first read time (audit H4). */
+  readAt: string;
+  /** Set when Kalshi did not answer for this city just now, so its contracts are missing, not absent (audit H3). */
+  failed: string | null;
 };
 
-const CITIES: Array<[string, number, number, "high" | "low", string, string]> = [
-  ["KXHIGHCHI", 41.79, -87.75, "high", "Chicago Midway", "KMDW"],
-  ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International", "KMIA"],
-  ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom", "KAUS"],
-  ["KXHIGHTBOS", 42.37, -71.01, "high", "Boston Logan", "KBOS"],
-  ["KXHIGHTDC", 38.85, -77.04, "high", "Washington National", "KDCA"],
-  ["KXHIGHLAX", 33.94, -118.41, "high", "Los Angeles International", "KLAX"],
-  ["KXLOWTNYC", 40.78, -73.97, "low", "New York Central Park", "KNYC"],
+// The last figure is the station's standard-time offset (hours behind UTC), the same as the weather forward log's.
+const CITIES: Array<[string, number, number, "high" | "low", string, string, number]> = [
+  ["KXHIGHCHI", 41.79, -87.75, "high", "Chicago Midway", "KMDW", 6],
+  ["KXHIGHMIA", 25.8, -80.29, "high", "Miami International", "KMIA", 5],
+  ["KXHIGHAUS", 30.19, -97.67, "high", "Austin-Bergstrom", "KAUS", 6],
+  ["KXHIGHTBOS", 42.37, -71.01, "high", "Boston Logan", "KBOS", 5],
+  ["KXHIGHTDC", 38.85, -77.04, "high", "Washington National", "KDCA", 5],
+  ["KXHIGHLAX", 33.94, -118.41, "high", "Los Angeles International", "KLAX", 8],
+  ["KXLOWTNYC", 40.78, -73.97, "low", "New York Central Park", "KNYC", 5],
 ];
+
+/** A complete read is kept for ten minutes; one where a city failed for a minute, so the next visit asks again (audit H3). */
+const FULL_KEEP_MS = 10 * 60 * 1000;
+const PARTIAL_KEEP_MS = 60 * 1000;
 
 type KMarket = { ticker?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; last_price_dollars?: string; close_time?: string; strike_type?: string | null; floor_strike?: number | null; cap_strike?: number | null };
 
@@ -55,12 +72,16 @@ async function json(url: string, ms = 15000): Promise<unknown> {
 // recent misses, scored best on settled contracts (see scripts/backtest-crowd.mjs).
 const MODELS = ["gfs_seamless", "ecmwf_ifs025", "icon_seamless"];
 
-/** Each model's high or low for the next few local days, in °F, by date. */
-async function modelsByDay(lat: number, lon: number, kind: "high" | "low"): Promise<Map<string, number[]>> {
+/**
+ * Each model's high or low for the next few days, in °F, by date. The days are the station's STANDARD-time days, all
+ * year, because Kalshi settles on the climate report's day, which does not move with daylight saving (audit M3). With
+ * the local clock ("auto") the hour from midnight to 1 a.m. daylight time fell in the wrong day from March to November.
+ */
+async function modelsByDay(lat: number, lon: number, kind: "high" | "low", stdOffset: number): Promise<Map<string, number[]>> {
   const field = kind === "high" ? "temperature_2m_max" : "temperature_2m_min";
   const out = new Map<string, number[]>();
   try {
-    const data = (await json(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=${field}&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=auto&forecast_days=4`)) as { daily?: Record<string, Array<number | string | null>> };
+    const data = (await json(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=${field}&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(stdZone(stdOffset))}&forecast_days=4`)) as { daily?: Record<string, Array<number | string | null>> };
     const days = (data.daily?.time ?? []) as string[];
     days.forEach((day, at) => {
       const values: number[] = [];
@@ -79,10 +100,11 @@ async function modelsByDay(lat: number, lon: number, kind: "high" | "low"): Prom
  * How far the station's official reading has been from the three-model
  * day-ahead blend lately. This is the correction that was scored.
  */
-async function stationMisses(lat: number, lon: number, station: string, kind: "high" | "low"): Promise<number[]> {
+async function stationMisses(lat: number, lon: number, station: string, kind: "high" | "low", stdOffset: number): Promise<number[]> {
   try {
+    // Hours are grouped into the station's standard-time days, the days the climate report covers (audit M3).
     const [runs, official] = await Promise.all([
-      json(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=auto&past_days=21&forecast_days=1`) as Promise<{ hourly?: Record<string, Array<number | string | null>> }>,
+      json(`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m_previous_day1&models=${MODELS.join(",")}&temperature_unit=fahrenheit&timezone=${encodeURIComponent(stdZone(stdOffset))}&past_days=21&forecast_days=1`) as Promise<{ hourly?: Record<string, Array<number | string | null>> }>,
       stationDays(station),
     ]);
     const times = (runs.hourly?.time ?? []) as string[];
@@ -117,66 +139,81 @@ async function stationMisses(lat: number, lon: number, station: string, kind: "h
 }
 
 /**
- * A range's price and whether it is a tight one. A wide quote used to be left
- * out altogether, which could remove the two likeliest ranges of a day and
- * leave a 1% long shot looking like the favorite. It is now kept and marked.
+ * A range's price and whether it is a tight one (rangeQuote in events.ts). A wide quote is kept and marked loose; its
+ * figure is Kalshi's last trade held inside the quote, not the middle of the quote (audit H5: bid 0 / ask 0.99 used to
+ * read as 50%). `mid` is the old middle, used only for the "all but settled" test so that test is unchanged.
  */
-function priceOf(m: KMarket): { p: number; loose: boolean } | null {
-  const bid = Number(m.yes_bid_dollars);
-  const ask = Number(m.yes_ask_dollars);
-  if (!Number.isFinite(bid) || !Number.isFinite(ask) || ask < bid || ask <= 0) return null;
-  if (ask - bid <= 0.1) return { p: (bid + ask) / 2, loose: false };
-  // Nobody is bidding and the offer is at the ceiling: there is no price at all.
-  if (bid <= 0 && ask >= 1) return null;
-  return { p: (bid + ask) / 2, loose: true };
+function priceOf(m: KMarket): { p: number; mid: number; loose: boolean } | null {
+  return rangeQuote(Number(m.yes_bid_dollars), Number(m.yes_ask_dollars), Number(m.last_price_dollars));
 }
 
 const strikeOrder = (m: KMarket) => m.floor_strike ?? (m.cap_strike != null ? m.cap_strike - 100 : 0);
 
-let cache: { at: number; rows: WeatherCity[] } | null = null;
+let cache: { at: number; keepMs: number; rows: WeatherCity[] } | null = null;
+
+/** One city: its forecast inputs, its open contracts for the next two days, and the Weather Service's figure. */
+async function readCity(c: number, readAt: string, ask: (path: string) => Promise<unknown>): Promise<WeatherCity> {
+  const [series, lat, lon, kind, place, station, stdOffset] = CITIES[c];
+  // The models, the station's record and the exchange are asked at the same time (audit L11).
+  const [members, misses, listed] = await Promise.all([
+    modelsByDay(lat, lon, kind, stdOffset),
+    stationMisses(lat, lon, station, kind, stdOffset),
+    ask(`/events?status=open&series_ticker=${series}&limit=8`).then(
+      (got) => ({ events: (got as { events?: Array<{ event_ticker?: string }> }).events ?? [], error: null as string | null }),
+      (error: unknown) => ({ events: [] as Array<{ event_ticker?: string }>, error: error instanceof Error ? error.message : "Kalshi did not answer" }),
+    ),
+  ]);
+  const sample = misses.length;
+  const shift = sample >= 7 ? misses.reduce((a, b) => a + b, 0) / sample : null;
+  const spread = shift != null ? Math.max(1, Math.sqrt(misses.reduce((a, b) => a + (b - shift) ** 2, 0) / (sample - 1))) : null;
+  const city: WeatherCity = { series, place, station, kind, shift, spread, sample, within2: misses.filter((m) => Math.abs(m) <= 2).length, days: [], stdOffset, today: standardDay(stdOffset, Date.parse(readAt)), readAt, failed: listed.error };
+  if (listed.error) return city;
+  const ids = listed.events.map((e) => e.event_ticker).filter((id): id is string => !!id).sort((a, b) => eventKey(a) - eventKey(b)).slice(0, 2);
+  const days = await Promise.all(ids.map(async (eventId): Promise<WeatherDay | null> => {
+    const day = eventDay(eventId);
+    if (!day) return null;
+    let markets: KMarket[];
+    try {
+      markets = (((await ask(`/markets?limit=100&status=open&event_ticker=${eventId}`)) as { markets?: KMarket[] }).markets ?? []).sort((a, b) => strikeOrder(a) - strikeOrder(b));
+    } catch (error) {
+      city.failed = error instanceof Error ? error.message : "Kalshi did not answer";
+      return null;
+    }
+    const values = members.get(day) ?? [];
+    const ensemble = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+    const center = ensemble != null && shift != null ? ensemble + shift : ensemble;
+    const rows: WeatherRow[] = [];
+    let topMid = 0;
+    for (const m of markets) {
+      const quote = priceOf(m);
+      if (quote == null || !m.ticker) continue;
+      topMid = Math.max(topMid, quote.mid);
+
+      const strike = { type: m.strike_type, floor: m.floor_strike, cap: m.cap_strike };
+      // The scored model when the station has a recent record; otherwise the raw ensemble.
+      const ours = center != null && shift != null && spread != null ? bucketChance(strike, [center], spread) : values.length ? bucketChance(strike, [ensemble!], DAY_AHEAD_SPREAD) : null;
+      rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd: quote.p, ours, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined });
+    }
+    if (!rows.length) return null;
+    const nws = await gridTemps(lat, lon, day).then((t) => (kind === "high" ? t.high : t.low)).catch(() => null);
+    return { eventId, day, closes: rows[0].closes, nws, settled: topMid >= 0.9, center, ensemble, members: values.length, rows };
+  }));
+  city.days = days.filter((d): d is WeatherDay => d != null);
+  return city;
+}
 
 export const loadWeather = createServerFn({ method: "GET" }).handler(async (): Promise<WeatherCity[]> => {
-  if (cache && Date.now() - cache.at < 10 * 60 * 1000) return cache.rows;
-  // Forecast inputs for every city load together; the exchange is asked one city at a time.
-  const inputs = await Promise.all(CITIES.map(async ([, lat, lon, kind, , station]) => ({
-    members: await modelsByDay(lat, lon, kind),
-    misses: await stationMisses(lat, lon, station, kind),
-  })));
-  const out: WeatherCity[] = [];
-  for (let c = 0; c < CITIES.length; c++) {
-    const [series, lat, lon, kind, place, station] = CITIES[c];
-    const { members, misses } = inputs[c];
-    const sample = misses.length;
-    const shift = sample >= 7 ? misses.reduce((a, b) => a + b, 0) / sample : null;
-    const spread = shift != null ? Math.max(1, Math.sqrt(misses.reduce((a, b) => a + (b - shift) ** 2, 0) / (sample - 1))) : null;
-    const city: WeatherCity = { series, place, station, kind, shift, spread, sample, within2: misses.filter((m) => Math.abs(m) <= 2).length, days: [] };
-    try {
-      const events = ((await kalshi(`/events?status=open&series_ticker=${series}&limit=8`)) as { events?: Array<{ event_ticker?: string }> }).events ?? [];
-      const ids = events.map((e) => e.event_ticker).filter((id): id is string => !!id).sort((a, b) => eventKey(a) - eventKey(b)).slice(0, 2);
-      for (const eventId of ids) {
-        const day = eventDay(eventId);
-        if (!day) continue;
-        const markets = (((await kalshi(`/markets?limit=100&status=open&event_ticker=${eventId}`)) as { markets?: KMarket[] }).markets ?? []).sort((a, b) => strikeOrder(a) - strikeOrder(b));
-        const values = members.get(day) ?? [];
-        const ensemble = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
-        const center = ensemble != null && shift != null ? ensemble + shift : ensemble;
-        const rows: WeatherRow[] = [];
-        for (const m of markets) {
-          const quote = priceOf(m);
-          if (quote == null || !m.ticker) continue;
-          const crowd = quote.p;
-          const strike = { type: m.strike_type, floor: m.floor_strike, cap: m.cap_strike };
-          // The scored model when the station has a recent record; otherwise the raw ensemble.
-          const ours = center != null && shift != null && spread != null ? bucketChance(strike, [center], spread) : values.length ? bucketChance(strike, [ensemble!], DAY_AHEAD_SPREAD) : null;
-          rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd, ours, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined });
-        }
-        if (!rows.length) continue;
-        const nws = await gridTemps(lat, lon, day).then((t) => (kind === "high" ? t.high : t.low)).catch(() => null);
-        city.days.push({ eventId, day, closes: rows[0].closes, nws, settled: Math.max(...rows.map((row) => row.crowd)) >= 0.9, center, ensemble, members: values.length, rows });
-      }
-    } catch { /* this city is shown without contracts */ }
-    out.push(city);
-  }
-  if (out.some((city) => city.days.length)) cache = { at: Date.now(), rows: out };
+  if (cache && Date.now() - cache.at < cache.keepMs) return cache.rows;
+  const readAt = new Date().toISOString();
+  // Every city at once. Kalshi's requests still go one after another (a refusal-safe queue that never waits long
+  // enough to be turned away as "full"); the forecast and Weather Service reads run meanwhile.
+  let line: Promise<unknown> = Promise.resolve();
+  const ask = (path: string) => {
+    const turn = line.then(() => kalshi(path));
+    line = turn.catch(() => undefined);
+    return turn;
+  };
+  const out = await Promise.all(CITIES.map((_, c) => readCity(c, readAt, ask)));
+  if (out.some((city) => city.days.length)) cache = { at: Date.now(), keepMs: out.some((city) => city.failed) ? PARTIAL_KEEP_MS : FULL_KEEP_MS, rows: out };
   return out;
 });

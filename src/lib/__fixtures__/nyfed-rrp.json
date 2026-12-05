@@ -1,0 +1,55 @@
+{
+ "repo": {
+  "operations": [
+   {
+    "operationId": "RP 120426 27",
+    "operationDate": "2026-12-04",
+    "operationType": "Reverse Repo",
+    "note": "",
+    "totalAmtAccepted": 504000000
+   },
+   {
+    "operationId": "RP 120326 27",
+    "operationDate": "2026-12-03",
+    "operationType": "Reverse Repo",
+    "note": "",
+    "totalAmtAccepted": 940000000
+   },
+   {
+    "operationId": "RP 120226 27",
+    "operationDate": "2026-12-02",
+    "operationType": "Reverse Repo",
+    "note": "",
+    "totalAmtAccepted": 876000000
+   },
+   {
+    "operationId": "RP 120126 27",
+    "operationDate": "2026-12-01",
+    "operationType": "Reverse Repo",
+    "note": "",
+    "totalAmtAccepted": 570000000
+   },
+   {
+    "operationId": "RP 113026 27",
+    "operationDate": "2026-11-30",
+    "operationType": "Reverse Repo",
+    "note": "",
+    "totalAmtAccepted": 242000000
+   },
+   {
+    "operationId": "RP 112726 27",
+    "operationDate": "2026-11-27",
+    "operationType": "Reverse Repo",
+    "note": "",
+    "totalAmtAccepted": 350000000
+   },
+   {
+    "operationId": "RP 112526 27",
+    "operationDate": "2026-11-25",
+    "operationType": "Reverse Repo",
+    "note": "",
+    "totalAmtAccepted": 300000000
+   }
+  ]
+ }
+}

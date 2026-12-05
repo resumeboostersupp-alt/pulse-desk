@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSeries, type Quote, type Series } from "@/lib/market.functions";
 import { fmt } from "@/lib/signals";
-import { gainOn, holdingStatus, type Holding } from "@/lib/holdings";
+import { daysHeld, gainOn, holdingStatus, type Holding } from "@/lib/holdings";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
 import { loadHoldingContext } from "@/lib/bets.functions";
 import type { HoldingContext } from "@/lib/outside.server";
@@ -20,6 +20,14 @@ type Candidate = { id: string; symbol: string; name: string; kind: Quote["kind"]
 
 const digits = (price: number) => (price < 20 ? 4 : 2);
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+/** How often each holding's daily series is read again while the page is open, and how soon a failed read is retried. */
+const REFRESH_MS = 10 * 60 * 1000;
+const RETRY_MS = 2 * 60 * 1000;
+/** When a price is from: the time today, else the date. */
+const priceWhen = (ms: number) => {
+  const at = new Date(ms);
+  return at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : at.toLocaleDateString([], { month: "short", day: "numeric" });
+};
 
 function HoldingCard({
   holding,
@@ -35,7 +43,8 @@ function HoldingCard({
   holding: Holding;
   series: Series | undefined;
   failed: boolean;
-  live: number | null;
+  /** The board's latest price for it and when that price is from (ms), if the board carries it. */
+  live: { price: number; asOf: number | null } | null;
   plays: PlaysResult | null;
   /** The nine funds' readings: undefined while loading, null when they failed. */
   portfolio: PortfolioNow | null | undefined;
@@ -58,7 +67,11 @@ function HoldingCard({
     if (!series) return null;
     const bars = series.bars.filter((bar) => Number.isFinite(bar.c) && bar.c > 0);
     if (bars.length < 30) return null;
-    const last = live ?? bars[bars.length - 1].c;
+    const lastBar = bars[bars.length - 1];
+    const last = live?.price ?? lastBar.c;
+    // When the price shown is from: the board's own time, or the last daily bar's close.
+    const at = live ? live.asOf : lastBar.t;
+    const source = live ? "latest price" : "last daily close";
     const months = monthEnds(bars.map((bar) => ({ d: new Date(bar.t).toISOString().slice(0, 10), c: bar.c }))).map((m) => m.c);
     const up12 = TREND_RULES.find((rule) => rule.id === "mom12")?.up(months, months.length - 1) ?? null;
     const list = plays?.plays?.lists.momentum ?? [];
@@ -80,11 +93,11 @@ function HoldingCard({
       trend: trendResults.rows.find((row) => row.kind === holding.kind && row.rule === "mom12"),
       holdRule: rule ? { medianStay: rule.medianStay, meanStay: rule.meanStay } : null,
     });
-    return { last, status };
+    return { last, status, at, source };
   }, [series, live, plays, holding]);
 
   const gain = read ? gainOn(holding.paid, read.last) : null;
-  const held = Math.max(0, Math.round((Date.now() - Date.parse(`${holding.since}T00:00:00Z`)) / 86400000));
+  const held = daysHeld(holding.since);
   // The list and trend readings are descriptions, not registered tests: they move into the tested fold.
   const holdingNote = useMemo(() => (read ? { headline: read.status.headline, why: read.status.why } : null), [read]);
   const market = useMemo<CardMarket>(() => ({ id: holding.id, symbol: holding.symbol, name: holding.name, kind: holding.kind as CardMarket["kind"] }), [holding.id, holding.symbol, holding.name, holding.kind]);
@@ -97,7 +110,7 @@ function HoldingCard({
           <span className="font-mono text-lg font-semibold">{holding.symbol}</span>
           <span className="ml-2 text-sm font-normal text-muted">{holding.name}</span>
         </h2>
-        <p className="text-xs text-muted" suppressHydrationWarning>{holding.kind} · held since {holding.since} · {held} day{held === 1 ? "" : "s"}</p>
+        <p className="text-xs text-muted" suppressHydrationWarning>{holding.kind}{holding.since ? ` · held since ${holding.since}` : ""}{held != null ? ` · ${held} day${held === 1 ? "" : "s"}` : ""}</p>
       </div>
 
       {/* The four tested readings lead; the price paid never changes them. */}
@@ -121,11 +134,12 @@ function HoldingCard({
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Now</p>
-          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums sm:text-lg">{read ? fmt(read.last, digits(read.last)) : failed ? "No data" : "—"}</p>
+          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums sm:text-lg">{read ? fmt(read.last, digits(read.last)) : failed ? "No data" : "–"}</p>
+          {read && <p className="truncate text-[11px] text-muted" suppressHydrationWarning>{read.source}{read.at != null && Number.isFinite(read.at) ? `, ${priceWhen(read.at)}` : ""}</p>}
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Since you bought</p>
-          <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums sm:text-lg ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain == null ? "—" : signed(gain)}</p>
+          <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums sm:text-lg ${gain == null ? "text-muted" : gain >= 0 ? "text-up" : "text-down"}`}>{gain == null ? "–" : signed(gain)}</p>
         </div>
       </div>
 
@@ -186,16 +200,42 @@ export function HoldingsPage({
   const [series, setSeries] = useState<Record<string, Series>>({});
   const [failed, setFailed] = useState<Record<string, boolean>>({});
   const ids = holdings.map((h) => h.id).join("|");
+  // When each holding's series was last asked for, and whether that ask failed; read by the timer below.
+  const [asked, setAsked] = useState<Record<string, { at: number; ok: boolean }>>({});
+  const [tick, setTick] = useState(0);
+  // Replies that land after the page has closed are dropped; replies to an earlier pass of the timer are kept.
+  const mounted = useRef(true);
   useEffect(() => {
+    mounted.current = true;
+    const timer = window.setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => {
+      mounted.current = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+  useEffect(() => {
+    const now = Date.now();
     for (const holding of holdings) {
-      if (series[holding.id] || failed[holding.id]) continue;
+      const last = asked[holding.id];
+      // First read; a refresh every REFRESH_MS so "Now" does not go stale; a failed read is retried after RETRY_MS.
+      if (last && now - last.at < (last.ok ? REFRESH_MS : RETRY_MS)) continue;
+      setAsked((cur) => ({ ...cur, [holding.id]: { at: now, ok: true } }));
       fetchSeries({ data: { id: holding.id, kind: holding.kind as Quote["kind"], symbol: holding.symbol, name: holding.name } })
-        .then((result) => setSeries((cur) => ({ ...cur, [holding.id]: result })))
-        .catch(() => setFailed((cur) => ({ ...cur, [holding.id]: true })));
+        .then((result) => {
+          if (!mounted.current) return;
+          setSeries((cur) => ({ ...cur, [holding.id]: result }));
+          setFailed((cur) => ({ ...cur, [holding.id]: false }));
+        })
+        .catch(() => {
+          if (!mounted.current) return;
+          setAsked((cur) => ({ ...cur, [holding.id]: { at: Date.now(), ok: false } }));
+          // A failed refresh keeps the series already shown; only a holding with nothing to show reads "No data".
+          setFailed((cur) => ({ ...cur, [holding.id]: true }));
+        });
     }
-    // The list of ids is what matters; the maps are written by this effect.
+    // The list of ids and the timer are what matter; the maps are written by this effect.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ids]);
+  }, [ids, tick]);
 
   const fetchFunds = useServerFn(loadPortfolio);
   const [funds, setFunds] = useState<PortfolioNow | null | undefined>(undefined);
@@ -208,10 +248,11 @@ export function HoldingsPage({
       live = false;
     };
   }, [fetchFunds]);
-  const livePrice = (id: string) => {
+  const liveQuote = (id: string) => {
     const row = board.find((quote) => quote.id === id);
-    return row && Number.isFinite(row.price) && row.price > 0 ? row.price : null;
+    return row && Number.isFinite(row.price) && row.price > 0 ? { price: row.price, asOf: row.asOf != null && Number.isFinite(row.asOf) ? row.asOf : null } : null;
   };
+  const livePrice = (id: string) => liveQuote(id)?.price ?? null;
   const offered = suggestions.filter((item) => !holdings.some((h) => h.id === item.id)).slice(0, 12);
   const rule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
   return (
@@ -266,8 +307,8 @@ export function HoldingsPage({
             key={holding.id}
             holding={holding}
             series={series[holding.id]}
-            failed={!!failed[holding.id]}
-            live={livePrice(holding.id)}
+            failed={!!failed[holding.id] && !series[holding.id]}
+            live={liveQuote(holding.id)}
             plays={plays}
             portfolio={funds}
             onPaid={(paid) => onPaid(holding.id, paid)}

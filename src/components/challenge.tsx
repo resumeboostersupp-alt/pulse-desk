@@ -10,6 +10,8 @@ import { Fold } from "@/components/ui/fold";
 import { StockFactsFor } from "@/components/stock-facts";
 
 const money = (x: number, digits = 2) => `$${x.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+/** "takes about N years", or "never gets" when the rate never reaches the goal. */
+const yearsLabel = (years: number | null) => (years == null ? "never gets" : `takes about ${Math.round(years)} years`);
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
 
 /** The account's value at each stored close against the yardstick, as two plain lines. No axis tricks: both share one dollar scale. */
@@ -62,11 +64,16 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
   const [result, setResult] = useState<ChallengeResult | null>(null);
   const [all, setAll] = useState(false);
   useEffect(() => {
-    fetchChallenge().then(setResult).catch(() => setResult({ account: null, holdings: [], value: null, updatedAt: null, unavailable: "The account did not load." }));
+    fetchChallenge().then(setResult).catch(() => setResult({ account: null, holdings: [], value: null, pricedAt: null, updatedAt: null, unavailable: "The account did not load." }));
   }, [fetchChallenge]);
 
   const account = result?.account ?? null;
-  const value = result?.value ?? null;
+  const history = account?.history ?? [];
+  // The figures compare like with like: the account's value and the yardstick at the same marked close.
+  // A repricing at newer closes that the collector has not marked yet is shown beside it, with its own date.
+  const marked = history.at(-1) ?? null;
+  const value = marked && Number.isFinite(marked.value) ? marked.value : null;
+  const repriced = result?.value != null && Number.isFinite(result.value) && result.pricedAt && marked && result.pricedAt > marked.day ? { value: result.value, day: result.pricedAt } : null;
   const gain = value != null ? value / CHALLENGE_START - 1 : null;
   // How far along the road is, on the scale that matters for compounding: each step is a doubling.
   const doublings = Math.log2(CHALLENGE_GOAL / CHALLENGE_START);
@@ -76,7 +83,6 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
   const every = challengeResults.rows.find((row) => row.id === "all");
   const outside = outsideCheck();
   const complete = outside.equal;
-  const history = account?.history ?? [];
   const trades = account?.trades ?? [];
   const peak = history.reduce((max, point) => Math.max(max, point.value), CHALLENGE_START);
   return (
@@ -94,7 +100,8 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
             <p className="text-[11px] uppercase tracking-wider text-muted">Worth now</p>
             <p className="mt-1 font-mono text-2xl text-primary">{value != null ? money(value) : "—"}</p>
-            <p className="text-xs text-muted">{account ? `at the ${history.at(-1)?.day ?? account.opened} close` : result ? "not opened yet" : "loading…"}</p>
+            <p className="text-xs text-muted">{account ? `at the ${marked?.day ?? account.opened} close` : result ? "not opened yet" : "loading…"}</p>
+            {repriced && <p className="text-xs text-muted">{money(repriced.value)} at the {repriced.day} close, not yet marked</p>}
           </div>
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
             <p className="text-[11px] uppercase tracking-wider text-muted">Since it opened</p>
@@ -129,7 +136,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((done / doublings) * 100)} aria-label="Progress to a million, by doublings">
           <div className="h-full bg-primary" style={{ width: `${Math.min(100, (done / doublings) * 100)}%` }} />
         </div>
-        {result?.unavailable && <p className="mt-3 text-sm text-down">No database is attached, so the account cannot be kept.</p>}
+        {result?.unavailable && <p className="mt-3 text-sm text-down">The account could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !account && <p className="mt-3 text-sm text-muted">The account opens on the collector's next run after a ranking and a stored session both exist.</p>}
       </section>
 
@@ -153,26 +160,33 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             const big = frenchResults.bigMomentum.find((row) => row.span === "ours");
             return rule ? (
               <li className="text-fg">
-                The rule the account follows now returned {(rule.all.yearly * 100).toFixed(1)}% a year, compounded, from {fundTrendResults.from.slice(0, 4)} to {fundTrendResults.to.slice(0, 4)}, with a worst fall of {signed(rule.all.worstFall, 0)}. At that rate {money(CHALLENGE_START, 0)} takes about {Math.round(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, rule.all.yearly) ?? 0)} years to reach {money(CHALLENGE_GOAL, 0)}. It was chosen because it is the only rule here that passed on complete data, not because it is fast.
+                The rule the account follows now returned {(rule.all.yearly * 100).toFixed(1)}% a year, compounded, from {fundTrendResults.from.slice(0, 4)} to {fundTrendResults.to.slice(0, 4)}, with a worst fall of {signed(rule.all.worstFall, 0)}. At that rate {money(CHALLENGE_START, 0)} {yearsLabel(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, rule.all.yearly))} to reach {money(CHALLENGE_GOAL, 0)}. It was chosen because it is the only rule here that passed on complete data, not because it is fast.
                 {big ? ` The stock winners rule was checked once more before the change, among the biggest fifth of companies weighted by size: ${signed(big.first.gap, 2)} then ${signed(big.second.gap, 2)} a month since 2001, which is no edge.` : ""}
               </li>
             ) : null;
           })()}
           {complete && (
             <li className="text-fg">
-              The figure to believe: on complete data that includes failed companies, the top tenth compounded at {(complete.top.yearly * 100).toFixed(1)}% a year from {complete.from.slice(0, 4)} to {complete.to.slice(0, 4)}, against {(complete.average.yearly * 100).toFixed(1)}% for the average stock. At that rate {money(CHALLENGE_START, 0)} takes about {Math.round(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, complete.top.yearly) ?? 0)} years to reach {money(CHALLENGE_GOAL, 0)}. {outside.confirmed ? "" : "The rule showed no edge there over those years, so the first two cards above are not to be relied on."}
+              The figure to believe: on complete data that includes failed companies, the top tenth compounded at {(complete.top.yearly * 100).toFixed(1)}% a year from {complete.from.slice(0, 4)} to {complete.to.slice(0, 4)}, against {(complete.average.yearly * 100).toFixed(1)}% for the average stock. At that rate {money(CHALLENGE_START, 0)} {yearsLabel(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, complete.top.yearly))} to reach {money(CHALLENGE_GOAL, 0)}. {outside.confirmed ? "" : "The rule showed no edge there over those years, so the first two cards above are not to be relied on."}
             </li>
           )}
           {net && every && (
             <li>
-              In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole strongest-tenth list made {money(whole?.final ?? 0, 0)} and every stock held equally {money(every.final, 0)}.
+              In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole strongest-tenth list made {whole ? money(whole.final, 0) : "–"} and every stock held equally {money(every.final, 0)}.
             </li>
           )}
           {every && <li>Those figures are too high. The history holds only companies that are still large today, which is why even the average stock shows {(every.yearly * 100).toFixed(0)}% a year here against roughly 10% for US stocks over the long run. The last card is the sober one.</li>}
           {net && <li>The rule fell {signed(net.worstFall, 0)} at its worst in the backtest. An account on this road should expect to be cut in half at least once.</li>}
           <li>Can it go faster? Narrower versions were scored and are in the table below. They show higher figures, fall further, and did not clear the bar, so the account does not use them.</li>
           <li>No rule on this site, or anywhere, turns a thousand dollars into a million quickly without taking risks that usually end at zero. What moves the date most is money added along the way, which this account does not do.</li>
-          {value != null && net && <li>From today's value, at the backtest's rate after costs: about {Math.round(yearsTo(value, CHALLENGE_GOAL, net.yearly) ?? 0)} years.</li>}
+          {(() => {
+            // The rate of the rule the account follows now, not the stock rule it started on.
+            const fundRule = fundTrendResults.rows.find((row) => row.id === "ma10");
+            const rate = CHALLENGE_RULE === "funds" ? fundRule?.all.yearly : net?.yearly;
+            if (value == null || rate == null) return null;
+            const years = yearsTo(value, CHALLENGE_GOAL, rate);
+            return <li>From the last marked value, at the {CHALLENGE_RULE === "funds" ? "fund rule's" : "stock rule's"} tested rate of {(rate * 100).toFixed(1)}% a year: {years == null ? "never" : `about ${Math.round(years)} years`}.</li>;
+          })()}
         </ul>
         <Fold summary="The backtest year by year" hint={`what ${money(CHALLENGE_START, 0)} was worth at each year end, ${challengeResults.from} to ${challengeResults.to}`} className="border-t border-border">
           <div className="overflow-x-auto">
@@ -270,10 +284,10 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             <table className="w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
-                  <th className="px-4 py-2 font-medium">Stock</th>
+                  <th className="px-4 py-2 font-medium">{account.rule === "funds" ? "Fund" : "Stock"}</th>
                   <th className="px-2 py-2 font-medium">Shares</th>
                   <th className="px-2 py-2 font-medium">Paid</th>
-                  <th className="px-2 py-2 font-medium">Last close</th>
+                  <th className="px-2 py-2 font-medium">Last close{result?.pricedAt ? ` (${result.pricedAt})` : ""}</th>
                   <th className="px-2 py-2 font-medium">Worth</th>
                   <th className="px-4 py-2 font-medium">Change</th>
                 </tr>
@@ -385,7 +399,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
                   <span>
                     {money(point.value)}
                     {prior ? <span className={`ml-3 ${point.value >= prior ? "text-up" : "text-down"}`}>{signed(point.value / prior - 1, 2)}</span> : null}
-                    {point.bench != null ? <span className="ml-3 text-muted">every stock {money(point.bench)}</span> : null}
+                    {point.bench != null ? <span className="ml-3 text-muted">yardstick {money(point.bench)}</span> : null}
                   </span>
                 </li>
               );

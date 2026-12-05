@@ -5,7 +5,7 @@
 import { kalshiFee, quoteOf } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { loadRefusals, saveRefusals } from "@/lib/bets.server";
-import { getJson as fetchJson, isRefusal, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
+import { getJson as fetchJson, isRefusal, liveCloseOf, liveState, openOnExchange, parseKey, refusedSince, hostOf, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const GAMMA = "https://gamma-api.polymarket.com";
@@ -30,6 +30,11 @@ export type DetailOutcome = {
   fresh?: boolean;
   /** True when the exchange's live answer says this outcome has stopped trading: its quote is the last one, not one on offer. */
   closed?: boolean;
+  /**
+   * This outcome's own closing time: the stored one, replaced by the exchange's own when the live answer gives one.
+   * Outcomes of one question can close on different dates, and a close can be moved after it was stored (audit C2).
+   */
+  closesAt?: string | null;
 };
 export type BetDetail = {
   venue: string;
@@ -69,6 +74,12 @@ export type BetDetail = {
 /** One stored daily price of one outcome, as written and never edited. */
 export type DetailMark = { id: string; day: string; price: number | null; bid: number | null; ask: number | null; /** When in the day it was written (ISO, UTC); null for marks from before the time was kept. */ markedAt: string | null };
 
+/** A stored or given time as an ISO string, or null. */
+const isoOrNull = (x: unknown): string | null => {
+  if (x == null) return null;
+  const t = x instanceof Date ? x.getTime() : Date.parse(String(x));
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
 const unit = (x: unknown) => {
   const v = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
   return Number.isFinite(v) && v >= 0 && v <= 1 ? v : null;
@@ -122,7 +133,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
   const [{ n: total, open_close: openClose, last_close: lastClose }] = (await sql.query(`select count(*)::int as n, min(closes_at) filter (where closes_at > now()) as open_close, max(closes_at) as last_close from bets where venue = $1 and ${field ? "event_id" : "id"} = $2`, [venue, id])) as unknown as Array<{ n: number; open_close: string | Date | null; last_close: string | Date | null }>;
   const first = rows[0];
   const num = (x: unknown) => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
-  const outcomes: DetailOutcome[] = rows.map((row) => ({ id: String(row.id), outcome: String(row.outcome ?? "") || String(row.event ?? ""), other: row.other ?? "", price: unit(num(row.price)), bid: unit(num(row.bid)), ask: unit(num(row.ask)), askSize: null, bidSize: null, change: num(row.change_day), volumeDay: Number(row.volume_day) || 0, elsewhere: null, fresh: false }));
+  const outcomes: DetailOutcome[] = rows.map((row) => ({ id: String(row.id), outcome: String(row.outcome ?? "") || String(row.event ?? ""), other: row.other ?? "", price: unit(num(row.price)), bid: unit(num(row.bid)), ask: unit(num(row.ask)), askSize: null, bidSize: null, change: num(row.change_day), volumeDay: Number(row.volume_day) || 0, elsewhere: null, fresh: false, closesAt: isoOrNull(row.closes_at) }));
   const closeAt = openClose ?? lastClose ?? first.closes_at;
   const closeTime = closeAt == null ? NaN : new Date(closeAt).getTime();
   const closesAt = Number.isFinite(closeTime) ? new Date(closeTime).toISOString() : null;
@@ -139,7 +150,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
     rules: "",
     history: [],
     historyOf: "",
-    fee: venue === "kalshi" ? "Kalshi's standard fee is about 7 cents on the dollar of price times one less price, per contract: most at 50 cents (1.75 cents), least near 0 or 100." : "Polymarket charges no fee on most questions and a taker fee on some.",
+    fee: venue === "kalshi" ? "Kalshi's standard fee is 7 cents on the dollar of price times one less price for each contract, with each order's total rounded up to the next cent: most at 50 cents (1.75 cents a contract, so 2 cents on a one-contract order), least near 0 or 100." : "Polymarket charges no fee on most questions and a taker fee on some.",
     feeRate: null,
     live: false,
     at: first.seen ?? "",
@@ -216,6 +227,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
         const m = byId.get(o.id);
         if (!m) continue;
         apply(o, openOnExchange("kalshi", m), unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars));
+        o.closesAt = liveCloseOf("kalshi", m) ?? o.closesAt;
         if (!o.fresh) continue;
         o.bidSize = o.bid != null ? size(m.yes_bid_size_fp) : null;
         o.askSize = o.ask != null ? size(m.yes_ask_size_fp) : null;
@@ -250,6 +262,7 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
         const m = byId.get(o.id);
         if (!m) continue;
         apply(o, openOnExchange("polymarket", m), unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice));
+        o.closesAt = liveCloseOf("polymarket", m) ?? o.closesAt;
         if (!o.fresh) continue;
         const change = typeof m.oneDayPriceChange === "number" && Number.isFinite(m.oneDayPriceChange) ? m.oneDayPriceChange : null;
         o.change = change != null && Math.abs(change) <= 1 ? change : null;

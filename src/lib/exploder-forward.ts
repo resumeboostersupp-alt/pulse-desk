@@ -61,7 +61,8 @@
 //   "exploder-forward-bought-out" (the owner's record of buyouts), in which case it is left out
 //   of picks and base alike and reported separately. With no such record a no-price stock is
 //   treated as a failure. A read that fails for another reason is retried; after 3 failed
-//   attempts the stock counts as no price.
+//   attempts the stock counts as no price. (2026-12-05, before any week was graded: an empty
+//   or not-found reply is retried the same way, so a single blip is not graded as no price.)
 //
 // THE TALLY AND THE PASS RULE
 // - Rates are pooled over stock-weeks. "The eligible stocks' rate" is every eligible stock on

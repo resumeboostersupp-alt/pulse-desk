@@ -92,3 +92,29 @@ test("the sell reading follows the rule and never claims a rule it does not have
   assert.ok(!sellCall("SPY", fund, { pass: true }).lines.some((l) => /holding less stock/.test(l)));
   assert.ok(sellCall("SPY", fund, null).lines.some((l) => /not advice/.test(l)));
 });
+
+test("the holdings cap is enforced when adding, with a message, and dates are the visitor's own and checked (audit M10, L6)", async () => {
+  const { addHolding, daysHeld, isDay, localDay, MAX_HOLDINGS, parseHoldings } = await import("./holdings.ts");
+  const market = (k: number) => ({ id: `m${k}`, symbol: `S${k}`, name: `Stock ${k}`, kind: "equity" });
+  let list: ReturnType<typeof parseHoldings> = [];
+  for (let k = 0; k < MAX_HOLDINGS; k++) list = addHolding(list, market(k), 10, "2026-12-04").list;
+  assert.equal(list.length, MAX_HOLDINGS);
+  const over = addHolding(list, market(99), 10, "2026-12-04");
+  assert.equal(over.list.length, MAX_HOLDINGS, "nothing added past the cap");
+  assert.match(over.refused ?? "", /at most 40/);
+  // Whatever was accepted survives a reload.
+  assert.equal(parseHoldings(JSON.stringify(list)).length, MAX_HOLDINGS);
+  assert.equal(addHolding(list, market(3), 10).refused, null, "already held: nothing to say");
+  assert.match(addHolding([], market(1), 0).refused ?? "", /above zero/);
+  // The visitor's own date: 9 pm in New York on the 4th is the 4th there, even though it is the 5th in UTC.
+  const evening = new Date(2026, 11, 4, 21, 0);
+  assert.equal(localDay(evening), "2026-12-04");
+  assert.equal(addHolding([], market(1), 12.5, localDay(evening)).list[0].since, "2026-12-04");
+  // A broken stored date is blanked, never shown as "NaN days".
+  const parsed = parseHoldings(JSON.stringify([{ id: "a", symbol: "A", name: "A", kind: "equity", paid: 1, since: "nonsense" }, { id: "b", symbol: "B", name: "B", kind: "equity", paid: 1, since: "2026-02-30" }]));
+  assert.deepEqual(parsed.map((h) => h.since), ["", ""]);
+  assert.equal(daysHeld("", "2026-12-04"), null);
+  assert.equal(daysHeld("2026-12-01", "2026-12-04"), 3);
+  assert.equal(isDay("2026-12-04"), true);
+  assert.equal(isDay("2026-13-01"), false);
+});
