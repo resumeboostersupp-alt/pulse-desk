@@ -150,21 +150,16 @@ test("machine routes still pass with their own auth; status detail needs the cro
   assert.ok("response" in other && other.response.status === 401);
 });
 
-test("not set up: the site stays locked with a plain message, machine routes keep working", async () => {
+test("not set up: the site is public (owner 2026-12-05); setting both values turns the lock on", async () => {
   const none = { NODE_ENV: "production", CRON_SECRET: "x" } as Record<string, string>;
-  const page = await gate(req("/"), none);
-  assert.ok("response" in page && page.response.status === 503);
-  assert.match(await page.response.text(), /Access is not set up yet/);
-  const login = await gate(req("/login"), none);
-  assert.ok("response" in login && login.response.status === 503);
+  assert.deepEqual(await gate(req("/"), none), { pass: true, gated: false });
+  assert.deepEqual(await gate(req("/_serverFn/abc"), none), { pass: true, gated: false });
   assert.deepEqual(await gate(req("/api/collect"), none), { pass: true, gated: false });
-  // A short AUTH_SECRET counts as not set up.
-  const weak = await gate(req("/"), env(undefined, { AUTH_SECRET: "short" }));
-  assert.ok("response" in weak && weak.response.status === 503);
-  // The opt-out works only outside production.
-  assert.deepEqual(await gate(req("/"), { NODE_ENV: "development", PULSE_AUTH_DISABLED: "1" }), { pass: true, gated: false });
-  const prodOptOut = await gate(req("/"), { NODE_ENV: "production", PULSE_AUTH_DISABLED: "1" });
-  assert.ok("response" in prodOptOut && prodOptOut.response.status === 503);
+  // A short AUTH_SECRET counts as not set up, so the site stays public.
+  assert.deepEqual(await gate(req("/"), env(undefined, { AUTH_SECRET: "short" })), { pass: true, gated: false });
+  // With both values set, a page without a cookie is sent to sign in.
+  const on = await gate(req("/"), env());
+  assert.ok("response" in on && on.response.status === 302);
 });
 
 test("robots.txt disallows everything; static files and sign-out behave", async () => {

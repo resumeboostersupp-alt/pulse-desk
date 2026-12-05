@@ -26,8 +26,9 @@ their own access code. Nothing on the site or in Claude can trade, order or chan
 4. Give each person their own code privately (in person or a private message). Codes are 20 letters and digits in
    groups of four; capitals, spaces and dashes don't matter when typing.
 
-Until both settings are there, the site stays locked and shows "Access is not set up yet". The scheduled data jobs
-keep working either way.
+Until both settings are there, the site is public (anyone with the address can open it; search engines are still asked
+not to list it) and the Claude connection cannot sign anyone in. Setting both and redeploying turns the lock on. The
+scheduled data jobs keep working either way.
 
 ## 2. Adding or removing a person
 

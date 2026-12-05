@@ -94,6 +94,8 @@ export async function familyGate(request: Request, deps: GateDeps): Promise<Gate
   if (path === "/robots.txt") return { response: new Response(ROBOTS_TXT, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600", "x-robots-tag": "noindex, nofollow" } }) };
   if (isStatic(path)) return { pass: true, gated: false };
   if (config.disabled) return { pass: true, gated: false };
+  // Owner 2026-12-05: the site is public unless FAMILY_ACCESS and AUTH_SECRET are set. Setting them turns the lock on.
+  if (!config.people) return { pass: true, gated: false };
 
   const oauth = await handleOAuthRoute(request, { config, sql: deps.sql, env, now: deps.now });
   if (oauth) return { response: oauth };
