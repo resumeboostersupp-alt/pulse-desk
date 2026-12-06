@@ -27,6 +27,7 @@ import { EntrySpread } from "@/components/entry-spread";
 import { EntryEarnings } from "@/components/entry-earnings";
 import { CheapStocks } from "@/components/cheap-stocks";
 import { OptionsActivity } from "@/components/options-activity";
+import { BigCallsToday, OptionsFlowCard } from "@/components/options-flow";
 import { OptionsLeanCard, OptionsLeanTabEvidence } from "@/components/options-lean";
 import { SentimentCard, SentimentToday } from "@/components/sentiment";
 import { CatalystCalendar, StockCatalystsCard } from "@/components/catalysts";
@@ -1005,6 +1006,7 @@ export function Desk() {
           <><CheapStocks /><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
+            <BigCallsToday />
             <OptionsActivity />
             <OptionsLeanTabEvidence />
             <SentimentToday />
@@ -1259,6 +1261,7 @@ export function Desk() {
                       <div className="mb-4">
                         <ImpliedMove symbol={selected.symbol} price={headPrice} />
                       </div>
+                      <OptionsFlowCard symbol={selected.symbol} />
                       <OptionsLeanCard symbol={selected.symbol} />
                       <SentimentCard symbol={selected.symbol} />
                       <div className="mb-4">

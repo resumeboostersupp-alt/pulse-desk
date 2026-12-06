@@ -1065,6 +1065,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade catalyst forward": async () => (await import("@/lib/catalyst-window.server")).gradeCatalystWindow(sql),
     options: async () => (await import("@/lib/options-activity.server")).collectOptions(sql),
     "grade options": async () => (await import("@/lib/options-activity.server")).gradeOptions(sql),
+    // Contract-level chains and the big and unusual calls (options-flow.server.ts): api.nasdaq.com, paced 1.1 s, at most
+    // 25 s and 40 chains a pass; the forward test 2026-12-07-big-calls-forward is written by the same step.
+    "options flow": async (until) => (await import("@/lib/options-flow.server")).collectOptionsFlow(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
+    "grade options flow": async () => (await import("@/lib/options-flow.server")).gradeOptionsFlow(sql),
     sentiment: async (until) => (await import("@/lib/sentiment.server")).collectSentiment(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade sentiment": async () => (await import("@/lib/sentiment.server")).gradeSentiment(sql),
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),

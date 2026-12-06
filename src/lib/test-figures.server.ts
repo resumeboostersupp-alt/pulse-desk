@@ -77,6 +77,7 @@ const FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/weather-pick-results.ts": () => import("./weather-pick-results.ts"),
   "src/lib/picks-check-results.ts": () => import("./picks-check-results.ts"),
   "src/lib/indicator-direction-results.ts": () => import("./indicator-direction-results.ts"),
+  "src/lib/catalyst-range-results.ts": () => import("./catalyst-range-results.ts"),
 };
 
 /** Generated files that are not a registered test's results but are still the site's own figures. */

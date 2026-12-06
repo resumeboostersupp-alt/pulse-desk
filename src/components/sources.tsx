@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { OptionsDataQuality } from "@/components/options-flow";
 import { useServerFn } from "@tanstack/react-start";
 import { SOURCES_MISSING, SOURCES_USED, type SourceGap } from "@/lib/sources";
 import { CONNECTIONS } from "@/lib/connections";
@@ -107,6 +108,8 @@ export function SourcesPage() {
       </section>
 
       <SourceWatchBlock />
+
+      <OptionsDataQuality />
 
       <div className="flex flex-wrap items-center gap-2">
         <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Filter sources, e.g. weather, Fed, key" aria-label="Filter sources" className="min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm sm:w-80" />

@@ -121,6 +121,13 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Options flow: big and unusual calls (added 6 Dec 2026)",
+    sources: [
+      { name: "Nasdaq option chains, api.nasdaq.com", gives: "Every listed contract's last, bid, ask, volume and open interest for a focus list of about 60 stocks a day", feeds: "Options tab: Big and unusual calls today; the Options flow card on each stock page; the forward test 2026-12-07-big-calls-forward", limit: "Delayed composite quotes; no trade tape, so the side is a guess and the premium an estimate. At most 40 chains a pass, 1.1 s apart; stops on a refusal. Untested, in no score." },
+      { name: "Deribit public option trades, www.deribit.com", gives: "The last 1,000 BTC and ETH option trades, with the taker's side and block-trade marks", feeds: "Options tab: Big crypto options trades", limit: "A few hours of trades a read, kept 15 minutes. One venue. Untested, in no score." },
+    ],
+  },
+  {
     area: "Prices",
     sources: [
       { name: "Yahoo Finance chart and streaming feeds", gives: "Daily, monthly and 5-minute bars; live prices for stocks, funds, futures and currencies", feeds: "Every chart, the entry and exit levels, the stock scan, volume spikes, the winners list, Bitcoin's 15-minute estimate, the breakout checklist, Breakout watchlist and Explosion radar", limit: "Unofficial and unsupported. History holds only companies still listed." },

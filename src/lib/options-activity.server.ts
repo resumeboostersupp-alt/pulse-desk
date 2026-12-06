@@ -38,6 +38,7 @@ import {
   armTally,
   forwardReturn,
   occVolumeUrl,
+  nextWeekday,
   OPTIONS_RULE,
   parseCboeChain,
   parseOccVolume,
@@ -58,6 +59,7 @@ import {
 } from "@/lib/options-activity";
 
 import { ALPACA_HOST, AlpacaRefused, alpacaKeys, fetchChain, type AlpacaKeys } from "@/lib/outside/alpaca";
+import { occQuality } from "@/lib/options-flow";
 
 const UA = "PulseDesk/1.0";
 const OCC_HOST = "marketdata.theocc.com";
@@ -84,9 +86,13 @@ const GRADE_SYMBOLS_PER_RUN = 400;
 /** Board stocks with the most option trading, read from Cboe each hour in market time. A fixed short list. */
 export const CBOE_BOARD = ["SPY", "QQQ", "IWM", "AAPL", "NVDA", "TSLA", "AMZN", "MSFT", "META", "AMD"];
 
-class Refused extends Error {
-  constructor(readonly host: string, readonly status: number) {
+export class Refused extends Error {
+  readonly host: string;
+  readonly status: number;
+  constructor(host: string, status: number) {
     super(`${host} refused (${status})`);
+    this.host = host;
+    this.status = status;
   }
 }
 
@@ -103,12 +109,12 @@ async function writeKv(sql: Sql, key: string, value: unknown): Promise<void> {
 
 type Refusals = Record<string, { status: number; at: string }>;
 
-async function refusals(sql: Sql): Promise<Refusals> {
+export async function refusals(sql: Sql): Promise<Refusals> {
   const v = (await readKv<Refusals>(sql, REFUSALS_KEY))?.value;
   return v && typeof v === "object" ? v : {};
 }
 
-async function noteRefusal(sql: Sql, host: string, status: number): Promise<void> {
+export async function noteRefusal(sql: Sql, host: string, status: number): Promise<void> {
   const before = await refusals(sql);
   if (before[host]) return;
   await writeKv(sql, REFUSALS_KEY, { ...before, [host]: { status, at: new Date().toISOString() } });
@@ -149,7 +155,7 @@ function stockNames(): Promise<Named> {
 
 // ------------------------------------------------------------------ stored days
 
-type DayDetail = { day: string; v: OccDay["volumes"]; rows: number; adjustedRows: number; fetchedAt: string };
+type DayDetail = { day: string; v: OccDay["volumes"]; rows: number; adjustedRows: number; fetchedAt: string; partial?: string };
 
 async function storedDays(sql: Sql, upTo: string, limit: number): Promise<DayDetail[]> {
   const rows = await sql<{ detail: unknown }>`select detail from estimates where kind = ${DAY_KIND} and subject = 'occ' and slot <= ${upTo} order by slot desc limit ${limit}`;
@@ -236,7 +242,13 @@ async function collectOcc(sql: Sql, now: Date): Promise<string> {
     return `options: OCC read failed for ${day}`;
   }
   if (!parsed) return `options: no OCC file for ${day} yet`;
-  const detail: DayDetail = { day, v: parsed.volumes, rows: parsed.rows, adjustedRows: parsed.adjustedRows, fetchedAt: now.toISOString() };
+  // File-complete check (2026-12-06): fewer than 4,000 underlyings, or rows under 70% of the 20-session median, is
+  // taken as a file still being written. It is not stored, and tried again in 30 minutes, until noon UTC on the next
+  // weekday; after that it is stored as it is, marked partial, so a genuinely quiet day is not lost.
+  const priorRows = await sql<{ rows: number | null }>`select (detail->>'rows')::int as rows from estimates where kind = ${DAY_KIND} and subject = 'occ' and slot < ${day} order by slot desc limit 20`;
+  const quality = occQuality({ day, rows: parsed.rows, underlyings: Object.keys(parsed.volumes).length }, priorRows.map((r) => Number(r.rows)).filter((x) => x > 0).reverse());
+  if (quality.status !== "complete" && now.getTime() < Date.parse(`${nextWeekday(day)}T12:00:00Z`)) return `options: OCC file for ${day} looks partial (${quality.why}), tried again in 30 minutes`;
+  const detail: DayDetail = { day, v: parsed.volumes, rows: parsed.rows, adjustedRows: parsed.adjustedRows, fetchedAt: now.toISOString(), ...(quality.why ? { partial: quality.why } : {}) };
   const inserted = await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail, graded_at) values (${DAY_KIND}, ${"occ"}, ${day}, ${`${day}T21:00:00.000Z`}::timestamptz, ${Object.keys(parsed.volumes).length}::float8, ${JSON.stringify(detail)}::jsonb, now()) on conflict (kind, subject, slot) do nothing returning id`;
   const board = await buildBoard(sql, day);
   const latest = await sql<{ slot: string }>`select max(slot) as slot from estimates where kind = ${DAY_KIND} and subject = 'occ'`;
@@ -430,7 +442,7 @@ export async function probeCboeShape(symbol = "AAPL"): Promise<{ ok: boolean; no
 type GradeStage = { days: string[]; todo: string[]; rets: Record<string, Record<string, number | null>> };
 
 /** Daily closes with dates from Yahoo's spark feed, twenty symbols a request, five requests at a time. Throws Refused. */
-async function sparkSeries(symbols: string[]): Promise<Map<string, Series>> {
+export async function sparkSeries(symbols: string[]): Promise<Map<string, Series>> {
   const out = new Map<string, Series>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
