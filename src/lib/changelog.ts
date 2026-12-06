@@ -11,6 +11,7 @@ export const CHANGELOG: Release[] = [
     date: "2026-12-06",
     title: "Under $10 that stays up, a lighter database, 15 more free sources, a bets strategy view and the explosive-moves tests",
     changes: [
+      { kind: "feature", text: "Options lean scored on two years of daily options volume (registered before scoring): stocks whose options traded most toward calls (top fifth) beat the same-day average by 0.66% over the next 20 sessions (t 4.12, both halves positive, placebo clear). The 5-session version and the put side showed no edge. Survivors only, so the figure is likely flattered." },
       { kind: "feature", text: "Every tab now leads with its picks, stocks and markets. How each list is made, its tests, sources and caveats sit in a closed \"How this works\" section under it; every untested or not-yet-passed label stays visible." },
       { kind: "fix", text: "The bets lists load faster: which bets form one question is worked out once per exchange pass instead of on every list load, and a daily check now fails loudly if the database grows too large, slows down or fills with dead rows." },
       { kind: "fix", text: "Under $10 keeps its lists when the database does not answer: the page shows the last saved copy, saved three times each weekday, and says so. The stocks lead each section; how the lists work folds away beneath them." },

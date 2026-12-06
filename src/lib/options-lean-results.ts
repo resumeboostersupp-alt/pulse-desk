@@ -56,14 +56,14 @@ export type OptionsLeanResults = {
 
 export const optionsLeanResults: OptionsLeanResults = {
   "registerId": "2026-12-05-options-lean-history",
-  "status": "not yet run",
-  "generatedAt": "2026-12-05T20:23:22.861Z",
+  "status": "scored",
+  "generatedAt": "2026-12-06T03:43:57.320Z",
   "entrySha256": "29c5927909ca878c70ade5ff9fc9e08f4c451c0b169179cb0a90f12c883d89a8",
-  "source": "OCC Volume Query (marketdata.theocc.com); history still being read, one request every 20 seconds",
+  "source": "OCC Volume Query (marketdata.theocc.com), daily, standard products; prices from Yahoo's chart feed (split-adjusted closes, cached 2026-12-02, cut at 2026-12-01)",
   "from": "2024-12-04",
-  "to": "2025-05-08",
-  "requests": 109,
-  "storedDays": 107,
+  "to": "2026-10-30",
+  "requests": 497,
+  "storedDays": 479,
   "windowSessions": 481,
   "missingDays": [
     {
@@ -76,25 +76,277 @@ export const optionsLeanResults: OptionsLeanResults = {
     }
   ],
   "refusal": null,
-  "listed": 0,
-  "matched": 0,
+  "listed": 3899,
+  "matched": 3321,
   "noPriceCache": 0,
-  "missingPriceShare": {},
-  "medianEligible": {},
-  "counted": 0,
+  "missingPriceShare": {
+    "5": 0.0026492396936930378,
+    "20": 0.0026589483137340565
+  },
+  "medianEligible": {
+    "5": 1738,
+    "20": 1738
+  },
+  "counted": 477,
   "void": false,
   "voidReason": null,
   "tooFew": false,
-  "pass": false,
-  "cells": [],
+  "pass": true,
+  "cells": [
+    {
+      "id": "calls-5",
+      "arm": "calls",
+      "horizon": 5,
+      "label": "Leans calls most (top fifth), next 5 sessions",
+      "verdict": "NO EDGE",
+      "pass": false,
+      "usable": false,
+      "sessions": 477,
+      "split": "2025-11-19",
+      "whole": {
+        "n": 477,
+        "mean": 0.00172,
+        "se": 0.0006,
+        "t": 2.87
+      },
+      "first": {
+        "n": 239,
+        "mean": 0.002476,
+        "se": 0.000943,
+        "t": 2.62
+      },
+      "second": {
+        "n": 238,
+        "mean": 0.000961,
+        "se": 0.000717,
+        "t": 1.34
+      },
+      "needed": [
+        0.00217,
+        0.001649
+      ],
+      "afterCost": {
+        "first": {
+          "n": 239,
+          "mean": -0.002524,
+          "se": 0.000943,
+          "t": -2.68
+        },
+        "second": {
+          "n": 238,
+          "mean": -0.004039,
+          "se": 0.000717,
+          "t": -5.63
+        },
+        "pass": false
+      },
+      "beatShare": 0.568134,
+      "meanShare": 0.969034,
+      "meanFifthSize": 345,
+      "meanBase": 0.003069,
+      "placeboShare": 0
+    },
+    {
+      "id": "puts-5",
+      "arm": "puts",
+      "horizon": 5,
+      "label": "Leans puts most (bottom fifth), next 5 sessions",
+      "verdict": "NO EDGE",
+      "pass": false,
+      "usable": false,
+      "sessions": 477,
+      "split": "2025-11-19",
+      "whole": {
+        "n": 477,
+        "mean": -0.000773,
+        "se": 0.000763,
+        "t": -1.01
+      },
+      "first": {
+        "n": 239,
+        "mean": -0.001558,
+        "se": 0.001041,
+        "t": -1.5
+      },
+      "second": {
+        "n": 238,
+        "mean": 0.000015,
+        "se": 0.001104,
+        "t": 0.01
+      },
+      "needed": [
+        0.002395,
+        0.002539
+      ],
+      "afterCost": null,
+      "beatShare": 0.448637,
+      "meanShare": 0.27265,
+      "meanFifthSize": 345,
+      "meanBase": 0.003069,
+      "placeboShare": 0
+    },
+    {
+      "id": "calls-20",
+      "arm": "calls",
+      "horizon": 20,
+      "label": "Leans calls most (top fifth), next 20 sessions",
+      "verdict": "PASS",
+      "pass": true,
+      "usable": false,
+      "sessions": 477,
+      "split": "2025-11-19",
+      "whole": {
+        "n": 477,
+        "mean": 0.006618,
+        "se": 0.001608,
+        "t": 4.12
+      },
+      "first": {
+        "n": 239,
+        "mean": 0.00841,
+        "se": 0.002488,
+        "t": 3.38
+      },
+      "second": {
+        "n": 238,
+        "mean": 0.004818,
+        "se": 0.001929,
+        "t": 2.5
+      },
+      "needed": [
+        0.005722,
+        0.004437
+      ],
+      "afterCost": {
+        "first": {
+          "n": 239,
+          "mean": 0.00341,
+          "se": 0.002488,
+          "t": 1.37
+        },
+        "second": {
+          "n": 238,
+          "mean": -0.000182,
+          "se": 0.001929,
+          "t": -0.09
+        },
+        "pass": false
+      },
+      "beatShare": 0.689727,
+      "meanShare": 0.969034,
+      "meanFifthSize": 345,
+      "meanBase": 0.012031,
+      "placeboShare": 0
+    },
+    {
+      "id": "puts-20",
+      "arm": "puts",
+      "horizon": 20,
+      "label": "Leans puts most (bottom fifth), next 20 sessions",
+      "verdict": "NO EDGE",
+      "pass": false,
+      "usable": false,
+      "sessions": 477,
+      "split": "2025-11-19",
+      "whole": {
+        "n": 477,
+        "mean": -0.002589,
+        "se": 0.003065,
+        "t": -0.84
+      },
+      "first": {
+        "n": 239,
+        "mean": -0.00635,
+        "se": 0.004375,
+        "t": -1.45
+      },
+      "second": {
+        "n": 238,
+        "mean": 0.001188,
+        "se": 0.003996,
+        "t": 0.3
+      },
+      "needed": [
+        0.010063,
+        0.009191
+      ],
+      "afterCost": null,
+      "beatShare": 0.431866,
+      "meanShare": 0.27265,
+      "meanFifthSize": 345,
+      "meanBase": 0.012031,
+      "placeboShare": 0
+    }
+  ],
   "checks": {
-    "note": "Not scored yet.",
-    "atClose": [],
-    "againstUsual": []
+    "note": "Decide nothing. atClose: the same cells with entry at D's own close (not tradable on OCC's file, which comes out after the close). againstUsual: ranked by call share minus the stock's own average over its prior up to 20 stored sessions (at least 10).",
+    "atClose": [
+      {
+        "id": "calls-5",
+        "sessions": 477,
+        "mean": 0.001797,
+        "t": 3.09,
+        "wouldPass": false
+      },
+      {
+        "id": "puts-5",
+        "sessions": 477,
+        "mean": -0.000913,
+        "t": -1.21,
+        "wouldPass": false
+      },
+      {
+        "id": "calls-20",
+        "sessions": 477,
+        "mean": 0.006766,
+        "t": 4.23,
+        "wouldPass": true
+      },
+      {
+        "id": "puts-20",
+        "sessions": 477,
+        "mean": -0.002963,
+        "t": -0.97,
+        "wouldPass": false
+      }
+    ],
+    "againstUsual": [
+      {
+        "id": "calls-5",
+        "sessions": 467,
+        "mean": -0.000356,
+        "t": -0.55,
+        "wouldPass": false
+      },
+      {
+        "id": "puts-5",
+        "sessions": 467,
+        "mean": -0.00023,
+        "t": -0.42,
+        "wouldPass": false
+      },
+      {
+        "id": "calls-20",
+        "sessions": 467,
+        "mean": -0.000986,
+        "t": -0.34,
+        "wouldPass": false
+      },
+      {
+        "id": "puts-20",
+        "sessions": 467,
+        "mean": -0.00067,
+        "t": -0.36,
+        "wouldPass": false
+      }
+    ]
   },
   "caveats": [
-    "Not scored yet: OCC's history is still being read, and no outcome has been looked at."
+    "Today's listings only: companies that failed, were bought or delisted in these two years are missing, which can flatter or hide a gap.",
+    "Two years is a short history; one market regime.",
+    "OCC counts both sides of every trade and does not say who bought, or whether a trade opened or closed a position: heavy call volume is often hedging, covered-call selling or closing trades.",
+    "Entry is the close of the session after the volume day, because OCC's file comes out after the close."
   ],
-  "headline": "Not yet run: 107 of 481 sessions read from OCC so far; scored once every session is read.",
-  "siteSentence": "The two-year history test of options lean is written down and its data is still being read; until it is scored, options lean is shown as context only and no model uses it."
+  "headline": "Passed on history in part (two years, survivors only): leans calls most (top fifth), next 20 sessions. leans calls most (top fifth), next 5 sessions: no edge (average gap 0.17% against the same-day average, t 2.87); leans puts most (bottom fifth), next 5 sessions: no edge (average gap -0.08% against the same-day average, t -1.01); leans calls most (top fifth), next 20 sessions: pass (average gap 0.66% against the same-day average, t 4.12); leans puts most (bottom fifth), next 20 sessions: no edge (average gap -0.26% against the same-day average, t -0.84).",
+  "siteSentence": "On two years of history (survivors only), leans calls most (top fifth), next 20 sessions cleared the bar written down in advance; no model uses it until a new rule version is registered and tested forward."
 };
