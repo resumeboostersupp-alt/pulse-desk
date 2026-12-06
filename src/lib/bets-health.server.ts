@@ -114,9 +114,14 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
       // wins is one question; any other bet is its own.
       rows(
         sql,
-        `with fields as (
+        // The question grouping kept by refreshBetFields each exchange pass (migration 0024) when under two hours old,
+        // else worked out live: the live grouping took about 1.4 s per health read (database audit 2026-12-06).
+        `with kept as (select (count(*) > 0 and min(at) > now() - interval '2 hours') as fresh from bet_fields),
+         fields as (
+           select venue, event_id, field from bet_fields where (select fresh from kept)
+           union all
            select venue, event_id, ${FIELD_RULE_SQL} as field
-           from bets where closes_at is null or closes_at > now() group by venue, event_id)
+           from bets where not (select fresh from kept) and (closes_at is null or closes_at > now()) group by venue, event_id)
          select b.venue, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as n
          from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id
          where b.closes_at is null or b.closes_at > now() group by b.venue`,
