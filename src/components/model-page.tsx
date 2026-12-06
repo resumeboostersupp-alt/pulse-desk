@@ -732,6 +732,7 @@ function TrackSection({ model, onRetry }: { model: Loaded<ModelRecord | null>; o
               )}
               {s.enough && s.calibration.some((b) => b.rows > 0) && (
                 <Fold summary="Stated chance against came true" className="-mx-3">
+                  <div className="overflow-x-auto">
                   <table className="w-full table-fixed text-left text-xs">
                     <thead className="text-muted">
                       <tr>
@@ -758,6 +759,7 @@ function TrackSection({ model, onRetry }: { model: Loaded<ModelRecord | null>; o
                         ))}
                     </tbody>
                   </table>
+                  </div>
                 </Fold>
               )}
               <p className="text-xs text-muted">
@@ -902,7 +904,7 @@ function Connections() {
       <p className="text-sm">
         <span className="font-medium">{c.ok} of {c.total} sources connected.</span>{" "}
         <span className="text-muted">
-          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour. {report.fresh ? "These answers were asked for just now." : "These answers were read back from the last check, not asked again for this page."}
+          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour. {report.fresh ? "These answers were asked for just now." : "These answers were read back from the last check, not asked again for this page."}
         </span>
       </p>
       {trouble.length > 0 && (

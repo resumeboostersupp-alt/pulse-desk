@@ -45,7 +45,11 @@ import {
   type GradedSession,
   type NasdaqChain,
   type OccQuality,
+  eventBeforeExpiry,
+  nextFlowEvent,
+  type FlowEvent,
 } from "./options-flow.ts";
+import type { CompanyRecord } from "./catalysts.ts";
 
 export const OWN_REFUSAL_KEY = "options-flow-nasdaq-refusal";
 export const SYM_PREFIX = "options-flow:";
@@ -106,6 +110,9 @@ export type FlowRow = {
   /** The next earnings report falls before this expiry (from the stored earnings card); null when no date is stored. */
   earningsBefore: boolean | null;
   earningsDate: string | null;
+  /** The stock's next company event of any kind (catalysts row, else the earnings card) and whether it falls before this expiry. Absent on rows stored before 2026-12-07. */
+  next?: FlowEvent | null;
+  nextBefore?: boolean | null;
   /** Set on the previous session's rows once the next-morning open interest is in. */
   confirmation: Confirmation | null;
   oiAfter: number | null;
@@ -169,11 +176,10 @@ function oiSample(chain: NasdaqChain, ids: string[]): Record<string, number | nu
   return Object.fromEntries(chain.contracts.filter((c) => want.has(c.id)).map((c) => [c.id, c.openInterest]));
 }
 
-function earningsBefore(e: { date: string; timing: string | null } | null, expiry: string): boolean | null {
-  return !e ? null : e.date < expiry || (e.date === expiry && e.timing !== "after the market closes");
-}
+type StockEvents = { earnings: { date: string; timing: string | null } | null; next: FlowEvent | null };
 
-function rowsOf(summary: FlowSummary, name: string | null, earnings: { date: string; timing: string | null } | null): FlowRow[] {
+function rowsOf(summary: FlowSummary, name: string | null, ev: StockEvents | null): FlowRow[] {
+  const earnings = ev?.earnings ?? null;
   return summary.flagged.map((f) => ({
     symbol: summary.symbol,
     name,
@@ -192,20 +198,45 @@ function rowsOf(summary: FlowSummary, name: string | null, earnings: { date: str
     side: f.side,
     flags: f.flags,
     spot: summary.spot,
-    earningsBefore: earningsBefore(earnings, f.expiry),
+    earningsBefore: eventBeforeExpiry(earnings, f.expiry),
     earningsDate: earnings?.date ?? null,
+    next: ev?.next ?? null,
+    nextBefore: eventBeforeExpiry(ev?.next ?? null, f.expiry),
     confirmation: null,
     oiAfter: null,
   }));
 }
 
-async function earningsFor(sql: Sql, symbols: string[]): Promise<Map<string, { date: string; timing: string | null }>> {
-  const out = new Map<string, { date: string; timing: string | null }>();
+const nyDay = (now: Date) => now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+
+/**
+ * Each stock's next earnings date and next company event of any kind. The catalysts row (catalysts:<SYM>, Nasdaq's
+ * earnings, dividend, split and IPO dates) leads; the earnings-outlook card is the fall-back when that row is missing
+ * or holds nothing ahead.
+ */
+async function eventsFor(sql: Sql, symbols: string[], now = new Date()): Promise<Map<string, StockEvents>> {
+  const out = new Map<string, StockEvents>();
   if (!symbols.length) return out;
-  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${symbols.map((s) => `earnings-outlook:${s}`)}::text[])`;
+  const keys = symbols.flatMap((s) => [`earnings-outlook:${s}`, `catalysts:${s}`]);
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`;
+  const outlook = new Map<string, { date: string; timing: string | null }>();
+  const recs = new Map<string, CompanyRecord>();
   for (const r of rows) {
+    if (r.key.startsWith("catalysts:")) {
+      const rec = asJson<CompanyRecord>(r.value);
+      if (rec && typeof rec === "object") recs.set(r.key.slice("catalysts:".length), rec);
+      continue;
+    }
     const next = asJson<{ next?: { date?: unknown; timing?: unknown } | null }>(r.value)?.next;
-    if (next && typeof next.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(next.date)) out.set(r.key.slice("earnings-outlook:".length), { date: next.date, timing: typeof next.timing === "string" ? next.timing : null });
+    if (next && typeof next.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(next.date)) outlook.set(r.key.slice("earnings-outlook:".length), { date: next.date, timing: typeof next.timing === "string" ? next.timing : null });
+  }
+  const today = nyDay(now);
+  for (const s of symbols) {
+    const rec = recs.get(s) ?? null;
+    const own = rec?.earnings?.date && rec.earnings.date >= today ? { date: rec.earnings.date, timing: rec.earnings.timing } : null;
+    const earnings = own ?? outlook.get(s) ?? null;
+    const next = nextFlowEvent(rec, outlook.get(s) ?? null, today);
+    if (earnings || next) out.set(s, { earnings, next });
   }
   return out;
 }
@@ -354,7 +385,7 @@ export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?
   }
 
   // The stores: per-symbol summaries, the day records, and the table.
-  const earnings = await earningsFor(sql, [...touched]);
+  const events = await eventsFor(sql, [...touched], now);
   for (const p of pending) {
     const unusual = occDay === p.vDay ? unusualSet.has(p.symbol) : null;
     const summary = summarise(p.chain, p.vDay, unusual);
@@ -374,7 +405,7 @@ export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?
       putVolume: summary.putVolume,
       callHeavyUnusual: summary.callHeavyUnusual,
       occMultiple: occDay === p.vDay ? (unusualSet.get(p.symbol) ?? null) : null,
-      rows: rowsOf(summary, names.get(p.symbol) ?? null, earnings.get(p.symbol) ?? null),
+      rows: rowsOf(summary, names.get(p.symbol) ?? null, events.get(p.symbol) ?? null),
     };
   }
   if (sRec) await kvSet(sql, `${DAY_PREFIX}${sRec.day}`, sRec);
@@ -590,7 +621,7 @@ export async function loadFlowView(sql: Sql): Promise<FlowView> {
   return { today: get<TodayCache>(TODAY_KEY), quality: get<FlowQuality>(QUALITY_KEY), tally: get<FlowTallyView>(TALLY_KEY), refused: own?.at ? `${NASDAQ_HOST} refused this reader (${own.status ?? "?"}) on ${own.at.slice(0, 10)}` : null, rule: FLOW_RULE };
 }
 
-export type StockFlowView = { symbol: string; stored: SymStore | null; note: string | null; earnings: { date: string; timing: string | null } | null };
+export type StockFlowView = { symbol: string; stored: SymStore | null; note: string | null; earnings: { date: string; timing: string | null } | null; next?: FlowEvent | null };
 
 /**
  * One stock's flow card: the stored summary, or, when none is younger than an hour, one read of that stock's chain
@@ -598,32 +629,34 @@ export type StockFlowView = { symbol: string; stored: SymStore | null; note: str
  */
 export async function loadStockFlow(sql: Sql, symbolIn: string, deps: { fetch?: Fetcher; now?: Date } = {}): Promise<StockFlowView> {
   const symbol = symbolIn.trim().toUpperCase();
-  if (!SYMBOL.test(symbol)) return { symbol, stored: null, note: "Not a stock symbol this card reads.", earnings: null };
+  if (!SYMBOL.test(symbol)) return { symbol, stored: null, note: "Not a stock symbol this card reads.", earnings: null, next: null };
   const now = deps.now ?? new Date();
   const stored = await kvGet<SymStore>(sql, `${SYM_PREFIX}${symbol}`);
-  const earnings = (await earningsFor(sql, [symbol])).get(symbol) ?? null;
-  if (stored && now.getTime() - Date.parse(stored.readAt) < ON_DEMAND_MS) return { symbol, stored, note: null, earnings };
+  const ev = (await eventsFor(sql, [symbol], now)).get(symbol) ?? null;
+  const earnings = ev?.earnings ?? null;
+  const next = ev?.next ?? null;
+  if (stored && now.getTime() - Date.parse(stored.readAt) < ON_DEMAND_MS) return { symbol, stored, note: null, earnings, next };
   const own = await kvGet<{ status?: number; at?: string }>(sql, OWN_REFUSAL_KEY);
   const stop = own?.at ? `${NASDAQ_HOST} refused the option-chain reader on ${own.at.slice(0, 10)}` : await nasdaqStop(sql, now.getTime());
-  if (stop) return { symbol, stored, note: `Not read now: ${stop}. ${stored ? "The figures below are the last ones read." : ""}`.trim(), earnings };
+  if (stop) return { symbol, stored, note: `Not read now: ${stop}. ${stored ? "The figures below are the last ones read." : ""}`.trim(), earnings, next };
   const tryKey = `options-flow-try:${symbol}`;
   const tried = await kvGet<{ at: string }>(sql, tryKey);
-  if (tried && now.getTime() - Date.parse(tried.at) < ON_DEMAND_MS) return { symbol, stored, note: stored ? null : "This stock's chain was asked for within the hour and did not read; it is tried again later.", earnings };
+  if (tried && now.getTime() - Date.parse(tried.at) < ON_DEMAND_MS) return { symbol, stored, note: stored ? null : "This stock's chain was asked for within the hour and did not read; it is tried again later.", earnings, next };
   await kvSet(sql, tryKey, { at: now.toISOString() });
   try {
     const chain = await readChain(deps.fetch ?? ((url, init) => fetch(url, init)), symbol, GAP_MS);
-    if (!chain) return { symbol, stored, note: stored ? "The chain could not be read just now; the figures below are the last ones read." : "Nasdaq has no option chain for this stock, or it could not be read just now.", earnings };
+    if (!chain) return { symbol, stored, note: stored ? "The chain could not be read just now; the figures below are the last ones read." : "Nasdaq has no option chain for this stock, or it could not be read just now.", earnings, next };
     const board = await kvGet<OccBoard>(sql, "options-board");
     const vDay = volumeDay(now.getTime());
     const summary = summarise(chain, vDay, board?.day === vDay ? (board.unusual ?? []).some((r) => r.symbol === symbol) : null);
     const fresh: SymStore = { readAt: now.toISOString(), day: vDay, kind: "page", summary };
     await kvSet(sql, `${SYM_PREFIX}${symbol}`, fresh);
-    return { symbol, stored: fresh, note: null, earnings };
+    return { symbol, stored: fresh, note: null, earnings, next };
   } catch (e) {
     if (e instanceof NasdaqRefused) {
       await noteNasdaqRefusal(sql, OWN_REFUSAL_KEY, e.status, now);
-      return { symbol, stored, note: `${NASDAQ_HOST} turned the request down (${e.status}); no Nasdaq reader asks again until someone has checked.`, earnings };
+      return { symbol, stored, note: `${NASDAQ_HOST} turned the request down (${e.status}); no Nasdaq reader asks again until someone has checked.`, earnings, next };
     }
-    return { symbol, stored, note: stored ? "The chain could not be read just now; the figures below are the last ones read." : "The chain could not be read just now.", earnings };
+    return { symbol, stored, note: stored ? "The chain could not be read just now; the figures below are the last ones read." : "The chain could not be read just now.", earnings, next };
   }
 }

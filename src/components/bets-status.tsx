@@ -6,10 +6,13 @@ import { Pill, type PillTone } from "@/components/ui/pill";
 import { Panel } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 
-/** The visitor's own clock, e.g. "09:14". */
+/** The visitor's own clock, e.g. "09:14", with the date in front when it is not today ("Fri Dec 4 09:14"). */
 const localClock = (iso: string): string => {
   const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "an unknown time";
+  if (!Number.isFinite(t)) return "an unknown time";
+  const at = new Date(t);
+  const clock = at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return at.toDateString() === new Date().toDateString() ? clock : `${at.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} ${clock}`;
 };
 const TONE: Record<Level, PillTone> = { ok: "up", watch: "accent", broken: "down" };
 const WORD: Record<Level, string> = { ok: "Data flowing", watch: "Worth a look", broken: "Not flowing" };

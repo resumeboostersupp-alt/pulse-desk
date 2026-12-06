@@ -10,6 +10,8 @@ import { priceTargetResults as PT } from "@/lib/price-target-results";
 import { indicatorDirection as ID } from "@/lib/indicator-direction-results";
 import { wordIs } from "@/lib/verdict-words";
 import type { BarEvents } from "@/lib/price-quality";
+import { catalystMarkers, useStockCatalystList } from "@/components/catalysts";
+import { CONFIDENCE_WORD, KIND_WORD, type Catalyst, type CatalystKind } from "@/lib/catalysts";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. Indicator maths:
@@ -19,7 +21,7 @@ import type { BarEvents } from "@/lib/price-quality";
 export type Span = 60 | 120 | 250 | 500 | 1260 | 2520;
 const SPANS: ReadonlyArray<readonly [Span, string]> = [[60, "3M"], [120, "6M"], [250, "1Y"], [500, "2Y"], [1260, "5Y"], [2520, "10Y"]];
 
-type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile";
+type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile" | "catalysts";
 type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv";
 
 /** Which test (if any) scored each chip, by the results file's model id. */
@@ -32,6 +34,7 @@ const OVERLAYS: ReadonlyArray<{ id: OverlayId; label: string; group: "Averages" 
   { id: "bollinger", label: "Bollinger 20, 2", group: "Bands", color: "#c9a14a", first: true },
   { id: "vwap", label: "VWAP (window)", group: "Bands", color: "#b07cc6", first: true },
   { id: "hl52", label: "52-week high/low", group: "Levels", color: "var(--color-muted)", first: true },
+  { id: "catalysts", label: "Catalysts", group: "Levels", color: "var(--color-primary)", first: true },
   { id: "sma100", label: "SMA 100", group: "Averages", color: "#8aa37a" },
   { id: "ema9", label: "EMA 9", group: "Averages", color: "#e0b25a" },
   { id: "ema21", label: "EMA 21", group: "Averages", color: "#d98a5f" },
@@ -57,6 +60,34 @@ const LINE_KEY: Partial<Record<OverlayId, string>> = { sma20: "sma20", sma50: "s
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
 const DASH = "–";
+
+/** Catalyst kinds drawn on the chart: the stock's own dates and the biggest market-wide days. Claims, auctions and the rest stay on the catalysts card. */
+const CHART_KINDS = new Set<CatalystKind>(["earnings", "ex-dividend", "split", "lockup", "fomc", "cpi", "jobs"]);
+const DAY_MS = 86400_000;
+const AHEAD_DAYS = 30;
+const catDay = (date: string) => Date.parse(`${date}T12:00:00Z`);
+const shortDay = (date: string) => new Date(catDay(date)).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+
+export type ChartCatalyst = { t: number; date: string; company: boolean; items: Catalyst[] };
+
+/** The catalysts a price chart draws: the chart kinds, after the last bar and within the next 30 days, one entry per day. Pure. */
+export function chartCatalysts(list: readonly Catalyst[], lastBarT: number, today: string | null): ChartCatalyst[] {
+  if (!today || !Number.isFinite(lastBarT)) return [];
+  const end = catDay(today) + AHEAD_DAYS * DAY_MS;
+  const shown = list.filter((c) => CHART_KINDS.has(c.kind));
+  // catalystMarkers (catalysts.tsx) is the shared marker shape; it keeps the list's order, so index i is item i.
+  const marks = catalystMarkers(shown);
+  const byDay = new Map<string, ChartCatalyst>();
+  shown.forEach((c, i) => {
+    const t = catDay(c.date);
+    if (!(t > lastBarT && t <= end)) return;
+    const cur = byDay.get(c.date) ?? { t, date: c.date, company: false, items: [] };
+    cur.items.push(c);
+    cur.company = cur.company || marks[i]?.company === true;
+    byDay.set(c.date, cur);
+  });
+  return [...byDay.values()].sort((a, b) => a.t - b.t);
+}
 
 /** The chip's test words, read from the results file. */
 function testWords(id: OverlayId | PaneId): string | null {
@@ -112,7 +143,7 @@ export function PriceChart({
   loading?: boolean;
   error?: string | null;
 }) {
-  const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
+  const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50", "catalysts"]));
   const [pane, setPane] = useState<PaneId | null>(null);
   const [log, setLog] = useState(false);
   const [candles, setCandles] = useState(true);
@@ -145,6 +176,9 @@ export function PriceChart({
     };
   }, [fetchTarget, symbol, kind, rangePassed]);
   const own = target?.own ?? null;
+
+  // Upcoming catalysts from the shared catalyst index: a stock's own dates plus market-wide ones; other assets get the market-wide ones only.
+  const cat = useStockCatalystList(kind === "equity" ? symbol : "");
 
   const ohlc = useMemo(() => hasOhlc(bars.slice(-span)), [bars, span]);
   const vol = useMemo(() => hasVolume(bars.slice(-span)), [bars, span]);
@@ -183,7 +217,9 @@ export function PriceChart({
   }, [rows, rel, showFan, own]);
 
   const visibleLines = OVERLAYS.filter((o) => on.has(o.id) && LINE_KEY[o.id]);
-  const xDomain: [number, number] | null = data.length ? [data[0].t, data[data.length - 1].t] : null;
+  const ahead = useMemo(() => (on.has("catalysts") && rows.length ? chartCatalysts(cat.list, rows[rows.length - 1].t, cat.day) : []), [on, rows, cat.list, cat.day]);
+  // The x-axis runs into the next 30 days only when there is a catalyst to draw there.
+  const xDomain: [number, number] | null = data.length ? [data[0].t, Math.max(data[data.length - 1].t, ahead.length && cat.day ? catDay(cat.day) + AHEAD_DAYS * DAY_MS : 0)] : null;
 
   const marks = useMemo(() => {
     if (!showEvents || !events || !rows.length) return [] as Array<{ t: number; kind: "split" | "dividend"; text: string }>;
@@ -316,6 +352,33 @@ export function PriceChart({
     );
   };
 
+  /** Upcoming catalysts: a dashed vertical line and a flag per day, shaded from the last bar into the next 30 days. */
+  const CatalystFlags = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s || !ahead.length || !rows.length) return null;
+    const x0 = s.x(rows[rows.length - 1].t);
+    const x1 = s.left + s.width;
+    return (
+      <g>
+        {x1 > x0 && <rect x={x0} y={s.top} width={x1 - x0} height={s.height} fill="var(--color-primary)" opacity={0.04} aria-hidden="true" />}
+        {x1 - x0 > 60 && <text x={x1 - 4} y={s.top + s.height - 4} textAnchor="end" fontSize={9} fill="var(--color-muted)">next {AHEAD_DAYS} days</text>}
+        {ahead.map((m) => {
+          const x = s.x(m.t);
+          if (!Number.isFinite(x)) return null;
+          const color = m.company ? "var(--color-primary)" : "var(--color-muted)";
+          return (
+            <g key={m.date}>
+              <title>{`${shortDay(m.date)}: ${m.items.map((c) => `${c.title}${c.time ? `, ${c.time}` : ""} (${c.scope === "company" ? CONFIDENCE_WORD[c.confidence] : "market-wide"})`).join("; ")}. ${UNTESTED}`}</title>
+              <line x1={x} x2={x} y1={s.top + 12} y2={s.top + s.height} stroke={color} strokeDasharray="3 3" strokeWidth={1} />
+              <path d={`M${x},${s.top + 2} h9 l-3,4 l3,4 h-9 z`} fill={color} />
+              <rect x={x - 6} y={s.top} width={18} height={s.height} fill="transparent" />
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+
   /** Volume bars coloured by an up or down close. */
   const VolumeBars = (props: unknown) => {
     const s = scalesOf(props);
@@ -439,6 +502,7 @@ export function PriceChart({
             {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {marks.length > 0 && <Customized component={Marks} />}
+            {ahead.length > 0 && <Customized component={CatalystFlags} />}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -509,6 +573,15 @@ export function PriceChart({
         {prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.
       </p>
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote}</p>}
+      {on.has("catalysts") && (
+        <p className="mt-1 text-xs text-muted">
+          {cat.loading
+            ? "Catalysts: loading…"
+            : ahead.length
+              ? <>Flags ahead (next {AHEAD_DAYS} days{kind === "equity" ? "" : ", market-wide only"}): {ahead.map((m) => `${shortDay(m.date)} ${m.items.map((c) => KIND_WORD[c.kind]).join(" + ")}`).join(" · ")}. Coloured flags are this company's own dates. {UNTESTED}</>
+              : `Catalysts: none of earnings, ex-dividend, split, lock-up, Fed, CPI or jobs days in the next ${AHEAD_DAYS} days${cat.day ? "" : " (the catalyst store could not be read)"}.`}
+        </p>
+      )}
 
       <Fold summary="How these lines are drawn, and what was tested" hint="method" className="mt-2" inset>
         <ul className="list-disc space-y-1 pl-5 text-xs">

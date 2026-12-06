@@ -12,6 +12,7 @@ import {
   bsPrice,
   confirm,
   confirmReadDay,
+  eventBeforeExpiry,
   flagChain,
   flagsOf,
   flowTally,
@@ -21,6 +22,7 @@ import {
   nasdaqChainUrl,
   nasdaqNum,
   neweyWestT,
+  nextFlowEvent,
   occQuality,
   oiUpdated,
   parseDeribitInstrument,
@@ -308,4 +310,27 @@ test("the tally: collecting before 250 events, too few to tell after the end dat
   assert.equal(strong.verdict, "PASS");
   assert.ok((strong.placeboPassShare ?? 1) <= 0.1);
   assert.equal(flowTally(sessions(130, 2, 0), "2027-06-01").verdict, "NO EDGE");
+});
+
+test("next catalyst for a flow row: the catalysts row leads, any kind; the earnings card is the fall-back", () => {
+  const rec = { symbol: "KO", earningsAt: "2026-12-06T10:00:00Z", dividendsAt: "2026-12-06T10:00:00Z", earnings: { date: "2027-02-10", timing: "before the open" as const, fiscalQuarter: null, consensus: null, confirmed: true, sources: ["Nasdaq", "Finnhub"] }, dividends: { exDate: "2026-12-12", payDate: "2026-12-30", amount: 0.51, declared: null }, split: null, ipoDate: null };
+  const e = nextFlowEvent(rec, { date: "2027-02-11", timing: null }, "2026-12-07");
+  assert.deepEqual(e && { kind: e.kind, label: e.label, date: e.date, from: e.from }, { kind: "ex-dividend", label: "Ex-dividend", date: "2026-12-12", from: "catalysts" });
+  // Ex-dividend passed: the next is the earnings date, confirmed.
+  const e2 = nextFlowEvent(rec, null, "2026-12-13");
+  assert.equal(e2?.kind, "earnings");
+  assert.equal(e2?.confirmed, true);
+  // Row missing: the earnings card answers; a past card date answers nothing.
+  assert.deepEqual(nextFlowEvent(null, { date: "2027-01-20", timing: "after the market closes" }, "2026-12-07"), { kind: "earnings", label: "Earnings", date: "2027-01-20", timing: "after the market closes", confirmed: null, from: "earnings-outlook" });
+  assert.equal(nextFlowEvent(null, { date: "2026-11-01", timing: null }, "2026-12-07"), null);
+  assert.equal(nextFlowEvent(null, null, "2026-12-07"), null);
+});
+
+test("an event counts before an expiry when earlier, or the same day unless after the close", () => {
+  assert.equal(eventBeforeExpiry({ date: "2026-12-10", timing: null }, "2026-12-11"), true);
+  assert.equal(eventBeforeExpiry({ date: "2026-12-11", timing: "before the open" }, "2026-12-11"), true);
+  assert.equal(eventBeforeExpiry({ date: "2026-12-11", timing: "after the close" }, "2026-12-11"), false);
+  assert.equal(eventBeforeExpiry({ date: "2026-12-11", timing: "after the market closes" }, "2026-12-11"), false);
+  assert.equal(eventBeforeExpiry({ date: "2026-12-12", timing: null }, "2026-12-11"), false);
+  assert.equal(eventBeforeExpiry(null, "2026-12-11"), null);
 });

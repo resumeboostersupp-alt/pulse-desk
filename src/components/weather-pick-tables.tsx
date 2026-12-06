@@ -183,6 +183,7 @@ export function WeatherPickTables({ className = "" }: { className?: string }) {
           <span className="font-medium">Data:</span> {w.source}
         </p>
         <p className="mt-2 text-xs font-medium">A check that the data matches the earlier test it builds on</p>
+        <div className="overflow-x-auto">
         <table className="mt-1 w-full text-left text-xs">
           <thead className="text-muted">
             <tr>
@@ -209,6 +210,7 @@ export function WeatherPickTables({ className = "" }: { className?: string }) {
             ))}
           </tbody>
         </table>
+        </div>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-muted">
           {w.notes.map((n) => (
             <li key={n}>{n}</li>

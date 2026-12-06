@@ -11,6 +11,7 @@ export { auditedBand, auditedChance } from "@/lib/predict";
 
 function Table({ bands }: { bands: AccuracyBand[] }) {
   return (
+    <div className="overflow-x-auto">
     <table className="w-full text-left text-sm">
       <thead className="text-xs uppercase tracking-wider text-muted">
         <tr>
@@ -39,6 +40,7 @@ function Table({ bands }: { bands: AccuracyBand[] }) {
         })}
       </tbody>
     </table>
+    </div>
   );
 }
 

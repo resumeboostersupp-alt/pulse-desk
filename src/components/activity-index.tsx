@@ -32,6 +32,7 @@ export function ActivityIndex() {
       ) : (
         <>
           <Block title="Job postings on Indeed (US, 1 Feb 2020 = 100, seasonally adjusted)">
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
@@ -47,10 +48,12 @@ export function ActivityIndex() {
                 <Row label="New postings (up in the last week)" t={view.indeed?.fresh ?? null} />
               </tbody>
             </table>
+            </div>
             <Recent t={view.indeed?.total ?? null} />
             <SourceLine source="Indeed Hiring Lab" href={INDEED_PAGE} readAt={view.meta.indeed.readAt} note={view.meta.indeed.note} extra={`${INDEED_CREDIT} Postings on one site, not a count of all jobs.`} />
           </Block>
           <Block title="Weekly Economic Index (Dallas Fed)">
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
@@ -65,6 +68,7 @@ export function ActivityIndex() {
                 <Row label="Index (about % yearly growth)" t={view.wei} d={2} />
               </tbody>
             </table>
+            </div>
             <Recent t={view.wei} d={2} />
             <SourceLine source="Federal Reserve Bank of Dallas" href={WEI_PAGE} readAt={view.meta.wei.readAt} note={view.meta.wei.note} extra={WEI_CREDIT} />
           </Block>

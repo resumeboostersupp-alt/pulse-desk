@@ -8,6 +8,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-07",
+    title: "Catalysts on the price chart, model-against-market charts, and tidier tabs",
+    changes: [
+      { kind: "feature", text: "The price chart on each stock, coin, fund or currency page now flags the catalysts in the next 30 days: a stock's own earnings, ex-dividend, split and lock-up dates, and the Fed, CPI and jobs days for everything. The chart runs on into the next 30 days only when there is a flag to show; hover a flag for the date, the time and how sure the date is, or read the list under the chart. Turn them off with the Catalysts chip. Context only, not tested." },
+      { kind: "feature", text: "The \"before expiry\" chip on the options flow table and each stock's Options flow card now shows the stock's next catalyst of any kind (earnings, ex-dividend, split, lock-up) from the catalysts store, and falls back to the earnings date where that store has nothing. The stock card also says what the next catalyst is and where the date came from." },
+      { kind: "feature", text: "Model against market, as charts: on the NFL, Weather and Economy tabs and on the Tests tab, a calibration chart (how often the model's and the market's chances came true) and the running log-loss gap, model minus market, where below zero means the model was better. Each sits beside the registered verdict, quoted from its results file. The market was better for NFL games (by 0.025 log loss a game over 2018-2025) and for weather; no economic model has a scored record yet, so that tab shows the market's own calibration only." },
+      { kind: "feature", text: "Polymarket's busiest markets: each now has a week's price chart with the outside view (how often questions priced in the same 10-cent band a day before close came true in the site's record, with its 95% range) and, when a market has closed, a marker at its result." },
+      { kind: "fix", text: "Tidier tabs: wide tables (activity index, bet accuracy, jobless claims, calibration, options premium by stock, the weather pick check) now scroll sideways on a phone instead of spilling off the screen; times on the model portfolio, the exchange status, outside-source readings and the source check now carry their date when they are not from today; and a source that answers with nothing to list now says so instead of leaving a blank space." },
+    ],
+  },
+  {
     date: "2026-12-06",
     title: "Under $10 that stays up, a lighter database, 15 more free sources, a bets strategy view and the explosive-moves tests",
     changes: [

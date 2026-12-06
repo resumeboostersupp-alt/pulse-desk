@@ -7,7 +7,7 @@ import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { useWatchSymbols } from "@/components/watch-star";
 import { nyTime } from "@/lib/feed-freshness";
-import { FLAG_WORDS, FLOW_REGISTER_ID, FLOW_RULE, FLOW_TEST, UNTESTED, type CryptoTrade } from "@/lib/options-flow";
+import { eventBeforeExpiry, FLAG_WORDS, FLOW_REGISTER_ID, FLOW_RULE, FLOW_TEST, UNTESTED, type CryptoTrade, type FlowEvent } from "@/lib/options-flow";
 import { loadCryptoBigTrades, loadOptionsFlow, loadStockOptionsFlow, type FlowRow, type FlowView, type StockFlowView } from "@/lib/options-flow.functions";
 import type { FeedView } from "@/lib/feed-cache.server";
 
@@ -31,6 +31,26 @@ function ConfirmBadge({ r }: { r: FlowRow }) {
   if (r.confirmation === "opened (confirmed next day)") return <Pill tone="up" title={`Open interest ${whole(r.openInterest)} → ${whole(r.oiAfter)} overnight`}>Opened (confirmed next day)</Pill>;
   if (r.confirmation === "likely closed/rolled") return <Pill tone="muted" title={`Open interest ${whole(r.openInterest)} → ${whole(r.oiAfter)} overnight`}>Likely closed/rolled</Pill>;
   return <span className="text-xs text-muted">–</span>;
+}
+
+/** "Earnings before expiry", "Ex-dividend before expiry": the stock's next catalyst of any kind when it falls before this contract's expiry. */
+function EventPill({ next, before, earningsBefore, earningsDate }: { next: FlowEvent | null | undefined; before: boolean | null | undefined; earningsBefore?: boolean | null; earningsDate?: string | null }) {
+  if (next) {
+    if (before !== true) return null;
+    const src = next.from === "catalysts" ? `catalysts row (Nasdaq dates${next.confirmed ? "; confirmed by a second source" : next.kind === "earnings" ? "; vendor's estimate" : ""})` : "earnings card (the catalysts row had no date ahead)";
+    return (
+      <span className="ml-1">
+        <Pill tone="accent" title={`Next catalyst: ${next.label} ${day(next.date)}${next.timing ? `, ${next.timing}` : ""}, before this expiry. From the ${src}. ${UNTESTED}`}>{next.label} before expiry</Pill>
+      </span>
+    );
+  }
+  // Rows stored before the catalysts row was read carry only the earnings date.
+  if (earningsBefore !== true) return null;
+  return (
+    <span className="ml-1">
+      <Pill tone="accent" title={`Next earnings report ${day(earningsDate)}, before this expiry`}>Earnings before expiry</Pill>
+    </span>
+  );
 }
 
 type Kind = "C" | "P" | "both";
@@ -64,11 +84,7 @@ function FlowTable({ rows, showConfirm, empty }: { rows: FlowRow[]; showConfirm:
               </td>
               <td className="py-1 pr-2">
                 {contract(r)}
-                {r.earningsBefore === true && (
-                  <span className="ml-1">
-                    <Pill tone="accent" title={`Next earnings report ${day(r.earningsDate)}, before this expiry`}>Earnings before expiry</Pill>
-                  </span>
-                )}
+                <EventPill next={r.next} before={r.nextBefore} earningsBefore={r.earningsBefore} earningsDate={r.earningsDate} />
               </td>
               <td className="py-1 pr-2 text-right font-mono">{whole(r.volume)}</td>
               <td className="py-1 pr-2 text-right font-mono">{whole(r.openInterest)}</td>
@@ -175,6 +191,7 @@ export function BigCallsToday() {
           )}
           {byPremium.length > 0 && (
             <Fold summary="Call and put premium by stock" hint="estimated, today's chains" className="mt-3" inset>
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead className="text-xs text-muted">
                   <tr>
@@ -199,6 +216,7 @@ export function BigCallsToday() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </Fold>
           )}
           <Fold summary="How the flags are set" hint="method and limits" className="mt-3" inset>
@@ -335,7 +353,12 @@ export function OptionsFlowCard({ symbol }: { symbol: string }) {
             <div>
               <span className="text-muted">Implied move: </span>
               {s.impliedMove ? `about ${pct(s.impliedMove.move)} by ${day(s.impliedMove.expiry)} (${s.impliedMove.days} days, ${strike(s.impliedMove.strike)} straddle)` : "–"}
-              {s.impliedMove && view.earnings && view.earnings.date <= s.impliedMove.expiry && <span className="ml-1"><Pill tone="accent">Earnings before expiry</Pill></span>}
+              {s.impliedMove && (view.next ? <EventPill next={view.next} before={eventBeforeExpiry(view.next, s.impliedMove.expiry)} /> : <EventPill next={null} before={null} earningsBefore={eventBeforeExpiry(view.earnings, s.impliedMove.expiry)} earningsDate={view.earnings?.date} />)}
+            </div>
+            <div>
+              <span className="text-muted">Next catalyst: </span>
+              {view.next ? `${view.next.label} ${day(view.next.date)}${view.next.timing ? ` (${view.next.timing})` : ""}` : view.earnings ? `Earnings ${day(view.earnings.date)}` : "– none stored in the next 120 days"}
+              {view.next && <span className="text-xs text-muted"> · {view.next.from === "catalysts" ? "catalysts row" : "earnings card"}</span>}
             </div>
             <div>
               <span className="text-muted">Max pain, nearest expiry: </span>

@@ -309,6 +309,7 @@ export function MacroExtraSection() {
           <Card title="Inflation estimate for months not yet published" source="Federal Reserve Bank of Cleveland, Inflation Nowcasting" meta={meta?.nowcast} period={data.nowcast?.rows.length ? [...new Set(data.nowcast.rows.map((r) => `${MONTHS[r.month] ?? DASH} ${r.year}`))].join(", ") : DASH}>
             {data.nowcast ? (
               <>
+                <div className="overflow-x-auto">
                 <table className="w-full text-left">
                   <thead className="text-xs uppercase tracking-wider text-muted">
                     <tr>
@@ -333,6 +334,7 @@ export function MacroExtraSection() {
                     ))}
                   </tbody>
                 </table>
+                </div>
                 <p className="mt-2 text-xs text-muted">
                   A nowcast is the Cleveland Fed's running estimate of an inflation figure before the official one comes out, updated daily from fuel and other prices{/^\d{4}-\d{2}-\d{2}/.test(data.nowcast.asOf) ? ` (latest update ${day(data.nowcast.asOf)})` : ""}. CPI and PCE are two official measures of consumer prices; "core" leaves out food and energy. This is the Cleveland Fed's estimate, not this site's.
                 </p>

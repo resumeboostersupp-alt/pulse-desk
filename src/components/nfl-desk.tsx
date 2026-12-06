@@ -6,6 +6,7 @@ import { NflTeamPage } from "@/components/nfl-team";
 import { loadNflDeskView, type Anchored, type Chip, type ExchangePrice, type Matchup, type NflDeskView, type Side, type Weather } from "@/lib/nfl-desk.functions";
 import { ANCHOR, ANCHORED_ID } from "@/lib/nfl-anchored";
 import { nflGameResults } from "@/lib/nfl-game-results";
+import { NflModelVsMarket } from "@/components/model-vs-market";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -304,6 +305,11 @@ function Record({ view }: { view: NflDeskView }) {
               ))}
             </tbody>
           </table>
+        </div>
+      </Fold>
+      <Fold summary="Charts: model against market" hint="calibration and the running log-loss gap" className="border-t border-border">
+        <div className="px-4 pb-3">
+          <NflModelVsMarket />
         </div>
       </Fold>
       <Fold summary="Calibration: when it said X%, how often the home side won" hint="ten bands" className="border-t border-border">

@@ -20,6 +20,7 @@
 // "Untested — shown as context, not used in any score" until 2026-12-07-big-calls-forward is judged.
 import { closeMinuteOf, isSession, lastClosedSession, newYorkNow, nextSession, previousSession } from "./nyse-calendar.ts";
 import { rng, type Chain, type ChainContract } from "./options-activity.ts";
+import { companyCatalysts, KIND_WORD, type CatalystKind, type CompanyRecord } from "./catalysts.ts";
 
 export const FLOW_VERSION = "flow-v1";
 export const FLOW_REGISTER_ID = "2026-12-07-big-calls-forward";
@@ -652,4 +653,31 @@ export function flowTally(sessions: GradedSession[], today: string): FlowTally {
   const share = passed / FLOW_TEST.placeboDraws;
   if (share > FLOW_TEST.placeboMaxPass) return { ...base, placeboPassShare: share, verdict: "VOID" };
   return { ...base, placeboPassShare: share, verdict: got.pass && events >= FLOW_TEST.minEvents ? "PASS" : "NO EDGE" };
+}
+
+// ------------------------------------------------------------------ the next catalyst for a flow row
+
+/** The next company event for a stock's flow rows: from its catalysts kv row (catalysts:<SYM>), else its earnings card. */
+export type FlowEvent = { kind: CatalystKind; label: string; date: string; timing: string | null; confirmed: boolean | null; from: "catalysts" | "earnings-outlook" };
+
+const EVENT_DAYS = 120;
+
+/**
+ * The stock's next company event of any kind (earnings, ex-dividend, split, IPO lock-up; dividend pay days are not
+ * catalysts for an option) from the catalysts record; the earnings-outlook card's next report when the record is
+ * missing or holds nothing ahead. Null when neither has a date on or after `today`. Pure.
+ */
+export function nextFlowEvent(rec: CompanyRecord | null, outlook: { date: string; timing: string | null } | null, today: string): FlowEvent | null {
+  const own = companyCatalysts(rec, today, EVENT_DAYS)
+    .filter((c) => c.kind !== "dividend-pay")
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (own) return { kind: own.kind, label: KIND_WORD[own.kind], date: own.date, timing: own.time, confirmed: own.confidence === "confirmed", from: "catalysts" };
+  if (outlook && /^\d{4}-\d{2}-\d{2}$/.test(outlook.date) && outlook.date >= today) return { kind: "earnings", label: KIND_WORD.earnings, date: outlook.date, timing: outlook.timing, confirmed: null, from: "earnings-outlook" };
+  return null;
+}
+
+/** Whether an event falls before an option's expiry: earlier, or the same day unless it comes after the close. Null without an event. */
+export function eventBeforeExpiry(e: { date: string; timing: string | null } | null, expiry: string): boolean | null {
+  if (!e) return null;
+  return e.date < expiry || (e.date === expiry && !/after/i.test(e.timing ?? ""));
 }

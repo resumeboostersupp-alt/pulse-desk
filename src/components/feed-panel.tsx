@@ -78,7 +78,7 @@ export function FeedBlock<T>({ title, feed, href, children, extra }: { title: st
       {feed === null && <p className="text-sm text-muted">Could not be read just now.</p>}
       {feed?.off && <p className="mt-1 text-sm text-muted">{feed.off}</p>}
       {feed?.note && <p className="mt-1 text-xs text-muted">{feed.note}</p>}
-      {feed?.data != null && <div className="mt-2">{children(feed.data)}</div>}
+      {feed?.data != null && (Array.isArray(feed.data) && feed.data.length === 0 ? <p className="mt-2 text-sm text-muted">– The source answered with nothing to list{feed.readAt ? ` (read ${when(feed.readAt)})` : ""}.</p> : <div className="mt-2">{children(feed.data)}</div>)}
       {extra}
     </div>
   );

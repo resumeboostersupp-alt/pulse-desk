@@ -17,7 +17,20 @@ export const pmEventsUrl = (n = PM_EVENTS) => `${PM_GAMMA}/events?active=true&cl
 export const pmHistoryUrl = (token: string) => `${PM_CLOB}/prices-history?market=${encodeURIComponent(token)}&interval=1w&fidelity=60`;
 export const pmOiUrl = (condition: string) => `${PM_DATA}/oi?condition=${encodeURIComponent(condition)}`;
 
-export type PmPick = { event: string; question: string; slug: string | null; yesToken: string; condition: string | null; volume24h: number | null; price: number | null };
+export type PmPick = {
+  event: string;
+  question: string;
+  slug: string | null;
+  yesToken: string;
+  condition: string | null;
+  volume24h: number | null;
+  price: number | null;
+  /** The market has closed (only picked when none of its event's markets is still open). Absent on rows cached before 2026-12-07. */
+  closed?: boolean;
+  /** How it resolved, from its settled outcome prices (1 / 0); null while open or when the result is not posted. */
+  resolved?: "yes" | "no" | null;
+  endDate?: string | null;
+};
 export type PmHistory = { now: number | null; weekAgo: number | null; low: number | null; high: number | null; points: number; /** Up to 42 prices, oldest first, every fourth hour. */ spark: number[] };
 export type PmRow = PmPick & { history: PmHistory | null; openInterest: number | null };
 
@@ -43,12 +56,17 @@ export function parsePmEvents(json: unknown): PmPick[] {
   if (!Array.isArray(json)) return [];
   const out: PmPick[] = [];
   for (const e of json as Array<Record<string, unknown>>) {
-    const markets = (Array.isArray(e?.markets) ? (e.markets as Array<Record<string, unknown>>) : []).filter((m) => m && m.closed !== true && arr(m.clobTokenIds).length >= 1);
+    const all = (Array.isArray(e?.markets) ? (e.markets as Array<Record<string, unknown>>) : []).filter((m) => m && arr(m.clobTokenIds).length >= 1);
+    // The busiest open market; only when every market of the event has closed, the busiest closed one (with its result).
+    const open = all.filter((m) => m.closed !== true);
+    const markets = open.length ? open : all;
     if (!markets.length) continue;
     const m = markets.reduce((a, b) => ((n(b.volume24hr) ?? 0) > (n(a.volume24hr) ?? 0) ? b : a));
     const token = String(arr(m.clobTokenIds)[0]);
     if (!/^\d{6,}$/.test(token)) continue;
     const prices = arr(m.outcomePrices).map(n);
+    const closed = m.closed === true;
+    const yes = prices[0];
     out.push({
       event: typeof e.title === "string" ? e.title : "",
       question: typeof m.question === "string" ? m.question : typeof e.title === "string" ? e.title : "",
@@ -57,6 +75,9 @@ export function parsePmEvents(json: unknown): PmPick[] {
       condition: typeof m.conditionId === "string" && /^0x[0-9a-fA-F]{64}$/.test(m.conditionId) ? m.conditionId : null,
       volume24h: n(e.volume24hr) ?? n(m.volume24hr),
       price: prices[0] ?? null,
+      closed,
+      resolved: closed && yes != null ? (yes >= 0.999 ? "yes" : yes <= 0.001 ? "no" : null) : null,
+      endDate: typeof m.endDate === "string" ? m.endDate : typeof e.endDate === "string" ? e.endDate : null,
     });
   }
   return out;
@@ -81,3 +102,23 @@ export function parsePmOi(json: unknown, condition: string): number | null {
 }
 
 export const pmEventUrl = (slug: string | null) => (slug ? `https://polymarket.com/event/${encodeURIComponent(slug)}` : "https://polymarket.com");
+
+/** A calibration band of settled prices: questions priced from..to came true `came` of the time, over n. */
+export type PriceBand = { from: number; to: number; n: number; said: number; came: number };
+export type OutsideView = { from: number; to: number; n: number; came: number; lo: number; hi: number };
+
+/**
+ * The outside view for a price: the band of the site's calibration record (accuracy audit, Polymarket prices a day
+ * before close) that holds it, with the share that came true and a 95% Wilson range. Null for no price, no band, or a
+ * band with fewer than `minN` settled questions. Pure.
+ */
+export function pmOutsideView(price: number | null | undefined, bands: readonly PriceBand[], minN = 10): OutsideView | null {
+  if (price == null || !Number.isFinite(price) || price < 0 || price > 1) return null;
+  const b = bands.find((x) => price >= x.from && (price < x.to || (x.to >= 1 && price <= 1)));
+  if (!b || !(b.n >= minN)) return null;
+  const z = 1.96;
+  const d = 1 + (z * z) / b.n;
+  const mid = (b.came + (z * z) / (2 * b.n)) / d;
+  const half = (z * Math.sqrt((b.came * (1 - b.came)) / b.n + (z * z) / (4 * b.n * b.n))) / d;
+  return { from: b.from, to: b.to, n: b.n, came: b.came, lo: Math.max(0, mid - half), hi: Math.min(1, mid + half) };
+}

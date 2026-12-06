@@ -100,6 +100,7 @@ import { ActivityIndex } from "@/components/activity-index";
 import { CryptoDerivatives } from "@/components/crypto-derivatives";
 import { BitcoinNetwork } from "@/components/bitcoin-network";
 import { PolymarketHistory } from "@/components/polymarket-history";
+import { EconModelVsMarket, ModelVsMarketPanel, WeatherModelVsMarket } from "@/components/model-vs-market";
 import { AiAttention } from "@/components/ai-attention";
 import { HealthSignals } from "@/components/health-signals";
 import { CensusIndicators, CropProgress, FilmCalendar, CollegeFootball, FinraOtcWeekly } from "@/components/keyed-sources";
@@ -2621,6 +2622,7 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
       <HealthPanel />
       <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
       <ForwardScoreboard />
+      <ModelVsMarketPanel />
       <section className="rounded-xl border border-border bg-surface px-5 py-4">
         <h2 className="text-base font-semibold">When to buy: three registered tests</h2>
         <p className="mt-1 text-sm text-muted">Each rule was written down before its data was read. Short answers: the time of day made no clear difference for stocks and funds; going in all at once beat spreading it over months only for single stocks, though spreading softened the bad cases; and the day after a big earnings move was no better an entry than any other day.</p>
@@ -4071,6 +4073,9 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
         </p>
       </Fold>
+      <Fold summary="Charts: model against market" hint="calibration and the running log-loss gap" inset>
+        <WeatherModelVsMarket />
+      </Fold>
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
       {cities && cities.length > 0 && (
         <p className="text-xs text-muted">
@@ -4363,6 +4368,9 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           <p className="text-sm text-muted">
             Each card is the next release of one number, in the order they arrive, with the prices people are paying on it. For a ladder of "above X" contracts the crowd's middle is the value it puts even money on. Each card shows the crowd's pick and ours. Ours comes from a named outside source where one states a chance for the release (a central-bank nowcast, rate futures); where none does it is the crowd's. On weather contracts the same crowd was well calibrated; these prices are being written down so the same check can be made on economic releases.
           </p>
+        </Fold>
+        <Fold summary="Charts: model against market" hint="the market's calibration; no model record yet" className="mt-2" inset>
+          <EconModelVsMarket />
         </Fold>
       </section>
       {events && events.length > 0 && (

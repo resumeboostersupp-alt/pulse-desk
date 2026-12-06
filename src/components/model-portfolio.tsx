@@ -15,7 +15,12 @@ export type LivePrices = Record<string, { price: number; asOf: number | null; /*
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
 const money = (x: number) => `$${x.toFixed(2)}`;
-const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+/** A price's time, with its date when it is not from today. */
+const time = (ms: number) => {
+  const at = new Date(ms);
+  const clock = at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  return at.toDateString() === new Date().toDateString() ? clock : `${at.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} ${clock}`;
+};
 const monthsText = (x: number | null | undefined) => (x == null ? "n/a" : `${Number.isInteger(x) ? x : x.toFixed(1)} month${x === 1 ? "" : "s"}`);
 const monthName = (m: string) => {
   const [y, mo] = m.split("-").map(Number);
