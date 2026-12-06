@@ -48,6 +48,8 @@ test("H3: a note that says the step did not do its work is a failure, a stop for
   const degraded = ["plays skipped: only 812 stocks loaded", "grade crowd skipped: out of time (4.0 s left)", "halts: www.nasdaqtrader.com paused since 2026-12-01T10:00 (answered 403); not asked again until the pause is cleared by hand"];
   for (const n of degraded) assert.equal(noteState(n), "degraded", n);
   const fine = ["scan stored 2410 of 2488", "entries wait for the close", "entries done for this session", "crowd graded 0", "props gate waits its turn", "spikes up to date", "scan done today", "via pinger", "entries 1830"];
+  // A blank close at the source skips the coins (degraded), never a failed load.
+  assert.equal(noteState("entries 0; 51 coins skipped, the price source has no close for 2026-12-05"), "degraded");
   for (const n of fine) assert.equal(noteState(n), "ok", n);
   assert.equal(runState(fine, false), "ok");
   assert.equal(runState([...fine, degraded[0]], false), "degraded");

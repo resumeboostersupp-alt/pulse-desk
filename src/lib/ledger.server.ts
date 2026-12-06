@@ -240,6 +240,9 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   // Five sessions can span a weekend and a holiday.
   const due = new Date(now.getTime() + 8 * 86400000).toISOString();
   const rows: EstimateRow[] = [];
+  // Coins whose finished day has no close at the source (Yahoo left 2026-12-05 blank for every coin). Their levels
+  // wait rather than anchor on an older bar, and the run says so instead of reading as a failed load.
+  let noCloseCoins = 0;
   for (const quote of quotes) {
     const got = history.get(quote.feed!);
     let series: DayBar[] | undefined = got?.bars;
@@ -251,6 +254,7 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
       rowDay = coin ? coinDay : day;
       const end = lastUsableBar(got.days, rowDay, coin);
       series = end >= 0 ? got.bars.slice(0, end + 1) : undefined;
+      if (coin && end < 0 && got.days.some((d) => d > rowDay)) noCloseCoins++;
     }
     const scored = entryResults.classes.find((cls) => cls.kind === quote.kind);
     const grid = scored?.grid;
@@ -266,7 +270,8 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
     }
   }
   await writeEstimates(sql, rows);
-  return `entries ${rows.length}`;
+  const gap = noCloseCoins ? `; ${noCloseCoins} coin${noCloseCoins === 1 ? "" : "s"} skipped, the price source has no close for ${coinDay}` : "";
+  return `entries ${rows.length}${gap}`;
 }
 
 /** Daily closes and their dates, for many symbols at once. No batch starts after `until`, so a slow host cannot spend the run. */
