@@ -888,8 +888,6 @@ export function Desk() {
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
-        {tab === "crypto" && <CryptoMood />}
-        {tab === "crypto" && <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
@@ -916,17 +914,27 @@ export function Desk() {
             />
             {tab === "crypto" && (
               <div className="space-y-4">
+                <CryptoMood />
+                <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />
                 <CryptoBoard />
-                <BitcoinNetwork />
-                <CryptoDerivatives />
-                <CryptoSweepCard />
+                <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">
+                  <div className="space-y-4">
+                    <BitcoinNetwork />
+                    <CryptoDerivatives />
+                    <CryptoSweepCard />
+                  </div>
+                </Fold>
               </div>
             )}
             {tab === "futures" && (
               <div className="space-y-4">
                 <FuturesExtra board={board} />
-                <CropProgress />
-                <FuturesSweepCard />
+                <Fold summary="More data" hint="crop progress and fund positioning" className="rounded-xl border border-border bg-surface">
+                  <div className="space-y-4">
+                    <CropProgress />
+                    <FuturesSweepCard />
+                  </div>
+                </Fold>
               </div>
             )}
             {tab === "fx" && (<div className="space-y-4"><FxExtra board={board} /><FxSweepCard /></div>)}
@@ -955,13 +963,13 @@ export function Desk() {
             <div className="mt-4">
               <Nfl board={nfl} error={nflError} />
             </div>
-            <div className="mt-4">
-              <NflverseUsage />
-            </div>
-            <div className="mt-4">
-              <CollegeFootball />
-            </div>
-            <div className="mt-4"><NflSweepCard /></div>
+            <Fold summary="More data" hint="player usage, college football, quarterback ratings" className="mt-4 rounded-xl border border-border bg-surface">
+              <div className="space-y-4">
+                <NflverseUsage />
+                <CollegeFootball />
+                <NflSweepCard />
+              </div>
+            </Fold>
           </>
         ) : tab === "plays" ? (
           <PlaysPage
@@ -992,8 +1000,8 @@ export function Desk() {
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the study…</p>}>
             <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
-            <div className="mb-4"><ExplosiveResearch /></div>
-            <ExploderStudy />
+            <div className="mb-4"><ExploderStudy /></div>
+            <ExplosiveResearch />
           </Suspense>
         ) : tab === "cheap" ? (
           <><CheapStocks /><div className="mt-4"><CheapSweepCard /></div></>
@@ -1197,6 +1205,62 @@ export function Desk() {
                   )}
 
                   <div className="mb-4">
+                    <div className="mb-3 flex flex-wrap gap-2">
+                      {([
+                        [60, "3M"],
+                        [120, "6M"],
+                        [250, "1Y"],
+                        [500, "2Y"],
+                        [1260, "5Y"],
+                        [2520, "10Y"],
+                      ] as const).map(([days, label]) => (
+                        <button key={label} type="button" onClick={() => setSpan(days)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>{label}</button>
+                      ))}
+                      <button type="button" onClick={() => setShow20((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
+                      <button type="button" onClick={() => setShow50((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
+                      <button type="button" onClick={() => setShow200((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
+                      {benchBars && (
+                        <button type="button" onClick={() => setShowRel((v) => !v)} aria-pressed={showRel} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${showRel ? "border-primary text-fg" : "border-border text-muted"}`}>vs {series?.kind === "crypto" ? "BTC" : "SPY"}</button>
+                      )}
+                    </div>
+                    <div className="h-72 w-full">
+                      {loadingSeries && <p className="text-sm text-muted">Loading history…</p>}
+                      {seriesError && <p className="text-sm text-down">{seriesError}</p>}
+                      {!loadingSeries && !seriesError && chartData.length === 0 && (
+                        <p className="text-sm text-muted">No daily history came back for this symbol.</p>
+                      )}
+                      {!loadingSeries && chartData.length > 0 && (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                            <XAxis dataKey="label" hide />
+                            <YAxis domain={["auto", "auto"]} hide />
+                            <Tooltip
+                              contentStyle={{
+                                background: "var(--color-surface)",
+                                border: "1px solid var(--color-border)",
+                                borderRadius: 8,
+                                fontSize: 12,
+                              }}
+                              labelStyle={{ color: "var(--color-muted)" }}
+                            />
+                            {show50 && <Line type="monotone" dataKey="sma50" stroke="var(--color-muted)" dot={false} strokeWidth={1} />}
+                            {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
+                            {show20 && <Line type="monotone" dataKey="sma20" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} />}
+                            {showRel && benchBars && <Line type="monotone" dataKey="rel" stroke="#b07cc6" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls name="vs benchmark" />}
+                            <Area type="monotone" dataKey="c" stroke="var(--color-fg)" fill="var(--color-fg)" fillOpacity={0.06} strokeWidth={2} />
+                          </ComposedChart>
+                        </ResponsiveContainer>
+                      )}
+                    </div>
+                    <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showRel && benchBars ? ` · dashed purple: price relative to ${benchName}, started level with the price (rising means it did better)` : ""}. Ten years of daily closes are loaded.</p>
+                    {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}</p>}
+                    {relWindow && (
+                      <p className="mt-1 font-mono text-xs text-muted">
+                        Over this window: {selected.symbol} {signedPct(relWindow.own)}, {benchName} {signedPct(relWindow.bench)}. A description, not a tested signal.
+                      </p>
+                    )}
+                  </div>
+                  <div className="mb-4">
                     <MarketCard
                       market={{ id: selected.id, symbol: selected.symbol, name: selected.name, kind: selected.kind }}
                       variant="full"
@@ -1239,60 +1303,6 @@ export function Desk() {
                     <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} />
                   </div>
                   {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
-                  <div className="mb-3 flex flex-wrap gap-2">
-                    {([
-                      [60, "3M"],
-                      [120, "6M"],
-                      [250, "1Y"],
-                      [500, "2Y"],
-                      [1260, "5Y"],
-                      [2520, "10Y"],
-                    ] as const).map(([days, label]) => (
-                      <button key={label} type="button" onClick={() => setSpan(days)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>{label}</button>
-                    ))}
-                    <button type="button" onClick={() => setShow20((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
-                    <button type="button" onClick={() => setShow50((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
-                    <button type="button" onClick={() => setShow200((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
-                    {benchBars && (
-                      <button type="button" onClick={() => setShowRel((v) => !v)} aria-pressed={showRel} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${showRel ? "border-primary text-fg" : "border-border text-muted"}`}>vs {series?.kind === "crypto" ? "BTC" : "SPY"}</button>
-                    )}
-                  </div>
-                  <div className="h-72 w-full">
-                    {loadingSeries && <p className="text-sm text-muted">Loading history…</p>}
-                    {seriesError && <p className="text-sm text-down">{seriesError}</p>}
-                    {!loadingSeries && !seriesError && chartData.length === 0 && (
-                      <p className="text-sm text-muted">No daily history came back for this symbol.</p>
-                    )}
-                    {!loadingSeries && chartData.length > 0 && (
-                      <ResponsiveContainer width="100%" height="100%">
-                        <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                          <XAxis dataKey="label" hide />
-                          <YAxis domain={["auto", "auto"]} hide />
-                          <Tooltip
-                            contentStyle={{
-                              background: "var(--color-surface)",
-                              border: "1px solid var(--color-border)",
-                              borderRadius: 8,
-                              fontSize: 12,
-                            }}
-                            labelStyle={{ color: "var(--color-muted)" }}
-                          />
-                          {show50 && <Line type="monotone" dataKey="sma50" stroke="var(--color-muted)" dot={false} strokeWidth={1} />}
-                          {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
-                          {show20 && <Line type="monotone" dataKey="sma20" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} />}
-                          {showRel && benchBars && <Line type="monotone" dataKey="rel" stroke="#b07cc6" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls name="vs benchmark" />}
-                          <Area type="monotone" dataKey="c" stroke="var(--color-fg)" fill="var(--color-fg)" fillOpacity={0.06} strokeWidth={2} />
-                        </ComposedChart>
-                      </ResponsiveContainer>
-                    )}
-                  </div>
-                  <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showRel && benchBars ? ` · dashed purple: price relative to ${benchName}, started level with the price (rising means it did better)` : ""}. Ten years of daily closes are loaded.</p>
-                  {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}</p>}
-                  {relWindow && (
-                    <p className="mt-1 font-mono text-xs text-muted">
-                      Over this window: {selected.symbol} {signedPct(relWindow.own)}, {benchName} {signedPct(relWindow.bench)}. A description, not a tested signal.
-                    </p>
-                  )}
 
                   {status && (
                     <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
@@ -2015,14 +2025,16 @@ function Conviction() {
     <section className="mb-6 rounded-xl border border-down/40 bg-surface px-5 py-5">
       <p className="text-xs uppercase tracking-wider text-down">High conviction</p>
       <h2 className="mt-1 text-2xl font-semibold">Nothing here is a large bet.</h2>
-      <p className="mt-2 max-w-3xl text-sm text-muted">
-        A large bet needs a rule that made more money than simply holding, on data it was not built on, without a drop you cannot sit through. No name on this desk clears that.
-      </p>
-      <ul className="mt-4 space-y-2 text-sm">
-        <li>{stateLine("pull5", "B")}</li>
-        <li>{stateLine("above200", "B")}</li>
-        <li>A weather line that disagrees with the crowd is a one-degree forecast, not a contract that pays often enough to size up.</li>
-      </ul>
+      <Fold summary="Why" className="mt-3" inset>
+        <p className="text-sm text-muted">
+          A large bet needs a rule that made more money than simply holding, on data it was not built on, without a drop you cannot sit through. No name on this desk clears that.
+        </p>
+        <ul className="mt-3 space-y-2 text-sm">
+          <li>{stateLine("pull5", "B")}</li>
+          <li>{stateLine("above200", "B")}</li>
+          <li>A weather line that disagrees with the crowd is a one-degree forecast, not a contract that pays often enough to size up.</li>
+        </ul>
+      </Fold>
     </section>
   );
 }
@@ -2246,28 +2258,30 @@ function PriceBook({
           )}
         </div>
       </div>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-xs uppercase tracking-wider text-primary">Live</p>
-          <p className="mt-1 text-sm">
-            {socket === "live" ? `${allQuotes.filter((quote) => quote.kind === "crypto" && liveIds.includes(quote.id)).length} coins are on the Coinbase socket. A row marked Live is the tape, a second or two old.` : socket === "down" ? "The coin socket dropped. Those rows show the last print until it reconnects." : "Connecting to the coin socket."}
-          </p>
-          <p className="mt-1 font-mono text-xs text-muted" suppressHydrationWarning>Page clock {new Date(now).toLocaleTimeString()}</p>
+      <Fold summary="How these prices update" hint="live feeds and timing" className="mt-3" inset>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-border bg-surface px-4 py-3">
+            <p className="text-xs uppercase tracking-wider text-primary">Live</p>
+            <p className="mt-1 text-sm">
+              {socket === "live" ? `${allQuotes.filter((quote) => quote.kind === "crypto" && liveIds.includes(quote.id)).length} coins are on the Coinbase socket. A row marked Live is the tape, a second or two old.` : socket === "down" ? "The coin socket dropped. Those rows show the last print until it reconnects." : "Connecting to the coin socket."}
+            </p>
+            <p className="mt-1 font-mono text-xs text-muted" suppressHydrationWarning>Page clock {new Date(now).toLocaleTimeString()}</p>
+          </div>
+          <div className="rounded-lg border border-border bg-surface px-4 py-3">
+            <p className="text-xs uppercase tracking-wider text-muted">Streaming when open</p>
+            <p className="mt-1 text-sm">
+              Stocks, futures and currencies stream on a second socket while their markets trade{stockAsOf ? `. The last print on this tab is ${stockAsOf}` : ""}.{" "}
+              {tape === "live" ? "It is connected, and a row ticks only when that market trades." : tape === "down" ? "It dropped and is reconnecting. Rows show the 15-second check until it is back." : "It is connecting."}{" "}
+              Every row is also checked every 15 seconds{checkedAt ? `, last at ${new Date(checkedAt).toLocaleTimeString()}` : ""}.
+            </p>
+          </div>
         </div>
-        <div className="rounded-lg border border-border bg-surface px-4 py-3">
-          <p className="text-xs uppercase tracking-wider text-muted">Streaming when open</p>
-          <p className="mt-1 text-sm">
-            Stocks, futures and currencies stream on a second socket while their markets trade{stockAsOf ? `. The last print on this tab is ${stockAsOf}` : ""}.{" "}
-            {tape === "live" ? "It is connected, and a row ticks only when that market trades." : tape === "down" ? "It dropped and is reconnecting. Rows show the 15-second check until it is back." : "It is connecting."}{" "}
-            Every row is also checked every 15 seconds{checkedAt ? `, last at ${new Date(checkedAt).toLocaleTimeString()}` : ""}.
+        {showTrend && (
+          <p className="mt-2 text-xs text-muted">
+            {trends?.day ? `The 5- and 20-day columns are the daily scan's stored change to the ${trends.day} close, not live. Sectors are from the stock list; funds have none.` : trends?.unavailable ? "The 5- and 20-day columns need the stored scan, which did not answer; they show –." : "Reading the stored 5- and 20-day changes…"}
           </p>
-        </div>
-      </div>
-      {showTrend && (
-        <p className="mt-2 text-xs text-muted">
-          {trends?.day ? `The 5- and 20-day columns are the daily scan's stored change to the ${trends.day} close, not live. Sectors are from the stock list; funds have none.` : trends?.unavailable ? "The 5- and 20-day columns need the stored scan, which did not answer; they show –." : "Reading the stored 5- and 20-day changes…"}
-        </p>
-      )}
+        )}
+      </Fold>
       <input
         value={query}
         onChange={(event) => onQuery(event.target.value)}
@@ -2687,12 +2701,14 @@ function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | nul
           <p className="mt-3 text-sm">
             Live <span className="font-mono">{fmt(live)}</span>. The window opened at <span className="font-mono">{fmt(pulse.line)}</span>, so price is {fmt(Math.abs(live - pulse.line))} {live >= pulse.line ? "above" : "below"} it. The estimate moves with every print and the range narrows as the window runs out.
           </p>
-          <p className="mt-2 text-xs text-muted">
-            Fitted on the older 60% of {model.windows.toLocaleString()} windows from the last {pulse.days} days, then scored on the {model.testWindows.toLocaleString()} it had not seen. The 80% range held the close {share(model.cover80)} of the time ({model.cover80.hits.toLocaleString()} of {model.cover80.n.toLocaleString()}). When it gave one side 70% or more, that side won {share(model.conf70)} of {model.conf70.n.toLocaleString()} times. Its error score is {model.brier.toFixed(3)} against {model.brierFlat.toFixed(3)} for always saying 50%. The range is widened or narrowed for the hour in New York and for weekday or weekend, because the busy stretch follows the US stock session: four moves in five reach about {Math.round((Math.max(...model.hourScale) - 1) * 100)}% further than usual at the liveliest hour of the week. On unseen windows it held {share(model.coverBusy)} in the liveliest quarter of the week and {share(model.coverQuiet)} in the quietest. Those figures come from shapes learned on the older windows; the estimate shown is then refitted on every window, so it does not ignore the newest weeks.{model.sideBy?.[1]?.n ? ` Five minutes in, the favored side was quoted at ${(model.sideBy[1].quoted * 100).toFixed(1)}% on average and won ${share(model.sideBy[1])}; ten minutes in, ${(model.sideBy[2].quoted * 100).toFixed(1)}% and ${share(model.sideBy[2])}.${(model.temper?.[1] ?? 1) < 1 ? " The five-minute figure is deliberately pulled toward 50%, because untouched it ran about three points too sure." : ""}` : ""}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Nearly all of that comes from where price already sits against the open, which anyone trading this window can also see. It is a best estimate of the close, not an entry.
-          </p>
+          <Fold summary="How this estimate works" hint="fit, scores and limits" className="mt-3" inset>
+            <p className="text-xs text-muted">
+              Fitted on the older 60% of {model.windows.toLocaleString()} windows from the last {pulse.days} days, then scored on the {model.testWindows.toLocaleString()} it had not seen. The 80% range held the close {share(model.cover80)} of the time ({model.cover80.hits.toLocaleString()} of {model.cover80.n.toLocaleString()}). When it gave one side 70% or more, that side won {share(model.conf70)} of {model.conf70.n.toLocaleString()} times. Its error score is {model.brier.toFixed(3)} against {model.brierFlat.toFixed(3)} for always saying 50%. The range is widened or narrowed for the hour in New York and for weekday or weekend, because the busy stretch follows the US stock session: four moves in five reach about {Math.round((Math.max(...model.hourScale) - 1) * 100)}% further than usual at the liveliest hour of the week. On unseen windows it held {share(model.coverBusy)} in the liveliest quarter of the week and {share(model.coverQuiet)} in the quietest. Those figures come from shapes learned on the older windows; the estimate shown is then refitted on every window, so it does not ignore the newest weeks.{model.sideBy?.[1]?.n ? ` Five minutes in, the favored side was quoted at ${(model.sideBy[1].quoted * 100).toFixed(1)}% on average and won ${share(model.sideBy[1])}; ten minutes in, ${(model.sideBy[2].quoted * 100).toFixed(1)}% and ${share(model.sideBy[2])}.${(model.temper?.[1] ?? 1) < 1 ? " The five-minute figure is deliberately pulled toward 50%, because untouched it ran about three points too sure." : ""}` : ""}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Nearly all of that comes from where price already sits against the open, which anyone trading this window can also see. It is a best estimate of the close, not an entry.
+            </p>
+          </Fold>
         </>
       )}
     </section>
@@ -2870,9 +2886,12 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
         <h1 className="mt-1 text-2xl font-semibold">
           {board?.day ? `${board.scanned.toLocaleString()} stocks scanned for ${board.day}` : "No scan stored yet"}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString()} of the {result.universe.listed.toLocaleString()} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">US stocks worth $1 billion or more that did something unusual at the last close.</p>
+        <Fold summary="How this works" hint="what is scanned and how flags are judged" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString()} of the {result.universe.listed.toLocaleString()} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
+          </p>
+        </Fold>
         {result.unavailable && <p className="mt-3 text-sm text-down">The stored scans could not be read: {result.unavailable}</p>}
         {board?.day && (() => {
           // Which session the lists are from, when a later one has closed but is not scanned yet (audit H5).
@@ -2930,21 +2949,23 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                   </div>
                   <p className="mt-1 text-xs text-muted">{screen.blurb}</p>
                   {bySector.length > 1 && <p className="mt-1 text-xs text-muted">By sector: {bySector.slice(0, 6).map(([sec, n]) => `${sec} ${n}`).join(" · ")}{bySector.length > 6 ? ` · ${bySector.length - 6} more` : ""}</p>}
-                  {past && (
-                    <p className="mt-2 text-xs text-muted">
-                      On ten years of {screenResults.names} of today's largest markets (a sample of survivors, about a quarter of them funds, unlike the stocks scanned here): higher {screenResults.horizon} sessions later {pc(past.first.hits + past.second.hits, pastN)} of {pastN.toLocaleString()} times, against {pc(past.first.baseHits + past.second.baseHits, pastBaseN)} on any day. Verdict: {past.verdict}.
-                    </p>
-                  )}
-                  {past && (
+                  <Fold summary="How this flag has done" hint="on history and since the scan began" className="mt-2" inset>
+                    {past && (
+                      <p className="text-xs text-muted">
+                        On ten years of {screenResults.names} of today's largest markets (a sample of survivors, about a quarter of them funds, unlike the stocks scanned here): higher {screenResults.horizon} sessions later {pc(past.first.hits + past.second.hits, pastN)} of {pastN.toLocaleString()} times, against {pc(past.first.baseHits + past.second.baseHits, pastBaseN)} on any day. Verdict: {past.verdict}.
+                      </p>
+                    )}
+                    {past && (
+                      <p className="mt-1 text-xs text-muted">
+                        Average move over those {screenResults.horizon} sessions: {avgMove(past.avg)} after a flag, {avgMove(past.baseAvg)} on any day. First half of the ten years: higher {pc(past.first.hits, past.first.n)} of {past.first.n.toLocaleString()} flags (any day {pc(past.first.baseHits, past.first.baseN)}); second half: {pc(past.second.hits, past.second.n)} of {past.second.n.toLocaleString()} (any day {pc(past.second.baseHits, past.second.baseN)}).
+                      </p>
+                    )}
                     <p className="mt-1 text-xs text-muted">
-                      Average move over those {screenResults.horizon} sessions: {avgMove(past.avg)} after a flag, {avgMove(past.baseAvg)} on any day. First half of the ten years: higher {pc(past.first.hits, past.first.n)} of {past.first.n.toLocaleString()} flags (any day {pc(past.first.baseHits, past.first.baseN)}); second half: {pc(past.second.hits, past.second.n)} of {past.second.n.toLocaleString()} (any day {pc(past.second.baseHits, past.second.baseN)}).
+                      {live && live.flagged
+                        ? `Since this scan began: higher ${pc(live.up, live.flagged)} of ${live.flagged.toLocaleString()} flags, against ${pc(board.base.up, board.base.n)} for every stock scanned. Average move over those ${screenResults.horizon} sessions: ${avgMove(live.avg)} after a flag, ${avgMove(board.base.avg)} for every stock scanned.`
+                        : `Since this scan began: nothing graded yet. A flag is graded ${screenResults.horizon} sessions after it is raised.`}
                     </p>
-                  )}
-                  <p className="mt-1 text-xs text-muted">
-                    {live && live.flagged
-                      ? `Since this scan began: higher ${pc(live.up, live.flagged)} of ${live.flagged.toLocaleString()} flags, against ${pc(board.base.up, board.base.n)} for every stock scanned. Average move over those ${screenResults.horizon} sessions: ${avgMove(live.avg)} after a flag, ${avgMove(board.base.avg)} for every stock scanned.`
-                      : `Since this scan began: nothing graded yet. A flag is graded ${screenResults.horizon} sessions after it is raised.`}
-                  </p>
+                  </Fold>
                 </div>
                 {!rows.length && <p className="px-4 py-6 text-sm text-muted">None on {board.day}.</p>}
                 <ul className="max-h-[26rem] divide-y divide-border overflow-auto">
@@ -3162,12 +3183,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           <Badge tone={proven ? "scored" : "pending"}>{proven ? "Held up on stocks" : "A lead, not proven"}</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">{all.length ? `${all.length} candidates this month` : "Candidates"}</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          These are the stocks that gained the most over the eleven months ending a month before the ranking, and are still above where they stood a year ago. The latest month is left out on purpose, so the figure on each card is not the plain twelve-month gain. {proven
-            ? "Of everything tested on this site, this is the one rule about which stocks to hold that has cleared the bar, here and on complete data."
-            : "Of everything tested on this site, that is the one rule about which stocks to hold that has come close to earning its place. It is a lead, not a proven edge."}{" "}
-          It is a statement about the group. Any single name can fall, and the group has fallen further than the market at its worst.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">The stocks that gained the most over the past year and are still above where they stood a year ago.</p>
         {outside.equal && !outside.confirmed && (
           <div className="mt-4 rounded-xl border border-down/50 bg-down/10 px-4 py-3">
             <p className="text-xs uppercase tracking-wider text-down">Checked against complete data: not confirmed</p>
@@ -3184,60 +3200,70 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               {window.state === "stale" && "Closed: this list is past its tested month"}
               {window.state === "early" && "Not open yet"}
             </p>
-            <p className="mt-1 text-sm text-muted">
-              This list was ranked on the {window.formed} close. In this site's own history its edge showed only in the first month after a list forms, which runs to {window.closes}.{outside.confirmed ? "" : " On complete data the rule shows no edge since 2001, so the window marks when the list is current, not when buying is known to pay."}{" "}
-              {window.state === "open" && `Inside that month no day is better than another. For large US companies, the registered waiting test found: ${lowerFirstWord(STOCK_WAIT?.siteSentence ?? "not shown.")}`}
-              {window.state === "last" && "Anything bought today is bought on a list that is replaced tomorrow. The names that stay on the new list carry on; the ones that drop off lose the edge."}
-              {window.state === "stale" && "A newer ranking should have replaced it. Until the collector stores one, treat these names as unranked."}
-            </p>
-          </div>
-        )}
-        {lead && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-bg px-4 py-3">
-              <p className="text-xs uppercase tracking-wider text-muted">Why they are here</p>
-              <p className="mt-1 font-mono text-2xl text-primary">{Math.round(lead.winMonths * 100)}%</p>
-              <p className="text-xs text-muted">of {lead.months} months, the past year's top tenth beat the average stock, by {pc(pooled(lead))} a month.</p>
-            </div>
-            <div className="rounded-xl border border-border bg-bg px-4 py-3">
-              <p className="text-xs uppercase tracking-wider text-muted">How sure</p>
-              <p className={`mt-1 font-mono text-2xl ${proven ? "text-up" : "text-fg"}`}>{proven ? "Held up" : "Not proven"}</p>
-              <p className="text-xs text-muted">
-                Edge of {pc(lead.first.gap)} a month in the first half of history ({lead.first.t.toFixed(1)} standard errors) and {pc(lead.second.gap)} in the second ({lead.second.t.toFixed(1)}). The bar is 2.0 in both.
+            <Fold summary="What the buy window means" className="mt-2" inset>
+              <p className="text-sm text-muted">
+                This list was ranked on the {window.formed} close. In this site's own history its edge showed only in the first month after a list forms, which runs to {window.closes}.{outside.confirmed ? "" : " On complete data the rule shows no edge since 2001, so the window marks when the list is current, not when buying is known to pay."}{" "}
+                {window.state === "open" && `Inside that month no day is better than another. For large US companies, the registered waiting test found: ${lowerFirstWord(STOCK_WAIT?.siteSentence ?? "not shown.")}`}
+                {window.state === "last" && "Anything bought today is bought on a list that is replaced tomorrow. The names that stay on the new list carry on; the ones that drop off lose the edge."}
+                {window.state === "stale" && "A newer ranking should have replaced it. Until the collector stores one, treat these names as unranked."}
               </p>
-            </div>
-            <div className="rounded-xl border border-border bg-bg px-4 py-3">
-              <p className="text-xs uppercase tracking-wider text-muted">The risk</p>
-              <p className="mt-1 font-mono text-2xl text-down">{pc(lead.top.worstFall, 0)}</p>
-              <p className="text-xs text-muted">worst fall for the top tenth, against {pc(lead.all.worstFall, 0)} for every stock. Winners fall hard when the market turns.</p>
-            </div>
+            </Fold>
           </div>
         )}
-        <div className="mt-4 rounded-xl border border-border bg-bg px-4 py-3">
-          <p className="text-xs uppercase tracking-wider text-muted">Two checks on that result</p>
-          <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm">
-            {lead?.recent && (
+        <Fold summary="How this list works" hint="why these stocks, how sure, the risk" className="mt-4" inset>
+          <p className="text-sm text-muted">
+            These are the stocks that gained the most over the eleven months ending a month before the ranking, and are still above where they stood a year ago. The latest month is left out on purpose, so the figure on each card is not the plain twelve-month gain. {proven
+              ? "Of everything tested on this site, this is the one rule about which stocks to hold that has cleared the bar, here and on complete data."
+              : "Of everything tested on this site, that is the one rule about which stocks to hold that has come close to earning its place. It is a lead, not a proven edge."}{" "}
+            It is a statement about the group. Any single name can fall, and the group has fallen further than the market at its worst.
+          </p>
+          {lead && (
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-border bg-bg px-4 py-3">
+                <p className="text-xs uppercase tracking-wider text-muted">Why they are here</p>
+                <p className="mt-1 font-mono text-2xl text-primary">{Math.round(lead.winMonths * 100)}%</p>
+                <p className="text-xs text-muted">of {lead.months} months, the past year's top tenth beat the average stock, by {pc(pooled(lead))} a month.</p>
+              </div>
+              <div className="rounded-xl border border-border bg-bg px-4 py-3">
+                <p className="text-xs uppercase tracking-wider text-muted">How sure</p>
+                <p className={`mt-1 font-mono text-2xl ${proven ? "text-up" : "text-fg"}`}>{proven ? "Held up" : "Not proven"}</p>
+                <p className="text-xs text-muted">
+                  Edge of {pc(lead.first.gap)} a month in the first half of history ({lead.first.t.toFixed(1)} standard errors) and {pc(lead.second.gap)} in the second ({lead.second.t.toFixed(1)}). The bar is 2.0 in both.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-bg px-4 py-3">
+                <p className="text-xs uppercase tracking-wider text-muted">The risk</p>
+                <p className="mt-1 font-mono text-2xl text-down">{pc(lead.top.worstFall, 0)}</p>
+                <p className="text-xs text-muted">worst fall for the top tenth, against {pc(lead.all.worstFall, 0)} for every stock. Winners fall hard when the market turns.</p>
+              </div>
+            </div>
+          )}
+          <div className="mt-4 rounded-xl border border-border bg-bg px-4 py-3">
+            <p className="text-xs uppercase tracking-wider text-muted">Two checks on that result</p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm">
+              {lead?.recent && (
+                <li>
+                  Recent years only, where the fewest failed companies are missing: {lead.recent.map((w) => `${pc(w.gap)} a month over the last ${w.span / 12} years (${w.t.toFixed(1)} standard errors)`).join(", and ")}. The edge is the same size as over the whole history, though that few months cannot settle it alone.
+                </li>
+              )}
               <li>
-                Recent years only, where the fewest failed companies are missing: {lead.recent.map((w) => `${pc(w.gap)} a month over the last ${w.span / 12} years (${w.t.toFixed(1)} standard errors)`).join(", and ")}. The edge is the same size as over the whole history, though that few months cannot settle it alone.
+                Funds, where nothing is missing: the same rule on {rotationResults.rows.map((r) => `${r.funds} ${r.label.toLowerCase()} (${pc(r.first.gap)} then ${pc(r.second.gap)} a month)`).join(", ")} showed {rotationResults.rows.some((r) => r.verdict === "holds in both halves") ? "an edge on some" : "no edge on any"}. So this is at best something about individual stocks, and it has not been confirmed free of the missing-companies problem.
               </li>
-            )}
+            </ul>
+          </div>
+          <ul className="mt-4 list-disc space-y-1.5 pl-4 text-sm text-muted">
+            {holdRule && <li>How long: in this site's own history, the only exit that kept the edge was the simplest one. {holdRule.label}, checked once a month. A name stayed on the list for {holdRule.medianStay} months in the middle case and {holdRule.meanStay.toFixed(1)} on average. Every longer hold tested below lost the edge.</li>}
+            {STOCK_WAIT?.siteSentence && <li>Timing, from the registered waiting test on large US companies: {STOCK_WAIT.siteSentence}</li>}
+            {guarded && <li>Holding winners only while the average stock is above its ten-month average: edge {pc(guarded.first.gap)} then {pc(guarded.second.gap)} a month, worst fall {pc(guarded.top.worstFall, 0)}. Verdict: {guarded.verdict}.</li>}
+            <li>{factorResults.notes[0]}</li>
             <li>
-              Funds, where nothing is missing: the same rule on {rotationResults.rows.map((r) => `${r.funds} ${r.label.toLowerCase()} (${pc(r.first.gap)} then ${pc(r.second.gap)} a month)`).join(", ")} showed {rotationResults.rows.some((r) => r.verdict === "holds in both halves") ? "an edge on some" : "no edge on any"}. So this is at best something about individual stocks, and it has not been confirmed free of the missing-companies problem.
+              {rec && rec.months > 0
+                ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (${pc(rec.top ?? 0)} against ${pc(rec.all ?? 0)}).`
+                : `Each month's list is written down and graded a month later against every stock scanned. ${rec?.pending ?? 0} waiting; none graded yet.`}
             </li>
+            <li>The list is the same for everyone. It knows nothing about your situation, and a candidate is not a promise.</li>
           </ul>
-        </div>
-        <ul className="mt-4 list-disc space-y-1.5 pl-4 text-sm text-muted">
-          {holdRule && <li>How long: in this site's own history, the only exit that kept the edge was the simplest one. {holdRule.label}, checked once a month. A name stayed on the list for {holdRule.medianStay} months in the middle case and {holdRule.meanStay.toFixed(1)} on average. Every longer hold tested below lost the edge.</li>}
-          {STOCK_WAIT?.siteSentence && <li>Timing, from the registered waiting test on large US companies: {STOCK_WAIT.siteSentence}</li>}
-          {guarded && <li>Holding winners only while the average stock is above its ten-month average: edge {pc(guarded.first.gap)} then {pc(guarded.second.gap)} a month, worst fall {pc(guarded.top.worstFall, 0)}. Verdict: {guarded.verdict}.</li>}
-          <li>{factorResults.notes[0]}</li>
-          <li>
-            {rec && rec.months > 0
-              ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (${pc(rec.top ?? 0)} against ${pc(rec.all ?? 0)}).`
-              : `Each month's list is written down and graded a month later against every stock scanned. ${rec?.pending ?? 0} waiting; none graded yet.`}
-          </li>
-          <li>The list is the same for everyone. It knows nothing about your situation, and a candidate is not a promise.</li>
-        </ul>
+        </Fold>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
@@ -3338,193 +3364,6 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         )}
       </section>
 
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">The same rule on complete data</h2>
-          <p className="text-xs text-muted">
-            Kenneth French's data library publishes this rule on every US-listed stock, including the ones that later failed. Edge is the top tenth's monthly return minus the average of all ten tenths. The bar is the same: two standard errors in both halves.
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Years and weighting</th>
-                <th className="px-2 py-2 font-medium">Edge, first half</th>
-                <th className="px-2 py-2 font-medium">Second half</th>
-                <th className="px-2 py-2 font-medium">Last 5 years</th>
-                <th className="px-2 py-2 font-medium">Top tenth, a year</th>
-                <th className="px-2 py-2 font-medium">Average, a year</th>
-                <th className="px-4 py-2 font-medium">Verdict</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {frenchResults.rows.map((row) => (
-                <tr key={`${row.weight}-${row.span}`} className="border-t border-border">
-                  <td className="px-4 py-2 font-sans">
-                    {row.spanLabel}
-                    <span className="block text-xs text-muted">{row.weightLabel}. {row.from} to {row.to}.</span>
-                  </td>
-                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.top.yearly, 1)}</td>
-                  <td className="px-2 py-2 text-muted">{pc(row.average.yearly, 1)}</td>
-                  <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
-          {lead && outside.equal && <li>This site's own history shows the top tenth earning {pc(lead.top.yearly, 0)} a year by simple average since 2001. On complete data it compounded at {pc(outside.equal.top.yearly, 1)}, against {pc(outside.equal.average.yearly, 1)} for the average. The difference is the companies that failed.</li>}
-          <li>The two tests are not identical. French sorts every listed stock, tiny ones included, into tenths set by New York Stock Exchange companies; this site ranks about 2,400 companies worth $1 billion or more today. The complete data is still the one to believe.</li>
-          {(() => {
-            const big = frenchResults.bigMomentum.find((row) => row.span === "ours");
-            return big ? <li>To close that gap, the rule was also run among the biggest fifth of companies only, weighted by size, which is the nearest complete-data match to this site's list: {pc(big.first.gap, 2)} then {pc(big.second.gap, 2)} a month since {big.from.slice(0, 4)} ({big.first.t.toFixed(1)} and {big.second.t.toFixed(1)} standard errors). {big.verdict === "holds in both halves" ? "It held." : "No edge there either, so the pretend account no longer follows this list."}</li> : null;
-          })()}
-          <li>Source: {frenchResults.note} Re-run with <span className="font-mono">npm run backtest:french</span>.</li>
-        </ul>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">{frenchResults.rules.length} stock rules on complete data</h2>
-          <p className="text-xs text-muted">
-            The best-known ways of picking stocks, each from the same library, failed companies included. For every rule the tenth that published research favors was fixed before scoring. Edge is that tenth's monthly return minus the average of all ten, with every stock counted the same.
-            {(() => {
-              const since = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves")).length;
-              const ever = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "all" && row.verdict === "holds in both halves")).length;
-              return ` Since 2001, ${since === 0 ? "none" : since} of the ${frenchResults.rules.length} cleared the bar. Over each rule's whole record, ${ever} did.`;
-            })()}
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Rule</th>
-                <th className="px-2 py-2 font-medium">Since 2001, each half</th>
-                <th className="px-2 py-2 font-medium">Verdict</th>
-                <th className="px-2 py-2 font-medium">Whole record, each half</th>
-                <th className="px-2 py-2 font-medium">Verdict</th>
-                <th className="px-2 py-2 font-medium">Last 5 years</th>
-                <th className="px-4 py-2 font-medium">Weighted by size</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {frenchResults.rules.map((rule) => {
-                const cell = (span: string, weight: string) => rule.rows.find((row) => row.span === span && row.weight === weight);
-                const ours = cell("ours", "equal");
-                const all = cell("all", "equal");
-                const sized = [cell("ours", "value"), cell("all", "value")];
-                const tone = (verdict?: string) => (verdict?.startsWith("holds") ? "text-up" : verdict?.startsWith("backwards") ? "text-down" : "text-muted");
-                const short = (verdict?: string) => (verdict ? verdict.replace(" in both halves", "") : "—");
-                return (
-                  <tr key={rule.id} className="border-t border-border">
-                    <td className="px-4 py-2 font-sans">
-                      {rule.label}
-                      <span className="block text-xs text-muted">{rule.blurb} {rule.need === "filings" ? "Needs company filings to rank." : "Can be ranked from prices."}</span>
-                    </td>
-                    <td className="px-2 py-2">{ours ? <>{pc(ours.first.gap, 2)} <span className="text-muted">({ours.first.t.toFixed(1)})</span>, {pc(ours.second.gap, 2)} <span className="text-muted">({ours.second.t.toFixed(1)})</span></> : "—"}</td>
-                    <td className={`px-2 py-2 font-sans ${tone(ours?.verdict)}`}>{short(ours?.verdict)}</td>
-                    <td className="px-2 py-2">{all ? <>{pc(all.first.gap, 2)} <span className="text-muted">({all.first.t.toFixed(1)})</span>, {pc(all.second.gap, 2)} <span className="text-muted">({all.second.t.toFixed(1)})</span><span className="block text-xs text-muted">from {all.from.slice(0, 4)}</span></> : "—"}</td>
-                    <td className={`px-2 py-2 font-sans ${tone(all?.verdict)}`}>{short(all?.verdict)}</td>
-                    <td className="px-2 py-2">{ours ? pc(ours.recent.gap, 2) : "—"}</td>
-                    <td className="px-4 py-2 font-sans text-muted">{sized.map((row) => short(row?.verdict)).join(" since 2001, ")} overall</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
-          <li className="text-fg">On complete data, no well-known way of picking stocks has beaten the average stock reliably since 2001. The ones that worked over the long record earned most of it decades ago.</li>
-          <li>The figure in brackets is the edge in standard errors; the bar is 2 in both halves. With {frenchResults.rules.length} rules and two spans, one or two would be expected to pass by luck alone, so a lone pass deserves doubt as well.</li>
-          <li>This is why the site's own stock tests need this check: its history holds only survivors, and that alone can make a rule look good.</li>
-          <li>These are tenths of all listed stocks, re-sorted every month or year by the library. They are returns of groups, before any trading cost.</li>
-        </ul>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">The closing test: {signalResults.rows.length - 1} published signals that are not price or ratio sorts</h2>
-          <p className="text-xs text-muted">
-            Earnings surprises, the reaction to earnings, revenue surprises, short interest, financial strength and analyst revisions: the stock signals with the best published evidence, on complete data from {signalResults.from} to {signalResults.to}. The list, the yardstick, the cost and the pass rule were written down and committed on {signalResults.registered}, before any return was downloaded. Edge is the favored tenth's monthly return minus the market's, with companies weighted by size, which is the form a small account could hold.
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Signal</th>
-                <th className="px-2 py-2 font-medium">Weighted by size, each half</th>
-                <th className="px-2 py-2 font-medium">Smallest edge it could have shown</th>
-                <th className="px-2 py-2 font-medium">Every stock equal, each half</th>
-                <th className="px-4 py-2 font-medium">Verdict</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {signalResults.rows.map((row) => {
-                const cell = (side: (typeof row)["sized"]) => (side.months < 120 ? <span className="font-sans text-muted">too few months to read</span> : <>{pc(side.first.gap, 2)} <span className="text-muted">({side.first.t.toFixed(1)})</span>, {pc(side.second.gap, 2)} <span className="text-muted">({side.second.t.toFixed(1)})</span></>);
-                const needed = Math.max(row.sized.first.needed, row.sized.second.needed) * 12;
-                return (
-                  <tr key={row.id} className="border-t border-border">
-                    <td className="px-4 py-2 font-sans">
-                      {row.id === "composite" ? "All eight together" : row.id}
-                      <span className="block text-xs text-muted">{row.what}</span>
-                    </td>
-                    <td className="px-2 py-2">{cell(row.sized)}</td>
-                    <td className="px-2 py-2">about {(needed * 100).toFixed(0)}% a year</td>
-                    <td className="px-2 py-2">{cell(row.equal)}</td>
-                    <td className={`px-4 py-2 font-sans ${row.verdict === "usable" ? "text-up" : "text-muted"}`}>{row.verdict}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
-          <li className="text-fg">
-            {signalResults.usable.length
-              ? `${signalResults.usable.join(", ")} passed in a usable form.`
-              : `None passed in a form a small account could use. Weighted by size, no signal reached two standard errors in both halves even before costs. With these eight added to the ${signalResults.earlierTries} rules above, ${signalResults.earlierTries + signalResults.rows.length - 1} well-known ways of picking stocks have now failed on complete data since 2001, and this site has stopped looking for one in free data.`}
-          </li>
-          {signalResults.real.length > 0 && (
-            <li>
-              "Real but not usable" ({signalResults.real.map((id) => (id === "composite" ? "all eight together" : id)).join(", ")}): it passed only with every stock counted equally, which is dominated by small companies that are costly to trade.
-              {(() => {
-                const all = signalResults.rows.find((row) => row.id === "composite");
-                const net = all?.equal.net.find((n) => n.cost === signalResults.passCost);
-                return net ? ` At a cost of ${(net.cost * 100).toFixed(1)}% a round trip, all eight together were left with ${pc(net.first.gap, 2)} then ${pc(net.second.gap, 2)} a month, which ${net.passes ? "still passes" : "no longer passes"}.` : "";
-              })()}
-            </li>
-          )}
-          <li>"Smallest edge it could have shown" is the gap that would have reached two standard errors in the noisier half. A fail means no edge above that size, not proof of none. Edges after publication are usually 1 to 3% a year, well under what 25 years of data can detect.</li>
-          <li>Source: {signalResults.source}. These are returns of groups of stocks, not a list this site could show. Re-run with <span className="font-mono">npm run backtest:signals</span>; the registered rules are in <span className="font-mono">research/register.json</span>.</li>
-        </ul>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">Every variable that was checked</h2>
-          <p className="text-xs text-muted">{checks.length} things were scored for picking or timing a stock. {checks.filter((c) => c.used === "used").length} decide what is on this page, {checks.filter((c) => c.used === "shown").length} are shown as a marker, and the rest were dropped because they did not hold up.</p>
-        </div>
-        <ul className="divide-y divide-border">
-          {checks.map((check) => (
-            <li key={check.name} className="flex gap-3 px-4 py-2.5 text-sm">
-              <span className={`mt-0.5 h-fit w-16 shrink-0 rounded-full border px-2 py-0.5 text-center text-xs uppercase tracking-wider ${check.used === "used" ? "border-up/50 text-up" : check.used === "shown" ? "border-primary/50 text-primary" : "border-border text-muted"}`}>{check.used === "used" ? "Used" : check.used === "shown" ? "Marker" : "Dropped"}</span>
-              <span>
-                <span className="font-medium">{check.name}.</span> <span className="text-muted">{check.found}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="border-t border-border px-4 py-3 text-xs text-muted">
-          Not on this site at all, so nothing here speaks to them: company earnings and guidance, valuation, analyst ratings, insider and fund buying, options activity, and the tone of news. A name can be on this list and be poor on any of those.
-        </p>
-      </section>
-
       {left.length > 0 && (
         <section className="rounded-xl border border-border bg-surface">
           <div className="border-b border-border px-4 py-3">
@@ -3541,223 +3380,6 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           </div>
         </section>
       )}
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">How long to hold</h2>
-          <p className="text-xs text-muted">
-            {playsCompare.holds.length} exit rules. Each buys a stock the month it enters the top tenth and keeps it until the stated exit. Edge is the held group's monthly return minus the average stock's. A rule holds only at two standard errors in both halves. {outside.confirmed ? "" : SURVIVOR_NOTE}
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Exit</th>
-                <th className="px-2 py-2 font-medium">Typical hold</th>
-                <th className="px-2 py-2 font-medium">Edge, first half</th>
-                <th className="px-2 py-2 font-medium">Second half</th>
-                <th className="px-2 py-2 font-medium">Last 5 years</th>
-                <th className="px-2 py-2 font-medium">A year / worst fall</th>
-                <th className="px-4 py-2 font-medium">Verdict</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {playsCompare.holds.map((row) => (
-                <tr key={row.id} className="border-t border-border">
-                  <td className="px-4 py-2 font-sans">
-                    {row.label}
-                    <span className="block text-xs text-muted">{row.blurb} About {row.size} held at a time.</span>
-                  </td>
-                  <td className="px-2 py-2">{row.medianStay} months <span className="text-muted">(mean {row.meanStay.toFixed(1)})</span></td>
-                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.yearly, 0)} / {pc(row.worstFall, 0)}</td>
-                  <td className={`px-4 py-2 font-sans ${row.holds ? "text-up" : "text-muted"}`}>{row.holds ? "holds in both halves" : "edge lost"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
-          <li>The typical hold is how long names actually stayed under each rule, not a promise for any one of them. Some left after a month; a few stayed for years.</li>
-          <li>No trading cost or tax is charged. Selling after a couple of months is costly on both counts, and that cost comes straight out of the edge.</li>
-          <li>Whether a name was new to the list or had been on it for months made no difference that cleared the bar; both are in the table below.</li>
-        </ul>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">And the stocks that are not on the list?</h2>
-          <p className="text-xs text-muted">Three groups, each held for the following month against the average stock. {outside.confirmed ? "" : SURVIVOR_NOTE}</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Group</th>
-                <th className="px-2 py-2 font-medium">Against the average, first half</th>
-                <th className="px-2 py-2 font-medium">Second half</th>
-                <th className="px-2 py-2 font-medium">Last 5 years</th>
-                <th className="px-4 py-2 font-medium">Verdict</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {playsCompare.groups.map((row) => (
-                <tr key={row.id} className="border-t border-border">
-                  <td className="px-4 py-2 font-sans">
-                    {row.label}
-                    <span className="block text-xs text-muted">{row.blurb} About {row.size.toLocaleString()} stocks.</span>
-                  </td>
-                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
-                  <td className="px-4 py-2 font-sans text-muted">{row.verdict}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
-          <li>A stock that drops off the list went on to do about what the average stock did. Dropping off means the edge is gone; it is not a sign the stock will fall.</li>
-          <li>The weakest tenth looks strong here, and that is the missing-companies problem in plain view: the past year's worst stocks that went on to fail are not in this history, so only the ones that recovered are counted. It is not a reason to buy losers, and it did not clear the bar anyway.</li>
-          <li>The middle trails the average only because both ends sit above it.</li>
-        </ul>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">Can the list be narrowed?</h2>
-          <p className="text-xs text-muted">
-            {playsCompare.rows.length} ways of keeping about half of the list, each scored against the whole list from {playsCompare.from} to {playsCompare.to}. A narrower list earns a marker above only by beating the list it came from at two standard errors in both halves. {outside.confirmed ? "" : SURVIVOR_NOTE}
-            {double ? ` Stocks that are also six-month winners did: ${pc(double.first.gap, 2)} then ${pc(double.second.gap, 2)} a month more than the list.` : ""}
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Kept</th>
-                <th className="px-2 py-2 font-medium">Against the list, first half</th>
-                <th className="px-2 py-2 font-medium">Second half</th>
-                <th className="px-2 py-2 font-medium">Last 5 years</th>
-                <th className="px-2 py-2 font-medium">A year / swing / worst fall</th>
-                <th className="px-2 py-2 font-medium">Return per unit of swing</th>
-                <th className="px-4 py-2 font-medium">Verdict</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {playsCompare.rows.map((row) => (
-                <tr key={row.id} className="border-t border-border">
-                  <td className="px-4 py-2 font-sans">
-                    {row.label}
-                    <span className="block text-xs text-muted">{row.blurb} About {row.size} stocks.</span>
-                  </td>
-                  <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                  <td className="px-2 py-2">{row.recent[0] ? <>{pc(row.recent[0].gap, 2)} <span className="text-muted">({row.recent[0].t.toFixed(1)} se)</span></> : "—"}</td>
-                  <td className="px-2 py-2">{pc(row.kept.yearly, 0)} / {(row.kept.swing * 100).toFixed(0)}% / {pc(row.kept.worstFall, 0)}</td>
-                  <td className="px-2 py-2">{(row.kept.yearly / row.kept.swing).toFixed(2)}</td>
-                  <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("better") ? "text-up" : row.verdict.startsWith("worse") ? "text-down" : "text-muted"}`}>{row.verdict}</td>
-                </tr>
-              ))}
-              {playsCompare.rows[0] && (
-                <tr className="border-t border-border text-muted">
-                  <td className="px-4 py-2 font-sans">The whole list</td>
-                  <td className="px-2 py-2">—</td>
-                  <td className="px-2 py-2">—</td>
-                  <td className="px-2 py-2">—</td>
-                  <td className="px-2 py-2">{pc(playsCompare.rows[0].list.yearly, 0)} / {(playsCompare.rows[0].list.swing * 100).toFixed(0)}% / {pc(playsCompare.rows[0].list.worstFall, 0)}</td>
-                  <td className="px-2 py-2">{(playsCompare.rows[0].list.yearly / playsCompare.rows[0].list.swing).toFixed(2)}</td>
-                  <td className="px-4 py-2 font-sans">the yardstick</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
-          <li>Trying {playsCompare.rows.length} ideas makes it likelier that one clears the bar by luck, so treat a pass here as weaker than a pass on the first try.</li>
-          <li>The narrower lists that won also swing more and fell further than the list they came from.</li>
-          {double?.recent[0] && <li>Over the last five years alone, the six-month marker added {pc(double.recent[0].gap, 2)} a month ({double.recent[0].t.toFixed(1)} standard errors). {double.recent[0].t >= 2 ? "It has kept its edge recently." : "That is far smaller than over the whole history, so most of its edge may be gone. Read the marker as a description, not a reason."}</li>}
-          <li>The missing-companies problem applies with more force to the most extreme winners. Returns here are lifted by it.</li>
-          <li>Re-run with <span className="font-mono">npm run compare:plays</span>.</li>
-        </ul>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">How long a name stays good</h2>
-          <p className="text-xs text-muted">
-            One month's list followed into later months, each against the average stock over the same month. About {Math.round(playsCompare.carried * 100)}% of a list is still on the next month's list. {outside.confirmed ? "" : SURVIVOR_NOTE}
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-5">
-          {playsCompare.decay.map((d) => (
-            <div key={d.lag} className="bg-surface px-4 py-3">
-              <p className="text-xs uppercase tracking-wider text-muted">{d.lag === 1 ? "First month" : `Month ${d.lag}`}</p>
-              <p className={`mt-1 font-mono text-lg ${d.holds ? "text-up" : "text-muted"}`}>{pc(d.first.gap, 2)} · {pc(d.second.gap, 2)}</p>
-              <p className="text-xs text-muted">{d.first.t.toFixed(2)} and {d.second.t.toFixed(2)} standard errors against a bar of 2. {d.holds ? "Holds." : "Does not clear the bar."}</p>
-            </div>
-          ))}
-        </div>
-        <p className="border-t border-border px-4 py-3 text-xs text-muted">
-          Each cell shows the first and second half of history. {(() => {
-            const last = [...playsCompare.decay].reverse().find((d) => d.holds);
-            return last ? `The edge clears the bar only through month ${last.lag} after a list is formed, so a name that has dropped off the current list is no longer a candidate here.` : "The edge did not clear the bar at any distance.";
-          })()}
-        </p>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">Every rule that was tested</h2>
-          <p className="text-xs text-muted">
-            {factorResults.rows.length} rules, each run on {factorResults.stocks.toLocaleString()} stocks month by month from {factorResults.from} to {factorResults.to}. Edge is the top tenth's monthly return minus the average stock's. A rule is proven only at two standard errors in both halves.
-          </p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Rule</th>
-                <th className="px-2 py-2 font-medium">Edge, first half</th>
-                <th className="px-2 py-2 font-medium">Edge, second half</th>
-                <th className="px-2 py-2 font-medium">Beat the average</th>
-                <th className="px-2 py-2 font-medium">Top tenth: a year / worst fall</th>
-                <th className="px-2 py-2 font-medium">Every stock</th>
-                <th className="px-4 py-2 font-medium">Verdict</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {factorResults.rows.map((row) => {
-                const f = FACTORS.find((x) => x.id === row.id);
-                return (
-                  <tr key={row.id} className="border-t border-border">
-                    <td className="px-4 py-2 font-sans">
-                      {f?.label ?? (row.id === "momentum+sectors" ? "Twelve-month winners, spread across sectors" : "Twelve-month winners, market in an uptrend")}
-                      <span className="block text-xs text-muted">{f?.blurb ?? (row.id === "momentum+sectors" ? "The top tenth inside each sector, so the list is not all one industry." : "The same rule, held only while the average stock is above its ten-month average.")}</span>
-                    </td>
-                    <td className="px-2 py-2">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
-                    <td className="px-2 py-2">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                    <td className="px-2 py-2">{Math.round(row.winMonths * 100)}% of months</td>
-                    <td className="px-2 py-2">{pc(row.top.yearly, 0)} / {pc(row.top.worstFall, 0)}</td>
-                    <td className="px-2 py-2 text-muted">{pc(row.all.yearly, 0)} / {pc(row.all.worstFall, 0)}</td>
-                    <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
-          {factorResults.notes.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-          <li>The yearly figures in this table are twelve times the average month. That runs higher than what the money would have compounded to, and far higher than the complete-data figures above.</li>
-          <li>Re-run with <span className="font-mono">npm run backtest:factors</span>. It takes several minutes.</li>
-        </ul>
-      </section>
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-4 py-3">
@@ -3821,6 +3443,415 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           </Fold>
         )}
       </section>
+
+      <Fold summary="How this was tested" hint="complete data, every rule and variable, holding periods" className="rounded-xl border border-border bg-surface">
+        <div className="space-y-4">
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">The same rule on complete data</h2>
+              <p className="text-xs text-muted">
+                Kenneth French's data library publishes this rule on every US-listed stock, including the ones that later failed. Edge is the top tenth's monthly return minus the average of all ten tenths. The bar is the same: two standard errors in both halves.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Years and weighting</th>
+                    <th className="px-2 py-2 font-medium">Edge, first half</th>
+                    <th className="px-2 py-2 font-medium">Second half</th>
+                    <th className="px-2 py-2 font-medium">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium">Top tenth, a year</th>
+                    <th className="px-2 py-2 font-medium">Average, a year</th>
+                    <th className="px-4 py-2 font-medium">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {frenchResults.rows.map((row) => (
+                    <tr key={`${row.weight}-${row.span}`} className="border-t border-border">
+                      <td className="px-4 py-2 font-sans">
+                        {row.spanLabel}
+                        <span className="block text-xs text-muted">{row.weightLabel}. {row.from} to {row.to}.</span>
+                      </td>
+                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.top.yearly, 1)}</td>
+                      <td className="px-2 py-2 text-muted">{pc(row.average.yearly, 1)}</td>
+                      <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+              {lead && outside.equal && <li>This site's own history shows the top tenth earning {pc(lead.top.yearly, 0)} a year by simple average since 2001. On complete data it compounded at {pc(outside.equal.top.yearly, 1)}, against {pc(outside.equal.average.yearly, 1)} for the average. The difference is the companies that failed.</li>}
+              <li>The two tests are not identical. French sorts every listed stock, tiny ones included, into tenths set by New York Stock Exchange companies; this site ranks about 2,400 companies worth $1 billion or more today. The complete data is still the one to believe.</li>
+              {(() => {
+                const big = frenchResults.bigMomentum.find((row) => row.span === "ours");
+                return big ? <li>To close that gap, the rule was also run among the biggest fifth of companies only, weighted by size, which is the nearest complete-data match to this site's list: {pc(big.first.gap, 2)} then {pc(big.second.gap, 2)} a month since {big.from.slice(0, 4)} ({big.first.t.toFixed(1)} and {big.second.t.toFixed(1)} standard errors). {big.verdict === "holds in both halves" ? "It held." : "No edge there either, so the pretend account no longer follows this list."}</li> : null;
+              })()}
+              <li>Source: {frenchResults.note} Re-run with <span className="font-mono">npm run backtest:french</span>.</li>
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">{frenchResults.rules.length} stock rules on complete data</h2>
+              <p className="text-xs text-muted">
+                The best-known ways of picking stocks, each from the same library, failed companies included. For every rule the tenth that published research favors was fixed before scoring. Edge is that tenth's monthly return minus the average of all ten, with every stock counted the same.
+                {(() => {
+                  const since = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "ours" && row.verdict === "holds in both halves")).length;
+                  const ever = frenchResults.rules.filter((rule) => rule.rows.some((row) => row.span === "all" && row.verdict === "holds in both halves")).length;
+                  return ` Since 2001, ${since === 0 ? "none" : since} of the ${frenchResults.rules.length} cleared the bar. Over each rule's whole record, ${ever} did.`;
+                })()}
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Rule</th>
+                    <th className="px-2 py-2 font-medium">Since 2001, each half</th>
+                    <th className="px-2 py-2 font-medium">Verdict</th>
+                    <th className="px-2 py-2 font-medium">Whole record, each half</th>
+                    <th className="px-2 py-2 font-medium">Verdict</th>
+                    <th className="px-2 py-2 font-medium">Last 5 years</th>
+                    <th className="px-4 py-2 font-medium">Weighted by size</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {frenchResults.rules.map((rule) => {
+                    const cell = (span: string, weight: string) => rule.rows.find((row) => row.span === span && row.weight === weight);
+                    const ours = cell("ours", "equal");
+                    const all = cell("all", "equal");
+                    const sized = [cell("ours", "value"), cell("all", "value")];
+                    const tone = (verdict?: string) => (verdict?.startsWith("holds") ? "text-up" : verdict?.startsWith("backwards") ? "text-down" : "text-muted");
+                    const short = (verdict?: string) => (verdict ? verdict.replace(" in both halves", "") : "—");
+                    return (
+                      <tr key={rule.id} className="border-t border-border">
+                        <td className="px-4 py-2 font-sans">
+                          {rule.label}
+                          <span className="block text-xs text-muted">{rule.blurb} {rule.need === "filings" ? "Needs company filings to rank." : "Can be ranked from prices."}</span>
+                        </td>
+                        <td className="px-2 py-2">{ours ? <>{pc(ours.first.gap, 2)} <span className="text-muted">({ours.first.t.toFixed(1)})</span>, {pc(ours.second.gap, 2)} <span className="text-muted">({ours.second.t.toFixed(1)})</span></> : "—"}</td>
+                        <td className={`px-2 py-2 font-sans ${tone(ours?.verdict)}`}>{short(ours?.verdict)}</td>
+                        <td className="px-2 py-2">{all ? <>{pc(all.first.gap, 2)} <span className="text-muted">({all.first.t.toFixed(1)})</span>, {pc(all.second.gap, 2)} <span className="text-muted">({all.second.t.toFixed(1)})</span><span className="block text-xs text-muted">from {all.from.slice(0, 4)}</span></> : "—"}</td>
+                        <td className={`px-2 py-2 font-sans ${tone(all?.verdict)}`}>{short(all?.verdict)}</td>
+                        <td className="px-2 py-2">{ours ? pc(ours.recent.gap, 2) : "—"}</td>
+                        <td className="px-4 py-2 font-sans text-muted">{sized.map((row) => short(row?.verdict)).join(" since 2001, ")} overall</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+              <li className="text-fg">On complete data, no well-known way of picking stocks has beaten the average stock reliably since 2001. The ones that worked over the long record earned most of it decades ago.</li>
+              <li>The figure in brackets is the edge in standard errors; the bar is 2 in both halves. With {frenchResults.rules.length} rules and two spans, one or two would be expected to pass by luck alone, so a lone pass deserves doubt as well.</li>
+              <li>This is why the site's own stock tests need this check: its history holds only survivors, and that alone can make a rule look good.</li>
+              <li>These are tenths of all listed stocks, re-sorted every month or year by the library. They are returns of groups, before any trading cost.</li>
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">The closing test: {signalResults.rows.length - 1} published signals that are not price or ratio sorts</h2>
+              <p className="text-xs text-muted">
+                Earnings surprises, the reaction to earnings, revenue surprises, short interest, financial strength and analyst revisions: the stock signals with the best published evidence, on complete data from {signalResults.from} to {signalResults.to}. The list, the yardstick, the cost and the pass rule were written down and committed on {signalResults.registered}, before any return was downloaded. Edge is the favored tenth's monthly return minus the market's, with companies weighted by size, which is the form a small account could hold.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Signal</th>
+                    <th className="px-2 py-2 font-medium">Weighted by size, each half</th>
+                    <th className="px-2 py-2 font-medium">Smallest edge it could have shown</th>
+                    <th className="px-2 py-2 font-medium">Every stock equal, each half</th>
+                    <th className="px-4 py-2 font-medium">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {signalResults.rows.map((row) => {
+                    const cell = (side: (typeof row)["sized"]) => (side.months < 120 ? <span className="font-sans text-muted">too few months to read</span> : <>{pc(side.first.gap, 2)} <span className="text-muted">({side.first.t.toFixed(1)})</span>, {pc(side.second.gap, 2)} <span className="text-muted">({side.second.t.toFixed(1)})</span></>);
+                    const needed = Math.max(row.sized.first.needed, row.sized.second.needed) * 12;
+                    return (
+                      <tr key={row.id} className="border-t border-border">
+                        <td className="px-4 py-2 font-sans">
+                          {row.id === "composite" ? "All eight together" : row.id}
+                          <span className="block text-xs text-muted">{row.what}</span>
+                        </td>
+                        <td className="px-2 py-2">{cell(row.sized)}</td>
+                        <td className="px-2 py-2">about {(needed * 100).toFixed(0)}% a year</td>
+                        <td className="px-2 py-2">{cell(row.equal)}</td>
+                        <td className={`px-4 py-2 font-sans ${row.verdict === "usable" ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+              <li className="text-fg">
+                {signalResults.usable.length
+                  ? `${signalResults.usable.join(", ")} passed in a usable form.`
+                  : `None passed in a form a small account could use. Weighted by size, no signal reached two standard errors in both halves even before costs. With these eight added to the ${signalResults.earlierTries} rules above, ${signalResults.earlierTries + signalResults.rows.length - 1} well-known ways of picking stocks have now failed on complete data since 2001, and this site has stopped looking for one in free data.`}
+              </li>
+              {signalResults.real.length > 0 && (
+                <li>
+                  "Real but not usable" ({signalResults.real.map((id) => (id === "composite" ? "all eight together" : id)).join(", ")}): it passed only with every stock counted equally, which is dominated by small companies that are costly to trade.
+                  {(() => {
+                    const all = signalResults.rows.find((row) => row.id === "composite");
+                    const net = all?.equal.net.find((n) => n.cost === signalResults.passCost);
+                    return net ? ` At a cost of ${(net.cost * 100).toFixed(1)}% a round trip, all eight together were left with ${pc(net.first.gap, 2)} then ${pc(net.second.gap, 2)} a month, which ${net.passes ? "still passes" : "no longer passes"}.` : "";
+                  })()}
+                </li>
+              )}
+              <li>"Smallest edge it could have shown" is the gap that would have reached two standard errors in the noisier half. A fail means no edge above that size, not proof of none. Edges after publication are usually 1 to 3% a year, well under what 25 years of data can detect.</li>
+              <li>Source: {signalResults.source}. These are returns of groups of stocks, not a list this site could show. Re-run with <span className="font-mono">npm run backtest:signals</span>; the registered rules are in <span className="font-mono">research/register.json</span>.</li>
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Every variable that was checked</h2>
+              <p className="text-xs text-muted">{checks.length} things were scored for picking or timing a stock. {checks.filter((c) => c.used === "used").length} decide what is on this page, {checks.filter((c) => c.used === "shown").length} are shown as a marker, and the rest were dropped because they did not hold up.</p>
+            </div>
+            <ul className="divide-y divide-border">
+              {checks.map((check) => (
+                <li key={check.name} className="flex gap-3 px-4 py-2.5 text-sm">
+                  <span className={`mt-0.5 h-fit w-16 shrink-0 rounded-full border px-2 py-0.5 text-center text-xs uppercase tracking-wider ${check.used === "used" ? "border-up/50 text-up" : check.used === "shown" ? "border-primary/50 text-primary" : "border-border text-muted"}`}>{check.used === "used" ? "Used" : check.used === "shown" ? "Marker" : "Dropped"}</span>
+                  <span>
+                    <span className="font-medium">{check.name}.</span> <span className="text-muted">{check.found}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="border-t border-border px-4 py-3 text-xs text-muted">
+              Not on this site at all, so nothing here speaks to them: company earnings and guidance, valuation, analyst ratings, insider and fund buying, options activity, and the tone of news. A name can be on this list and be poor on any of those.
+            </p>
+          </section>
+
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">How long to hold</h2>
+              <p className="text-xs text-muted">
+                {playsCompare.holds.length} exit rules. Each buys a stock the month it enters the top tenth and keeps it until the stated exit. Edge is the held group's monthly return minus the average stock's. A rule holds only at two standard errors in both halves. {outside.confirmed ? "" : SURVIVOR_NOTE}
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Exit</th>
+                    <th className="px-2 py-2 font-medium">Typical hold</th>
+                    <th className="px-2 py-2 font-medium">Edge, first half</th>
+                    <th className="px-2 py-2 font-medium">Second half</th>
+                    <th className="px-2 py-2 font-medium">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium">A year / worst fall</th>
+                    <th className="px-4 py-2 font-medium">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {playsCompare.holds.map((row) => (
+                    <tr key={row.id} className="border-t border-border">
+                      <td className="px-4 py-2 font-sans">
+                        {row.label}
+                        <span className="block text-xs text-muted">{row.blurb} About {row.size} held at a time.</span>
+                      </td>
+                      <td className="px-2 py-2">{row.medianStay} months <span className="text-muted">(mean {row.meanStay.toFixed(1)})</span></td>
+                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.yearly, 0)} / {pc(row.worstFall, 0)}</td>
+                      <td className={`px-4 py-2 font-sans ${row.holds ? "text-up" : "text-muted"}`}>{row.holds ? "holds in both halves" : "edge lost"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+              <li>The typical hold is how long names actually stayed under each rule, not a promise for any one of them. Some left after a month; a few stayed for years.</li>
+              <li>No trading cost or tax is charged. Selling after a couple of months is costly on both counts, and that cost comes straight out of the edge.</li>
+              <li>Whether a name was new to the list or had been on it for months made no difference that cleared the bar; both are in the table below.</li>
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">And the stocks that are not on the list?</h2>
+              <p className="text-xs text-muted">Three groups, each held for the following month against the average stock. {outside.confirmed ? "" : SURVIVOR_NOTE}</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Group</th>
+                    <th className="px-2 py-2 font-medium">Against the average, first half</th>
+                    <th className="px-2 py-2 font-medium">Second half</th>
+                    <th className="px-2 py-2 font-medium">Last 5 years</th>
+                    <th className="px-4 py-2 font-medium">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {playsCompare.groups.map((row) => (
+                    <tr key={row.id} className="border-t border-border">
+                      <td className="px-4 py-2 font-sans">
+                        {row.label}
+                        <span className="block text-xs text-muted">{row.blurb} About {row.size.toLocaleString()} stocks.</span>
+                      </td>
+                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.recent.gap, 2)} <span className="text-muted">({row.recent.t.toFixed(1)} se)</span></td>
+                      <td className="px-4 py-2 font-sans text-muted">{row.verdict}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+              <li>A stock that drops off the list went on to do about what the average stock did. Dropping off means the edge is gone; it is not a sign the stock will fall.</li>
+              <li>The weakest tenth looks strong here, and that is the missing-companies problem in plain view: the past year's worst stocks that went on to fail are not in this history, so only the ones that recovered are counted. It is not a reason to buy losers, and it did not clear the bar anyway.</li>
+              <li>The middle trails the average only because both ends sit above it.</li>
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Can the list be narrowed?</h2>
+              <p className="text-xs text-muted">
+                {playsCompare.rows.length} ways of keeping about half of the list, each scored against the whole list from {playsCompare.from} to {playsCompare.to}. A narrower list earns a marker above only by beating the list it came from at two standard errors in both halves. {outside.confirmed ? "" : SURVIVOR_NOTE}
+                {double ? ` Stocks that are also six-month winners did: ${pc(double.first.gap, 2)} then ${pc(double.second.gap, 2)} a month more than the list.` : ""}
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Kept</th>
+                    <th className="px-2 py-2 font-medium">Against the list, first half</th>
+                    <th className="px-2 py-2 font-medium">Second half</th>
+                    <th className="px-2 py-2 font-medium">Last 5 years</th>
+                    <th className="px-2 py-2 font-medium">A year / swing / worst fall</th>
+                    <th className="px-2 py-2 font-medium">Return per unit of swing</th>
+                    <th className="px-4 py-2 font-medium">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {playsCompare.rows.map((row) => (
+                    <tr key={row.id} className="border-t border-border">
+                      <td className="px-4 py-2 font-sans">
+                        {row.label}
+                        <span className="block text-xs text-muted">{row.blurb} About {row.size} stocks.</span>
+                      </td>
+                      <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                      <td className="px-2 py-2">{row.recent[0] ? <>{pc(row.recent[0].gap, 2)} <span className="text-muted">({row.recent[0].t.toFixed(1)} se)</span></> : "—"}</td>
+                      <td className="px-2 py-2">{pc(row.kept.yearly, 0)} / {(row.kept.swing * 100).toFixed(0)}% / {pc(row.kept.worstFall, 0)}</td>
+                      <td className="px-2 py-2">{(row.kept.yearly / row.kept.swing).toFixed(2)}</td>
+                      <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("better") ? "text-up" : row.verdict.startsWith("worse") ? "text-down" : "text-muted"}`}>{row.verdict}</td>
+                    </tr>
+                  ))}
+                  {playsCompare.rows[0] && (
+                    <tr className="border-t border-border text-muted">
+                      <td className="px-4 py-2 font-sans">The whole list</td>
+                      <td className="px-2 py-2">—</td>
+                      <td className="px-2 py-2">—</td>
+                      <td className="px-2 py-2">—</td>
+                      <td className="px-2 py-2">{pc(playsCompare.rows[0].list.yearly, 0)} / {(playsCompare.rows[0].list.swing * 100).toFixed(0)}% / {pc(playsCompare.rows[0].list.worstFall, 0)}</td>
+                      <td className="px-2 py-2">{(playsCompare.rows[0].list.yearly / playsCompare.rows[0].list.swing).toFixed(2)}</td>
+                      <td className="px-4 py-2 font-sans">the yardstick</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+              <li>Trying {playsCompare.rows.length} ideas makes it likelier that one clears the bar by luck, so treat a pass here as weaker than a pass on the first try.</li>
+              <li>The narrower lists that won also swing more and fell further than the list they came from.</li>
+              {double?.recent[0] && <li>Over the last five years alone, the six-month marker added {pc(double.recent[0].gap, 2)} a month ({double.recent[0].t.toFixed(1)} standard errors). {double.recent[0].t >= 2 ? "It has kept its edge recently." : "That is far smaller than over the whole history, so most of its edge may be gone. Read the marker as a description, not a reason."}</li>}
+              <li>The missing-companies problem applies with more force to the most extreme winners. Returns here are lifted by it.</li>
+              <li>Re-run with <span className="font-mono">npm run compare:plays</span>.</li>
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">How long a name stays good</h2>
+              <p className="text-xs text-muted">
+                One month's list followed into later months, each against the average stock over the same month. About {Math.round(playsCompare.carried * 100)}% of a list is still on the next month's list. {outside.confirmed ? "" : SURVIVOR_NOTE}
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-5">
+              {playsCompare.decay.map((d) => (
+                <div key={d.lag} className="bg-surface px-4 py-3">
+                  <p className="text-xs uppercase tracking-wider text-muted">{d.lag === 1 ? "First month" : `Month ${d.lag}`}</p>
+                  <p className={`mt-1 font-mono text-lg ${d.holds ? "text-up" : "text-muted"}`}>{pc(d.first.gap, 2)} · {pc(d.second.gap, 2)}</p>
+                  <p className="text-xs text-muted">{d.first.t.toFixed(2)} and {d.second.t.toFixed(2)} standard errors against a bar of 2. {d.holds ? "Holds." : "Does not clear the bar."}</p>
+                </div>
+              ))}
+            </div>
+            <p className="border-t border-border px-4 py-3 text-xs text-muted">
+              Each cell shows the first and second half of history. {(() => {
+                const last = [...playsCompare.decay].reverse().find((d) => d.holds);
+                return last ? `The edge clears the bar only through month ${last.lag} after a list is formed, so a name that has dropped off the current list is no longer a candidate here.` : "The edge did not clear the bar at any distance.";
+              })()}
+            </p>
+          </section>
+
+          <section className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="text-sm font-medium">Every rule that was tested</h2>
+              <p className="text-xs text-muted">
+                {factorResults.rows.length} rules, each run on {factorResults.stocks.toLocaleString()} stocks month by month from {factorResults.from} to {factorResults.to}. Edge is the top tenth's monthly return minus the average stock's. A rule is proven only at two standard errors in both halves.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs uppercase tracking-wider text-muted">
+                  <tr className="border-b border-border">
+                    <th className="px-4 py-2 font-medium">Rule</th>
+                    <th className="px-2 py-2 font-medium">Edge, first half</th>
+                    <th className="px-2 py-2 font-medium">Edge, second half</th>
+                    <th className="px-2 py-2 font-medium">Beat the average</th>
+                    <th className="px-2 py-2 font-medium">Top tenth: a year / worst fall</th>
+                    <th className="px-2 py-2 font-medium">Every stock</th>
+                    <th className="px-4 py-2 font-medium">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono text-xs">
+                  {factorResults.rows.map((row) => {
+                    const f = FACTORS.find((x) => x.id === row.id);
+                    return (
+                      <tr key={row.id} className="border-t border-border">
+                        <td className="px-4 py-2 font-sans">
+                          {f?.label ?? (row.id === "momentum+sectors" ? "Twelve-month winners, spread across sectors" : "Twelve-month winners, market in an uptrend")}
+                          <span className="block text-xs text-muted">{f?.blurb ?? (row.id === "momentum+sectors" ? "The top tenth inside each sector, so the list is not all one industry." : "The same rule, held only while the average stock is above its ten-month average.")}</span>
+                        </td>
+                        <td className="px-2 py-2">{pc(row.first.gap)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
+                        <td className="px-2 py-2">{pc(row.second.gap)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                        <td className="px-2 py-2">{Math.round(row.winMonths * 100)}% of months</td>
+                        <td className="px-2 py-2">{pc(row.top.yearly, 0)} / {pc(row.top.worstFall, 0)}</td>
+                        <td className="px-2 py-2 text-muted">{pc(row.all.yearly, 0)} / {pc(row.all.worstFall, 0)}</td>
+                        <td className={`px-4 py-2 font-sans ${row.verdict.startsWith("holds") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <ul className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+              {factorResults.notes.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+              <li>The yearly figures in this table are twelve times the average month. That runs higher than what the money would have compounded to, and far higher than the complete-data figures above.</li>
+              <li>Re-run with <span className="font-mono">npm run backtest:factors</span>. It takes several minutes.</li>
+            </ul>
+          </section>
+        </div>
+      </Fold>
     </div>
   );
 }
@@ -3835,15 +3866,87 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
   return (
     <div className="space-y-4">
       <ModelPortfolio />
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">What each rule holds now</h2>
+          <p className="text-xs text-muted">{now ? `From closes through ${now.asOf}. The swing shown is how much these weights moved over the past 60 days, as a yearly figure: a description, not a forecast.` : now === null ? "The fund prices did not load." : "Loading fund prices…"}</p>
+        </div>
+        {now && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-xs uppercase tracking-wider text-muted">
+                <tr className="border-b border-border">
+                  <th className="sticky left-0 z-10 bg-surface px-4 py-2 font-medium">Fund</th>
+                  <th className="px-2 py-2 font-medium">Trend</th>
+                  <th className="px-2 py-2 text-right font-medium">Room to check level</th>
+                  <th className="px-2 py-2 font-medium">If the month ended today</th>
+                  <th className="px-2 py-2 text-right font-medium">Past 60 days' swing</th>
+                  <th className="px-2 py-2 text-right font-medium">Last close</th>
+                  <th className="px-2 py-2 text-right font-medium">Ten-month average</th>
+                  <th className="px-2 py-2 text-right font-medium">Next check level</th>
+                  <th className="px-2 py-2 font-medium">Dip day?</th>
+                  {RULES.map((rule) => (
+                    <th key={rule.id} className="px-2 py-2 text-right font-medium">{rule.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="font-mono text-xs">
+                {now.funds.map((fund) => {
+                  // Today's close against the level the next month-end check uses: a preview of that check, not the rule's reading.
+                  const room = fund.exit != null && fund.exit > 0 ? fund.price / fund.exit - 1 : null;
+                  const preview = room == null || !Number.isFinite(room) ? null : room >= 0 ? "in" : "out";
+                  return (
+                  <tr key={fund.symbol} className="border-t border-border">
+                    <td className="sticky left-0 z-10 bg-surface px-4 py-2 font-sans">
+                      <span className="font-mono">{fund.symbol}</span>
+                      <span className="ml-2 hidden text-xs text-muted sm:inline">{PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1]}</span>
+                    </td>
+                    <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up == null ? "—" : fund.up ? "up" : "down"}</td>
+                    <td className={`px-2 py-2 text-right ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{signedPct(room)}</td>
+                    <td className="px-2 py-2 font-sans">{preview == null ? "–" : preview === "in" ? (fund.up === false ? <span className="text-up">would come back in</span> : <span className="text-up">stays in</span>) : fund.up === false ? <span className="text-down">stays out</span> : <span className="text-down">would go out</span>}</td>
+                    <td className="px-2 py-2 text-right text-muted">{pc(fund.yearlySwing, 0)}</td>
+                    <td className="px-2 py-2 text-right">{money(fund.price)}</td>
+                    <td className="px-2 py-2 text-right text-muted">{money(fund.line)}</td>
+                    <td className="px-2 py-2 text-right text-muted">{money(fund.exit)}</td>
+                    <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "yes" : `no (${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low)`}</td>
+                    {now.rules.map((rule) => (
+                      <td key={rule.id} className="px-2 py-2 text-right">{rule.weights[fund.symbol] ? pc(rule.weights[fund.symbol], 0) : <span className="text-muted">—</span>}</td>
+                    ))}
+                  </tr>
+                  );
+                })}
+                <tr className="border-t border-border">
+                  <td className="px-4 py-2 font-sans" colSpan={9}>Cash</td>
+                  {now.rules.map((rule) => (
+                    <td key={rule.id} className="px-2 py-2 text-right">{rule.cash > 0.005 ? pc(rule.cash, 0) : <span className="text-muted">—</span>}</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-border text-primary">
+                  <td className="px-4 py-2 font-sans" colSpan={9}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
+                  {now.rules.map((rule) => (
+                    <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        )}
+        {now && (
+          <Fold summary="What the columns mean" className="border-t border-border">
+            <p className="text-xs text-muted">
+              Prices count dividends, as the rules were scored. "Ten-month average" is the fund's average month-end close over the last ten finished months: the trend rules hold a fund only while it closed the last month above that. "Next check level" is what its close must beat at the next month-end check{now.funds[0]?.checkOn ? `, on ${now.funds[0].checkOn}` : ""}, to stay held. "Room to check level" is today's close against that level, and "If the month ended today" says what the check would read at today's close; the real check uses the month-end close, and a few days can change it. "Dip day" is a description of today: the fund is above its 200-session average and closed at the lowest of its last ten sessions. Over the latest session the nine funds moved {now.dayMove != null && Number.isFinite(now.dayMove) ? `${now.dayMove >= 0 ? "+" : "−"}${Math.abs(now.dayMove * 100).toFixed(2)}%` : "–"} on average, which is what holding all nine in equal amounts did that day; one day says nothing about the next.
+            </p>
+          </Fold>
+        )}
+      </section>
+
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-xs uppercase tracking-wider text-muted">Portfolio</p>
           <Badge tone="scored">Risk scored</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">Model portfolios across nine funds</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Five ways of spreading money across stocks, bonds, gold, real estate and commodities, each run month by month from {r.from} to {r.to} with dividends included. None of them forecasts returns. They use the two things this project has found to be predictable: how much each fund swings, and whether it is above its own trend.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">Five ways of spreading money across nine funds, and how each did.</p>
         {yard && calm && (
           <Recommend
             rec={{
@@ -3862,9 +3965,14 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
             }}
           />
         )}
-        <p className="mt-3 max-w-3xl text-xs text-muted">
-          More on that risk forecast, over the same {r.risk.months} months: forecast and outcome moved together with a correlation of {Number.isFinite(r.risk.correlation) ? r.risk.correlation.toFixed(2) : "–"} (1 would be a perfect match, 0 no link at all), and in the middle month the swing that followed was {Number.isFinite(r.risk.median) ? r.risk.median.toFixed(2) : "–"} times the forecast (1.00 would be spot on).
-        </p>
+        <Fold summary="How this works" hint="the period tested and the risk forecast" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            Five ways of spreading money across stocks, bonds, gold, real estate and commodities, each run month by month from {r.from} to {r.to} with dividends included. None of them forecasts returns. They use the two things this project has found to be predictable: how much each fund swings, and whether it is above its own trend.
+          </p>
+          <p className="mt-2 text-xs text-muted">
+            More on that risk forecast, over the same {r.risk.months} months: forecast and outcome moved together with a correlation of {Number.isFinite(r.risk.correlation) ? r.risk.correlation.toFixed(2) : "–"} (1 would be a perfect match, 0 no link at all), and in the middle month the swing that followed was {Number.isFinite(r.risk.median) ? r.risk.median.toFixed(2) : "–"} times the forecast (1.00 would be spot on).
+          </p>
+        </Fold>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
@@ -3939,78 +4047,6 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
         </Fold>
         <p className="border-t border-border px-4 py-3 text-xs text-muted">Cash earns nothing here and no trading cost is charged. Re-run with <span className="font-mono">npm run backtest:portfolio</span>.</p>
       </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">What each rule holds now</h2>
-          <p className="text-xs text-muted">{now ? `From closes through ${now.asOf}. The swing shown is how much these weights moved over the past 60 days, as a yearly figure: a description, not a forecast.` : now === null ? "The fund prices did not load." : "Loading fund prices…"}</p>
-        </div>
-        {now && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs uppercase tracking-wider text-muted">
-                <tr className="border-b border-border">
-                  <th className="sticky left-0 z-10 bg-surface px-4 py-2 font-medium">Fund</th>
-                  <th className="px-2 py-2 font-medium">Trend</th>
-                  <th className="px-2 py-2 text-right font-medium">Room to check level</th>
-                  <th className="px-2 py-2 font-medium">If the month ended today</th>
-                  <th className="px-2 py-2 text-right font-medium">Past 60 days' swing</th>
-                  <th className="px-2 py-2 text-right font-medium">Last close</th>
-                  <th className="px-2 py-2 text-right font-medium">Ten-month average</th>
-                  <th className="px-2 py-2 text-right font-medium">Next check level</th>
-                  <th className="px-2 py-2 font-medium">Dip day?</th>
-                  {RULES.map((rule) => (
-                    <th key={rule.id} className="px-2 py-2 text-right font-medium">{rule.label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="font-mono text-xs">
-                {now.funds.map((fund) => {
-                  // Today's close against the level the next month-end check uses: a preview of that check, not the rule's reading.
-                  const room = fund.exit != null && fund.exit > 0 ? fund.price / fund.exit - 1 : null;
-                  const preview = room == null || !Number.isFinite(room) ? null : room >= 0 ? "in" : "out";
-                  return (
-                  <tr key={fund.symbol} className="border-t border-border">
-                    <td className="sticky left-0 z-10 bg-surface px-4 py-2 font-sans">
-                      <span className="font-mono">{fund.symbol}</span>
-                      <span className="ml-2 hidden text-xs text-muted sm:inline">{PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1]}</span>
-                    </td>
-                    <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up == null ? "—" : fund.up ? "up" : "down"}</td>
-                    <td className={`px-2 py-2 text-right ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{signedPct(room)}</td>
-                    <td className="px-2 py-2 font-sans">{preview == null ? "–" : preview === "in" ? (fund.up === false ? <span className="text-up">would come back in</span> : <span className="text-up">stays in</span>) : fund.up === false ? <span className="text-down">stays out</span> : <span className="text-down">would go out</span>}</td>
-                    <td className="px-2 py-2 text-right text-muted">{pc(fund.yearlySwing, 0)}</td>
-                    <td className="px-2 py-2 text-right">{money(fund.price)}</td>
-                    <td className="px-2 py-2 text-right text-muted">{money(fund.line)}</td>
-                    <td className="px-2 py-2 text-right text-muted">{money(fund.exit)}</td>
-                    <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "yes" : `no (${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low)`}</td>
-                    {now.rules.map((rule) => (
-                      <td key={rule.id} className="px-2 py-2 text-right">{rule.weights[fund.symbol] ? pc(rule.weights[fund.symbol], 0) : <span className="text-muted">—</span>}</td>
-                    ))}
-                  </tr>
-                  );
-                })}
-                <tr className="border-t border-border">
-                  <td className="px-4 py-2 font-sans" colSpan={9}>Cash</td>
-                  {now.rules.map((rule) => (
-                    <td key={rule.id} className="px-2 py-2 text-right">{rule.cash > 0.005 ? pc(rule.cash, 0) : <span className="text-muted">—</span>}</td>
-                  ))}
-                </tr>
-                <tr className="border-t border-border text-primary">
-                  <td className="px-4 py-2 font-sans" colSpan={9}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
-                  {now.rules.map((rule) => (
-                    <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        )}
-        {now && (
-          <p className="border-t border-border px-4 py-3 text-xs text-muted">
-            Prices count dividends, as the rules were scored. "Ten-month average" is the fund's average month-end close over the last ten finished months: the trend rules hold a fund only while it closed the last month above that. "Next check level" is what its close must beat at the next month-end check{now.funds[0]?.checkOn ? `, on ${now.funds[0].checkOn}` : ""}, to stay held. "Room to check level" is today's close against that level, and "If the month ended today" says what the check would read at today's close; the real check uses the month-end close, and a few days can change it. "Dip day" is a description of today: the fund is above its 200-session average and closed at the lowest of its last ten sessions. Over the latest session the nine funds moved {now.dayMove != null && Number.isFinite(now.dayMove) ? `${now.dayMove >= 0 ? "+" : "−"}${Math.abs(now.dayMove * 100).toFixed(2)}%` : "–"} on average, which is what holding all nine in equal amounts did that day; one day says nothing about the next.
-          </p>
-        )}
-      </section>
     </div>
   );
 }
@@ -4041,25 +4077,22 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           <Badge tone="none">Crowd is ahead</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">The next two days' highs and lows: the crowd's odds and ours</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model averages three separate weather models (the American GFS, the European ECMWF and the German ICON), moves that by how far the station's official reading has been from the same blend lately, and spreads it by how much those misses varied.
-        </p>
-        <p className="mt-2 max-w-3xl text-sm">
-          Scored on {blend.contracts.toLocaleString()} settled daily-high contracts: the crowd's miss score was <span className="font-mono text-primary">{blend.crowd?.toFixed(3)}</span>. A single day-ahead forecast scored {c.plain?.toFixed(3)}, the same with the station correction {c.ours?.toFixed(3)}, and the three-model blend with the correction {blendScore?.toFixed(3)}. Each step helped and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
-        </p>
-        <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
+        <p className="mt-2 max-w-3xl text-sm text-muted">Each station's temperature ranges, with the crowd's odds next to ours. So far the crowd has been right more often.</p>
+        <Fold summary="How this works" hint="the model and its score" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model averages three separate weather models (the American GFS, the European ECMWF and the German ICON), moves that by how far the station's official reading has been from the same blend lately, and spreads it by how much those misses varied.
+          </p>
+          <p className="mt-2 max-w-3xl text-sm">
+            Scored on {blend.contracts.toLocaleString()} settled daily-high contracts: the crowd's miss score was <span className="font-mono text-primary">{blend.crowd?.toFixed(3)}</span>. A single day-ahead forecast scored {c.plain?.toFixed(3)}, the same with the station correction {c.ours?.toFixed(3)}, and the three-model blend with the correction {blendScore?.toFixed(3)}. Each step helped and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
+          </p>
+          <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
+        </Fold>
       </section>
-      <PickScore group="Weather" />
-      <WeatherForwardRecord />
-      <WeatherPickTables />
-      <WeatherNormals />
-      <WeatherLiveSources />
-      <Hazards />
-      <WeatherOutlooks />
-      <WeatherSweepCard />
-      <p className="max-w-3xl text-sm text-muted">
-        Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
-      </p>
+      <Fold summary="How our pick has done" hint="tested on the past" inset>
+        <p className="text-sm text-muted">
+          Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
+        </p>
+      </Fold>
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
       {cities && cities.length > 0 && (
         <p className="text-xs text-muted">
@@ -4174,6 +4207,18 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
           </section>
         ))}
       </div>
+      <PickScore group="Weather" />
+      <WeatherForwardRecord />
+      <WeatherPickTables />
+      <Fold summary="More data" hint="normals, live readings, hazards, outlooks" className="rounded-xl border border-border bg-surface">
+        <div className="space-y-4">
+          <WeatherNormals />
+          <WeatherLiveSources />
+          <Hazards />
+          <WeatherOutlooks />
+          <WeatherSweepCard />
+        </div>
+      </Fold>
     </div>
   );
 }
@@ -4207,13 +4252,16 @@ function PropsPage({ board }: { board: PropBoard | null }) {
           <Badge tone="none">Crowd is ahead</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">Player lines: the crowd's odds and ours</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Only games that have not kicked off are listed. For each player the page shows the contract priced nearest to even money, which is his line, with what people are paying and what this site's model gives it. The model works from the player's own earlier games this season and is then corrected for being too sure of itself. It does not know about injuries, weather or the opponent.
-        </p>
-        <p className="mt-2 max-w-3xl text-sm">
-          Scored on {r.all.n.toLocaleString()} settled contracts. Against the crowd on {r.headToHead.n} recent ones: crowd miss score <span className="font-mono text-primary">{r.headToHead.crowd?.toFixed(3)}</span>, this model {r.headToHead.ours?.toFixed(3)}. The crowd is better, so a gap between the two columns is not an opening by itself.
-        </p>
-        <CombineNote result={r.combine} ours="this site's model" unit="contracts" />
+        <p className="mt-2 max-w-3xl text-sm text-muted">Each player's line for games that have not kicked off, with the crowd's pick next to ours.</p>
+        <Fold summary="How this works" hint="the model and its score" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            Only games that have not kicked off are listed. For each player the page shows the contract priced nearest to even money, which is his line, with what people are paying and what this site's model gives it. The model works from the player's own earlier games this season and is then corrected for being too sure of itself. It does not know about injuries, weather or the opponent.
+          </p>
+          <p className="mt-2 max-w-3xl text-sm">
+            Scored on {r.all.n.toLocaleString()} settled contracts. Against the crowd on {r.headToHead.n} recent ones: crowd miss score <span className="font-mono text-primary">{r.headToHead.crowd?.toFixed(3)}</span>, this model {r.headToHead.ours?.toFixed(3)}. The crowd is better, so a gap between the two columns is not an opening by itself.
+          </p>
+          <CombineNote result={r.combine} ours="this site's model" unit="contracts" />
+        </Fold>
         <Recommend
           compact
           rec={{
@@ -4230,7 +4278,6 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         />
         {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString()} contracts with a tight quote are open.</p>}
       </section>
-      <PickScore group="Props" />
       {board?.readAt && (
         <p className="text-xs text-muted">
           Prices <ReadAt at={board.readAt} every="10 min" />
@@ -4289,6 +4336,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
           </section>
         ))}
       </div>
+      <PickScore group="Props" />
       <PropsBook />
     </div>
   );
@@ -4331,11 +4379,13 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           <Badge tone="pending">Being graded</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">What is coming out, when, and what the crowd expects</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Each card is the next release of one number, in the order they arrive, with the prices people are paying on it. For a ladder of "above X" contracts the crowd's middle is the value it puts even money on. Each card shows the crowd's pick and ours. Ours comes from a named outside source where one states a chance for the release (a central-bank nowcast, rate futures); where none does it is the crowd's. On weather contracts the same crowd was well calibrated; these prices are being written down so the same check can be made on economic releases.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">The next economic numbers, in the order they come out, with the crowd's pick and ours.</p>
+        <Fold summary="How this works" hint="where our pick comes from" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            Each card is the next release of one number, in the order they arrive, with the prices people are paying on it. For a ladder of "above X" contracts the crowd's middle is the value it puts even money on. Each card shows the crowd's pick and ours. Ours comes from a named outside source where one states a chance for the release (a central-bank nowcast, rate futures); where none does it is the crowd's. On weather contracts the same crowd was well calibrated; these prices are being written down so the same check can be made on economic releases.
+          </p>
+        </Fold>
       </section>
-      <PickScore group="Economy" />
       {events && events.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>
@@ -4373,6 +4423,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
         ))}
       </div>
       {week && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
+      <PickScore group="Economy" />
       <EconomyExtras />
       <EconomySweepCard />
     </div>
@@ -4439,18 +4490,20 @@ function PickScore({ group }: { group: string }) {
         </div>
       )}
       <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
-      {t && t.events > 0 && (
-        <p className="mt-2 max-w-3xl text-xs text-muted">
-          The pick this page was showing as "Our pick" at the time (the crowd's on days when we had no say of our own) was right on {t.shownRight.toLocaleString()} of those {t.events.toLocaleString()} ({Math.round((100 * t.shownRight) / t.events)}%).
-          {t.rows > 0 && t.crowdMiss != null && t.oursMiss != null && Number.isFinite(t.crowdMiss) && Number.isFinite(t.oursMiss)
-            ? ` Miss score on the same ${t.rows.toLocaleString()} priced lines: crowd ${t.crowdMiss.toFixed(3)}, ours ${t.oursMiss.toFixed(3)}. It is the average squared gap between the chance given and what happened (0 or 1), so lower is better and always saying 50% scores 0.250.`
-            : ""}
-        </p>
-      )}
       <p className="mt-2 max-w-3xl text-sm">
         Pick with the better record on this page: <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>. <span className="text-muted">{betterPick(group, t).why.replace(/^./, (ch) => ch.toUpperCase())}. Each card shows both: our own call, and this one.</span>
       </p>
-      <p className="mt-1 max-w-3xl text-xs text-muted">The crowd pick is what people are paying right now and moves with the prices; our pick is our own call on how it ends. Counted from this site's own record: each pick was written down before its outcome existed, once per event, on the first day it appeared. It updates as events settle.</p>
+      <Fold summary="How this is counted" className="mt-2" inset>
+        {t && t.events > 0 && (
+          <p className="text-xs text-muted">
+            The pick this page was showing as "Our pick" at the time (the crowd's on days when we had no say of our own) was right on {t.shownRight.toLocaleString()} of those {t.events.toLocaleString()} ({Math.round((100 * t.shownRight) / t.events)}%).
+            {t.rows > 0 && t.crowdMiss != null && t.oursMiss != null && Number.isFinite(t.crowdMiss) && Number.isFinite(t.oursMiss)
+              ? ` Miss score on the same ${t.rows.toLocaleString()} priced lines: crowd ${t.crowdMiss.toFixed(3)}, ours ${t.oursMiss.toFixed(3)}. It is the average squared gap between the chance given and what happened (0 or 1), so lower is better and always saying 50% scores 0.250.`
+              : ""}
+          </p>
+        )}
+        <p className="mt-2 text-xs text-muted">The crowd pick is what people are paying right now and moves with the prices; our pick is our own call on how it ends. Counted from this site's own record: each pick was written down before its outcome existed, once per event, on the first day it appeared. It updates as events settle.</p>
+      </Fold>
     </section>
   );
 }
@@ -4624,11 +4677,13 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           <Badge tone="pending">Being graded</Badge>
         </div>
         <h1 className="mt-1 text-2xl font-semibold">What two markets are paying on the same contests</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          The busiest political markets on Kalshi and Polymarket. Where both list at least three of the same names under titles that share words, the prices are set side by side. Each card shows the crowd's pick and ours. Ours is an outside source's (another market, a poll average) where one states a chance for the question; where none does it is the crowd's. This desk has no model of its own for politics.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">The busiest political questions on Kalshi and Polymarket, side by side.</p>
+        <Fold summary="How this works" hint="where our pick comes from" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            The busiest political markets on Kalshi and Polymarket. Where both list at least three of the same names under titles that share words, the prices are set side by side. Each card shows the crowd's pick and ours. Ours is an outside source's (another market, a poll average) where one states a chance for the question; where none does it is the crowd's. This desk has no model of its own for politics.
+          </p>
+        </Fold>
       </section>
-      <PickScore group="Politics" />
       {data.readAt && (
         <p className="text-xs text-muted">
           Prices <ReadAt at={data.readAt} every="10 min" />
@@ -4694,6 +4749,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           ))}
         </div>
       </div>
+      <PickScore group="Politics" />
     </div>
   );
 }
@@ -5163,15 +5219,98 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
           </p>
         )}
         <h1 className="mt-1 text-2xl font-semibold">Likely best back, receiver and tight end in each game</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          A player's number is a tenth of a point per yard, six per touchdown and half a point per catch. A look is a carry or a target. {scores?.variants.length ?? 0} ways of projecting were scored week by week, each week from earlier weeks only. The ranking uses the one that missed by the least: {VARIANT_NAME[board.variant] ?? board.variant}.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">The likeliest top running back, receiver and tight end in each game this week.</p>
+        <Fold summary="How this works" hint="how players are scored and ranked" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            A player's number is a tenth of a point per yard, six per touchdown and half a point per catch. A look is a carry or a target. {scores?.variants.length ?? 0} ways of projecting were scored week by week, each week from earlier weeks only. The ranking uses the one that missed by the least: {VARIANT_NAME[board.variant] ?? board.variant}.
+          </p>
+        </Fold>
         {board.stale && (
           <p className="mt-3 text-sm text-down">
             The box scores stop at week {board.throughWeek}. Run <span className="font-mono">npm run nfl:update</span> to bring in the weeks since.
           </p>
         )}
       </section>
+
+      {!board.games.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {board.games.map((game) => (
+          <section key={game.id} className="rounded-xl border border-border bg-surface">
+            <div className="border-b border-border px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-base font-semibold">{game.away} at {game.home}</h2>
+                <p className="font-mono text-xs text-muted" suppressHydrationWarning>
+                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                </p>
+              </div>
+              <p className="mt-1 text-xs text-muted">
+                {game.line ? `${game.line}, total ${game.total ?? "—"}` : game.state === "post" ? "Betting line taken down after the final" : "No betting line posted"}
+                {game.homeImplied != null && game.awayImplied != null ? ` · implied ${game.away} ${game.awayImplied.toFixed(1)}, ${game.home} ${game.homeImplied.toFixed(1)}` : ""}
+                {" · "}{game.indoor ? "Indoors" : game.weather ?? (game.state === "post" ? "Outdoors" : "Outdoors, no forecast posted")}
+              </p>
+              {game.homeWin != null && (
+                <div className="mt-2">
+                  <PickPair
+                    group="NFL"
+                    crowd={`${game.homeWin >= 0.5 ? game.home : game.away} to win`}
+                    crowdSub={`${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}% by the betting line, bookmaker's margin taken out`}
+                    ours={`${(game.books?.home ?? game.homeWin) >= 0.5 ? game.home : game.away} to win`}
+                    oursSub={game.books ? `${Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}% by the average of ${game.books.books} bookmakers` : "the crowd's: we have no independent view of who wins a game"}
+                    differs={game.books != null && game.books.home >= 0.5 !== game.homeWin >= 0.5}
+                    note="Our own picks in this game are the players below: the likeliest best back, receiver and tight end."
+                  />
+                  {game.books && (
+                    <p className="-mt-1 mb-2 rounded-lg border border-border px-3 py-2 text-xs text-muted">
+                      <span className="text-fg">Bookmakers' consensus:</span>{" "}
+                      <span className="font-mono text-fg">{game.books.home >= 0.5 ? game.home : game.away} {Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}%</span>, the average of {game.books.books} books with each margin taken out (they range from {Math.round((game.books.home >= 0.5 ? game.books.low : 1 - game.books.high) * 100)}% to {Math.round((game.books.home >= 0.5 ? game.books.high : 1 - game.books.low) * 100)}%). It is shown for comparison; it is not recorded or scored.
+                    </p>
+                  )}
+                </div>
+              )}
+              {game.state !== "pre" && <p className="mt-1 text-xs text-muted">These are rebuilt from season figures and today's injury list, not saved from before kickoff, so a player hurt in the game drops out of them. The picks as they stood an hour before kickoff are on the Record tab.</p>}
+            </div>
+            <div className="grid grid-cols-1 gap-x-6 px-4 py-2 sm:grid-cols-3">
+              {POSITIONS.map((p) => (
+                <div key={p}>
+                  <p className="pt-2 text-xs uppercase tracking-wider text-muted">{POSITION_NAME[p]}</p>
+                  {game.picks[p].length ? (
+                    <ul className="divide-y divide-border">
+                      {game.picks[p].map((pick, i) => (
+                        <NflPlayer key={pick.pid} pick={pick} rank={i} />
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="py-2 text-xs text-muted">No one with two games played.</p>
+                  )}
+                </div>
+              ))}
+            </div>
+            {game.state === "pre" && used && scores && (
+              <div className="px-4 pb-3">
+                <Recommend
+                  compact
+                  rec={{
+                    headline: "Top picks",
+                    tone: "act",
+                    text: `Likeliest to lead this game: ${POSITIONS.map((p) => (game.picks[p][0] ? `${p} ${game.picks[p][0].name}` : null)).filter(Boolean).join(", ")}${game.homeWin != null ? `. The line favors ${game.homeWin >= 0.5 ? game.home : game.away} at ${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%.` : "."}`,
+                    why: [
+                      `Scored on weeks ${scores.fromWeek} to ${scores.toWeek}, each from earlier weeks only: the top pick was the game's best ${POSITIONS.map((p) => `${p} ${share(used.top1[p])} of the time (${Math.round(scores.random1[p] * 100)}% by chance)`).join(", ")}.`,
+                      "A pick is right about half the time at running back and tight end and less often at receiver, so it is the likeliest single name, not a sure one.",
+                      game.homeWin != null ? "The win chance is the betting line with the bookmaker's margin taken out. It is the market's number, not this site's." : "No betting line is posted for this game.",
+                      ...(game.missing.length ? [`Left out as unavailable: ${game.missing.join(", ")}.`] : []),
+                      ...game.notes,
+                    ],
+                  }}
+                />
+              </div>
+            )}
+            {game.missing.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-muted">Left out: {game.missing.join(", ")}.</p>}
+            {game.notes.map((note) => (
+              <p key={note} className="border-t border-border px-4 py-2 text-xs text-down">{note}</p>
+            ))}
+          </section>
+        ))}
+      </div>
 
       {scores && used && (
         <section className="rounded-xl border border-border bg-surface">
@@ -5254,86 +5393,6 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
           </Fold>
         </section>
       )}
-
-      {!board.games.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {board.games.map((game) => (
-          <section key={game.id} className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-semibold">{game.away} at {game.home}</h2>
-                <p className="font-mono text-xs text-muted" suppressHydrationWarning>
-                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-                </p>
-              </div>
-              <p className="mt-1 text-xs text-muted">
-                {game.line ? `${game.line}, total ${game.total ?? "—"}` : game.state === "post" ? "Betting line taken down after the final" : "No betting line posted"}
-                {game.homeImplied != null && game.awayImplied != null ? ` · implied ${game.away} ${game.awayImplied.toFixed(1)}, ${game.home} ${game.homeImplied.toFixed(1)}` : ""}
-                {" · "}{game.indoor ? "Indoors" : game.weather ?? (game.state === "post" ? "Outdoors" : "Outdoors, no forecast posted")}
-              </p>
-              {game.homeWin != null && (
-                <div className="mt-2">
-                  <PickPair
-                    group="NFL"
-                    crowd={`${game.homeWin >= 0.5 ? game.home : game.away} to win`}
-                    crowdSub={`${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}% by the betting line, bookmaker's margin taken out`}
-                    ours={`${(game.books?.home ?? game.homeWin) >= 0.5 ? game.home : game.away} to win`}
-                    oursSub={game.books ? `${Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}% by the average of ${game.books.books} bookmakers` : "the crowd's: we have no independent view of who wins a game"}
-                    differs={game.books != null && game.books.home >= 0.5 !== game.homeWin >= 0.5}
-                    note="Our own picks in this game are the players below: the likeliest best back, receiver and tight end."
-                  />
-                  {game.books && (
-                    <p className="-mt-1 mb-2 rounded-lg border border-border px-3 py-2 text-xs text-muted">
-                      <span className="text-fg">Bookmakers' consensus:</span>{" "}
-                      <span className="font-mono text-fg">{game.books.home >= 0.5 ? game.home : game.away} {Math.round(Math.max(game.books.home, 1 - game.books.home) * 100)}%</span>, the average of {game.books.books} books with each margin taken out (they range from {Math.round((game.books.home >= 0.5 ? game.books.low : 1 - game.books.high) * 100)}% to {Math.round((game.books.home >= 0.5 ? game.books.high : 1 - game.books.low) * 100)}%). It is shown for comparison; it is not recorded or scored.
-                    </p>
-                  )}
-                </div>
-              )}
-              {game.state !== "pre" && <p className="mt-1 text-xs text-muted">These are rebuilt from season figures and today's injury list, not saved from before kickoff, so a player hurt in the game drops out of them. The picks as they stood an hour before kickoff are on the Record tab.</p>}
-            </div>
-            <div className="grid grid-cols-1 gap-x-6 px-4 py-2 sm:grid-cols-3">
-              {POSITIONS.map((p) => (
-                <div key={p}>
-                  <p className="pt-2 text-xs uppercase tracking-wider text-muted">{POSITION_NAME[p]}</p>
-                  {game.picks[p].length ? (
-                    <ul className="divide-y divide-border">
-                      {game.picks[p].map((pick, i) => (
-                        <NflPlayer key={pick.pid} pick={pick} rank={i} />
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="py-2 text-xs text-muted">No one with two games played.</p>
-                  )}
-                </div>
-              ))}
-            </div>
-            {game.state === "pre" && used && scores && (
-              <div className="px-4 pb-3">
-                <Recommend
-                  compact
-                  rec={{
-                    headline: "Top picks",
-                    tone: "act",
-                    text: `Likeliest to lead this game: ${POSITIONS.map((p) => (game.picks[p][0] ? `${p} ${game.picks[p][0].name}` : null)).filter(Boolean).join(", ")}${game.homeWin != null ? `. The line favors ${game.homeWin >= 0.5 ? game.home : game.away} at ${Math.round(Math.max(game.homeWin, 1 - game.homeWin) * 100)}%.` : "."}`,
-                    why: [
-                      `Scored on weeks ${scores.fromWeek} to ${scores.toWeek}, each from earlier weeks only: the top pick was the game's best ${POSITIONS.map((p) => `${p} ${share(used.top1[p])} of the time (${Math.round(scores.random1[p] * 100)}% by chance)`).join(", ")}.`,
-                      "A pick is right about half the time at running back and tight end and less often at receiver, so it is the likeliest single name, not a sure one.",
-                      game.homeWin != null ? "The win chance is the betting line with the bookmaker's margin taken out. It is the market's number, not this site's." : "No betting line is posted for this game.",
-                      ...(game.missing.length ? [`Left out as unavailable: ${game.missing.join(", ")}.`] : []),
-                      ...game.notes,
-                    ],
-                  }}
-                />
-              </div>
-            )}
-            {game.missing.length > 0 && <p className="border-t border-border px-4 py-2 text-xs text-muted">Left out: {game.missing.join(", ")}.</p>}
-            {game.notes.map((note) => (
-              <p key={note} className="border-t border-border px-4 py-2 text-xs text-down">{note}</p>
-            ))}
-          </section>
-        ))}
-      </div>
     </div>
   );
 }
@@ -5359,9 +5418,12 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
         <h1 className="mt-1 text-2xl font-semibold">
           {kept.length ? `${kept.length} macro ${kept.length === 1 ? "state" : "states"} held up` : "No macro state has earned an entry."}
         </h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          {MACRO_STATES.length} states were written down first, then each was scored on {MACRO_TARGETS.length} markets: was the market higher {macroResults.horizon} sessions later more often than on any day? That is {macroResults.tests} tests. {macroResults.scored} had enough cases to judge and {tooFew} did not. A row counts only if it shows in both halves of history, because with this many tests one lucky half is expected. Chance alone would pass about {macroResults.expectedByChance}. Scored {macroResults.generatedAt.slice(0, 10)}.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">Economic conditions that are on now, and whether any has moved markets on history.</p>
+        <Fold summary="How this was tested" hint="states, markets and the bar" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            {MACRO_STATES.length} states were written down first, then each was scored on {MACRO_TARGETS.length} markets: was the market higher {macroResults.horizon} sessions later more often than on any day? That is {macroResults.tests} tests. {macroResults.scored} had enough cases to judge and {tooFew} did not. A row counts only if it shows in both halves of history, because with this many tests one lucky half is expected. Chance alone would pass about {macroResults.expectedByChance}. Scored {macroResults.generatedAt.slice(0, 10)}.
+          </p>
+        </Fold>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
@@ -5688,15 +5750,7 @@ function Setups({
       {!setups && !error && (
         <p className="text-sm text-muted">Scoring the full list on ten years of daily prices. This pass takes a couple of minutes.</p>
       )}
-      <RevenueLag />
-      <StatsContext />
       {error && <p className="text-sm text-down">{error}</p>}
-      {setups && (
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <TestMetric id="pullTarget" label="Pullback: up 2.2 moves before down 1.5" />
-          <TestMetric id="breakDrop" label="Trend break: down 1 move before up 1.2" />
-        </section>
-      )}
     <div className="space-y-3">
       <p className="font-mono text-xs text-muted">{(setups ?? []).length} names scored. No name here is a buy or a sell.</p>
       <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Kind of market">
@@ -5704,14 +5758,24 @@ function Setups({
           <button key={id} type="button" onClick={() => setKinds(id)} aria-pressed={kinds === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${kinds === id ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
         ))}
       </div>
-      <p className="max-w-3xl text-xs text-muted">
-        Under each name is what the scan stored for it. The sentence is the scan's own reason. "Checklist" is points out of 6 for trend conditions being met: 1 for a close above the 50-day average, 2 for a rising 20-day average above the 50-day, 3 for a pullback to the 20-day or 2 for a close through the prior 20-day high; for a trend break it is counted the other way round. The two bands are the last close minus 1.5 and plus 2.2 of the market's average daily moves: they show how far the price usually swings, and are not a tested stop or a price target. "Higher five sessions later" is how often this market closed higher five sessions after sitting above its 50-day average, on the later part of its own history; a dash means that rate did not clear the any-day rate, so it is not used.
-      </p>
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <SetupGroup title={`Trend break (${exits.length})`} hint="A description, not a sell. Each row shows how often a break was followed by a drop, against any day." rows={exits} onOpen={onOpen} />
         <SetupGroup title={`Stand aside (${waits.length})`} hint="No entry and no exit" rows={waits} onOpen={onOpen} />
       </div>
     </div>
+      <Fold summary="How to read these lists" inset>
+        <p className="text-xs text-muted">
+          Under each name is what the scan stored for it. The sentence is the scan's own reason. "Checklist" is points out of 6 for trend conditions being met: 1 for a close above the 50-day average, 2 for a rising 20-day average above the 50-day, 3 for a pullback to the 20-day or 2 for a close through the prior 20-day high; for a trend break it is counted the other way round. The two bands are the last close minus 1.5 and plus 2.2 of the market's average daily moves: they show how far the price usually swings, and are not a tested stop or a price target. "Higher five sessions later" is how often this market closed higher five sessions after sitting above its 50-day average, on the later part of its own history; a dash means that rate did not clear the any-day rate, so it is not used.
+        </p>
+      </Fold>
+      {setups && (
+        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <TestMetric id="pullTarget" label="Pullback: up 2.2 moves before down 1.5" />
+          <TestMetric id="breakDrop" label="Trend break: down 1 move before up 1.2" />
+        </section>
+      )}
+      <RevenueLag />
+      <StatsContext />
     </div>
   );
 }

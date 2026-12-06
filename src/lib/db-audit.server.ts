@@ -34,5 +34,34 @@ export async function auditDatabase(sql: Sql): Promise<Record<string, unknown>> 
   await run("collectorRuns", "select * from collector_runs order by id desc limit 12");
   await run("kvBiggest", "select key, pg_column_size(value) as bytes, at from kv order by pg_column_size(value) desc limit 20");
   await run("kvCount", "select count(*)::int as keys, sum(pg_column_size(value))::bigint as bytes from kv");
+  out.summary = judgeDatabase(out);
   return out;
+}
+
+export type DbVerdict = { ok: boolean; problems: string[]; sizeMb: number | null; cacheHitPct: number | null; worstDeadPct: number | null; slowestMeanMs: number | null };
+
+/**
+ * A yes-or-no on the database's health from the audit's own reads, for the daily watch job (db-health.yml):
+ * size under 2 GB, at least 95% of reads served from memory, no table over 25% dead rows (with at least 10,000 of
+ * them), no connection idle inside a transaction, and no statement averaging over 3 s across 20+ calls.
+ */
+export function judgeDatabase(out: Record<string, unknown>): DbVerdict {
+  const problems: string[] = [];
+  const first = (k: string) => (Array.isArray(out[k]) ? (out[k] as Array<Record<string, unknown>>) : []);
+  const num = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+  const sizeMb = num(first("server")[0]?.bytes) == null ? null : Math.round(Number(first("server")[0].bytes) / 1e6);
+  if (sizeMb == null) problems.push("the database size could not be read");
+  else if (sizeMb > 2000) problems.push(`the database is ${sizeMb} MB, over 2,000 MB`);
+  const cacheHitPct = num(first("dbStats")[0]?.cache_hit_pct);
+  if (cacheHitPct != null && cacheHitPct < 95) problems.push(`only ${cacheHitPct}% of reads come from memory (under 95%)`);
+  const bloat = first("bloat").map((r) => ({ table: String(r.table), dead: num(r.dead) ?? 0, pct: num(r.dead_pct) ?? 0 }));
+  const worst = bloat.sort((a, b) => b.pct - a.pct)[0];
+  const worstDeadPct = worst ? worst.pct : 0;
+  for (const b of bloat) if (b.pct > 25 && b.dead >= 10_000) problems.push(`${b.table} is ${b.pct}% dead rows (${b.dead.toLocaleString("en-US")})`);
+  const idleTx = first("connections").find((r) => r.state === "idle in transaction");
+  if (idleTx) problems.push(`${idleTx.n} connection(s) idle inside a transaction`);
+  const statements = first("statementsSlowest").filter((r) => (num(r.calls) ?? 0) >= 20);
+  const slowestMeanMs = statements.length ? Math.max(...statements.map((r) => num(r.mean_ms) ?? 0)) : null;
+  for (const r of statements) if ((num(r.mean_ms) ?? 0) > 3000) problems.push(`a statement averages ${r.mean_ms} ms over ${r.calls} calls: ${String(r.query).slice(0, 90)}`);
+  return { ok: problems.length === 0, problems, sizeMb, cacheHitPct, worstDeadPct, slowestMeanMs };
 }

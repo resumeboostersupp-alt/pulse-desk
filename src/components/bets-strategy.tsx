@@ -195,10 +195,33 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
   return (
     <Panel label="Strategy view">
       <PanelHeader eyebrow="Strategy view" title="What has been tested, and how each market looks">
-        Read-only. This site places no orders, sizes no stakes and gives no advice: it shows what each kind of strategy rests on, what the site's own tests found, and the plain facts of each market ({where}).
+        The plain facts of each market ({where}), and what the site's tests found. Read-only: no orders, no stakes, no advice.
       </PanelHeader>
       <div className="space-y-3 px-4 py-4 sm:px-5">
         {data && "failed" in data ? <p className="text-sm text-down">{data.failed}</p> : null}
+        <div className="rounded-xl border border-border">
+          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-sm">
+            <span className="font-medium">Market quality</span>
+            <button type="button" aria-pressed={quality} onClick={() => setQuality((q) => !q)} className={`min-h-11 rounded-lg border px-3 ${quality ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>
+              {quality ? "Showing only 3-8¢ spread, $1K+ a day, named settlement" : "Show only 3-8¢ spread, $1K+ a day, named settlement"}
+            </button>
+            <label className="ml-auto flex items-center gap-1 text-muted">
+              Warn when news is due within
+              <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="min-h-11 rounded-lg border border-border bg-bg px-2 text-fg">
+                {HOURS.map((h) => <option key={h} value={h}>{h} hours</option>)}
+              </select>
+            </label>
+          </div>
+          {loading && !board ? <p className="px-4 py-3 text-sm text-muted">Loading the stored markets…</p> : board ? <QualityTable rows={board.rows} showVenue={!venue} /> : null}
+          {board ? (
+            <Fold summary="How this table works" hint="what is counted and what the warnings mean" className="border-t border-border">
+            <p className="text-xs text-muted">
+              The {board.looked.toLocaleString()} most traded stored markets here{tab ? " on this subject" : ""}, {board.passing.toLocaleString()} of which pass the filter; up to 60 shown, most traded first. Prices as stored at the last refresh (newest {et(board.asOf)}); any may be gone. "Traded today" is dollars; Kalshi counts contracts, so its figure (≈) is contracts times price. Depth is the contracts standing at the best bid and ask; Polymarket's listing does not publish it. A warning marks a scheduled release (the Fed's statement, weekly jobless claims) or the market's own close inside the chosen window, or a move of 10 points or more today: times when a resting order is most likely to be filled just before the price moves against it. The model edge is the outside source's chance less the price and the fee, shown only for a source that has passed the forward record.
+            </p>
+            </Fold>
+          ) : null}
+        </div>
+
         <Fold inset summary="Strategy guide: six families, the evidence behind each, and what this site found" hint="The site's own test outranks the grade.">
           <div className="-mx-4 overflow-x-auto">
             <table className="w-full min-w-[720px] text-left text-sm">
@@ -233,27 +256,6 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
             <p className="mt-2 text-xs text-muted">Every test named here, with its register entry and all its figures, is on the Tests tab.</p>
           )}
         </Fold>
-
-        <div className="rounded-xl border border-border">
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 text-sm">
-            <span className="font-medium">Market quality</span>
-            <button type="button" aria-pressed={quality} onClick={() => setQuality((q) => !q)} className={`min-h-11 rounded-lg border px-3 ${quality ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>
-              {quality ? "Showing only 3-8¢ spread, $1K+ a day, named settlement" : "Show only 3-8¢ spread, $1K+ a day, named settlement"}
-            </button>
-            <label className="ml-auto flex items-center gap-1 text-muted">
-              Warn when news is due within
-              <select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="min-h-11 rounded-lg border border-border bg-bg px-2 text-fg">
-                {HOURS.map((h) => <option key={h} value={h}>{h} hours</option>)}
-              </select>
-            </label>
-          </div>
-          {loading && !board ? <p className="px-4 py-3 text-sm text-muted">Loading the stored markets…</p> : board ? <QualityTable rows={board.rows} showVenue={!venue} /> : null}
-          {board ? (
-            <p className="border-t border-border px-4 py-2 text-xs text-muted">
-              The {board.looked.toLocaleString()} most traded stored markets here{tab ? " on this subject" : ""}, {board.passing.toLocaleString()} of which pass the filter; up to 60 shown, most traded first. Prices as stored at the last refresh (newest {et(board.asOf)}); any may be gone. "Traded today" is dollars; Kalshi counts contracts, so its figure (≈) is contracts times price. Depth is the contracts standing at the best bid and ask; Polymarket's listing does not publish it. A warning marks a scheduled release (the Fed's statement, weekly jobless claims) or the market's own close inside the chosen window, or a move of 10 points or more today: times when a resting order is most likely to be filled just before the price moves against it. The model edge is the outside source's chance less the price and the fee, shown only for a source that has passed the forward record.
-            </p>
-          ) : null}
-        </div>
 
         {board ? (
           <Fold inset summary="Arbitrage: how often prices lock in money, and for how long (H10)" hint={board.h10 && board.h10.rows.length ? `${board.h10.rows.reduce((a, r) => a + r.spells, 0)} spells logged` : "log started 6 Dec"}>

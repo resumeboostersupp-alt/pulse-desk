@@ -11,6 +11,7 @@ import { priceDrivers } from "@/lib/price-drivers";
 import { fundTiming } from "@/lib/fund-timing-results";
 import { pullbackRepeat } from "@/lib/pullback-repeat-results";
 import { useState } from "react";
+import { Fold } from "@/components/ui/fold";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
@@ -51,58 +52,17 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
       <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">What works</p>
         <h1 className="mt-1 text-2xl font-semibold">What has passed a test here, and what it says today</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
+        <p className="mt-2 max-w-3xl text-sm text-muted">The broad funds the tested uptrend rule holds today. It is about which funds to hold, not a way to pick winning stocks.</p>
+        <Fold summary="How this works" hint="what passed, what did not" className="mt-3" inset>
+        <p className="max-w-3xl text-sm text-muted">
           A few things on this site have held up when scored on history they were not built on. None of them is a way to pick winning stocks: {passedSince === 0 && signalResults.usable.length === 0 ? `all ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules tested on complete data failed since 2001` : `${passedSince + signalResults.usable.length} of ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules held on complete data since 2001`}. What held up is about which broad funds to hold and when to step aside. An earlier finding about how to place an order was never registered and is withdrawn; section 2 says what the registered tests found.
         </p>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">1. What to hold: broad funds, each only while it is in an uptrend{(() => {
-            const rule = fundTrendResults.rows.find((row) => row.id === "ma10");
-            const always = fundTrendResults.rows.find((row) => row.id === "always");
-            return rule && always ? ` (worst fall ${signed(rule.all.worstFall, 0)} against ${signed(always.all.worstFall, 0)}; ${pct(rule.all.yearly, 1)} a year against ${pct(always.all.yearly, 1)})` : "";
-          })()}</h2>
-          <p className="mt-1 text-xs text-muted">
-            Nine funds covering stocks, bonds, property, gold and commodities. The rule holds a fund only while its month-end close is above its own ten-month average, and holds cash in place of the ones that are not. These are whole markets, so nothing is missing from their history.
-          </p>
-        </div>
-        {(() => {
-          const inUse = fundTrendResults.rows.find((row) => row.id === "ma10");
-          const always = fundTrendResults.rows.find((row) => row.id === "always");
-          const cards = [
-            { row: fundTrendResults.sixty, label: "60% US stocks, 40% Treasuries", note: "The usual yardstick: always fully invested." },
-            { row: always, label: "All nine funds, always held", note: "The same funds with no rule." },
-            { row: inUse, label: "All nine funds, uptrends only", note: inUse ? `Invested ${pct(inUse.invested)} of the time on average.` : "" },
-          ];
-          return (
-            <div className="grid gap-px bg-border sm:grid-cols-3">
-              {cards.map(({ row, label, note }) =>
-                row ? (
-                  <div key={row.id} className="bg-surface px-4 py-3">
-                    <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
-                    <p className="mt-1 font-mono text-lg">
-                      {pct(row.all.yearly, 1)} <span className="text-xs text-muted">a year, compounded</span>
-                    </p>
-                    <p className="font-mono text-sm text-down">worst fall {signed(row.all.worstFall, 0)}</p>
-                    <p className="mt-1 text-xs text-muted">{note} Return per unit of swing: {row.all.ratio.toFixed(2)}.</p>
-                  </div>
-                ) : null,
-              )}
-            </div>
-          );
-        })()}
-        <p className="border-t border-border px-4 py-3 text-xs text-muted">
-          {fundTrendResults.from} to {fundTrendResults.to}, idle money in Treasury bills. The uptrend rule fell far less at its worst than either always-invested mix, and earned less than 60/40. Over this stretch a plain 60/40 mix earned about as much per unit of swing as the rule did, because US stocks and Treasuries both did well; what the rule added was a much shallower worst fall. It is a way to hold on through bad years, not a way to earn more.
-        </p>
+        </Fold>
       </section>
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What that rule holds now{now ? `, as of the ${now.asOf} close` : ""}</h2>
-          <p className="mt-1 text-xs text-muted">
-            Entry: a fund is held from the month-end it closes above its line. Exit: it is sold for cash at the first month-end it closes below. The line is each fund's own ten-month average and moves a little every month.
-          </p>
         </div>
         {now === undefined && <p className="px-4 py-6 text-sm text-muted">Loading the funds…</p>}
         {now === null && <p className="px-4 py-6 text-sm text-down">The fund prices did not load.</p>}
@@ -169,10 +129,13 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
           </div>
         )}
         {now && (
-          <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
-            <li className="text-fg">
+          <div className="border-t border-border px-4 py-3 text-xs">
+            <p>
               {held.length} of {now.funds.length} funds are held{out.length ? `; ${out.map((fund) => fund.symbol).join(", ")} ${out.length === 1 ? "is" : "are"} below ${out.length === 1 ? "its" : "their"} line and held as cash` : ""}.
-            </li>
+            </p>
+            <Fold summary="How this works" hint="entry, exit and the columns" className="mt-3" inset>
+          <ul className="space-y-1.5 text-xs text-muted">
+            <li>Entry: a fund is held from the month-end it closes above its line. Exit: it is sold for cash at the first month-end it closes below. The line is each fund's own ten-month average and moves a little every month.</li>
             <li>The reading is taken at month-ends only, as it was when scored. A fund that dips below its line mid-month and recovers by month-end was never sold. "Exit line" is the level the next month-end close must beat for the fund to stay held: the average of the nine finished month-end closes before it, which with that close makes the ten-month average (the plain ten-month average at the last month-end is shown when there are too few months for that). "Room above the line" is the latest close against that level, so it is a guide to how close an exit is, not the test itself. These lines count dividends, as the rule was scored, so a fund's line here sits a little below the one on its chart, which uses prices as traded.</li>
             <li>
               Over the latest session ({now.asOf}) the nine funds moved {typeof now.dayMove === "number" && Number.isFinite(now.dayMove) ? signed(now.dayMove, 2) : "–"} on average: what always holding all nine in equal amounts did that day. One day's move is shown for the record and says nothing about the next.
@@ -182,9 +145,57 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
             </li>
             <li>The rule is the same for everyone. It does not know your taxes, your time horizon or what else you own. Selling a fund can create a tax bill that the scoring did not charge.</li>
           </ul>
+            </Fold>
+          </div>
         )}
       </section>
 
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">1. What to hold: broad funds, each only while it is in an uptrend{(() => {
+            const rule = fundTrendResults.rows.find((row) => row.id === "ma10");
+            const always = fundTrendResults.rows.find((row) => row.id === "always");
+            return rule && always ? ` (worst fall ${signed(rule.all.worstFall, 0)} against ${signed(always.all.worstFall, 0)}; ${pct(rule.all.yearly, 1)} a year against ${pct(always.all.yearly, 1)})` : "";
+          })()}</h2>
+          <p className="mt-1 text-xs text-muted">Nine broad funds, each held only while it is in an uptrend.</p>
+        </div>
+        {(() => {
+          const inUse = fundTrendResults.rows.find((row) => row.id === "ma10");
+          const always = fundTrendResults.rows.find((row) => row.id === "always");
+          const cards = [
+            { row: fundTrendResults.sixty, label: "60% US stocks, 40% Treasuries", note: "The usual yardstick: always fully invested." },
+            { row: always, label: "All nine funds, always held", note: "The same funds with no rule." },
+            { row: inUse, label: "All nine funds, uptrends only", note: inUse ? `Invested ${pct(inUse.invested)} of the time on average.` : "" },
+          ];
+          return (
+            <div className="grid gap-px bg-border sm:grid-cols-3">
+              {cards.map(({ row, label, note }) =>
+                row ? (
+                  <div key={row.id} className="bg-surface px-4 py-3">
+                    <p className="text-[11px] uppercase tracking-wider text-muted">{label}</p>
+                    <p className="mt-1 font-mono text-lg">
+                      {pct(row.all.yearly, 1)} <span className="text-xs text-muted">a year, compounded</span>
+                    </p>
+                    <p className="font-mono text-sm text-down">worst fall {signed(row.all.worstFall, 0)}</p>
+                    <p className="mt-1 text-xs text-muted">{note} Return per unit of swing: {row.all.ratio.toFixed(2)}.</p>
+                  </div>
+                ) : null,
+              )}
+            </div>
+          );
+        })()}
+        <Fold summary="How this works" hint="the rule and its record" className="border-t border-border">
+        <p className="text-xs text-muted">
+          Nine funds covering stocks, bonds, property, gold and commodities. The rule holds a fund only while its month-end close is above its own ten-month average, and holds cash in place of the ones that are not. These are whole markets, so nothing is missing from their history.
+        </p>
+        <p className="mt-2 text-xs text-muted">
+          {fundTrendResults.from} to {fundTrendResults.to}, idle money in Treasury bills. The uptrend rule fell far less at its worst than either always-invested mix, and earned less than 60/40. Over this stretch a plain 60/40 mix earned about as much per unit of swing as the rule did, because US stocks and Treasuries both did well; what the rule added was a much shallower worst fall. It is a way to hold on through bad years, not a way to earn more.
+        </p>
+        </Fold>
+      </section>
+
+      <Fold summary="How this was tested, and what did not pass" hint="stress test, timing, signals" className="bg-surface rounded-xl border border-border">
+        <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Does it depend on the setting? A stress test</h2>
@@ -409,6 +420,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         </ul>
         <p className="border-t border-border px-4 py-3 text-xs text-muted">The rules above: {RULES.filter((rule) => rule.id === "trend" || rule.id === "parityTrend").map((rule) => `${rule.label} (${rule.blurb})`).join(" ")} Full tables are on the Portfolio and Tests tabs.</p>
       </section>
+        </div>
+      </Fold>
     </div>
   );
 }

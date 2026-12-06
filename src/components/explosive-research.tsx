@@ -166,9 +166,11 @@ export function ExplosiveResearch() {
   return (
     <Panel label="Research: explosive moves">
       <PanelHeader eyebrow="Research: explosive moves" title="What the owner's research doc claims, and what this site found">
-        Each hypothesis from the doc, its evidence grade, and our own test. Descriptive records of past and recorded moves; not forecasts, not advice, no sizing. Our test outranks the grade.
+        Ideas about what comes before a big move, each checked against our own records. Untested ideas are marked.
       </PanelHeader>
-      <div className="space-y-3 px-4 py-3 text-sm sm:px-5">
+      <Fold summary="How this research works" hint="each idea, its grade and our test" className="mx-4 my-3 sm:mx-5" inset>
+      <p className="pb-2 text-xs text-muted">Each hypothesis from the doc, its evidence grade, and our own test. Descriptive records of past and recorded moves; not forecasts, not advice, no sizing. Our test outranks the grade.</p>
+      <div className="space-y-3 text-sm">
         <p>
           <span className="font-medium">Fuel, spark, confirmation.</span> The doc's model: <em>fuel</em> is a setup that makes a big move possible (days to cover, borrow, call open interest, a small float); a <em>spark</em> is a dated event (results, a filing, an index change, a lockup ending); <em>confirmation</em> is the tape (heavy volume, a gap). Setups are fuel, not timers: most never ignite.
         </p>
@@ -220,6 +222,7 @@ export function ExplosiveResearch() {
         {load === undefined ? " Reading the forward records…" : load === null ? " The forward records did not load." : load.unavailable ? ` ${load.unavailable}` : load.view ? ` Forward records: ${load.view.sessions} sessions written${load.view.skipped ? `, ${load.view.skipped} skipped` : ""}${load.view.latest ? `, newest ${load.view.latest}` : ""}; ${load.view.cryptoDays} crypto days. ${load.view.notes.join(" ")}` : ""}
         {" "}{explosiveCorrection.note}
       </div>
+      </Fold>
     </Panel>
   );
 }

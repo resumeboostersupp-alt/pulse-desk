@@ -965,6 +965,8 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     const bets = await import("@/lib/bets.server");
     // Each step fails alone: a refresh that throws must not stop grading or the record.
     const refreshed = await bets.refreshBets(sql, force, share(LIMITS.BETS_SHARES.refresh)).catch(failed("refresh"));
+    // The question grouping the lists read, worked out once per pass instead of on every list load (audit 2026-12-06).
+    const fieldsKept = await bets.refreshBetFields(sql).catch(failed("question groups"));
     // Grading is separate from refreshing: it runs a few hundred closed bets at a time, at most once every five minutes.
     const graded = left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"));
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
@@ -974,7 +976,7 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
     const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
-    const note = `${refreshed} · ${graded} · ${watched} · ${outside} · ${strategy}`;
+    const note = `${refreshed} · ${fieldsKept} · ${graded} · ${watched} · ${outside} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;

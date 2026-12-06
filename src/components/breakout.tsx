@@ -65,7 +65,7 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
   return (
     <Panel label="Breakout checklist">
       <PanelHeader eyebrow="Breakout checklist" title={`Breakout conditions for ${name}`} aside={row ? <span className="text-xs text-muted">Bars to {row.barDay}</span> : null}>
-        {NOT_A_FORECAST}
+        Which breakout conditions this market meets now. Not a prediction, and no advice.
       </PanelHeader>
       <div className="space-y-3 px-4 py-3 text-sm sm:px-5">
         {load === undefined && <p className="text-muted">Reading the daily bars…</p>}
@@ -112,7 +112,12 @@ export function BreakoutChecklist({ id, kind, name }: { id: string; kind: string
             )}
           </>
         )}
-        <p className="text-xs text-muted">{VOLUME_NOTE}</p>
+        <Fold summary="How this checklist works" hint="what it is and is not" inset>
+          <div className="space-y-2 text-xs text-muted">
+            <p>{NOT_A_FORECAST}</p>
+            <p>{VOLUME_NOTE}</p>
+          </div>
+        </Fold>
       </div>
     </Panel>
   );
@@ -195,11 +200,9 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
   return (
     <Panel label="Explosion radar">
       <PanelHeader eyebrow="Explosion radar" title="What trips the breakout rules today" aside={v?.radar ? <span className="text-xs text-muted">Session {v.radar.day}</span> : null}>
-        {NOT_A_FORECAST}
+        Markets that trip a breakout rule this session. Not predictions, and no advice.
       </PanelHeader>
       <div className="space-y-3 px-4 py-3 text-sm sm:px-5">
-        <ExploderProgress />
-        <HistorySummary />
         <div className="flex flex-wrap items-center gap-2">
           {RADAR_KINDS.map((k) => (
             <button key={k} type="button" onClick={() => setKind(k)} className={`min-h-9 rounded-full border px-3 text-xs ${kind === k ? "border-primary text-primary" : "border-border text-muted"}`}>
@@ -213,7 +216,6 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
         {load === undefined && <p className="text-muted">Reading the stored session…</p>}
         {(load === null || load?.unavailable) && <p className="text-muted">{load?.unavailable ?? "The radar did not load."}</p>}
         {v && !v.radar && <p className="text-muted">No session has been written yet. The first is the session of {v.firstDay}, read after that day's close.</p>}
-        {v && <p className="text-xs text-muted">{forwardLine(v)}</p>}
         {v?.radar && !shown.length && <p className="text-muted">Nothing on the list trips {onlyPassed ? "a passed rule" : "any rule"} for {KIND_WORDS[kind].toLowerCase()} this session.</p>}
         {shown.length > 0 && (
           <ul className="divide-y divide-border rounded-lg border border-border">
@@ -241,7 +243,15 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
             ))}
           </ul>
         )}
-        <p className="text-xs text-muted">{VOLUME_NOTE} The list is the board's stocks and funds, the coins with Yahoo daily history and the futures; ranks are among the list's markets of the same kind. "x vs y" is how often a sharp rise followed on history against all of that kind on the same days.</p>
+        <Fold summary="How this radar works" hint="tests, records and limits" inset>
+          <div className="space-y-3">
+            <p className="text-xs text-muted">{NOT_A_FORECAST}</p>
+            {v && <p className="text-xs text-muted">{forwardLine(v)}</p>}
+            <p className="text-xs text-muted">{VOLUME_NOTE} The list is the board's stocks and funds, the coins with Yahoo daily history and the futures; ranks are among the list's markets of the same kind. "x vs y" is how often a sharp rise followed on history against all of that kind on the same days.</p>
+            <ExploderProgress />
+            <HistorySummary />
+          </div>
+        </Fold>
       </div>
     </Panel>
   );
@@ -302,8 +312,6 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
         {s.words} Growth leg: {UNTESTED_WORDS.canslim.toLowerCase()}.
       </PanelHeader>
       <div className="space-y-3 px-4 py-3 text-sm sm:px-5">
-        <RatesLine s={s} />
-        <p className="text-xs text-muted">The growth leg (sales up 20% or EPS up 25%) has no free history here. {UNTESTED}</p>
         {load === undefined && <p className="text-muted">Reading the stored session…</p>}
         {(load === null || load?.unavailable) && <p className="text-muted">{load?.unavailable ?? "The watchlist did not load."}</p>}
         {v && !v.radar && <p className="text-muted">No session has been written yet; the first is {v.firstDay}.</p>}
@@ -342,6 +350,12 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
             </table>
           </div>
         )}
+        <Fold summary="How this list works" hint="its record and what is untested" inset>
+          <div className="space-y-2">
+            <RatesLine s={s} />
+            <p className="text-xs text-muted">The growth leg (sales up 20% or EPS up 25%) has no free history here. {UNTESTED}</p>
+          </div>
+        </Fold>
       </div>
     </Panel>
   );

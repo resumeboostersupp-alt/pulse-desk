@@ -713,14 +713,7 @@ export function ExploderStudy() {
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">What comes before a sharp rise</h2>
-        <p className="mt-1 text-sm text-muted">
-          {r.searched} conditions a reader could see the day before, searched on earlier years and checked on later ones, to learn what picking winners is up against.
-        </p>
-        <div className="mt-3 space-y-2 text-sm">
-          {answer.map((s) => (
-            <p key={s}>{s}</p>
-          ))}
-        </div>
+        <p className="mt-1 text-sm text-muted">This week's list from the study's frozen score, then the full study behind it.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Pill tone="muted" dot>
             History only
@@ -730,20 +723,32 @@ export function ExploderStudy() {
           </Pill>
         </div>
       </div>
-      <BaseRates />
-      <Repeated />
-      <DidNotRepeat />
-      <MarketWide />
-      <Score />
       <ExploderForward />
-      <ExploderExits />
-      <Research />
-      <Limits />
-      <Strongest />
-      <Findings />
-      <p className="text-xs text-muted">
-        Test registered {r.registerId.slice(0, 10)} before any condition was computed. {count(r.stocksRead)} of {count(r.listed)} listed stocks read. {r.source} Run {r.generatedAt.slice(0, 10)}. This page gives no advice and places no trades.
-      </p>
+      <Fold summary="The full study" hint="what it found, how it was run, and its limits" inset>
+        <div className="space-y-4">
+          <p className="text-sm text-muted">
+            {r.searched} conditions a reader could see the day before, searched on earlier years and checked on later ones, to learn what picking winners is up against.
+          </p>
+          <div className="space-y-2 text-sm">
+            {answer.map((s) => (
+              <p key={s}>{s}</p>
+            ))}
+          </div>
+          <BaseRates />
+          <Repeated />
+          <DidNotRepeat />
+          <MarketWide />
+          <Score />
+          <ExploderExits />
+          <Research />
+          <Limits />
+          <Strongest />
+          <Findings />
+          <p className="text-xs text-muted">
+            Test registered {r.registerId.slice(0, 10)} before any condition was computed. {count(r.stocksRead)} of {count(r.listed)} listed stocks read. {r.source} Run {r.generatedAt.slice(0, 10)}. This page gives no advice and places no trades.
+          </p>
+        </div>
+      </Fold>
     </div>
   );
 }

@@ -111,12 +111,15 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
       <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">The challenge · pretend money</p>
         <h1 className="mt-1 text-2xl font-semibold">{money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)}, using only what this site has scored</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
+        <p className="mt-2 max-w-3xl text-sm text-muted">A pretend account run by a fixed rule, with no one choosing trades. Nothing is bought or sold anywhere.</p>
+        <Fold summary="How this works" hint="the rule, costs and the yardstick" className="mt-3" inset>
+        <p className="text-sm text-muted">
           A pretend account, run by the collector with no one choosing trades. Every trade is charged {(CHALLENGE_COST * 100).toFixed(1)}%. Nothing is bought or sold anywhere; it is a scoreboard.{" "}
           {CHALLENGE_RULE === "funds"
             ? `It follows the one rule on this site that passed its test on data with nothing missing: nine broad funds in equal amounts, each held only while above its ten-month average, the rest in cash, re-set once a month. ${(account?.rule ?? "winners") === "funds" ? "" : "It opened on the strongest-tenth stock list, which has since failed on complete data, and changes over at the first month-end after that finding."}`
             : "It holds the strongest half of this month's strongest-tenth stock list in equal shares and re-sets when a new month's ranking arrives. That rule held only in this site's survivor-only history."}
         </p>
+        </Fold>
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
             <p className="text-[11px] uppercase tracking-wider text-muted">Worth now</p>
@@ -173,138 +176,6 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         </div>
         {result?.unavailable && <p className="mt-3 text-sm text-down">The account could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !account && <p className="mt-3 text-sm text-muted">The account opens on the collector's next run after a ranking and a stored session both exist.</p>}
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">How long this should take, honestly{CHALLENGE_RULE === "funds" ? " (figures below are for the stock winners rule the account started on)" : ""}</h2>
-          <p className="text-xs text-muted">Years from {money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)} at a steady rate, with nothing added along the way.</p>
-        </div>
-        <div className="grid gap-px bg-border sm:grid-cols-4">
-          {challengeResults.cases.map((c) => (
-            <div key={c.id} className="bg-surface px-4 py-3">
-              <p className="font-mono text-2xl">{c.years == null ? "never" : `${Math.round(c.years)} years`}</p>
-              <p className="font-mono text-xs text-muted">{(c.yearly * 100).toFixed(1)}% a year</p>
-              <p className="mt-1 text-xs text-muted">{c.label}</p>
-            </div>
-          ))}
-        </div>
-        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
-          {CHALLENGE_RULE === "funds" && (() => {
-            const rule = fundTrendResults.rows.find((row) => row.id === "ma10");
-            const big = frenchResults.bigMomentum.find((row) => row.span === "ours");
-            return rule ? (
-              <li className="text-fg">
-                The rule the account follows now returned {(rule.all.yearly * 100).toFixed(1)}% a year, compounded, from {fundTrendResults.from.slice(0, 4)} to {fundTrendResults.to.slice(0, 4)}, with a worst fall of {signed(rule.all.worstFall, 0)}. At that rate {money(CHALLENGE_START, 0)} {yearsLabel(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, rule.all.yearly))} to reach {money(CHALLENGE_GOAL, 0)}. It was chosen because it is the only rule here that passed on complete data, not because it is fast.
-                {big ? ` The stock winners rule was checked once more before the change, among the biggest fifth of companies weighted by size: ${signed(big.first.gap, 2)} then ${signed(big.second.gap, 2)} a month since 2001, which is no edge.` : ""}
-              </li>
-            ) : null;
-          })()}
-          {complete && (
-            <li className="text-fg">
-              The figure to believe: on complete data that includes failed companies, the top tenth compounded at {(complete.top.yearly * 100).toFixed(1)}% a year from {complete.from.slice(0, 4)} to {complete.to.slice(0, 4)}, against {(complete.average.yearly * 100).toFixed(1)}% for the average stock. At that rate {money(CHALLENGE_START, 0)} {yearsLabel(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, complete.top.yearly))} to reach {money(CHALLENGE_GOAL, 0)}. {outside.confirmed ? "" : "The rule showed no edge there over those years, so the first two cards above are not to be relied on."}
-            </li>
-          )}
-          {net && every && (
-            <li>
-              In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole strongest-tenth list made {whole ? money(whole.final, 0) : "–"} and every stock held equally {money(every.final, 0)}.
-            </li>
-          )}
-          {every && <li>Those figures are too high. The history holds only companies that are still large today, which is why even the average stock shows {(every.yearly * 100).toFixed(0)}% a year here against roughly 10% for US stocks over the long run. The last card is the sober one.</li>}
-          {net && <li>The rule fell {signed(net.worstFall, 0)} at its worst in the backtest. An account on this road should expect to be cut in half at least once.</li>}
-          <li>Can it go faster? Narrower versions were scored and are in the table below. They show higher figures, fall further, and did not clear the bar, so the account does not use them.</li>
-          <li>No rule on this site, or anywhere, turns a thousand dollars into a million quickly without taking risks that usually end at zero. What moves the date most is money added along the way, which this account does not do.</li>
-          {(() => {
-            // The rate of the rule the account follows now, not the stock rule it started on.
-            const fundRule = fundTrendResults.rows.find((row) => row.id === "ma10");
-            const rate = CHALLENGE_RULE === "funds" ? fundRule?.all.yearly : net?.yearly;
-            if (value == null || rate == null) return null;
-            const years = yearsTo(value, CHALLENGE_GOAL, rate);
-            return <li>From the last marked value, at the {CHALLENGE_RULE === "funds" ? "fund rule's" : "stock rule's"} tested rate of {(rate * 100).toFixed(1)}% a year: {years == null ? "never" : `about ${Math.round(years)} years`}.</li>;
-          })()}
-        </ul>
-        <Fold summary="The backtest year by year" hint={`what ${money(CHALLENGE_START, 0)} was worth at each year end, ${challengeResults.from} to ${challengeResults.to}`} className="border-t border-border">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="text-[11px] uppercase tracking-wider text-muted">
-                <tr>
-                  <th className="py-1 pr-3 font-medium">End of</th>
-                  {challengeResults.rows.map((row) => (
-                    <th key={row.id} className="py-1 pr-3 text-right font-medium">{row.label}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="font-mono">
-                {(challengeResults.rows[0]?.points ?? []).map((point) => (
-                  <tr key={point.month} className="border-t border-border">
-                    <td className="py-1 pr-3 text-muted">{point.month}</td>
-                    {challengeResults.rows.map((row) => {
-                      const v = row.points.find((x) => x.month === point.month)?.value;
-                      return <td key={row.id} className="py-1 pr-3 text-right">{v != null && Number.isFinite(v) ? money(v, 0) : "–"}</td>;
-                    })}
-                  </tr>
-                ))}
-                <tr className="border-t border-border text-muted">
-                  <td className="py-1 pr-3 font-sans">A year, compounded</td>
-                  {challengeResults.rows.map((row) => (
-                    <td key={row.id} className="py-1 pr-3 text-right">{(row.yearly * 100).toFixed(1)}%</td>
-                  ))}
-                </tr>
-                <tr className="border-t border-border text-muted">
-                  <td className="py-1 pr-3 font-sans">Worst fall</td>
-                  {challengeResults.rows.map((row) => (
-                    <td key={row.id} className="py-1 pr-3 text-right">{signed(row.worstFall, 0)}</td>
-                  ))}
-                </tr>
-                <tr className="border-t border-border text-muted">
-                  <td className="py-1 pr-3 font-sans">Passed a million</td>
-                  {challengeResults.rows.map((row) => (
-                    <td key={row.id} className="py-1 pr-3 text-right">{row.reached ?? "not in this history"}</td>
-                  ))}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-2 text-xs text-muted">
-            After costs, over {challengeResults.stocks.toLocaleString()} stocks and {challengeResults.years} years; run {challengeResults.generatedAt.slice(0, 10)}. These figures are too high for the reason given above: the history holds only companies that are still large today. The stock rule they describe has since failed on complete data.
-          </p>
-        </Fold>
-      </section>
-
-      <section className="rounded-xl border border-border bg-surface">
-        <div className="border-b border-border px-4 py-3">
-          <h2 className="text-sm font-medium">More aggressive versions, scored on this site's own history</h2>
-          <p className="text-xs text-muted">The same rule holding fewer and fewer of the strongest names, {challengeResults.from} to {challengeResults.to}, after costs. Each is set against the whole strongest-tenth list and counts as better only at two standard errors in both halves.</p>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-[11px] uppercase tracking-wider text-muted">
-              <tr className="border-b border-border">
-                <th className="px-4 py-2 font-medium">Holds</th>
-                <th className="px-2 py-2 font-medium">$1,000 became</th>
-                <th className="px-2 py-2 font-medium">A year</th>
-                <th className="px-2 py-2 font-medium">Worst fall</th>
-                <th className="px-2 py-2 font-medium">Losing years</th>
-                <th className="px-2 py-2 font-medium">Against the list, each half</th>
-                <th className="px-4 py-2 font-medium">Verdict</th>
-              </tr>
-            </thead>
-            <tbody className="font-mono text-xs">
-              {challengeResults.narrow.map((row) => (
-                <tr key={row.id} className="border-t border-border">
-                  <td className="px-4 py-2 font-sans">{row.label} <span className="text-muted">(about {row.size} stocks)</span>{row.id === "top5" ? <span className="ml-2 rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">In use</span> : null}</td>
-                  <td className="px-2 py-2">{money(row.final, 0)}</td>
-                  <td className="px-2 py-2">{(row.yearly * 100).toFixed(1)}%</td>
-                  <td className="px-2 py-2 text-down">{signed(row.worstFall, 0)}</td>
-                  <td className="px-2 py-2">{row.downYears} of {row.years}</td>
-                  <td className="px-2 py-2">{signed(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span>, {signed(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
-                  <td className={`px-4 py-2 font-sans ${row.better ? "text-up" : "text-muted"}`}>{row.better ? "better in both halves" : "did not clear the bar"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="border-t border-border px-4 py-3 text-xs text-muted">The fewer the names, the more these figures lean on a handful of stocks that happened to survive and soar, which is exactly what the missing-companies problem inflates. Borrowing to go faster was not tested: with falls of this size, a borrowed account is wiped out before it recovers.</p>
       </section>
 
       {account && (
@@ -486,9 +357,144 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
         </section>
       )}
 
+      <Fold summary="How long this could take, and the backtest" hint="years to the goal, narrower versions" className="rounded-xl border border-border bg-surface">
+        <div className="space-y-4">
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">How long this should take, honestly{CHALLENGE_RULE === "funds" ? " (figures below are for the stock winners rule the account started on)" : ""}</h2>
+          <p className="text-xs text-muted">Years from {money(CHALLENGE_START, 0)} to {money(CHALLENGE_GOAL, 0)} at a steady rate, with nothing added along the way.</p>
+        </div>
+        <div className="grid gap-px bg-border sm:grid-cols-4">
+          {challengeResults.cases.map((c) => (
+            <div key={c.id} className="bg-surface px-4 py-3">
+              <p className="font-mono text-2xl">{c.years == null ? "never" : `${Math.round(c.years)} years`}</p>
+              <p className="font-mono text-xs text-muted">{(c.yearly * 100).toFixed(1)}% a year</p>
+              <p className="mt-1 text-xs text-muted">{c.label}</p>
+            </div>
+          ))}
+        </div>
+        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+          {CHALLENGE_RULE === "funds" && (() => {
+            const rule = fundTrendResults.rows.find((row) => row.id === "ma10");
+            const big = frenchResults.bigMomentum.find((row) => row.span === "ours");
+            return rule ? (
+              <li className="text-fg">
+                The rule the account follows now returned {(rule.all.yearly * 100).toFixed(1)}% a year, compounded, from {fundTrendResults.from.slice(0, 4)} to {fundTrendResults.to.slice(0, 4)}, with a worst fall of {signed(rule.all.worstFall, 0)}. At that rate {money(CHALLENGE_START, 0)} {yearsLabel(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, rule.all.yearly))} to reach {money(CHALLENGE_GOAL, 0)}. It was chosen because it is the only rule here that passed on complete data, not because it is fast.
+                {big ? ` The stock winners rule was checked once more before the change, among the biggest fifth of companies weighted by size: ${signed(big.first.gap, 2)} then ${signed(big.second.gap, 2)} a month since 2001, which is no edge.` : ""}
+              </li>
+            ) : null;
+          })()}
+          {complete && (
+            <li className="text-fg">
+              The figure to believe: on complete data that includes failed companies, the top tenth compounded at {(complete.top.yearly * 100).toFixed(1)}% a year from {complete.from.slice(0, 4)} to {complete.to.slice(0, 4)}, against {(complete.average.yearly * 100).toFixed(1)}% for the average stock. At that rate {money(CHALLENGE_START, 0)} {yearsLabel(yearsTo(CHALLENGE_START, CHALLENGE_GOAL, complete.top.yearly))} to reach {money(CHALLENGE_GOAL, 0)}. {outside.confirmed ? "" : "The rule showed no edge there over those years, so the first two cards above are not to be relied on."}
+            </li>
+          )}
+          {net && every && (
+            <li>
+              In the backtest, {money(CHALLENGE_START, 0)} put into this rule in {challengeResults.from} was {money(net.final, 0)} by {challengeResults.to} after costs{net.reached ? `, passing a million in ${net.reached}` : ""}. The whole strongest-tenth list made {whole ? money(whole.final, 0) : "–"} and every stock held equally {money(every.final, 0)}.
+            </li>
+          )}
+          {every && <li>Those figures are too high. The history holds only companies that are still large today, which is why even the average stock shows {(every.yearly * 100).toFixed(0)}% a year here against roughly 10% for US stocks over the long run. The last card is the sober one.</li>}
+          {net && <li>The rule fell {signed(net.worstFall, 0)} at its worst in the backtest. An account on this road should expect to be cut in half at least once.</li>}
+          <li>Can it go faster? Narrower versions were scored and are in the table below. They show higher figures, fall further, and did not clear the bar, so the account does not use them.</li>
+          <li>No rule on this site, or anywhere, turns a thousand dollars into a million quickly without taking risks that usually end at zero. What moves the date most is money added along the way, which this account does not do.</li>
+          {(() => {
+            // The rate of the rule the account follows now, not the stock rule it started on.
+            const fundRule = fundTrendResults.rows.find((row) => row.id === "ma10");
+            const rate = CHALLENGE_RULE === "funds" ? fundRule?.all.yearly : net?.yearly;
+            if (value == null || rate == null) return null;
+            const years = yearsTo(value, CHALLENGE_GOAL, rate);
+            return <li>From the last marked value, at the {CHALLENGE_RULE === "funds" ? "fund rule's" : "stock rule's"} tested rate of {(rate * 100).toFixed(1)}% a year: {years == null ? "never" : `about ${Math.round(years)} years`}.</li>;
+          })()}
+        </ul>
+        <Fold summary="The backtest year by year" hint={`what ${money(CHALLENGE_START, 0)} was worth at each year end, ${challengeResults.from} to ${challengeResults.to}`} className="border-t border-border">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">End of</th>
+                  {challengeResults.rows.map((row) => (
+                    <th key={row.id} className="py-1 pr-3 text-right font-medium">{row.label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="font-mono">
+                {(challengeResults.rows[0]?.points ?? []).map((point) => (
+                  <tr key={point.month} className="border-t border-border">
+                    <td className="py-1 pr-3 text-muted">{point.month}</td>
+                    {challengeResults.rows.map((row) => {
+                      const v = row.points.find((x) => x.month === point.month)?.value;
+                      return <td key={row.id} className="py-1 pr-3 text-right">{v != null && Number.isFinite(v) ? money(v, 0) : "–"}</td>;
+                    })}
+                  </tr>
+                ))}
+                <tr className="border-t border-border text-muted">
+                  <td className="py-1 pr-3 font-sans">A year, compounded</td>
+                  {challengeResults.rows.map((row) => (
+                    <td key={row.id} className="py-1 pr-3 text-right">{(row.yearly * 100).toFixed(1)}%</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-border text-muted">
+                  <td className="py-1 pr-3 font-sans">Worst fall</td>
+                  {challengeResults.rows.map((row) => (
+                    <td key={row.id} className="py-1 pr-3 text-right">{signed(row.worstFall, 0)}</td>
+                  ))}
+                </tr>
+                <tr className="border-t border-border text-muted">
+                  <td className="py-1 pr-3 font-sans">Passed a million</td>
+                  {challengeResults.rows.map((row) => (
+                    <td key={row.id} className="py-1 pr-3 text-right">{row.reached ?? "not in this history"}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-xs text-muted">
+            After costs, over {challengeResults.stocks.toLocaleString()} stocks and {challengeResults.years} years; run {challengeResults.generatedAt.slice(0, 10)}. These figures are too high for the reason given above: the history holds only companies that are still large today. The stock rule they describe has since failed on complete data.
+          </p>
+        </Fold>
+      </section>
+
+      <section className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border px-4 py-3">
+          <h2 className="text-sm font-medium">More aggressive versions, scored on this site's own history</h2>
+          <p className="text-xs text-muted">The same rule holding fewer and fewer of the strongest names, {challengeResults.from} to {challengeResults.to}, after costs. Each is set against the whole strongest-tenth list and counts as better only at two standard errors in both halves.</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-[11px] uppercase tracking-wider text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Holds</th>
+                <th className="px-2 py-2 font-medium">$1,000 became</th>
+                <th className="px-2 py-2 font-medium">A year</th>
+                <th className="px-2 py-2 font-medium">Worst fall</th>
+                <th className="px-2 py-2 font-medium">Losing years</th>
+                <th className="px-2 py-2 font-medium">Against the list, each half</th>
+                <th className="px-4 py-2 font-medium">Verdict</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono text-xs">
+              {challengeResults.narrow.map((row) => (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="px-4 py-2 font-sans">{row.label} <span className="text-muted">(about {row.size} stocks)</span>{row.id === "top5" ? <span className="ml-2 rounded-full border border-primary/50 px-2 py-0.5 text-[10px] uppercase tracking-wider text-primary">In use</span> : null}</td>
+                  <td className="px-2 py-2">{money(row.final, 0)}</td>
+                  <td className="px-2 py-2">{(row.yearly * 100).toFixed(1)}%</td>
+                  <td className="px-2 py-2 text-down">{signed(row.worstFall, 0)}</td>
+                  <td className="px-2 py-2">{row.downYears} of {row.years}</td>
+                  <td className="px-2 py-2">{signed(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span>, {signed(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
+                  <td className={`px-4 py-2 font-sans ${row.better ? "text-up" : "text-muted"}`}>{row.better ? "better in both halves" : "did not clear the bar"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="border-t border-border px-4 py-3 text-xs text-muted">The fewer the names, the more these figures lean on a handful of stocks that happened to survive and soar, which is exactly what the missing-companies problem inflates. Borrowing to go faster was not tested: with falls of this size, a borrowed account is wiped out before it recovers.</p>
+      </section>
       <p className="px-1 text-xs text-muted">
         Re-run the backtest with <span className="font-mono">npm run backtest:challenge</span>. The live account is graded by time, not by a script: it only moves as sessions are stored.
       </p>
+        </div>
+      </Fold>
     </div>
   );
 }

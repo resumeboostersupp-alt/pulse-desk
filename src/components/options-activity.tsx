@@ -285,12 +285,14 @@ export function OptionsActivity() {
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Options activity</h2>
-        <p className="mt-1 text-sm text-muted">
-          How many option contracts traded on each US stock, how many were calls against puts, and which stocks traded far more than their own usual. "Unusual" here means at least {OPTIONS_RULE.multiple} times the stock's own average over its last {OPTIONS_RULE.priorSessions} recorded sessions, with at least {OPTIONS_RULE.minSessions} sessions on record and at least {int(OPTIONS_RULE.minContracts)} contracts. Mostly calls means {pc(OPTIONS_RULE.callHeavy, 0)} or more of the contracts were calls; mostly puts, {pc(OPTIONS_RULE.putHeavy, 0)} or less.
-        </p>
+        <p className="mt-1 text-sm text-muted">Stocks whose options traded far more than usual, and the most active, from the latest session.</p>
         {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The page did not load.</p>}
         {load && !data && <p className="mt-3 text-sm text-muted">No options record on this host: {load.unavailable}</p>}
+        <Fold summary="How this works" hint="data, definitions and limits" className="mt-3" inset>
+        <p className="text-sm text-muted">
+          How many option contracts traded on each US stock, how many were calls against puts, and which stocks traded far more than their own usual. "Unusual" here means at least {OPTIONS_RULE.multiple} times the stock's own average over its last {OPTIONS_RULE.priorSessions} recorded sessions, with at least {OPTIONS_RULE.minSessions} sessions on record and at least {int(OPTIONS_RULE.minContracts)} contracts. Mostly calls means {pc(OPTIONS_RULE.callHeavy, 0)} or more of the contracts were calls; mostly puts, {pc(OPTIONS_RULE.putHeavy, 0)} or less.
+        </p>
         {data && (
           <p className="mt-3 text-sm">
             {board
@@ -309,6 +311,7 @@ export function OptionsActivity() {
         {refused.length > 0 && (
           <p className="mt-2 text-xs text-muted">Stopped for good after a refusal: {refused.map(([host, r]) => `${host} (${r.status}, ${r.at.slice(0, 10)})`).join(", ")}.</p>
         )}
+        </Fold>
       </div>
 
       {data && (
@@ -338,7 +341,10 @@ export function OptionsActivity() {
       {data && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-base font-semibold">Largest contracts and implied move</h3>
-          <p className="mt-1 text-sm text-muted">For a short watch list, read at most once an hour in market hours from {data.alpaca.connected ? "Alpaca's free option feed (15 minutes late; it carries no open interest)" : "Cboe's delayed quotes (15 minutes late)"}.{!data.alpaca.connected ? " Alpaca is not connected: Cboe refuses this site, so nothing new arrives until the two Alpaca keys are added on the host." : data.alpaca.paused ? ` Alpaca turned down the last read (${data.alpaca.paused.status === 401 ? "it did not accept the keys" : data.alpaca.paused.status === 403 ? "the plan does not cover it" : "too many requests"}), so reads are paused until ${when(data.alpaca.paused.until)}.` : ""} The implied move is what the nearest monthly at-the-money straddle costs, as a share of the price: the size of move the options price in, either way.</p>
+          <p className="mt-1 text-sm text-muted">The busiest contracts on a short watch list, and the size of move their prices imply.</p>
+          <Fold summary="How this works" hint="source and timing" className="mt-3" inset>
+          <p className="text-sm text-muted">For a short watch list, read at most once an hour in market hours from {data.alpaca.connected ? "Alpaca's free option feed (15 minutes late; it carries no open interest)" : "Cboe's delayed quotes (15 minutes late)"}.{!data.alpaca.connected ? " Alpaca is not connected: Cboe refuses this site, so nothing new arrives until the two Alpaca keys are added on the host." : data.alpaca.paused ? ` Alpaca turned down the last read (${data.alpaca.paused.status === 401 ? "it did not accept the keys" : data.alpaca.paused.status === 403 ? "the plan does not cover it" : "too many requests"}), so reads are paused until ${when(data.alpaca.paused.until)}.` : ""} The implied move is what the nearest monthly at-the-money straddle costs, as a share of the price: the size of move the options price in, either way.</p>
+          </Fold>
           {data.chains.length ? (
             <div className="mt-3 space-y-2">{data.chains.map((c) => <ChainFold key={c.symbol} c={c} />)}</div>
           ) : (
@@ -350,13 +356,15 @@ export function OptionsActivity() {
       {data && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-base font-semibold">Does "unusual" mean anything? The forward test</h3>
-          <p className="mt-1 text-sm text-muted">
+          <Fold summary="How this test works" hint="registered rules and timing" className="mt-2" inset>
+          <p className="text-sm text-muted">
             {data.registeredOn
               ? `Registered ${data.registeredOn}. `
               : "Written down but not started: nothing is recorded for it until it is registered. "}
             After each close, unusual stocks that were mostly calls (or mostly puts) are written down before anything is known. Five sessions later each is compared with the average of all optionable stocks the same day. Each side is decided once: at {OPTIONS_RULE.minFlags} graded flags over {OPTIONS_RULE.minFlagSessions} sessions, or with every flag up to {OPTIONS_RULE.endDate}, and needs {OPTIONS_RULE.bar} standard errors to pass. A pass would only mean the pattern held here; it is not advice.
             {data.registeredOn && data.skippedDays ? ` ${data.skippedDays} session${data.skippedDays === 1 ? " was" : "s were"} skipped because OCC's file came after the next open.` : ""}
           </p>
+          </Fold>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {data.arms.map((t) => <ArmLine key={t.arm} t={t} label={t.arm === "call" ? "Unusual and mostly calls: higher after?" : "Unusual and mostly puts: lower after?"} />)}
           </div>

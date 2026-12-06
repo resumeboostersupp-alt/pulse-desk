@@ -316,15 +316,18 @@ export function NflDesk() {
       <section className="rounded-xl border border-border bg-surface px-4 py-4">
         <p className="text-xs uppercase tracking-wider text-muted">NFL matchups · {core ? `${core.season} week ${core.week}` : "–"}</p>
         <h1 className="mt-1 text-xl font-semibold">Every game: the market, the exchanges, and a model being tested</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">{modelStanding()}</p>
-        <div className="mt-2 space-y-0.5 text-xs text-muted">
-          <p>Schedule, lines, team statistics, injury report and depth charts from nflverse <ReadAt at={view.core.readAt} every="6 hours" />{core?.depthAt ? ` (depth chart of ${core.depthAt.slice(0, 10)}, injury report week ${core.injuryWeek ?? "–"})` : ""}.</p>
-          <p>Stadium forecasts from Open-Meteo <ReadAt at={view.weather.readAt} every="3 hours" />. Kalshi and Polymarket prices as stored by this site <ReadAt at={view.exchanges.readAt} every="1 hour" />.</p>
-          {[view.core.note, view.weather.note, view.exchanges.note].filter(Boolean).map((n) => (
-            <p key={n!} className="text-down">{n}</p>
-          ))}
-          {core && core.leftOut.length > 0 && <p>Left out of the last read: {core.leftOut.join("; ")}.</p>}
-        </div>
+        <p className="mt-2 max-w-3xl text-sm text-muted">{MODEL_PASSED ? nflGameResults.headline : "The model is still being tested. So far the betting market's chances have been better, so the model is shown for reference only."}</p>
+        {[view.core.note, view.weather.note, view.exchanges.note].filter(Boolean).map((n) => (
+          <p key={n!} className="mt-1 text-xs text-down">{n}</p>
+        ))}
+        <Fold summary="How this works" hint="the model's test and where the data comes from" className="mt-3" inset>
+          <p className="text-sm text-muted">{modelStanding()}</p>
+          <div className="mt-2 space-y-0.5 text-xs text-muted">
+            <p>Schedule, lines, team statistics, injury report and depth charts from nflverse <ReadAt at={view.core.readAt} every="6 hours" />{core?.depthAt ? ` (depth chart of ${core.depthAt.slice(0, 10)}, injury report week ${core.injuryWeek ?? "–"})` : ""}.</p>
+            <p>Stadium forecasts from Open-Meteo <ReadAt at={view.weather.readAt} every="3 hours" />. Kalshi and Polymarket prices as stored by this site <ReadAt at={view.exchanges.readAt} every="1 hour" />.</p>
+            {core && core.leftOut.length > 0 && <p>Left out of the last read: {core.leftOut.join("; ")}.</p>}
+          </div>
+        </Fold>
         {teams.length > 0 && (
           <label className="mt-3 block text-xs text-muted">
             Team page{" "}
@@ -342,13 +345,13 @@ export function NflDesk() {
 
       {core && !team && (
         <>
-          <Moved view={view} />
           {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {core.matchups.map((m) => (
               <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} onTeam={setTeam} />
             ))}
           </div>
+          <Moved view={view} />
         </>
       )}
       <Record view={view} />

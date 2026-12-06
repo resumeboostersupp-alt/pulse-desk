@@ -1,0 +1,24 @@
+name: Database health
+
+# Once a day, reads the site's read-only database audit (/api/collect?only=db-audit) and fails, which emails the
+# repository owner, when the database's own verdict finds a problem: size, memory hit rate, dead rows, a stuck
+# transaction or a slow repeated statement (src/lib/db-audit.server.ts judgeDatabase).
+on:
+  schedule:
+    - cron: "50 13 * * *"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read the audit and its verdict
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS -o audit.json -w "%{http_code}" --max-time 120 -H "Authorization: Bearer $CRON_SECRET" \
+            "https://pulse-desk-kappa-two.vercel.app/api/collect?only=db-audit" || echo 000)
+          echo "status $code"
+          test "$code" = "200"
+          node -e 'const a=JSON.parse(require("fs").readFileSync("audit.json","utf8")); const v=a.summary; console.log(JSON.stringify(v,null,1)); if(!v||!v.ok) process.exit(1)'

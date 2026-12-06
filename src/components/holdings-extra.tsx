@@ -1,3 +1,4 @@
+import { Fold } from "@/components/ui/fold";
 import { useEffect, useMemo, useState } from "react";
 import { PriceAt } from "@/components/ui/price-at";
 import { priceAge } from "@/lib/feed-freshness";
@@ -72,8 +73,16 @@ export function HoldingsExtra({ holdings, board }: { holdings: HoldingLike[]; bo
         </span>
       </div>
       <p className="mt-2 text-sm">
-        {holdings.length} holding{holdings.length === 1 ? "" : "s"}, {priced} with a price on the site's board now. Holdings here are kept as a price paid without a quantity, so a total value and each holding's share of the money cannot be worked out; the share shown is by count (each holding counts once), and the largest position is {share(holdings.length ? 1 / holdings.length : NaN)} of the list by count.
+        {holdings.length} holding{holdings.length === 1 ? "" : "s"}, {priced} with a price on the site's board now.
       </p>
+      <Fold summary="How this works" hint="shares, sources and limits" className="mt-2" inset>
+      <p className="text-sm text-muted">
+        Holdings here are kept as a price paid without a quantity, so a total value and each holding's share of the money cannot be worked out; the share shown is by count (each holding counts once), and the largest position is {share(holdings.length ? 1 / holdings.length : NaN)} of the list by count.
+      </p>
+      <p className="mt-2 text-xs text-muted">
+        Prices from the site's board (Yahoo). Earnings dates are what Nasdaq gave when the stock's earnings were last read on this site; a "–" means none is stored yet (opening the stock's page reads it). The beat chance is the share of past reports beaten by companies with the same record, written by the site's earnings-beat rule. Facts beside a holding are context, not advice, and none changes a prediction or pick.
+      </p>
+      </Fold>
       {extra === undefined && stocks.length > 0 && <p className="mt-2 text-sm text-muted">Reading the site's stored facts…</p>}
       {extra === null && stocks.length > 0 && <p className="mt-2 text-sm text-muted">The stored facts did not load; prices and shares below are still current.</p>}
       <div className="mt-3 overflow-x-auto">
@@ -131,9 +140,6 @@ export function HoldingsExtra({ holdings, board }: { holdings: HoldingLike[]; bo
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-muted">
-        Prices from the site's board (Yahoo). Earnings dates are what Nasdaq gave when the stock's earnings were last read on this site; a "–" means none is stored yet (opening the stock's page reads it). The beat chance is the share of past reports beaten by companies with the same record, written by the site's earnings-beat rule. Facts beside a holding are context, not advice, and none changes a prediction or pick.
-      </p>
     </section>
   );
 }

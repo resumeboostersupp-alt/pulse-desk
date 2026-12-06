@@ -455,7 +455,9 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
             {forward && <Pill tone={forward.status === "PASS" ? "up" : "muted"} dot>{FORWARD_WORDS[forward.status]}</Pill>}
           </div>
         </div>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-sm text-muted">The {MODEL_RULE.slots} stocks one fixed rule holds now, reviewed each month-end.</p>
+        <Fold summary="How this works" hint="the rule, how long holdings stay, limits" className="mt-3" inset>
+        <p className="text-sm text-muted">
           One fixed rule, written down before it was run. At each month-end it ranks every stock in the site's list (US stocks worth $1 billion or more) by its gain over the twelve months ending a month earlier, and holds {MODEL_RULE.slots} of them in equal amounts, at most {MODEL_RULE.maxPerSector} from one sector.
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
@@ -469,6 +471,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
           )}
           <li>This is one fixed rule, the same for every reader. It does not know anyone's circumstances, it is not advice about anyone's money, and the site places no trades.</li>
         </ul>
+        </Fold>
 
         {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The portfolio did not load.</p>}
@@ -501,6 +504,10 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
         </section>
       )}
 
+      {liveBoard && liveBoard.asOf && <Changes sells={liveBoard.sells} buys={liveBoard.buys} skipped={liveBoard.skipped} asOf={liveBoard.asOf} first={liveBoard.first} turnover={liveBoard.turnover} cost={liveBoard.cost} />}
+
+      <Fold summary="The record and how it was tested" hint="history, forward record, price-file check" className="rounded-xl border border-border bg-surface">
+        <div className="space-y-4">
       {history && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <h3 className="text-base font-semibold">The record, good and bad</h3>
@@ -577,9 +584,6 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
           {load?.firstHistory && <FirstRun first={load.firstHistory} />}
         </section>
       )}
-
-      {liveBoard && liveBoard.asOf && <Changes sells={liveBoard.sells} buys={liveBoard.buys} skipped={liveBoard.skipped} asOf={liveBoard.asOf} first={liveBoard.first} turnover={liveBoard.turnover} cost={liveBoard.cost} />}
-
       {history && (
         <p className="text-xs text-muted">
           Test registered {history.registerId.slice(0, 10)} before the rule was run. History: {history.stocks.toLocaleString()} stocks, all with complete monthly prices ({history.monthlyCheck.leftOutMissingMonths} more were left out for missing months); {history.from} to {history.to}, halves split at {history.split}; {history.source}. Run {history.generatedAt.slice(0, 10)}. Live rankings use the same monthly feed as the site's other stock lists, which does not fold in dividends.
@@ -620,6 +624,8 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
           </ul>
         </Fold>
       )}
+        </div>
+      </Fold>
     </div>
   );
 }

@@ -151,12 +151,14 @@ export function OptionsLeanCard({ symbol }: { symbol: string }) {
           <OptionsLeanEvidence evidence={view.evidence} />
         </>
       )}
-      <div className="mt-3 space-y-1 text-xs text-muted">
+      <Fold summary="How to read it" hint="and why it can mislead" className="mt-3" inset>
+      <div className="space-y-1 text-xs text-muted">
         <p>
           How to read it: the call share is calls divided by calls plus puts, standard contracts only, all accounts and exchanges. At {pc(LEANS_CALLS_AT)} or more it reads "leans calls", at {pc(LEANS_PUTS_AT)} or less "leans puts", between them "even" (the same lines as the Options tab). Most stocks trade more calls than puts on an ordinary day, so the stock's own average is shown beside it.
         </p>
         <p>Why it can mislead: OCC counts both sides of every trade and does not say who bought, or whether a trade opened or closed a position. Heavy call volume is often hedging, covered-call selling or closing trades, not a bet on a rise. End of day, not live. Not advice.</p>
       </div>
+      </Fold>
     </section>
   );
 }
@@ -164,5 +166,5 @@ export function OptionsLeanCard({ symbol }: { symbol: string }) {
 /** The Options tab's evidence box for options lean (an empty symbol list loads only the tests' status). */
 export function OptionsLeanTabEvidence() {
   const lean = useOptionsLeanBadges([]);
-  return lean ? <OptionsLeanEvidence evidence={lean.evidence} open /> : null;
+  return lean ? <OptionsLeanEvidence evidence={lean.evidence} /> : null;
 }

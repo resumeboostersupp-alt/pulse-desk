@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { fmt } from "@/lib/signals";
+import { Fold } from "@/components/ui/fold";
 import type { Holding } from "@/lib/holdings";
 import { loadLines, type TrendLine } from "@/lib/lines.functions";
 import type { PlaysResult } from "@/lib/plays.functions";
@@ -115,7 +116,10 @@ export function TodayReadings({
     <section className="min-w-0 overflow-hidden rounded-xl border border-primary/40 bg-surface">
       <div className="border-b border-border px-4 py-3">
         <h2 className="text-base font-semibold">Where things stand</h2>
-        <p className="mt-0.5 text-sm text-muted">Where the funds, what you hold and what you watch stand against the checks this site has scored. Only the fund rule passed on complete data; the trend light on a single stock and the strongest-tenth list are descriptions. None of them predicts the next move.</p>
+        <p className="mt-0.5 text-sm text-muted">The funds, what you hold and what you watch, at a glance.</p>
+        <Fold summary="How this works" hint="what was tested" className="mt-2" inset>
+          <p className="text-muted">Where the funds, what you hold and what you watch stand against the checks this site has scored. Only the fund rule passed on complete data; the trend light on a single stock and the strongest-tenth list are descriptions. None of them predicts the next move.</p>
+        </Fold>
       </div>
 
       {changed.length > 0 && (

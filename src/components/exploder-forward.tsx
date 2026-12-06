@@ -229,24 +229,10 @@ export function ExploderForward() {
         <Pill tone={words.tone} dot>{words.text}</Pill>
       </div>
       <div className="mt-2 space-y-3 text-sm">
-        <p>
-          Once a week, after the week's last close, the score above (frozen, unchanged) ranks every US stock on the list priced $1 or more, trading at least $1 million a day and with at least a year of daily prices. Its top tenth is written down before the next session opens. {WINDOW.charAt(0).toUpperCase() + WINDOW.slice(1)} later each pick is graded, and so is every other eligible stock, so the picks are compared with the average stock on the same dates.
-        </p>
-        {history ? (
-          <>
-            <BothWays label="On history, top tenth" top={history.top} base={history.base} />
-            <p className="text-xs text-muted">
-              History, later half of the study ({exploderResults.halves.check.from} to {exploderResults.halves.check.to}): the score's picks rose sharply far more often than any stock, and fell hard far more often too. The typical pick ended the {WINDOW} at {signed(history.top.medianRet60)}, against {signed(history.base.medianRet60)} for any stock.
-            </p>
-          </>
-        ) : (
-          <p className="text-muted">The study built no score, so there is nothing to test forward.</p>
-        )}
-
+        <p className="text-muted">The frozen score's latest weekly top tenth, written down before the next open. Not a buy list.</p>
         {load === undefined && <p className="text-muted">Loading…</p>}
         {load === null && <p className="text-muted">The forward record did not load.</p>}
         {load && !board && <p className="text-muted">No forward record on this host: {load.unavailable}</p>}
-        {board && <p className="text-xs text-muted">{statusLine(board, Date.now())}</p>}
 
         {board && (
           board.day ? (
@@ -289,8 +275,6 @@ export function ExploderForward() {
           )
         )}
 
-        {tally && <ForwardRecord t={tally} />}
-
         {board && board.gradedWeeks.length > 0 && (
           <Fold summary="Graded picks, week by week" hint={`${count(board.gradedWeeks.length)} graded week${board.gradedWeeks.length === 1 ? "" : "s"}`} inset>
             <p className="text-xs text-muted">
@@ -303,17 +287,24 @@ export function ExploderForward() {
             </div>
           </Fold>
         )}
-        {board && board.skipped.length > 0 && (
-          <Fold summary="Skipped weeks" hint={`${count(board.skipped.length)}, never written late`} inset>
-            <ul className="space-y-1 text-xs">
-              {board.skipped.map((x) => (
-                <li key={x.day}>
-                  <span className="font-mono">{x.day}</span> <span className="text-muted">{x.reason || "no reason stored"}</span>
-                </li>
-              ))}
-            </ul>
-          </Fold>
+        <Fold summary="How this test works" hint="method, record so far and limits" inset>
+          <div className="space-y-3">
+        <p>
+          Once a week, after the week's last close, the study's score (frozen, unchanged) ranks every US stock on the list priced $1 or more, trading at least $1 million a day and with at least a year of daily prices. Its top tenth is written down before the next session opens. {WINDOW.charAt(0).toUpperCase() + WINDOW.slice(1)} later each pick is graded, and so is every other eligible stock, so the picks are compared with the average stock on the same dates.
+        </p>
+        {history ? (
+          <>
+            <BothWays label="On history, top tenth" top={history.top} base={history.base} />
+            <p className="text-xs text-muted">
+              History, later half of the study ({exploderResults.halves.check.from} to {exploderResults.halves.check.to}): the score's picks rose sharply far more often than any stock, and fell hard far more often too. The typical pick ended the {WINDOW} at {signed(history.top.medianRet60)}, against {signed(history.base.medianRet60)} for any stock.
+            </p>
+          </>
+        ) : (
+          <p className="text-muted">The study built no score, so there is nothing to test forward.</p>
         )}
+
+        {board && <p className="text-xs text-muted">{statusLine(board, Date.now())}</p>}
+        {tally && <ForwardRecord t={tally} />}
 
         <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
           <li>Judged once, when {FORWARD.judgeWeeks} weekly lists have been graded (or on {FORWARD.judgeDeadline} with at least {FORWARD.minWeeks}). Until then every figure here is a running count, not a result.</li>
@@ -326,6 +317,20 @@ export function ExploderForward() {
           <li>Closes are from Yahoo's daily chart; a stock that stops trading keeps its last price, and one with no price at grading counts as a failure.</li>
           <li>This page gives no advice and places no trades. It is a record of a test, not a recommendation to buy or sell anything.</li>
         </ul>
+          </div>
+        </Fold>
+        {board && board.skipped.length > 0 && (
+          <Fold summary="Skipped weeks" hint={`${count(board.skipped.length)}, never written late`} inset>
+            <ul className="space-y-1 text-xs">
+              {board.skipped.map((x) => (
+                <li key={x.day}>
+                  <span className="font-mono">{x.day}</span> <span className="text-muted">{x.reason || "no reason stored"}</span>
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        )}
+
       </div>
     </section>
   );

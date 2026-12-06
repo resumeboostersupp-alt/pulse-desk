@@ -1,4 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
+import { Fold } from "@/components/ui/fold";
 import { FeedBlock, Panel, usd, useFeed } from "@/components/feed-panel";
 import { loadPolymarketHistoryView, type PmRow } from "@/lib/polymarket-history.functions";
 import { pmEventUrl } from "@/lib/outside/polymarket-history";
@@ -30,7 +31,7 @@ export function PolymarketHistory() {
   return (
     <Panel
       title="Polymarket's busiest markets this week"
-      intro="The open Polymarket events that traded most in the last day. For each, the most-traded question: its price now (the crowd's chance of Yes, in cents), the move over the past week, the week's low and high, and the money held in open positions."
+      intro="The open Polymarket events that traded most in the last day, each with its busiest question."
     >
       <FeedBlock title="Price over the last week" feed={v} href="https://polymarket.com">
         {(rows) => (
@@ -51,7 +52,11 @@ export function PolymarketHistory() {
           </ul>
         )}
       </FeedBlock>
-      <p className="text-xs text-muted">The site has not yet graded Polymarket prices against how questions turned out, so these prices are not counted as right or wrong here.</p>
+      <p className="text-xs text-muted">Not yet graded: these prices are not counted as right or wrong here.</p>
+      <Fold summary="How this works" hint="what each figure means" className="mt-2" inset>
+        <p className="text-xs text-muted">For each event, the most-traded question: its price now (the crowd's chance of Yes, in cents), the move over the past week, the week's low and high, and the money held in open positions.</p>
+        <p className="mt-2 text-xs text-muted">The site has not yet graded Polymarket prices against how questions turned out, so these prices are not counted as right or wrong here.</p>
+      </Fold>
     </Panel>
   );
 }

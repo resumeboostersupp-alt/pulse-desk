@@ -152,6 +152,9 @@ export function ModelPage() {
     <div className="min-w-0 space-y-4">
       <Panel tone="accent" label="The model">
         <PanelHeader as="h1" tone="accent" eyebrow="The model" title="What this site predicts, and how good it is">
+          How the site's chances are set, how often they came true, and which ideas passed a test.
+        </PanelHeader>
+        <Fold summary="The short version" hint="price, tests and accuracy" className="mx-4 mt-3 sm:mx-5" inset>
           {[accuracy.polymarket, accuracy.kalshi].some((v) => v.corrections.some((c) => c.id === v.use && c.pass && c.shifts.all != null)) || fieldCoherence.pass
             ? "The stated chance on every question starts from the exchange's price, adjusted only where a correction passed a registered test."
             : "The stated chance on every question is the exchange's own price."}{" "}
@@ -162,7 +165,7 @@ export function ModelPage() {
             : KALSHI_RECORD.rows
               ? `; on ${whole(KALSHI_RECORD.rows)} Kalshi price-and-outcome rows from its own trade history (bets dated ${KALSHI_RECORD.from.slice(0, 7)} to ${KALSHI_RECORD.to.slice(0, 7)}), ${num(KALSHI_RECORD.brier)}.`
               : "; Kalshi's prices are not yet audited."}
-        </PanelHeader>
+        </Fold>
         <nav aria-label="Sections" className="flex flex-wrap gap-x-1 px-2 py-1 text-sm sm:px-3">
           {[
             ["model-how", "How it's made"],
@@ -223,6 +226,7 @@ function HowSection() {
           : "The chance shown is the exchange's own price, unchanged: no correction has passed its registered test. Outside sources are shown beside it and never change it."
       }
     >
+      <Fold summary="Step by step" hint="pick, chance, quote, other exchange, outside sources, audit, record" inset>
       <ol className="list-decimal space-y-2 pl-5 text-sm">
         <li>
           <span className="font-medium">The pick.</span> Where exactly one of several outcomes wins, the pick is the highest-priced one. Otherwise it is "Yes" when the price is 50 in 100 or more, "No" below, so a long shot at 3 reads as "No, 97 in 100".
@@ -247,6 +251,7 @@ function HowSection() {
           <span className="font-medium">This site's own record.</span> How its own settled predictions at this level came out, once at least {RECORD_MIN} have settled.
         </li>
       </ol>
+      </Fold>
       <Fold summary="The four confidence levels" hint="checked in this order; the first that holds" inset>
         <ul className="space-y-2">
           {TIERS.map((t) => (
@@ -1008,6 +1013,7 @@ function DataSection() {
           ))}
         </div>
       </Fold>
+      <Fold summary="Free sources not read yet" hint={`${SOURCES_MISSING.length}`} inset>
       <ul className="divide-y divide-border rounded-lg border border-border">
         {SOURCES_MISSING.map((s) => (
           <li key={s.name} className="space-y-1 px-3 py-2.5 text-sm">
@@ -1020,6 +1026,7 @@ function DataSection() {
           </li>
         ))}
       </ul>
+      </Fold>
       <p className="text-xs text-muted">More data does not by itself make a prediction better: a new source earns a place only when a rule built on it clears a bar registered before its data is read.</p>
     </Section>
   );

@@ -334,11 +334,6 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
           <span className={`inline-block h-2 w-2 shrink-0 rounded-full ${allLive ? "animate-pulse bg-up" : "bg-muted"}`} aria-hidden="true" />
           <span className="min-w-0 flex-1">{liveLine}</span>
         </p>
-        {bets > 0 && (
-          <p className="mt-1 text-sm text-muted">
-            Made up of {bets.toLocaleString()} stored bets (a bet is one outcome that can be bought; a question can hold several){!only && shown.length > 1 ? `: ${shown.map((c) => `${VENUE[c.venue] ?? c.venue} ${c.bets.toLocaleString()} bets in ${c.questions.toLocaleString()} questions`).join(", ")}` : ""}.
-          </p>
-        )}
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={openGaps} className="min-h-11 rounded-full border border-primary/50 px-4 text-sm font-medium text-primary hover:bg-primary/10">
             Is the market wrong? See the proof ↓
@@ -359,11 +354,19 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
               Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
               {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.${Number.isFinite(Number(result.cover.kalshiPages)) ? ` The last refresh that stored anything read ${Number(result.cover.kalshiPages).toLocaleString()} ${Number(result.cover.kalshiPages) === 1 ? "page" : "pages"} of Kalshi's list` : " How many pages of Kalshi's list the last refresh read is not on record"}${result.cover.refused ? ", and an exchange refused a request during it, so part of the list may be older than the rest." : ", and neither exchange refused a request during it."}` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, last re-read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens and each minute after, and a question the exchange did not price just now is marked "stored price" with that time. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points, from the stored list; it is left off a row whose live price has moved a point or more from the stored one, because it would then be out of date. The site only reads these markets and cannot place a bet.
             </p>
+            {bets > 0 && (
+              <p className="text-muted">
+                Made up of {bets.toLocaleString()} stored bets (a bet is one outcome that can be bought; a question can hold several){!only && shown.length > 1 ? `: ${shown.map((c) => `${VENUE[c.venue] ?? c.venue} ${c.bets.toLocaleString()} bets in ${c.questions.toLocaleString()} questions`).join(", ")}` : ""}.
+              </p>
+            )}
+            <p className="text-muted">The small number on each subject is how many bets are stored under it (a bet is one outcome that can be bought; a question can hold several).</p>
+            <p className="text-muted">
+              Names and questions are shown exactly as the exchange lists them. Volume is the trading in the 24 hours before the last refresh; Kalshi counts contracts and Polymarket counts dollars, so the two are not comparable. "Since it opened" is the exchange's own total for the question over its whole life, in the same units, as stored at the last refresh; it says how busy a question has been, and is not a tested signal. The cost of a "No" share is one dollar less the best bid for "Yes".
+            </p>
           </div>
         )}
       </header>
 
-      {only ? <BetsStatus venue={only} /> : (<><BetsStatus venue="kalshi" /><BetsStatus venue="polymarket" /></>)}
       <BetPicks only={only} />
 
       <Panel label="Every open question">
@@ -419,7 +422,6 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
             </div>
           </details>
         </div>
-        <p className="border-b border-border px-4 py-2 text-xs text-muted">The small number on each subject is how many bets are stored under it (a bet is one outcome that can be bought; a question can hold several).</p>
         <p className="flex min-h-11 flex-wrap items-center gap-x-2 border-b border-border px-4 py-1 text-sm text-muted" aria-live="polite">
           <span className="min-w-0 flex-1">
             Showing: <span className="text-fg">{watching ? "★ Watching" : VIEW_NAME[sort] ?? sort}</span>
@@ -449,9 +451,12 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
             <p className="mt-1">
               Questions where the crowd is most sure of the answer, most certain first. For a field of candidates that is how far ahead the front-runner is. Only questions that are still open, have a real two-sided quote and traded at least the amount chosen under "More filters" are ranked.
             </p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-muted">Being sure is not the same as being a good bet.</p>
+            <Fold summary="How this list works" hint="sureness, payout and thin trading" className="mt-2" inset>
+            <p className="text-xs text-muted">
               Both exchanges pay every winning share whatever the trading, so thin volume does not put a payout at risk. It makes the price unreliable: the price shown may be good for only a few shares. And being sure is not the same as being a good bet: a share at 98¢ pays 2¢ if it wins and loses 98¢ if it does not, so it has to be right more than 49 times in 50 to break even, before fees.
             </p>
+            </Fold>
           </div>
         )}
         {!watching && sort === "payout" && (
@@ -467,9 +472,12 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
             <p className="mt-1">
               Outcomes the crowd puts at {Math.round(minSure * 100)} in 100 or better, ordered by what a share returns if it wins, after paying the asking price. Only questions that are still open, have a two-sided quote and traded at least the amount chosen under "More filters".
             </p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-muted">Not a list of good bets: so far the scored prices have been about right.</p>
+            <Fold summary="How this list works" hint="read this before using it" className="mt-2" inset>
+            <p className="text-xs text-muted">
               Read this before using it. Sureness and payout pull against each other: the price is the crowd's chance, so an outcome at 70 in 100 costs about 70¢ and returns about 43% if right, and one at 90 in 100 costs about 90¢ and returns about 11%. At a fair price the wins and losses cancel, and the gap between buying and selling plus the exchange's fee tips it slightly against you. So this list is not a list of good bets. It is the largest payout available at the level of sureness you choose. It would only make money if these outcomes win more often than their price says, and the grade on this tab is where that shows: so far the scored prices have been about right.
             </p>
+            </Fold>
           </div>
         )}
         {!watching && sort === "open" && (
@@ -671,9 +679,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
           )}
         </div>
       </Panel>
-      <p className="px-1 text-xs text-muted">
-        Names and questions are shown exactly as the exchange lists them. Volume is the trading in the 24 hours before the last refresh; Kalshi counts contracts and Polymarket counts dollars, so the two are not comparable. "Since it opened" is the exchange's own total for the question over its whole life, in the same units, as stored at the last refresh; it says how busy a question has been, and is not a tested signal. The cost of a "No" share is one dollar less the best bid for "Yes".
-      </p>
+      {only ? <BetsStatus venue={only} /> : (<><BetsStatus venue="kalshi" /><BetsStatus venue="polymarket" /></>)}
     </div>
   );
 }

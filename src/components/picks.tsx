@@ -608,7 +608,9 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
         <p className="text-base font-semibold">{VERDICT_WORDS.buy[history.verdicts.buy]}</p>
         <p className="mt-1 text-sm">{VERDICT_WORDS.avoid[history.verdicts.avoid]}</p>
         <h2 className="mt-3 text-lg font-semibold">Picks: one learned score, re-fitted each month</h2>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-sm text-muted">The stocks the model ranks highest and lowest this month.</p>
+        <Fold summary="How this works" hint="the score, its record and limits" className="mt-3" inset>
+        <p className="text-sm text-muted">
           Each month-end the model scores every stock in the site's list from nine readings of its past prices, with weights learned only from earlier months, and names the {PICKS_RULE.slots} highest and the {PICKS_RULE.slots} lowest scores. Both lists are written down before the next month's prices exist, and graded against the average stock once they do. {buyPassed ? "" : "Because the highest-ranked list did not beat the average stock on history, it is shown as what the model ranks highest, not as anything to buy. It is still logged every month, so the running record can be checked."}
         </p>
         <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-muted">
@@ -617,6 +619,7 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
           <li>{history.survivorNote}</li>
           <li>{history.sectorNote}</li>
         </ul>
+        </Fold>
         {load === undefined && <p className="mt-2 text-sm text-muted">Loading the live lists.</p>}
         {load === null && <p className="mt-2 text-sm text-muted">The live lists could not be loaded just now. The history below is complete.</p>}
         {load?.unavailable && <p className="mt-2 text-sm text-muted">The live lists are not available on this site: {load.unavailable}</p>}
@@ -641,7 +644,9 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
                 {monthName(state.asOf)} month-end
               </Pill>
             </div>
-            <p className="mt-1 text-sm text-muted">
+            <p className="mt-1 text-sm text-muted">{state.buy.length} stocks from {state.ranked.toLocaleString("en-US")} scored.</p>
+            <Fold summary="How this list works" hint="sectors, stops and prices" className="mt-2" inset>
+            <p className="text-sm text-muted">
               {state.buy.length} stocks, at most {PICKS_RULE.maxPerSector} from one sector, none under ${PICKS_RULE.minPrice}, from {state.ranked.toLocaleString("en-US")} scored. A stock stays while its score is in the top fifth, the best {state.fifth.toLocaleString("en-US")}. The stop is where the stock would be down 2.5 times its usual 20-session move from its entry price, checked on daily closes.
               {state.stopsHit.length ? ` In the month to the ${monthName(state.asOf)} month-end, ${state.stopsHit.length} stop${state.stopsHit.length === 1 ? " was" : "s were"} hit: ${state.stopsHit.map((h) => h.symbol).join(", ")}.` : ""}
               {state.unchecked.length ? ` The daily prices of ${state.unchecked.join(", ")} could not be read at the month-end, so their stops were not checked that month.` : ""}
@@ -653,6 +658,7 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
             {sectorMix.length > 0 && (
               <p className="mt-1 text-xs text-muted">Sector mix: {sectorMix.map(([name, n]) => `${name} ${n}`).join(" · ")}.</p>
             )}
+            </Fold>
             <div className="mt-2 flex gap-2" role="group" aria-label="View">
               {(["cards", "table"] as const).map((v) => (
                 <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${view === v ? "border-primary text-primary" : "border-border text-muted"}`}>{v === "cards" ? "Cards" : "Compact table"}</button>
@@ -721,9 +727,13 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
       )}
 
       <Balances plain={board?.plain ?? null} stops={board?.stops ?? null} />
-      <Record board={board} history={history} />
-      <PicksHistory results={history} />
-      <RuleSweepTable />
+      <Fold summary="The record and how the model was tested" hint="live record, history and rule sweep" className="rounded-xl border border-border bg-surface">
+        <div className="space-y-4">
+          <Record board={board} history={history} />
+          <PicksHistory results={history} />
+          <RuleSweepTable />
+        </div>
+      </Fold>
     </div>
   );
 }

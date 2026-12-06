@@ -302,3 +302,31 @@ test("M9: two or three open rungs of a Kalshi ladder that add up to about one ar
   const field = Object.fromEntries(rows.map((r) => [r.event_id, r.field]));
   assert.deepEqual(field, { LADDER: false, NAMES: true, RUNGS: false, BUCKETS: true, FLAGGED: true });
 });
+
+test("the kept question grouping (bet_fields) matches the live grouping, drops closed groups, and the list reads it", async () => {
+  const { aliasImports, migratedDb } = await import("./test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  const { FIELD_RULE_SQL } = await import("./bets-guard.ts");
+  const { refreshBetFields, searchQuestions } = await import("./bets.server.ts");
+  const soon = new Date(Date.now() + 5 * 86400000).toISOString();
+  const add = (id: string, event: string, outcome: string, price: number, closes: string | null = soon) =>
+    sql.query(`insert into bets (venue, id, event_id, event, outcome, price, bid, ask, volume_day, closes_at) values ('kalshi', $1, $2, $2, $3, $4, $4, $4, 10, $5)`, [id, event, outcome, price, closes]);
+  await add("N1", "NAMES", "Smith", 0.55);
+  await add("N2", "NAMES", "Jones", 0.4);
+  await add("L1", "LADDER", "Above 3.1%", 0.6);
+  await add("L2", "LADDER", "Above 3.3%", 0.25);
+  await add("S1", "SOLO", "Yes", 0.3);
+  assert.match(await refreshBetFields(sql), /question groups kept 3/);
+  const kept = await sql.query<{ event_id: string; n: number; field: boolean }>(`select event_id, n, field from bet_fields order by event_id`);
+  const live = await sql.query<{ event_id: string; n: number; field: boolean }>(`select event_id, count(*)::int as n, ${FIELD_RULE_SQL} as field from bets group by venue, event_id order by event_id`);
+  assert.deepEqual(kept, live);
+  // A group whose bets all closed leaves the kept table on the next pass.
+  await sql.query(`update bets set closes_at = now() - interval '1 hour' where event_id = 'SOLO'`);
+  assert.match(await refreshBetFields(sql), /question groups kept 2 \(1 closed\)/);
+  // The list reads the kept grouping and still shows NAMES as one question.
+  const page = await searchQuestions(sql, { venue: "kalshi" } as Parameters<typeof searchQuestions>[1]);
+  const keys = page.rows.map((q) => (q as { key?: string }).key);
+  assert.ok(keys.includes("e:NAMES"), JSON.stringify(keys));
+  assert.deepEqual(page.counts.find((c) => c.venue === "kalshi"), { venue: "kalshi", bets: 4, questions: 3 });
+});

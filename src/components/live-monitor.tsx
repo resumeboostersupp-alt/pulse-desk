@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { fmt, pct } from "@/lib/signals";
 import { ageText, filterRows, kindOfInstrumentType, sortRows, type GridRow, type LiveKind, type LiveStatus, type SortKey } from "@/lib/live-hub";
@@ -222,21 +223,26 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
   return (
     <div className="space-y-4">
       <Panel tone="accent" label="Live prices">
-        <PanelHeader eyebrow="Live" title="Every market we watch, and how fresh each price is" tone="accent" as="h1">
+        <PanelHeader eyebrow="Live" title="Every market we watch, live" tone="accent" as="h1">
           {loading ? (
             <p>Loading the list of markets…</p>
           ) : error ? (
             <p className="text-down">{error}</p>
           ) : (
             <p>
-              Watching <strong className="text-fg">{n(t.asked)}</strong> markets. <strong className="text-fg">{n(t.live)}</strong> have a price less than a minute old right now
-              {t.live ? ` (${n(t.streaming)} of them from the stream)` : ""}. {n(t.delayed)} are delayed and {n(t.closed)} are closed
-              {t.waiting ? `; ${n(t.waiting)} have no price yet` : ""}. {t.newestTickAt != null ? `Newest streamed price arrived ${ageText(now - t.newestTickAt)} ago.` : "No streamed price has arrived yet."}
+              <strong className="text-fg">{n(t.live)}</strong> of <strong className="text-fg">{n(t.asked)}</strong> markets have a price less than a minute old right now.
             </p>
           )}
         </PanelHeader>
+        {!loading && !error && t.pollRefused && <p className="px-4 pb-2 text-sm text-down sm:px-5">The price poll was refused by Yahoo, so it is paused for half an hour. Streamed prices are not affected.</p>}
         {!loading && !error && (
-          <div className="space-y-1 px-4 py-3 text-sm text-muted sm:px-5">
+          <Fold summary="How these prices arrive" hint="feeds, delays and what live means" className="border-t border-border">
+          <div className="space-y-2 text-sm text-muted">
+            <p>
+              Watching {n(t.asked)} markets. {n(t.live)} have a price less than a minute old right now
+              {t.live ? ` (${n(t.streaming)} of them from the stream)` : ""}. {n(t.delayed)} are delayed and {n(t.closed)} are closed
+              {t.waiting ? `; ${n(t.waiting)} have no price yet` : ""}. {t.newestTickAt != null ? `Newest streamed price arrived ${ageText(now - t.newestTickAt)} ago.` : "No streamed price has arrived yet."}
+            </p>
             <p>
               Stock feed: {stockUp} of {stockSockets.length || live.totals.socketsPlanned - (coinIds.length ? 1 : 0)} connections open
               {stockGaveUp ? `; ${stockGaveUp} kept being refused, so we stopped asking until you reload` : ""}. Coin feed:{" "}
@@ -244,9 +250,13 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
               {coins?.error ? ` (${coins.error} Watching the board's own coins instead.)` : ""}.
             </p>
             {t.overflow > 0 && <p>{n(t.overflow)} stocks are past what the stream connections carry here; their prices come from a slower poll instead, and show as delayed when that price is over a minute old.</p>}
-            {t.pollRefused && <p className="text-down">The price poll was refused by Yahoo, so it is paused for half an hour. Streamed prices are not affected.</p>}
             {t.pollViaAlpaca > 0 && <p>{t.pollViaAlpaca} stock price{t.pollViaAlpaca === 1 ? " is" : "s are"} coming from Alpaca's free feed instead: the last trade on the IEX exchange, which for a quiet stock can be minutes old.</p>}
+            <p>These feeds are free and unofficial: Yahoo's streaming quotes for stocks, funds, futures and currencies, and Coinbase's public ticker for coins. Either can stop or change without notice.</p>
+            <p>Stock prices stream only while the market is open, including pre-market and after-hours when the feed sends them. Outside those hours the price shown is the last one before the market shut.</p>
+            <p>A price marked delayed is not live. It is the newest price we have, and its age is shown beside it. Live means a trade in the last minute while that market is open.</p>
+            <p>Day change is from the previous close. For coins it is the change over the last 24 hours, on Coinbase, in US dollars.</p>
           </div>
+          </Fold>
         )}
       </Panel>
 
@@ -340,16 +350,7 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
         )}
       </Panel>
 
-      <Panel label="About these prices">
-        <PanelHeader title="About these prices" />
-        <div className="space-y-2 px-4 py-3 text-sm text-muted sm:px-5">
-          <p>These feeds are free and unofficial: Yahoo's streaming quotes for stocks, funds, futures and currencies, and Coinbase's public ticker for coins. Either can stop or change without notice.</p>
-          <p>Stock prices stream only while the market is open, including pre-market and after-hours when the feed sends them. Outside those hours the price shown is the last one before the market shut.</p>
-          <p>A price marked delayed is not live. It is the newest price we have, and its age is shown beside it. Live means a trade in the last minute while that market is open.</p>
-          <p>Day change is from the previous close. For coins it is the change over the last 24 hours, on Coinbase, in US dollars.</p>
-          <p>This page shows prices only. It gives no advice and places no trades.</p>
-        </div>
-      </Panel>
+      <p className="px-1 text-xs text-muted">This page shows prices only. It gives no advice and places no trades.</p>
     </div>
   );
 }

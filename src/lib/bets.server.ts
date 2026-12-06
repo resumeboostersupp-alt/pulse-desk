@@ -224,7 +224,7 @@ export function listFacets(sql: Sql, now = Date.now()): Promise<ListFacets> {
       sql<{ venue: string; n: number }>`select venue, count(*)::int as n from bets group by venue order by venue`,
       // Every open bet belongs to exactly one event, so the bets are the events' sizes added up; a field is one
       // question and every other bet is its own. The same two numbers as joining the bets back and counting.
-      sql.query(`with ${FIELDS} select venue, sum(n)::int as bets, sum(case when field then 1 else n end)::int as questions from fields group by venue order by venue`) as unknown as Promise<Array<{ venue: string; bets: number; questions: number }>>,
+      sql.query(`with ${await fieldsCte(sql)} select venue, sum(n)::int as bets, sum(case when field then 1 else n end)::int as questions from fields group by venue order by venue`) as unknown as Promise<Array<{ venue: string; bets: number; questions: number }>>,
       // Only open bets, as the list itself shows (audit L5): a chip must not count bets the list leaves out.
       sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' and (closes_at is null or closes_at > now()) group by venue, category having count(*) >= 5 order by count(*) desc limit 60`,
     ]);
@@ -1358,9 +1358,41 @@ export type QuestionPage = { rows: QuestionRow[]; total: number; asOf: string | 
  * there only the flag counts. A ladder of thresholds, where several rungs can
  * all come true, stays as separate yes-or-no questions.
  */
+const FIELDS_SELECT = `select venue, event_id, count(*)::int as n, ${FIELD_RULE_SQL} as field
+  from bets where closes_at is null or closes_at > now() group by venue, event_id`;
 const FIELDS = `fields as (
-  select venue, event_id, count(*)::int as n, ${FIELD_RULE_SQL} as field
-  from bets where closes_at is null or closes_at > now() group by venue, event_id)`;
+  ${FIELDS_SELECT})`;
+/** The same grouping read from bet_fields, kept by refreshBetFields after each exchange pass (migration 0024). */
+const FIELDS_KEPT = `fields as (select venue, event_id, n, field from bet_fields)`;
+/** How old the kept grouping may be before the list works it out live again. */
+const FIELDS_KEPT_MAX_S = 7200;
+
+/**
+ * Works out which open bets form one question (FIELD_RULE_SQL) once, after an exchange pass, and keeps it in
+ * bet_fields, so a list load reads a small table instead of grouping every open bet again (about 1.4 s each time,
+ * found by the 2026-12-06 database audit). Groups no longer open are removed.
+ */
+export async function refreshBetFields(sql: Sql): Promise<string> {
+  // The database's own clock marks this pass, so a gap between the server's clock and the database's cannot drop fresh rows.
+  const [{ started }] = (await sql.query(`select now()::text as started`)) as Array<{ started: string }>;
+  await sql.query(`insert into bet_fields (venue, event_id, n, field, at)
+    select venue, event_id, count(*)::int, ${FIELD_RULE_SQL}, now()
+    from bets where closes_at is null or closes_at > now() group by venue, event_id
+    on conflict (venue, event_id) do update set n = excluded.n, field = excluded.field, at = excluded.at`);
+  const gone = (await sql.query(`delete from bet_fields where at < $1::timestamptz returning 1`, [started])) as unknown[];
+  const [{ n }] = (await sql.query(`select count(*)::int as n from bet_fields`)) as Array<{ n: number }>;
+  return `question groups kept ${n} (${gone.length} closed)`;
+}
+
+/** The fields CTE to use: the kept table while it is fresh, otherwise the live grouping. */
+async function fieldsCte(sql: Sql): Promise<string> {
+  try {
+    const [row] = (await sql.query(`select extract(epoch from (now() - min(at)))::float8 as age, count(*)::int as n from bet_fields`)) as Array<{ age: number | null; n: number }>;
+    return row && row.n > 0 && row.age != null && row.age < FIELDS_KEPT_MAX_S ? FIELDS_KEPT : FIELDS;
+  } catch {
+    return FIELDS;
+  }
+}
 
 const QUESTION_SORTS: Record<string, string> = {
   volume: "volume_day desc nulls last",
@@ -1471,8 +1503,9 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
   // as a window total), where there used to be two full passes. Only the columns the grouping reads are picked, and
   // the outcomes shown under each question are read afterwards for the fifty questions on the page alone, rather
   // than being built as JSON for every outcome of every stored question and then thrown away.
+  const fieldsSql = await fieldsCte(sql);
   const scored = `
-    with ${FIELDS},
+    with ${fieldsSql},
     picked as (select b.venue, b.id, b.event_id, b.event, b.category, b.closes_at, b.url, b.volume_day, b.volume, b.price, b.bid, b.ask, b.change_day, f.field, f.n as event_n from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where ${cond}),
     grouped as (
       select venue,

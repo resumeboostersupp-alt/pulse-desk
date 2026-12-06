@@ -1,3 +1,4 @@
+import { Fold } from "@/components/ui/fold";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCompanyNews, type CompanyNews } from "@/lib/market.functions";
@@ -213,9 +214,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Will it hold, or is it a fake spike?</h2>
-          <p className="text-xs text-muted">
-            Scored on {volumeResults.names} large stocks, {volumeResults.from} to {volumeResults.to}, in two halves split at {volumeResults.split}. "Held" means that at least half of the day's move was still there. "After" is the further move from the close, less the same stocks' ordinary move.
-          </p>
+          <p className="text-xs text-muted">Nothing scored here tells a lasting move from a fake one on the day it happens.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -258,7 +257,11 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
             </tbody>
           </table>
         </div>
-        <ul className="space-y-1.5 border-t border-border px-4 py-3 text-xs text-muted">
+        <Fold summary="How this works" hint="what was scored and what it found" className="border-t border-border">
+        <p className="text-xs text-muted">
+            Scored on {volumeResults.names} large stocks, {volumeResults.from} to {volumeResults.to}, in two halves split at {volumeResults.split}. "Held" means that at least half of the day's move was still there. "After" is the further move from the close, less the same stocks' ordinary move.
+        </p>
+        <ul className="mt-2 space-y-1.5 text-xs text-muted">
           <li className="text-fg">
             {sameHolds
               ? "Among moves of the same size, the ones on heavy volume held more often in both halves."
@@ -269,6 +272,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           <li>So nothing scored here tells a lasting move from a fake one on the day it happens. What the table gives is the base rate: most big moves keep at least half their ground, and about one in four or five gives most of it back within a week.</li>
           <li>These are large companies that still exist, which leaves out the ones whose drops ended in failure. Re-run with <span className="font-mono">npm run backtest:volume</span>.</li>
         </ul>
+        </Fold>
       </section>
     </div>
   );
