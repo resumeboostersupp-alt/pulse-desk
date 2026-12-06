@@ -1,0 +1,42 @@
+name: Explosive board saved copy
+
+# Saves the Explosive stocks & assets board into public/snapshots/explosive.json so the tab can show the last saved
+# board when the database does not answer. /api/snapshot?part=explosive answers 503 unless the board has rows, so a
+# failed read never replaces a good copy. Runs after the evening build and once in the morning; a commit redeploys.
+on:
+  schedule:
+    - cron: "40 23 * * 1-5"
+    - cron: "55 13 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: explosive-snapshot
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the board from the site
+        run: |
+          code=$(curl -sS -o new.json -w "%{http_code}" --max-time 120 "https://pulse-desk-kappa-two.vercel.app/api/snapshot?part=explosive" || echo 000)
+          echo "status $code"
+          if [ "$code" != "200" ]; then echo "No good copy to save."; exit 0; fi
+          node -e 'const s=JSON.parse(require("fs").readFileSync("new.json","utf8")); if(!s.board?.rows?.length) process.exit(1)'
+          mkdir -p public/snapshots && mv new.json public/snapshots/explosive.json
+      - name: Commit the copy if the board changed
+        run: |
+          [ -f public/snapshots/explosive.json ] || exit 0
+          git add -N public/snapshots/explosive.json
+          if git diff --quiet -- public/snapshots/explosive.json; then echo "Unchanged."; exit 0; fi
+          git config user.name "pulse-desk-bot"
+          git config user.email "pulse-desk-bot@users.noreply.github.com"
+          git add public/snapshots/explosive.json
+          git commit -m "Save the Explosive board"
+          git pull -q --rebase origin main
+          git push

@@ -96,8 +96,17 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
       { name: "OKX liquidation orders, www.okx.com", gives: "The last 100 forced closes on the BTC and ETH USDT perpetuals, longs against shorts", feeds: "Live tab (context)", limit: "One venue. Kept five minutes." },
       { name: "US House floor schedule, docs.house.gov", gives: "The bills scheduled for the House floor this week", feeds: "Politics tab (context)", limit: "Public domain. Scheduled is not passed." },
       { name: "ESPN Football Power Index, site.web.api.espn.com", gives: "Each team's FPI and ESPN's playoff, division and Super Bowl chances", feeds: "NFL tab (context)", limit: "Unofficial ESPN feed; ESPN's model, credited." },
-      { name: "ClinicalTrials.gov API, clinicaltrials.gov", gives: "Industry phase 3 trials whose primary completion falls in the next 30 days", feeds: "Under $10 and Before a sharp rise tabs (context)", limit: "Dates are mostly sponsor estimates; not matched to tickers. NLM credited." },
+      { name: "ClinicalTrials.gov API, clinicaltrials.gov", gives: "Industry phase 3 trials whose primary completion falls in the next 30 days", feeds: "Under $10 and Explosive stocks & assets tabs (context)", limit: "Dates are mostly sponsor estimates; not matched to tickers. NLM credited." },
       { name: "USAspending.gov, api.usaspending.gov", gives: "The largest new federal contracts of the last ten days", feeds: "Stocks tab (context)", limit: "Public domain. Reported with a lag; recipients not matched to tickers." },
+    ],
+  },
+  {
+    area: "Explosive stocks & assets (added 6 Dec 2026)",
+    sources: [
+      { name: "Nasdaq stock screener, read after each close", gives: "Every US-listed stock's last sale, day change, volume, market value and sector", feeds: "Explosive stocks & assets: eligibility, price bands, relative volume from 25 stored sessions", limit: "One read a session. Last sale may include after-hours trades; no open or average volume." },
+      { name: "Nasdaq earnings calendar, api.nasdaq.com", gives: "Companies expected to report on each date", feeds: "Explosive stocks & assets: earnings in the window (spark)", limit: "Seven dates a session. Dates can move." },
+      { name: "Nasdaq company financials and revenue pages, any price", gives: "Quarterly revenue, operating cash flow and cash for companies outside the Under $10 group", feeds: "Explosive stocks & assets: business health", limit: "Up to 40 companies a run (8 while the Under $10 group has companies due), each re-read every 7 days. Untested, in no score." },
+      { name: "Yahoo Finance daily charts and spark feed, shortlist only", gives: "Two years of daily bars for up to 150 shortlisted stocks a session; six months of closes for grading", feeds: "Explosive stocks & assets: gap, 52-week high, setups; the forward test's outcomes", limit: "One chart every 1.5 seconds after the close; stops on a refusal." },
     ],
   },
   {

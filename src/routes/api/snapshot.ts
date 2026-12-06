@@ -6,7 +6,19 @@ import { createFileRoute } from "@tanstack/react-router";
 export const Route = createFileRoute("/api/snapshot")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        // ?part=explosive: the Explosive stocks & assets board and its tally (public/snapshots/explosive.json); 503
+        // unless the board has rows.
+        if (new URL(request.url).searchParams.get("part") === "explosive") {
+          try {
+            const { loadExplosiveBoard } = await import("@/lib/explosive-board.server");
+            const load = await loadExplosiveBoard();
+            if (!load.board?.rows?.length) return Response.json({ error: "empty" }, { status: 503 });
+            return Response.json({ savedAt: new Date().toISOString(), ...load }, { headers: { "cache-control": "no-store" } });
+          } catch {
+            return Response.json({ error: "The database did not answer." }, { status: 503 });
+          }
+        }
         try {
           const { loadCheapRecord } = await import("@/lib/cheap-forward.server");
           const { loadCheapGrowth } = await import("@/lib/cheap-growth.server");
