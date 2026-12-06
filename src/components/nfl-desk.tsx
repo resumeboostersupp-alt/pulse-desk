@@ -3,7 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { ReadAt } from "@/components/ui/read-at";
 import { NflTeamPage } from "@/components/nfl-team";
-import { loadNflDeskView, type ExchangePrice, type Matchup, type NflDeskView, type Side, type Weather } from "@/lib/nfl-desk.functions";
+import { loadNflDeskView, type Anchored, type Chip, type ExchangePrice, type Matchup, type NflDeskView, type Side, type Weather } from "@/lib/nfl-desk.functions";
+import { ANCHOR, ANCHORED_ID } from "@/lib/nfl-anchored";
 import { nflGameResults } from "@/lib/nfl-game-results";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -87,7 +88,45 @@ function SideLine({ s, home }: { s: Side; home: boolean }) {
   );
 }
 
-export function MatchupCard({ m, weather, prices, onTeam }: { m: Matchup; weather?: Weather; prices?: { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }; onTeam: (team: string) => void }) {
+const UNTESTED = "Untested — shown as context, not used in any score.";
+
+function ChipView({ c }: { c: Chip }) {
+  const fired = c.used && c.points !== 0;
+  const tone = !c.used ? "border-dashed text-muted" : fired ? (c.tone === "home" ? "border-up/40" : "border-down/40") : "";
+  return (
+    <li className={`rounded-lg border border-border px-2 py-1 text-xs ${tone}`} title={`${c.source}${c.used ? "" : `. ${UNTESTED}`}`}>
+      <span className="text-muted">{c.label}: </span>
+      <span>{c.value || "–"}</span>
+      {fired && <span className="ml-1 font-mono text-muted">({c.points > 0 ? "+" : "−"}{Math.abs(c.points).toFixed(1)} pts home margin)</span>}
+    </li>
+  );
+}
+
+/** The lead of each card: the market's chance, the market-anchored figure being tested, and the gap. */
+function Lead({ m, a }: { m: Matchup; a: Anchored | undefined }) {
+  const gap = a?.gap;
+  const gapText = ok(gap) ? `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap * 100).toFixed(1)} pts` : "–";
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      <div>
+        <p className="text-xs text-muted">Market: {m.home.team} wins</p>
+        <p className="font-mono text-lg">{pct(m.market.home)}</p>
+      </div>
+      <div>
+        <p className="text-xs text-muted">Model (market-anchored, being tested)</p>
+        <p className="font-mono text-lg text-muted">{pct(a?.home)}</p>
+      </div>
+      <div>
+        <p className="text-xs text-muted">Gap</p>
+        <p className="font-mono text-lg text-muted">{gapText}</p>
+      </div>
+    </div>
+  );
+}
+
+export function MatchupCard({ m, weather, prices, anchored, onTeam }: { m: Matchup; weather?: Weather; prices?: { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }; anchored?: Anchored; onTeam: (team: string) => void }) {
+  const used = anchored?.chips.filter((c) => c.used) ?? [];
+  const context = anchored?.chips.filter((c) => !c.used) ?? [];
   return (
     <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
@@ -104,7 +143,28 @@ export function MatchupCard({ m, weather, prices, onTeam }: { m: Matchup; weathe
         </div>
         <p className="mt-1 text-xs text-muted">{m.stadium || "–"}{m.neutral ? " (neutral site)" : ""} · {weatherText(m, weather)}</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 px-4 py-3 sm:grid-cols-2">
+      <div className="space-y-2 border-b border-border px-4 py-3">
+        <Lead m={m} a={anchored} />
+        {used.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5" aria-label="Variables used in the market-anchored figure">
+            {used.map((c) => (
+              <ChipView key={c.key} c={c} />
+            ))}
+          </ul>
+        )}
+        {context.length > 0 && (
+          <div>
+            <ul className="flex flex-wrap gap-1.5" aria-label="Context variables">
+              {context.map((c) => (
+                <ChipView key={c.key} c={c} />
+              ))}
+            </ul>
+            <p className="mt-1 text-xs text-muted">Dashed chips: {UNTESTED}</p>
+          </div>
+        )}
+        {anchored?.capped && <p className="text-xs text-muted">The rules would have moved it further; it is held to {Math.round(ANCHOR.cap * 100)} points from the market.</p>}
+      </div>
+      <Fold summary="Other prices and ratings" hint="exchanges, the frozen model, Elo, spread, total">
         <div>
           <p className="text-xs uppercase tracking-wider text-muted">Chance {m.home.team} wins</p>
           <PriceRow label="Betting market (moneyline, margin removed)" home={m.market.home} />
@@ -124,10 +184,10 @@ export function MatchupCard({ m, weather, prices, onTeam }: { m: Matchup; weathe
             <p className="text-xs text-muted">The spread moved from {spreadText(m, m.firstSpread)} since the site first read it this week.</p>
           )}
         </div>
-        <div className="space-y-3">
-          <SideLine s={m.away} home={false} />
-          <SideLine s={m.home} home />
-        </div>
+      </Fold>
+      <div className="grid grid-cols-1 gap-3 border-t border-border px-4 py-3 sm:grid-cols-2">
+        <SideLine s={m.away} home={false} />
+        <SideLine s={m.home} home />
       </div>
       {m.notes.length > 0 && (
         <ul className="border-t border-border px-4 py-2 text-xs text-muted">
@@ -280,11 +340,49 @@ function Record({ view }: { view: NflDeskView }) {
           <p className="text-sm text-muted">The forward record could not be read just now.</p>
         )}
       </Fold>
+      <Fold summary="Market-anchored figure: forward record from week 14 of 2026" hint={view.anchoredForward ? `${view.anchoredForward.graded} graded, filling in` : "not read"} className="border-t border-border">
+        {view.anchoredForward ? (
+          <div className="space-y-2">
+            <p className="text-sm">
+              {whole(view.anchoredForward.written)} games written before kickoff; {whole(view.anchoredForward.graded)} graded, {whole(view.anchoredForward.moved)} where it differed from the market. Log loss so far: market-anchored {num(view.anchoredForward.anchoredLogLoss, 3)}, market {num(view.anchoredForward.marketLogLoss, 3)}; Brier {num(view.anchoredForward.anchoredBrier, 3)} against {num(view.anchoredForward.marketBrier, 3)} (lower is better). Filling in: nothing is decided until {view.anchoredForward.need} graded games or {view.anchoredForward.judgeDate}.
+            </p>
+            {view.anchoredForward.graded > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[360px] text-left text-sm">
+                  <thead className="text-xs text-muted">
+                    <tr>
+                      <th className="py-1 pr-3 font-normal">Chance band</th>
+                      <th className="py-1 text-right font-normal">Games, said, happened</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono text-xs">
+                    {view.anchoredForward.bands.filter((b) => b.n > 0).map((b) => (
+                      <tr key={b.from} className="border-t border-border">
+                        <td className="py-1 pr-3 font-sans">{Math.round(b.from * 100)}–{Math.round(b.to * 100)}%</td>
+                        <td className="py-1 text-right">{b.n} · {pct(b.said)} · {pct(b.happened)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">The forward record could not be read just now.</p>
+        )}
+      </Fold>
+      <Fold summary="How the market-anchored figure is made" className="border-t border-border">
+        <div className="space-y-1 text-xs text-muted">
+          <p>Register entry {ANCHORED_ID}, written down before any game was graded. It starts from the betting market's own chance (the two moneylines with the bookmaker's margin removed), turns it into a point margin (spread of outcomes {ANCHOR.sd} points), and adds small fixed amounts: a new starting quarterback {ANCHOR.qbChange} points against that side; each starting RB, top-two WR or top TE listed Out or Doubtful {ANCHOR.skillOut} (at most {ANCHOR.skillCap} a side); a short week (5 days or fewer against 6 or more) {ANCHOR.shortWeek}; a bye (13 days or more against 9 or fewer) {ANCHOR.bye}; an away side crossing two or more time zones east to a kickoff before 2 p.m. local {ANCHOR.eastEarly}. Wind of {ANCHOR.windMph} mph or more, or a {ANCHOR.precipChance}% chance of rain or snow, at an outdoor kickoff shrinks the margin by {Math.round((1 - ANCHOR.weatherShrink) * 100)}% toward even. The result is never more than {Math.round(ANCHOR.cap * 100)} points from the market.</p>
+          <p>None of these amounts was fitted to results; they are fixed and will not be re-tuned. The closing line is very hard to beat and the market has priced most of this news already, so the expected outcome is that this figure loses to the market or ties it. It is judged forward on log loss and Brier against the market, and shown beside it only as "being tested". Nothing here is advice and no stake size is suggested.</p>
+          <p>Missing inputs count as zero and show "–". EPA per play, Elo and the line move are shown for context only. Success rate is not shown: it needs nflverse's play-by-play files, too large to read within the desk's time budget.</p>
+        </div>
+      </Fold>
       <Fold summary="What the model uses, and what it leaves out" className="border-t border-border">
         <div className="space-y-1 text-xs text-muted">
           <p>Inputs: an Elo rating (every game since 1999, home field 48 points, a third of the way back to average each summer), EPA per play for offense and defense (nflverse's team statistics, which it sums from its play-by-play; the last 20 games, recent games weighted more), the rest gap, the away team's travel, a change of starting quarterback, and home field. Fitted coefficients: {r.fit.names.map((n, i) => `${n} ${num(r.fit.coef[i], 2)}`).join(", ")}; spread of outcomes {num(r.fit.s, 1)} points.</p>
           <p>{r.note}</p>
-          <p>Weather, injuries other than the quarterback, and the exchange prices are shown for context only; the model does not use them.</p>
+          <p>Weather, injuries other than the quarterback, and the exchange prices are shown for context only; the frozen model does not use them (the market-anchored figure above uses some of them, within its 5-point cap).</p>
           <p>Nothing on this page is advice, and no stake size is suggested anywhere.</p>
         </div>
       </Fold>
@@ -348,7 +446,7 @@ export function NflDesk() {
           {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {core.matchups.map((m) => (
-              <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} onTeam={setTeam} />
+              <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} anchored={view.anchored?.[m.id]} onTeam={setTeam} />
             ))}
           </div>
           <Moved view={view} />

@@ -5,6 +5,7 @@ import type { PropsContext } from "@/lib/nfl-props-context";
 export type { NflDeskView } from "@/lib/nfl-data.server";
 export type { Matchup, NflCore, TeamView, Weather, ExchangePrice, ForwardTally, Injury, Side } from "@/lib/nfl-data";
 export type { PropsContext, PropGame, PropSide, PropPlayer } from "@/lib/nfl-props-context";
+export type { Anchored, AnchoredTally, Chip } from "@/lib/nfl-anchored";
 
 /** The NFL desk: this week's matchups, team ratings, weather, stored exchange prices and the forward record. Null on failure. */
 export const loadNflDeskView = createServerFn({ method: "GET" }).handler(async (): Promise<NflDeskView | null> => {

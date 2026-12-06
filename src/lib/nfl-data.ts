@@ -186,6 +186,11 @@ export type Side = {
   /** QB, RB, WR and TE listed Out or Doubtful, and any player listed Out. */
   out: Injury[];
   questionable: Injury[];
+  /**
+   * The side's starting RB, two top WRs and top TE (newest depth chart) listed Out or Doubtful, as "Name (POS)". Null
+   * when no depth chart was read. Used by the market-anchored figure (2026-12-06-nfl-game-anchored-forward).
+   */
+  startersOut?: string[] | null;
 };
 
 export type Matchup = {
@@ -335,6 +340,11 @@ export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: In
     if (g.season !== season || g.week !== week) continue;
     if (g.spread != null && firstSpread[g.id] == null && !played(g)) firstSpread[g.id] = g.spread;
     const qs = qbStatus.get(g.id);
+    const startersOut = (team: string): string[] | null => {
+      if (!depth) return null;
+      const starters = [...depthOrder(depth, team, "RB").slice(0, 1).map((p) => ({ ...p, pos: "RB" })), ...depthOrder(depth, team, "WR").slice(0, 2).map((p) => ({ ...p, pos: "WR" })), ...depthOrder(depth, team, "TE").slice(0, 1).map((p) => ({ ...p, pos: "TE" }))];
+      return starters.filter((p) => injuries.some((i) => i.team === team && (i.id && p.id ? i.id === p.id : i.name === p.name) && OUT_STATUS.test(i.status))).map((p) => `${p.name} (${p.pos})`);
+    };
     const side = (team: string, isHome: boolean): Side => {
       const t = teamOf.get(franchise(team));
       const out = injuries.filter((i) => i.team === team && OUT_STATUS.test(i.status) && (["QB", "RB", "WR", "TE"].includes(i.pos) || /^out/i.test(i.status)));
@@ -355,6 +365,7 @@ export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: In
         prevQb: isHome ? f.prevQbHome : f.prevQbAway,
         out,
         questionable,
+        startersOut: startersOut(team),
       };
     };
     const home = side(g.home, true);

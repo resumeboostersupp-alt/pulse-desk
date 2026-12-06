@@ -175,6 +175,10 @@ test("exchange prices come from the stored bets only, and the forward record is 
   assert.ok(all.weather.data);
   assert.ok(all.exchanges.data);
   assert.ok(all.forward);
+  // The market-anchored figure: one per matchup, within 5 points of the market's chance, and no row before 2026 week 14.
+  assert.equal(Object.keys(all.anchored).length, all.core.data!.matchups.length);
+  for (const a of Object.values(all.anchored)) if (a.home != null && a.market != null) assert.ok(Math.abs(a.home - a.market) <= 0.05 + 1e-12);
+  assert.equal(all.anchoredForward?.written, 0, "week 13 is before the registered start");
 });
 
 test("the collector step's note reads as routine, or degraded when paused, never as a failure for a refusal", async () => {
@@ -184,7 +188,7 @@ test("the collector step's note reads as routine, or degraded when paused, never
   globalThis.fetch = hub.fetch as typeof fetch;
   try {
     const ok = await collectNflDesk(sql, NOW);
-    assert.match(ok, /^nfl desk 2026 week 13, 14 games, forward 0 written, 0 graded$/);
+    assert.match(ok, /^nfl desk 2026 week 13, 14 games, forward 0 written, 0 graded, anchored 0 written, 0 graded$/);
     assert.equal(noteState(ok), "ok");
     await pg.query("update kv set value = jsonb_set(value, '{at}', '0'::jsonb) where key = 'nfl-desk-core'");
     globalThis.fetch = (async () => new Response("no", { status: 403 })) as typeof fetch;

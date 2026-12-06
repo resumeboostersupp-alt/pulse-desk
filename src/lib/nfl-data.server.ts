@@ -8,6 +8,8 @@
 //   nfl-desk-weather  api.open-meteo.com: one request for every outdoor stadium with a game in the next 7 days, at most
 //                     once every 3 hours (sooner when the list of games changes).
 //   nfl-game-forward  the forward record of register entry 2026-12-05-nfl-game-model-forward (no outside request).
+//   nfl-anchored-forward  the forward record of 2026-12-06-nfl-game-anchored-forward: the market-anchored figure
+//                     (nfl-anchored.ts), built from the figures above (no outside request).
 //   Kalshi and Polymarket prices are read from the site's own bets table; no exchange is asked anything here.
 //
 // A 403, 418, 429 or 451, or a web page where a data file was asked for, pauses that host for a day; the site never
@@ -20,6 +22,7 @@ import {
   type BetRow, type DepthChart, type ExchangePrice, type ForwardRow, type ForwardTally, type Injury, type NflCore, type RowSink, type Weather,
 } from "./nfl-data.ts";
 import { nflGameResults } from "./nfl-game-results.ts";
+import { anchoredFor, anchoredTally, anchoredWrite, type Anchored, type AnchoredRow, type AnchoredTally } from "./nfl-anchored.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 export type FetchLike = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
@@ -267,6 +270,31 @@ export async function recordNflForward(core: NflCore | null, prices: Record<stri
   return core ? forwardTally(store.rows, core.results) : null;
 }
 
+// ---------------------------------------------------------------- the market-anchored record (2026-12-06-nfl-game-anchored-forward)
+
+export const ANCHORED_KEY = "nfl-anchored-forward";
+type AnchoredStore = { rows: Record<string, AnchoredRow>; at?: number };
+
+/** The market-anchored figure and chips for every matchup of the week. */
+export function anchoredFigures(core: NflCore | null, weather: Record<string, Weather> | null): Record<string, Anchored> {
+  const out: Record<string, Anchored> = {};
+  for (const m of core?.matchups ?? []) out[m.id] = anchoredFor(m, weather?.[m.id] ?? null);
+  return out;
+}
+
+/** Writes this week's market-anchored rows (rewritable until an hour before kickoff) and returns the tally. */
+export async function recordNflAnchored(core: NflCore | null, figures: Record<string, Anchored>, now: number = Date.now(), deps: NflDeps = {}): Promise<AnchoredTally | null> {
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
+  const store: AnchoredStore = (await readKv<AnchoredStore>(sql, ANCHORED_KEY)) ?? { rows: {} };
+  store.rows ??= {};
+  if (core && (store.at == null || now - store.at >= 30 * 60_000)) {
+    const changed = anchoredWrite(store.rows, core.matchups, figures, now);
+    store.at = now;
+    if (changed) await writeKv(sql, ANCHORED_KEY, store);
+  }
+  return core ? anchoredTally(store.rows, core.results) : null;
+}
+
 // ---------------------------------------------------------------- the whole desk
 
 export type NflDeskView = {
@@ -274,6 +302,9 @@ export type NflDeskView = {
   weather: KeptView<Record<string, Weather>>;
   exchanges: KeptView<Record<string, { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }>>;
   forward: ForwardTally | null;
+  /** The market-anchored figure and variable chips per game id (2026-12-06-nfl-game-anchored-forward). */
+  anchored: Record<string, Anchored>;
+  anchoredForward: AnchoredTally | null;
 };
 
 export async function loadNflDesk(now: number = Date.now(), deps: NflDeps = {}): Promise<NflDeskView> {
@@ -283,7 +314,9 @@ export async function loadNflDesk(now: number = Date.now(), deps: NflDeps = {}):
     loadNflExchanges(core.data, deps),
   ]);
   const forward = await recordNflForward(core.data, exchanges.data, now, deps).catch(() => null);
-  return { core, weather, exchanges, forward };
+  const anchored = anchoredFigures(core.data, weather.data);
+  const anchoredForward = await recordNflAnchored(core.data, anchored, now, deps).catch(() => null);
+  return { core, weather, exchanges, forward, anchored, anchoredForward };
 }
 
 /**
@@ -295,7 +328,7 @@ export async function collectNflDesk(sql?: Sql, now: number = Date.now()): Promi
   const desk = await loadNflDesk(now, { sql });
   const core = desk.core.data;
   if (!core) return desk.core.note && /turned a request down/.test(desk.core.note) ? "nfl desk paused for a day after a refusal by GitHub; nothing kept yet" : "nfl desk has no figures yet; the nflverse read timed out or found no file";
-  const head = `nfl desk ${core.season} week ${core.week}, ${core.matchups.length} games, forward ${desk.forward?.written ?? 0} written, ${desk.forward?.graded ?? 0} graded`;
+  const head = `nfl desk ${core.season} week ${core.week}, ${core.matchups.length} games, forward ${desk.forward?.written ?? 0} written, ${desk.forward?.graded ?? 0} graded, anchored ${desk.anchoredForward?.written ?? 0} written, ${desk.anchoredForward?.graded ?? 0} graded`;
   if (desk.core.note && /turned a request down/.test(desk.core.note)) return `${head}; paused for a day after a refusal by GitHub, last figures kept`;
   if (desk.core.note) return `${head}; last figures kept (the newest read timed out)`;
   return head;
