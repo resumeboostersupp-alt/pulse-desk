@@ -29,7 +29,7 @@ jobs:
           echo "status $code"
           if [ "$code" != "200" ]; then echo "No good copy to save."; exit 0; fi
           node -e 'const s=JSON.parse(require("fs").readFileSync("new.json","utf8")); if(!s.board?.day||!s.growth?.lists?.length) process.exit(1)'
-          mv new.json public/snapshots/under-10.json
+          mkdir -p public/snapshots && mv new.json public/snapshots/under-10.json
       - name: Commit the copy if the lists changed
         run: |
           [ -f public/snapshots/under-10.json ] || exit 0
