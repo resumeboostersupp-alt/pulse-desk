@@ -7,13 +7,13 @@ import { nyTime, priceAge, type PriceKind } from "@/lib/feed-freshness";
  * "late: last trade 3 hours ago" when it is older than it should be while the market trades. "–" with no time.
  *   <PriceAt asOf={quote.asOf} kind={quote.kind} />
  */
-export function PriceAt({ asOf, kind, className = "" }: { asOf: number | null | undefined; kind: PriceKind; className?: string }) {
+export function PriceAt({ asOf, kind, symbol, className = "" }: { asOf: number | null | undefined; kind: PriceKind; symbol?: string | null; className?: string }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
-  const a = priceAge(asOf, kind, now);
+  const a = priceAge(asOf, kind, now, symbol);
   const text =
     a.state === "unknown" ? "–" : a.state === "live" ? "Live" : a.state === "recent" ? `last trade ${nyTime(asOf, now)}` : a.state === "closed" ? `market closed · last trade ${nyTime(asOf, now)}` : `late: last trade ${nyTime(asOf, now)}`;
   return (

@@ -9,6 +9,10 @@
 // - futures, world stock indexes and Treasury yields: Sunday 18:00 to Friday 17:00, less the daily 17:00 to 18:00
 //   break. World indexes and yields are read the same way because their prints arrive in that window; a quiet
 //   index on its own exchange's holiday reads "late" rather than being silently passed.
+// - EXCEPT cash stock indexes with a symbol in INDEX_SESSIONS (2026-12-06 fix): those are judged by their own
+//   exchange's weekday session in its own time zone (lunch breaks included), so the Sydney or Amsterdam index is not
+//   called late at 3 PM New York, hours after its exchange closed. Where an exchange's hours were uncertain the
+//   EARLIER close is used: that can only call a quiet print "closed", never call a fresh one "late".
 import { closeMinuteOf, isMarketOpen, lastClosedSession, newYorkNow } from "./nyse-calendar.ts";
 
 export type PriceKind = "equity" | "crypto" | "fx" | "futures";
@@ -40,6 +44,71 @@ export function tradingNow(kind: PriceKind, ms: number): boolean {
   if (wd === 0) return minute >= 18 * 60;
   if (wd === 5) return minute < 17 * 60;
   return minute < 17 * 60 || minute >= 18 * 60;
+}
+
+/** A cash index's session in its exchange's own time zone: minutes from local midnight, Monday to Friday. */
+export type IndexSession = { tz: string; open: number; close: number; lunch?: [number, number] };
+const hm = (h: number, m = 0) => h * 60 + m;
+/** Regular sessions of the world stock indexes the board reads (market-lists.ts WORLD_INDEXES), checked 2026-12-06. */
+export const INDEX_SESSIONS: Readonly<Record<string, IndexSession>> = {
+  "^GSPC": { tz: "America/New_York", open: hm(9, 30), close: hm(16) },
+  "^DJI": { tz: "America/New_York", open: hm(9, 30), close: hm(16) },
+  "^IXIC": { tz: "America/New_York", open: hm(9, 30), close: hm(16) },
+  "^RUT": { tz: "America/New_York", open: hm(9, 30), close: hm(16) },
+  "^GSPTSE": { tz: "America/Toronto", open: hm(9, 30), close: hm(16) },
+  "^MXX": { tz: "America/Mexico_City", open: hm(8, 30), close: hm(15) },
+  "^BVSP": { tz: "America/Sao_Paulo", open: hm(10), close: hm(17) },
+  "^FTSE": { tz: "Europe/London", open: hm(8), close: hm(16, 35) },
+  "^GDAXI": { tz: "Europe/Berlin", open: hm(9), close: hm(17, 35) },
+  "^FCHI": { tz: "Europe/Paris", open: hm(9), close: hm(17, 35) },
+  "^STOXX50E": { tz: "Europe/Zurich", open: hm(9), close: hm(17, 30) },
+  "^STOXX": { tz: "Europe/Zurich", open: hm(9), close: hm(17, 30) },
+  "^N100": { tz: "Europe/Paris", open: hm(9), close: hm(17, 35) },
+  "^AEX": { tz: "Europe/Amsterdam", open: hm(9), close: hm(17, 35) },
+  "^BFX": { tz: "Europe/Brussels", open: hm(9), close: hm(17, 35) },
+  "^IBEX": { tz: "Europe/Madrid", open: hm(9), close: hm(17, 35) },
+  "FTSEMIB.MI": { tz: "Europe/Rome", open: hm(9), close: hm(17, 35) },
+  "^SSMI": { tz: "Europe/Zurich", open: hm(9), close: hm(17, 30) },
+  "^OMXC25": { tz: "Europe/Copenhagen", open: hm(9), close: hm(17) },
+  "^TA125.TA": { tz: "Asia/Jerusalem", open: hm(10), close: hm(14) },
+  "^N225": { tz: "Asia/Tokyo", open: hm(9), close: hm(15, 30), lunch: [hm(11, 30), hm(12, 30)] },
+  "^HSI": { tz: "Asia/Hong_Kong", open: hm(9, 30), close: hm(16, 10), lunch: [hm(12), hm(13)] },
+  "000001.SS": { tz: "Asia/Shanghai", open: hm(9, 30), close: hm(15), lunch: [hm(11, 30), hm(13)] },
+  "^KS11": { tz: "Asia/Seoul", open: hm(9), close: hm(15, 30) },
+  "^TWII": { tz: "Asia/Taipei", open: hm(9), close: hm(13, 30) },
+  "^BSESN": { tz: "Asia/Kolkata", open: hm(9, 15), close: hm(15, 30) },
+  "^NSEI": { tz: "Asia/Kolkata", open: hm(9, 15), close: hm(15, 30) },
+  "^STI": { tz: "Asia/Singapore", open: hm(9), close: hm(17), lunch: [hm(12), hm(13)] },
+  "^KLSE": { tz: "Asia/Kuala_Lumpur", open: hm(9), close: hm(17), lunch: [hm(12, 30), hm(14, 30)] },
+  "^JKSE": { tz: "Asia/Jakarta", open: hm(9), close: hm(16), lunch: [hm(11, 30), hm(14)] },
+  "^SET.BK": { tz: "Asia/Bangkok", open: hm(10), close: hm(16, 30), lunch: [hm(12, 30), hm(14, 30)] },
+  "^AXJO": { tz: "Australia/Sydney", open: hm(10), close: hm(16, 10) },
+  "^NZ50": { tz: "Pacific/Auckland", open: hm(10), close: hm(16, 45) },
+};
+const LOCAL_CLOCKS = new Map<string, Intl.DateTimeFormat>();
+const WD: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+/** Weekday (0 Sunday) and minute of the day at `ms` in a time zone. */
+export function localClock(tz: string, ms: number): { wd: number; minute: number } {
+  let f = LOCAL_CLOCKS.get(tz);
+  if (!f) LOCAL_CLOCKS.set(tz, (f = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })));
+  const parts = Object.fromEntries(f.formatToParts(new Date(ms)).map((p) => [p.type, p.value]));
+  return { wd: WD[parts.weekday] ?? 0, minute: Number(parts.hour) * 60 + Number(parts.minute) };
+}
+/** Whether a cash index's exchange is in its session (lunch break excluded) at `ms`. Holidays are not known here. */
+export function indexTradingNow(s: IndexSession, ms: number): boolean {
+  const { wd, minute } = localClock(s.tz, ms);
+  if (wd === 0 || wd === 6 || minute < s.open || minute >= s.close) return false;
+  return !(s.lunch && minute >= s.lunch[0] && minute < s.lunch[1]);
+}
+/** The session a symbol is judged by, when it is a cash index in the table and its kind is "futures". */
+const sessionOf = (kind: PriceKind, symbol?: string | null): IndexSession | null => (kind === "futures" && symbol ? INDEX_SESSIONS[symbol] ?? null : null);
+const tradingAt = (kind: PriceKind, ms: number, s: IndexSession | null) => (s ? indexTradingNow(s, ms) : tradingNow(kind, ms));
+/** The last moment a cash index traded, at or before `ms` (a quarter hour at a time, at most five days back). */
+function indexLastTrading(s: IndexSession, ms: number): number {
+  if (indexTradingNow(s, ms)) return ms;
+  let t = Math.floor(ms / 300_000) * 300_000;
+  for (let i = 0; i < 5 * 288 && !indexTradingNow(s, t - 1); i++) t -= 300_000;
+  return t;
 }
 
 /** The newest moment (ms) a market of this kind last stopped trading, at or before `ms`; `ms` itself while trading. */
@@ -88,25 +157,26 @@ export function spanText(ms: number): string {
  * - late: older than it should be (shown with a stale badge);
  * - unknown: the source gave no time.
  */
-export function priceAge(asOf: number | null | undefined, kind: PriceKind, now: number): PriceAge {
+export function priceAge(asOf: number | null | undefined, kind: PriceKind, now: number, symbol?: string | null): PriceAge {
+  const session = sessionOf(kind, symbol);
   if (asOf == null || !Number.isFinite(asOf) || asOf <= 0) return { state: "unknown", ageMs: null, text: "The source gave no trade time." };
   const age = Math.max(0, now - asOf);
   if (age <= LIVE_MS) return { state: "live", ageMs: age, text: "Live." };
   const limit = ON_TIME_MS[kind];
-  if (tradingNow(kind, now)) {
+  if (tradingAt(kind, now, session)) {
     return age <= limit
       ? { state: "recent", ageMs: age, text: `Last trade ${spanText(age)} ago.` }
       : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, later than the ${spanText(limit)} expected while the market is open.` };
   }
-  const stopped = lastTradingMoment(kind, now);
+  const stopped = session ? indexLastTrading(session, now) : lastTradingMoment(kind, now);
   return asOf >= stopped - limit
     ? { state: "closed", ageMs: age, text: `Market closed; this is the last trade before it shut (${spanText(age)} ago).` }
     : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, before the market's last trading stretch ended.` };
 }
 
 /** How long a quote may be kept and shared: one minute while its market trades, ten minutes while it is shut. */
-export function quoteKeepMs(kind: PriceKind, now: number): number {
-  return tradingNow(kind, now) ? 60_000 : 10 * 60_000;
+export function quoteKeepMs(kind: PriceKind, now: number, symbol?: string | null): number {
+  return tradingAt(kind, now, sessionOf(kind, symbol)) ? 60_000 : 10 * 60_000;
 }
 
 /** Keep length for something priced off the stock session (an option chain, a stock's quote): `open` in the session, `shut` otherwise. */

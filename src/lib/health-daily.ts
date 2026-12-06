@@ -163,7 +163,7 @@ export function judgeFeeds(feeds: FeedFacts | undefined, now: number): DailyItem
     for (const kind of ["equity", "crypto", "fx", "futures"] as PriceKind[]) {
       const rows = b.rows.filter((r) => r.kind === kind);
       if (!rows.length) continue;
-      const states = rows.map((r) => ({ r, a: priceAge(r.asOf, kind, b.at) }));
+      const states = rows.map((r) => ({ r, a: priceAge(r.asOf, kind, b.at, r.symbol) }));
       const late = states.filter((x) => x.a.state === "late");
       const unknown = states.filter((x) => x.a.state === "unknown");
       const lateShare = late.length / rows.length;

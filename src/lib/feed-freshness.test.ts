@@ -67,3 +67,26 @@ test("New York clock labels and spans", () => {
   assert.equal(spanText(3 * 3600_000), "3 hours");
   assert.equal(spanText(3 * 86400_000), "3 days");
 });
+
+test("world indexes are judged by their own exchange's session, not by US futures hours (2026-12-06 fix)", async () => {
+  const { INDEX_SESSIONS, indexTradingNow } = await import("./feed-freshness.ts");
+  const { WORLD_INDEXES } = await import("./market-lists.ts");
+  // Every listed index except the VIX (near round-the-clock) has a session in the table, in the list's own time zone.
+  for (const w of WORLD_INDEXES.filter((x) => x.id !== "^VIX")) assert.equal(INDEX_SESSIONS[w.id]?.tz, w.tz, w.id);
+  // Sunday 2026-12-06 17:35 UTC: Sydney's Friday close print (05:10 UTC Friday) and Amsterdam's (16:35 UTC Friday) are closed, not late.
+  const sat = Date.parse("2026-12-06T17:35:00Z");
+  assert.equal(priceAge(Date.parse("2026-12-04T05:10:00Z"), "futures", sat, "^AXJO").state, "closed");
+  assert.equal(priceAge(Date.parse("2026-12-04T16:35:00Z"), "futures", sat, "^AEX").state, "closed");
+  // Without the symbol the old rule still applies (futures stop Friday 17:00 New York), so Sydney's print reads late.
+  assert.equal(priceAge(Date.parse("2026-12-04T05:10:00Z"), "futures", sat).state, "late");
+  // A weekday at 15:00 New York (20:00 UTC): Sydney's last print from its 05:10 UTC close is closed, not late.
+  const wed = Date.parse("2026-12-09T20:00:00Z");
+  assert.equal(priceAge(Date.parse("2026-12-09T05:10:00Z"), "futures", wed, "^AXJO").state, "closed");
+  // A print from the day before the last session is still late.
+  assert.equal(priceAge(Date.parse("2026-12-08T05:10:00Z"), "futures", wed, "^AXJO").state, "late");
+  // In session, an hour-old print is late; Tokyo's lunch break is not trading.
+  const amsOpen = Date.parse("2026-12-09T13:00:00Z");
+  assert.equal(priceAge(amsOpen - 3600_000, "futures", amsOpen, "^AEX").state, "late");
+  assert.equal(indexTradingNow(INDEX_SESSIONS["^N225"], Date.parse("2026-12-09T02:45:00Z")), false);
+  assert.equal(indexTradingNow(INDEX_SESSIONS["^N225"], Date.parse("2026-12-09T01:00:00Z")), true);
+});
