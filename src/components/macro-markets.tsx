@@ -1,3 +1,4 @@
+import { pctPlace } from "@/lib/ordinal";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart, Cell } from "recharts";
@@ -86,7 +87,7 @@ function PosCell({ p }: { p: Positioning | null }) {
       <span className="text-xs text-muted">{p.who === "Leveraged funds" ? "Lev. funds" : "Mgd money"} </span>
       <span className={`font-mono ${tone(p.net)}`}>{signedCount(p.net)}</span>
       <span className="ml-1 font-mono text-xs text-muted">({signedCount(p.change)} wk)</span>
-      <span className="block text-[11px] text-muted">{ok(p.percentile) ? `${Math.round(p.percentile * 100)}th pct of 3 yrs` : "– (under a year read)"} · {day(p.date)}</span>
+      <span className="block text-[11px] text-muted">{ok(p.percentile) ? `${pctPlace(p.percentile)} pct of 3 yrs` : "– (under a year read)"} · {day(p.date)}</span>
     </span>
   );
 }

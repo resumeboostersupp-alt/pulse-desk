@@ -1,3 +1,4 @@
+import { pctPlace } from "@/lib/ordinal";
 import { useEffect, useMemo, useState } from "react";
 import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { CoinRowExtras } from "@/components/coin-desk";
@@ -280,7 +281,7 @@ function Sentiment({ r }: { r: BoardRow }) {
   return (
     <div>
       <div>
-        Options: {o && o.label !== "–" ? `${o.label}${num(o.pct) ? ` (${Math.round(o.pct! * 100)}th pct)` : ""}` : dash}
+        Options: {o && o.label !== "–" ? `${o.label}${num(o.pct) ? ` (${pctPlace(o.pct!)} pct)` : ""}` : dash}
         {o?.day ? <span className="text-muted"> {o.day}</span> : null}
       </div>
       <div title={UNTESTED}>

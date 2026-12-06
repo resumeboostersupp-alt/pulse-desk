@@ -6,6 +6,7 @@
 // Leans (bullish / bearish) follow the owner's pasted taxonomy and fixed lines written here before any outcome; they
 // are descriptions. Each reading carries its own tag from the register: "Tested: passed", "Tested: passed in part",
 // "Tested: no edge", or "Untested — shown as context, not used in any score."
+import { pctPlace } from "./ordinal.ts";
 import { KIND_WORD, type Catalyst, type CatalystKind } from "./catalysts.ts";
 import {
   CLUSTER_RHO,
@@ -180,7 +181,7 @@ function optionsReadings(d: DriverInput): Reading[] {
     {
       key: "callShare",
       label: "Options call share (OCC volume)",
-      value: `${o.label}${n(o.share) ? ` · ${Math.round(o.share * 100)}% calls` : ""}${n(o.pct) ? ` · ${Math.round(o.pct * 100)}th pct` : ""}`,
+      value: `${o.label}${n(o.share) ? ` · ${Math.round(o.share * 100)}% calls` : ""}${n(o.pct) ? ` · ${pctPlace(o.pct)} pct` : ""}`,
       src: "OCC daily volume",
       at: o.day,
       lean: top ? 1 : bottom ? -1 : 0,

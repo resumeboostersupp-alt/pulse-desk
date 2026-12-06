@@ -1,3 +1,4 @@
+import { pctPlace } from "@/lib/ordinal";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSqueezeForStock, loadSqueezeWatchView, type SqueezeLoad, type SqueezeStockLoad, type SqueezeViewRow } from "@/lib/squeeze.functions";
@@ -219,7 +220,7 @@ function SqueezeTable({ rows, list, onOpen }: { rows: SqueezeViewRow[]; list: Li
                 {r.si ? sharesTxt(r.si.shares) : dash} <span className={num(r.si?.change) ? (r.si!.change! > 0 ? "text-up" : "text-down") : "text-muted"}>{signed(r.si?.change)}</span>
                 <div className="text-muted">{r.si ? `settled ${r.si.settlement}; seen ${dayOf(r.si.firstSeen)}` : "no FINRA row"}</div>
               </td>
-              <td className="py-1.5 pr-3 tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${Math.round(r.inputs.dtcRank * 100)}th pct` : ""}</div></td>
+              <td className="py-1.5 pr-3 tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${pctPlace(r.inputs.dtcRank)} pct` : ""}</div></td>
               <td className="py-1.5 pr-3 tabular-nums"><span className="text-muted">{dash}</span> · {pct(r.siPctOut)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{r.shortVolShare ? pct(r.shortVolShare.share, 0) : dash}<div className="text-muted">{r.shortVolShare ? "flow, not shorts held" : ""}</div></td>
               <td className="py-1.5 pr-3 text-muted" title={`${MISSING_WHY.borrow} ${MISSING_WHY.utilization}`}>{dash} · {dash}<div>paid data only (Ortex/S3)</div></td>
