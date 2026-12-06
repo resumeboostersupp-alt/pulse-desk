@@ -4,6 +4,7 @@
 // sit in closed folds. No advice, no sizing, no orders.
 import { useEffect, useState } from "react";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
+import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAlertsView, loadBoardView, type AlertsView, type BoardLoad, type BoardSignal, type ForwardRecord, type ScoreRow } from "@/lib/board.functions";
 import { BOARD_LINE, MISSING, watchedFirst } from "@/lib/board";
@@ -62,6 +63,7 @@ function ForwardLine({ f }: { f: ForwardRecord }) {
 function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, name: string | null, kind: WatchKind) => void }) {
   const shown = s.firings.slice(0, 12);
   const rest = s.firings.slice(12);
+  const ahMap = useAfterHoursMap();
   const row = (f: BoardSignal["firings"][number]) => (
     <li key={`${s.id}-${f.symbol}`} className="flex min-h-11 items-center gap-2 py-1">
       {f.watchable ? <WatchStar symbol={f.symbol} name={f.name} kind={KIND_OF[f.kind] ?? "equity"} /> : <span className="inline-block w-11 sm:w-8" aria-hidden="true" />}
@@ -83,6 +85,7 @@ function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, n
           <span className="mt-0.5 flex flex-wrap items-center gap-1">
             <CatalystChip symbol={f.symbol} />
             <EarningsWindowChip symbol={f.symbol} sessions={/^breakout/.test(s.id) ? 60 : 20} />
+            <AfterHoursChip symbol={f.symbol} map={ahMap} />
           </span>
         )}
       </span>

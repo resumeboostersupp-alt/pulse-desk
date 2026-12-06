@@ -148,6 +148,7 @@ const ExplosiveResearch = lazy(() => import("@/components/explosive-research").t
 const ExplosiveBoard = lazy(() => import("@/components/explosive-board").then((m) => ({ default: m.ExplosiveBoard })));
 const SqueezeWatch = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.SqueezeWatch })));
 const StockSqueezeCard = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.StockSqueezeCard })));
+const StockAfterHoursCard = lazy(() => import("@/components/after-hours").then((m) => ({ default: m.StockAfterHoursCard })));
 
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
@@ -1269,6 +1270,11 @@ export function Desk() {
                   {selected.kind === "equity" && (
                     <div className="mb-4">
                       <Suspense fallback={null}><StockSqueezeCard symbol={selected.symbol} /></Suspense>
+                    </div>
+                  )}
+                  {selected.kind === "equity" && (
+                    <div className="mb-4">
+                      <Suspense fallback={null}><StockAfterHoursCard symbol={selected.symbol} /></Suspense>
                     </div>
                   )}
                   {selected.kind === "equity" && (

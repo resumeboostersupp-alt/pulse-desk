@@ -1060,6 +1060,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade props agree": async () => (await import("@/lib/props-agree.server")).gradePropsAgree(sql),
     scan: (until) => collectScreen(sql, options.forceScan === true, until),
     premarket: async () => (await import("@/lib/premarket.server")).collectPremarket(sql),
+    // After hours, overnight and pre-market (after-hours.server.ts): reads only from the close to 20:00 and 04:00 to the
+    // open (and once after 20:00 for the evening snapshot); writes the snapshots of 2026-12-07-after-hours-forward.
+    "after hours": async (until) => (await import("@/lib/after-hours.server")).collectAfterHours(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 12_000)) }),
+    "grade after hours": async (until) => (await import("@/lib/after-hours.server")).gradeAfterHours(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     halts: async () => (await import("@/lib/halts.server")).collectHalts(sql),
     cheap: async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }),
     "grade cheap": async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql),

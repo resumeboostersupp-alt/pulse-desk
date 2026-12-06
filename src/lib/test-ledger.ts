@@ -552,6 +552,21 @@ export const LEDGER: Record<string, LedgerSource> = {
   },
   "2026-12-07-squeeze-watch-forward": { file: null, exportName: null, fields: [], name: "Whether stocks on the short squeeze watch reach +10% within 5 sessions more often than the other scored stocks", read: async () => ({ registerId: "2026-12-07-squeeze-watch-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the scored stocks and the watch list are written down after the close, before the next open, and graded 20 sessions later; judged at 300 watch stock-sessions over 60 counted sessions or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-crypto-orderflow-forward": { file: null, exportName: null, fields: [], name: "Whether hourly order flow (taker buying against selling, and the order book within 1% of the price) tells the next 4 and 24 hours' direction of Bitcoin, Ether and Solana", read: async () => ({ registerId: "2026-12-07-crypto-orderflow-forward", verdict: "running", said: "A forward record that fills over time in the database: from the hour ending 2026-12-07 00:00 UTC each hour's OKX taker volume and Coinbase book imbalance are written down a few minutes after the hour closes, before any outcome, and graded 4 and 24 hours later against a coin flip and against the previous day's move by Brier score. Judged on 2027-03-07; nothing has been judged yet, so the coin pages show order flow as untested context." }) },
+  "2026-12-07-after-hours-to-open-history": {
+    file: "src/lib/after-hours-results.ts",
+    exportName: "afterHoursResults",
+    name: "Whether a big after-hours or pre-market move is carried into the open and followed by a session that continues or reverses it",
+    fields: ["registerId", "verdict", "headline", "arms.*.label", "arms.*.verdict"],
+    read: async () => {
+      const r = (await import("./after-hours-results.ts")).afterHoursResults;
+      const ARM = ["continuation", "reversal", "no edge", "too few to tell", "void"];
+      for (const a of r.arms) if (!ARM.includes(a.verdict)) throw new Error(`after-hours arm verdict "${String(a.verdict)}" is not one of the script's words`);
+      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`after-hours verdict "${String(r.verdict)}" is not one of the script's words`);
+      const units = r.arms.map((a) => ({ label: a.label, ok: a.verdict === "continuation" || a.verdict === "reversal", verdict: a.verdict }));
+      return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-07-after-hours-forward": { file: null, exportName: null, fields: [], name: "Whether live after-hours and pre-market readings, written before each open, are followed by sessions that continue or reverse them", read: async () => ({ registerId: "2026-12-07-after-hours-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the collector writes each evening's 20:00 and each morning's 09:25 reading before the open and grades them after the close; judged at 120 graded sessions or on 2027-12-31, and nothing has been judged yet." }) },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */

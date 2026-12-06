@@ -510,7 +510,10 @@ export async function computeBoard(sql: Sql, opts: { now?: Date; until?: number;
   // The squeeze watch's two kinds (squeeze.server.ts writes them; browsers show them only when switched on).
   const [sq] = await sql<{ value: unknown }>`select value from kv where key = 'squeeze-alerts'`;
   const sqEvents = ((sq ? asJson<{ events?: AlertEvent[] }>(sq.value) : null)?.events ?? []).filter((e) => e && typeof e.id === "string" && (e.kind === "squeeze-watch" || e.kind === "momentum-confirmed"));
-  const groups = [firings.flatMap((f) => boardEvents(f.asOf, [f])), moveEvents(spikes?.day ?? day, moves), sentimentEvents(sToday, sBefore), sqEvents];
+  // The after-hours mover kind (after-hours.server.ts writes it each extended-hours read; off in browsers until switched on).
+  const [ah] = await sql<{ value: unknown }>`select value from kv where key = 'after-hours-alerts'`;
+  const ahEvents = ((ah ? asJson<{ events?: AlertEvent[] }>(ah.value) : null)?.events ?? []).filter((e) => e && typeof e.id === "string" && e.kind === "after-hours-mover");
+  const groups = [firings.flatMap((f) => boardEvents(f.asOf, [f])), moveEvents(spikes?.day ?? day, moves), sentimentEvents(sToday, sBefore), sqEvents, ahEvents];
   const events = mergeEvents(groups, KEEP_EVENTS);
   const alerts: AlertStore = {
     at: now.toISOString(),

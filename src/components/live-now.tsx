@@ -11,6 +11,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { CatalystChip, useCatalystIndex } from "@/components/catalysts";
+import { AfterHoursLead } from "@/components/after-hours";
 import { ageText } from "@/lib/live-hub";
 import type { LivePrice } from "@/lib/use-live-prices";
 import { SECTORS } from "@/lib/live-top";
@@ -132,6 +133,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
           <p>The small "2.6x" mark is the collector's before-the-open scan (Alpaca, IEX trades only, from 8:00 ET): the gap against the stock's own usual daily move. Pre-market volume is not carried by any feed read here and shows –.</p>
           <p>Relative volume is the explosive board's figure for the day it was built (day volume against the 50-session average), not same-time-of-day volume, which the site does not store; – for any stock not on that board.</p>
           <p>Earnings dates are the catalyst store's (company and vendor dates, with their confidence). Nothing here is a pick or a forecast.</p>
+          <p>Outside the regular session the lead also carries the after-hours and pre-market block: each stock's last extended trade against the close (Yahoo's five-minute bars from the close to 20:00 and 04:00 to the open, read by the collector), in units of its usual daily move, with IEX volume where read, the overnight backdrop and the futures-implied open for SPY and QQQ. Its own fold has the method and the history test.</p>
         </>
       }
     >
@@ -166,6 +168,7 @@ function SessionLead({ now, data, universe, prices, betMoves }: { now: number; d
           </div>
         </div>
       ) : null}
+      {lead !== "regular" ? <AfterHoursLead now={now} prices={prices} /> : null}
     </Block>
   );
 }

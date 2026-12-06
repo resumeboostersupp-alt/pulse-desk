@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "After hours and pre-market: what moved since the close, the overnight backdrop and the futures-implied open, tested on two years of history",
+    changes: [
+      { kind: "feature", text: "The Live tab's lead now shows, from the close to 20:00 and from 04:00 to the open (New York time), every stock on the site's lists that traded since the close: its last extended price, the move against the close, the move in units of its usual daily move, IEX volume against its usual (where read), how thin the reading is (\"3 trades on IEX\") and why, when known (earnings after the close or before the open, a trading halt). The table sorts and filters by list and size. Beside it: S&P 500, Nasdaq, Russell and Dow futures, bitcoin and ether since the close, the Asia and Europe indexes, and SPY and QQQ at their close moved by the futures (arithmetic, not a forecast)." },
+      { kind: "feature", text: "The same reading shows as a chip on Explosive, Under $10 and Today's board rows (\"After hours +6.2% (3.1x usual move) · earnings after close\") and as a card on each stock page, until the next open. A new alert kind, \"after-hours mover\" (2.5 times the usual move or more), is off until you switch it on, and only covers starred stocks." },
+      { kind: "model", text: "Tested before any result was seen (2026-12-07-after-hours-to-open-history, 265,524 stock-days on 596 stocks, February 2025 to December 2026): a big move by 20:00 was partly carried into the next open (about 32% of it on average) and the move by 09:25 more so (about 42%). But what happened after the open did not pass: in no size band, and neither with nor without earnings, did the 09:30-16:00 session reliably continue or reverse the move beyond the average stock and costs (verdict: did not pass). So the page says \"No tested edge\" for the session after the open and shows how often it went the same way in the past (about 47 to 52 in 100) as context only. Yahoo's extended-hours bars carry no volume, so a volume split could not be tested." },
+      { kind: "model", text: "A forward record (2026-12-07-after-hours-forward) writes down each evening's 20:00 and each morning's 09:25 reading before the open and grades it after the close; nothing is judged until 120 sessions or the end of 2027." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crisper data: cross-checks, a cash-pile line, newer-quarter warnings, a wider Explosive list and bank figures",
     changes: [
       { kind: "data", text: "Two sources per number: once a day the site reads bitcoin, ether and solana from Coinbase, four currencies from the European Central Bank and (with its keys) five large stocks and funds from Alpaca, and compares each with the prices it shows. Any gap over 0.5% is listed on the Sources tab with both figures, and shows amber, never red, in the health check. Upcoming splits are checked too: once a split date has passed, the price history should be adjusted for it." },
