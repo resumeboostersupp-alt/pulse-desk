@@ -75,12 +75,19 @@ function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: 
   return state;
 }
 
+/** Rows drawn at first, and added per "show more". */
+export const PAGE = 150;
+
 export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
   const { load, savedAt, problem, loading } = useBoard();
   const [band, setBand] = useState<Band | "all">("all");
   const [sector, setSector] = useState<string>("all");
   const [sort, setSort] = useState<SortKey>("lined");
   const [onlyLined, setOnlyLined] = useState(false);
+  // The board can hold thousands of rows; drawing them all at once made the tab take 10 s or more to appear.
+  // The table shows the first PAGE rows of the current sort and filters, with buttons for more.
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [band, sector, sort, onlyLined]);
   const board = load?.board ?? null;
   const rows = useMemo(() => {
     if (!board) return [];
@@ -106,7 +113,14 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
               <p className="mt-2 text-xs text-muted">
                 {rows.length.toLocaleString("en-US")} of {board.rows.length.toLocaleString("en-US")} rows · {board.universe.eligible.toLocaleString("en-US")} eligible stocks ({BANDS.map((b) => `${BAND_WORDS[b]} ${board.universe.byBand[b].toLocaleString("en-US")}`).join(", ")}) · {board.universe.charted} of {board.universe.shortlist} shortlisted charts read · built {short(board.builtAt)} New York time
               </p>
-              <StockTable rows={rows} onOpen={onOpen} />
+              <StockTable rows={rows.slice(0, limit)} onOpen={onOpen} />
+              {rows.length > limit && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span>Showing the first {limit.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} in this order.</span>
+                  <button type="button" className="min-h-11 rounded border border-border px-3 hover:bg-surface-2" onClick={() => setLimit((n) => n + PAGE)}>Show {Math.min(PAGE, rows.length - limit)} more</button>
+                  <button type="button" className="min-h-11 rounded border border-border px-3 hover:bg-surface-2" onClick={() => setLimit(rows.length)}>Show all (slow)</button>
+                </div>
+              )}
             </>
           )}
         </div>
