@@ -114,7 +114,7 @@ export const FILTER_NAMES: Record<BoardFilter, string> = {
   model: "Has a site model",
 };
 /** The filters' thresholds, kept in one place so the page can state them. */
-export const BOARD_RULE = { closingHours: 24, maxSpread: 0.03, minDollarsDay: 1000, moverMin: 0.02, moverMinDollars: 500, newHours: 72, lead: 6 } as const;
+export const BOARD_RULE = { closingHours: 24, maxSpread: 0.03, minDollarsDay: 1000, moverMin: 0.02, moverMinDollars: 500, /** Movers leave out questions all but decided (price at or beyond 3¢/97¢). */ moverDecided: 0.03, newHours: 72, lead: 6 } as const;
 
 /** A market can still be traded: a price, and a close in the future (or none given). */
 export const isOpen = (b: Pick<BoardBet, "price" | "closesAt">, now: number) => b.price != null && (hoursTo(b.closesAt, now) ?? 1) > 0;
@@ -157,7 +157,8 @@ export type Lead = { movers: BoardBet[]; fresh: BoardBet[]; closing: BoardBet[];
 
 /**
  * The four lists each tab leads with, from open markets only:
- *  - movers: the largest day move (two points or more) on markets trading at least $500 a day, by the exchange's own figure;
+ *  - movers: the largest day move (two points or more) on markets trading at least $500 a day, by the exchange's own figure,
+ *    leaving out questions all but decided (priced 3¢ or less, or 97¢ or more);
  *  - fresh: opened for trading in the last three days, newest first;
  *  - closing: closing in the next 24 hours, most traded first;
  *  - volume: most traded in the last day, in dollars.
@@ -167,7 +168,7 @@ export function leadLists(rows: BoardBet[], now: number, n: number = BOARD_RULE.
   const open = rows.filter((b) => isOpen(b, now));
   const byId = (a: BoardBet, b: BoardBet) => (a.venue + a.id < b.venue + b.id ? -1 : a.venue + a.id > b.venue + b.id ? 1 : 0);
   const movers = open
-    .filter((b) => b.changeDay != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars)
+    .filter((b) => b.changeDay != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars && b.price != null && b.price > BOARD_RULE.moverDecided && b.price < 1 - BOARD_RULE.moverDecided)
     .sort((a, b) => Math.abs(b.changeDay as number) - Math.abs(a.changeDay as number) || byId(a, b))
     .slice(0, n);
   const fresh = open
