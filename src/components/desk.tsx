@@ -454,17 +454,8 @@ export function Desk() {
   const openBreakout = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) =>
     openMarket({ id: m.id, symbol: m.kind === "crypto" ? m.id.replace(/-USD$/, "") : m.id, name: m.name, kind: m.kind, price: 0, change: 0 });
 
-  // While a page is open, nudge the collector every few minutes. The server
-  // decides whether a run is actually due.
-  useEffect(() => {
-    const nudge = () => void fetch("/api/tick", { method: "POST" }).catch(() => {});
-    const first = window.setTimeout(nudge, 20_000);
-    const every = window.setInterval(nudge, 5 * 60_000);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(every);
-    };
-  }, []);
+  // Open pages no longer nudge the collector (2026-12-05): each nudge woke the database, and open tabs kept it awake
+  // until the free compute quota ran out. The timed pinger and the scheduled jobs keep the collector on time.
 
   useEffect(() => {
     void refresh();

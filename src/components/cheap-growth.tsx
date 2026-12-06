@@ -8,6 +8,7 @@ import type { BaseTally } from "@/lib/cheap-forward";
 import { COLLECTOR_EVERY_MIN, FIGURES_PER_PASS, finishSentence } from "@/lib/cheap-growth-pace";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
 import { ContextFigures, ContextLines, Hidden, LeanCell, OPTIONS_LEAN_LABEL, type ContextKit } from "@/components/cheap-context";
 import { passes, sortRows, type Filterable } from "@/lib/cheap-context";
 
@@ -46,9 +47,15 @@ export function useCheapGrowth(enabled = true): GrowthLoad | null | undefined {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
+    // When the database does not answer, the last saved lists stand in, marked as a saved copy.
+    const fallback = async (unavailable: string): Promise<GrowthLoad> => {
+      const saved = await readSavedUnder10();
+      return saved ? { board: saved.growth, unavailable: null, savedAt: saved.savedAt } : { board: null, unavailable };
+    };
     fetchBoard()
-      .then((l) => alive && setLoad(l))
-      .catch(() => alive && setLoad(null));
+      .then((l) => (l.board ? l : fallback(l.unavailable)))
+      .catch(() => fallback("The growth lists did not load."))
+      .then((l) => alive && setLoad(l));
     return () => {
       alive = false;
     };
@@ -308,10 +315,10 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Under $10: is the business growing?</h2>
-        <p className="mt-1 text-sm text-muted">
-          A cheap price says little on its own. For the same cheap stocks, this looks at whether the company is building a business: revenue rising quarter after quarter, or a young company with enough cash to reach revenue, and whether its recent headlines lean good or bad.
-        </p>
-        <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
+        <p className="mt-1 text-sm text-muted">Cheap stocks whose business is growing: revenue rising quarter after quarter, or a young company with the cash to reach revenue.</p>
+        {load?.savedAt && <p className="mt-2 text-xs text-muted">{savedLabel(load.savedAt)}: the database is not answering, so these are the last saved lists.</p>}
+        <Fold summary="How these lists work" hint="tests, sources and limits" className="mt-3" inset>
+        <ul className="list-disc space-y-1 pl-4 text-sm">
           <li>{anyPassed ? "A list has passed its forward test." : "Nothing here has passed a test yet. These are descriptions, with a record being built, not a finding."}</li>
           <li>Customer numbers are not in any free filing data, so revenue stands in for them.</li>
           <li>Figures are as last reported and can be months old; each row shows how old. Figures older than {GROWTH_RULE.maxFigureAgeDays} days are not used.</li>
@@ -321,9 +328,6 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
           </li>
           <li>This gives no advice and places no trades.</li>
         </ul>
-        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
-        {load === null && <p className="mt-3 text-sm text-muted">The growth lists did not load.</p>}
-        {load && !board && <p className="mt-3 text-sm text-muted">No growth record on this host: {load.unavailable}</p>}
         {board && (
           <p className="mt-3 text-xs text-muted">
             {board.day ? `Lists from the ${board.day} close; ${board.groupSize.toLocaleString()} stocks in the cheap group.` : "No session has been written down yet."}
@@ -337,6 +341,11 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
             {board.refusals.length ? ` Reads stopped after a refusal, until someone checks: ${board.refusals.map((r) => `${r.host} (${r.status})`).join(", ")}.` : ""}
           </p>
         )}
+        </Fold>
+        {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
+        {load === null && <p className="mt-3 text-sm text-muted">The growth lists did not load.</p>}
+        {load && !board && <p className="mt-3 text-sm text-muted">The growth lists are not available right now: {load.unavailable}</p>}
+        {board?.day && <p className="mt-2 text-xs text-muted">Lists from the {board.day} close.</p>}
       </div>
       {board &&
         board.lists.map((l) => (

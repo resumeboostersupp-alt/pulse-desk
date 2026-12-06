@@ -10,7 +10,7 @@ export type { GrowthBoard, GrowthNoteData, GrowthRow } from "@/lib/cheap-growth.
  * arm's forward record and coverage counts. No database on this host: the reason
  * is returned.
  */
-export type GrowthLoad = { board: GrowthBoard; unavailable: null } | { board: null; unavailable: string };
+export type GrowthLoad = { board: GrowthBoard; unavailable: null; /** Set when the lists come from the saved copy (public/snapshots/under-10.json). */ savedAt?: string } | { board: null; unavailable: string; savedAt?: undefined };
 
 export const loadCheapGrowthBoard = createServerFn({ method: "GET" }).handler(async (): Promise<GrowthLoad> => {
   try {

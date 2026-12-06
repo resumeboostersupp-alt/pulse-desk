@@ -8,6 +8,7 @@ import type { CheapArmResult, CheapStocksResults } from "@/lib/cheap-stocks-resu
 import { Pill } from "@/components/ui/pill";
 import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
+import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
 import { StockFactsFor } from "@/components/stock-facts";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 import { passes, pct, share, sortRows, usd as usdShort, type Filterable } from "@/lib/cheap-context";
@@ -283,7 +284,13 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
   const [load, setLoad] = useState<CheapLoad | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
+    // When the database does not answer, the last saved lists stand in, marked as a saved copy.
     fetchBoard()
+      .then(async (l): Promise<CheapLoad> => {
+        if (l.board) return l;
+        const saved = await readSavedUnder10();
+        return saved ? { board: saved.board, unavailable: null, savedAt: saved.savedAt, history: l.history } : l;
+      })
       .then((l) => alive && setLoad(l))
       .catch(() => alive && setLoad(null));
     return () => {
@@ -323,8 +330,11 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
     <div className="space-y-4">
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Stocks under $10: which ones tend to jump</h2>
-        <p className="mt-1 text-sm text-muted">
-          Cheap stocks pay like lottery tickets: a few jump, most drift down. Each session after the close, two fixed rules flag US stocks priced from $1 to under $10 that trade at least $1 million a day and are worth $100 million or more. Each list is shown with how often such flags rose 30% within 20 sessions, and how often they fell 30%, against any cheap stock.
+        <p className="mt-1 text-sm text-muted">Today's flagged US stocks from $1 to under $10. A few jump, most drift down.</p>
+        {load?.savedAt && <p className="mt-2 text-xs text-muted">{savedLabel(load.savedAt)}: the database is not answering, so these are the last saved lists.</p>}
+        <Fold summary="How these lists work" hint="rules, tests and limits" className="mt-3" inset>
+        <p className="text-sm text-muted">
+          Each session after the close, two fixed rules flag US stocks priced from $1 to under $10 that trade at least $1 million a day and are worth $100 million or more. Each list is shown with how often such flags rose 30% within 20 sessions, and how often they fell 30%, against any cheap stock.
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
           <li>
@@ -342,9 +352,10 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
           </li>
           <li>This is a list with a record, not a recommendation. It gives no advice and places no trades.</li>
         </ul>
+        </Fold>
         {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The list did not load.</p>}
-        {load && !board && <p className="mt-3 text-sm text-muted">No forward record on this host: {load.unavailable}</p>}
+        {load && !board && <p className="mt-3 text-sm text-muted">The lists are not available right now: {load.unavailable}</p>}
         {board && (
           <p className="mt-3 text-xs text-muted">
             {board.day && <span className="mr-2 inline-block align-middle"><AgeBadge behind={behind} /></span>}

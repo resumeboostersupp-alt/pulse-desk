@@ -1,0 +1,43 @@
+name: Under $10 saved copy
+
+# Saves the Under $10 lists into public/snapshots/under-10.json so the page can show the last saved lists when the
+# database does not answer. The site's /api/snapshot answers 503 unless the lists loaded, so a failed read never
+# replaces a good copy. Runs after the evening and morning collector runs and once mid-session; a commit redeploys.
+on:
+  schedule:
+    - cron: "15 22 * * 1-5"
+    - cron: "45 13 * * 1-5"
+    - cron: "15 17 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: under-10-snapshot
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the lists from the site
+        run: |
+          code=$(curl -sS -o new.json -w "%{http_code}" --max-time 120 https://pulse-desk-kappa-two.vercel.app/api/snapshot || echo 000)
+          echo "status $code"
+          if [ "$code" != "200" ]; then echo "No good copy to save."; exit 0; fi
+          node -e 'const s=JSON.parse(require("fs").readFileSync("new.json","utf8")); if(!s.board?.day||!s.growth?.lists?.length) process.exit(1)'
+          mv new.json public/snapshots/under-10.json
+      - name: Commit the copy if the lists changed
+        run: |
+          [ -f public/snapshots/under-10.json ] || exit 0
+          git add -N public/snapshots/under-10.json
+          if git diff --quiet -- public/snapshots/under-10.json; then echo "Unchanged."; exit 0; fi
+          git config user.name "pulse-desk-bot"
+          git config user.email "pulse-desk-bot@users.noreply.github.com"
+          git add public/snapshots/under-10.json
+          git commit -m "Save the Under \$10 lists"
+          git pull -q --rebase origin main
+          git push

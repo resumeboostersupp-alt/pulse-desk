@@ -10,7 +10,7 @@ export type { CheapBoard, CheapRow } from "@/lib/cheap-forward.server";
  * tally. The history result comes from
  * src/lib/cheap-stocks-results.ts, written by scripts/backtest-cheap-stocks.mjs. No database on this host: the reason is returned.
  */
-export type CheapLoad = ({ board: CheapBoard; unavailable: null } | { board: null; unavailable: string }) & { history: CheapStocksResults };
+export type CheapLoad = ({ board: CheapBoard; unavailable: null; /** Set when the lists come from the saved copy. */ savedAt?: string } | { board: null; unavailable: string; savedAt?: undefined }) & { history: CheapStocksResults };
 
 export const loadCheapBoard = createServerFn({ method: "GET" }).handler(async (): Promise<CheapLoad> => {
   const { cheapStocksResults: history } = await import("@/lib/cheap-stocks-results");
