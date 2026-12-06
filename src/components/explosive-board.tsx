@@ -16,6 +16,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { WatchStar } from "@/components/watch-star";
+import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 
 // "Explosive stocks & assets" (owner 2026-12-06): stocks at any price of $1 or more with fuel, spark and
 // confirmation side by side with business health and sentiment, and coins, commodities and currencies with their
@@ -173,6 +174,7 @@ function PartsPill({ r }: { r: BoardRow }) {
 }
 
 function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
+  const sqMap = useSqueezeMap();
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No row matches these filters.</p>;
   const th = "py-1 pr-3 font-medium align-bottom";
   return (
@@ -218,6 +220,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <div>{num(r.dtc) ? `${r.dtc!.toFixed(1)} days to cover` : dash}{r.siDate ? <span className="text-muted"> ({r.siDate})</span> : null}</div>
                 <div>{r.regSho == null ? <span className="text-muted">Reg SHO {dash}</span> : r.regSho ? "On Reg SHO list" : <span className="text-muted">Not on Reg SHO</span>}</div>
                 <div>{r.earnings ? `Earnings ${r.earnings.when === "ahead" ? "expected" : "reported"} ${r.earnings.date}` : <span className="text-muted">No earnings in window</span>}</div>
+                <SqueezeChips symbol={r.s} map={sqMap} />
               </td>
               <td className="max-w-[260px] py-1.5 pr-3"><Health r={r} /></td>
               <td className="py-1.5 pr-3"><Sentiment r={r} /></td>

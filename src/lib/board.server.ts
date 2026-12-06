@@ -507,7 +507,10 @@ export async function computeBoard(sql: Sql, opts: { now?: Date; until?: number;
   const sToday = sentimentLists(kv.get(STORE_KEYS.sentimentToday)?.value);
   // The day before is the last stored list from a different day: kept forward until the lists' day changes.
   const sBefore = prevAlerts?.sentiment && sToday && prevAlerts.sentiment.day !== sToday.day ? prevAlerts.sentiment : (prevAlerts?.sentimentBefore ?? null);
-  const groups = [firings.flatMap((f) => boardEvents(f.asOf, [f])), moveEvents(spikes?.day ?? day, moves), sentimentEvents(sToday, sBefore)];
+  // The squeeze watch's two kinds (squeeze.server.ts writes them; browsers show them only when switched on).
+  const [sq] = await sql<{ value: unknown }>`select value from kv where key = 'squeeze-alerts'`;
+  const sqEvents = ((sq ? asJson<{ events?: AlertEvent[] }>(sq.value) : null)?.events ?? []).filter((e) => e && typeof e.id === "string" && (e.kind === "squeeze-watch" || e.kind === "momentum-confirmed"));
+  const groups = [firings.flatMap((f) => boardEvents(f.asOf, [f])), moveEvents(spikes?.day ?? day, moves), sentimentEvents(sToday, sBefore), sqEvents];
   const events = mergeEvents(groups, KEEP_EVENTS);
   const alerts: AlertStore = {
     at: now.toISOString(),

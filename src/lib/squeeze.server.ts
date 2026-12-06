@@ -1,0 +1,453 @@
+// The short squeeze watch: the collector step that builds it from the store, writes the forward record
+// (2026-12-07-squeeze-watch-forward) and the squeeze alerts, the grader, and the loaders. The arithmetic is in squeeze.ts.
+//
+// NEVER READ ON A PAGE VIEW, AND NO NEW HOST. The step reads only what other readers already stored:
+//   kv "explosive-board"          the Explosive board's rows for session D (charted rows carry the chart parts, BoardRow.sq)
+//   kv "cheap-context"            the Under $10 context: chart digests (30 closes, the radar's rvol2 flag), SEC shares
+//                                 outstanding and offering papers, FINRA daily short-sale files (5-day share)
+//   kv "short-interest:<date>"    FINRA consolidated short interest, newest fully read settlement date (every site stock)
+//   kv "catalysts-next"           the next company events per stock (earnings date, ex-dividend, split, lockup)
+// It writes kv "squeeze-watch" (the view both tabs and the stock page read), kv "squeeze-alerts" (the day's two alert
+// kinds, merged into the alerts row by the board step) and, once per session, the forward record (table estimates, kind
+// "squeeze-watch-day"). The GRADER reads Yahoo's spark feed through the Explosive board's reader (explosive-board.server.ts
+// spark()), honouring every Yahoo refusal record that reader honours and writing its refusal key on a refusal.
+//
+// Borrow: Interactive Brokers' public short-stock file (ftp3.interactivebrokers.com, user "shortstock") could not be
+// reached from the machine this was built on (2026-12-06: TCP connect to port 21 failed), and the site's host cannot
+// speak FTP through fetch, so no borrow reader exists. No other lender is tried.
+import type { Sql } from "./db.ts";
+import { nextSession } from "./nyse-calendar.ts";
+import { sessionsAway } from "./catalysts.ts";
+import { shortFive, type FinraDay } from "./cheap-breakout.ts";
+import type { BreakoutDigest } from "./cheap-breakout.ts";
+import type { SharesDigest, FilingsDigest } from "./cheap-context.ts";
+import type { BoardRow } from "./explosive-board.ts";
+import type { AlertEvent } from "./board.ts";
+import { normSymbol, type DateRows } from "./short-interest.ts";
+import {
+  FORWARD_ID,
+  FWD,
+  NO_INPUTS,
+  TARGETS,
+  UNTESTED,
+  VERSION,
+  WATCH_MIN,
+  above20At,
+  percentileRanks,
+  squeezeRow,
+  up5At,
+  watchTally,
+  type LiveFacts,
+  type SetupInputs,
+  type SqueezeRow,
+  type WatchDay,
+  type WatchOutcome,
+  type WatchTally,
+} from "./squeeze.ts";
+
+export const VIEW_KEY = "squeeze-watch";
+export const ALERTS_KEY = "squeeze-alerts";
+export const TALLY_KEY = "squeeze-watch-tally";
+export const GRADE_STAGE_KEY = "squeeze-watch-grade-stage";
+export const DAY_KIND = "squeeze-watch-day";
+const BOARD_KEY = "explosive-board";
+const CONTEXT_KEY = "cheap-context";
+const CATALYST_KEY = "catalysts-next";
+const SHUTS_UTC = "T13:30:00.000Z";
+
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+  return row ? asJson<T>(row.value) : null;
+}
+async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+
+// ------------------------------------------------------------------ the stored shapes this step reads (the parts it uses)
+
+type BoardStore = { day: string | null; builtAt: string; rows: BoardRow[] };
+type ContextStore = {
+  symbols: Record<string, { breakout?: { at: number; data: BreakoutDigest | null }; shares?: { at: number; data: SharesDigest | null }; filings?: { at: number; data: FilingsDigest | null } }>;
+  finraDays?: FinraDay[];
+};
+type Lite = { e?: [string, "b" | "a" | "-", 0 | 1]; x?: string; p?: string; s?: [string, string]; i?: string };
+type NextStore = { at: string; day: string; recs: Record<string, Lite>; read: string[] };
+
+export type SqueezeViewRow = SqueezeRow & {
+  lists: Array<"explosive" | "under10">;
+  /** Shorts' VWAP scenarios (20/50/100 sessions) when the chart was read with volume; null each otherwise. */
+  vwap: [number | null, number | null, number | null];
+  /** EXPLODE_1D on the session and its day move, when known (display). */
+  chg: number | null;
+};
+
+export type SqueezeView = {
+  version: string;
+  day: string | null;
+  builtAt: string;
+  siDate: string | null;
+  siFirstSeen: string | null;
+  siStocks: number;
+  rows: SqueezeViewRow[];
+  watchBefore: { day: string | null; symbols: string[] };
+  sources: { board: string | null; under10: string | null; catalysts: string | null };
+  notes: string[];
+};
+
+export type SqueezeLoad = { view: SqueezeView | null; tally: WatchTally | null };
+
+// ------------------------------------------------------------------ pure helpers (tested)
+
+/** Days-to-cover ranks across every stored FINRA row of the date (999.99 and missing left out). */
+export function dtcRanks(rows: DateRows): Map<string, number> {
+  const syms: string[] = [];
+  const vals: Array<number | null> = [];
+  for (const [s, r] of Object.entries(rows)) {
+    const d = r[3];
+    if (d == null || !(d >= 0) || d >= 999.99) continue;
+    syms.push(s);
+    vals.push(d);
+  }
+  const ranks = percentileRanks(vals);
+  return new Map(syms.map((s, i) => [s, ranks[i] as number]));
+}
+
+/** Whether the stored next earnings date lies in D+1..D+10 sessions; null when the stock was never read. */
+export function catalystWithin10(day: string, lite: Lite | undefined, wasRead: boolean, boardEarnings: BoardRow["earnings"] | null | undefined): boolean | null {
+  const e = lite?.e?.[0];
+  if (e && e > day) {
+    const n = sessionsAway(day, e, 30);
+    if (n >= 1 && n <= 10) return true;
+  }
+  if (boardEarnings?.when === "ahead" && boardEarnings.date > day) return true;
+  if (wasRead || boardEarnings) return false;
+  return null;
+}
+
+/** The next dated company event on file (earnings, ex-dividend, split, lockup end) on or after `day`. */
+export function nextCompanyEvent(day: string, lite: Lite | undefined): { date: string; what: string } | null {
+  if (!lite) return null;
+  const xs: Array<{ date: string; what: string }> = [];
+  if (lite.e) xs.push({ date: lite.e[0], what: lite.e[2] ? "earnings (confirmed)" : "earnings (estimated)" });
+  if (lite.x) xs.push({ date: lite.x, what: "ex-dividend" });
+  if (lite.s) xs.push({ date: lite.s[0], what: `split ${lite.s[1]}` });
+  if (lite.i) {
+    const d = new Date(Date.parse(`${lite.i}T00:00:00Z`) + 180 * 86400_000).toISOString().slice(0, 10);
+    xs.push({ date: d, what: "IPO lockup ends (estimated)" });
+  }
+  return xs.filter((x) => x.date >= day).sort((a, b) => (a.date < b.date ? -1 : 1))[0] ?? null;
+}
+
+/** Facts for one stock from what is stored. `chart` is the chart parts for session `day`, or null. */
+export function factsOf(args: {
+  symbol: string;
+  day: string | null;
+  close: number | null;
+  chart: { above20: boolean | null; rvol2: boolean | null; up5: boolean | null } | null;
+  si: { row: DateRows[string]; date: string } | null;
+  rank: number | null;
+  shares: SharesDigest | null;
+  filings: FilingsDigest | null;
+  shortVol: LiveFacts["shortVolShare"];
+  catalyst: boolean | null;
+  next: { date: string; what: string } | null;
+  optionsTop: boolean | null;
+}): LiveFacts {
+  const r = args.si?.row ?? null;
+  const split = r ? r[5].includes("S") : false;
+  const inputs: SetupInputs = {
+    ...NO_INPUTS,
+    dtcRank: args.rank,
+    siRising: r ? (r[1] == null || split ? null : r[0] > r[1]) : null,
+    above20: args.chart?.above20 ?? null,
+    rvol2: args.chart?.rvol2 ?? null,
+    catalyst: args.catalyst,
+    up5: args.chart?.up5 ?? null,
+    optionsHot: args.optionsTop,
+  };
+  return {
+    symbol: args.symbol,
+    si: r && args.si ? { shares: r[0], previous: r[1], change: !split && r[1] != null && r[1] > 0 ? r[0] / r[1] - 1 : null, daysToCover: r[3] != null && r[3] < 999.99 ? r[3] : null, settlement: args.si.date, firstSeen: new Date(r[4] * 1000).toISOString() } : null,
+    sharesOut: args.shares?.now != null ? { value: args.shares.now, asOf: args.shares.nowAsOf } : null,
+    shortVolShare: args.shortVol,
+    close: args.close,
+    closeDay: args.day,
+    inputs,
+    nextCatalyst: args.next,
+    dilution: args.shares || args.filings ? { growth: args.shares?.growth ?? null, offerings365: args.filings?.offerings365 ?? null } : null,
+    options: args.optionsTop == null ? null : { label: args.optionsTop ? "calls-heavy (top fifth)" : "not calls-heavy", topFifth: args.optionsTop },
+  };
+}
+
+/** Chart parts from the Under $10 digest (30 closes and the radar's rvol2 event flag over 5 sessions). */
+export function digestChart(d: BreakoutDigest | null | undefined): { above20: boolean | null; rvol2: boolean | null; up5: boolean | null } | null {
+  if (!d || !Array.isArray(d.daily) || !d.daily.length) return null;
+  const closes = d.daily.map((x) => x[1]);
+  const t = closes.length - 1;
+  return { above20: above20At(closes, t), rvol2: typeof d.flags?.rvol2 === "boolean" ? d.flags.rvol2 : null, up5: up5At(closes, t) };
+}
+
+/** The day's two squeeze alert kinds. Early warning: a stock that joined the watch since the last stored day. Momentum: a watch stock up 10%+ in 5 sessions on 2x volume. */
+export function squeezeEvents(day: string, rows: readonly SqueezeViewRow[], before: readonly string[]): AlertEvent[] {
+  const was = new Set(before);
+  const out: AlertEvent[] = [];
+  for (const r of rows) {
+    if (!r.watch) continue;
+    if (!was.has(r.s)) out.push({ id: `${day}|squeeze-watch|${r.s}`, day, kind: "squeeze-watch", symbol: r.s, title: `${r.s} joined the short squeeze watch`, body: `Setup score ${r.score?.toFixed(1)} of 6. Early warning, not a forecast: most heavily shorted stocks don't squeeze. ${UNTESTED}` });
+    if (r.inputs.up5 === true && r.inputs.rvol2 === true) out.push({ id: `${day}|momentum-confirmed|${r.s}`, day, kind: "momentum-confirmed", symbol: r.s, title: `${r.s}: squeeze watch with momentum`, body: `Up 10% or more in 5 sessions on 2x volume while on the watch. A move already under way, not a promise it continues. ${UNTESTED}` });
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ the collector step
+
+export async function buildSqueezeView(sql: Sql, now: Date): Promise<SqueezeView> {
+  const [board, ctx, next, prev] = await Promise.all([kvGet<BoardStore>(sql, BOARD_KEY), kvGet<ContextStore>(sql, CONTEXT_KEY), kvGet<NextStore>(sql, CATALYST_KEY), kvGet<SqueezeView>(sql, VIEW_KEY)]);
+  const si = await (await import("./short-interest.server.ts")).newestStoredRows(sql);
+  const ranks = si ? dtcRanks(si.rows) : new Map<string, number>();
+  const read = new Set(next?.read ?? []);
+  const notes: string[] = [];
+  if (!si) notes.push("No FINRA short-interest date is fully read yet.");
+  if (!board?.rows?.length) notes.push("The Explosive board has not been built yet.");
+  const out = new Map<string, SqueezeViewRow>();
+  const siFor = (s: string) => {
+    const k = normSymbol(s);
+    const row = si?.rows[k];
+    return row && si ? { row, date: si.meta.date } : null;
+  };
+  for (const r of board?.rows ?? []) {
+    if (!r.charted || !r.sq) continue;
+    const lite = next?.recs[r.s];
+    const f = factsOf({
+      symbol: r.s,
+      day: board!.day,
+      close: r.price,
+      chart: { above20: r.sq.above20, rvol2: r.sq.rvol2in5, up5: r.sq.up5 },
+      si: siFor(r.s),
+      rank: ranks.get(normSymbol(r.s)) ?? null,
+      shares: null,
+      filings: null,
+      shortVol: null,
+      catalyst: board!.day ? catalystWithin10(board!.day, lite, read.has(r.s), r.earnings) : null,
+      next: board!.day ? nextCompanyEvent(board!.day, lite) : null,
+      optionsTop: r.options ? r.options.topFifth : null,
+    });
+    out.set(r.s, { ...squeezeRow(f, r.n), lists: ["explosive"], vwap: r.sq.vwap, chg: r.chg });
+  }
+  for (const [s, c] of Object.entries(ctx?.symbols ?? {})) {
+    const d = c.breakout?.data ?? null;
+    const chart = digestChart(d);
+    const day = d?.day ?? null;
+    const lite = next?.recs[s];
+    const sv = shortFive(s, ctx?.finraDays);
+    const f = factsOf({
+      symbol: s,
+      day,
+      close: d?.close ?? null,
+      chart,
+      si: siFor(s),
+      rank: ranks.get(normSymbol(s)) ?? null,
+      shares: c.shares?.data ?? null,
+      filings: c.filings?.data ?? null,
+      shortVol: sv ? { share: sv.share, from: sv.from, to: sv.to } : null,
+      catalyst: day ? catalystWithin10(day, lite, read.has(s), null) : null,
+      next: day ? nextCompanyEvent(day, lite) : null,
+      optionsTop: null,
+    });
+    const have = out.get(s);
+    if (have) {
+      // On both lists: the board's chart read stands; the Under $10 context adds shares, dilution and short volume.
+      const merged = squeezeRow({ ...f, inputs: { ...have.inputs, catalyst: have.inputs.catalyst ?? f.inputs.catalyst }, close: have.price, closeDay: have.day, options: have.inputs.optionsHot == null ? null : { label: "", topFifth: have.inputs.optionsHot } }, have.name);
+      out.set(s, { ...merged, lists: ["explosive", "under10"], vwap: have.vwap, chg: have.chg });
+    } else {
+      const ret1 = d?.ret1 ?? null;
+      out.set(s, { ...squeezeRow(f, null), lists: ["under10"], vwap: [null, null, null], chg: ret1 });
+    }
+  }
+  if (si) for (const r of out.values()) if (!r.name) r.name = si.names.get(normSymbol(r.s)) ?? null;
+  const rows = [...out.values()];
+  const day = board?.day ?? null;
+  // The watch before: the last stored view from a different day (kept forward until the day changes).
+  const watchBefore = prev && prev.day && prev.day !== day ? { day: prev.day, symbols: prev.rows.filter((r) => r.watch).map((r) => r.s) } : (prev?.watchBefore ?? { day: null, symbols: [] });
+  return {
+    version: VERSION,
+    day,
+    builtAt: now.toISOString(),
+    siDate: si?.meta.date ?? null,
+    siFirstSeen: si?.meta.firstSeen ?? null,
+    siStocks: ranks.size,
+    rows,
+    watchBefore,
+    sources: { board: board?.builtAt ?? null, under10: ctx ? "cheap-context" : null, catalysts: next?.at ?? null },
+    notes,
+  };
+}
+
+/** The due time of a record: after the 20th session's close, with a session's slack. */
+export function dueAt(day: string): string {
+  let d = day;
+  for (let k = 0; k < FWD.horizon + 1; k++) d = nextSession(d);
+  return `${d}T21:00:00.000Z`;
+}
+
+/** The forward record for session D: every scored stock whose chart parts are for D. */
+export function watchDayOf(view: SqueezeView, now: Date): WatchDay | null {
+  if (!view.day) return null;
+  const scored: WatchDay["scored"] = [];
+  const notScored: Record<string, number> = {};
+  const why = (k: string) => (notScored[k] = (notScored[k] ?? 0) + 1);
+  for (const r of view.rows) {
+    if (r.day !== view.day) why("chart not for this session");
+    else if (r.price == null) why("no close");
+    else if (r.score == null) why(r.si ? "a part was not read" : "no FINRA row");
+    else scored.push([r.s, Math.round(r.score * 1e4) / 1e4, r.watch ? 1 : 0, r.price]);
+  }
+  return { day: view.day, version: VERSION, writtenAt: now.toISOString(), scored: scored.sort((a, b) => (a[0] < b[0] ? -1 : 1)), notScored };
+}
+
+export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): Promise<string> {
+  const now = opts.now ?? new Date();
+  const view = await buildSqueezeView(sql, now);
+  await kvSet(sql, VIEW_KEY, view);
+  const events = view.day ? squeezeEvents(view.day, view.rows, view.watchBefore.symbols) : [];
+  await kvSet(sql, ALERTS_KEY, { at: now.toISOString(), day: view.day, events });
+  let rec = "";
+  if (view.day && now.toISOString() < `${nextSession(view.day)}${SHUTS_UTC}` && now.toISOString() >= `${view.day}T20:20:00.000Z`) {
+    const day = watchDayOf(view, now);
+    if (day && day.scored.length) {
+      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${day.day}, ${dueAt(day.day)}::timestamptz, ${day.scored.filter((x) => x[2] === 1).length}::float8, ${JSON.stringify(day)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+      rec = res.length ? `; record for ${day.day} written (${day.scored.length} scored, ${day.scored.filter((x) => x[2] === 1).length} on the watch)` : "";
+    }
+  }
+  const watch = view.rows.filter((r) => r.watch).length;
+  return `squeeze watch ${view.day ?? "–"}: ${view.rows.length} rows, ${watch} on the watch, ${events.length} alert events${rec}${view.notes.length ? `; ${view.notes.join(" ")}` : ""}`;
+}
+
+// ------------------------------------------------------------------ the grader
+
+type GradeStage = { days: string[]; todo: string[]; labels: Record<string, Record<string, [0 | 1, 0 | 1, 0 | 1, 0 | 1]>>; startedAt: string };
+
+/** The four labels after `day` from a daily close series; null when the 20 sessions are not covered. */
+export function labelsAfterDay(days: readonly string[], closes: readonly number[], day: string): [0 | 1, 0 | 1, 0 | 1, 0 | 1] | null {
+  const i = days.indexOf(day);
+  if (i < 0 || i + FWD.horizon > closes.length - 1) return null;
+  const out = TARGETS.map((t) => {
+    for (let k = i + 1; k <= i + t.h; k++) {
+      const r = closes[k] / closes[i] - 1;
+      if (t.move >= 0 ? r >= t.move : r <= t.move) return 1;
+    }
+    return 0;
+  });
+  return out as [0 | 1, 0 | 1, 0 | 1, 0 | 1];
+}
+
+export async function gradeSqueezeWatch(sql: Sql, opts: { now?: Date; budgetMs?: number; fetch?: (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>; pauseMs?: number } = {}): Promise<string> {
+  const now = opts.now ?? new Date();
+  const until = Date.now() + Math.max(0, opts.budgetMs ?? 20_000);
+  const { spark, yahooStop, Refused, YAHOO_REFUSAL_KEY } = await import("./explosive-board.server.ts");
+  const fetcher = opts.fetch ?? ((url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => fetch(url, init));
+  const due = await sql<{ id: number; slot: string; detail: unknown }>`select id, slot, detail from estimates where kind = ${DAY_KIND} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by slot limit 3`;
+  let graded = 0;
+  let closed = 0;
+  let note = "";
+  if (due.length) {
+    const recs = due.map((d) => ({ id: d.id, rec: asJson<WatchDay>(d.detail) }));
+    const days = recs.map((r) => r.rec.day);
+    let gs = await kvGet<GradeStage>(sql, GRADE_STAGE_KEY);
+    if (!gs || gs.days.join() !== days.join()) {
+      const syms = new Set<string>();
+      for (const { rec } of recs) for (const [s] of rec.scored) syms.add(s);
+      gs = { days, todo: [...syms].sort(), labels: {}, startedAt: now.toISOString() };
+    }
+    const stop = await yahooStop(sql, now.getTime());
+    if (stop) note = `; grading paused: ${stop}`;
+    else {
+      while (gs.todo.length && Date.now() < until) {
+        const chunk = gs.todo.slice(0, 20);
+        try {
+          const got = await spark(fetcher, chunk);
+          for (const s of chunk) {
+            const ser = got.get(s);
+            gs.labels[s] = {};
+            for (const d of days) {
+              const l = ser ? labelsAfterDay(ser.days, ser.closes, d) : null;
+              if (l) gs.labels[s][d] = l;
+            }
+          }
+        } catch (e) {
+          if (e instanceof Refused) {
+            await kvSet(sql, YAHOO_REFUSAL_KEY, { host: "query1.finance.yahoo.com", status: e.status, at: now.toISOString() });
+            note = `; grading stopped: ${e.message}`;
+            break;
+          }
+          for (const s of chunk) gs.labels[s] ??= {};
+        }
+        gs.todo = gs.todo.slice(chunk.length);
+        await new Promise((r) => setTimeout(r, opts.pauseMs ?? 1000));
+      }
+    }
+    await kvSet(sql, GRADE_STAGE_KEY, gs);
+    if (!gs.todo.length) {
+      for (const { id, rec } of recs) {
+        const labels: WatchOutcome["labels"] = {};
+        let missing = 0;
+        for (const [s] of rec.scored) {
+          const l = gs.labels[s]?.[rec.day];
+          if (l) labels[s] = l;
+          else missing++;
+        }
+        const nothing = rec.scored.length > 0 && missing === rec.scored.length;
+        const giveUp = new Date(Date.parse(`${rec.day}T00:00:00Z`) + FWD.giveUpDays * 86400_000).toISOString();
+        if (nothing && now.toISOString() < giveUp) continue;
+        const out: WatchOutcome = { gradedAt: now.toISOString(), labels, missing };
+        await sql`update estimates set graded_at = now(), hit = ${null}, outcome = ${JSON.stringify(nothing ? { noPrice: true } : out)}::jsonb where id = ${id} and graded_at is null`;
+        if (nothing) closed++;
+        else graded++;
+      }
+      await sql`delete from kv where key = ${GRADE_STAGE_KEY}`;
+    }
+  }
+  const tally = await refreshTally(sql, now);
+  return `squeeze watch graded ${graded}${closed ? `, ${closed} closed without prices` : ""}${note}; ${tally.verdict.toLowerCase()} (${tally.counted} counted sessions)`;
+}
+
+export async function refreshTally(sql: Sql, now: Date): Promise<WatchTally> {
+  const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${DAY_KIND} order by slot`;
+  const days = rows.map((r) => {
+    const o = r.outcome == null ? null : asJson<WatchOutcome & { noPrice?: boolean }>(r.outcome);
+    return { rec: asJson<WatchDay>(r.detail), out: o && !o.noPrice ? o : null };
+  });
+  const tally = watchTally(days, now.toISOString().slice(0, 10));
+  await kvSet(sql, TALLY_KEY, tally);
+  return tally;
+}
+
+// ------------------------------------------------------------------ loaders (one query each)
+
+export async function readSqueezeView(sql: Sql): Promise<SqueezeLoad> {
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${VIEW_KEY}, ${TALLY_KEY})`;
+  const by = new Map(rows.map((r) => [r.key, r.value]));
+  return { view: by.has(VIEW_KEY) ? asJson<SqueezeView>(by.get(VIEW_KEY)) : null, tally: by.has(TALLY_KEY) ? asJson<WatchTally>(by.get(TALLY_KEY)) : null };
+}
+
+/** One stock's row for its page: the stored view's row when it has one; otherwise FINRA and catalysts only (no chart). */
+export async function readSqueezeFor(sql: Sql, symbolIn: string): Promise<{ row: SqueezeViewRow | null; siDate: string | null; day: string | null }> {
+  const symbol = String(symbolIn ?? "").trim().toUpperCase();
+  const [row] = await sql<{ r: unknown; si: string | null; day: string | null }>`
+    select (select e from jsonb_array_elements(value->'rows') as x(e) where e->>'s' = ${symbol} limit 1) as r, value->>'siDate' as si, value->>'day' as day
+    from kv where key = ${VIEW_KEY}`;
+  if (row?.r) return { row: asJson<SqueezeViewRow>(row.r), siDate: row.si, day: row.day };
+  const si = await (await import("./short-interest.server.ts")).newestStoredRows(sql);
+  if (!si) return { row: null, siDate: null, day: row?.day ?? null };
+  const k = normSymbol(symbol);
+  const r = si.rows[k];
+  if (!r) return { row: null, siDate: si.meta.date, day: row?.day ?? null };
+  const next = await kvGet<NextStore>(sql, CATALYST_KEY);
+  const day = row?.day ?? next?.day ?? null;
+  const lite = next?.recs[symbol];
+  const f = factsOf({ symbol, day, close: null, chart: null, si: { row: r, date: si.meta.date }, rank: dtcRanks(si.rows).get(k) ?? null, shares: null, filings: null, shortVol: null, catalyst: day ? catalystWithin10(day, lite, (next?.read ?? []).includes(symbol), null) : null, next: day ? nextCompanyEvent(day, lite) : null, optionsTop: null });
+  return { row: { ...squeezeRow(f, si.names.get(k) ?? null), lists: [], vwap: [null, null, null], chg: null }, siDate: si.meta.date, day };
+}
+
+export { FORWARD_ID, WATCH_MIN };

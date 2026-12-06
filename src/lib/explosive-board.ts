@@ -16,6 +16,7 @@ import { radarRows, readMarket, type Extras, type RadarRow } from "./breakout-fo
 import { readDay, type BreakoutBars } from "./breakout-rules.ts";
 import { explode1d, LABEL } from "./explosive-rules.ts";
 import { addDays, nextSession, previousSession } from "./nyse-calendar.ts";
+import { above20At, rvol2Within5, up5At } from "./squeeze.ts";
 
 export type { Ingredient } from "./explosion-ingredients.ts";
 
@@ -244,7 +245,27 @@ export type BarRead = {
   bars: number;
   /** The radar's reading of the stock (setups, breakouts, accumulation), when at least 300 bars were read. */
   radar: RadarRow | null;
+  /** The squeeze watch's chart parts (squeeze.ts; display only, never used by the board's lists). */
+  sq?: SqueezeChart;
 };
+
+/** Chart parts of the squeeze setup (2026-12-07-squeeze-setup-history) and the shorts' VWAP scenarios. */
+export type SqueezeChart = { above20: boolean | null; rvol2in5: boolean | null; up5: boolean | null; vwap: [number | null, number | null, number | null] };
+
+function vwapOf(bars: BreakoutBars, t: number, w: number): number | null {
+  if (!bars.volume || t - w + 1 < 0) return null;
+  let pv = 0;
+  let v = 0;
+  for (let k = t - w + 1; k <= t; k++) {
+    pv += bars.close[k] * bars.volume[k];
+    v += bars.volume[k];
+  }
+  return v > 0 ? Math.round((pv / v) * 1e4) / 1e4 : null;
+}
+
+export function squeezeChart(bars: BreakoutBars, t: number): SqueezeChart {
+  return { above20: above20At(bars.close, t), rvol2in5: rvol2Within5(bars.volume, t), up5: up5At(bars.close, t), vwap: [vwapOf(bars, t, 20), vwapOf(bars, t, 50), vwapOf(bars, t, 100)] };
+}
 
 /** Reads one stock's daily chart for session `day`. Null when the chart has no bar on that day. */
 export function barRead(symbol: string, name: string, bars: BreakoutBars, day: string, extras: Extras | null): BarRead | null {
@@ -280,6 +301,7 @@ export function barRead(symbol: string, name: string, bars: BreakoutBars, day: s
     ex1d: explode1d(cut.close)[t] ?? null,
     bars: cut.close.length,
     radar,
+    sq: squeezeChart(cut, t),
   };
 }
 
@@ -342,6 +364,8 @@ export type BoardRow = {
   /** All three parts present: the registered arm, when the row was on the shortlist and its chart was read. */
   lined: boolean;
   charted: boolean;
+  /** The squeeze watch's chart parts, when the chart was read (display only). */
+  sq?: SqueezeChart;
 };
 
 export type RowInput = {
@@ -427,6 +451,7 @@ export function boardRow(r: RowInput): BoardRow {
     tested,
     lined: r.bar != null && parts === 3,
     charted: r.bar != null,
+    ...(useBar && r.bar!.sq ? { sq: r.bar!.sq } : {}),
   };
 }
 

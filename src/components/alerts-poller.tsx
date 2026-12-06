@@ -5,10 +5,38 @@
 import { useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAlertsView } from "@/lib/board.functions";
-import { toNotify } from "@/lib/board";
+import { kindOn, toNotify, type AlertKind } from "@/lib/board";
 import { readWatch, WATCH_EVENT } from "@/components/watch-star";
 
 export const SHOWN_KEY = "pulse-desk-alerts-shown";
+/** Which alert kinds this browser switched on (the squeeze kinds start off) or off (the others start on). */
+export const KINDS_KEY = "pulse-desk-alert-kinds";
+export const KINDS_EVENT = "pulse-desk-alert-kinds-changed";
+
+export function readKinds(): { on: Set<string>; off: Set<string> } {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(KINDS_KEY) ?? "null") as { on?: unknown; off?: unknown } | null;
+    const set = (x: unknown) => new Set(Array.isArray(x) ? x.filter((k): k is string => typeof k === "string") : []);
+    return { on: set(v?.on), off: set(v?.off) };
+  } catch {
+    return { on: new Set(), off: new Set() };
+  }
+}
+
+/** Switch one kind on or off in this browser only. */
+export function setKind(kind: AlertKind, enabled: boolean): void {
+  const k = readKinds();
+  k.on.delete(kind);
+  k.off.delete(kind);
+  if (enabled) k.on.add(kind);
+  else k.off.add(kind);
+  try {
+    window.localStorage.setItem(KINDS_KEY, JSON.stringify({ on: [...k.on], off: [...k.off] }));
+    window.dispatchEvent(new Event(KINDS_EVENT));
+  } catch {
+    /* private mode: the choice lasts this page only */
+  }
+}
 export const POLL_MS = 5 * 60_000;
 
 function readShown(): { day: string; ids: string[] } {
@@ -37,7 +65,8 @@ export function AlertsPoller() {
         const before = readShown();
         // The first look of a day only notes what is already there when notifications are off; with them on, it alerts.
         const shown = new Set(before.day === view.day ? before.ids : []);
-        const fresh = toNotify(view.watched, symbols, shown);
+        const kinds = readKinds();
+        const fresh = toNotify(view.watched, symbols, shown).filter((e) => kindOn(e.kind, kinds.on, kinds.off));
         const next = { day: view.day, ids: [...shown, ...view.watched.map((e) => e.id)].slice(-2000) };
         try {
           window.localStorage.setItem(SHOWN_KEY, JSON.stringify(next));

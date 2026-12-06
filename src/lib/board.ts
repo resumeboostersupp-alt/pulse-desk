@@ -279,7 +279,22 @@ export function topFifth(v: Record<string, unknown> | null | undefined, listed: 
 
 // ------------------------------------------------------------------ alerts
 
-export type AlertKind = "board" | "move" | "sentiment";
+export type AlertKind = "board" | "move" | "sentiment" | "squeeze-watch" | "momentum-confirmed";
+
+/** The kinds a browser notifies about unless switched off; the two squeeze kinds are off until switched on (owner 2026-12-06). */
+export const ALERT_KINDS_ON_BY_DEFAULT: readonly AlertKind[] = ["board", "move", "sentiment"];
+export const ALERT_KIND_WORDS: Record<AlertKind, string> = {
+  board: "On today's board",
+  move: "Big day move",
+  sentiment: "Options and media flip",
+  "squeeze-watch": "Squeeze watch (early warning)",
+  "momentum-confirmed": "Momentum confirmed (squeeze watch)",
+};
+
+/** Whether a kind alerts, given the browser's switched-on extras and switched-off defaults. */
+export function kindOn(kind: AlertKind, on: ReadonlySet<string>, off: ReadonlySet<string> = new Set()): boolean {
+  return ALERT_KINDS_ON_BY_DEFAULT.includes(kind) ? !off.has(kind) : on.has(kind);
+}
 
 export type AlertEvent = {
   /** Stable for the day, so a browser shows each event once. */

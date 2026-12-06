@@ -251,3 +251,15 @@ export async function readingsFor(symbols: readonly string[]): Promise<Map<strin
 export async function notesFor(symbols: readonly string[]): Promise<Record<string, string>> {
   return notesFrom(await readingsFor(symbols), symbols);
 }
+
+/**
+ * The newest fully read settlement date's stored rows (every site stock), its metadata and the names, for the squeeze
+ * watch's days-to-cover rank (src/lib/squeeze.server.ts). Reads the store only; null when no date is complete.
+ */
+export async function newestStoredRows(sql: Sql): Promise<{ meta: DateMeta; rows: DateRows; names: Map<string, string> } | null> {
+  const { shown } = shownDates(await readIndex(sql));
+  if (!shown) return null;
+  const rows = (await readKv<DateRows>(sql, siDateKey(shown.date))) ?? {};
+  const { names } = await siteStocks();
+  return { meta: shown, rows, names };
+}

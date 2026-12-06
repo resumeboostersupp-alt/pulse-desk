@@ -11,6 +11,7 @@ import { CheapGrowthLists, useCheapGrowth } from "@/components/cheap-growth";
 import { Fold } from "@/components/ui/fold";
 import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
 import { StockFactsFor } from "@/components/stock-facts";
+import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 import { passes, pct, share, sortRows, usd as usdShort, type Filterable } from "@/lib/cheap-context";
 import { CheapBreakoutChecklist, DtcCell, explodeFor, useCheapBreakout } from "@/components/cheap-breakout";
@@ -55,6 +56,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
   const all: Array<Filterable & { r: CheapRow }> = rows.map((r) => ({ r, symbol: r.symbol, price: priceOf(r), ret: Number.isFinite(r.ret20) ? r.ret20 : null, rank: Number.isFinite(r.rank) ? r.rank : null, ctx: view?.rows[r.symbol] ?? null, lists: kit?.lists[r.symbol] ?? 1 }));
   const shown = kit ? sortRows(all.filter((x) => passes(x, kit.filters)), kit.sort) : all;
   const compact = kit?.compact ?? false;
+  const sqMap = useSqueezeMap();
   const move = (symbol: string) => view?.moves.find((m) => m.arm === arm && m.symbol === symbol);
   const flagOf = (symbol: string) => view?.running.find((f) => f.arm === arm && f.symbol === symbol && f.day === day);
   const priceCell = (r: CheapRow) => {
@@ -94,6 +96,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
             {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
             {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
             {!compact && <StockFactsFor symbol={r.symbol} className="mt-1" />}
+            <SqueezeChips symbol={r.symbol} map={sqMap} />
           </li>
         ))}
       </ul>
@@ -128,6 +131,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                   {r.symbol}
                   <UnusualOptionsMark flag={flagOf(r.symbol)} />
                   {!compact && <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[18rem] whitespace-normal font-sans" />}
+                  <span className="block max-w-[20rem] whitespace-normal font-sans"><SqueezeChips symbol={r.symbol} map={sqMap} /></span>
                   {!compact && kit && <span className="block max-w-[20rem]"><ContextLines c={ctx ?? undefined} today={today} /></span>}
                 </td>
                 <td className="max-w-[14rem] truncate py-1.5 pr-3" title={r.name}>

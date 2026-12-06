@@ -1068,6 +1068,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "growth any": async (until) => (await import("@/lib/growth-any.server")).collectGrowthAny(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
     "explosive board": async (until) => (await import("@/lib/explosive-board.server")).collectExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade explosive board": async (until) => (await import("@/lib/explosive-board.server")).gradeExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    // The short squeeze watch (squeeze.server.ts): built from the store only (no host), after the board; writes the
+    // forward record 2026-12-07-squeeze-watch-forward once per session and the two squeeze alert kinds.
+    "squeeze watch": async () => (await import("@/lib/squeeze.server")).collectSqueezeWatch(sql),
+    "grade squeeze watch": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeWatch(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
     "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),

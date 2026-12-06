@@ -125,7 +125,7 @@ async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
 }
 const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
 
-class Refused extends Error {
+export class Refused extends Error {
   readonly status: number;
   readonly host: string;
   constructor(host: string, status: number) {
@@ -164,7 +164,7 @@ function rankedList(): Promise<string[]> {
 
 // ------------------------------------------------------------------ refusals
 
-async function yahooStop(sql: Sql, nowMs: number): Promise<string | null> {
+export async function yahooStop(sql: Sql, nowMs: number): Promise<string | null> {
   for (const k of [YAHOO_REFUSAL_KEY, ...OTHER_YAHOO_REFUSALS]) {
     const v = await kvGet<{ at?: string; status?: number }>(sql, k);
     if (v?.at && nowMs - Date.parse(v.at) < DAY_MS) return `${YAHOO} refused ${k === YAHOO_REFUSAL_KEY ? "this step" : "another reader"} (${v.status ?? "?"}) within the last day`;
@@ -697,7 +697,7 @@ export async function collectExplosiveBoard(sql: Sql, opts: { now?: Date; budget
 type GradeStage = { days: string[]; todo: string[]; labels: Record<string, Record<string, [0 | 1 | null, 0 | 1]>>; startedAt: string };
 
 /** Daily closes for up to 20 symbols from Yahoo's spark feed (6 months). Throws Refused. */
-async function spark(fetcher: Fetcher, symbols: readonly string[]): Promise<Map<string, { days: string[]; closes: number[] }>> {
+export async function spark(fetcher: Fetcher, symbols: readonly string[]): Promise<Map<string, { days: string[]; closes: number[] }>> {
   const out = new Map<string, { days: string[]; closes: number[] }>();
   const json = (await getJson(fetcher, YAHOO, `https://${YAHOO}/v7/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=6mo&interval=1d`, YAHOO_HEADERS, 20_000)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } } | null;
   for (const row of json?.spark?.result ?? []) {

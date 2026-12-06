@@ -144,6 +144,8 @@ const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
 const ExplosiveResearch = lazy(() => import("@/components/explosive-research").then((m) => ({ default: m.ExplosiveResearch })));
 const ExplosiveBoard = lazy(() => import("@/components/explosive-board").then((m) => ({ default: m.ExplosiveBoard })));
+const SqueezeWatch = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.SqueezeWatch })));
+const StockSqueezeCard = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.StockSqueezeCard })));
 
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
@@ -997,13 +999,14 @@ export function Desk() {
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the board…</p>}>
             <div className="mb-4"><ExplosiveBoard onOpen={openBreakout} /></div>
+            <div className="mb-4"><SqueezeWatch list="explosive" onOpen={openBreakout} /></div>
             <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
             <div className="mb-4"><ExploderStudy /></div>
             <ExplosiveResearch />
             <div className="mt-4"><TrialsSweep2Card /></div>
           </Suspense>
         ) : tab === "cheap" ? (
-          <><CheapStocks /><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
+          <><CheapStocks /><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
             <BigCallsToday />
@@ -1254,6 +1257,11 @@ export function Desk() {
                   {selected.kind === "equity" && (
                     <div className="mb-4">
                       <StockFactsCard symbol={selected.symbol} />
+                    </div>
+                  )}
+                  {selected.kind === "equity" && (
+                    <div className="mb-4">
+                      <Suspense fallback={null}><StockSqueezeCard symbol={selected.symbol} /></Suspense>
                     </div>
                   )}
                   {selected.kind === "equity" && (

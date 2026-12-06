@@ -534,6 +534,23 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-07-catalyst-window-forward": { file: null, exportName: null, fields: [], name: "Whether board and explosive signals with earnings inside the holding window turn out differently", read: async () => ({ registerId: "2026-12-07-catalyst-window-forward", verdict: "running", said: "A forward record that fills over time in the site's kv store from the 2026-12-07 session: each board and explosive signal is written down after the close with whether an earnings date falls inside its holding window, and graded at the end of the window. Judged once at 300 graded 'inside' rows or on 2027-12-31; nothing has been judged yet." }) },
   "2026-12-07-big-calls-forward": { file: null, exportName: null, fields: [], name: "Whether a big or unusual call confirmed by next-day open interest says anything about the stock", read: async () => ({ registerId: "2026-12-07-big-calls-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session, stocks with a flagged out-of-the-money call whose open interest rose the next morning by at least half the volume are written down before that next close and graded 20 sessions later against the same-day average of optionable stocks; judged at 250 graded events or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-props-usage-matchup-forward": { file: null, exportName: null, fields: [], name: "Whether NFL props where a player's usage trend and his opponent's matchup rank agree are mispriced by the exchange", read: async () => ({ registerId: "2026-12-07-props-usage-matchup-forward", verdict: "running", said: "A forward record that fills over time in the database: from NFL week 14 (kickoffs from 2026-12-08) every player prop on the exchange is written down at least an hour before kickoff with whether his usage trend and his opponent's matchup rank agree, and graded on the exchange's settlement; the exchange's price nudged toward the agreed side is scored against the price itself by Brier. Judged once at 400 graded agreeing props or after 2027 regular-season week 8, and nothing has been judged yet." }) },
+  "2026-12-07-squeeze-setup-history": {
+    file: "src/lib/squeeze-results.ts",
+    exportName: "squeezeHistory",
+    name: "Whether a squeeze setup score gives better-calibrated chances of big moves than the base rate and days to cover alone",
+    fields: ["registerId", "status", "verdict", "headline", "pairs.*.arm", "pairs.*.target", "pairs.*.verdict"],
+    read: async () => {
+      const r = (await import("./squeeze-results.ts")).squeezeHistory;
+      const PAIR = ["passed", "did not pass", "too few to tell", "void"];
+      for (const p of r.pairs) if (!PAIR.includes(p.verdict)) throw new Error(`squeeze pair verdict "${String(p.verdict)}" is not one of the script's words`);
+      const units = r.pairs.map((p) => ({ label: `${p.arm === "A" ? "setup score" : "100-point stage weights"}, ${p.target}`, ok: p.verdict === "passed", verdict: p.verdict }));
+      if (r.verdict === "too few to tell") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      if (r.verdict === "void") return { registerId: r.registerId, verdict: "void", said: r.headline };
+      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`squeeze verdict "${String(r.verdict)}" is not one of the script's words`);
+      return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-07-squeeze-watch-forward": { file: null, exportName: null, fields: [], name: "Whether stocks on the short squeeze watch reach +10% within 5 sessions more often than the other scored stocks", read: async () => ({ registerId: "2026-12-07-squeeze-watch-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the scored stocks and the watch list are written down after the close, before the next open, and graded 20 sessions later; judged at 300 watch stock-sessions over 60 counted sessions or on 2027-12-31, and nothing has been judged yet." }) },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */
