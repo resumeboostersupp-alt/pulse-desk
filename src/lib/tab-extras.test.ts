@@ -131,9 +131,13 @@ test("currency batch: rates from the banks and the Fed, the gap per pair; a stal
       cot: async () => [],
       bank: async (b) => (b === "ecb" ? { policy: [{ date: "2026-12-01", value: 2 }], overnight: [] } : b === "boc" ? { policy: [{ date: "2026-01-01", value: 2.25 }], overnight: [] } : null),
       fed: async () => ({ date: "2026-12-04", lo: 3.5, hi: 3.75 }),
+      moreRates: async () => ({ CHF: { ccy: "CHF", bank: "Swiss National Bank", rate: 0, label: "SNB policy rate", date: "2026-11-27", source: "Swiss National Bank", url: "https://data.snb.ch/" } }),
     },
   );
   assert.equal(out.rates?.value.EUR?.rate, 2);
+  assert.equal(out.rates?.value.CHF?.rate, 0);
+  assert.match(out.rates?.value.USD?.source ?? "", /New York Fed/);
+  assert.ok(out.rows.every((r) => r.vol20 != null && r.vol60 != null), "realized volatility on each row with a year of closes");
   assert.equal(out.rates?.value.CAD, undefined);
   assert.equal(out.rows[0].gap?.gap, -1.625);
   assert.equal(out.rows[1].gap?.gap, null);
@@ -149,7 +153,7 @@ test("everything failing gives empty parts, never a throw", async () => {
   assert.equal(f.yields, null);
   assert.equal(f.vix, null);
   assert.deepEqual(f.missing, ["GC=F"]);
-  const x = await loadFxExtra({ items: "nonsense" }, { now: () => NOW, closes: fail, cot: fail, bank: fail, fed: fail });
+  const x = await loadFxExtra({ items: "nonsense" }, { now: () => NOW, closes: fail, cot: fail, bank: fail, fed: fail, moreRates: fail });
   assert.equal(x.rows.length, 0);
   assert.equal(x.rates, null);
 });

@@ -9,6 +9,7 @@ import { EIA_LEAF, EIA_LEAF_IDS, ESMIS_WASDE_PAGE, REAL_YIELD_PAGE, WASDE_PAGE, 
 import { NINO_PAGE, USDM_CREDIT, USDM_PAGE } from "@/lib/outside/weather-sweep";
 import { DASH, noSupplyNote, pctText, readLines, supplyFacts, type ReadInputs } from "@/lib/commodity-reads";
 import type { FeedView } from "@/lib/feed-cache.server";
+import { SeasonChart } from "@/components/macro-markets";
 
 // The Commodities tab (2026-12-06): one card per commodity, grouped Energy / Metals / Grains & oilseeds / Softs /
 // Livestock. Each card leads with the price and its changes, then the supply-and-demand figures with their dates and
@@ -198,6 +199,8 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
             ),
           )}
         </p>
+        <SeasonChart seasons={x.seasons} now={x.now} />
+        {x.seasons && <p className="text-[11px] text-muted">Average change in each calendar month over the years of free history (this month highlighted). A description of past years, not a forecast.</p>}
       </section>
 
       {reads.length > 0 && (
@@ -311,6 +314,9 @@ function Details({ v }: { v: CommoditiesView }) {
             <p className="text-xs text-muted">
               Stocks-to-use is ending stocks divided by total use (sugar: USDA&apos;s own ratio). The last two columns are this marketing year&apos;s projection in the previous and the latest report.{" "}
               <a href={w.url} {...ext}>Text of the report</a>.
+            </p>
+            <p className="text-xs text-muted">
+              Next WASDE release dates: {DASH} (USDA&apos;s schedule page on usda.gov refused the read on 2026-12-06, answer 403, so no dates are copied here; the schedule is on <a href={WASDE_PAGE} {...ext}>usda.gov</a>).
             </p>
           </div>
         ) : (

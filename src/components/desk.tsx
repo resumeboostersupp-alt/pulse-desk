@@ -124,6 +124,7 @@ import { WeatherNormals } from "@/components/weather-normals";
 import { FuturesExtra } from "@/components/futures-extra";
 import { Commodities } from "@/components/commodities";
 import { FxExtra } from "@/components/fx-extra";
+import { FuturesMacro, WhatMoves } from "@/components/macro-markets";
 import { HoldingsExtra } from "@/components/holdings-extra";
 import { NewsByTicker } from "@/components/news-by-ticker";
 import { WeatherToday } from "@/components/weather-today";
@@ -937,6 +938,7 @@ export function Desk() {
             {tab === "futures" && (
               <div className="space-y-4">
                 <FuturesExtra board={board} />
+                <FuturesMacro board={board} />
                 <FuturesSweep2Card />
                 <Fold summary="More data" hint="crop progress and fund positioning" className="rounded-xl border border-border bg-surface">
                   <div className="space-y-4">
@@ -1318,6 +1320,11 @@ export function Desk() {
                   <div className="mb-4">
                     <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} />
                   </div>
+                  {(selected.kind === "futures" || selected.kind === "fx") && (
+                    <div className="mb-4">
+                      <WhatMoves id={selected.id} kind={selected.kind} feed={selected.feed ?? null} />
+                    </div>
+                  )}
                   {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
 
                   {status && (

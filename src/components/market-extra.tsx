@@ -61,7 +61,9 @@ function Cot({ row }: { row: ExtraRow }) {
 }
 
 /** The change and range table, one block per group. `extra` adds columns per row (the rate gap on the Currencies tab). */
-export function ExtraTable({ rows, groups, extra }: { rows: ExtraRow[]; groups: string[]; extra?: { head: string; cell: (row: ExtraRow) => ReactNode } }) {
+export function ExtraTable({ rows, groups, extra, hideCot = false }: { rows: ExtraRow[]; groups: string[]; extra?: { head: string; cell: (row: ExtraRow) => ReactNode } | Array<{ head: string; cell: (row: ExtraRow) => ReactNode }>; hideCot?: boolean }) {
+  const extras = extra == null ? [] : Array.isArray(extra) ? extra : [extra];
+  const span = 7 + (hideCot ? 0 : 1) + extras.length;
   const [find, setFind] = useState("");
   const q = find.trim().toUpperCase();
   const shown = rows.filter((r) => !q || r.symbol.toUpperCase().includes(q) || r.name.toUpperCase().includes(q));
@@ -80,15 +82,17 @@ export function ExtraTable({ rows, groups, extra }: { rows: ExtraRow[]; groups: 
               <th className="py-1.5 pr-3 text-right font-medium">1 month</th>
               <th className="py-1.5 pr-3 text-right font-medium">1 year</th>
               <th className="py-1.5 pr-3 font-medium">Place in 52 weeks</th>
-              <th className="py-1.5 pr-3 font-medium">Large speculators, net</th>
-              {extra && <th className="py-1.5 pr-3 font-medium">{extra.head}</th>}
+              {!hideCot && <th className="py-1.5 pr-3 font-medium">Large speculators, net</th>}
+              {extras.map((e) => (
+                <th key={e.head} className="py-1.5 pr-3 font-medium">{e.head}</th>
+              ))}
             </tr>
           </thead>
           {present.map((g) => (
             <tbody key={g}>
               {groups.length > 1 && (
                 <tr>
-                  <td colSpan={extra ? 9 : 8} className="pt-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted">{g}</td>
+                  <td colSpan={span} className="pt-3 pb-1 text-xs font-medium uppercase tracking-wider text-muted">{g}</td>
                 </tr>
               )}
               {shown.filter((r) => r.group === g).map((r) => (
@@ -101,8 +105,10 @@ export function ExtraTable({ rows, groups, extra }: { rows: ExtraRow[]; groups: 
                     <td key={i} className={`py-1.5 pr-3 text-right font-mono ${tone(x)}`}>{pctText(x)}</td>
                   ))}
                   <td className="py-1.5 pr-3"><Place row={r} /></td>
-                  <td className="py-1.5 pr-3"><Cot row={r} /></td>
-                  {extra && <td className="py-1.5 pr-3">{extra.cell(r)}</td>}
+                  {!hideCot && <td className="py-1.5 pr-3"><Cot row={r} /></td>}
+                  {extras.map((e) => (
+                    <td key={e.head} className="py-1.5 pr-3">{e.cell(r)}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>
@@ -115,11 +121,11 @@ export function ExtraTable({ rows, groups, extra }: { rows: ExtraRow[]; groups: 
 }
 
 /** The sources line under a section: what each figure is and when it was read. */
-export function SourcesLine({ pricesAt, cotAt, missing, children }: { pricesAt: string | null; cotAt: string | null; missing: string[]; children?: ReactNode }) {
+export function SourcesLine({ pricesAt, cotAt, missing, children, hideCot = false }: { pricesAt: string | null; cotAt: string | null; missing: string[]; children?: ReactNode; hideCot?: boolean }) {
   return (
     <p className="mt-3 text-xs text-muted">
       Changes and the 52-week place are from Yahoo Finance daily closes (the place is where the last close sits between the lowest and highest close of the past 52 weeks; a market with less than about ten months of history shows “–”) <ReadAt at={pricesAt} every="5 min" />.
-      {" "}Large speculators are the traders the CFTC Commitments of Traders report counts as non-commercial, mostly funds; net is long contracts less short, with the change on the week before in brackets; counted on Tuesdays, published on Fridays; shown only where the CFTC has one matching market <ReadAt at={cotAt} every="1 day" />.
+      {hideCot ? null : <>{" "}Large speculators are the traders the CFTC Commitments of Traders report counts as non-commercial, mostly funds; net is long contracts less short, with the change on the week before in brackets; counted on Tuesdays, published on Fridays; shown only where the CFTC has one matching market <ReadAt at={cotAt} every="1 day" />.</>}
       {missing.length ? ` No price history came back for ${missing.join(", ")} just now.` : ""}
       {" "}All of this describes what has happened; none of it has been tested here as a signal.
       {children}

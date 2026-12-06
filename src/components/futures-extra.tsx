@@ -7,7 +7,7 @@ import { ReadAt } from "@/components/ui/read-at";
 
 const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 
-/** Under the futures price list: Treasury yields and the VIX, then each future's changes, 52-week place and CFTC positioning, by kind. */
+/** Under the futures price list: Treasury yields and the VIX, then each future's changes and 52-week place, by kind (positioning: FuturesMacro). */
 export function FuturesExtra({ board }: { board: Quote[] | null | undefined }) {
   const ask = useServerFn(loadFuturesExtraView);
   const { items, key } = useBoardItems(board, "futures");
@@ -16,7 +16,7 @@ export function FuturesExtra({ board }: { board: Quote[] | null | undefined }) {
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Futures in context</h2>
       {!key && <p className="mt-2 text-sm text-muted">Waiting for the futures price list.</p>}
-      {key && data === undefined && <p className="mt-2 text-sm text-muted">Reading a year of closes, Treasury yields, the VIX and futures positioning…</p>}
+      {key && data === undefined && <p className="mt-2 text-sm text-muted">Reading a year of closes, Treasury yields and the VIX…</p>}
       {key && data === null && <p className="mt-2 text-sm text-muted">These figures did not load just now; the price list above is unaffected.</p>}
       {data && (
         <>
@@ -45,10 +45,11 @@ export function FuturesExtra({ board }: { board: Quote[] | null | undefined }) {
             </div>
           </div>
           <p className="mt-1 text-xs text-muted">
-            Yields: US Treasury par yield curve{data.yields ? `, ${data.yields.value[0]?.date ?? "–"}` : ""}; changes in percentage points over five and twenty-one published days <ReadAt at={data.yields?.at} every="1 hour" />. VIX: Cboe&apos;s daily close{data.vix ? ` of ${data.vix.value.date}` : ""} <ReadAt at={data.vix?.at} every="1 hour" />.
+            Yields: US Treasury par yield curve{data.yields ? `, ${data.yields.value[0]?.date ?? "–"}` : ""}; changes in percentage points over five and twenty-one published days <ReadAt at={data.yields?.at} every="1 hour" />. VIX: its daily close on Yahoo Finance (^VIX){data.vix ? ` of ${data.vix.value.date}` : ""} <ReadAt at={data.vix?.at} every="1 hour" />.
           </p>
-          <ExtraTable rows={data.rows} groups={FUTURES_GROUP_ORDER} />
-          <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing} />
+          {/* Positioning for every group is in the section below (CFTC TFF and Disaggregated), so the legacy column is not repeated here. */}
+          <ExtraTable rows={data.rows} groups={FUTURES_GROUP_ORDER} hideCot />
+          <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing} hideCot />
         </>
       )}
     </section>

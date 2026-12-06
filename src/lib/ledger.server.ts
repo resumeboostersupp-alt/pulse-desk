@@ -1113,6 +1113,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
     // Commodities tab feeds (kv only; each asks its host only when its kept copy is stale).
     commodities: async (until) => (await import("@/lib/commodities.server")).collectCommodities(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
+    // Futures and Currencies tab feeds (kv only): CFTC TFF, contract months, the Treasury curve and five policy rates.
+    "macro markets": async (until) => (await import("@/lib/macro-markets.server")).collectMacroMarkets(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     spikes: () => collectSpikes(sql),
     plays: () => collectPlays(sql, options.forcePlays === true),
     "model portfolio": async () => (await import("@/lib/model-portfolio.server")).stepModelPortfolio(sql),

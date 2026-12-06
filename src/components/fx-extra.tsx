@@ -4,6 +4,7 @@ import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functio
 import { RATE_GAP_NOTE, ptsText } from "@/lib/tab-extras";
 import { ExtraTable, SourcesLine, useBoardItems, useEvery } from "@/components/market-extra";
 import { ReadAt } from "@/components/ui/read-at";
+import { FxMacro } from "@/components/macro-markets";
 
 const day = (d: string) => {
   const t = Date.parse(`${d}T12:00:00Z`);
@@ -25,24 +26,24 @@ export function FxExtra({ board }: { board: Quote[] | null | undefined }) {
       {data && (
         <>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {(["USD", "EUR", "GBP", "CAD"] as const).map((c) => {
+            {(["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD", "NOK", "SEK"] as const).map((c) => {
               const r = rates[c];
               return (
                 <div key={c} className="rounded-lg border border-border px-3 py-2" title={r ? `${r.bank}, ${r.label}; source ${r.source}` : undefined}>
                   <p className="text-xs text-muted">{c} policy rate</p>
                   <p className="font-mono text-base">{r ? `${r.rate.toFixed(2)}%` : "–"}</p>
-                  <p className="text-xs text-muted">{r ? `${r.bank}, as of ${day(r.date)}` : "not read just now"}</p>
+                  <p className="text-xs text-muted">{r ? `${r.bank}, as of ${day(r.date)}` : c === "JPY" || c === "NZD" ? "no free reader wired" : "not read just now"}</p>
                 </div>
               );
             })}
           </div>
           <p className="mt-1 text-xs text-muted">
-            Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate) and the Fed&apos;s target range from FRED, its middle used <ReadAt at={data.rates?.at} every="1 day" />. The site reads no policy rate for the yen, the Australian or New Zealand dollar or the Swiss franc, so their gaps show “–”. {RATE_GAP_NOTE}
+            Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service <ReadAt at={data.rates?.at} every="1 day" />. The site reads no policy rate for the yen or the New Zealand dollar, so their gaps show “–”. {RATE_GAP_NOTE}
           </p>
           <ExtraTable
             rows={data.rows}
             groups={["Currencies"]}
-            extra={{
+            extra={[{
               head: "Rate gap",
               cell: (r) =>
                 r.gap?.gap != null ? (
@@ -52,11 +53,19 @@ export function FxExtra({ board }: { board: Quote[] | null | undefined }) {
                 ) : (
                   <span className="text-muted" title={r.gap?.missing.length ? `No policy rate read for ${r.gap.missing.join(" or ")}` : undefined}>–</span>
                 ),
-            }}
+            }, {
+              head: "Realized vol 20d / 60d",
+              cell: (r) => (
+                <span className="font-mono text-xs" title="Annualised spread of the last 20 and 60 daily changes in the close; how much it has moved, not how much it will">
+                  {r.vol20 != null ? `${(r.vol20 * 100).toFixed(1)}%` : "–"} / {r.vol60 != null ? `${(r.vol60 * 100).toFixed(1)}%` : "–"}
+                </span>
+              ),
+            }]}
           />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing}>
-            {" "}A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning is shown for the euro and the yen, the two currency futures the site maps to the CFTC report; it is the positioning in that currency&apos;s future against the dollar.
+            {" "}A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
           </SourcesLine>
+          <FxMacro rates={data.rates} />
         </>
       )}
     </section>

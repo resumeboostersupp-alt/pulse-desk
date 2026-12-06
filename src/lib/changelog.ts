@@ -33,6 +33,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Futures, Currencies and Commodities: sessions, curves, positioning for every group, carry and central-bank days",
+    changes: [
+      { kind: "feature", text: "Futures tab: a new section lists every market by group (stock indexes, rates, energy, metals, grains, softs, livestock, currencies, crypto, world indexes, Treasury yields) with its session now (\"open\", or \"closed · reopens Sun 6 PM ET\" by its own exchange hours), the time of its last quote, the next contract against the front one (contango or backwardation, from Yahoo's contract-month quotes; \"–\" for indexes and yields, which have none), and CFTC positioning: leveraged funds for financial futures and managed money for commodities, with the week's change and where it sits in about three years of weeks, dated by the report's Tuesday." },
+      { kind: "feature", text: "Futures tab: the Treasury curve from the Treasury's own daily file, with the 10-year less 2-year and 10-year less 3-month spreads, their month-ago and year-ago values, how many days in the past year each was inverted, and a one-year chart of both." },
+      { kind: "feature", text: "Currencies tab: policy rates now come from each central bank's own data service for the dollar (the New York Fed's target range), euro, pound, Canadian dollar, Swiss franc, Norwegian and Swedish krona and Australian dollar; a carry table ranks each against the dollar (a rate older than the bank's latest announcement is flagged and left out of the ranking), with the bank's next announcement day copied from its own calendar (\"–\" where the calendar could not be read or ends). Each pair also shows 20- and 60-day realized volatility, and CFTC leveraged-fund positioning is shown for eight currency futures and the dollar index." },
+      { kind: "feature", text: "Futures and currency market pages: a \"What moves this\" panel gathers these readings for the one market (session, curve, positioning, the month's past record for commodities, the Treasury curve and next Fed day for rate markets, both currencies' rates and meeting days for a pair). Commodity cards add a twelve-month chart of each calendar month's average past change." },
+      { kind: "fix", text: "The Futures tab's VIX figure is now read from Yahoo Finance and the Fed's rate from the New York Fed, so the tabs no longer read Cboe's file host or FRED. USDA's WASDE schedule page refused the read on 2026-12-06, so the next release dates show \"–\" rather than dates from memory. All of this is context: none of it is used in any score, and none of it has been tested here as a signal." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "What's pushing this stock: twelve kinds of force on the Explosive and Under $10 tabs and every stock page, and the combined model tested on history",
     changes: [
       { kind: "feature", text: "What's pushing this stock: each stock page now has a panel of twelve cards (company figures, institutional flow, short squeeze, options, chart, the economy, the stock's sector, news, company events, share supply and trading, upcoming catalysts, and risk), each listing what is pushing up and what is pushing down, with its source and date and a tag saying whether that reading passed a test, showed no edge, or is untested. A card with nothing stored says so with a dash." },

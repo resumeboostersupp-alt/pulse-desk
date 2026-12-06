@@ -3,9 +3,11 @@
 //                them, five-minute memory per server.
 //   positioning: the CFTC Commitments of Traders (publicreporting.cftc.gov, outside/cftc.ts), a day's memory.
 //   yields:      the US Treasury's par yield curve (home.treasury.gov, outside/treasury-yields.ts), an hour's memory.
-//   VIX:         Cboe's VIX history file (cdn.cboe.com, the file outside/cboe.ts reads), an hour's memory.
-//   rates:       the Bank of Canada, ECB and Bank of England (outside/central-banks.ts) and the Fed's target range
-//                from FRED (fred.ts), a day's memory.
+//   VIX:         Yahoo Finance daily closes of ^VIX (the price board's host), an hour's memory. (Until 2026-12-07 this
+//                read Cboe's history file on cdn.cboe.com, a host the owner has since put on the refused list.)
+//   rates:       the Bank of Canada, ECB and Bank of England (outside/central-banks.ts), and since 2026-12-07 the
+//                Fed's target range from the New York Fed (it was FRED, now refused) and the Swiss, Norwegian, Swedish
+//                and Australian policy rates from each bank's own service (macro-markets.server.ts, kept in kv), a day's memory.
 // Which markets are shown is whatever the price board lists (market.functions.ts); the page hands over the board's
 // own rows, so this file keeps no copy of that list. Never throws: a part that fails is absent and the page says so.
 // Display only: nothing here feeds a prediction, pick or ranking.
@@ -16,9 +18,18 @@ import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, type BankData } from "./outside/central-banks.ts";
 import { cftcKey, changesFrom, cotLine, futuresGroup, parseCboeCloses, rateGap, yieldCards, type Changes, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
+import { realizedVol } from "./macro-markets.ts";
 
 export type BoardItem = { id: string; symbol: string; name: string; feed: string };
-export type ExtraRow = BoardItem & { changes: Changes; group: string; cot: CotLine | null; gap?: RateGap | null };
+export type ExtraRow = BoardItem & {
+  changes: Changes;
+  group: string;
+  cot: CotLine | null;
+  gap?: RateGap | null;
+  /** Annualised realized volatility of the last 20 and 60 daily changes (macro-markets.ts realizedVol), or null. */
+  vol20?: number | null;
+  vol60?: number | null;
+};
 type Part<T> = { value: T; at: string } | null;
 export type Section = {
   rows: ExtraRow[];
@@ -43,9 +54,12 @@ export type Deps = {
   /** CFTC weeks for one contract code, oldest first. */
   cot?: (code: string, now: number) => Promise<ReturnType<typeof parseCotRows>>;
   yields?: (now: number) => Promise<Array<{ date: string; values: Record<string, number> }>>;
+  /** For tests: a Cboe-style CSV of VIX closes. Without it the VIX is read from Yahoo (^VIX) like any other close. */
   vixCsv?: () => Promise<string | null>;
   bank?: (bank: "boc" | "ecb" | "boe", now: number) => Promise<BankData | null>;
   fed?: () => Promise<{ date: string; lo: number; hi: number } | null>;
+  /** Policy rates beyond the three banks and the Fed (CHF, NOK, SEK, AUD), from macro-markets.server.ts. */
+  moreRates?: (now: number) => Promise<Partial<Record<string, PolicyRate>>>;
   now?: () => number;
 };
 
@@ -124,27 +138,34 @@ const realYields = async (now: number) => {
   return mergeRows(prev, cur) as Array<{ date: string; values: Record<string, number> }>;
 };
 
-const realVix = async (): Promise<string | null> => {
+
+const realBank = (bank: "boc" | "ecb" | "boe", now: number) => fetchBank({ bank, ecbRate: "dfr" }, now);
+
+// The fed funds target range as the New York Fed publishes it with the effective rate (kept in kv by macro-markets.server.ts).
+const realFed = async (): Promise<{ date: string; lo: number; hi: number } | null> => {
   try {
-    const res = await fetch("https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv", { headers: { "User-Agent": "PulseDesk/1.0", Accept: "text/csv,text/plain" }, signal: AbortSignal.timeout(8000) });
-    return res.status === 200 ? await res.text() : null;
+    const { RATE_SPECS, loadPolicyRate } = await import("./macro-markets.server.ts");
+    const v = await loadPolicyRate(RATE_SPECS.find((s) => s.ccy === "USD")!);
+    const d = v.data;
+    return d && d.lo != null && d.hi != null ? { date: d.date, lo: d.lo, hi: d.hi } : null;
   } catch {
     return null;
   }
 };
 
-const realBank = (bank: "boc" | "ecb" | "boe", now: number) => fetchBank({ bank, ecbRate: "dfr" }, now);
-
-const realFed = async (): Promise<{ date: string; lo: number; hi: number } | null> => {
+const realMoreRates = async (): Promise<Partial<Record<string, PolicyRate>>> => {
+  const out: Partial<Record<string, PolicyRate>> = {};
   try {
-    const { fredSeries } = await import("./fred.ts");
-    const [lo, hi] = await Promise.all([fredSeries("DFEDTARL"), fredSeries("DFEDTARU")]);
-    const l = lo.points.at(-1);
-    const h = hi.points.at(-1);
-    return l && h && Number.isFinite(l.v) && Number.isFinite(h.v) ? { date: h.d, lo: l.v, hi: h.v } : null;
+    const { loadPolicyRates } = await import("./macro-markets.server.ts");
+    for (const v of await loadPolicyRates()) {
+      const d = v.data;
+      if (!d || d.ccy === "USD") continue;
+      out[d.ccy] = { ccy: d.ccy, bank: d.bank, rate: d.rate, label: d.label, date: d.date, source: d.bank, url: d.page };
+    }
   } catch {
-    return null;
+    /* none */
   }
+  return out;
 };
 
 // ------------------------------------------------------------------ shared pieces
@@ -191,7 +212,8 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Require
     const line = m && cot ? cotLine(m.plain, cot.weeks) : null;
     // A report more than five weeks old means the market stopped reporting or its code changed: say nothing.
     const fresh = line && now - Date.parse(`${line.reportDate}T00:00:00Z`) <= 35 * 86400_000 ? line : null;
-    return { ...item, changes: changesFrom(histories[i]?.value ?? []), group: kind === "futures" ? futuresGroup(item.feed) : "Currencies", cot: fresh };
+    const closes = histories[i]?.value ?? [];
+    return { ...item, changes: changesFrom(closes), group: kind === "futures" ? futuresGroup(item.feed) : "Currencies", cot: fresh, vol20: realizedVol(closes, 20), vol60: realizedVol(closes, 60) };
   });
   const readAts = histories.filter((h) => h?.value).map((h) => h.at);
   const cotAts = [...cotByCode.values()].filter((c) => c.weeks.length).map((c) => c.at);
@@ -214,12 +236,12 @@ export async function loadFuturesExtra(input: { items: unknown }, deps: Deps = {
   const [base, yields, vix] = await Promise.all([
     section(items, "futures", { closes: deps.closes ?? realCloses, cot: deps.cot ?? realCot }, now),
     memo("yields", HOUR_MS, now, () => (deps.yields ?? realYields)(now)).catch(() => null),
-    memo("vix", HOUR_MS, now, () => (deps.vixCsv ?? realVix)()).catch(() => null),
+    memo("vix", HOUR_MS, now, async (): Promise<Close[]> => (deps.vixCsv ? parseCboeCloses((await deps.vixCsv()) ?? "") : ((await (deps.closes ?? realCloses)("^VIX")) ?? []))).catch(() => null),
   ]);
   const cards = yields?.value ? yieldCards(yields.value) : [];
   // A curve more than ten days old (the Treasury stopped publishing, or the file moved) says nothing about now.
   const yieldsFresh = cards.length && now - Date.parse(`${cards[0].date}T00:00:00Z`) <= 10 * 86400_000;
-  const vixCloses = vix?.value ? parseCboeCloses(vix.value) : [];
+  const vixCloses = vix?.value ?? [];
   const vixChanges = changesFrom(vixCloses);
   const vixFresh = vixChanges.lastAt != null && now - vixChanges.lastAt <= 6 * 86400_000;
   return {
@@ -236,7 +258,7 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
   const [base, rates] = await Promise.all([
     section(items, "fx", { closes: deps.closes ?? realCloses, cot: deps.cot ?? realCot }, now),
     memo("rates", DAY_MS, now, async () => {
-      const [boc, ecb, boe, fed] = await Promise.all([bank("boc", now).catch(() => null), bank("ecb", now).catch(() => null), bank("boe", now).catch(() => null), (deps.fed ?? realFed)().catch(() => null)]);
+      const [boc, ecb, boe, fed, more] = await Promise.all([bank("boc", now).catch(() => null), bank("ecb", now).catch(() => null), bank("boe", now).catch(() => null), (deps.fed ?? realFed)().catch(() => null), (deps.moreRates ?? realMoreRates)(now).catch(() => ({}) as Partial<Record<string, PolicyRate>>)]);
       const out: Partial<Record<string, PolicyRate>> = {};
       const today = Date.parse(`${nyDay(now)}T00:00:00Z`);
       const put = (ccy: "CAD" | "EUR" | "GBP", key: "boc" | "ecb" | "boe", data: BankData | null, label: string, url: string) => {
@@ -250,8 +272,11 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
       put("GBP", "boe", boe, "Bank Rate", "https://www.bankofengland.co.uk/boeapps/database/");
       if (fed && (today - Date.parse(`${fed.date}T00:00:00Z`)) / 86400_000 <= 10) {
         // The Fed sets a range; its middle stands for the rate in the gap.
-        out.USD = { ccy: "USD", bank: "Federal Reserve", rate: (fed.lo + fed.hi) / 2, label: `target range ${fed.lo.toFixed(2)}% to ${fed.hi.toFixed(2)}% (middle used)`, date: fed.date, source: "FRED (DFEDTARL, DFEDTARU)", url: "https://fred.stlouisfed.org/series/DFEDTARU" };
+        out.USD = { ccy: "USD", bank: "Federal Reserve", rate: (fed.lo + fed.hi) / 2, label: `target range ${fed.lo.toFixed(2)}% to ${fed.hi.toFixed(2)}% (middle used)`, date: fed.date, source: "New York Fed (published with the effective fed funds rate)", url: "https://www.newyorkfed.org/markets/reference-rates/effr" };
       }
+      // The other banks' rates are shown whatever their date; the Currencies tab flags one older than the bank's last
+      // announcement (macro-markets.ts carryTable) instead of hiding it, because these rates change only at meetings.
+      for (const [ccy, r] of Object.entries(more ?? {})) if (r && out[ccy] == null) out[ccy] = r;
       return Object.keys(out).length ? out : null;
     }).catch(() => null),
   ]);

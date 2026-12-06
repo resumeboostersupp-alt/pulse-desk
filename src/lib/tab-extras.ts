@@ -122,8 +122,8 @@ export function cotLine(plain: string, weeks: CotWeekLite[]): CotLine | null {
   return { plain, reportDate: last.date, net: last.largeSpecNet, share: last.netShareOfOpenInterest, change: near ? last.largeSpecNet - near.largeSpecNet : null, prevDate: near?.date ?? null };
 }
 
-/** Currencies whose policy rate the site reads (central-banks.ts for CAD, EUR, GBP; FRED for USD). */
-export type RateCcy = "USD" | "EUR" | "GBP" | "CAD";
+/** Currencies whose policy rate the site reads (central-banks.ts for CAD, EUR, GBP; macro-markets.server.ts for USD from the New York Fed, and CHF, NOK, SEK, AUD). */
+export type RateCcy = "USD" | "EUR" | "GBP" | "CAD" | "CHF" | "NOK" | "SEK" | "AUD";
 export type PolicyRate = { ccy: RateCcy; bank: string; rate: number; label: string; date: string; source: string; url: string };
 
 /** The two currencies of a board pair from its Yahoo symbol: "EURUSD=X" is EUR/USD, "JPY=X" is USD/JPY. */
