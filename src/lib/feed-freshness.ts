@@ -46,10 +46,15 @@ export function tradingNow(kind: PriceKind, ms: number): boolean {
   return minute < 17 * 60 || minute >= 18 * 60;
 }
 
-/** A cash index's session in its exchange's own time zone: minutes from local midnight, Monday to Friday. */
-export type IndexSession = { tz: string; open: number; close: number; lunch?: [number, number] };
+/**
+ * A market's session in its exchange's own time zone: minutes from local midnight, Monday to Friday, with an optional
+ * lunch break. `windows` replaces that for markets with several stretches a day (weekday 0 = Sunday; `to` may be 1440).
+ */
+export type IndexSession = { tz: string; open: number; close: number; lunch?: [number, number]; windows?: Array<[days: number[], from: number, to: number]> };
 const hm = (h: number, m = 0) => h * 60 + m;
-/** Regular sessions of the world stock indexes the board reads (market-lists.ts WORLD_INDEXES), checked 2026-12-06. */
+/** CBOT grains: Sunday to Thursday 19:00 to 07:45 the next morning, and 08:30 to 13:20 Monday to Friday (Chicago). */
+const GRAIN_WINDOWS: Array<[number[], number, number]> = [[[0, 1, 2, 3, 4], hm(19), hm(24)], [[1, 2, 3, 4, 5], 0, hm(7, 45)], [[1, 2, 3, 4, 5], hm(8, 30), hm(13, 20)]];
+/** Regular sessions of the world stock indexes, yield indexes and short-session futures the board reads, checked 2026-12-06. */
 export const INDEX_SESSIONS: Readonly<Record<string, IndexSession>> = {
   "^GSPC": { tz: "America/New_York", open: hm(9, 30), close: hm(16) },
   "^DJI": { tz: "America/New_York", open: hm(9, 30), close: hm(16) },
@@ -84,6 +89,20 @@ export const INDEX_SESSIONS: Readonly<Record<string, IndexSession>> = {
   "^SET.BK": { tz: "Asia/Bangkok", open: hm(10), close: hm(16, 30), lunch: [hm(12, 30), hm(14, 30)] },
   "^AXJO": { tz: "Australia/Sydney", open: hm(10), close: hm(16, 10) },
   "^NZ50": { tz: "Pacific/Auckland", open: hm(10), close: hm(16, 45) },
+  // The VIX's regular session (its overnight prints are newer, so leaving them out can only read "closed", not "late").
+  "^VIX": { tz: "America/New_York", open: hm(9, 30), close: hm(16) },
+  // Cboe's Treasury yield indexes print in the US day only.
+  ...Object.fromEntries(["^IRX", "^FVX", "^TNX", "^TYX"].map((id) => [id, { tz: "America/New_York", open: hm(8), close: hm(15) }])),
+  // Futures that do not trade nearly round the clock (CME and ICE contract specs, checked 2026-12-06): CBOT grains and
+  // oilseeds, an evening and a day session (Chicago time); CME livestock and lumber, day only; ICE softs, New York time.
+  ...Object.fromEntries(["ZC=F", "ZW=F", "KE=F", "ZS=F", "ZM=F", "ZL=F", "ZO=F", "ZR=F"].map((id) => [id, { tz: "America/Chicago", open: 0, close: 0, windows: GRAIN_WINDOWS }])),
+  ...Object.fromEntries(["LE=F", "HE=F", "GF=F"].map((id) => [id, { tz: "America/Chicago", open: hm(8, 30), close: hm(13, 5) }])),
+  "LBR=F": { tz: "America/Chicago", open: hm(9), close: hm(15, 5) },
+  "KC=F": { tz: "America/New_York", open: hm(4, 15), close: hm(13, 30) },
+  "SB=F": { tz: "America/New_York", open: hm(3, 30), close: hm(13) },
+  "CC=F": { tz: "America/New_York", open: hm(4, 45), close: hm(13, 30) },
+  "OJ=F": { tz: "America/New_York", open: hm(8), close: hm(14) },
+  "CT=F": { tz: "America/New_York", open: 0, close: 0, windows: [[[0, 1, 2, 3, 4], hm(21), hm(24)], [[1, 2, 3, 4, 5], 0, hm(14, 20)]] },
 };
 const LOCAL_CLOCKS = new Map<string, Intl.DateTimeFormat>();
 const WD: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -97,6 +116,7 @@ export function localClock(tz: string, ms: number): { wd: number; minute: number
 /** Whether a cash index's exchange is in its session (lunch break excluded) at `ms`. Holidays are not known here. */
 export function indexTradingNow(s: IndexSession, ms: number): boolean {
   const { wd, minute } = localClock(s.tz, ms);
+  if (s.windows) return s.windows.some(([days, from, to]) => days.includes(wd) && minute >= from && minute < to);
   if (wd === 0 || wd === 6 || minute < s.open || minute >= s.close) return false;
   return !(s.lunch && minute >= s.lunch[0] && minute < s.lunch[1]);
 }

@@ -71,10 +71,17 @@ test("New York clock labels and spans", () => {
 test("world indexes are judged by their own exchange's session, not by US futures hours (2026-12-06 fix)", async () => {
   const { INDEX_SESSIONS, indexTradingNow } = await import("./feed-freshness.ts");
   const { WORLD_INDEXES } = await import("./market-lists.ts");
-  // Every listed index except the VIX (near round-the-clock) has a session in the table, in the list's own time zone.
+  const sat = Date.parse("2026-12-06T17:35:00Z"); // a Sunday
+  // Every listed index has a session in the table, in the list's own time zone (the VIX is kept on New York's clock).
   for (const w of WORLD_INDEXES.filter((x) => x.id !== "^VIX")) assert.equal(INDEX_SESSIONS[w.id]?.tz, w.tz, w.id);
+  assert.ok(INDEX_SESSIONS["^VIX"] && INDEX_SESSIONS["^TNX"]);
+  // Corn's Friday close (13:20 Chicago = 19:20 UTC) read on Sunday is closed; it reopens Sunday 19:00 Chicago.
+  assert.equal(priceAge(Date.parse("2026-12-04T19:20:00Z"), "futures", sat, "ZC=F").state, "closed");
+  assert.equal(indexTradingNow(INDEX_SESSIONS["ZC=F"], Date.parse("2026-12-07T01:30:00Z")), true, "Sunday evening session");
+  assert.equal(indexTradingNow(INDEX_SESSIONS["ZC=F"], Date.parse("2026-12-08T14:00:00Z")), false, "the 07:45 to 08:30 break");
+  assert.equal(priceAge(Date.parse("2026-12-04T19:30:00Z"), "futures", sat, "CT=F").state, "closed");
+  assert.equal(priceAge(Date.parse("2026-12-04T20:00:00Z"), "futures", sat, "^TNX").state, "closed");
   // Sunday 2026-12-06 17:35 UTC: Sydney's Friday close print (05:10 UTC Friday) and Amsterdam's (16:35 UTC Friday) are closed, not late.
-  const sat = Date.parse("2026-12-06T17:35:00Z");
   assert.equal(priceAge(Date.parse("2026-12-04T05:10:00Z"), "futures", sat, "^AXJO").state, "closed");
   assert.equal(priceAge(Date.parse("2026-12-04T16:35:00Z"), "futures", sat, "^AEX").state, "closed");
   // Without the symbol the old rule still applies (futures stop Friday 17:00 New York), so Sydney's print reads late.
