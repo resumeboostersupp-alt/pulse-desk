@@ -84,6 +84,17 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Commodities tab (added 6 Dec 2026, untested, in no score)",
+    sources: [
+      { name: "Yahoo Finance futures by contract month, query1.finance.yahoo.com", gives: "Two years of front-month closes for 24 commodities, the next listed contract months (the curve) and ten years of daily closes for month-by-month seasonality", feeds: "Commodities tab cards and spreads (context)", limit: "Unofficial; the same host and client the price board reads. Read at most every 30 minutes (prices), 2 hours (curves) and a day (seasonality)." },
+      { name: "EIA weekly petroleum history pages, www.eia.gov", gives: "Commercial crude, Cushing, gasoline and distillate stocks and refinery utilisation, against the same week in the five years before", feeds: "Commodities tab energy cards (context)", limit: "Public domain; no key. Five pages read one at a time, every 6 hours." },
+      { name: "EIA Weekly Natural Gas Storage Report, ir.eia.gov", gives: "Working gas in storage by region with EIA's 5-year average and year-ago figure", feeds: "Commodities tab natural gas card (context)", limit: "Public domain; no key. Weekly, Thursdays." },
+      { name: "USDA WASDE text edition via ESMIS, usda.library.cornell.edu", gives: "US balance sheets for corn, soybeans, wheat, cotton and sugar (ending stocks, stocks-to-use, production, exports) and US beef and pork supply", feeds: "Commodities tab grain, soft and livestock cards (context)", limit: "Public domain. Monthly; read every 12 hours." },
+      { name: "US Treasury daily real yield curve, home.treasury.gov", gives: "5-, 10- and 30-year real (TIPS) yields", feeds: "Commodities tab gold card (context)", limit: "Public. Daily; read every 6 hours." },
+      { name: "CFTC Disaggregated Commitments of Traders (24 commodity markets), publicreporting.cftc.gov", gives: "Managed-money, producer and swap-dealer positions with three years of weeks for each market's place in its range", feeds: "Commodities tab cards (context)", limit: "Public. Weekly, as of Tuesday; one request every 12 hours." },
+    ],
+  },
+  {
     area: "Free-data sweep 2 (added 6 Dec 2026, untested, in no score)",
     sources: [
       { name: "University of Michigan Surveys of Consumers, www.sca.isr.umich.edu", gives: "Monthly consumer sentiment and the inflation households expect over one and five to ten years", feeds: "Economy tab and Today (context)", limit: "No terms page found; the survey is credited by name. Read twice a day." },

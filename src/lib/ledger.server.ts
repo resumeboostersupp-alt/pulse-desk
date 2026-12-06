@@ -1064,6 +1064,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     sentiment: async (until) => (await import("@/lib/sentiment.server")).collectSentiment(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade sentiment": async () => (await import("@/lib/sentiment.server")).gradeSentiment(sql),
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
+    // Commodities tab feeds (kv only; each asks its host only when its kept copy is stale).
+    commodities: async (until) => (await import("@/lib/commodities.server")).collectCommodities(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),
     spikes: () => collectSpikes(sql),
     plays: () => collectPlays(sql, options.forcePlays === true),
     "model portfolio": async () => (await import("@/lib/model-portfolio.server")).stepModelPortfolio(sql),
