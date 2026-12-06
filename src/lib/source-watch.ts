@@ -87,6 +87,26 @@ export function flapping(h: SourceHistoryEntry, now: number): { checks: number; 
  * pause (the halts reader keeps its pause inside its wider state record). A record may also carry its own `rule` and
  * `until`; when it does, those win over this table.
  */
+/**
+ * Refusals the site has accepted for good: these hosts refuse this deployment, and the house rule is never to retry a
+ * refusal through another client or host. They are listed on the watch (amber) with the reason, never as alarms, so a
+ * permanent and known "no" does not keep the daily check red and hide new problems. Connection ids, then hosts.
+ */
+export const ACCEPTED_REFUSALS: Record<string, string> = {
+  "fred-csv": "FRED's public files have not answered this deployment since the watch began; the site reads the same series from other sources.",
+  "tennis-abstract": "Tennis Abstract refuses this deployment; tennis Elo is shown as unavailable.",
+  "cboe-csv": "Cboe's file host refuses this deployment; option chains come from other readers.",
+};
+export const ACCEPTED_REFUSED_HOSTS: ReadonlySet<string> = new Set(["cdn.cboe.com", "fred.stlouisfed.org", "tennisabstract.com"]);
+
+/** A host-keyed refusal record without the hosts whose refusal is accepted for good. Other values pass through. */
+export function withoutAcceptedHosts(value: unknown): unknown {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) return value;
+  const keys = Object.keys(value as object);
+  if (!keys.some((k) => ACCEPTED_REFUSED_HOSTS.has(k))) return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([k]) => !ACCEPTED_REFUSED_HOSTS.has(k)));
+}
+
 export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string };
 export const PAUSE_KEYS: Record<string, PauseDef> = {
   "short-interest-pause": { source: "FINRA short interest", rule: "manual", connections: ["finra-short-interest"] },
@@ -177,7 +197,7 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
   for (const row of rows) {
     const def = PAUSE_KEYS[row.key];
     if (!def) continue;
-    const value = def.field ? (row.value != null && typeof row.value === "object" ? (row.value as Record<string, unknown>)[def.field] : undefined) : row.value;
+    const value = withoutAcceptedHosts(def.field ? (row.value != null && typeof row.value === "object" ? (row.value as Record<string, unknown>)[def.field] : undefined) : row.value);
     const empty = value == null || value === false || (typeof value === "object" && Object.keys(value as object).length === 0);
     if (empty) continue;
     const own = value as { rule?: unknown };
@@ -270,10 +290,12 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
       const hours = Math.max(0, (now - Date.parse(h.since)) / HOUR);
       const last = h.lastOk ? `It last answered ${utc(h.lastOk)}.` : "It has not answered since this watch began.";
       const text = `${h.name} ${WORD[h.state] ?? "is in trouble"} for ${span(hours)}. ${last}`;
-      (hours >= ALARM_HOURS ? alarms : watch).push({ id, name: h.name, text });
+      const accepted = ACCEPTED_REFUSALS[id];
+      if (accepted) watch.push({ id, name: h.name, text: `${text} Accepted, not an alarm: ${accepted}` });
+      else (hours >= ALARM_HOURS ? alarms : watch).push({ id, name: h.name, text });
     } else counts.notProbed++;
     // Flapping: never a full day in one spell, yet in trouble on at least half of the last day's checks.
-    if (!alarms.some((a) => a.id === id)) {
+    if (!alarms.some((a) => a.id === id) && !ACCEPTED_REFUSALS[id]) {
       const f = flapping(h, now);
       if (f) {
         const i = watch.findIndex((w) => w.id === id);

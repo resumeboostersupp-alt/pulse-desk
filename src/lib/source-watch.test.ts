@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { countsSentence, flapping, judgeSources, newestTime, PAUSE_KEYS, pauseTimes, readPauses, recurCount, updateHistory, updatePauseDays, type PauseDays, type SourceHistory } from "./source-watch.ts";
+import { ACCEPTED_REFUSALS, countsSentence, flapping, judgeSources, newestTime, PAUSE_KEYS, pauseTimes, readPauses, recurCount, updateHistory, updatePauseDays, type PauseDays, type SourceHistory } from "./source-watch.ts";
 import { CONNECTIONS, type ConnReport, type ConnState } from "./connections.ts";
 
 const NOW = Date.parse("2026-12-03T12:00:00Z");
@@ -175,8 +175,8 @@ test("every pause names connections that exist, and a per-host record holds off 
     for (const id of def.connections) assert.ok(ids.has(id), `${key} names ${id}, which is not in CONNECTIONS`);
   }
   const hostOf = (id: string) => CONNECTIONS.find((c) => c.id === id)?.host;
-  const [p] = readPauses([{ key: "options-refusals", value: { "cdn.cboe.com": { status: 403, at: ago(1) } }, at: ago(1) }], NOW, hostOf);
-  assert.deepEqual(p.connections, ["cboe-csv"]);
+  const [p] = readPauses([{ key: "options-refusals", value: { "marketdata.theocc.com": { status: 403, at: ago(1) } }, at: ago(1) }], NOW, hostOf);
+  assert.deepEqual(p.connections, ["occ"]);
   assert.ok(CONNECTIONS.some((c) => c.id === "guardian" && c.needsKey === "GUARDIAN_API_KEY"));
   assert.ok(CONNECTIONS.some((c) => c.id === "occ" && c.host === "marketdata.theocc.com"));
 });
@@ -186,4 +186,22 @@ test("M8: the counts sentence separates probed sources from those never probed o
   assert.equal(countsSentence({ total: 5, ok: 5, trouble: 0, needsKey: 0, notProbed: 0 }), "Of 5 sources: 5 probed (5 answering, 0 not answering or refusing), 0 not probed, 0 waiting for a key.");
   assert.equal(countsSentence({ total: 5 }), "Of 5 sources: – probed (– answering, – not answering or refusing), – not probed, – waiting for a key.");
   assert.equal(countsSentence(null), "");
+});
+
+test("a refusal accepted for good is listed on the watch with its reason, never as an alarm, and drops out of a host-keyed pause", () => {
+  const history: SourceHistory = {
+    "fred-csv": { name: "FRED (public CSV)", state: "down", since: ago(80), lastOk: null },
+    "tennis-abstract": { name: "Tennis Abstract (Elo)", state: "refusing", since: ago(34), lastOk: ago(35) },
+    other: { name: "Other", state: "down", since: ago(30), lastOk: ago(31) },
+  } as SourceHistory;
+  const v = judgeSources(history, [], NOW);
+  assert.deepEqual(v.alarms.map((a) => a.id), ["other"], "an unlisted host still alarms");
+  assert.ok(v.watch.some((w) => w.id === "fred-csv" && /Accepted, not an alarm/.test(w.text)));
+  assert.ok(v.watch.some((w) => w.id === "tennis-abstract"));
+  assert.ok(ACCEPTED_REFUSALS["cboe-csv"]);
+  // Cboe's permanent refusal alone no longer holds the options readers paused; an OCC refusal still does.
+  assert.equal(readPauses([{ key: "options-refusals", value: { "cdn.cboe.com": { status: 403, at: ago(90) } }, at: ago(90) }], NOW).length, 0);
+  const both = readPauses([{ key: "options-refusals", value: { "cdn.cboe.com": { status: 403, at: ago(90) }, "marketdata.theocc.com": { status: 403, at: ago(30) } }, at: ago(30) }], NOW);
+  assert.equal(both.length, 1);
+  assert.equal(both[0].active, true);
 });
