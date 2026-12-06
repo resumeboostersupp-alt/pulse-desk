@@ -566,6 +566,24 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
     },
   },
+  "2026-12-07-crypto-drivers-history": {
+    file: "src/lib/crypto-drivers-results.ts",
+    exportName: "cryptoDriversResults",
+    name: "Whether the ten crypto drivers (the owner's weights, or a walk-forward model) tell a coin's 1-, 7- and 30-day direction and move better than the base rate and momentum",
+    fields: ["registerId", "verdict", "headline", "arms.*.label", "arms.*.verdict", "quantiles.*.verdict"],
+    read: async () => {
+      const r = (await import("./crypto-drivers-results.ts")).cryptoDriversResults;
+      for (const a of r.arms) if (!["PASS", "NO EDGE", "VOID"].includes(a.verdict)) throw new Error(`crypto drivers arm verdict "${String(a.verdict)}" is not one of the script's words`);
+      for (const q of r.quantiles) if (!["PASS", "NO EDGE"].includes(q.verdict)) throw new Error(`crypto drivers quantile verdict "${String(q.verdict)}" is not one of the script's words`);
+      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`crypto drivers verdict "${String(r.verdict)}" is not one of the script's words`);
+      const units = [
+        ...r.arms.map((a) => ({ label: `${a.arm === "A" ? "Owner's weights" : "Walk-forward model"}, ${a.h} days`, ok: a.verdict === "PASS", verdict: a.verdict })),
+        ...r.quantiles.map((q) => ({ label: `Move range, ${q.h} days`, ok: q.verdict === "PASS", verdict: q.verdict })),
+      ];
+      return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-07-crypto-drivers-forward": { file: null, exportName: null, fields: [], name: "Whether the crypto drivers' frozen forecasts, written down each day before the outcome, beat the base rate and momentum out of sample", read: async () => ({ registerId: "2026-12-07-crypto-drivers-forward", verdict: "running", said: "A forward record that fills over time in the database: from UTC day 2026-12-06 the collector writes each coin's driver readings and both arms' frozen forecasts once a day before any outcome and grades them 1, 7 and 30 days later from Coinbase hourly candles; judged on 2027-06-30, and nothing has been judged yet." }) },
   "2026-12-07-after-hours-forward": { file: null, exportName: null, fields: [], name: "Whether live after-hours and pre-market readings, written before each open, are followed by sessions that continue or reverse them", read: async () => ({ registerId: "2026-12-07-after-hours-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the collector writes each evening's 20:00 and each morning's 09:25 reading before the open and grades them after the close; judged at 120 graded sessions or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-drivers-ensemble-history": {
     file: "src/lib/drivers-results.ts",

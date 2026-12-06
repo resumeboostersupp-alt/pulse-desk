@@ -61,6 +61,7 @@ import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart } from "@/components/price-chart";
 import { CoinDesk } from "@/components/coin-desk";
+import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
 import { Fold } from "@/components/ui/fold";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
@@ -1261,7 +1262,10 @@ export function Desk() {
                   )}
                   {/* A coin has no earnings: its page leads with order flow, supply and demand, tech catalysts and the network (coin-desk.tsx). */}
                   {selected.kind === "crypto" ? (
-                    <div className="mb-4"><CoinDesk id={selected.id} name={selected.name} /></div>
+                    <>
+                      <div className="mb-4"><CoinDrivers id={selected.id} name={selected.name} /></div>
+                      <div className="mb-4"><CoinDesk id={selected.id} name={selected.name} /></div>
+                    </>
                   ) : (
                     <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
                   )}
@@ -2328,7 +2332,11 @@ function PriceBook({
                           </span>
                         </button>
                       </td>
-                      <td className="hidden px-4 py-2 text-muted sm:table-cell">{quote.name}</td>
+                      <td className="hidden px-4 py-2 text-muted sm:table-cell">
+                        {quote.name}
+                        {/* Coins: the ten-driver strip from the last daily snapshot (coin-drivers.tsx), display only. */}
+                        {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
+                      </td>
                       <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{live ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf!) / 1000))}s</span> : <span className="text-muted">Last print · {quote.asOf ? nyTime(quote.asOf) : "no print"}</span>}</td>
                       <td className="px-4 py-2 text-right font-mono">
                         {quote.price > 0 ? fmt(quote.price) : "–"}

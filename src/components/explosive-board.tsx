@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { CoinRowExtras } from "@/components/coin-desk";
+import { CoinDriverStrip } from "@/components/coin-drivers";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
@@ -320,6 +321,7 @@ function Assets({ assets, builtAt, onOpen }: { assets: AssetRead[]; builtAt: str
                         ))}
                       </ul>
                     ) : null}
+                    {a.cls === "coin" && <CoinDriverStrip coin={a.id} className="mt-2" />}
                     {a.cls === "coin" && <CoinRowExtras coin={a.id} />}
                   </div>
                 ))}

@@ -98,6 +98,14 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Crypto drivers (added 7 Dec 2026; the history test's figures are its own, the readings are context)",
+    sources: [
+      { name: "GitHub REST API, api.github.com", gives: "Weekly commits of each coin's main repository (52 weeks), for the network card", feeds: "Coin pages: What's pushing this coin (context)", limit: "Unauthenticated: 60 requests an hour; read at most once a day per coin. GitHub computes the figures on request and answers 202 until they are ready." },
+      { name: "ultrasound.money, ultrasound.money/api", gives: "Ether's supply over 30 days (burn against issuance)", feeds: "Ether's coin page (context)", limit: "Unofficial public API; one coin." },
+      { name: "DefiLlama chain TVL and fees, api.llama.fi", gives: "Money locked and fees per chain or protocol, daily, for each mapped coin", feeds: "Coin pages and the crypto drivers test", limit: "Free, open API; DefiLlama credited. A token counts its network's use only if it captures it (table on the page)." },
+    ],
+  },
+  {
     area: "Free-data sweep 2 (added 6 Dec 2026, untested, in no score)",
     sources: [
       { name: "University of Michigan Surveys of Consumers, www.sca.isr.umich.edu", gives: "Monthly consumer sentiment and the inflation households expect over one and five to ten years", feeds: "Economy tab and Today (context)", limit: "No terms page found; the survey is credited by name. Read twice a day." },

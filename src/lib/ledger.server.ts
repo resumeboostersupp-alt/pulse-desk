@@ -1120,6 +1120,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // candles), written once between :02 and :55 after the hour for register 2026-12-07-crypto-orderflow-forward.
     "coin flow hour": async (until) => (await import("@/lib/coin-desk.server")).collectCoinFlowHour(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
     "grade coin flow": async (until) => (await import("@/lib/coin-desk.server")).gradeCoinFlow(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    // The ten crypto drivers (crypto-drivers.server.ts): one snapshot per coin and UTC day, written between 00:05 and
+    // 12:00 UTC over as many passes as the budget needs (register 2026-12-07-crypto-drivers-forward), plus the strip.
+    "coin drivers day": async (until) => (await import("@/lib/crypto-drivers.server")).collectCoinDriversDay(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
+    "grade coin drivers": async (until) => (await import("@/lib/crypto-drivers.server")).gradeCoinDrivers(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     "store stats": () => storeStats(sql),
   };
   const step = async (name: string, work: (until: number) => Promise<string>) => {
