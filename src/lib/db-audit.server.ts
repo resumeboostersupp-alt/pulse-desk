@@ -26,6 +26,8 @@ export async function auditDatabase(sql: Sql): Promise<Record<string, unknown>> 
   await run("statementsFrequent", "select left(regexp_replace(query, '\\s+', ' ', 'g'), 220) as query, calls, round(mean_exec_time::numeric, 2) as mean_ms from pg_stat_statements where dbid = (select oid from pg_database where datname = current_database()) order by calls desc limit 15");
   await run("statementsReset", "select stats_reset from pg_stat_statements_info");
   await run("indexes", "select tablename as table, indexname as index, indexdef from pg_indexes where schemaname = 'public' and tablename in ('bets', 'bet_marks', 'bet_results', 'estimates', 'kv', 'price_points', 'screen_days', 'outside_seen') order by 1, 2");
+  await run("entryDays", "select kind, detail->>'kind' as class, split_part(slot, '|', 1) as day, count(*)::int as n from estimates where kind in ('entry', 'exit') and split_part(slot, '|', 1) >= to_char(now() - interval '8 days', 'YYYY-MM-DD') group by 1, 2, 3 order by 3 desc, 1, 2");
+  await run("entriesFailedSince", "select min(at) as first_zero, count(*)::int as runs from collector_runs where note like '%· entries 0 (%' and at > now() - interval '10 days'");
   await run("workMem", "select rolname, rolconfig from pg_roles where rolname = current_user");
   await run("connections", "select state, count(*)::int as n, max(now() - state_change) as longest from pg_stat_activity where datname = current_database() group by state");
   await run("dbStats", "select xact_commit, xact_rollback, blks_read, blks_hit, round(100.0 * blks_hit / greatest(blks_hit + blks_read, 1), 2) as cache_hit_pct, temp_files, temp_bytes, deadlocks, stats_reset from pg_stat_database where datname = current_database()");
