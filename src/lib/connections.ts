@@ -201,6 +201,12 @@ export const CONNECTIONS: Connection[] = [
   { id: "bing-news", name: "Bing News RSS", host: "www.bing.com", probe: "https://www.bing.com/news/search?q=federal%20reserve&format=rss", needsKey: null, file: "src/lib/outside/news-feeds.ts" },
   { id: "cnbc", name: "CNBC RSS", host: "search.cnbc.com", probe: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114", needsKey: null, file: "src/lib/outside/news-feeds.ts" },
   { id: "bbc", name: "BBC Business RSS", host: "feeds.bbci.co.uk", probe: "https://feeds.bbci.co.uk/news/business/rss.xml", ua: MOZ, needsKey: null, file: "src/lib/market.functions.ts" },
+
+  // ------------------------------------------------------------ free-data sweep, 2026-12-06 (new hosts only; the
+  // sweep's other readers ask hosts already listed above: BLS, Treasury Fiscal Data, the New York Fed, the Fed Board,
+  // CPC, CFTC, Kraken Futures, OKX, Polymarket, GitHub and Nasdaq Trader; EIA-930 uses the EIA row and its key)
+  { id: "coinpaprika", name: "CoinPaprika (global crypto market figures)", host: "api.coinpaprika.com", probe: "https://api.coinpaprika.com/v1/global", needsKey: null, file: "src/lib/outside/crypto-sweep.ts", everyHours: 6 },
+  { id: "drought-monitor", name: "US Drought Monitor statistics", host: "usdmdataservices.unl.edu", probe: "https://usdmdataservices.unl.edu/api/USStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=us&startdate=11/1/{year}&enddate=11/8/{year}&statisticsType=1", needsKey: null, file: "src/lib/outside/weather-sweep.ts", everyHours: 12 },
 ];
 
 /** A free source that needs a sign-up, and what setting its key gives the site. */

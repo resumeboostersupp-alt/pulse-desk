@@ -121,6 +121,7 @@ import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
 import { EconomyExtras } from "@/components/economy-extras";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
+import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
 import { changeSince, groupAverages, printAge, rangeStats, relativeChange, relativeLine, signedPct, sortQuotes, type SortKey } from "@/lib/desk-figures";
@@ -916,15 +917,17 @@ export function Desk() {
                 <CryptoBoard />
                 <BitcoinNetwork />
                 <CryptoDerivatives />
+                <CryptoSweepCard />
               </div>
             )}
             {tab === "futures" && (
               <div className="space-y-4">
                 <FuturesExtra board={board} />
                 <CropProgress />
+                <FuturesSweepCard />
               </div>
             )}
-            {tab === "fx" && <FxExtra board={board} />}
+            {tab === "fx" && (<div className="space-y-4"><FxExtra board={board} /><FxSweepCard /></div>)}
             {tab === "equity" && (
               <>
                 <CatalystList rows={catalysts} />
@@ -956,6 +959,7 @@ export function Desk() {
             <div className="mt-4">
               <CollegeFootball />
             </div>
+            <div className="mt-4"><NflSweepCard /></div>
           </>
         ) : tab === "plays" ? (
           <PlaysPage
@@ -974,7 +978,7 @@ export function Desk() {
         ) : tab === "econ" ? (
           <Economy events={economy} />
         ) : tab === "politics" ? (
-          <PoliticsPage data={politics} />
+          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsSweepCard /></div></>
         ) : tab === "picks" ? (
           <Picks />
         ) : tab === "exploder" ? (
@@ -983,11 +987,12 @@ export function Desk() {
             <ExploderStudy />
           </Suspense>
         ) : tab === "cheap" ? (
-          <CheapStocks />
+          <><CheapStocks /><div className="mt-4"><CheapSweepCard /></div></>
         ) : tab === "options" ? (
           <>
             <OptionsActivity />
             <OptionsLeanTabEvidence />
+            <div className="mt-4"><OptionsSweepCard /></div>
           </>
         ) : tab === "live" ? null : tab === "screener" ? (
           <>
@@ -4042,6 +4047,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
       <WeatherLiveSources />
       <Hazards />
       <WeatherOutlooks />
+      <WeatherSweepCard />
       <p className="max-w-3xl text-sm text-muted">
         Tested on the past: on {pickPast.days} station-days from {pickPast.span}, each priced a day and a half ahead, our forecast's likeliest range was right {pickPast.ours} times and the crowd's favourite {pickPast.crowd}. It was behind at every station and in every month. Our pick below is still our own forecast, as that is what the pick means; this is how it has done.
       </p>
@@ -4359,6 +4365,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
       </div>
       {week && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
       <EconomyExtras />
+      <EconomySweepCard />
     </div>
   );
 }
