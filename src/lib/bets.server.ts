@@ -120,12 +120,13 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   }
   // One statement per two thousand rows: the rows travel as a single piece of JSON.
   for (let i = 0; i < all.length; i += 2000) {
-    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey, change_day: b.changeDay }));
+    // bid_size, ask_size, fee_rate and settles feed the strategy view's market-quality columns (bets-strategy.ts, migration 0022).
+    const chunk = all.slice(i, i + 2000).map((b) => ({ venue: b.venue, id: b.id, event_id: b.eventId, event: b.event, outcome: b.outcome, category: b.category, price: b.price, bid: b.bid, ask: b.ask, volume_day: b.volumeDay, volume: b.volume, closes_at: b.closesAt, url: b.url, exclusive: b.exclusive, other: b.other, match_key: b.matchKey, change_day: b.changeDay, bid_size: b.bidSize ?? null, ask_size: b.askSize ?? null, fee_rate: b.feeRate ?? null, settles: b.settles ?? "" }));
     await sql.query(
-      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, change_day, seen_at)
-       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), coalesce(match_key, ''), change_day, now()
-       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text, match_key text, change_day float8)
-       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, match_key = excluded.match_key, change_day = excluded.change_day, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, seen_at = excluded.seen_at`,
+      `insert into bets (venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, exclusive, other, match_key, change_day, bid_size, ask_size, fee_rate, settles, seen_at)
+       select venue, id, event_id, event, outcome, category, price, bid, ask, volume_day, volume, closes_at, url, coalesce(exclusive, false), coalesce(other, ''), coalesce(match_key, ''), change_day, bid_size, ask_size, fee_rate, coalesce(settles, ''), now()
+       from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, category text, price float8, bid float8, ask float8, volume_day float8, volume float8, closes_at timestamptz, url text, exclusive boolean, other text, match_key text, change_day float8, bid_size float8, ask_size float8, fee_rate float8, settles text)
+       on conflict (venue, id) do update set exclusive = excluded.exclusive, other = excluded.other, match_key = excluded.match_key, change_day = excluded.change_day, event = excluded.event, outcome = excluded.outcome, category = excluded.category, price = excluded.price, bid = excluded.bid, ask = excluded.ask, volume_day = excluded.volume_day, volume = excluded.volume, closes_at = excluded.closes_at, url = excluded.url, bid_size = excluded.bid_size, ask_size = excluded.ask_size, fee_rate = excluded.fee_rate, settles = excluded.settles, seen_at = excluded.seen_at`,
       [JSON.stringify(chunk)],
     );
   }
@@ -1056,6 +1057,8 @@ async function recordGaps(sql: Sql, gaps: BetGaps): Promise<void> {
     [JSON.stringify(rows)],
   );
   await sql`insert into gap_checks (at, found, beat_cash) values (now(), ${rows.length}, ${rows.filter((row) => row.beats).length})`;
+  // 2026-12-06-h10-gap-sightings: every spell kept, not only each gap's latest (bets-strategy.server.ts).
+  await import("@/lib/bets-strategy.server").then((m) => m.keepGapSpells(sql)).catch(() => undefined);
 }
 
 export type GapLogRow = { key: string; kind: string; label: string; url: string; first: string; minutes: number; checks: number; profit: number; outlay: number; beats: boolean };

@@ -26,6 +26,13 @@ export type Bet = {
   matchKey: string;
   /** The price now less the price a day ago, from the exchange's own figures. null when it does not give one. */
   changeDay: number | null;
+  /** Contracts standing at the best bid and ask, when the listing publishes them (Kalshi's does; Polymarket's does not). */
+  bidSize?: number | null;
+  askSize?: number | null;
+  /** Polymarket's listed taker fee rate (0 when it charges none); null on Kalshi, whose rate is set per series. */
+  feeRate?: number | null;
+  /** The settlement source the listing names, "" when none (settlementSourceOf below). */
+  settles?: string;
 };
 
 const MATCH_STOP = new Set("the a an of in on at to for by will be is are who what which and or with from this that it its as than before after during any winner win wins won next".split(" "));
@@ -143,6 +150,24 @@ export function quoteOf(bid: number | null, ask: number | null, last: number | n
   return last;
 }
 
+/** The settlement source named in a listing's rules: "according to X", "as reported by X", "published by X", or a URL's host. Pure; "" when none. */
+export function settlementSourceOf(rules: string | null | undefined, resolutionSource?: string | null): string {
+  const src = (resolutionSource ?? "").trim();
+  if (src) {
+    try {
+      return new URL(src).hostname.replace(/^www\./, "").slice(0, 80);
+    } catch {
+      return src.replace(/\s+/g, " ").slice(0, 80);
+    }
+  }
+  const text = (rules ?? "").replace(/\s+/g, " ").replace(/\bU\.S\.(?=\s)/g, "US");
+  const m = text.match(/\b(?:according to|as (?:first )?reported by|reported by|published by|as published by|as determined by|data from|source(?: agency)? is|resolution source (?:is|will be))\s+(?:the\s+)?([A-Z][A-Za-z0-9&.'’()\- ]{2,70}?)(?=[,.;:]|\s+(?:on|for|at|in|and|if|when|by|as)\b|$)/);
+  if (m) return m[1].trim().replace(/\s+/g, " ").slice(0, 80);
+  const url = text.match(/https?:\/\/([a-z0-9.-]+\.[a-z]{2,})/i);
+  return url ? url[1].replace(/^www\./, "").slice(0, 80) : "";
+}
+
+
 type KalshiMarket = Record<string, unknown>;
 type KalshiEvent = { event_ticker?: string; series_ticker?: string; title?: string; sub_title?: string; category?: string; mutually_exclusive?: boolean; markets?: KalshiMarket[] };
 
@@ -181,6 +206,10 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       exclusive: event.mutually_exclusive === true,
       other: "",
       matchKey: matchKey(title, label),
+      bidSize: bid != null && bid > 0 ? num(m.yes_bid_size_fp) : null,
+      askSize: ask != null && ask < 1 ? num(m.yes_ask_size_fp) : null,
+      feeRate: null,
+      settles: settlementSourceOf(typeof m.rules_primary === "string" ? m.rules_primary : ""),
       changeDay: (() => {
         // Kalshi gives yesterday's quote. Only a real two-sided quote a day ago counts: with none, the last trade may be
         // weeks old, and measuring against it would report a move that did not happen today.
@@ -250,6 +279,13 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       exclusive: event.negRisk === true,
       other: named ? second : "",
       matchKey: named || label === title ? "" : matchKey(title, label),
+      bidSize: null,
+      askSize: null,
+      feeRate: (() => {
+        const rate = Number((m.feeSchedule as { rate?: number } | null | undefined)?.rate);
+        return m.feesEnabled === true && Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : 0;
+      })(),
+      settles: settlementSourceOf(typeof m.description === "string" ? m.description : "", typeof m.resolutionSource === "string" ? m.resolutionSource : ""),
       changeDay: (() => {
         const change = num(m.oneDayPriceChange);
         return change != null && Math.abs(change) <= 1 ? change : null;

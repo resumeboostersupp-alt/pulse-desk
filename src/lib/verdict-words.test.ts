@@ -125,6 +125,7 @@ const FIELDS: Array<{ id: string; path: string; words?: WordList; leads?: LeadLi
   { id: "2026-12-02-exploder-anatomy", path: "score.verdict", words: "passNoEdgeVoid" },
   { id: "2026-12-02-earnings-beat", path: "verdict", words: "passNoEdgeTooFew" },
   { id: "2026-12-02-rule-sweep", path: "rules.*.verdict", words: "passNoEdgeVoid" },
+  { id: "2026-12-06-h9-maker-taker-split", path: "cells.*.verdict", words: "h9Cell" },
 ];
 
 test("every verdict field the ledger decides on holds only words from its fixed list", async () => {

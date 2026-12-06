@@ -1,0 +1,671 @@
+// The arithmetic behind the strategy view on the prediction-market tabs (Kalshi, Polymarket, Both exchanges,
+// Politics, Economy, Weather). Pure: no database, no network, so every rule is tested on made-up rows.
+//
+// What is here, and what it is NOT:
+//   - market quality (spread, spread after the fee, depth, day volume, time to close, settlement source) and the
+//     filter the strategy brief names (3-8 cents of spread, at least $1,000 a day, a named settlement source);
+//   - the fee rules: Kalshi taker 0.07 x p x (1 - p) per contract, rounded up per order (kalshiOrderFee in bets.ts),
+//     Kalshi maker 0 except designated series at 0.0175 x p x (1 - p); Polymarket the rate in each market's own
+//     listing (feesEnabled + feeSchedule.rate), the same p x (1 - p) shape (gap-math.ts);
+//   - the doc's expected profit per contract, q - p - fee, where q is a chance from a TESTED source only;
+//   - warnings (adverse selection): a scheduled release inside N hours, the market's own close inside N hours, a jump;
+//   - groups of questions that move together (the Fed's months, one election, one city's weather);
+//   - the frozen measures of the four forward tests registered on 2026-12-06 (H10 gap log, cross-venue lead/lag,
+//     large-trade imbalance, paper market making). Nothing here sizes a stake, places an order or advises anyone.
+import { kalshiOrderFee } from "./bets.ts";
+import { nextFomcDecision } from "./outside/release-calendar.ts";
+import { nextClaimsRelease } from "./outside/release-times.ts";
+
+export const STRATEGY_TESTS = {
+  h10: "2026-12-06-h10-gap-sightings",
+  leadLag: "2026-12-06-cross-venue-lead-lag",
+  imbalance: "2026-12-06-large-trade-imbalance",
+  paperMM: "2026-12-06-paper-market-making",
+  h9: "2026-12-06-h9-maker-taker-split",
+} as const;
+
+// ------------------------------------------------------------------ fees
+
+export const KALSHI_TAKER_RATE = 0.07;
+/** Kalshi's maker fee on the series it designates; every other series charges makers nothing. */
+export const KALSHI_MAKER_RATE = 0.0175;
+
+/** Kalshi's taker fee for one order of `contracts` at price p, rounded up to the cent for the order. null when not a price. */
+export const kalshiTakerFee = (p: number, contracts = 1, rate = KALSHI_TAKER_RATE) => kalshiOrderFee(p, contracts, rate);
+
+/** Kalshi's maker fee for one order: zero unless the series is designated, then 0.0175 x p x (1 - p), rounded up per order. */
+export function kalshiMakerFee(p: number, contracts = 1, designated = false): number | null {
+  if (!designated) return p >= 0 && p <= 1 ? 0 : null;
+  return kalshiOrderFee(p, contracts, KALSHI_MAKER_RATE);
+}
+
+/** Polymarket's taker fee per share at price p and the market's listed rate (0 when the listing charges none). */
+export function polymarketFee(p: number, rate: number | null | undefined): number {
+  const r = typeof rate === "number" && Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : 0;
+  return p >= 0 && p <= 1 ? r * p * (1 - p) : 0;
+}
+
+/** The taker fee per contract for a one-contract order on either exchange. Kalshi's rounds up to a whole cent. */
+export function takerFeeOne(venue: string, p: number, polyRate?: number | null): number {
+  if (venue === "kalshi") return kalshiTakerFee(p, 1) ?? 0;
+  return polymarketFee(p, polyRate);
+}
+
+/** The doc's expected profit per contract: the chance q, less the price paid, less the fee. Arithmetic, not a forecast. */
+export const expectedProfit = (q: number, p: number, fee: number) => q - p - fee;
+
+// ------------------------------------------------------------------ market quality
+
+export type QualityInput = {
+  venue: string;
+  bid: number | null;
+  ask: number | null;
+  bidSize?: number | null;
+  askSize?: number | null;
+  /** Kalshi: contracts traded in the last day; Polymarket: dollars. */
+  volumeDay: number;
+  price: number | null;
+  closesAt: string | null;
+  /** The settlement source as the listing names it; "" when none is named. */
+  settles?: string | null;
+  /** Polymarket's listed taker rate. */
+  feeRate?: number | null;
+};
+
+export type Quality = {
+  /** Ask less bid, in cents. null without a two-sided quote. */
+  spreadC: number | null;
+  /** The spread plus a one-contract taker fee on each side (buy at the ask, sell at the bid), in cents: the cost of a round trip. */
+  roundTripC: number | null;
+  /** Contracts standing at the best bid and ask, when the listing publishes them (Kalshi does; Polymarket's listing does not). */
+  depthBid: number | null;
+  depthAsk: number | null;
+  /** The day's trading in dollars. Kalshi counts contracts, so it is contracts x price, an approximation. */
+  dayDollars: number;
+  dayDollarsApprox: boolean;
+  hoursToClose: number | null;
+  settles: string;
+  /** Meets the brief's filter: 3-8 cents of spread, at least $1,000 traded in the day, a named settlement source. */
+  passes: boolean;
+  /** Why it does not, in a few words each. */
+  misses: string[];
+};
+
+export const QUALITY_FILTER = { minSpreadC: 3, maxSpreadC: 8, minDayDollars: 1000 } as const;
+
+const finite = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+
+export function qualityOf(m: QualityInput, now: number): Quality {
+  const twoSided = finite(m.bid) && finite(m.ask) && m.bid > 0 && m.ask < 1 && m.ask >= m.bid;
+  const spreadC = twoSided ? Math.round(((m.ask as number) - (m.bid as number)) * 1000) / 10 : null;
+  const roundTripC = twoSided ? Math.round(((m.ask as number) - (m.bid as number) + takerFeeOne(m.venue, m.ask as number, m.feeRate) + takerFeeOne(m.venue, 1 - (m.bid as number), m.feeRate)) * 1000) / 10 : null;
+  const approx = m.venue === "kalshi";
+  const unitPrice = finite(m.price) ? m.price : twoSided ? ((m.bid as number) + (m.ask as number)) / 2 : null;
+  const dayDollars = approx ? (unitPrice != null ? Math.max(0, m.volumeDay) * unitPrice : 0) : Math.max(0, m.volumeDay || 0);
+  const close = m.closesAt ? Date.parse(m.closesAt) : NaN;
+  const hoursToClose = Number.isFinite(close) ? (close - now) / 3600000 : null;
+  const settles = (m.settles ?? "").trim();
+  const misses: string[] = [];
+  if (spreadC == null) misses.push("no two-sided quote");
+  else if (spreadC < QUALITY_FILTER.minSpreadC) misses.push(`spread under ${QUALITY_FILTER.minSpreadC}¢`);
+  else if (spreadC > QUALITY_FILTER.maxSpreadC) misses.push(`spread over ${QUALITY_FILTER.maxSpreadC}¢`);
+  if (dayDollars < QUALITY_FILTER.minDayDollars) misses.push("under $1,000 traded in the day");
+  if (!settles) misses.push("no settlement source named in the listing");
+  return {
+    spreadC,
+    roundTripC,
+    depthBid: finite(m.bidSize) && m.bidSize > 0 ? m.bidSize : null,
+    depthAsk: finite(m.askSize) && m.askSize > 0 ? m.askSize : null,
+    dayDollars,
+    dayDollarsApprox: approx,
+    hoursToClose,
+    settles,
+    passes: misses.length === 0,
+    misses,
+  };
+}
+
+/**
+ * One market's "yes" ask plus its "no" ask. On both exchanges one book serves both sides (a "no" is bought by selling
+ * "yes" at the bid), so this is always one dollar plus the spread: buying both sides of ONE market can never cost less
+ * than a dollar. Shown so the reader sees why the scanner never lists such a case.
+ */
+export function bothSidesCost(bid: number, ask: number): number {
+  return ask + (1 - bid);
+}
+
+export { settlementSourceOf } from "./bets.ts";
+
+// ------------------------------------------------------------------ warnings (adverse selection)
+
+export type Flag = { kind: "release" | "closing" | "jump"; text: string };
+
+const FED = /\b(fed(eral reserve)?|fomc|federal funds|fed funds|rate (cut|hike)s?|interest rates?)\b/i;
+const CLAIMS = /\b(jobless|initial) claims\b/i;
+export const JUMP = 0.1;
+
+/**
+ * Reasons a resting order here is likely to be picked off: news is scheduled before the next check, or the price has
+ * just jumped. A scheduled release comes from the site's own calendar (FOMC statements, weekly jobless claims); the
+ * market's own close is treated as its deciding moment. N is in hours.
+ */
+export function adverseFlags(m: { title: string; closesAt: string | null; changeDay: number | null }, now: number, hours = 24): Flag[] {
+  const out: Flag[] = [];
+  const within = (at: number) => at > now && at - now <= hours * 3600000;
+  const h = (at: number) => Math.max(1, Math.round((at - now) / 3600000));
+  if (FED.test(m.title)) {
+    const fomc = nextFomcDecision(now);
+    const at = fomc ? Date.parse(fomc.statementAt) : NaN;
+    if (Number.isFinite(at) && within(at)) out.push({ kind: "release", text: `Fed statement in about ${h(at)}h` });
+  }
+  if (CLAIMS.test(m.title)) {
+    const c = nextClaimsRelease(now);
+    const at = c ? Date.parse(c.at) : NaN;
+    if (Number.isFinite(at) && within(at)) out.push({ kind: "release", text: `jobless claims out in about ${h(at)}h` });
+  }
+  const close = m.closesAt ? Date.parse(m.closesAt) : NaN;
+  if (Number.isFinite(close) && within(close)) out.push({ kind: "closing", text: `closes in about ${h(close)}h` });
+  if (finite(m.changeDay) && Math.abs(m.changeDay) >= JUMP) out.push({ kind: "jump", text: `moved ${m.changeDay > 0 ? "up" : "down"} ${Math.round(Math.abs(m.changeDay) * 100)} points today` });
+  return out;
+}
+
+// ------------------------------------------------------------------ groups that move together
+
+const TOPICS: Array<[RegExp, string]> = [
+  [/\b(fed(eral reserve)?|fomc|federal funds|fed funds|powell|rate (cut|hike)s?)\b/i, "Federal Reserve decisions"],
+  [/\b(cpi|inflation|pce)\b/i, "Inflation readings"],
+  [/\b(unemployment|jobs report|payrolls?|jobless claims|nonfarm)\b/i, "Jobs figures"],
+  [/\b(gdp|recession)\b/i, "Growth and recession"],
+  [/\b(president(ial)?|white house)\b.*\b20(28|32)\b|\b20(28|32)\b.*\bpresident/i, "Next presidential election"],
+  [/\b(senate|house|midterms?|congress)\b/i, "Control of Congress"],
+  [/\b(bitcoin|btc)\b/i, "Bitcoin price"],
+  [/\b(ethereum|eth)\b/i, "Ether price"],
+  [/\b(s&p ?500|nasdaq|dow jones|spx)\b/i, "Stock indexes"],
+  [/\b(gas prices?|gasoline|oil|wti|brent)\b/i, "Energy prices"],
+];
+
+/** The topic a question belongs to, for grouping questions whose prices move together. Weather is grouped by city. */
+export function topicOf(title: string, category = ""): string | null {
+  const weather = title.match(/\b(?:high(?:est)? temp(?:erature)?|temperature|rain|snow)\b.*?\bin ([A-Z][a-zA-Z .]+?)(?:\s+(?:on|today|tomorrow|for|this|be|above|below)\b|[?,]|$)/);
+  if (weather && /weather|climate|temp|rain|snow/i.test(`${category} ${title}`)) return `Weather: ${weather[1].trim()}`;
+  for (const [re, label] of TOPICS) if (re.test(title)) return label;
+  return null;
+}
+
+export type GroupRow = { venue: string; eventId: string; title: string; category: string; volumeDay: number };
+export type Group = { label: string; questions: number; venues: string[]; examples: string[] };
+
+/** Topics holding two or more different questions. Several bets on one Fed meeting count as one question; several months count apart. */
+export function correlatedGroups(rows: GroupRow[], limit = 12): Group[] {
+  const by = new Map<string, { events: Map<string, { title: string; vol: number }>; venues: Set<string> }>();
+  for (const r of rows) {
+    const t = topicOf(r.title, r.category);
+    if (!t) continue;
+    const g = by.get(t) ?? { events: new Map(), venues: new Set<string>() };
+    const k = `${r.venue}|${r.eventId}`;
+    const e = g.events.get(k);
+    g.events.set(k, { title: r.title, vol: (e?.vol ?? 0) + (r.volumeDay || 0) });
+    g.venues.add(r.venue);
+    by.set(t, g);
+  }
+  return [...by.entries()]
+    .filter(([, g]) => g.events.size >= 2)
+    .map(([label, g]) => ({ label, questions: g.events.size, venues: [...g.venues].sort(), examples: [...g.events.values()].sort((a, b) => b.vol - a.vol).slice(0, 3).map((e) => e.title) }))
+    .sort((a, b) => b.questions - a.questions || a.label.localeCompare(b.label))
+    .slice(0, limit);
+}
+
+/** Which tab a category belongs to, for the Politics, Economy and Weather tabs. */
+export function topicTab(category: string, title = ""): "politics" | "economy" | "weather" | null {
+  const c = `${category} ${title}`;
+  if (/weather|climate|temperature/i.test(category) || /\bhigh(?:est)? temp/i.test(title)) return "weather";
+  if (/politic|election/i.test(category)) return "politics";
+  if (/econ|financ|fed\b|inflation/i.test(category) || /\b(fed|cpi|gdp|unemployment|payrolls|jobless claims|recession|inflation)\b/i.test(c)) return "economy";
+  return null;
+}
+
+// ------------------------------------------------------------------ statistics shared by the forward tests
+
+export type Stat = { n: number; clusters: number; mean: number | null; se: number | null; t: number | null };
+
+/** Mean of x with a standard error grouped by cluster (each cluster's summed residual; CR1 scaling). */
+export function clusteredMean(rows: Array<{ cluster: string; x: number }>): Stat {
+  const n = rows.length;
+  if (!n) return { n: 0, clusters: 0, mean: null, se: null, t: null };
+  const mean = rows.reduce((a, r) => a + r.x, 0) / n;
+  const g = new Map<string, number>();
+  for (const r of rows) g.set(r.cluster, (g.get(r.cluster) ?? 0) + (r.x - mean));
+  const G = g.size;
+  if (G < 2) return { n, clusters: G, mean, se: null, t: null };
+  let ss = 0;
+  for (const v of g.values()) ss += v * v;
+  const se = Math.sqrt((G / (G - 1)) * ss) / n;
+  return { n, clusters: G, mean, se, t: se > 0 ? mean / se : null };
+}
+
+export type Slope = { n: number; clusters: number; slope: number | null; se: number | null; t: number | null };
+
+/** Least-squares slope of y on x (with an intercept), standard error grouped by cluster. */
+export function clusteredSlope(rows: Array<{ cluster: string; x: number; y: number }>): Slope {
+  const n = rows.length;
+  if (n < 3) return { n, clusters: new Set(rows.map((r) => r.cluster)).size, slope: null, se: null, t: null };
+  const mx = rows.reduce((a, r) => a + r.x, 0) / n;
+  const my = rows.reduce((a, r) => a + r.y, 0) / n;
+  let sxx = 0;
+  let sxy = 0;
+  for (const r of rows) {
+    sxx += (r.x - mx) ** 2;
+    sxy += (r.x - mx) * (r.y - my);
+  }
+  const g = new Map<string, number>();
+  if (!(sxx > 0)) return { n, clusters: new Set(rows.map((r) => r.cluster)).size, slope: null, se: null, t: null };
+  const b = sxy / sxx;
+  const a = my - b * mx;
+  for (const r of rows) g.set(r.cluster, (g.get(r.cluster) ?? 0) + (r.x - mx) * (r.y - a - b * r.x));
+  const G = g.size;
+  if (G < 2) return { n, clusters: G, slope: b, se: null, t: null };
+  let ss = 0;
+  for (const v of g.values()) ss += v * v;
+  const se = Math.sqrt((G / (G - 1)) * ss) / sxx;
+  return { n, clusters: G, slope: b, se, t: se > 0 ? b / se : null };
+}
+
+/** Splits rows into an earlier and a later half at the median time. */
+export function halves<T extends { at: number }>(rows: T[]): [T[], T[]] {
+  const sorted = [...rows].sort((a, b) => a.at - b.at);
+  const mid = Math.floor(sorted.length / 2);
+  return [sorted.slice(0, mid), sorted.slice(mid)];
+}
+
+/** A small deterministic hash in [0, 1), for placebos that must give the same answer every time. */
+export function unitHash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ((h >>> 0) % 1000003) / 1000003;
+}
+
+export type ForwardState = "filling in" | "passed" | "did not pass" | "too few to tell";
+
+// ------------------------------------------------------------------ H10: gaps that lock in money, how often and how long
+
+export type Sighting = { kind: string; firstSeen: number; lastSeen: number; checks: number; bestProfit: number; outlay: number };
+export type H10Row = { kind: string; spells: number; seenOnce: number; medianMinutes: number | null; p90Minutes: number | null; longestMinutes: number | null; medianProfit: number | null; totalProfit: number };
+export type H10Table = { rows: H10Row[]; checks: number; checksWithAny: number; since: string | null };
+
+const quantile = (xs: number[], q: number): number | null => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const pos = (s.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+};
+
+/**
+ * The H10 frequency table: per kind of gap (cross-exchange pair, ladder, one-winner field), how many spells were seen,
+ * how many were seen at one check only (so lasted under one check interval), how long the rest stayed open, and the
+ * dollars they locked in at the depth on offer, after fees. A spell's length is first to last sighting.
+ */
+export function h10Table(sightings: Sighting[], checks: { total: number; withAny: number; since: string | null }): H10Table {
+  const kinds = [...new Set(sightings.map((s) => s.kind))].sort();
+  const rows = kinds.map((kind) => {
+    const xs = sightings.filter((s) => s.kind === kind);
+    const minutes = xs.map((s) => Math.max(0, (s.lastSeen - s.firstSeen) / 60000));
+    return {
+      kind,
+      spells: xs.length,
+      seenOnce: xs.filter((s) => s.checks <= 1).length,
+      medianMinutes: quantile(minutes, 0.5),
+      p90Minutes: quantile(minutes, 0.9),
+      longestMinutes: minutes.length ? Math.max(...minutes) : null,
+      medianProfit: quantile(xs.map((s) => s.bestProfit), 0.5),
+      totalProfit: xs.reduce((a, s) => a + (finite(s.bestProfit) ? s.bestProfit : 0), 0),
+    };
+  });
+  return { rows, checks: checks.total, checksWithAny: checks.withAny, since: checks.since };
+}
+
+// ------------------------------------------------------------------ the stored ticks and trades
+
+/** One read of a market's best quote. `at` is the run's moment, the same for every market read in that run. */
+export type Tick = { venue: string; id: string; at: number; bid: number | null; ask: number | null; pair?: string | null };
+/** One trade from the exchange's public tape, in "yes" terms: the taker bought "yes" (takerSide "yes") or "no". */
+export type TapeTrade = { venue: string; id: string; tradeId: string; at: number; yesPrice: number; size: number; takerSide: "yes" | "no" };
+
+export const midOf = (t: { bid: number | null; ask: number | null }, maxSpread = 0.1): number | null =>
+  finite(t.bid) && finite(t.ask) && t.bid > 0 && t.ask < 1 && t.ask >= t.bid && t.ask - t.bid <= maxSpread + 1e-9 ? (t.bid + t.ask) / 2 : null;
+
+// ------------------------------------------------------------------ paper market making (registered rule)
+
+export const MM_RULE = { minSpread: 0.02, maxSpread: 0.1, lifeMs: 30 * 60000 } as const;
+export type PaperFill = { venue: string; id: string; at: number; side: "bought yes" | "sold yes"; price: number };
+
+/**
+ * The registered fill rule: at each tick a paper bid for one "yes" at the best bid and a paper offer at the best ask
+ * (only when the spread is 2 to 10 cents). The quote lives until the market's next tick, at most 30 minutes. The bid
+ * is filled when a later trade on the tape prints strictly BELOW it with the taker selling "yes" (takerSide "no");
+ * the offer when a trade prints strictly ABOVE it with the taker buying "yes". At most one fill per side per quote.
+ * Trading strictly through the price is what says a resting order there would have been reached whatever its place
+ * in the queue; it still assumes the paper order was there, its size was available, and nobody reacted to it.
+ */
+export function paperFills(ticks: Tick[], trades: TapeTrade[], rule: { minSpread: number; maxSpread: number; lifeMs: number } = MM_RULE): PaperFill[] {
+  const byMarket = new Map<string, Tick[]>();
+  for (const t of ticks) {
+    const k = `${t.venue}|${t.id}`;
+    const list = byMarket.get(k) ?? [];
+    list.push(t);
+    byMarket.set(k, list);
+  }
+  const tape = new Map<string, TapeTrade[]>();
+  for (const tr of trades) {
+    const k = `${tr.venue}|${tr.id}`;
+    const list = tape.get(k) ?? [];
+    list.push(tr);
+    tape.set(k, list);
+  }
+  const out: PaperFill[] = [];
+  for (const [k, list] of byMarket) {
+    list.sort((a, b) => a.at - b.at);
+    const tt = (tape.get(k) ?? []).sort((a, b) => a.at - b.at);
+    for (let i = 0; i < list.length; i++) {
+      const q = list[i];
+      if (!finite(q.bid) || !finite(q.ask) || !(q.bid > 0) || !(q.ask < 1)) continue;
+      const spread = q.ask - q.bid;
+      if (spread < rule.minSpread - 1e-9 || spread > rule.maxSpread + 1e-9) continue;
+      const end = Math.min(i + 1 < list.length ? list[i + 1].at : Infinity, q.at + rule.lifeMs);
+      let bought = false;
+      let sold = false;
+      for (const tr of tt) {
+        if (tr.at <= q.at) continue;
+        if (tr.at > end) break;
+        if (!bought && tr.takerSide === "no" && tr.yesPrice < q.bid - 1e-9) {
+          bought = true;
+          out.push({ venue: q.venue, id: q.id, at: tr.at, side: "bought yes", price: q.bid });
+        }
+        if (!sold && tr.takerSide === "yes" && tr.yesPrice > q.ask + 1e-9) {
+          sold = true;
+          out.push({ venue: q.venue, id: q.id, at: tr.at, side: "sold yes", price: q.ask });
+        }
+        if (bought && sold) break;
+      }
+    }
+  }
+  return out.sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+}
+
+/** The maker fee charged on a paper fill: Kalshi at the designated-series rate on every fill (the higher case, since which series are designated is not stored), Polymarket none. */
+export const paperMakerFee = (venue: string, price: number) => (venue === "kalshi" ? KALSHI_MAKER_RATE * price * (1 - price) : 0);
+
+/** One fill held to settlement, per contract, after the maker fee. */
+export function fillResult(f: PaperFill, yes: boolean): number {
+  const fee = paperMakerFee(f.venue, f.side === "bought yes" ? f.price : 1 - f.price);
+  return f.side === "bought yes" ? (yes ? 1 : 0) - f.price - fee : f.price - (yes ? 1 : 0) - fee;
+}
+
+export const MM_BAR = { minFills: 300, minMarkets: 40, judgeOn: "2027-06-30" } as const;
+
+export type MMStatus = { fills: number; settled: number; markets: number; all: Stat; early: Stat; late: Stat; placebo: Stat; state: ForwardState; why: string };
+
+/**
+ * The registered verdict. PASSED: the settled result per contract is above zero by 2 standard errors (grouped by
+ * market) over all fills and in each time half, with at least 300 settled fills in 40 markets, and the placebo
+ * (each fill's outcome taken from another settled market) is not. Judged once the bar is met or on 2027-06-30.
+ */
+export function mmStatus(fills: PaperFill[], results: Map<string, boolean>, now: number): MMStatus {
+  const settled = fills.filter((f) => results.has(`${f.venue}|${f.id}`));
+  const rows = settled.map((f) => ({ cluster: `${f.venue}|${f.id}`, x: fillResult(f, results.get(`${f.venue}|${f.id}`) as boolean), at: f.at }));
+  const markets = new Set(rows.map((r) => r.cluster));
+  const outcomes = [...results.entries()].filter(([k]) => markets.has(k)).sort(([a], [b]) => a.localeCompare(b));
+  // Placebo: each fill scored on the outcome of the next settled market in name order, which knows nothing of it.
+  const placeboRows = settled.map((f) => {
+    const other = outcomes.length > 1 ? outcomes[(outcomes.findIndex(([k]) => k === `${f.venue}|${f.id}`) + 1) % outcomes.length] : null;
+    return { cluster: `${f.venue}|${f.id}`, x: other ? fillResult(f, other[1]) : 0 };
+  });
+  const [e, l] = halves(rows);
+  const all = clusteredMean(rows);
+  const early = clusteredMean(e);
+  const late = clusteredMean(l);
+  const placebo = clusteredMean(placeboRows);
+  const enough = rows.length >= MM_BAR.minFills && markets.size >= MM_BAR.minMarkets;
+  const due = now >= Date.parse(`${MM_BAR.judgeOn}T00:00:00Z`);
+  let state: ForwardState = "filling in";
+  if (enough || due) {
+    if (!enough) state = "too few to tell";
+    else {
+      const ok = [all, early, late].every((s) => s.t != null && s.t >= 2) && !(placebo.t != null && Math.abs(placebo.t) >= 2);
+      state = ok ? "passed" : "did not pass";
+    }
+  }
+  const why = `${rows.length} settled paper fills in ${markets.size} markets (the bar is ${MM_BAR.minFills} in ${MM_BAR.minMarkets}); ${fills.length - settled.length} more wait for their market to settle.`;
+  return { fills: fills.length, settled: rows.length, markets: markets.size, all, early, late, placebo, state, why };
+}
+
+// ------------------------------------------------------------------ cross-venue lead/lag (registered rule)
+
+export const LEAD_RULE = { minGapMs: 10 * 60000, maxGapMs: 40 * 60000, minPairs: 30, minIntervals: 2000, judgeOn: "2027-06-30" } as const;
+export type LeadRow = { pair: string; at: number; dK: number; dP: number; nextK: number; nextP: number };
+
+/**
+ * From ticks of strictly matched pairs, read in the same run on both exchanges: for each pair and three consecutive
+ * runs 10 to 40 minutes apart, the change in each exchange's mid over the first interval and over the next one.
+ */
+export function leadRows(ticks: Tick[], rule: { minGapMs: number; maxGapMs: number } = LEAD_RULE): LeadRow[] {
+  const by = new Map<string, Map<number, { k?: number; p?: number }>>();
+  for (const t of ticks) {
+    if (!t.pair) continue;
+    const mid = midOf(t);
+    if (mid == null) continue;
+    const m = by.get(t.pair) ?? new Map();
+    const at = m.get(t.at) ?? {};
+    if (t.venue === "kalshi") at.k = mid;
+    else at.p = mid;
+    m.set(t.at, at);
+    by.set(t.pair, m);
+  }
+  const out: LeadRow[] = [];
+  for (const [pair, m] of by) {
+    const pts = [...m.entries()].filter(([, v]) => v.k != null && v.p != null).sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i + 2 < pts.length; i++) {
+      const [t0, a] = pts[i];
+      const [t1, b] = pts[i + 1];
+      const [t2, c] = pts[i + 2];
+      const g1 = t1 - t0;
+      const g2 = t2 - t1;
+      if (g1 < rule.minGapMs || g1 > rule.maxGapMs || g2 < rule.minGapMs || g2 > rule.maxGapMs) continue;
+      out.push({ pair, at: t1, dK: (b.k as number) - (a.k as number), dP: (b.p as number) - (a.p as number), nextK: (c.k as number) - (b.k as number), nextP: (c.p as number) - (b.p as number) });
+    }
+  }
+  return out;
+}
+
+export type LeadStatus = { intervals: number; pairs: number; polyLeads: Slope; kalshiLeads: Slope; polyEarly: Slope; polyLate: Slope; kalshiEarly: Slope; kalshiLate: Slope; placebo: Slope; state: ForwardState; finding: string };
+
+/**
+ * The registered verdict. "Polymarket leads": the slope of Kalshi's next change on Polymarket's last change is above
+ * zero by 2 standard errors (grouped by pair) over all intervals and in each time half, and larger than the reverse
+ * slope; "Kalshi leads" the same the other way round. Placebo: Polymarket's change taken from a different pair at the
+ * same moment must not pass. Judged at 2,000 intervals over 30 pairs, or on 2027-06-30.
+ */
+export function leadStatus(rows: LeadRow[], now: number): LeadStatus {
+  const pairs = new Set(rows.map((r) => r.pair));
+  const pk = (xs: LeadRow[]) => clusteredSlope(xs.map((r) => ({ cluster: r.pair, x: r.dP, y: r.nextK })));
+  const kp = (xs: LeadRow[]) => clusteredSlope(xs.map((r) => ({ cluster: r.pair, x: r.dK, y: r.nextP })));
+  const [e, l] = halves(rows);
+  const sortedPairs = [...pairs].sort();
+  const byKey = new Map(rows.map((r) => [`${r.pair}|${r.at}`, r]));
+  const placeboRows: Array<{ cluster: string; x: number; y: number }> = [];
+  for (const r of rows) {
+    // The next pair in name order read at the same moment, if any.
+    const i = sortedPairs.indexOf(r.pair);
+    for (let j = 1; j < sortedPairs.length; j++) {
+      const o = byKey.get(`${sortedPairs[(i + j) % sortedPairs.length]}|${r.at}`);
+      if (o) {
+        placeboRows.push({ cluster: r.pair, x: o.dP, y: r.nextK });
+        break;
+      }
+    }
+  }
+  const s = { polyLeads: pk(rows), kalshiLeads: kp(rows), polyEarly: pk(e), polyLate: pk(l), kalshiEarly: kp(e), kalshiLate: kp(l), placebo: clusteredSlope(placeboRows) };
+  const enough = rows.length >= LEAD_RULE.minIntervals && pairs.size >= LEAD_RULE.minPairs;
+  const due = now >= Date.parse(`${LEAD_RULE.judgeOn}T00:00:00Z`);
+  const leads = (a: Slope, x: Slope, y: Slope, rev: Slope) => [a, x, y].every((v) => v.t != null && v.t >= 2) && (a.slope ?? 0) > (rev.slope ?? 0);
+  const poly = leads(s.polyLeads, s.polyEarly, s.polyLate, s.kalshiLeads);
+  const kal = leads(s.kalshiLeads, s.kalshiEarly, s.kalshiLate, s.polyLeads);
+  const placeboPasses = s.placebo.t != null && s.placebo.t >= 2;
+  let state: ForwardState = "filling in";
+  if (enough || due) state = !enough ? "too few to tell" : (poly || kal) && !placeboPasses ? "passed" : "did not pass";
+  const finding = state === "passed" ? (poly ? "Polymarket's moves came first and Kalshi's followed." : "Kalshi's moves came first and Polymarket's followed.") : state === "did not pass" ? "Neither exchange's moves reliably came first." : "";
+  return { intervals: rows.length, pairs: pairs.size, ...s, state, finding };
+}
+
+// ------------------------------------------------------------------ large-trade imbalance (registered rule)
+
+export const FLOW_RULE = { largeUsd: 500, windowMs: 3600000, horizonMs: 2 * 3600000, slackMs: 20 * 60000, minGrossUsd: 1000, minImbalance: 0.5, minEvents: 200, minMarkets: 30, judgeOn: "2027-06-30" } as const;
+export type FlowEvent = { market: string; at: number; sign: 1 | -1; move: number; afterCost: number; imbalance: number };
+
+/**
+ * At each tick: the large trades (at least $500 paid by the taker) in the hour before. Imbalance = (dollars of large
+ * takers buying "yes" less dollars buying "no") / all large dollars; an event when large dollars reach $1,000 and the
+ * imbalance is at least 0.5 either way. Its move is the mid two hours later (the tick nearest, within 20 minutes) less
+ * the mid now, signed by the imbalance; after cost it also pays half the spread at each end and a one-contract taker
+ * fee at each end. Events in one market are at least two hours apart (the first is kept), so none overlap.
+ */
+export function flowEvents(ticks: Tick[], trades: TapeTrade[], rule: typeof FLOW_RULE = FLOW_RULE, polyRate: (id: string) => number = () => 0): FlowEvent[] {
+  const byMarket = new Map<string, Tick[]>();
+  for (const t of ticks) {
+    const k = `${t.venue}|${t.id}`;
+    byMarket.set(k, [...(byMarket.get(k) ?? []), t]);
+  }
+  const tape = new Map<string, TapeTrade[]>();
+  for (const tr of trades) {
+    const k = `${tr.venue}|${tr.id}`;
+    tape.set(k, [...(tape.get(k) ?? []), tr]);
+  }
+  const out: FlowEvent[] = [];
+  for (const [k, list] of byMarket) {
+    list.sort((a, b) => a.at - b.at);
+    const tt = tape.get(k) ?? [];
+    let lastEvent = -Infinity;
+    for (const t of list) {
+      if (t.at - lastEvent < rule.horizonMs) continue;
+      const mid0 = midOf(t);
+      if (mid0 == null) continue;
+      let buy = 0;
+      let sell = 0;
+      for (const tr of tt) {
+        if (tr.at > t.at || tr.at <= t.at - rule.windowMs) continue;
+        const paid = tr.size * (tr.takerSide === "yes" ? tr.yesPrice : 1 - tr.yesPrice);
+        if (paid < rule.largeUsd) continue;
+        if (tr.takerSide === "yes") buy += paid;
+        else sell += paid;
+      }
+      const gross = buy + sell;
+      if (gross < rule.minGrossUsd) continue;
+      const imbalance = (buy - sell) / gross;
+      if (Math.abs(imbalance) < rule.minImbalance) continue;
+      const target = t.at + rule.horizonMs;
+      let later: Tick | null = null;
+      for (const u of list) if (Math.abs(u.at - target) <= rule.slackMs && (!later || Math.abs(u.at - target) < Math.abs(later.at - target))) later = u;
+      const mid1 = later ? midOf(later) : null;
+      if (mid1 == null || !later) continue;
+      const sign: 1 | -1 = imbalance > 0 ? 1 : -1;
+      const move = sign * (mid1 - mid0);
+      const venue = t.venue;
+      const entry = sign > 0 ? (t.ask as number) : 1 - (t.bid as number);
+      const exit = sign > 0 ? (later.bid as number) : 1 - (later.ask as number);
+      const fee = takerFeeOne(venue, entry, polyRate(t.id)) + takerFeeOne(venue, 1 - exit, polyRate(t.id));
+      out.push({ market: k, at: t.at, sign, move, afterCost: exit - entry - fee, imbalance });
+      lastEvent = t.at;
+    }
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+export type FlowStatus = { events: number; markets: number; move: Stat; afterCost: Stat; early: Stat; late: Stat; placebo: Stat; state: ForwardState };
+
+/**
+ * The registered verdict. PASSED: the after-cost result (taking the side the large flow took, entering at the quote
+ * and leaving two hours later at the quote, fees paid both ways) is above zero by 2 standard errors grouped by market,
+ * over all events and in each time half, at 200 events in 30 markets or more; and the placebo (the side from a coin
+ * hashed from the market and moment) does not pass. Judged once the bar is met or on 2027-06-30.
+ */
+export function flowStatus(events: FlowEvent[], now: number): FlowStatus {
+  const markets = new Set(events.map((e) => e.market));
+  const rows = events.map((e) => ({ cluster: e.market, x: e.afterCost, at: e.at }));
+  const [e1, e2] = halves(rows);
+  const placebo = clusteredMean(events.map((e) => ({ cluster: e.market, x: (unitHash(`${e.market}|${e.at}`) < 0.5 ? 1 : -1) * e.sign * e.move })));
+  const s = { move: clusteredMean(events.map((e) => ({ cluster: e.market, x: e.move }))), afterCost: clusteredMean(rows), early: clusteredMean(e1), late: clusteredMean(e2), placebo };
+  const enough = events.length >= FLOW_RULE.minEvents && markets.size >= FLOW_RULE.minMarkets;
+  const due = now >= Date.parse(`${FLOW_RULE.judgeOn}T00:00:00Z`);
+  let state: ForwardState = "filling in";
+  if (enough || due) state = !enough ? "too few to tell" : [s.afterCost, s.early, s.late].every((x) => x.t != null && x.t >= 2) && !(placebo.t != null && Math.abs(placebo.t) >= 2) ? "passed" : "did not pass";
+  return { events: events.length, markets: markets.size, ...s, state };
+}
+
+// ------------------------------------------------------------------ parsing the public tapes
+
+const num = (x: unknown): number | null => {
+  const n = typeof x === "string" ? Number(x) : typeof x === "number" ? x : NaN;
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * Kalshi's public trades for one market. Each row's price may come as `yes_price_dollars` (a string of dollars) or as
+ * `yes_price` (whole cents), and its size as `count_fp` or `count`; both forms are read. taker_side is "yes" or "no".
+ */
+export function parseKalshiTrades(body: unknown, ticker: string): TapeTrade[] {
+  const list = (body as { trades?: unknown })?.trades;
+  const out: TapeTrade[] = [];
+  for (const r of Array.isArray(list) ? (list as Array<Record<string, unknown>>) : []) {
+    if (!r || (r.ticker != null && String(r.ticker) !== ticker)) continue;
+    const dollars = num(r.yes_price_dollars);
+    const cents = num(r.yes_price);
+    const yesPrice = dollars != null ? dollars : cents != null ? cents / 100 : null;
+    const size = num(r.count_fp) ?? num(r.count);
+    const side = r.taker_side === "yes" || r.taker_side === "no" ? r.taker_side : null;
+    const at = typeof r.created_time === "string" ? Date.parse(r.created_time) : NaN;
+    const id = typeof r.trade_id === "string" ? r.trade_id : "";
+    if (yesPrice == null || !(yesPrice > 0 && yesPrice < 1) || size == null || !(size > 0) || !side || !Number.isFinite(at) || !id) continue;
+    out.push({ venue: "kalshi", id: ticker, tradeId: id, at, yesPrice, size, takerSide: side });
+  }
+  return out;
+}
+
+/**
+ * Polymarket's public trades for one market (data-api /v2/trades?condition=, shape as in
+ * src/lib/__fixtures__/free-feeds/sweep-pm-trades.json). Each row is taken as one taker's side of one outcome token:
+ * buying the first outcome ("Yes", or the first named side) is a taker buying "yes"; selling it is a taker buying
+ * "no" at one less the price; the second outcome the other way round. The id is the transaction hash plus the row's
+ * place within it, since one transaction can carry several fills.
+ */
+export function parsePolymarketTrades(body: unknown, marketId: string, firstOutcome: string, secondOutcome: string): TapeTrade[] {
+  const list = Array.isArray(body) ? body : (body as { data?: unknown })?.data;
+  const out: TapeTrade[] = [];
+  const seen = new Map<string, number>();
+  for (const r of Array.isArray(list) ? (list as Array<Record<string, unknown>>) : []) {
+    const side = r?.side === "BUY" || r?.side === "SELL" ? r.side : null;
+    const price = num(r?.price);
+    const size = num(r?.size);
+    const ts = num(r?.timestamp);
+    const outcome = typeof r?.outcome === "string" ? r.outcome.trim().toLowerCase() : "";
+    // The v2 rows carry outcome_index (0 is the first outcome); older rows only the outcome's name.
+    const index = num(r?.outcome_index);
+    const first = index != null ? index === 0 : outcome === firstOutcome.trim().toLowerCase();
+    const second = index != null ? index === 1 : outcome === secondOutcome.trim().toLowerCase();
+    if (!side || price == null || !(price > 0 && price < 1) || size == null || !(size > 0) || ts == null || (!first && !second)) continue;
+    const yesPrice = first ? price : 1 - price;
+    const takerSide: "yes" | "no" = (first && side === "BUY") || (second && side === "SELL") ? "yes" : "no";
+    const base = `${typeof r.transactionHash === "string" ? r.transactionHash : ts}|${outcome}|${side}|${price}|${size}`;
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    out.push({ venue: "polymarket", id: marketId, tradeId: `${base}|${n}`.slice(0, 200), at: ts > 1e12 ? ts : ts * 1000, yesPrice, size, takerSide });
+  }
+  return out;
+}
+
+/** A refusal status that pauses this module's reads of a host for a whole day. */
+export const isDayRefusal = (status: number) => status === 403 || status === 418 || status === 429 || status === 451;
+export const PAUSE_MS = 24 * 3600000;

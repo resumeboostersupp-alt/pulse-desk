@@ -135,6 +135,36 @@ const LONG_INDEX: Record<string, string> = { "us-long": "US stocks", "foreign-lo
 const partLabel = (c: { cls: string; label: string; horizon: string }, from?: string | null) =>
   LONG_INDEX[c.cls] ? `${LONG_INDEX[c.cls]}${from ? ` since ${String(from).slice(0, 4)}` : ""} (a long research index, evidence only, not a fund), ${c.horizon}` : cellLabel(c);
 
+// ------------------------------------------------------------------ the owner's "Explosive Moves" program (2026-12-06)
+
+/** The three verdict words scripts/backtest-explosive.mjs writes; anything else throws (shown as "see results file"). */
+const EXPLOSIVE_WORDS = ["holds", "fails", "inconclusive"] as const;
+function explosiveWord(v: unknown): (typeof EXPLOSIVE_WORDS)[number] {
+  if (typeof v === "string" && (EXPLOSIVE_WORDS as readonly string[]).includes(v)) return v as (typeof EXPLOSIVE_WORDS)[number];
+  throw new Error(`explosive verdict: "${String(v)}" is not one of the words its results script writes`);
+}
+
+/** A history test of the program: holds = passed, fails = did not pass, inconclusive = too few to tell. */
+function explosiveHistory(id: string, exportName: "explosiveH1" | "explosiveH5Daily" | "explosiveH6" | "explosiveH8History", name: string): LedgerSource {
+  return {
+    file: "src/lib/explosive-results.ts",
+    exportName,
+    name,
+    fields: ["registerId", "status", "verdict", "headline"],
+    read: async () => {
+      const r = (await import("./explosive-results.ts"))[exportName];
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const w = explosiveWord(r.verdict);
+      return { registerId: r.registerId, verdict: w === "holds" ? "passed" : w === "fails" ? "did not pass" : "too few to tell", said: r.headline };
+    },
+  };
+}
+
+/** A forward record of the program: kept in the site's kv store, decided at its registered count or date. */
+function explosiveForward(id: string, name: string, said: string, verdict: Verdict = "running"): LedgerSource {
+  return { file: null, exportName: null, fields: [], name, read: async () => ({ registerId: id, verdict, said }) };
+}
+
 export const LEDGER: Record<string, LedgerSource> = {
   "2026-11-30-published-signals": { file: "src/lib/signal-results.ts", exportName: "signalResults", fields: ["registerId", "usable"], read: async () => { const r = (await import("./signal-results.ts")).signalResults; return fromPass(r.registerId, r.usable.length > 0); } },
   "2026-11-30-likelier-side": { file: "src/lib/bets-backtest.ts", exportName: "betsBacktest", fields: ["registerId", "paid"], read: async () => { const r = (await import("./bets-backtest.ts")).betsBacktest; return fromPass(r.registerId, r.paid.length > 0); } },
@@ -469,6 +499,20 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-05-breakout-rules-history": { file: "src/lib/breakout-results.ts", exportName: "breakoutResults", name: "Whether breakout chart patterns came before sharp rises", fields: ["registerId", "passed", "classes"], read: async () => { const r = (await import("./breakout-results.ts")).breakoutResults; const units = (["equity", "crypto", "futures"] as const).flatMap((k) => (r.classes[k]?.rules ?? []).map((u) => ({ label: `${k === "equity" ? "stocks" : k === "crypto" ? "coins" : "futures"}: ${u.id}`, ok: u.verdict === "PASS", verdict: u.verdict.toLowerCase() }))); return fromUnits(r.registerId, r.passed.length > 0, units, r.passed.length ? `Passed: ${r.passed.map((p) => `${p.id} (${p.kind === "equity" ? "stocks" : p.kind})`).join(", ")}. None beat the average return; every other rule showed no edge or too few cases.` : "No rule passed."); } },
   "2026-12-05-breakout-rules-forward": { file: null, exportName: null, fields: [], name: "Breakout rules, written down each session before the outcome", read: async () => ({ registerId: "2026-12-05-breakout-rules-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session every rule is written down for a frozen list of stocks, coins and futures and graded 60 sessions later; it is judged on 2028-01-31 or at 200 graded flags (stocks) or 60 (coins, futures), and nothing has been judged yet." }) },
   "2026-12-05-options-lean-history": { file: "src/lib/options-lean-results.ts", exportName: "optionsLeanResults", name: "Whether leaning calls or puts says which way a stock goes next", fields: ["registerId", "status", "void", "tooFew", "pass", "cells", "headline"], read: async () => { const r = (await import("./options-lean-results.ts")).optionsLeanResults; if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline }; if (r.void) return { registerId: r.registerId, verdict: "void", said: r.headline }; if (r.tooFew) return { registerId: r.registerId, verdict: "too few to tell", said: r.headline }; return fromUnits(r.registerId, r.pass, r.cells.map((c) => ({ label: c.label, ok: c.pass, verdict: c.verdict.toLowerCase() })), r.headline); } },
+  "2026-12-06-explosive-h1-days-to-cover": explosiveHistory("2026-12-06-explosive-h1-days-to-cover", "explosiveH1", "H1: whether heavily shorted stocks (days to cover) do worse afterwards"),
+  "2026-12-06-explosive-h5-gap-rvol-daily": explosiveHistory("2026-12-06-explosive-h5-gap-rvol-daily", "explosiveH5Daily", "H5: whether high-volume gap-ups trend and low-volume gap-ups fade (daily bars)"),
+  "2026-12-06-explosive-h6-max-effect": explosiveHistory("2026-12-06-explosive-h6-max-effect", "explosiveH6", "H6: whether the month's biggest one-day jumpers lag afterwards (MAX effect)"),
+  "2026-12-06-explosive-h8-crypto-flush-history": explosiveHistory("2026-12-06-explosive-h8-crypto-flush-history", "explosiveH8History", "H8: whether crowded crypto longs come before open-interest flushes (history)"),
+  "2026-12-06-explosive-h2-dtc-catalyst-rvol-forward": explosiveForward("2026-12-06-explosive-h2-dtc-catalyst-rvol-forward", "H2: shorted + earnings day + busy first five minutes, written down each session", "A forward record that fills over time in the site's kv store: from the 2026-12-07 session each watched stock's first-five-minute volume, catalyst and EXPLODE_1D are written after the close; nothing is decided until 100 firings or 2027-12-31."),
+  "2026-12-06-explosive-h3-otm-calls-forward": explosiveForward("2026-12-06-explosive-h3-otm-calls-forward", "H3: unusual short-dated out-of-the-money call volume, written down each session", "A forward record in the site's kv store, filled only while the Alpaca chain reader is connected; nothing is decided until 60 firings or 2027-12-31."),
+  "2026-12-06-explosive-h4-dealer-delta-forward": explosiveForward("2026-12-06-explosive-h4-dealer-delta-forward", "H4: dealer call delta as a share of shares outstanding", "Written down in advance. It cannot be measured with the site's free feeds yet: the chain feed carries no open interest. Nothing is recorded until a chain with open interest is stored.", "not yet run"),
+  "2026-12-06-explosive-h5-gap-rvol-5min-forward": explosiveForward("2026-12-06-explosive-h5-gap-rvol-5min-forward", "H5: gap-ups by first-five-minute volume, written down each session", "A forward record that fills over time in the site's kv store from the 2026-12-07 session; nothing is decided until 60 gap-ups in each volume group or 2027-12-31."),
+  "2026-12-06-explosive-h8-crypto-flush-forward": explosiveForward("2026-12-06-explosive-h8-crypto-flush-forward", "H8: crowded crypto longs and flushes, written down each day", "A forward record that fills over time in the site's kv store from the UTC day 2026-12-07; nothing is decided until 30 crowded-long onsets or 2028-06-30."),
+  "2026-12-06-h9-maker-taker-split": { file: "src/lib/h9-maker-taker-results.ts", exportName: "h9MakerTaker", name: "H9: on Kalshi, maker or taker at 1-9 and 91-99 cents, after fees", fields: ["registerId", "headline", "placeboPass", "cells.*.label", "cells.*.verdict"], read: async () => { const r = (await import("./h9-maker-taker-results.ts")).h9MakerTaker; const said = `${r.headline} Same archive and series as the 2 December fills test, so not independent of it; that test's verdict stands.`; if (r.placeboPass || r.cells.every((c) => readWord(c.verdict, "h9Cell") === "VOID")) return { registerId: r.registerId, verdict: "void", said }; const units = r.cells.map((c) => ({ label: c.label, ok: readWord(c.verdict, "h9Cell") === "PASSES", verdict: c.verdict.toLowerCase() })); return fromUnits(r.registerId, units.some((u) => u.ok), units, said); } },
+  "2026-12-06-h10-gap-sightings": { file: null, exportName: null, fields: [], name: "H10: how often prices lock in money after fees, and for how long", read: async () => ({ registerId: "2026-12-06-h10-gap-sightings", verdict: "running", said: "A descriptive forward record in the database from 2026-12-06: every spell of a gap that locked in money at live prices after fees, with how long it stayed open. No pass or fail; one reading ('lasting' or 'fleeting') is written on 2027-03-06." }) },
+  "2026-12-06-cross-venue-lead-lag": { file: null, exportName: null, fields: [], name: "Whether Polymarket or Kalshi moves first on the same bet", read: async () => ({ registerId: "2026-12-06-cross-venue-lead-lag", verdict: "running", said: "A forward record in the database from 2026-12-06: both exchanges' quotes for the same bet read in one run every ten minutes or more; judged at 2,000 intervals over 30 pairs or on 2027-06-30, and nothing has been judged yet." }) },
+  "2026-12-06-large-trade-imbalance": { file: null, exportName: null, fields: [], name: "Whether following large one-sided trades pays after costs", read: async () => ({ registerId: "2026-12-06-large-trade-imbalance", verdict: "running", said: "A forward record in the database from 2026-12-06: the public trade tapes of ten tracked markets per exchange per day; judged at 200 events in 30 markets or on 2027-06-30, and nothing has been judged yet." }) },
+  "2026-12-06-paper-market-making": { file: null, exportName: null, fields: [], name: "A paper market maker filled by the public tape", read: async () => ({ registerId: "2026-12-06-paper-market-making", verdict: "running", said: "A paper forward record in the database from 2026-12-06 (no order is ever placed): one contract rested at each side of the quote, filled only when the tape trades through it, held to settlement; judged at 300 settled fills in 40 markets or on 2027-06-30. The fill rule flatters: a real resting order queues behind others." }) },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */

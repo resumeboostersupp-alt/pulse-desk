@@ -36,6 +36,7 @@ export const WORDS = {
   weatherPick: ["BEAT", "TIE", "LOSES", "VOID"],
   exploderCandidate: ["CONFIRMED", "NOT REPEATED", "NOT CARRIED", "VOID", "DROPPED"],
   entrySpread: ["PASSES", "DOES NOT PASS", "TOO FEW TO TELL", "VOID"],
+  h9Cell: ["PASSES", "LOSES", "NO USABLE LEAN", "VOID"],
 } as const;
 
 export const LEADS = {

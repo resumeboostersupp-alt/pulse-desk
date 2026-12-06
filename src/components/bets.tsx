@@ -8,6 +8,7 @@ import { betsBacktest } from "@/lib/bets-backtest";
 import { betTrend } from "@/lib/bet-trend-results";
 import { BetForecastTests } from "@/components/bet-forecast-tests";
 import { BetGapsPanel } from "@/components/bet-gaps";
+import { BetsStrategy } from "@/components/bets-strategy";
 import { OutsideLedger } from "@/components/outside-ledger";
 import { BetPicks } from "@/components/bet-picks";
 import { BetsStatus } from "@/components/bets-status";
@@ -102,7 +103,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
  * for a field of candidates is the front-runner and for a single yes-or-no
  * bet is whichever side the price favors.
  */
-export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
+export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"; /** Takes the reader to the Tests tab, from the strategy view. */ onOpenTests?: () => void }) {
   const fetchQuestions = useServerFn(loadQuestions);
   const fetchRecord = useServerFn(loadBetRecord);
   const [q, setQ] = useState("");
@@ -533,6 +534,8 @@ export function BetsPage({ only }: { only?: "kalshi" | "polymarket" }) {
           </div>
         )}
       </Panel>
+
+      <BetsStrategy venue={only} onOpenTests={onOpenTests} />
 
       <Panel id="bet-extras" label="Is the market wrong?">
         <PanelHeader eyebrow="The proof, the record and the tests" title="Is the market wrong?">

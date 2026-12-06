@@ -121,6 +121,7 @@ import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
 import { EconomyExtras } from "@/components/economy-extras";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
+import { BetsStrategy } from "@/components/bets-strategy";
 import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
@@ -133,6 +134,7 @@ const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) 
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
+const ExplosiveResearch = lazy(() => import("@/components/explosive-research").then((m) => ({ default: m.ExplosiveResearch })));
 
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
@@ -969,21 +971,28 @@ export function Desk() {
         ) : tab === "portfolio" ? (
           <PortfolioPage now={portfolio} />
         ) : tab === "weather" ? (
-          <WeatherPage cities={weather} />
+          <>
+            <WeatherPage cities={weather} />
+            <div className="mt-4"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></div>
+          </>
         ) : tab === "props" ? (
           <>
             <PropsPage board={props} />
             <div className="mt-4"><NflPropsContext /></div>
           </>
         ) : tab === "econ" ? (
-          <Economy events={economy} />
+          <>
+            <Economy events={economy} />
+            <div className="mt-4"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></div>
+          </>
         ) : tab === "politics" ? (
-          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsSweepCard /></div></>
+          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
         ) : tab === "picks" ? (
           <Picks />
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the study…</p>}>
             <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
+            <div className="mb-4"><ExplosiveResearch /></div>
             <ExploderStudy />
           </Suspense>
         ) : tab === "cheap" ? (
@@ -1031,12 +1040,12 @@ export function Desk() {
         ) : tab === "sources" ? (
           <SourcesPage />
         ) : tab === "bets" ? (
-          <BetsPage />
+          <BetsPage onOpenTests={() => go("report")} />
         ) : tab === "kalshi" ? (
-          <BetsPage key="kalshi" only="kalshi" />
+          <BetsPage key="kalshi" only="kalshi" onOpenTests={() => go("report")} />
         ) : tab === "polymarket" ? (
           <>
-            <BetsPage key="polymarket" only="polymarket" />
+            <BetsPage key="polymarket" only="polymarket" onOpenTests={() => go("report")} />
             <div className="mt-4">
               <PolymarketHistory />
             </div>

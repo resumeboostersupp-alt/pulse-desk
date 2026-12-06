@@ -8,6 +8,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-06",
+    title: "Under $10 that stays up, a lighter database, 15 more free sources, a bets strategy view and the explosive-moves tests",
+    changes: [
+      { kind: "fix", text: "Under $10 keeps its lists when the database does not answer: the page shows the last saved copy, saved three times each weekday, and says so. The stocks lead each section; how the lists work folds away beneath them." },
+      { kind: "fix", text: "The database is woken far less. Open pages no longer nudge the collector, the timed pinger reaches the database only in two ten-minute windows an hour, and new indexes stop the bets table being read end to end on its most repeated lookups." },
+      { kind: "fix", text: "A blank closing price at the source for a coin's finished day now reads as skipped coins, not a failed collector run. No older bar is used in its place." },
+      { kind: "feature", text: "Fifteen more free sources, shown as untested context on nine tabs: BLS job openings, wages and prices and Treasury tax deposits on Economy; the Fed's dollar rates on Currencies; El Ni\u00f1o readings and the Drought Monitor on Weather; managed-money positions on Futures; market totals and open interest on Crypto; put/call ratios on Options; large Polymarket politics trades; ESPN QBR on NFL; the Reg SHO threshold list on Under $10." },
+      { kind: "feature", text: "A strategy view on the bets tabs: a guide to the strategy families with what this site has tested, market-quality columns (spread, spread after fees, depth, volume, time to close, settlement source) with a quality filter, a log of every price gap seen, warning flags before scheduled releases, and related questions grouped. Nothing is sized or placed." },
+      { kind: "feature", text: "Maker against taker on Kalshi history (registered 2026-12-06): makers buying at 91-99 cents made about 1.4 cents per dollar after fees and passed; the other three cells did not. The pass is narrow and uses the same archive as an earlier test that failed. Four forward tests start: cross-exchange lead and lag, large-trade imbalance, paper market making and how long price gaps last." },
+      { kind: "feature", text: "Research: explosive moves. Four of the owner's hypotheses tested on history: heavily shorted stocks, the biggest one-day rise and high-volume gap-ups all fail here; crypto flushes after crowded longs are inconclusive on 22 events. Heavily shorted stocks with an earnings day and a heavy first five minutes, unusual calls, five-minute gap volume and crypto flushes now record forward. Shown on the Explosive tab." },
+    ],
+  },
+  {
     date: "2026-12-05",
     title: "Breakout detection, a deeper Under $10, options lean, an NFL desk, cleaner prices and more markets",
     changes: [

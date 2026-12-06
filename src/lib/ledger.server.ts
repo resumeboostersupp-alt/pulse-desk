@@ -971,7 +971,10 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     const watched = await bets.watchGaps(sql, share(LIMITS.BETS_SHARES.gaps)).catch(failed("gap check"));
     // The forward record of outside sources: as many questions as its share of the run allows, each once a day.
     const outside = await import("@/lib/outside-ledger.server").then((m) => m.markOutside(sql, end)).catch(failed("outside marks"));
-    const note = `${refreshed} · ${graded} · ${watched} · ${outside}`;
+    // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
+    // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
+    const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
+    const note = `${refreshed} · ${graded} · ${watched} · ${outside} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;
@@ -1046,6 +1049,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "exploder forward": async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql),
     "grade exploder forward": async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql),
     "breakout forward": async (until) => (await import("@/lib/breakout-forward.server")).collectBreakoutForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    "explosive forward": async (until) => (await import("@/lib/explosive-forward.server")).collectExplosiveForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "cheap growth": async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql),
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
     "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
