@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { ingredientsOf, partsPresent, type Ingredient } from "@/lib/explosion-ingredients";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBreakoutChecklistFor, loadBreakoutRadarBoard, type BreakoutRadarView, type ChecklistLoad, type RadarLoad } from "@/lib/breakout.functions";
 import { loadExploderForwardBoard, type ExploderForwardLoad } from "@/lib/exploder-forward.functions";
@@ -194,9 +195,12 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
   const load = useRadar();
   const [kind, setKind] = useState<ListKind>("equity");
   const [onlyPassed, setOnlyPassed] = useState(false);
+  const [byIngredients, setByIngredients] = useState(true);
   const v = load?.view ?? null;
-  const list = useMemo(() => (v?.radar ? radarList(v.radar.rows, kind, v.tally) : []), [v, kind]);
-  const shown = onlyPassed ? list.filter((x) => (x.bc.count ?? 0) > 0) : list;
+  const list = useMemo(() => (v?.radar ? radarList(v.radar.rows, kind, v.tally).map((x) => ({ ...x, ing: ingredientsOf(x.r) })) : []), [v, kind]);
+  const filtered = onlyPassed ? list.filter((x) => (x.bc.count ?? 0) > 0) : list;
+  // "Most ingredients first": rows with fuel, spark and confirmation together lead; ties keep the radar's own order.
+  const shown = byIngredients ? filtered.map((x, i) => ({ x, i, n: partsPresent(x.ing) })).sort((a, b) => b.n - a.n || a.i - b.i).map((y) => y.x) : filtered;
   return (
     <Panel label="Explosion radar">
       <PanelHeader eyebrow="Explosion radar" title="What trips the breakout rules today" aside={v?.radar ? <span className="text-xs text-muted">Session {v.radar.day}</span> : null}>
@@ -212,6 +216,9 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
           <label className="ml-auto flex min-h-9 items-center gap-2 text-xs text-muted">
             <input type="checkbox" checked={onlyPassed} onChange={(e) => setOnlyPassed(e.target.checked)} /> Only rows with a passed rule
           </label>
+          <label className="flex min-h-9 items-center gap-2 text-xs text-muted">
+            <input type="checkbox" checked={byIngredients} onChange={(e) => setByIngredients(e.target.checked)} /> Most ingredients first
+          </label>
         </div>
         {load === undefined && <p className="text-muted">Reading the stored session…</p>}
         {(load === null || load?.unavailable) && <p className="text-muted">{load?.unavailable ?? "The radar did not load."}</p>}
@@ -219,7 +226,7 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
         {v?.radar && !shown.length && <p className="text-muted">Nothing on the list trips {onlyPassed ? "a passed rule" : "any rule"} for {KIND_WORDS[kind].toLowerCase()} this session.</p>}
         {shown.length > 0 && (
           <ul className="divide-y divide-border rounded-lg border border-border">
-            {shown.map(({ r, trips, bc }) => (
+            {shown.map(({ r, trips, bc, ing }) => (
               <li key={r.id} className="space-y-1 px-3 py-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" className="font-medium text-primary hover:underline" onClick={() => onOpen?.({ id: r.id, name: r.name, kind: r.kind })}>
@@ -229,6 +236,7 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
                   <span className="font-mono text-xs">{money(r.close)}</span>
                   {bc.of > 0 && <Pill tone={(bc.count ?? 0) > 0 ? "accent" : "muted"} title={`${RULE_VERSION}: passed rules tripped now`}>{bc.count == null ? dash : `${bc.count} of ${bc.of} passed`}</Pill>}
                 </div>
+                <IngredientLine list={ing} />
                 <ul className="flex flex-wrap gap-1.5">
                   {trips.map((s) => (
                     <li key={s.id}>
@@ -245,6 +253,7 @@ export function ExplosionRadar({ onOpen }: { onOpen?: (row: { id: string; name: 
         )}
         <Fold summary="How this radar works" hint="tests, records and limits" inset>
           <div className="space-y-3">
+            <p className="text-xs text-muted">Fuel, spark and confirmation follow the explosive-moves research: fuel is pressure already built up (heavy short interest, a tight setup), the spark is what sets it off (a breakout day, a new high), confirmation is the market joining in (heavy volume, strength against its kind, more buying days). They are descriptions of today's row, untested as a set and used in no score; the rule pills below them carry the tested results.</p>
             <p className="text-xs text-muted">{NOT_A_FORECAST}</p>
             {v && <p className="text-xs text-muted">{forwardLine(v)}</p>}
             <p className="text-xs text-muted">{VOLUME_NOTE} The list is the board's stocks and funds, the coins with Yahoo daily history and the futures; ranks are among the list's markets of the same kind. "x vs y" is how often a sharp rise followed on history against all of that kind on the same days.</p>
@@ -358,5 +367,24 @@ export function BreakoutWatchlist({ onOpen }: { onOpen?: (row: { id: string; nam
         </Fold>
       </div>
     </Panel>
+  );
+}
+
+const PART_WORDS: Record<Ingredient["part"], string> = { fuel: "Fuel", spark: "Spark", confirmation: "Confirmation" };
+
+/** Fuel, spark and confirmation for one radar row, each part shown only when something is present. */
+function IngredientLine({ list }: { list: Ingredient[] }) {
+  if (!list.length) return null;
+  const parts = (["fuel", "spark", "confirmation"] as const).map((p) => ({ p, items: list.filter((i) => i.part === p) })).filter((x) => x.items.length);
+  return (
+    <p className="text-xs">
+      {parts.map(({ p, items }, k) => (
+        <span key={p}>
+          {k > 0 && <span className="text-muted"> · </span>}
+          <span className="font-medium">{PART_WORDS[p]}:</span> <span className="text-muted">{items.map((i) => i.text).join(", ")}</span>
+        </span>
+      ))}
+      {parts.length === 3 && <span className="ml-1"><Pill tone="accent">all three</Pill></span>}
+    </p>
   );
 }
