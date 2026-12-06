@@ -11,6 +11,7 @@ import { BetGapsPanel } from "@/components/bet-gaps";
 import { BetsStrategy } from "@/components/bets-strategy";
 import { OutsideLedger } from "@/components/outside-ledger";
 import { BetPicks } from "@/components/bet-picks";
+import { MarketBoard } from "@/components/bet-board";
 import { BetsStatus } from "@/components/bets-status";
 import type { BetGaps, BetRecord, QuestionRow } from "@/lib/bets.server";
 import { crowdResults } from "@/lib/crowd-results";
@@ -380,6 +381,9 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
           </div>
         )}
       </header>
+
+      {/* Each exchange's tab leads with its markets: movers, new, closing, most traded, subjects and filters (bet-board.tsx). */}
+      {only && <MarketBoard venue={only} />}
 
       <BetPicks only={only} />
 

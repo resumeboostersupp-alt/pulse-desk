@@ -1,0 +1,463 @@
+// The market board that leads the Kalshi and Polymarket tabs (owner 2026-12-06: "lets also update our kalshi and
+// polymarket tabs"). Data first: the biggest movers, newly listed markets, what closes in the next day, the most
+// traded, and the site's tested picks only where a test passed. Then the subjects with counts and filters, each
+// market opening in place with its quote, spread after fees, depth, open interest, rules, a week's chart with the
+// outside view, how often markets at its price came true and the same bet on the other exchange. Method is folded.
+// Display only: nothing here places an order, sizes a stake or advises anyone. Missing figures show "–".
+import { useEffect, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadBigTrades, loadEventView, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
+import type { BoardRowOut, EventView, MarketBoard as Board, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
+import { FILTERS, FILTER_NAMES, SUBJECTS, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { ProbChart } from "@/components/polymarket-history";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Fold } from "@/components/ui/fold";
+import { Status } from "@/components/ui/status";
+import { closesText } from "@/components/ui/bet-format";
+
+const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
+const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
+
+const et = (iso: string | null | undefined) => {
+  if (!iso) return "–";
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t)) return "–";
+  return `${new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
+};
+const cents = (p: number | null | undefined, d = 0) => (p == null || !Number.isFinite(p) ? "–" : `${(p * 100).toFixed(p > 0 && (p < 0.01 || p > 0.99) ? 1 : d)}¢`);
+const pts = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0)} pts`);
+const usd = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(x >= 1e4 ? 0 : 1)}K` : `$${Math.round(x)}`);
+const count = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : `${Math.round(x)}`);
+const label = (r: { event: string; outcome: string }) => (r.outcome && r.outcome !== r.event && !r.event.endsWith(r.outcome) ? `${r.event}: ${r.outcome}` : r.event);
+const chip = (on: boolean) => `min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm ${on ? "border-primary bg-primary/15 text-fg" : "border-border text-muted hover:text-fg"}`;
+const volText = (r: BoardRowOut) => (r.venue === "kalshi" ? `${count(r.volumeDay)} contracts (${usd(r.dollarsDay)})` : usd(r.volumeDay));
+
+/** One fact in a market's opened view: a name and a value, "–" when missing. */
+function Fact({ name, value, note }: { name: string; value: ReactNode; note?: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted">{name}</dt>
+      <dd className="font-mono text-sm">{value}</dd>
+      {note ? <dd className="text-[11px] leading-snug text-muted">{note}</dd> : null}
+    </div>
+  );
+}
+
+/** Cumulative depth of Kalshi's book: Yes bids to the left of the price, Yes offers (No bids turned round) to the right. */
+function DepthChart({ depth }: { depth: Depth }) {
+  const all = [...depth.bids, ...depth.asks];
+  if (!all.length) return <p className="text-xs text-muted">– no resting orders listed</p>;
+  const w = 300;
+  const h = 70;
+  const lo = Math.min(...all.map((l) => l.price));
+  const hi = Math.max(...all.map((l) => l.price));
+  const span = Math.max(0.01, hi - lo);
+  const top = Math.max(...all.map((l) => l.total));
+  const x = (p: number) => 4 + ((p - lo) / span) * (w - 8);
+  const y = (q: number) => h - 2 - (q / top) * (h - 6);
+  const steps = (levels: Depth["bids"]) => levels.map((l) => `${x(l.price).toFixed(1)},${y(l.total).toFixed(1)}`).join(" ");
+  const text = `Order book depth: ${depth.bids.length} bid levels from ${cents(depth.bids[0]?.price)} down, ${count(depth.bids.at(-1)?.total)} contracts in all; ${depth.asks.length} offer levels from ${cents(depth.asks[0]?.price)} up, ${count(depth.asks.at(-1)?.total)} contracts in all`;
+  return (
+    <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={text} className="block max-w-sm">
+      <title>{text}</title>
+      {depth.bids.length > 0 && <polyline points={steps(depth.bids)} fill="none" stroke="var(--color-up)" strokeWidth={1.5} />}
+      {depth.asks.length > 0 && <polyline points={steps(depth.asks)} fill="none" stroke="var(--color-down)" strokeWidth={1.5} />}
+    </svg>
+  );
+}
+
+/** Every stored market of one event: a stacked bar of the chances and, for a one-winner field, the sum check. */
+function EventPanel({ venue, eventId }: { venue: string; eventId: string }) {
+  const read = useServerFn(loadEventView);
+  const [view, setView] = useState<EventView | Failed | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    read({ data: { venue, eventId } }).then((v) => live && setView(v)).catch(() => live && setView({ failed: "This event could not be read just now." }));
+    return () => {
+      live = false;
+    };
+  }, [read, venue, eventId]);
+  if (view === undefined) return <p className="text-sm text-muted">Loading every market of this event…</p>;
+  if (view === null) return <p className="text-sm text-muted">This event is no longer in the stored list.</p>;
+  if (isFailed(view)) return <p className="text-sm text-down">{view.failed}</p>;
+  const colours = ["var(--color-primary)", "var(--color-up)", "var(--color-down)", "#8b5cf6", "#f59e0b", "#06b6d4", "var(--color-muted)"];
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">{view.title} <span className="font-normal text-muted">· {view.outcomes.length} stored markets · {VENUE[view.venue]}, stored {et(view.seenAt)}</span></p>
+      {view.stack.length > 0 && (
+        <>
+          <div className="flex h-5 w-full overflow-hidden rounded" role="img" aria-label={`Chances: ${view.stack.map((s) => `${s.label} ${cents(s.price)}`).join(", ")}`}>
+            {view.stack.map((s, i) => (
+              <span key={s.label} style={{ width: `${(s.share * 100).toFixed(2)}%`, background: colours[i % colours.length] }} title={`${s.label} ${cents(s.price)}`} />
+            ))}
+          </div>
+          <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            {view.stack.map((s, i) => (
+              <li key={s.label} className="flex items-center gap-1">
+                <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: colours[i % colours.length] }} />
+                {s.label} <span className="font-mono">{cents(s.price)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {view.sum && (
+        <p className={`rounded-lg px-3 py-2 text-sm ${view.sum.under ? "bg-up/10" : "bg-surface-2"}`}>
+          Sum check (one of these must win, so one Yes of each pays exactly $1):{" "}
+          {view.sum.asks == null
+            ? `– only ${view.sum.quoted} of ${view.sum.of} outcomes have an asking price, so the field cannot be summed.`
+            : <>Yes asks add up to <span className="font-mono">{cents(view.sum.asks, 1)}</span>, <span className="font-mono">{cents(view.sum.asksAfterFees, 1)}</span> with a one-contract fee on each.{view.sum.under ? ` Under $1 after fees: seen at ${et(view.seenAt)}, may be gone. Stored quotes; sizes may be a few contracts.` : " Not under $1 after fees."}</>}
+          <span className="block text-xs text-muted">Prices add up to {cents(view.sum.prices, 1)}.</span>
+        </p>
+      )}
+      <ul className="divide-y divide-border rounded-lg border border-border text-sm">
+        {view.outcomes.slice(0, 40).map((o) => (
+          <li key={o.id} className="flex flex-wrap items-center justify-between gap-x-3 px-3 py-1.5">
+            <span className="min-w-0 flex-1">{o.outcome}</span>
+            <span className="font-mono text-xs text-muted">bid {cents(o.bid)} · ask {cents(o.ask)}</span>
+            <span className="w-12 text-right font-mono">{cents(o.price)}</span>
+          </li>
+        ))}
+      </ul>
+      {view.outcomes.length > 40 && <p className="text-xs text-muted">The first 40 of {view.outcomes.length}, most likely first.</p>}
+    </div>
+  );
+}
+
+/** One market, opened: every figure the brief lists, the stored ones at once and the exchange's own on arrival. */
+function MarketDetail({ row }: { row: BoardRowOut }) {
+  const read = useServerFn(loadMarketExtras);
+  const [extras, setExtras] = useState<MarketExtras | Failed | undefined>(undefined);
+  const [eventOpen, setEventOpen] = useState(false);
+  useEffect(() => {
+    let live = true;
+    read({ data: { venue: row.venue, id: row.id } }).then((x) => live && setExtras(x)).catch(() => live && setExtras({ failed: "The exchange's figures could not be read just now." }));
+    return () => {
+      live = false;
+    };
+  }, [read, row.venue, row.id]);
+  const x = extras && !isFailed(extras) ? extras : null;
+  const cal = x?.cal ?? row.cal;
+  const oi = x?.openInterest ?? row.openInterest;
+  const oiText = oi == null ? "–" : (x?.openInterestUnit ?? (row.openInterest != null ? "contracts" : null)) === "dollars" ? usd(oi) : `${count(oi)} contracts`;
+  const venue = VENUE[row.venue];
+  return (
+    <div className="space-y-3 rounded-xl border border-border bg-bg p-3 sm:p-4">
+      <p className="text-xs text-muted">Quote from {venue}'s list, stored {et(row.seenAt)}.{x ? ` Exchange figures below read ${et(x.at)}.` : ""}</p>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+        <Fact name="Yes bid / ask" value={`${cents(row.bid)} / ${cents(row.ask)}`} />
+        <Fact name="Spread" value={cents(row.spread, 1)} />
+        <Fact name="Spread after fees" value={cents(row.spreadAfterFees, 1)} note="buy at the ask, sell at the bid, one-contract taker fee each way" />
+        <Fact name="Depth at best" value={row.bidSize == null && row.askSize == null ? "–" : `${count(row.bidSize)} / ${count(row.askSize)}`} note={row.venue === "polymarket" ? "Polymarket's list gives no sizes" : "contracts at the bid / ask"} />
+        <Fact name="Traded, 24h" value={volText(row)} />
+        <Fact name="Open interest" value={oiText} />
+        <Fact name="Closes" value={<span suppressHydrationWarning>{closesText(row.closesAt)}</span>} note={et(row.closesAt)} />
+        <Fact name="Settles by" value={row.settles || "–"} note={<>{x?.sources.map((s) => (s.url ? <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="mr-2 text-primary underline">{s.name || "source"} ↗</a> : <span key={s.name} className="mr-2">{s.name}</span>))}{row.url ? <a href={row.url} target="_blank" rel="noreferrer" className="text-primary underline">rules on {venue} ↗</a> : null}</>} />
+      </dl>
+      <div>
+        <p className="text-xs text-muted">A week of the Yes price{x?.historyNote ? ` (${x.historyNote})` : ""}; the dashed line and band are the outside view.</p>
+        {extras === undefined ? <p className="text-sm text-muted">Asking {venue} for the week's prices…</p> : <ProbChart xs={x?.history ?? []} view={cal} resolved={null} closed={false} />}
+        <p className="mt-1 text-xs">
+          {cal ? <>Markets at this price came true <span className="font-mono">{Math.round(cal.came * 100)} in 100</span> (95% range {Math.round(cal.lo * 100)}–{Math.round(cal.hi * 100)}, {cal.n.toLocaleString("en-US")} markets priced {Math.round(cal.from * 100)}–{Math.round(cal.to * 100)}¢).</> : "Markets at this price came true: – (no price, or too few settled markets at it)."}
+          {cal ? <span className="block text-[11px] text-muted">Source: {cal.source}. Descriptive; not a forecast for this market.</span> : null}
+        </p>
+      </div>
+      <div className="rounded-lg bg-surface-2/60 px-3 py-2 text-sm">
+        {row.other ? (
+          <>
+            Same bet on {VENUE[row.other.venue]}: <span className="font-mono">{cents(row.other.price)}</span> (bid {cents(row.other.bid)} · ask {cents(row.other.ask)}, stored {et(row.other.seenAt)}). Gap <span className="font-mono">{pts(row.other.gap)}</span>; holding both sides at the asks ({row.other.way ?? "–"}) {row.other.afterFees == null ? "–" : row.other.afterFees > 0 ? <>pays <span className="font-mono text-up">{cents(row.other.afterFees, 1)}</span> a pair after fees</> : <>costs <span className="font-mono">{cents(-row.other.afterFees, 1)}</span> a pair more than it pays, after fees</>}. <span className="text-muted">Rules may differ.</span>
+            {row.other.url ? <a href={row.other.url} target="_blank" rel="noreferrer" className="ml-1 text-primary underline">Open ↗</a> : null}
+          </>
+        ) : (
+          <span className="text-muted">Same bet on {row.venue === "kalshi" ? "Polymarket" : "Kalshi"}: – (no market there whose question and outcome match word for word).</span>
+        )}
+      </div>
+      {row.venue === "kalshi" && (
+        <div className="space-y-2">
+          <p className="text-sm">
+            Fee per order at the ask ({cents(row.ask)}):{" "}
+            {x?.feeCents ? x.feeCents.map((f) => `${f.contracts} contract${f.contracts === 1 ? "" : "s"} ${f.cents}¢`).join(" · ") : "–"}
+            <span className="block text-xs text-muted">Kalshi's taker fee, 7¢ × price × (1 − price) a contract, rounded up to the cent for each order.</span>
+          </p>
+          <div>
+            <p className="text-xs text-muted">Order book depth (green: Yes bids; red: Yes offers, from No bids turned round)</p>
+            {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <DepthChart depth={x.depth} /> : <p className="text-sm text-muted">–</p>}
+          </div>
+          {x && x.series.length > 0 && (
+            <Fold inset summary="This series' settled markets" hint={`${x.series.length} most recent`}>
+              <ul className="space-y-1 text-xs">
+                {x.series.map((s) => (
+                  <li key={s.ticker} className="flex flex-wrap justify-between gap-x-2">
+                    <span className="min-w-0 flex-1">{s.title || s.ticker}</span>
+                    <span className="font-mono text-muted">{et(s.closedAt)} · last {cents(s.last)} · {s.result ? (s.result === "yes" ? "Yes" : "No") : "–"}</span>
+                  </li>
+                ))}
+              </ul>
+            </Fold>
+          )}
+        </div>
+      )}
+      {row.venue === "polymarket" && x && (
+        <div className="space-y-1 text-sm">
+          <p>Top 10 holders of Yes hold: <span className="font-mono">{x.holders ? `${Math.round(x.holders.top10Share * 100)}%` : "–"}</span>{x.holders ? <span className="text-muted"> of {x.holders.holders.toLocaleString("en-US")} holders listed{x.holders.basis === "partial" ? " (an upper bound: not every holder was listed)" : ""}</span> : null}</p>
+          <p>Largest trades in 24h: {x.trades.length ? x.trades.map((t) => `${t.side === "BUY" ? "bought" : "sold"} ${usd(t.usd)} of ${t.outcome} at ${cents(t.price)}`).join("; ") : "–"}</p>
+          <p className="text-xs text-muted">From Polymarket's public data API. Facts only: nothing tested here says large traders know better.</p>
+        </div>
+      )}
+      {x?.rules ? (
+        <Fold inset summary="Rules as listed" hint="settlement wording">
+          <p className="text-xs">{x.rules}</p>
+        </Fold>
+      ) : null}
+      {x?.note ? <p className="text-xs text-muted">{x.note}</p> : null}
+      {isFailed(extras) ? <p className="text-xs text-down">{extras.failed}</p> : null}
+      <button type="button" onClick={() => setEventOpen((o) => !o)} aria-expanded={eventOpen} className="min-h-11 rounded-full border border-border px-4 text-sm text-primary hover:bg-surface-2">
+        {eventOpen ? "Hide the whole event" : "See every market of this event"}
+      </button>
+      {eventOpen && <EventPanel venue={row.venue} eventId={row.eventId} />}
+    </div>
+  );
+}
+
+/** One market on one line; pressing it opens the detail in place. */
+function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
+  return (
+    <li className={open ? "bg-surface-2/40" : ""}>
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center justify-between gap-3 px-3 py-2 text-left sm:px-4">
+        <span className="min-w-0">
+          <span className="block text-sm leading-snug">{label(row)}</span>
+          <span className="mt-0.5 block text-xs text-muted">
+            {extra ? <>{extra} · </> : null}
+            {volText(row)} 24h · <span suppressHydrationWarning>{closesText(row.closesAt)}</span>
+          </span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="block font-mono text-sm">Yes {cents(row.price)}</span>
+          <span className="block text-[11px] text-muted">stored {et(row.seenAt).replace(/^[A-Z][a-z]{2} \d+, /, "")}</span>
+        </span>
+      </button>
+      {open && <div className="px-3 pb-3 sm:px-4"><MarketDetail row={row} /></div>}
+    </li>
+  );
+}
+
+function LeadList({ title, hint, rows, extra, openId, setOpen, empty }: { title: string; hint: string; rows: BoardRowOut[]; extra: (r: BoardRowOut) => ReactNode; openId: string | null; setOpen: (id: string | null) => void; empty: string }) {
+  return (
+    <div className="min-w-0 rounded-xl border border-border">
+      <p className="border-b border-border px-3 py-2 sm:px-4"><span className="text-sm font-semibold">{title}</span> <span className="text-xs text-muted">· {hint}</span></p>
+      {rows.length ? (
+        <ul className="divide-y divide-border">
+          {rows.map((r) => (
+            <MarketLine key={`${title}-${r.id}`} row={r} extra={extra(r)} open={openId === `${title}|${r.id}`} onToggle={() => setOpen(openId === `${title}|${r.id}` ? null : `${title}|${r.id}`)} />
+          ))}
+        </ul>
+      ) : (
+        <p className="px-4 py-3 text-sm text-muted">{empty}</p>
+      )}
+    </div>
+  );
+}
+
+function ResolvedFold({ venue }: { venue: "kalshi" | "polymarket" }) {
+  const read = useServerFn(loadResolvedRecent);
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<ResolvedView | Failed | undefined>(undefined);
+  useEffect(() => {
+    if (!open || view !== undefined) return;
+    read({ data: { venue } }).then(setView).catch(() => setView({ failed: "The resolved markets could not be read just now." }));
+  }, [open, view, read, venue]);
+  const v = view && !isFailed(view) ? view : null;
+  const list = (rows: ResolvedView["site"]) => (
+    <ul className="divide-y divide-border text-sm">
+      {rows.slice(0, 25).map((r) => (
+        <li key={`${r.source}-${r.id}`} className="flex flex-wrap items-center justify-between gap-x-3 py-1.5">
+          <span className="min-w-0 flex-1">{r.title}</span>
+          <span className="font-mono text-xs text-muted">{et(r.closedAt)} · day before {cents(r.before)} · <span className={r.yes ? "text-up" : "text-down"}>{r.yes ? "Yes" : "No"}</span></span>
+        </li>
+      ))}
+    </ul>
+  );
+  const brierText = (b: ResolvedView["siteBrier"]) => (b.score == null ? "–" : `${b.score.toFixed(3)} over ${b.n} markets`);
+  return (
+    <Fold inset className="mt-3" summary="Resolved in the last 7 days" hint="the price a day before close against what happened" open={open} onToggle={setOpen}>
+      {!view ? <p className="text-muted">Loading…</p> : isFailed(view) ? <p className="text-down">{view.failed}</p> : (
+        <div className="space-y-3">
+          <div>
+            <p className="font-medium">This site's own record <span className="font-normal text-muted">· Brier {brierText(v!.siteBrier)}</span></p>
+            {v!.site.length ? list(v!.site) : <p className="text-muted">– No market this site wrote a price for a day ahead has settled in the last 7 days.</p>}
+          </div>
+          {venue === "polymarket" && (
+            <div>
+              <p className="font-medium">Polymarket's own list of closed markets <span className="font-normal text-muted">· Brier {brierText(v!.exchangeBrier)} · read {et(v!.exchangeReadAt)}</span></p>
+              {v!.exchangeNote ? <p className="text-xs text-muted">{v!.exchangeNote}</p> : null}
+              {v!.exchange.length ? list(v!.exchange) : <p className="text-muted">–</p>}
+            </div>
+          )}
+          <p className="text-xs text-muted">Brier is the average of (price − result)², where the result is 1 for Yes and 0 for No: 0 is perfect, 0.25 is what a flat 50¢ on everything scores. Descriptive only, from the markets listed; it grades no pick and is not a test.</p>
+        </div>
+      )}
+    </Fold>
+  );
+}
+
+function BigTradesFold() {
+  const read = useServerFn(loadBigTrades);
+  const [open, setOpen] = useState(false);
+  const [view, setView] = useState<Awaited<ReturnType<typeof loadBigTrades>> | undefined>(undefined);
+  useEffect(() => {
+    if (!open || view !== undefined) return;
+    read().then(setView).catch(() => setView({ failed: "Polymarket's largest trades could not be read just now." }));
+  }, [open, view, read]);
+  const v = view && !isFailed(view) ? view : null;
+  return (
+    <Fold inset className="mt-3" summary="Polymarket's largest trades in the last 24 hours" hint="every market, $10,000 or more" open={open} onToggle={setOpen}>
+      {!view ? <p className="text-muted">Loading…</p> : isFailed(view) ? <p className="text-down">{view.failed}</p> : (
+        <div className="space-y-2">
+          {v!.note ? <p className="text-xs text-muted">{v!.note}</p> : null}
+          {v!.data?.trades.length ? (
+            <ul className="divide-y divide-border text-sm">
+              {v!.data.trades.map((t, i) => (
+                <li key={`${t.tx}-${i}`} className="py-1.5">
+                  <span className="block">{t.slug ? <a href={`https://polymarket.com/event/${encodeURIComponent(t.slug)}`} target="_blank" rel="noreferrer" className="underline underline-offset-2">{t.title || t.slug}</a> : t.title || "–"}</span>
+                  <span className="font-mono text-xs text-muted">{t.side === "BUY" ? "bought" : "sold"} {usd(t.usd)} of {t.outcome} at {cents(t.price)} · {et(t.at)}{t.tx ? <> · <a href={`https://polygonscan.com/tx/${t.tx}`} target="_blank" rel="noreferrer" className="text-primary underline">on-chain record ↗</a></> : null}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="text-muted">–</p>}
+          <p className="text-xs text-muted">From Polymarket's public trades list, read {et(v!.readAt)}{v!.data && v!.data.covers < 24 ? `; the list reached back only ${v!.data.covers.toFixed(1)} hours, so these are the largest of that stretch` : ""}. Wallets are left out. Facts only: following large trades is under a forward test that has not decided.</p>
+        </div>
+      )}
+    </Fold>
+  );
+}
+
+/** The board at the top of one exchange's tab. Reads the stored list (shared five minutes on the server); never polls. */
+export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
+  const read = useServerFn(loadMarketBoard);
+  const [subject, setSubject] = useState("");
+  const [filter, setFilter] = useState<BoardFilter | "">("");
+  const [offset, setOffset] = useState(0);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setBusy(true);
+    read({ data: { venue, subject, filter, offset } })
+      .then((b) => {
+        if (!live) return;
+        if (isFailed(b)) setFailed(b.failed);
+        else {
+          setBoard(b);
+          setFailed(null);
+        }
+      })
+      .catch(() => live && setFailed("The market board could not be read just now."))
+      .finally(() => live && setBusy(false));
+    return () => {
+      live = false;
+    };
+  }, [read, venue, subject, filter, offset, attempt]);
+  const name = VENUE[venue];
+  const shown = subject ? board?.subjects.find((s) => s.subject === subject) : null;
+  const allN = board?.subjects.reduce((s, c) => s + c.n, 0) ?? 0;
+  const filterN = (f: BoardFilter) => (shown ? shown.filters[f] : board?.subjects.reduce((s, c) => s + c.filters[f], 0) ?? 0);
+  return (
+    <Panel label={`${name} markets now`}>
+      <PanelHeader eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title={`${name} markets now`}>
+        What moved, what is new, what closes today and what trades most, read from {name}'s own list. Press a market for its quote, costs, chart and the same bet elsewhere.
+      </PanelHeader>
+      {failed && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pr-4">
+          <Status kind="error">{failed}</Status>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className="ml-4 min-h-11 rounded-md border border-border px-3 text-sm text-primary">Try again</button>
+        </div>
+      )}
+      {!board && !failed && <Status kind="loading">Loading the stored {name} list…</Status>}
+      {board && (
+        <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <LeadList title="Biggest movers" hint="24h move, with volume" rows={board.lead.movers} openId={openId} setOpen={setOpenId} empty="– No market moved two points or more on $500 or more of trading." extra={(r) => <span>24h <span className={`font-mono ${(r.changeDay ?? 0) > 0 ? "text-up" : "text-down"}`}>{pts(r.changeDay)}</span> · 1h <span className="font-mono">{pts(r.changeHour)}</span></span>} />
+            <LeadList title="Newly listed" hint="opened in the last 3 days" rows={board.lead.fresh} openId={openId} setOpen={setOpenId} empty="– No market opened in the last 3 days, or the list has not yet stored opening times (filled from the next refresh)." extra={(r) => <span>listed {et(r.listedAt)}</span>} />
+            <LeadList title="Closing in the next 24h" hint="most traded first" rows={board.lead.closing} openId={openId} setOpen={setOpenId} empty="– Nothing stored closes in the next 24 hours." extra={(r) => <span>closes {et(r.closesAt)}</span>} />
+            <LeadList title="Highest volume" hint="24h, in dollars" rows={board.lead.volume} openId={openId} setOpen={setOpenId} empty="–" extra={(r) => <span>spread {cents(r.spread, 1)}</span>} />
+          </div>
+          <div className="rounded-xl border border-border px-3 py-2 sm:px-4">
+            <p className="text-sm font-semibold">The site's tested picks</p>
+            {board.picks.rows.length ? (
+              <ul className="divide-y divide-border">
+                {board.picks.rows.map((r) => (
+                  <MarketLine key={`pick-${r.id}`} row={r} open={openId === `pick|${r.id}`} onToggle={() => setOpenId(openId === `pick|${r.id}` ? null : `pick|${r.id}`)} />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm"><span className="font-medium">Untested.</span> <span className="text-muted">No test of picking {name} markets has passed, so the site picks nothing here. The price is the best estimate available.</span></p>
+            )}
+            <ul className="mt-1 space-y-0.5 text-xs text-muted">
+              {board.picks.tests.map((t) => (
+                <li key={t.id}><span className={t.verdict === "passed" ? "text-up" : "text-fg/80"}>{t.verdict === "passed" ? "Passed" : t.verdict === "running" ? "Running" : "Did not pass"}</span>: {t.name}. {t.said}</li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <div role="group" aria-label="Subject" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+              <button type="button" aria-pressed={!subject} onClick={() => { setSubject(""); setOffset(0); }} className={chip(!subject)}>All <span className="ml-1 font-mono text-xs opacity-70">{allN.toLocaleString("en-US")}</span></button>
+              {SUBJECTS.map((s) => {
+                const n = board.subjects.find((c) => c.subject === s)?.n ?? 0;
+                return (
+                  <button key={s} type="button" aria-pressed={subject === s} onClick={() => { setSubject(s); setOffset(0); }} className={chip(subject === s)}>
+                    {s} <span className="ml-1 font-mono text-xs opacity-70">{n.toLocaleString("en-US")}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div role="group" aria-label="Filter" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+              <button type="button" aria-pressed={!filter} onClick={() => { setFilter(""); setOffset(0); }} className={chip(!filter)}>No filter</button>
+              {FILTERS.map((f) => (
+                <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setFilter(f); setOffset(0); }} className={chip(filter === f)}>
+                  {FILTER_NAMES[f]} <span className="ml-1 font-mono text-xs opacity-70">{filterN(f).toLocaleString("en-US")}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-xl border border-border">
+            <p className="border-b border-border px-3 py-2 text-sm text-muted sm:px-4" aria-live="polite">
+              {subject || "Every subject"}{filter ? ` · ${FILTER_NAMES[filter]}` : ""} · {board.total.toLocaleString("en-US")} open markets, most traded first
+            </p>
+            {board.rows.length ? (
+              <ul className="divide-y divide-border">
+                {board.rows.map((r) => (
+                  <MarketLine key={`row-${r.id}`} row={r} extra={<span>{r.subject}{r.other ? " · on both exchanges" : ""}</span>} open={openId === `row|${r.id}`} onToggle={() => setOpenId(openId === `row|${r.id}` ? null : `row|${r.id}`)} />
+                ))}
+              </ul>
+            ) : (
+              <p className="px-4 py-3 text-sm text-muted">– No open market here passes this filter.</p>
+            )}
+            {board.total > 30 && (
+              <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-1 text-sm text-muted">
+                <span>{board.offset + 1}–{Math.min(board.offset + 30, board.total)} of {board.total.toLocaleString("en-US")}</span>
+                <span className="flex gap-3">
+                  <button type="button" disabled={board.offset === 0} onClick={() => setOffset(Math.max(0, board.offset - 30))} className="min-h-11 px-2 text-primary disabled:text-muted">← Earlier</button>
+                  <button type="button" disabled={board.offset + 30 >= board.total || board.offset >= 1970} onClick={() => setOffset(board.offset + 30)} className="min-h-11 px-2 text-primary disabled:text-muted">More →</button>
+                </span>
+              </div>
+            )}
+          </div>
+          <ResolvedFold venue={venue} />
+          {venue === "polymarket" && <BigTradesFold />}
+          <Fold inset className="mt-3" summary="How this board works" hint="where each figure comes from">
+            <div className="space-y-2 text-xs text-muted">
+              <p>Every quote is {name}'s own, from the list this site stores every half hour (the time is on each line); the opened market adds what {name} answers at that moment. Volume is the last 24 hours: Kalshi counts contracts, shown beside their value at the price; Polymarket counts dollars. "–" means the figure is missing.</p>
+              <p>Biggest movers: the day's move by {name}'s own figure, at least {board.rule.moverMin * 100} points, on at least ${board.rule.moverMinDollars} of trading; the hour's move is Polymarket's own figure (Kalshi gives none). Newly listed: opened for trading in the last {board.rule.newHours} hours. Filters: closing within {board.rule.closingHours} hours; a spread of {board.rule.maxSpread * 100}¢ or less; ${board.rule.minDollarsDay.toLocaleString("en-US")} or more traded in a day; a market on the other exchange whose question and outcome match word for word; a site model (an outside source wrote a chance for it in the last 2 days, tested or not).</p>
+              <p>Spread after fees is buying one Yes at the ask and selling it back at the bid with a one-contract taker fee each way. The gap to the other exchange holds both sides at the asking prices with a fee on each leg; the two exchanges' rules may differ, so a gap may not be the same bet.</p>
+              <p>"Markets at this price came true N in 100" is descriptive: {venue === "kalshi" ? "the archive calibration atlas (register 2026-12-02-archive-calibration-atlas), Kalshi markets priced a day before close, every subject pooled" : "the site's accuracy audit (register 2026-12-01-accuracy-audit), Polymarket questions priced a day before close"}. It is shown as context and used in no score.</p>
+              <p>The board reads {board.read.toLocaleString("en-US")} stored markets{board.capped ? ", the most traded (the cap); quieter ones are in the full list below" : ""}. Nothing here places an order, sizes a stake or advises anyone.</p>
+            </div>
+          </Fold>
+        </div>
+      )}
+    </Panel>
+  );
+}

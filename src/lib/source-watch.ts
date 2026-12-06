@@ -350,7 +350,7 @@ const H48 = 48, H72 = 72, D4 = 96, D10 = 240, D40 = 960;
 export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // fast market feeds (minutes to an hour)
   "feed:bitfinex-margin": H48, "feed:bybit-positioning": H48, "feed:deribit-big-trades": H48, "feed:deribit-vol": H48,
-  "feed:hf-trending": H48, "feed:hyperliquid-funding": H48, "feed:live-now-intraday": H48, "feed:kraken-futures": H48, "feed:mempool-network": H48,
+  "feed:hf-trending": H48, "feed:hyperliquid-funding": H48, "feed:live-now-intraday": H48, "feed:polymarket-closed": H48, "feed:polymarket-big-trades": H48, "feed:kraken-futures": H48, "feed:mempool-network": H48,
   "feed:noaa-tides": H48, "feed:nws-afd": H48, "feed:nws-alerts": H48, "feed:okx-positioning": H48,
   "feed:polymarket-history": H48, "feed:sweep-paprika": H48, "feed:sweep-poly-politics": H48,
   "feed:sweep2-deribit-basis": H48, "feed:sweep2-okx-liq": H48,

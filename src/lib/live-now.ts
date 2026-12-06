@@ -149,7 +149,7 @@ export function rotation(sectors: ReadonlyArray<{ id: string; label: string; tod
 
 /** One stock's last stored sessions, newest first in `closes`, for the stored breadth. */
 export type BreadthInput = { symbol: string; ret1: number | null; close: number; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number };
-export type StoredBreadth = { day: string; stocks: number; up: number; down: number; flat: number; above50: number | null; counted50: number; highs: number; lows: number; counted52: number };
+export type StoredBreadth = { day: string; stocks: number; up: number; down: number; flat: number; above50: number | null; counted50: number; highs: number; lows: number; counted52: number; /** "252" = a year of stored closes; "63" = the scan's 63-session flags. */ highWindow?: "252" | "63" };
 
 /**
  * Breadth on the site's stored universe for the last stored session: advancers and decliners by that day's return, the

@@ -1,0 +1,555 @@
+// The market board that leads the Kalshi and Polymarket tabs, and the reads made when a market or an event on it is
+// opened. Database reads are kept light (brief item 8):
+//   - the board reads the stored list ONCE per server instance every five minutes (one query in volume order on the
+//     existing bets_volume index, plus one on outside_marks_at), and every visitor's filter is cut from that copy;
+//   - an event reads its markets on the existing bets_event index (venue, event_id);
+//   - "resolved recently" reads bet_results on its checked_at index and bet_marks / bets by their primary keys, and is
+//     kept for half an hour.
+// Network reads happen only when a visitor opens a market (kept five minutes per market, refusals honoured and
+// written down through bets-guard), and for two Polymarket lists kept in kv through the feed loader: the largest
+// trades of the day (15 minutes) and the recently closed markets (an hour, two requests at a time). Kalshi is read by
+// the server only, never from a developer's machine. Nothing here is a forecast or advice; every figure is display only.
+import type { Sql } from "@/lib/db";
+import {
+  BOARD_RULE,
+  brier,
+  calibrationAt,
+  crossGap,
+  dollarsDay,
+  historyPrices,
+  kalshiFeeCents,
+  leadLists,
+  matchedKeys,
+  parseBigTrades,
+  parseClosedMarkets,
+  parseKalshiBook,
+  parseKalshiCandles,
+  parseSeriesHistory,
+  parseSettlementSources,
+  poolAtlas,
+  priceNear,
+  spreadAfterFees,
+  spreadOf,
+  stackedShares,
+  subjectCounts,
+  subjectOf,
+  subjectRows,
+  sumCheck,
+  type BigTrade,
+  type BoardBet,
+  type CalBand,
+  type CalView,
+  type CrossGap,
+  type Depth,
+  type OtherSide,
+  type Resolved,
+  type SeriesPast,
+  type SubjectCount,
+  type SumCheck,
+} from "@/lib/bets-board";
+import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
+
+const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
+const GAMMA = "https://gamma-api.polymarket.com";
+const CLOB = "https://clob.polymarket.com";
+const DATA = "https://data-api.polymarket.com/v2";
+
+export const BOARD_KEPT_MS = 5 * 60_000;
+export const BOARD_ROW_LIMIT = 20000;
+const PAGE = 30;
+
+// ------------------------------------------------------------------ calibration bands (results files, read once)
+
+let calKept: Promise<{ kalshi: CalBand[]; polymarket: CalBand[]; kalshiSource: string; polymarketSource: string }> | null = null;
+function calBands() {
+  calKept ??= (async () => {
+    const [{ accuracy }, { archiveAtlas }] = await Promise.all([import("./accuracy-results.ts"), import("./archive-atlas-results.ts")]);
+    return {
+      polymarket: accuracy.polymarket.bands.map((b) => ({ from: b.from, to: b.to, n: b.n, came: b.came })),
+      polymarketSource: `site record ${accuracy.registerId}: ${accuracy.polymarket.bets.toLocaleString("en-US")} settled Polymarket questions, ${accuracy.polymarket.from} to ${accuracy.polymarket.to}, priced a day before close`,
+      kalshi: poolAtlas(archiveAtlas.cells, "kalshi", "1d"),
+      kalshiSource: `archive atlas ${archiveAtlas.registerId}: Kalshi markets ${archiveAtlas.archiveDateRange.kalshiAnchors.firstAnchor} to ${archiveAtlas.archiveDateRange.kalshiAnchors.lastAnchor}, priced a day before close, every subject pooled`,
+    };
+  })();
+  calKept.catch(() => (calKept = null));
+  return calKept;
+}
+export async function calibrationFor(venue: string, price: number | null): Promise<CalView | null> {
+  const c = await calBands();
+  return venue === "kalshi" ? calibrationAt(price, c.kalshi, c.kalshiSource) : calibrationAt(price, c.polymarket, c.polymarketSource);
+}
+
+// ------------------------------------------------------------------ the stored list, once per instance
+
+type Stored = { at: number; rows: BoardBet[]; matched: Set<string>; modelled: Set<string>; asOf: Record<string, string | null> };
+const kept = new WeakMap<object, { at: number; p: Promise<Stored> }>();
+
+const iso = (x: unknown): string | null => {
+  if (x == null) return null;
+  const t = x instanceof Date ? x.getTime() : Date.parse(String(x));
+  return Number.isFinite(t) ? new Date(t).toISOString() : null;
+};
+const num = (x: unknown): number | null => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+const unit = (x: unknown): number | null => {
+  const v = num(x);
+  return v != null && v >= 0 && v <= 1 ? v : null;
+};
+
+/** The SQL the board reads; exported so the PGLite test can EXPLAIN it. */
+export const BOARD_SQL = `select venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, open_interest, change_day, change_hour,
+    closes_at, listed_at, url, settles, fee_rate, match_key, exclusive, seen_at
+  from bets
+  where seen_at > now() - interval '12 hours'
+  order by volume_day desc
+  limit ${BOARD_ROW_LIMIT}`;
+export const MODELLED_SQL = `select distinct venue, id from outside_marks where at > now() - interval '2 days'`;
+
+async function readStored(sql: Sql): Promise<Stored> {
+  const raw = (await sql.query(BOARD_SQL)) as unknown as Array<Record<string, unknown>>;
+  const rows: BoardBet[] = raw.map((r) => ({
+    venue: r.venue === "polymarket" ? "polymarket" : "kalshi",
+    id: String(r.id),
+    eventId: String(r.event_id ?? ""),
+    event: String(r.event ?? ""),
+    outcome: String(r.outcome ?? ""),
+    category: String(r.category ?? ""),
+    price: unit(r.price),
+    bid: unit(r.bid),
+    ask: unit(r.ask),
+    bidSize: num(r.bid_size),
+    askSize: num(r.ask_size),
+    volumeDay: num(r.volume_day) ?? 0,
+    openInterest: num(r.open_interest),
+    changeDay: num(r.change_day),
+    changeHour: num(r.change_hour),
+    closesAt: iso(r.closes_at),
+    listedAt: iso(r.listed_at),
+    url: String(r.url ?? ""),
+    settles: String(r.settles ?? ""),
+    feeRate: num(r.fee_rate),
+    matchKey: String(r.match_key ?? ""),
+    exclusive: r.exclusive === true,
+    seenAt: iso(r.seen_at),
+  }));
+  const modelled = new Set(((await sql.query(MODELLED_SQL).catch(() => [])) as unknown as Array<{ venue: string; id: string }>).map((m) => `${m.venue}|${m.id}`));
+  const asOf: Record<string, string | null> = { kalshi: null, polymarket: null };
+  for (const r of rows) if (r.seenAt && (!asOf[r.venue] || r.seenAt > (asOf[r.venue] as string))) asOf[r.venue] = r.seenAt;
+  return { at: Date.now(), rows, matched: matchedKeys(rows), modelled, asOf };
+}
+
+/** The stored list, read at most once every five minutes per server instance and database; visitors share the read. */
+export function storedBoard(sql: Sql, now = Date.now()): Promise<Stored> {
+  const k = kept.get(sql as object);
+  if (k && now - k.at < BOARD_KEPT_MS) return k.p;
+  const p = readStored(sql);
+  kept.set(sql as object, { at: now, p });
+  p.catch(() => kept.delete(sql as object));
+  return p;
+}
+
+// ------------------------------------------------------------------ the board
+
+export type BoardRowOut = BoardBet & {
+  subject: string;
+  dollarsDay: number;
+  spread: number | null;
+  spreadAfterFees: number | null;
+  cal: CalView | null;
+  /** The same bet on the other exchange, by the strict match key, with the gap before and after fees. */
+  other: (OtherSide & CrossGap) | null;
+};
+
+export type TestedPicks = {
+  /** Open markets the passed tests pick, if any test passed; empty otherwise. */
+  rows: BoardRowOut[];
+  /** The registered tests behind picks on this exchange and what each found, quoted from their results files. */
+  tests: Array<{ id: string; name: string; verdict: "passed" | "did not pass" | "running"; said: string }>;
+};
+
+export type MarketBoard = {
+  venue: string;
+  asOf: string | null;
+  lead: { movers: BoardRowOut[]; fresh: BoardRowOut[]; closing: BoardRowOut[]; volume: BoardRowOut[] };
+  subjects: SubjectCount[];
+  rows: BoardRowOut[];
+  total: number;
+  offset: number;
+  picks: TestedPicks;
+  /** How many stored markets the board read, and whether that was the cap. */
+  read: number;
+  capped: boolean;
+  rule: typeof BOARD_RULE;
+};
+export type BoardQuery = { venue?: string; subject?: string; filter?: string; offset?: number };
+
+async function decorate(rows: BoardBet[], s: Stored): Promise<BoardRowOut[]> {
+  const byKey = new Map<string, BoardBet>();
+  for (const r of s.rows) if (r.matchKey && s.matched.has(r.matchKey)) byKey.set(`${r.venue}|${r.matchKey}`, r);
+  const out: BoardRowOut[] = [];
+  for (const r of rows) {
+    const there = r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
+    const side: OtherSide | null = there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt } : null;
+    out.push({
+      ...r,
+      subject: subjectOf(r.category, r.event),
+      dollarsDay: dollarsDay(r),
+      spread: spreadOf(r.bid, r.ask),
+      spreadAfterFees: spreadAfterFees(r.venue, r.bid, r.ask, r.feeRate),
+      cal: await calibrationFor(r.venue, r.price),
+      other: side ? { ...side, ...crossGap(r, side) } : null,
+    });
+  }
+  return out;
+}
+
+async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: Stored): Promise<TestedPicks> {
+  const tests: TestedPicks["tests"] = [];
+  let paidBands: Array<{ from: number; to: number }> = [];
+  try {
+    const r = (await import("./bets-backtest.ts")).betsBacktest;
+    paidBands = r[venue].bands.filter((b) => b.verdict === "paid").map((b) => ({ from: b.from, to: b.to }));
+    tests.push({ id: r.registerId, name: "Buying the likelier side a day before the close", verdict: paidBands.length ? "passed" : "did not pass", said: paidBands.length ? `Paid in ${paidBands.map((b) => `${Math.round(b.from * 100)}-${Math.round(Math.min(1, b.to) * 100)}`).join(", ")} in 100.` : `No band paid (overall ${(r[venue].overall.result * 100).toFixed(1)}¢ a share over ${r[venue].markets} bets).` });
+  } catch {
+    // Not readable: no picks from it.
+  }
+  if (venue === "kalshi") {
+    try {
+      const k = (await import("./kalshi-fills-results.ts")).kalshiFills;
+      tests.push({ id: "2026-12-02-kalshi-longshot-fills", name: "Long shots and resting favourite orders", verdict: k.armA.pass || k.armB.pass ? "passed" : "did not pass", said: String(k.armA.verdict).split(". ")[0] });
+    } catch {
+      /* left out */
+    }
+    try {
+      const d = (await import("./archive-discover-results.ts")).archiveDiscover;
+      tests.push({ id: "2026-12-02-archive-discover-confirm", name: "Mispriced kinds of bet found early, checked later", verdict: "did not pass", said: String(d.verdict.kalshi ?? "").split(". ")[0] });
+    } catch {
+      /* left out */
+    }
+  } else {
+    try {
+      const c = (await import("./calibration-results.ts")).calibration;
+      tests.push({ id: c.registerId, name: "Better than the price (recalibrating Polymarket)", verdict: c.polymarket.passed.length ? "passed" : "did not pass", said: c.polymarket.passed.length ? `Passed: ${c.polymarket.passed.join(", ")}.` : "No correction beat the price on later data." });
+    } catch {
+      /* left out */
+    }
+  }
+  tests.push({ id: "2026-12-06-cross-venue-lead-lag", name: "Whether one exchange moves first", verdict: "running", said: "A forward record filling in; it decides nothing until its count is reached." });
+  // Picks only from a band that passed: the likelier side priced inside it, with a two-sided quote.
+  const picked = paidBands.length
+    ? open.filter((b) => {
+        if (b.bid == null || b.ask == null || b.price == null) return false;
+        const chance = Math.max(b.price, 1 - b.price);
+        return paidBands.some((band) => chance >= band.from && chance < band.to);
+      }).sort((a, b) => dollarsDay(b) - dollarsDay(a)).slice(0, BOARD_RULE.lead)
+    : [];
+  return { rows: await decorate(picked, s), tests };
+}
+
+/** The board for one exchange tab: the lead lists, the subjects with counts, one page of a subject and filter, and the tested picks. */
+export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Promise<MarketBoard> {
+  const venue = q.venue === "polymarket" ? "polymarket" : "kalshi";
+  const s = await storedBoard(sql, now);
+  const mine = s.rows.filter((r) => r.venue === venue);
+  const lead = leadLists(mine, now);
+  const all = subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled);
+  const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), 2000));
+  const open = mine.filter((b) => b.price != null && (!b.closesAt || Date.parse(b.closesAt) > now));
+  return {
+    venue,
+    asOf: s.asOf[venue],
+    lead: { movers: await decorate(lead.movers, s), fresh: await decorate(lead.fresh, s), closing: await decorate(lead.closing, s), volume: await decorate(lead.volume, s) },
+    subjects: subjectCounts(mine, now, s.matched, s.modelled),
+    rows: await decorate(all.slice(offset, offset + PAGE), s),
+    total: all.length,
+    offset,
+    picks: await testedPicks(venue, open, s),
+    read: s.rows.length,
+    capped: s.rows.length >= BOARD_ROW_LIMIT,
+    rule: BOARD_RULE,
+  };
+}
+
+// ------------------------------------------------------------------ one event
+
+export type EventView = {
+  venue: string;
+  eventId: string;
+  title: string;
+  url: string;
+  exclusive: boolean;
+  seenAt: string | null;
+  outcomes: Array<{ id: string; outcome: string; price: number | null; bid: number | null; ask: number | null; feeRate: number | null; volumeDay: number; closesAt: string | null }>;
+  stack: Array<{ label: string; price: number; share: number }>;
+  sum: SumCheck | null;
+};
+
+/** The SQL an event page reads; exported so the PGLite test can EXPLAIN it. */
+export const EVENT_SQL = `select id, event, outcome, price, bid, ask, fee_rate, volume_day, closes_at, url, exclusive, seen_at from bets where venue = $1 and event_id = $2 order by price desc nulls last, id limit 200`;
+
+/** Every stored market of one event, its stacked chances and, for a one-winner field, the sum check. null when not stored. */
+export async function eventView(sql: Sql, venueIn: string, eventId: string): Promise<EventView | null> {
+  const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
+  if (!eventId || eventId.length > 200) return null;
+  const raw = (await sql.query(EVENT_SQL, [venue, eventId])) as unknown as Array<Record<string, unknown>>;
+  if (!raw.length) return null;
+  const outcomes = raw.map((r) => ({ id: String(r.id), outcome: String(r.outcome ?? ""), price: unit(r.price), bid: unit(r.bid), ask: unit(r.ask), feeRate: num(r.fee_rate), volumeDay: num(r.volume_day) ?? 0, closesAt: iso(r.closes_at) }));
+  const exclusive = raw.some((r) => r.exclusive === true);
+  const seenAt = raw.reduce<string | null>((m, r) => {
+    const t = iso(r.seen_at);
+    return t && (!m || t > m) ? t : m;
+  }, null);
+  return {
+    venue,
+    eventId,
+    title: String(raw[0].event ?? ""),
+    url: String(raw[0].url ?? ""),
+    exclusive,
+    seenAt,
+    outcomes,
+    stack: exclusive ? stackedShares(outcomes) : [],
+    sum: exclusive && outcomes.length > 1 ? sumCheck(venue, outcomes) : null,
+  };
+}
+
+// ------------------------------------------------------------------ one market, opened
+
+export type MarketExtras = {
+  venue: string;
+  id: string;
+  at: string;
+  /** A week of prices, oldest first, and where they came from. */
+  history: number[];
+  historyNote: string;
+  openInterest: number | null;
+  openInterestUnit: "contracts" | "dollars" | null;
+  rules: string;
+  sources: Array<{ name: string; url: string }>;
+  cal: CalView | null;
+  /** Kalshi only. */
+  depth: Depth | null;
+  feeCents: Array<{ contracts: number; cents: number }> | null;
+  series: SeriesPast[];
+  /** Polymarket only: the share of Yes shares held by the ten largest holders, and the largest trades of the day. */
+  holders: { top10Share: number; holders: number; basis: string } | null;
+  trades: BigTrade[];
+  note: string;
+};
+
+const extrasKept = new Map<string, { at: number; p: Promise<MarketExtras> }>();
+export const EXTRAS_KEPT_MS = 5 * 60_000;
+
+/** The reads made when a visitor opens one market on the board. Shared for five minutes per market. */
+export function marketExtras(sql: Sql, venueIn: string, id: string, now = Date.now()): Promise<MarketExtras> {
+  const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
+  const key = `${venue}|${id}`;
+  for (const [k, v] of extrasKept) if (now - v.at > EXTRAS_KEPT_MS) extrasKept.delete(k);
+  const hit = extrasKept.get(key);
+  if (hit) return hit.p;
+  const p = readExtras(sql, venue, String(id).slice(0, 120), Date.now() + 12000);
+  extrasKept.set(key, { at: now, p });
+  p.catch(() => extrasKept.delete(key));
+  return p;
+}
+
+async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, deadline: number): Promise<MarketExtras> {
+  const [row] = (await sql.query(`select id, event_id, price, ask, open_interest from bets where venue = $1 and id = $2`, [venue, id])) as unknown as Array<Record<string, unknown>>;
+  const out: MarketExtras = { venue, id, at: new Date().toISOString(), history: [], historyNote: "", openInterest: row ? num(row.open_interest) : null, openInterestUnit: row && num(row.open_interest) != null ? "contracts" : null, rules: "", sources: [], cal: await calibrationFor(venue, row ? unit(row.price) : null), depth: null, feeCents: null, series: [], holders: null, trades: [], note: "" };
+  if (!row) {
+    out.note = "This market is no longer in the stored list.";
+    return out;
+  }
+  const get = (url: string) => getJson(url, { timeoutMs: Math.min(8000, Math.max(500, timeLeft(deadline))) });
+  const host = hostOf(venue === "kalshi" ? KALSHI : GAMMA);
+  if (refusedSince(host) != null) {
+    out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} refused a request from this site a short while ago, so it is not asked again yet.`;
+    return out;
+  }
+  let refused = false;
+  if (venue === "kalshi") {
+    out.feeCents = kalshiFeeCents(unit(row.ask) ?? unit(row.price));
+    const series = String(row.event_id ?? id).split("-")[0];
+    const [m, book] = await Promise.all([get(`${KALSHI}/markets/${encodeURIComponent(id)}`), get(`${KALSHI}/markets/${encodeURIComponent(id)}/orderbook?depth=12`)]);
+    refused ||= isRefusal(m.status) || isRefusal(book.status);
+    const market = (m.body as { market?: Record<string, unknown> } | null)?.market;
+    if (market) {
+      out.rules = [market.rules_primary, market.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").replace(/\s+/g, " ").slice(0, 1500);
+      const oi = num(market.open_interest_fp) ?? num(market.open_interest);
+      if (oi != null) {
+        out.openInterest = oi;
+        out.openInterestUnit = "contracts";
+      }
+    }
+    out.depth = parseKalshiBook(book.body);
+    if (!refused && timeLeft(deadline) > 1500) {
+      const nowS = Math.floor(Date.now() / 1000);
+      const [s, hist, candles] = await Promise.all([
+        get(`${KALSHI}/series/${encodeURIComponent(series)}`),
+        get(`${KALSHI}/markets?series_ticker=${encodeURIComponent(series)}&status=settled&limit=20`),
+        get(`${KALSHI}/series/${encodeURIComponent(series)}/markets/${encodeURIComponent(id)}/candlesticks?start_ts=${nowS - 7 * 86400}&end_ts=${nowS}&period_interval=60`),
+      ]);
+      refused ||= isRefusal(s.status) || isRefusal(hist.status) || isRefusal(candles.status);
+      out.sources = parseSettlementSources(s.body);
+      out.series = parseSeriesHistory(hist.body);
+      out.history = parseKalshiCandles(candles.body).filter((_, i, a) => i % 2 === 0 || i === a.length - 1);
+      out.historyNote = out.history.length ? "Kalshi hourly candles, the middle of the closing bid and ask (else the last trade), every second hour" : "";
+    }
+  } else {
+    const m = await get(`${GAMMA}/markets?id=${encodeURIComponent(id)}`);
+    refused ||= isRefusal(m.status);
+    const market = Array.isArray(m.body) ? (m.body[0] as Record<string, unknown> | undefined) : undefined;
+    if (market) {
+      out.rules = typeof market.description === "string" ? market.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
+      if (typeof market.resolutionSource === "string" && /^https?:\/\//.test(market.resolutionSource)) out.sources = [{ name: hostOf(market.resolutionSource), url: market.resolutionSource }];
+      let tokens: unknown = market.clobTokenIds;
+      try {
+        if (typeof tokens === "string") tokens = JSON.parse(tokens);
+      } catch {
+        tokens = null;
+      }
+      const yes = Array.isArray(tokens) ? String(tokens[0] ?? "") : "";
+      const no = Array.isArray(tokens) ? String(tokens[1] ?? "") : "";
+      const condition = typeof market.conditionId === "string" && /^0x[0-9a-fA-F]{64}$/.test(market.conditionId) ? market.conditionId : "";
+      if (!refused && yes && timeLeft(deadline) > 1500) {
+        const [h, oi] = await Promise.all([get(`${CLOB}/prices-history?market=${encodeURIComponent(yes)}&interval=1w&fidelity=60`), condition ? get(`${DATA}/oi?condition=${condition}`) : Promise.resolve({ status: 0, body: null })]);
+        refused ||= isRefusal(h.status) || isRefusal(oi.status);
+        out.history = historyPrices(h.body);
+        out.historyNote = out.history.length ? "Polymarket's hourly Yes price, every second hour" : "";
+        const { parsePmOi } = await import("./outside/polymarket-history.ts");
+        const v = condition ? parsePmOi(oi.body, condition) : null;
+        if (v != null) {
+          out.openInterest = v;
+          out.openInterestUnit = "dollars";
+        }
+      }
+      if (!refused && condition && timeLeft(deadline) > 1500) {
+        const { parseHolders, holderSide, parseTrades, dayTrades, tradeFloor, HOLDER_LIMIT } = await import("./outside/polymarket-flow.ts");
+        const [hold, tr] = await Promise.all([
+          get(`${DATA}/holders?condition=${condition}&limit=${HOLDER_LIMIT}`),
+          get(`${DATA}/trades?condition=${condition}&filter_type=CASH&filter_amount=${tradeFloor(num(market.volume24hr))}&limit=500`),
+        ]);
+        refused ||= isRefusal(hold.status) || isRefusal(tr.status);
+        const side = hold.status === 200 ? holderSide(parseHolders(hold.body), yes, no, market.negRisk === true) : null;
+        if (side && side.total > 0) out.holders = { top10Share: side.top10 / side.total, holders: side.holders, basis: side.basis };
+        if (tr.status === 200) {
+          const day = dayTrades(parseTrades(tr.body).trades, false, Date.now());
+          out.trades = day.largest.map((t) => ({ title: "", slug: "", outcome: t.outcome, side: t.side, usd: t.usd, price: t.price, at: new Date(t.time).toISOString(), tx: "" }));
+        }
+      }
+    }
+  }
+  if (refused) {
+    const { saveRefusals } = await import("./bets.server.ts");
+    await saveRefusals(sql).catch(() => undefined);
+    out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} refused part of this read, so it is not asked again for a while; what did arrive is shown.`;
+  } else if (!out.history.length && !out.depth && !out.rules) out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} did not answer in time; the stored figures stand.`;
+  return out;
+}
+
+// ------------------------------------------------------------------ resolved recently
+
+export type ResolvedView = {
+  venue: string;
+  at: string;
+  /** This site's own record: settled markets it had written a price for at least a day before close. */
+  site: Resolved[];
+  siteBrier: { n: number; score: number | null };
+  /** Polymarket only: the exchange's own list of recently closed markets with the price 24 hours before close. */
+  exchange: Resolved[];
+  exchangeBrier: { n: number; score: number | null };
+  exchangeReadAt: string | null;
+  exchangeNote: string | null;
+};
+
+/** The SQL behind the site's own "resolved recently"; exported so the PGLite test can EXPLAIN it. */
+export const RESOLVED_SQL = `select r.id, r.yes, r.checked_at, m.price, m.closes_at, b.event, b.outcome
+  from bet_results r
+  join lateral (select price, closes_at from bet_marks k where k.venue = r.venue and k.id = r.id and k.day <= (k.closes_at - interval '1 day')::date order by k.day desc limit 1) m on true
+  left join bets b on b.venue = r.venue and b.id = r.id
+  where r.venue = $1 and r.yes is not null and r.checked_at > now() - interval '7 days'
+  order by r.checked_at desc
+  limit 300`;
+
+const resolvedKept = new Map<string, { at: number; p: Promise<ResolvedView> }>();
+
+/** The last seven days' settled markets with the price a day before close, and a descriptive Brier. Kept half an hour. */
+export function resolvedRecent(sql: Sql, venueIn: string, now = Date.now()): Promise<ResolvedView> {
+  const venue = venueIn === "polymarket" ? "polymarket" : "kalshi";
+  const hit = resolvedKept.get(venue);
+  if (hit && now - hit.at < 30 * 60_000) return hit.p;
+  const p = readResolved(sql, venue);
+  resolvedKept.set(venue, { at: now, p });
+  p.catch(() => resolvedKept.delete(venue));
+  return p;
+}
+
+async function readResolved(sql: Sql, venue: "kalshi" | "polymarket"): Promise<ResolvedView> {
+  const raw = (await sql.query(RESOLVED_SQL, [venue])) as unknown as Array<Record<string, unknown>>;
+  const site: Resolved[] = raw.map((r) => ({
+    venue,
+    id: String(r.id),
+    title: r.event ? `${String(r.event)}${r.outcome && r.outcome !== r.event ? `: ${String(r.outcome)}` : ""}` : String(r.id),
+    closedAt: iso(r.closes_at),
+    before: unit(r.price),
+    yes: r.yes === true,
+    source: "site",
+  }));
+  const out: ResolvedView = { venue, at: new Date().toISOString(), site, siteBrier: brier(site), exchange: [], exchangeBrier: { n: 0, score: null }, exchangeReadAt: null, exchangeNote: null };
+  if (venue === "polymarket") {
+    const feed = await polymarketClosed(sql).catch(() => null);
+    out.exchange = feed?.data ?? [];
+    out.exchangeBrier = brier(out.exchange);
+    out.exchangeReadAt = feed?.readAt ?? null;
+    out.exchangeNote = feed?.note ?? (feed ? null : "Polymarket's list of closed markets could not be read just now.");
+  }
+  return out;
+}
+
+/** Polymarket's recently closed markets with the price 24 hours before close: 1 list + up to 16 price reads, two at a time, kept an hour. */
+export async function polymarketClosed(sql: Sql, deps: { fetch?: typeof fetch; now?: number } = {}) {
+  const { loadFeed } = await import("./feed-cache.server.ts");
+  return loadFeed<Resolved[]>(
+    {
+      key: "feed:polymarket-closed",
+      source: "Polymarket",
+      refreshMs: 60 * 60_000,
+      budgetMs: 14_000,
+      read: async (get) => {
+        const now = deps.now ?? Date.now();
+        const picks = parseClosedMarkets(await get(`${GAMMA}/markets?closed=true&order=closedTime&ascending=false&limit=100&volume_num_min=10000`), now);
+        if (!picks.length) return null;
+        const out: Resolved[] = [];
+        for (let i = 0; i < picks.length; i += 2) {
+          const pair = picks.slice(i, i + 2);
+          const got = await Promise.all(pair.map((p) => {
+            const at = Math.floor(Date.parse(p.closedAt) / 1000) - 86400;
+            return get(`${CLOB}/prices-history?market=${encodeURIComponent(p.token)}&startTs=${at - 3 * 3600}&endTs=${at + 3 * 3600}&fidelity=60`);
+          }));
+          pair.forEach((p, k) => out.push({ venue: "polymarket", id: p.id, title: p.question, closedAt: p.closedAt, before: priceNear(got[k], Math.floor(Date.parse(p.closedAt) / 1000) - 86400), yes: p.yes, source: "exchange" }));
+        }
+        return out;
+      },
+    },
+    { sql, fetch: deps.fetch, now: deps.now },
+  );
+}
+
+// ------------------------------------------------------------------ Polymarket's largest trades of the day
+
+/** The day's largest Polymarket trades across every market, from its public trades list, kept fifteen minutes. */
+export async function polymarketBigTrades(sql: Sql, deps: { fetch?: typeof fetch; now?: number } = {}) {
+  const { loadFeed } = await import("./feed-cache.server.ts");
+  return loadFeed<{ trades: BigTrade[]; covers: number }>(
+    {
+      key: "feed:polymarket-big-trades",
+      source: "Polymarket",
+      refreshMs: 15 * 60_000,
+      budgetMs: 9_000,
+      read: async (get) => {
+        const body = await get(`${DATA}/trades?limit=500&filter_type=CASH&filter_amount=10000`);
+        if (body == null) return null;
+        return parseBigTrades(body, deps.now ?? Date.now());
+      },
+    },
+    { sql, fetch: deps.fetch, now: deps.now },
+  );
+}

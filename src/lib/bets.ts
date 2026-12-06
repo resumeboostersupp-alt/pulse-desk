@@ -33,6 +33,12 @@ export type Bet = {
   feeRate?: number | null;
   /** The settlement source the listing names, "" when none (settlementSourceOf below). */
   settles?: string;
+  /** When the market opened for trading (Kalshi open_time; Polymarket startDate, else createdAt). null when not given. */
+  listedAt?: string | null;
+  /** The price now less the price an hour ago, where the exchange gives it (Polymarket only). null otherwise. */
+  changeHour?: number | null;
+  /** Contracts held open, where the listing gives it per market (Kalshi only). null otherwise. */
+  openInterest?: number | null;
 };
 
 const MATCH_STOP = new Set("the a an of in on at to for by will be is are who what which and or with from this that it its as than before after during any winner win wins won next".split(" "));
@@ -210,6 +216,12 @@ export function fromKalshi(event: KalshiEvent): Bet[] {
       askSize: ask != null && ask < 1 ? num(m.yes_ask_size_fp) : null,
       feeRate: null,
       settles: settlementSourceOf(typeof m.rules_primary === "string" ? m.rules_primary : ""),
+      listedAt: when(m.open_time),
+      changeHour: null,
+      openInterest: (() => {
+        const oi = num(m.open_interest_fp) ?? num(m.open_interest);
+        return oi != null && oi >= 0 ? oi : null;
+      })(),
       changeDay: (() => {
         // Kalshi gives yesterday's quote. Only a real two-sided quote a day ago counts: with none, the last trade may be
         // weeks old, and measuring against it would report a move that did not happen today.
@@ -286,6 +298,12 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
         return m.feesEnabled === true && Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : 0;
       })(),
       settles: settlementSourceOf(typeof m.description === "string" ? m.description : "", typeof m.resolutionSource === "string" ? m.resolutionSource : ""),
+      listedAt: when(m.startDate) ?? when(m.createdAt),
+      changeHour: (() => {
+        const change = num(m.oneHourPriceChange);
+        return change != null && Math.abs(change) <= 1 ? change : null;
+      })(),
+      openInterest: null,
       changeDay: (() => {
         const change = num(m.oneDayPriceChange);
         return change != null && Math.abs(change) <= 1 ? change : null;

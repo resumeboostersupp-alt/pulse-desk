@@ -51,9 +51,9 @@ export type IntradayData = { charts: Intraday[]; sectors: Record<string, { last:
 export async function computeBreadth(sql: Sql): Promise<StoredBreadth | null> {
   const [top] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   if (!top?.day) return null;
-  const rows = await sql<{ symbol: string; close: number; ret1: number | null; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number; today: boolean }>`
+  const rows = await sql<{ symbol: string; close: number; ret1: number | null; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number; today: boolean; h63: boolean | null; l63: boolean | null }>`
     with w as (
-      select symbol, day, close, ret1, row_number() over (partition by symbol order by day desc) as rn
+      select symbol, day, close, ret1, high63, low63, row_number() over (partition by symbol order by day desc) as rn
       from screen_days where day > ${top.day}::date - 366 and day <= ${top.day}::date
     )
     select symbol,
@@ -64,10 +64,19 @@ export async function computeBreadth(sql: Sql): Promise<StoredBreadth | null> {
       max(close) filter (where rn > 1) as hi,
       min(close) filter (where rn > 1) as lo,
       count(*)::int as n,
-      bool_or(rn = 1 and day = ${top.day}::date) as today
+      bool_or(rn = 1 and day = ${top.day}::date) as today,
+      bool_or(rn = 1 and high63) as h63,
+      bool_or(rn = 1 and low63) as l63
     from w group by symbol`;
   const inputs: BreadthInput[] = rows.filter((r) => r.today).map((r) => ({ symbol: r.symbol, close: Number(r.close), ret1: r.ret1 == null ? null : Number(r.ret1), ma50: r.ma50 == null ? null : Number(r.ma50), n50: Number(r.n50), hi: r.hi == null ? null : Number(r.hi), lo: r.lo == null ? null : Number(r.lo), n: Number(r.n) }));
-  return storedBreadth(top.day, inputs);
+  const out = storedBreadth(top.day, inputs);
+  // screen_days keeps only the last few sessions per stock, so a year is rarely there: fall back to the scan's own
+  // 63-session high/low flags for the same session and say so.
+  if (out.counted52 === 0) {
+    const today = rows.filter((r) => r.today);
+    return { ...out, highs: today.filter((r) => r.h63).length, lows: today.filter((r) => r.l63).length, counted52: today.length, highWindow: "63" };
+  }
+  return { ...out, highWindow: "252" };
 }
 
 /** The kept breadth, worked out again when it is over an hour old. */

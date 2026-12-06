@@ -228,7 +228,7 @@ function WhatChanged({ now, data, snaps, current, minutesOpen }: { now: number; 
         </>
       }
     >
-      <p className="px-4 pt-2 text-xs text-muted sm:px-5">{(["move", "halt", "flow", "squeeze", "release", "alert"] as const).map((k) => `${TIMELINE_WORD[k]}s ${counts[k] ?? 0}`).join(" · ")}</p>
+      <p className="px-4 pt-2 text-xs text-muted sm:px-5">{(["move", "halt", "flow", "squeeze", "release", "alert"] as const).map((k) => `${k === "squeeze" ? "Squeeze watch" : `${TIMELINE_WORD[k]}s`} ${counts[k] ?? 0}`).join(" · ")}</p>
       <ul className="divide-y divide-border">
         {items.length ? (
           items.slice(0, 24).map((i, n) => (
@@ -282,8 +282,10 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
       <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
         {cell("Advancers / decliners (live)", lb.counted ? `${lb.up} / ${lb.down}` : "–", lb.counted ? `${p2(lb.shareUp, 0).replace("+", "")} up of ${lb.counted}` : "no prices yet")}
         {cell("Advancers / decliners (stored)", sb ? `${sb.up} / ${sb.down}` : "–", sb ? `${sb.stocks} stocks, ${sb.day}` : "–")}
-        {cell("Above 50-day average", sb?.above50 != null ? `${(sb.above50 * 100).toFixed(0)}%` : "–", sb ? `of ${sb.counted50} stocks` : "–")}
-        {cell("New 52-week highs / lows", sb ? `${sb.highs} / ${sb.lows}` : "–", sb ? `of ${sb.counted52} with a year` : "–")}
+        {cell("Above 50-day average", sb?.above50 != null ? `${(sb.above50 * 100).toFixed(0)}%` : "–", sb ? (sb.counted50 ? `of ${sb.counted50} stocks` : "needs 50 stored sessions per stock; not kept yet") : "–")}
+        {sb?.highWindow === "63"
+          ? cell("New 3-month highs / lows", `${sb.highs} / ${sb.lows}`, `of ${sb.counted52} stocks, 63-session closes (a year is not stored)`)
+          : cell("New 52-week highs / lows", sb ? `${sb.highs} / ${sb.lows}` : "–", sb ? `of ${sb.counted52} with a year` : "–")}
         {cell("VIX / VIX3M", ts ? ts.ratio.toFixed(2) : "–", ts ? ts.words : `VIX ${price(prices.get("^VIX")?.price)} · VIX3M ${price(prices.get("^VIX3M")?.price)}`)}
         {cell("Put/call by premium", pc?.byPremium != null ? pc.byPremium.toFixed(2) : "–", pc ? `${pc.chains} chains read ${data?.flow?.day ?? "–"}` : "–")}
         {cell("Put/call by volume", pc?.byVolume != null ? pc.byVolume.toFixed(2) : "–", data?.flow?.readAt ? `newest chain ${stamp(Date.parse(data.flow.readAt), now)}` : "–")}
