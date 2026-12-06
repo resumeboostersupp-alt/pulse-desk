@@ -29,6 +29,7 @@ import { CheapStocks } from "@/components/cheap-stocks";
 import { OptionsActivity } from "@/components/options-activity";
 import { OptionsLeanCard, OptionsLeanTabEvidence } from "@/components/options-lean";
 import { SentimentCard, SentimentToday } from "@/components/sentiment";
+import { CatalystCalendar, StockCatalystsCard } from "@/components/catalysts";
 import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
@@ -875,6 +876,7 @@ export function Desk() {
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
+        {tab === "today" && <div className="mt-4"><CatalystCalendar /></div>}
         {tab === "today" && <div className="mt-4"><TodaySweep2Card /></div>}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
@@ -1236,6 +1238,11 @@ export function Desk() {
                       onGo={(to) => setTab(to)}
                     />
                   </div>
+                  {selected.kind === "equity" && (
+                    <div className="mb-4">
+                      <StockCatalystsCard symbol={selected.symbol} />
+                    </div>
+                  )}
                   {selected.kind === "equity" && (
                     <div className="mb-4">
                       <PriceTarget symbol={selected.symbol} price={headPrice} />

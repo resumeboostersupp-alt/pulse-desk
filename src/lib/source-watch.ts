@@ -112,6 +112,7 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "short-interest-pause": { source: "FINRA short interest", rule: "manual", connections: ["finra-short-interest"] },
   "analyst-insider-refusal": { source: "Nasdaq analyst forecasts, insider trades and analysts' targets", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
   "cheap-growth-refusal": { source: "Nasdaq company figures (Under $10 business notes)", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
+  "catalysts-refusal": { source: "Nasdaq upcoming catalysts (earnings dates, dividends, splits, IPOs)", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
   "cheap-refusal": { source: "The Under $10 price reader", rule: "day", connections: ["yahoo-chart"] },
   "sec-pause": { source: "SEC company filings", rule: "day", connections: ["sec-data", "sec-efts"] },
   "options-alpaca-pause": { source: "Alpaca option chains", rule: "day", connections: ["alpaca-options"] },

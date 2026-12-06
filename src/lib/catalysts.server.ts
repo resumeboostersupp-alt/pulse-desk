@@ -1,0 +1,449 @@
+// Upcoming catalysts: the collector step, the stores and the loaders (pure parts in catalysts.ts).
+//
+// WHO IS READ, AND WHEN. The collector step "catalysts" runs at most `budgetMs` (20 s) a pass:
+//   once a day (kv "catalysts-macro" older than 20 hours): BEA's release-dates file (apps.bea.gov), the Census
+//     economic-indicator calendar (www.census.gov), Treasury's announced auctions (api.fiscaldata.treasury.gov) - the
+//     hosts and requests outside/release-calendar.ts and outside/treasury-auctions.ts already make, one request each;
+//     and on api.nasdaq.com the splits calendar (1 request) and the IPO calendar for the current month plus any of the
+//     last six months not yet read (a closed month is read once, ever).
+//   per stock, at most 2 requests a day on api.nasdaq.com: the earnings date (again after 24 hours when the date is
+//     within 14 days, else after 72 hours) and the dividend history (again after 7 days). Order: the board's named
+//     stocks, the explosive board's rows, the Under $10 lists, then every other listed stock, oldest read first.
+//   Finnhub (only when FINNHUB_API_KEY is set): one calendar read per stock whose Nasdaq date is within 30 days, at
+//     most once a day, so the two vendors' dates can be compared ("confirmed" when they agree).
+// ONE READER FOR api.nasdaq.com AT A TIME, GENTLY. One request, then a 1-second pause, one stock at a time, as
+// analyst-insider.server.ts does. A 403, 418, 429 or 451, or a web page where JSON was asked for, is a refusal: the
+// pass stops at once, the refusal is written to kv "catalysts-refusal" AND to the api.nasdaq.com entry of kv
+// "cheap-growth-refusal" (the record every Nasdaq reader on this site honours), and no Nasdaq read happens again until
+// a person clears both. A refusal already in either record (or in "analyst-insider-refusal") stops this step's Nasdaq
+// reads too. A refusal by another host pauses that host for the day. No retry, no other client or host.
+//
+// Stored: kv "catalysts:<SYMBOL>" (CompanyRecord), kv "catalysts-macro" (the day's agency rows, splits, IPOs),
+// kv "catalysts-next" (one row for every list page: each read stock's company events in the next 45 days, compact,
+// and the list of stocks read at all, so a page can tell "nothing scheduled" from "not read yet").
+import type { Sql } from "./db.ts";
+import {
+  parseNasdaqDividends,
+  parseNasdaqIpos,
+  parseNasdaqSplits,
+  catalystsFor,
+  sectorTag,
+  WINDOW_DAYS,
+  type Catalyst,
+  type CompanyRecord,
+  type DividendRead,
+  type EarningsRead,
+  type StoredRelease,
+  emptyRecord,
+  liteOf,
+  type Lite,
+} from "./catalysts.ts";
+export type { Lite } from "./catalysts.ts";
+import { parseEarningsDate } from "./outside/earnings-calendar.ts";
+import { parseBeaDates, parseCensusCalendar } from "./outside/release-calendar.ts";
+import { parseAuctions } from "./outside/treasury-auctions.ts";
+import { parseCalendar as parseFinnhubCalendar } from "./outside/finnhub-earnings.ts";
+import { addDays, newYorkNow } from "./nyse-calendar.ts";
+
+export const NASDAQ_HOST = "api.nasdaq.com";
+export const REFUSAL_KEY = "catalysts-refusal";
+export const SHARED_REFUSAL_KEY = "cheap-growth-refusal";
+const OTHER_NASDAQ_REFUSALS = ["analyst-insider-refusal"];
+export const MACRO_KEY = "catalysts-macro";
+export const NEXT_KEY = "catalysts-next";
+export const RECORD_PREFIX = "catalysts:";
+const HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)", Accept: "application/json" };
+const API = "https://api.nasdaq.com/api";
+export const GAP_MS = 1000;
+export const BUDGET_MS = 20_000;
+const REQUEST_MS = 8000;
+const MACRO_EVERY_MS = 20 * 3600_000;
+const EARNINGS_NEAR_MS = 24 * 3600_000;
+const EARNINGS_FAR_MS = 72 * 3600_000;
+const DIVIDENDS_MS = 7 * 86400_000;
+/** The stock page may read one stale stock itself, at most this often per stock. */
+export const PAGE_STALE_MS = 24 * 3600_000;
+const REFUSAL_STATUS = new Set([403, 418, 429, 451]);
+const SYMBOL = /^[A-Z]{1,5}(\.[A-Z])?$/;
+const FUNDS = new Set(["SPY", "QQQ", "IWM", "DIA", "VOO", "VTI", "TLT", "GLD", "SLV", "XLF", "XLE", "XLK", "SMH", "ARKK", "HYG", "EEM", "EFA", "UUP", "USO", "UNG"]);
+
+export type Fetcher = (url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<Response>;
+type RefusalRecord = { host: string; status: number; at: string };
+export type MacroStore = {
+  at: string;
+  releases: StoredRelease[];
+  splits: Record<string, { date: string; ratio: string }>;
+  ipos: Record<string, string>;
+  ipoMonths: Record<string, string>;
+  /** Hosts that refused today: host -> day. */
+  paused: Record<string, string>;
+  notes: string[];
+};
+export type NextStore = { at: string; day: string; recs: Record<string, Lite>; read: string[]; refused: boolean };
+
+class Refused extends Error {
+  readonly host: string;
+  readonly status: number;
+  constructor(host: string, status: number) {
+    super(`${host} refused (${status})`);
+    this.host = host;
+    this.status = status;
+  }
+}
+
+const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve());
+const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
+async function kvGet<T>(sql: Sql, key: string): Promise<T | null> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${key}`;
+  return row ? asJson<T>(row.value) : null;
+}
+async function kvSet(sql: Sql, key: string, value: unknown): Promise<void> {
+  await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+}
+
+/** The refusal in force for api.nasdaq.com from any Nasdaq reader's record, or null. */
+export async function nasdaqRefusal(sql: Sql): Promise<RefusalRecord | null> {
+  const own = await kvGet<RefusalRecord>(sql, REFUSAL_KEY);
+  if (own?.host === NASDAQ_HOST) return own;
+  for (const k of OTHER_NASDAQ_REFUSALS) {
+    const r = await kvGet<RefusalRecord>(sql, k);
+    if (r?.host === NASDAQ_HOST) return r;
+  }
+  const shared = (await kvGet<Record<string, { status: number; at: string }>>(sql, SHARED_REFUSAL_KEY)) ?? {};
+  const s = shared[NASDAQ_HOST];
+  return s ? { host: NASDAQ_HOST, status: s.status, at: s.at } : null;
+}
+
+async function noteNasdaqRefusal(sql: Sql, status: number, now: Date): Promise<void> {
+  const at = now.toISOString();
+  await kvSet(sql, REFUSAL_KEY, { host: NASDAQ_HOST, status, at });
+  const shared = (await kvGet<Record<string, { status: number; at: string }>>(sql, SHARED_REFUSAL_KEY)) ?? {};
+  if (!shared[NASDAQ_HOST]) await kvSet(sql, SHARED_REFUSAL_KEY, { ...shared, [NASDAQ_HOST]: { status, at } });
+}
+
+/** One GET. A refusal status or a web page where `want` was asked for throws Refused; any other failure returns null. */
+async function get(url: string, f: Fetcher, want: "json" | "html", headers: Record<string, string> = HEADERS): Promise<string | null> {
+  const host = new URL(url).host;
+  let res: Response;
+  try {
+    res = await f(url, { headers, signal: AbortSignal.timeout(REQUEST_MS) });
+  } catch {
+    return null;
+  }
+  const type = res.headers.get("content-type") ?? "";
+  if (REFUSAL_STATUS.has(res.status) || (want === "json" && /text\/html/i.test(type))) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new Refused(host, res.status);
+  }
+  if (res.status !== 200) {
+    await res.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  let text: string;
+  try {
+    text = await res.text();
+  } catch {
+    return null;
+  }
+  if (want === "json" && /^\s*<(!doctype|html)/i.test(text)) throw new Refused(host, res.status);
+  return text;
+}
+const json = (t: string | null): unknown => {
+  if (t == null) return null;
+  try {
+    return JSON.parse(t) as unknown;
+  } catch {
+    return null;
+  }
+};
+
+// ------------------------------------------------------------------ lists
+
+let listedMemo: Promise<{ order: string[]; sectors: Map<string, { sec: string; ind: string }> }> | null = null;
+/** Every stock the site lists ($1 billion list first, then the $100 million list), with sector and industry. */
+export function listedStocks(): Promise<{ order: string[]; sectors: Map<string, { sec: string; ind: string }> }> {
+  listedMemo ??= Promise.all([import("./universe-data.ts"), import("./cheap-universe-data.ts")]).then(([u, c]) => {
+    const sectors = new Map<string, { sec: string; ind: string }>();
+    const order: string[] = [];
+    for (const m of [...u.universe.markets, ...c.cheapUniverse.markets]) {
+      const s = m.s.toUpperCase();
+      if (sectors.has(s)) continue;
+      sectors.set(s, { sec: m.sec, ind: m.ind });
+      order.push(s);
+    }
+    return { order, sectors };
+  });
+  return listedMemo;
+}
+
+/** Symbols the site's own stores name today, most important first: board, explosive board, Under $10 flags. */
+export async function namedToday(sql: Sql): Promise<string[]> {
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in ('board-today', 'explosive-board', 'sentiment-today')`;
+  const by = new Map(rows.map((r) => [r.key, asJson<Record<string, unknown>>(r.value)]));
+  const out: string[] = [];
+  const board = by.get("board-today") as { signals?: Array<{ firings?: Array<{ symbol?: string }> }> } | undefined;
+  for (const s of board?.signals ?? []) for (const f of s.firings ?? []) if (typeof f.symbol === "string") out.push(f.symbol.toUpperCase());
+  const ex = by.get("explosive-board") as { rows?: Array<{ s?: string }> } | undefined;
+  for (const r of ex?.rows ?? []) if (typeof r.s === "string") out.push(r.s.toUpperCase());
+  const st = by.get("sentiment-today") as { bullish?: Array<{ symbol?: string } | string>; bearish?: Array<{ symbol?: string } | string> } | undefined;
+  for (const r of [...(st?.bullish ?? []), ...(st?.bearish ?? [])]) {
+    const s = typeof r === "string" ? r : r?.symbol;
+    if (typeof s === "string") out.push(s.toUpperCase());
+  }
+  return [...new Set(out)].filter((s) => SYMBOL.test(s) && !FUNDS.has(s));
+}
+
+// ------------------------------------------------------------------ records
+
+function earningsDue(rec: CompanyRecord, now: number): boolean {
+  if (!rec.earningsAt) return true;
+  const age = now - Date.parse(rec.earningsAt);
+  const near = rec.earnings?.date && Date.parse(`${rec.earnings.date}T00:00:00Z`) - now < 14 * 86400_000;
+  return age >= (near ? EARNINGS_NEAR_MS : EARNINGS_FAR_MS);
+}
+const dividendsDue = (rec: CompanyRecord, now: number) => !rec.dividendsAt || now - Date.parse(rec.dividendsAt) >= DIVIDENDS_MS;
+
+/** Reads one stock's due parts from Nasdaq (and Finnhub when keyed). Throws Refused. */
+async function readStock(rec: CompanyRecord, f: Fetcher, now: number, gapMs: number, finnhubKey: string | null): Promise<{ rec: CompanyRecord; reads: number }> {
+  let reads = 0;
+  const out: CompanyRecord = { ...rec };
+  const at = new Date(now).toISOString();
+  if (earningsDue(rec, now)) {
+    const parsed = parseEarningsDate(json(await get(`${API}/analyst/${encodeURIComponent(rec.symbol)}/earnings-date`, f, "json")), rec.symbol);
+    reads++;
+    if (parsed) {
+      const e: EarningsRead = {
+        date: parsed.date,
+        timing: parsed.timing === "before the market opens" ? "before the open" : parsed.timing === "after the market closes" ? "after the close" : null,
+        fiscalQuarter: parsed.fiscalQuarter,
+        consensus: parsed.consensus,
+        confirmed: false,
+        sources: ["Nasdaq (Zacks)"],
+      };
+      if (finnhubKey && e.date && Date.parse(`${e.date}T00:00:00Z`) - now <= WINDOW_DAYS * 86400_000) {
+        const day = new Date(now).toISOString().slice(0, 10);
+        const t = await get(`https://finnhub.io/api/v1/calendar/earnings?symbol=${encodeURIComponent(rec.symbol)}&from=${day}&to=${addDays(day, 45)}`, f, "json", { "X-Finnhub-Token": finnhubKey, Accept: "application/json", "User-Agent": "PulseDesk/1.0" }).catch(() => null);
+        const rows = parseFinnhubCalendar(json(t), rec.symbol);
+        if (rows.some((r) => r.date === e.date)) {
+          e.confirmed = true;
+          e.sources.push("Finnhub");
+        }
+      }
+      out.earnings = e;
+    }
+    out.earningsAt = at;
+    await sleep(gapMs);
+  }
+  if (dividendsDue(rec, now)) {
+    const d: DividendRead | null = parseNasdaqDividends(json(await get(`${API}/quote/${encodeURIComponent(rec.symbol)}/dividends?assetclass=stocks`, f, "json")));
+    reads++;
+    if (d) out.dividends = d;
+    out.dividendsAt = at;
+    await sleep(gapMs);
+  }
+  return { rec: out, reads };
+}
+
+// ------------------------------------------------------------------ the day's market-wide reads
+
+async function readMacro(sql: Sql, f: Fetcher, now: number, nasdaqOk: boolean, gapMs: number): Promise<{ macro: MacroStore; refused: Refused | null }> {
+  const old = await kvGet<MacroStore>(sql, MACRO_KEY);
+  const today = newYorkNow(now).day;
+  if (old && now - Date.parse(old.at) < MACRO_EVERY_MS) return { macro: old, refused: null };
+  const macro: MacroStore = { at: new Date(now).toISOString(), releases: [], splits: old?.splits ?? {}, ipos: old?.ipos ?? {}, ipoMonths: old?.ipoMonths ?? {}, paused: Object.fromEntries(Object.entries(old?.paused ?? {}).filter(([, d]) => d === today)), notes: [] };
+  const paused = (host: string) => macro.paused[host] === today;
+  const tryHost = async (url: string, want: "json" | "html"): Promise<string | null> => {
+    const host = new URL(url).host;
+    if (paused(host)) return null;
+    try {
+      return await get(url, f, want, { "User-Agent": "PulseDesk/1.0", Accept: want === "json" ? "application/json" : "text/html" });
+    } catch (e) {
+      if (e instanceof Refused) {
+        macro.paused[host] = today;
+        macro.notes.push(`${host} answered ${e.status}; paused for the day`);
+      }
+      return null;
+    }
+  };
+  // BEA: GDP and personal income and outlays (PCE).
+  const bea = parseBeaDates(json(await tryHost("https://apps.bea.gov/API/signup/release_dates.json", "json")));
+  for (const [name, list] of bea ?? []) {
+    const kind = /Gross Domestic Product/i.test(name) ? "gdp" : /Personal Income and Outlays/i.test(name) ? "pce" : null;
+    if (!kind) continue;
+    for (const at of list) if (at >= macro.at && at <= new Date(now + 60 * 86400_000).toISOString()) macro.releases.push({ kind, title: kind === "gdp" ? "GDP (Bureau of Economic Analysis)" : "Personal income and outlays, with PCE inflation", at, source: "Bureau of Economic Analysis release schedule", url: "https://www.bea.gov/news/schedule" });
+  }
+  // Census: retail sales, durable goods, housing.
+  const census = await tryHost("https://www.census.gov/economic-indicators/calendar-listview.html", "html");
+  for (const r of census ? parseCensusCalendar(census) : []) {
+    if (!/retail|durable|housing|new residential|construction|trade/i.test(r.name)) continue;
+    if (r.at >= macro.at && r.at <= new Date(now + 60 * 86400_000).toISOString()) macro.releases.push({ kind: "census", title: `${r.name} for ${r.period}`, at: r.at, source: "US Census Bureau economic indicator calendar", url: "https://www.census.gov/economic-indicators/calendar-listview.html" });
+  }
+  // Treasury: announced auctions still to come (notes and bonds; bills are weekly and left out).
+  const { AUCTIONS_URL } = await import("./outside/treasury-auctions.ts");
+  const auctions = parseAuctions(json(await tryHost(AUCTIONS_URL, "json"))) ?? [];
+  for (const a of auctions) {
+    if (a.hasResult || a.kind === "bill" || a.auctionDate < today) continue;
+    const [h, m, ap] = (a.closes ?? "01:00 PM").match(/(\d+):(\d+)\s*(AM|PM)/i)?.slice(1) ?? ["1", "00", "PM"];
+    const hour = (Number(h) % 12) + (/pm/i.test(ap) ? 12 : 0);
+    const { easternToUtc } = await import("./outside/release-calendar.ts");
+    macro.releases.push({ kind: "auction", title: `${a.term} Treasury ${a.kind} auction${a.reopening ? " (reopening)" : ""}`, at: new Date(easternToUtc(a.auctionDate, hour, Number(m))).toISOString(), source: "US Treasury (fiscaldata.treasury.gov)", url: "https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/" });
+  }
+  let refused: Refused | null = null;
+  if (nasdaqOk) {
+    try {
+      const splits = parseNasdaqSplits(json(await get(`${API}/calendar/splits`, f, "json")));
+      macro.splits = Object.fromEntries(splits);
+      await sleep(gapMs);
+      const ym = today.slice(0, 7);
+      const months = Array.from({ length: 7 }, (_, k) => {
+        const d = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1 - k, 1));
+        return d.toISOString().slice(0, 7);
+      });
+      for (const mo of months) {
+        if (mo !== ym && macro.ipoMonths[mo]) continue;
+        const ipos = parseNasdaqIpos(json(await get(`${API}/ipo/calendar?date=${mo}`, f, "json")));
+        for (const [s, d] of ipos) macro.ipos[s] = d;
+        macro.ipoMonths[mo] = macro.at;
+        await sleep(gapMs);
+      }
+      // Lock-ups older than a year are of no use.
+      const cut = addDays(today, -365);
+      for (const [s, d] of Object.entries(macro.ipos)) if (d < cut) delete macro.ipos[s];
+    } catch (e) {
+      if (e instanceof Refused) refused = e;
+      else throw e;
+    }
+  }
+  macro.releases.sort((a, b) => a.at.localeCompare(b.at));
+  await kvSet(sql, MACRO_KEY, macro);
+  return { macro, refused };
+}
+
+// ------------------------------------------------------------------ the collector step
+
+export type CollectOptions = { budgetMs?: number; fetch?: Fetcher; now?: number; gapMs?: number; listed?: string[]; finnhubKey?: string | null };
+
+export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Promise<string> {
+  const started = Date.now();
+  const now = opts.now ?? started;
+  const budget = opts.budgetMs ?? BUDGET_MS;
+  const f: Fetcher = opts.fetch ?? ((u, i) => fetch(u, i));
+  const gap = opts.gapMs ?? GAP_MS;
+  const finnhubKey = opts.finnhubKey !== undefined ? opts.finnhubKey : (process.env.FINNHUB_API_KEY ?? null);
+  const today = newYorkNow(now).day;
+  let refusal = await nasdaqRefusal(sql);
+  const { macro, refused: macroRefused } = await readMacro(sql, f, now, !refusal, gap);
+  if (macroRefused) {
+    await noteNasdaqRefusal(sql, macroRefused.status, new Date(now));
+    refusal = { host: NASDAQ_HOST, status: macroRefused.status, at: new Date(now).toISOString() };
+  }
+  const listed = opts.listed ?? (await listedStocks()).order;
+  const named = await namedToday(sql);
+  const order = [...new Set([...named, ...listed])].filter((s) => SYMBOL.test(s) && !FUNDS.has(s));
+  const stored = new Map<string, CompanyRecord>();
+  for (let i = 0; i < order.length; i += 1000) {
+    const keys = order.slice(i, i + 1000).map((s) => `${RECORD_PREFIX}${s}`);
+    const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`;
+    for (const r of rows) stored.set(r.key.slice(RECORD_PREFIX.length), asJson<CompanyRecord>(r.value));
+  }
+  // Named stocks keep their place; the rest go never-read first, then oldest read first.
+  const namedSet = new Set(named);
+  const age = (s: string) => stored.get(s)?.earningsAt ?? "";
+  const rest = order.filter((s) => !namedSet.has(s)).sort((a, b) => age(a).localeCompare(age(b)));
+  const queue = [...named.filter((s) => order.includes(s)), ...rest];
+  let readStocks = 0;
+  let reads = 0;
+  let stopNote = "";
+  const changed: string[] = [];
+  if (!refusal) {
+    for (const s of queue) {
+      if (Date.now() - started > budget - 2 * REQUEST_MS) break;
+      const rec = stored.get(s) ?? emptyRecord(s);
+      if (!earningsDue(rec, now) && !dividendsDue(rec, now)) continue;
+      try {
+        const r = await readStock(rec, f, now, gap, finnhubKey);
+        reads += r.reads;
+        readStocks++;
+        stored.set(s, r.rec);
+        await kvSet(sql, `${RECORD_PREFIX}${s}`, r.rec);
+        changed.push(s);
+      } catch (e) {
+        if (!(e instanceof Refused)) throw e;
+        await noteNasdaqRefusal(sql, e.status, new Date(now));
+        stopNote = `; ${NASDAQ_HOST} refused (${e.status}), so its reads are stopped until someone clears kv ${REFUSAL_KEY} and ${SHARED_REFUSAL_KEY}`;
+        refusal = { host: NASDAQ_HOST, status: e.status, at: new Date(now).toISOString() };
+        break;
+      }
+    }
+  }
+  // The list pages' one row: company events in the next 45 days for every read stock.
+  const next: NextStore = { at: new Date(now).toISOString(), day: today, recs: {}, read: [], refused: !!refusal };
+  for (const s of order) {
+    const rec = stored.get(s);
+    if (!rec) continue;
+    const withMarket: CompanyRecord = { ...rec, split: rec.split ?? (macro.splits[s] ? macro.splits[s] : null), ipoDate: rec.ipoDate ?? macro.ipos[s] ?? null };
+    if (rec.earningsAt) next.read.push(s);
+    const l = liteOf(withMarket, today);
+    if (l) next.recs[s] = l;
+  }
+  // Stocks never read still get announced splits and lock-ups from the market-wide calendars.
+  for (const [s, sp] of Object.entries(macro.splits)) if (!next.recs[s]) { const l = liteOf({ ...emptyRecord(s), split: sp }, today); if (l) next.recs[s] = l; }
+  for (const [s, d] of Object.entries(macro.ipos)) if (!next.recs[s]) { const l = liteOf({ ...emptyRecord(s), ipoDate: d }, today); if (l) next.recs[s] = l; }
+  await kvSet(sql, NEXT_KEY, next);
+  const covered = next.read.length;
+  const paused = Object.keys(macro.paused).length ? `; paused today: ${Object.keys(macro.paused).join(", ")}` : "";
+  if (refusal && !stopNote) return `catalysts: ${NASDAQ_HOST} is on hold after a refusal recorded ${refusal.at.slice(0, 10)}; ${covered} of ${order.length} stocks have a stored read; ${macro.releases.length} agency dates${paused}`;
+  return `catalysts: read ${readStocks} stocks (${reads} requests)${stopNote}; ${covered} of ${order.length} stocks have a stored read; ${macro.releases.length} agency dates${paused}`;
+}
+
+// ------------------------------------------------------------------ loaders
+
+export type CatalystIndex = { day: string; at: string | null; recs: Record<string, Lite>; read: string[]; releases: StoredRelease[]; refused: boolean; readCount: number; listedCount: number };
+
+/** The list pages' one read (two kv rows). */
+export async function loadCatalystIndex(sql: Sql, now = Date.now()): Promise<CatalystIndex> {
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${NEXT_KEY}, ${MACRO_KEY})`;
+  const by = new Map(rows.map((r) => [r.key, r.value]));
+  const next = by.has(NEXT_KEY) ? asJson<NextStore>(by.get(NEXT_KEY)) : null;
+  const macro = by.has(MACRO_KEY) ? asJson<MacroStore>(by.get(MACRO_KEY)) : null;
+  const listedCount = (await listedStocks()).order.length;
+  return { day: newYorkNow(now).day, at: next?.at ?? null, recs: next?.recs ?? {}, read: next?.read ?? [], releases: macro?.releases ?? [], refused: next?.refused ?? false, readCount: next?.read.length ?? 0, listedCount };
+}
+
+export type StockCatalysts = { symbol: string; day: string; list: Catalyst[]; readAt: string | null; refused: boolean; note: string | null; sector: string | null };
+
+/**
+ * One stock's next 30 days, for its page. When the stored read is more than a day old (or missing) and Nasdaq is not
+ * on hold, the stock is read once here (at most 2 requests), with the same refusal rule as the collector.
+ */
+export async function loadStockCatalysts(sql: Sql, symbolIn: string, now = Date.now(), f: Fetcher = (u, i) => fetch(u, i)): Promise<StockCatalysts> {
+  const symbol = String(symbolIn ?? "").trim().toUpperCase();
+  const day = newYorkNow(now).day;
+  const { sectors } = await listedStocks();
+  const sec = sectors.get(symbol) ?? null;
+  const macro = await kvGet<MacroStore>(sql, MACRO_KEY);
+  let rec = SYMBOL.test(symbol) ? await kvGet<CompanyRecord>(sql, `${RECORD_PREFIX}${symbol}`) : null;
+  let refused = false;
+  let note: string | null = null;
+  const stale = !rec?.earningsAt || now - Date.parse(rec.earningsAt) > PAGE_STALE_MS;
+  if (SYMBOL.test(symbol) && !FUNDS.has(symbol) && sec && stale) {
+    if (await nasdaqRefusal(sql)) {
+      refused = true;
+      note = "Nasdaq refused this site earlier, so the stored read is shown and nothing new is asked.";
+    } else {
+      try {
+        const r = await readStock(rec ?? emptyRecord(symbol), f, now, 0, process.env.FINNHUB_API_KEY ?? null);
+        rec = r.rec;
+        await kvSet(sql, `${RECORD_PREFIX}${symbol}`, rec);
+      } catch (e) {
+        if (!(e instanceof Refused)) throw e;
+        await noteNasdaqRefusal(sql, e.status, new Date(now));
+        refused = true;
+        note = `Nasdaq refused (${e.status}); every Nasdaq read on this site is stopped until someone has checked.`;
+      }
+    }
+  }
+  const full: CompanyRecord | null = rec ? { ...rec, split: rec.split ?? macro?.splits[symbol] ?? null, ipoDate: rec.ipoDate ?? macro?.ipos[symbol] ?? null } : macro?.splits[symbol] || macro?.ipos[symbol] ? { ...emptyRecord(symbol), split: macro?.splits[symbol] ?? null, ipoDate: macro?.ipos[symbol] ?? null } : null;
+  const list = catalystsFor({ from: day, rec: full, tag: sec ? sectorTag(sec.sec, sec.ind) : null, macro: macro?.releases ?? [] });
+  return { symbol, day, list, readAt: rec?.earningsAt ?? null, refused, note, sector: sec ? `${sec.sec}${sec.ind ? ` · ${sec.ind}` : ""}` : null };
+}

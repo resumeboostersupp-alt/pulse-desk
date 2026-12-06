@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
 import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.server";
@@ -198,6 +199,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <button type="button" className="text-left font-semibold hover:underline" onClick={() => onOpen?.({ id: r.s, name: r.n, kind: "equity" })}>{r.s}</button>
                 <div className="max-w-[180px] truncate text-muted" title={`${r.n} · ${r.sec || dash} · ${r.ind || dash}`}>{r.n}</div>
                 <div className="text-muted">{BAND_WORDS[r.band]} · {money(r.cap)}</div>
+                <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /></div>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">{price(r.price)}</td>
               <td className={`py-1.5 pr-3 tabular-nums ${num(r.chg) ? (r.chg! >= 0 ? "text-up" : "text-down") : ""}`}>{signed(r.chg)}</td>

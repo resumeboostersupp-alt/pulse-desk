@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CatalystChip } from "@/components/catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSeries, type Quote, type Series } from "@/lib/market.functions";
 import { fmt } from "@/lib/signals";
@@ -123,6 +124,7 @@ function HoldingCard({
           <span className="ml-2 text-sm font-normal text-muted">{holding.name}</span>
         </h2>
         <p className="text-xs text-muted" suppressHydrationWarning>{holding.kind}{holding.since ? ` · held since ${holding.since}` : ""}{held != null ? ` · ${held} day${held === 1 ? "" : "s"}` : ""}</p>
+        {holding.kind === "equity" && <p className="mt-1 flex items-center gap-1 text-xs"><span className="text-muted">Next catalyst</span> <CatalystChip symbol={holding.symbol} /></p>}
       </div>
 
       {/* The four tested readings lead; the price paid never changes them. */}

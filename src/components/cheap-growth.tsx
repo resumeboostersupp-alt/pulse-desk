@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { StockFactsFor } from "@/components/stock-facts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCheapGrowthBoard, type GrowthLoad, type GrowthNoteData, type GrowthRow } from "@/lib/cheap-growth.functions";
@@ -146,6 +147,7 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
                 </div>
                 {kit && <div className="col-span-2 flex items-center gap-1"><dt className="text-muted">Options</dt><dd><LeanCell symbol={r.symbol} kit={kit} /></dd></div>}
                 {kit && <div className="col-span-2 flex items-center gap-1"><dt className="text-muted">Sentiment</dt><dd><SentimentCellFor symbol={r.symbol} kit={kit} /></dd></div>}
+                <div className="col-span-2 flex flex-wrap items-center gap-1"><dt className="text-muted">Next catalyst</dt><dd><CatalystChip symbol={r.symbol} /> <EarningsWindowChip symbol={r.symbol} sessions={GROWTH_RULE.horizon} /></dd></div>
               </dl>
               {f && <p className="mt-0.5 text-[10px] text-muted">Figures to {f.latestEnd}{f.firstRevenue ? "; first revenue on file" : ""}</p>}
               {!compact && <p className="mt-1 text-xs">{r.summary}{r.ageNote && <span className="block text-muted">{r.ageNote}</span>}</p>}
@@ -180,6 +182,7 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
                 <td className="sticky left-0 z-10 bg-surface py-1.5 pr-3 font-mono">
                   {r.symbol}
                   {!r.counted && <span className="block text-[10px] text-muted" title={`Already counted in this list in the last ${GROWTH_RULE.horizon} sessions, so not counted again in the record.`}>listed earlier</span>}
+                  <span className="mt-0.5 block font-sans"><CatalystChip symbol={r.symbol} /> <EarningsWindowChip symbol={r.symbol} sessions={GROWTH_RULE.horizon} /></span>
                   {!compact && kit && <span className="block max-w-[18rem]"><ContextLines c={ctx ?? undefined} today={today} /></span>}
                 </td>
                 <td className="max-w-[12rem] truncate py-1.5 pr-3" title={r.name}>{r.name}</td>

@@ -1059,6 +1059,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
     "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),
+    // Upcoming catalysts (api.nasdaq.com one stock at a time, after the other Nasdaq readers; agency calendars once a day).
+    catalysts: async (until) => (await import("@/lib/catalysts.server")).collectCatalysts(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    "catalyst forward": async () => (await import("@/lib/catalyst-window.server")).collectCatalystWindow(sql),
+    "grade catalyst forward": async () => (await import("@/lib/catalyst-window.server")).gradeCatalystWindow(sql),
     options: async () => (await import("@/lib/options-activity.server")).collectOptions(sql),
     "grade options": async () => (await import("@/lib/options-activity.server")).gradeOptions(sql),
     sentiment: async (until) => (await import("@/lib/sentiment.server")).collectSentiment(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),

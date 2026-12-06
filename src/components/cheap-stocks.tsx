@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useLivePrices } from "@/lib/use-live-prices";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCheapBoard, type CheapLoad, type CheapRow } from "@/lib/cheap.functions";
@@ -88,6 +89,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
               {kit && <span><span className="text-muted">Days to cover </span><span className="font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></span></span>}
               {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Options</span> <LeanCell symbol={r.symbol} kit={kit} /></span>}
               {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Sentiment</span> <SentimentCellFor symbol={r.symbol} kit={kit} /></span>}
+              <span className="inline-flex items-center gap-1"><span className="text-muted">Next catalyst</span> <CatalystChip symbol={r.symbol} /> <EarningsWindowChip symbol={r.symbol} sessions={20} /></span>
             </p>
             {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
             {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
@@ -111,7 +113,8 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
               {kit && <th className="py-1 pr-3 text-right font-medium" title="Average close × volume over 20 sessions">$ a day</th>}
               {kit && <th className="py-1 pr-3 text-right font-medium" title="Newest close against the highest close in a year">From 52-wk high</th>}
               {kit && <th className="py-1 pr-3 font-medium" title={OPTIONS_LEAN_LABEL}>Options lean</th>}
-              {kit && <th className="py-1 font-medium" title={SENTIMENT_LABEL}>Sentiment</th>}
+              {kit && <th className="py-1 pr-3 font-medium" title={SENTIMENT_LABEL}>Sentiment</th>}
+              <th className="py-1 font-medium" title="The stock's next earnings, dividend, split or lock-up, else the next big market-wide day. Untested — shown as context, not used in any score.">Next catalyst</th>
             </tr>
           </thead>
           <tbody>
@@ -143,7 +146,8 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                 {kit && <td className="py-1.5 pr-3 text-right font-mono">{usdShort(ctx?.dollarVolume20)}</td>}
                 {kit && <td className="py-1.5 pr-3 text-right font-mono">{pct(ctx?.fromHigh)}</td>}
                 {kit && <td className="py-1.5 pr-3"><LeanCell symbol={r.symbol} kit={kit} /></td>}
-                {kit && <td className="py-1.5"><SentimentCellFor symbol={r.symbol} kit={kit} /></td>}
+                {kit && <td className="py-1.5 pr-3"><SentimentCellFor symbol={r.symbol} kit={kit} /></td>}
+                <td className="py-1.5"><CatalystChip symbol={r.symbol} /><EarningsWindowChip symbol={r.symbol} sessions={20} /></td>
               </tr>
             ))}
           </tbody>

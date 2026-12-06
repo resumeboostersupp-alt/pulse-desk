@@ -3,6 +3,7 @@
 // kv rows the collector's "board" step keeps (src/lib/board.server.ts); this page works nothing out. Method details
 // sit in closed folds. No advice, no sizing, no orders.
 import { useEffect, useState } from "react";
+import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAlertsView, loadBoardView, type AlertsView, type BoardLoad, type BoardSignal, type ForwardRecord, type ScoreRow } from "@/lib/board.functions";
 import { BOARD_LINE, MISSING, watchedFirst } from "@/lib/board";
@@ -78,6 +79,12 @@ function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, n
         )}
         {f.name && <span className="ml-2 text-xs text-muted">{f.name}</span>}
         <span className="block text-xs text-muted">{f.detail}</span>
+        {f.kind === "stock" && (
+          <span className="mt-0.5 flex flex-wrap items-center gap-1">
+            <CatalystChip symbol={f.symbol} />
+            <EarningsWindowChip symbol={f.symbol} sessions={/^breakout/.test(s.id) ? 60 : 20} />
+          </span>
+        )}
       </span>
     </li>
   );

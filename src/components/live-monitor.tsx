@@ -9,6 +9,7 @@ import { loadCoinProducts, loadMonitorList, type CoinProducts, type Extra, type 
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 import * as nyse from "@/lib/nyse-calendar";
 import { SESSION_WORD, stockSession, topMovers } from "@/lib/desk-figures";
+import { LiveTopBlocks } from "@/components/live-top";
 
 const STATUS_WORD: Record<LiveStatus, string> = { live: "Live", delayed: "Delayed", closed: "Closed", waiting: "No price yet" };
 
@@ -222,8 +223,10 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
 
   return (
     <div className="space-y-4">
-      <Panel tone="accent" label="Live prices">
-        <PanelHeader eyebrow="Live" title="Every market we watch, live" tone="accent" as="h1">
+      {/* The information that matters most first (owner 2026-12-06); the full monitor follows. */}
+      <LiveTopBlocks />
+      <Panel label="Live prices">
+        <PanelHeader eyebrow="Every market" title="Every market we watch, live">
           {loading ? (
             <p>Loading the list of markets…</p>
           ) : error ? (
