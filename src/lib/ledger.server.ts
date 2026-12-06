@@ -831,6 +831,14 @@ async function collectSpikes(sql: Sql): Promise<string> {
   // The previous session's list is kept once, so the page can show how each name did the next day ("day 2").
   await sql`insert into kv (key, value, at) select 'spikes-prev', value, at from kv where key = 'spikes' and value->>'day' <> ${meta.day} on conflict (key) do update set value = excluded.value, at = excluded.at`;
   await sql`insert into kv (key, value, at) values ('spikes', ${JSON.stringify({ day: meta.day, checked: read, moved: moved.length, tries: Number(have?.tries ?? 0) + 1, rows })}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  // Every session's list is also kept (symbol and kinds only, about 400 days), so the Volume spikes tab can show what
+  // stored spikes went on to do (daily-tabs.ts followThrough). Display only; no test reads it.
+  try {
+    const { appendSpikeHistory } = await import("@/lib/daily-tabs");
+    const [h] = await sql<{ value: unknown }>`select value from kv where key = 'spikes-history'`;
+    const prior = h?.value == null ? null : ((typeof h.value === "string" ? JSON.parse(h.value) : h.value) as import("@/lib/daily-tabs").SpikeHistory);
+    await sql`insert into kv (key, value, at) values ('spikes-history', ${JSON.stringify(appendSpikeHistory(prior, meta.day, rows))}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  } catch { /* the history is optional */ }
   return `spikes ${rows.length} of ${read} big movers`;
 }
 

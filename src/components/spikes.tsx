@@ -6,6 +6,8 @@ import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME } from "@/lib/volume";
 import { loadSpikes, type SpikeItem, type SpikesResult } from "@/lib/volume.functions";
 import { volumeResults } from "@/lib/volume-results";
 import { StockFactsFor } from "@/components/stock-facts";
+import { SpikeExtras, SpikeFollowTable, useSpikeFollow } from "@/components/spikes-extra";
+import type { SpikeFollowLoad } from "@/lib/daily-tabs.functions";
 
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
 const share = (x: number) => `${Math.round(x * 100)}%`;
@@ -25,7 +27,7 @@ function keptRate(id: string, sessions: number): { rate: number; n: number } | n
   return n ? { rate: (h.first.kept * h.first.n + h.second.kept * h.second.n) / n, n } : null;
 }
 
-function SpikeCard({ item, onOpen, studyFloor }: { item: SpikeItem; onOpen: (pick: { symbol: string; name: string }) => void; studyFloor: number | null }) {
+function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOpen: (pick: { symbol: string; name: string }) => void; studyFloor: number | null; follow: SpikeFollowLoad | null }) {
   const fetchNews = useServerFn(loadCompanyNews);
   const [news, setNews] = useState<CompanyNews | null | "loading" | "failed">(null);
   // Each headline request gets a number; a reply to an older request, or one that lands after the card is gone or
@@ -92,6 +94,7 @@ function SpikeCard({ item, onOpen, studyFloor }: { item: SpikeItem; onOpen: (pic
             <span className={`font-mono ${item.next.ret1 >= 0 ? "text-up" : "text-down"}`}>{signed(item.next.ret1)}</span>
           </p>
         )}
+        <SpikeExtras item={item} follow={follow} />
         <StockFactsFor symbol={item.symbol} className="mt-2" />
         <button type="button" onClick={why} aria-expanded={!!news} className="mt-2 text-xs text-primary hover:underline">
           {news ? "Hide the headlines" : "Why? Show the headlines"}
@@ -120,6 +123,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
   const fetchSpikes = useServerFn(loadSpikes);
   const [result, setResult] = useState<SpikesResult | null>(null);
   const [more, setMore] = useState(false);
+  const follow = useSpikeFollow();
   useEffect(() => {
     let alive = true;
     fetchSpikes()
@@ -180,7 +184,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         {result?.day && !allRows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
         <ul className="grid lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
-            <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} />
+            <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} follow={follow} />
           ))}
         </ul>
         {rows.length > 10 && (
@@ -210,6 +214,8 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           </ul>
         </section>
       )}
+
+      <SpikeFollowTable follow={follow} />
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">

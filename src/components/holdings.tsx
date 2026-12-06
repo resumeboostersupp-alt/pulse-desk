@@ -14,6 +14,7 @@ import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { Fold } from "@/components/ui/fold";
 import { HoldingsTogether } from "@/components/holdings-together";
+import { HoldingsGlance } from "@/components/holdings-glance";
 import { MarketCard, type CardMarket } from "@/components/market-card";
 import { fundCardLine } from "@/lib/together";
 import { changeSince, exportHoldings, holdingValues, importHoldingsText, signedPct } from "@/lib/desk-figures";
@@ -425,6 +426,8 @@ export function HoldingsPage({
           Nothing here yet. Add what you hold and each position gets the four tested readings: hold or not, how far it may move, price levels and whether waiting made a difference, each saying when nothing passed.
         </section>
       )}
+
+      <HoldingsGlance holdings={holdings} board={board} series={series} />
 
       <HoldingsTogether holdings={holdings} series={series} />
 

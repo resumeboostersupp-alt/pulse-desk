@@ -21,6 +21,18 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Today, Screener, Patterns, Volume spikes and Holdings: a since-the-close digest, a filterable screener table, tested records beside every pattern, spike follow-through and a holdings table",
+    changes: [
+      { kind: "feature", text: "Today now opens a \"since the close\" digest with a headline that says whether US stocks are in the pre-market, open, after hours, closed overnight, on a weekend or a holiday. Below it, one block each for index futures and world markets (each judged by its own market's hours), after-hours and pre-market movers, the squeeze watch, new entries on the Explosive board, Under $10 movers outside the session, coin driver strips, catalysts in the next two sessions, and the biggest day moves on Kalshi and Polymarket. Each block names its source and read time, quotes its test verdict as written, and links to its tab." },
+      { kind: "feature", text: "Screener: one table of every flagged stock with the newer fields — after-hours move, squeeze score, how many independent drivers agree, days to cover, cash pile growing or shrinking, whether the company figures are behind a newer report, and the next company event. Filter on any of them, save filters as presets in this browser, sort any column, and download the rows shown as a CSV. Float shows \"–\": no free source the site reads has it." },
+      { kind: "feature", text: "Patterns: every match now shows its pattern's tested record beside it (for example \"42 in 100 vs any day 41 in 100, verdict no edge\") and a three-month chart thumbnail." },
+      { kind: "feature", text: "Volume spikes: each card says its volume against the 20 sessions before, the stock's next company event as a known reason, and what stored spikes of the same kind did over the next five sessions. That record starts from the site's own stored lists, shows a count until 30 are graded, and is labelled untested. Volume by time of day shows \"–\": minute bars are only stored for the indexes." },
+      { kind: "feature", text: "Holdings: an \"At a glance\" table with each holding's latest price and whether its market is open, the day and week move, the distance to its ten-month line, gain since the price you typed, the next company event, and the squeeze, drivers, after-hours and cash pile readings where the site has them. Sort any column. Alerts on your own rules (below the line, a big day move, an event soon) are off until you turn them on." },
+      { kind: "data", text: "The nightly volume-spike step now keeps each session's list (symbol and kind only) for about 400 days, so the follow-through record can grow. Nothing on these pages changes a registered list, test or verdict; none of it is advice." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "What's pushing this stock: twelve kinds of force on the Explosive and Under $10 tabs and every stock page, and the combined model tested on history",
     changes: [
       { kind: "feature", text: "What's pushing this stock: each stock page now has a panel of twelve cards (company figures, institutional flow, short squeeze, options, chart, the economy, the stock's sector, news, company events, share supply and trading, upcoming catalysts, and risk), each listing what is pushing up and what is pushing down, with its source and date and a tag saying whether that reading passed a test, showed no edge, or is untested. A card with nothing stored says so with a dash." },

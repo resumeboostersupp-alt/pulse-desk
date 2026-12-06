@@ -1,4 +1,7 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PatternMatchLine, PatternThumbs } from "@/components/patterns-extra";
+import { ScreenerTable } from "@/components/screener-table";
+import { TodayDigest } from "@/components/today-digest";
 import { useServerFn } from "@tanstack/react-start";
 import { Activity, Gauge, LayoutGrid, Newspaper, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
@@ -889,6 +892,7 @@ export function Desk() {
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
+        {tab === "today" && <div className="mt-4"><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></div>}
         {tab === "today" && <div className="mt-4"><CatalystCalendar /></div>}
         {tab === "today" && <div className="mt-4"><TodaySweep2Card /></div>}
 
@@ -2938,6 +2942,8 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
         )}
         {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this session yet, so the volume order has nothing to sort by.</p>}
       </section>
+
+      <ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} />
 
       <PremarketSection premarket={result.premarket} names={result.names} onOpen={onOpen} />
 
@@ -5558,6 +5564,7 @@ function SetupFacts({ s, className = "pb-2" }: { s: Setup; className?: string })
         <span className="rounded border border-border px-1">avg move {s.atrPct != null && Number.isFinite(s.atrPct) ? `${(s.atrPct * 100).toFixed(1)}%` : "–"}</span>
         <span className="rounded border border-border px-1">{s.day ? `closed bar ${s.day}` : "bar date –"}</span>
       </p>
+      <PatternMatchLine s={s} />
     </div>
   );
 }
@@ -5665,7 +5672,10 @@ function Setups({
   const exits = (setups ?? []).filter((s) => s.stance === "exit" && keep(s));
   const waits = (setups ?? []).filter((s) => s.stance === "wait" && s.pattern !== "pullback" && keep(s));
   const market = marketState(spyCloses);
+  // Thumbnails for the matches shown first: the blocked pullbacks and coins, then trend breaks, then stand-asides.
+  const thumbIds = [...blocked, ...coinsBlocked, ...exits, ...waits].map((s) => s.id);
   return (
+    <PatternThumbs ids={thumbIds}>
     <div className="space-y-4">
       <Conviction />
       <BuyStatus market={market} failed={spyFailed} blocked={blocked} onOpen={onOpen} />
@@ -5728,6 +5738,7 @@ function Setups({
       <RevenueLag />
       <StatsContext />
     </div>
+    </PatternThumbs>
   );
 }
 
