@@ -1079,6 +1079,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // forward record 2026-12-07-squeeze-watch-forward once per session and the two squeeze alert kinds.
     "squeeze watch": async () => (await import("@/lib/squeeze.server")).collectSqueezeWatch(sql),
     "grade squeeze watch": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeWatch(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
+    // The drivers ensemble's forward record (drivers.server.ts, register 2026-12-07-drivers-ensemble-forward): from the
+    // store only, after the board; graded 5 sessions later through the Explosive board's Yahoo spark reader.
+    "drivers record": async () => (await import("@/lib/drivers.server")).collectDriversRecord(sql),
+    "grade drivers record": async (until) => (await import("@/lib/drivers.server")).gradeDriversRecord(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
     "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),

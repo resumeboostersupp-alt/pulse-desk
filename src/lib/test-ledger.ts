@@ -567,6 +567,24 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-after-hours-forward": { file: null, exportName: null, fields: [], name: "Whether live after-hours and pre-market readings, written before each open, are followed by sessions that continue or reverse them", read: async () => ({ registerId: "2026-12-07-after-hours-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the collector writes each evening's 20:00 and each morning's 09:25 reading before the open and grades them after the close; judged at 120 graded sessions or on 2027-12-31, and nothing has been judged yet." }) },
+  "2026-12-07-drivers-ensemble-history": {
+    file: "src/lib/drivers-results.ts",
+    exportName: "driversHistory",
+    name: "Whether a model on the driver engines gives better-calibrated chances of a higher close at 1, 5, 10 and 30 sessions than the base rate and momentum",
+    fields: ["registerId", "status", "verdict", "headline", "horizons.*.h", "horizons.*.verdict"],
+    read: async () => {
+      const r = (await import("./drivers-results.ts")).driversHistory;
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const H = ["passed", "no edge", "too few to tell", "void"];
+      for (const h of r.horizons) if (!H.includes(h.verdict)) throw new Error(`drivers horizon verdict "${String(h.verdict)}" is not one of the script's words`);
+      if (r.verdict === "too few to tell") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      if (r.verdict === "void") return { registerId: r.registerId, verdict: "void", said: r.headline };
+      if (!["passed", "passed in part", "no edge"].includes(r.verdict)) throw new Error(`drivers verdict "${String(r.verdict)}" is not one of the script's words`);
+      const units = r.horizons.map((h) => ({ label: `${h.h} session${h.h === 1 ? "" : "s"}`, ok: h.verdict === "passed", verdict: h.verdict }));
+      return fromUnits(r.registerId, r.verdict !== "no edge", units, r.headline);
+    },
+  },
+  "2026-12-07-drivers-ensemble-forward": { file: null, exportName: null, fields: [], name: "Whether the drivers model's frozen 5-session chances beat the base rate and momentum on the Explosive board, going forward", read: async () => ({ registerId: "2026-12-07-drivers-ensemble-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the Explosive board's charted stocks are written down after the close with the frozen model's 5-session chance, and graded 5 sessions later by Brier score against the frozen base rate and momentum fit; judged at 60 counted sessions and 3,000 stock-sessions or on 2027-12-31, and nothing has been judged yet." }) },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */

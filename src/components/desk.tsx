@@ -149,6 +149,8 @@ const ExplosiveBoard = lazy(() => import("@/components/explosive-board").then((m
 const SqueezeWatch = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.SqueezeWatch })));
 const StockSqueezeCard = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.StockSqueezeCard })));
 const StockAfterHoursCard = lazy(() => import("@/components/after-hours").then((m) => ({ default: m.StockAfterHoursCard })));
+const DriversBoard = lazy(() => import("@/components/drivers-panel").then((m) => ({ default: m.DriversBoard })));
+const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m) => ({ default: m.StockDriversCard })));
 
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
@@ -1002,6 +1004,7 @@ export function Desk() {
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the board…</p>}>
             <div className="mb-4"><ExplosiveBoard onOpen={openBreakout} /></div>
+            <div className="mb-4"><DriversBoard list="explosive" onOpen={openBreakout} /></div>
             <div className="mb-4"><SqueezeWatch list="explosive" onOpen={openBreakout} /></div>
             <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
             <div className="mb-4"><ExploderStudy /></div>
@@ -1009,7 +1012,7 @@ export function Desk() {
             <div className="mt-4"><TrialsSweep2Card /></div>
           </Suspense>
         ) : tab === "cheap" ? (
-          <><CheapStocks /><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
+          <><CheapStocks /><div className="mt-4"><Suspense fallback={null}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
             <BigCallsToday />
@@ -1275,6 +1278,7 @@ export function Desk() {
                   {selected.kind === "equity" && (
                     <div className="mb-4">
                       <Suspense fallback={null}><StockAfterHoursCard symbol={selected.symbol} /></Suspense>
+                      <Suspense fallback={null}><StockDriversCard symbol={selected.symbol} bars={series && series.id === selected.id ? series.bars : null} /></Suspense>
                     </div>
                   )}
                   {selected.kind === "equity" && (

@@ -1,0 +1,551 @@
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadDriversForStock, loadDriversView, type DriversLoad, type DriversStockLoad } from "@/lib/drivers.functions";
+import { loadMacro, type MacroReading } from "@/lib/macro.functions";
+import { driversHistory } from "@/lib/drivers-results";
+import { ENGINES, FEATURES, HISTORY_ID, FORWARD_ID, NOT_ADVICE, NO_EDGE_WORDS, UNTESTED, barFeatures, dash, inHundred, type DriversHistory, type FeatureId } from "@/lib/drivers";
+import {
+  FILTER_WORDS,
+  NO_FILTERS,
+  SORT_WORDS,
+  TESTED,
+  agreement,
+  engineCards,
+  outlook,
+  passesFilters,
+  revalueList,
+  sortDrivers,
+  stripOf,
+  type DriverFilters,
+  type DriverInput,
+  type DriverSort,
+  type EngineCard,
+  type MacroInput,
+  type Reading,
+  type Strip,
+} from "@/lib/drivers-live";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
+import { WatchStar } from "@/components/watch-star";
+
+// "What's pushing this stock" (owner 2026-12-06): the twelve driver engines as cards, bullish and bearish forces with
+// a source and date per number, an independence count (clusters, not indicators), the honest Outlook and the dated
+// catalysts that could make the market re-value a stock. Registers 2026-12-07-drivers-ensemble-history and -forward.
+// No buy or sell, no sizing, no orders.
+
+type Open = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) => void;
+type List = "explosive" | "under10";
+const H: DriversHistory = driversHistory;
+
+// ------------------------------------------------------------------ shared loads (one request per list for every component)
+
+const viewPromises = new Map<List, { at: number; p: Promise<DriversLoad> }>();
+let macroPromise: { at: number; p: Promise<MacroInput | null> } | null = null;
+
+function useDriversLoad(list: List): DriversLoad | null | undefined {
+  const fetchView = useServerFn(loadDriversView);
+  const [load, setLoad] = useState<DriversLoad | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    const kept = viewPromises.get(list);
+    const entry = kept && Date.now() - kept.at < 5 * 60_000 ? kept : { at: Date.now(), p: fetchView({ data: { list } }) };
+    viewPromises.set(list, entry);
+    entry.p.then((l) => live && setLoad(l)).catch(() => live && setLoad(null));
+    return () => {
+      live = false;
+    };
+  }, [fetchView, list]);
+  return load;
+}
+
+function useMacro(): MacroInput | null {
+  const fetchMacro = useServerFn(loadMacro);
+  const [m, setM] = useState<MacroInput | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!macroPromise || Date.now() - macroPromise.at > 30 * 60_000) macroPromise = { at: Date.now(), p: fetchMacro().then((rows: MacroReading[]) => rows as MacroInput).catch(() => null) };
+    macroPromise.p.then((x) => live && setM(x));
+    return () => {
+      live = false;
+    };
+  }, [fetchMacro]);
+  return m;
+}
+
+type Row = { d: DriverInput; s: Strip; cards: EngineCard[] };
+
+function rowsOf(view: DriversLoad["view"], macro: MacroInput | null): Row[] {
+  return (view?.rows ?? []).map((d) => {
+    const cards = engineCards(d, macro);
+    return { d, s: stripOf(d, cards, H), cards };
+  });
+}
+
+/** Symbol -> strip, for the one-line drivers summary inside the Explosive and Under $10 tables. */
+export function useDriversMap(list: List): Map<string, Strip> | null {
+  const load = useDriversLoad(list);
+  const macro = useMacro();
+  return useMemo(() => (load?.view ? new Map(rowsOf(load.view, macro).map((r) => [r.d.symbol, r.s])) : null), [load, macro]);
+}
+
+// ------------------------------------------------------------------ small pieces
+
+const signed = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? dash : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}K` : `$${x.toFixed(0)}`);
+const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : `$${x >= 1 ? x.toFixed(2) : x.toFixed(4)}`);
+
+function tagTone(r: Reading): "accent" | "muted" {
+  return r.tag.word === "Tested: passed" || r.tag.word === "Tested: passed in part" ? "accent" : "muted";
+}
+
+function TagPill({ r }: { r: Reading }) {
+  const word = r.tag.word === "Untested" ? "Untested" : r.tag.word;
+  return (
+    <span title={`${r.tag.note}${r.tag.registerId ? ` Register ${r.tag.registerId}.` : ""}`} className={`whitespace-nowrap rounded border px-1 text-[10px] ${tagTone(r) === "accent" ? "border-primary/50 text-primary" : "border-border text-muted"}`}>
+      {word}
+    </span>
+  );
+}
+
+function AgreeText({ s }: { s: Strip }) {
+  if (s.direction === "none") return <span className="text-muted">no force read</span>;
+  const n = Math.max(s.bull, s.bear);
+  const dir = s.direction === "mixed" ? "mixed" : s.direction;
+  return (
+    <span className={s.direction === "bullish" ? "text-up" : s.direction === "bearish" ? "text-down" : ""} title="Independent signals: readings that move together across stocks (|rho| 0.5 or more on history) count once. A description; untested.">
+      {s.direction === "mixed" ? `${s.bull} bullish · ${s.bear} bearish` : `${n} independent ${dir}`}
+      {s.direction !== "mixed" && (s.direction === "bullish" ? s.bear : s.bull) > 0 ? <span className="text-muted"> · {s.direction === "bullish" ? s.bear : s.bull} against</span> : null}
+    </span>
+  );
+}
+
+function OutlookText({ s }: { s: Strip }) {
+  const o = s.outlook5;
+  if (!o) return <span className="text-muted">{dash}</span>;
+  if (o.tested === "passed" && o.chance != null) return <span title={o.words}>Up {inHundred(o.chance)} (5 sessions, tested)</span>;
+  return (
+    <span className="text-muted" title={o.words}>
+      {NO_EDGE_WORDS} · base {inHundred(o.baseRate)}
+    </span>
+  );
+}
+
+/** One line under a row of the Explosive or Under $10 table. */
+export function DriversStrip({ symbol, map }: { symbol: string; map: Map<string, Strip> | null }) {
+  if (!map) return null;
+  const s = map.get(symbol.toUpperCase());
+  if (!s) return <div className="mt-0.5 text-[10px] text-muted">drivers {dash}</div>;
+  return (
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px]" title={`What's pushing this stock: independent signals, next catalyst, squeeze stage and the outlook per its test. ${UNTESTED}`}>
+      <span className="text-muted">Drivers</span>
+      <AgreeText s={s} />
+      {s.nextCatalyst && <span>{s.nextCatalyst.what} {s.nextCatalyst.date}</span>}
+      {s.squeezeStage != null && <span className="text-muted">squeeze {s.squeezeStage}/5</span>}
+      {s.dilution90 === true && <span className="text-down">dilution seen</span>}
+      <OutlookText s={s} />
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ cards
+
+function CardGrid({ cards }: { cards: EngineCard[] }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {cards.map((c) => (
+        <div key={c.id} className="min-w-0 rounded-lg border border-border p-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h4 className="text-sm font-semibold">{c.name}</h4>
+            <span className="text-[11px] text-muted">
+              {c.applies ? (
+                <>
+                  <span className="text-up">{c.bull} bullish</span> · <span className="text-down">{c.bear} bearish</span>
+                </>
+              ) : (
+                "n/a"
+              )}
+            </span>
+          </div>
+          {c.note && <p className="mt-1 text-xs text-muted">{c.note}</p>}
+          {c.applies && !c.readings.length && !c.note && <p className="mt-1 text-xs text-muted">{dash} nothing read for this stock</p>}
+          {c.readings.length > 0 && (
+            <ul className="mt-1 space-y-1 text-xs">
+              {c.readings.map((r) => (
+                <li key={r.key} className="min-w-0">
+                  <span className={r.lean > 0 ? "text-up" : r.lean < 0 ? "text-down" : "text-muted"} aria-label={r.lean > 0 ? "bullish force" : r.lean < 0 ? "bearish force" : "context"}>
+                    {r.lean > 0 ? "▲" : r.lean < 0 ? "▼" : "·"}
+                  </span>{" "}
+                  <span className="font-medium">{r.label}:</span> <span className="tabular-nums">{r.value}</span> <TagPill r={r} />
+                  <div className="truncate text-[10px] text-muted" title={`${r.src} · ${r.at ?? dash}`}>
+                    {r.src} · {r.at ?? dash}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          {c.missing.length > 0 && <p className="mt-1 text-[10px] text-muted">Not read: {c.missing.join(" ")}</p>}
+          <p className="mt-1 truncate text-[10px] text-muted" title={c.feeds}>Feeds: {c.feeds}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function OutlookBlock({ d, ranks }: { d: DriverInput; ranks?: { dtc: number | null; calls: number | null } }) {
+  const lines = outlook(d, H, ranks);
+  return (
+    <div className="space-y-1 text-sm">
+      <h4 className="font-semibold">Outlook</h4>
+      <ul className="space-y-0.5 text-xs">
+        {lines.map((l) => (
+          <li key={l.h}>
+            <span className="font-medium">{l.h} session{l.h === 1 ? "" : "s"}:</span> {l.words}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11px] text-muted">
+        Ranges: no weekly range is shown for single stocks (2026-12-02-stock-weekly-ranges did not pass); the stock page's 12-month range passed its test (2026-12-02-price-target-12m). Squeeze chances only as the squeeze panel shows them (2026-12-07-squeeze-setup-history: bigger moves both ways, not direction). Never a buy or sell.
+      </p>
+    </div>
+  );
+}
+
+function RevalueBlock({ d }: { d: DriverInput }) {
+  const list = revalueList(d);
+  const name = (id: string) => ENGINES.find((e) => e.id === id)?.name ?? id;
+  return (
+    <div className="text-sm">
+      <h4 className="font-semibold">When the market may re-value this stock</h4>
+      {list.length ? (
+        <ul className="mt-1 space-y-0.5 text-xs">
+          {list.slice(0, 12).map((r, i) => (
+            <li key={`${r.date}-${i}`}>
+              <span className="tabular-nums">{r.date}</span> · {r.what} <span className="text-muted">→ tests {r.engines.map(name).join(", ")} · {r.confidence} · {r.source}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 text-xs text-muted">{dash} no dated catalyst read for the next 30 days.</p>
+      )}
+      <p className="mt-1 text-[11px] text-muted">Display only: which engines a dated event would put to the test. {UNTESTED}</p>
+    </div>
+  );
+}
+
+function AgreementBlock({ cards }: { cards: EngineCard[] }) {
+  const a = agreement(cards, H.clusters ?? []);
+  return (
+    <div className="text-sm">
+      <h4 className="font-semibold">
+        {a.direction === "none" ? "No force read" : a.direction === "mixed" ? `Mixed: ${a.bull} independent bullish, ${a.bear} bearish` : `${Math.max(a.bull, a.bear)} independent signals agree (${a.direction})`}
+      </h4>
+      <ul className="mt-1 space-y-0.5 text-xs">
+        {a.bullClusters.map((c, i) => (
+          <li key={`b${i}`} className="text-up">▲ {c.join(" + ")}</li>
+        ))}
+        {a.bearClusters.map((c, i) => (
+          <li key={`r${i}`} className="text-down">▼ {c.join(" + ")}</li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11px] text-muted">
+        Readings that move together across stocks (Spearman |rho| ≥ 0.5 on history, {H.status === "scored" ? `${H.coverage.sampleDates} dates` : "history not scored yet"}) are one underlying event and count once. Agreement is a description, not a forecast: {TESTED.learnedScore.note}
+      </p>
+    </div>
+  );
+}
+
+/** Everything for one stock: outlook, agreement, the twelve cards and the re-value list. */
+export function DriverDetail({ d, macro, ranks }: { d: DriverInput; macro: MacroInput | null; ranks?: { dtc: number | null; calls: number | null } }) {
+  const cards = useMemo(() => engineCards(d, macro), [d, macro]);
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 lg:grid-cols-3">
+        <OutlookBlock d={d} ranks={ranks} />
+        <AgreementBlock cards={cards} />
+        <RevalueBlock d={d} />
+      </div>
+      <CardGrid cards={cards} />
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ the list (Explosive and Under $10 tabs)
+
+const PAGE = 40;
+
+export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
+  const load = useDriversLoad(list);
+  const macro = useMacro();
+  const [filters, setFilters] = useState<DriverFilters>(NO_FILTERS);
+  const [sort, setSort] = useState<DriverSort>(list === "under10" ? "dollarVol" : "agree");
+  const [desc, setDesc] = useState(true);
+  const [open, setOpen] = useState<string | null>(null);
+  const [shown, setShown] = useState(PAGE);
+  const all = useMemo(() => rowsOf(load?.view ?? null, macro), [load, macro]);
+  const stocks = useMemo(() => sortDrivers(all.filter((r) => r.d.kind === "equity" && passesFilters(r.s, filters)), sort, desc), [all, filters, sort, desc]);
+  const assets = all.filter((r) => r.d.kind !== "equity");
+  const view = load?.view ?? null;
+  const under10 = list === "under10";
+  const th = "py-1 pr-3 font-medium align-bottom";
+  const head = (k: DriverSort, label: string, title?: string) => (
+    <th className={th} title={title}>
+      <button type="button" className="text-left hover:underline" onClick={() => (sort === k ? setDesc(!desc) : (setSort(k), setDesc(k !== "symbol" && k !== "catalyst" ? true : k === "catalyst")))}>
+        {label}
+        {sort === k ? (desc ? " ↓" : " ↑") : ""}
+      </button>
+    </th>
+  );
+  return (
+    <Panel label="What's pushing these stocks">
+      <PanelHeader eyebrow={under10 ? "Under $10 · twelve driver engines" : "Explosive · twelve driver engines"} title="What's pushing these stocks" aside={view?.day ? <Pill tone="muted">Session {view.day}</Pill> : null}>
+        Each row: independent signals agreeing, bullish against bearish forces, the next catalyst, the squeeze stage and the outlook per its test{under10 ? ", with dilution, liquidity, halts and reverse splits up front" : ""}. Open a row for all twelve engines. {NOT_ADVICE}
+      </PanelHeader>
+      <div className="px-4 py-3 sm:px-5">
+        {load === undefined ? (
+          <p className="text-sm text-muted">Loading the drivers…</p>
+        ) : !view ? (
+          <p className="text-sm text-muted">The drivers did not load{load?.unavailable ? ` (${load.unavailable})` : ""}.</p>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              {(Object.keys(FILTER_WORDS) as Array<keyof DriverFilters>).map((k) => (
+                <label key={k} className="flex min-h-9 items-center gap-1 text-xs">
+                  <input type="checkbox" checked={filters[k]} onChange={(e) => (setFilters({ ...filters, [k]: e.target.checked }), setShown(PAGE))} /> {FILTER_WORDS[k]}
+                </label>
+              ))}
+              <label className="flex items-center gap-1 text-xs text-muted">
+                Sort
+                <select className="min-h-9 rounded-md border border-border bg-bg px-2 text-xs text-fg" value={sort} onChange={(e) => setSort(e.target.value as DriverSort)}>
+                  {(Object.keys(SORT_WORDS) as DriverSort[]).map((k) => (
+                    <option key={k} value={k}>{SORT_WORDS[k]}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="min-h-9 rounded-md border border-border px-2 text-xs" onClick={() => setDesc(!desc)} aria-label="Reverse the order">
+                {desc ? "High first" : "Low first"}
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted">
+              {stocks.length.toLocaleString("en-US")} of {all.filter((r) => r.d.kind === "equity").length.toLocaleString("en-US")} stocks · built {view.builtAt.slice(0, 16).replace("T", " ")} UTC from stored readings{view.notes.length ? ` · not read: ${view.notes.join("; ")}` : ""}
+            </p>
+            {/* Phones: one card a stock. */}
+            <ul className="mt-2 space-y-2 sm:hidden">
+              {stocks.slice(0, shown).map((r) => (
+                <li key={r.d.symbol} className="rounded-lg border border-border p-2.5 text-sm">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <button type="button" className="font-mono font-semibold hover:underline" onClick={() => onOpen?.({ id: r.d.symbol, name: r.d.name, kind: "equity" })}>{r.d.symbol}</button>
+                    <span className="font-mono">{price(r.d.price?.v)} <span className={(r.d.chg?.v ?? 0) >= 0 ? "text-up" : "text-down"}>{signed(r.d.chg?.v)}</span></span>
+                  </div>
+                  <p className="truncate text-xs text-muted">{r.d.name}</p>
+                  <div className="mt-1 space-y-0.5 text-xs">
+                    <div><AgreeText s={r.s} /></div>
+                    <div>{r.s.nextCatalyst ? `${r.s.nextCatalyst.what} ${r.s.nextCatalyst.date} (${r.s.nextCatalyst.days} days)` : <span className="text-muted">no catalyst read</span>}</div>
+                    <div className="text-muted">Squeeze {r.s.squeezeStage != null ? `${r.s.squeezeStage}/5` : dash}{under10 ? ` · ${money(r.d.dollarVol?.v)} a day · dilution ${r.d.supply?.dilution ?? dash}${r.d.halts?.count60 ? ` · ${r.d.halts.count60} halts` : ""}${r.d.supply?.reverseSplit ? ` · reverse split ${r.d.supply.reverseSplit.day}` : ""}` : ""}</div>
+                    <div><OutlookText s={r.s} /></div>
+                  </div>
+                  <button type="button" className="mt-1 min-h-9 text-xs text-primary" aria-expanded={open === r.d.symbol} onClick={() => setOpen(open === r.d.symbol ? null : r.d.symbol)}>
+                    {open === r.d.symbol ? "Hide the twelve engines" : "Show the twelve engines"}
+                  </button>
+                  {open === r.d.symbol && <div className="mt-2"><DriverDetail d={r.d} macro={macro} ranks={view.ranks[r.d.symbol]} /></div>}
+                </li>
+              ))}
+            </ul>
+            {/* Wider screens: the sortable table, a row opens to its twelve engines. */}
+            <div className="mt-2 hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[60rem] text-left text-xs">
+                <thead className="text-muted">
+                  <tr>
+                    <th className={th} />
+                    {head("symbol", "Stock")}
+                    {head("price", "Price")}
+                    {head("agree", "Signals agreeing", "Independent clusters of readings leaning the same way (a description).")}
+                    {head("bull", "Bull")}
+                    {head("bear", "Bear")}
+                    {head("catalyst", "Next catalyst")}
+                    {head("squeeze", "Squeeze", "Squeeze setup score and stages on (of 5). Fuel, both ways.")}
+                    {under10 && <th className={th}>Dilution · reverse split · halts</th>}
+                    {head("dollarVol", under10 ? "Liquidity ($ a day)" : "$ a day")}
+                    {head("ret20", "20 sessions")}
+                    <th className={th}>Outlook (5 sessions)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stocks.slice(0, shown).map((r) => (
+                    <RowView key={r.d.symbol} r={r} under10={under10} open={open === r.d.symbol} onToggle={() => setOpen(open === r.d.symbol ? null : r.d.symbol)} onOpen={onOpen} macro={macro} ranks={view.ranks[r.d.symbol]} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {stocks.length > shown && (
+              <button type="button" className="mt-2 min-h-9 rounded-md border border-border px-3 text-xs" onClick={() => setShown(shown + PAGE)}>
+                Show {Math.min(PAGE, stocks.length - shown)} more
+              </button>
+            )}
+            {assets.length > 0 && (
+              <Fold summary="Coins, commodities and currencies: the engines that apply" hint={`${assets.length} assets · n/a for the rest`} className="mt-3" inset>
+                <div className="space-y-3 p-3">
+                  {assets.map((r) => (
+                    <div key={r.d.symbol}>
+                      <h4 className="text-sm font-semibold">{r.d.name} <span className="text-xs font-normal text-muted">{r.d.symbol} · {r.d.kind}</span></h4>
+                      <DriverDetail d={r.d} macro={macro} />
+                    </div>
+                  ))}
+                </div>
+              </Fold>
+            )}
+            <Fold summary="How the drivers are read" hint="engines, leans, independence and the tests" className="mt-3" inset>
+              <Method tally={load?.tally ?? null} />
+            </Fold>
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+function RowView({ r, under10, open, onToggle, onOpen, macro, ranks }: { r: Row; under10: boolean; open: boolean; onToggle: () => void; onOpen?: Open; macro: MacroInput | null; ranks?: { dtc: number | null; calls: number | null } }) {
+  const sup = r.d.supply;
+  return (
+    <>
+      <tr className="border-t border-border align-top">
+        <td className="py-1.5 pr-1">
+          <button type="button" className="min-h-6 min-w-6 text-muted" aria-expanded={open} aria-label={open ? "Hide the twelve engines" : "Show the twelve engines"} onClick={onToggle}>
+            {open ? "▾" : "▸"}
+          </button>
+        </td>
+        <td className="py-1.5 pr-3">
+          <span className="inline-flex items-center gap-1">
+            <WatchStar symbol={r.d.symbol} name={r.d.name} kind="equity" />
+            <button type="button" className="font-semibold hover:underline" onClick={() => onOpen?.({ id: r.d.symbol, name: r.d.name, kind: "equity" })}>{r.d.symbol}</button>
+          </span>
+          <div className="max-w-[12rem] truncate text-muted" title={`${r.d.name} · ${r.d.sector ?? dash}`}>{r.d.name}</div>
+        </td>
+        <td className="py-1.5 pr-3 tabular-nums">
+          {price(r.d.price?.v)}
+          <div className={(r.d.chg?.v ?? 0) >= 0 ? "text-up" : "text-down"}>{signed(r.d.chg?.v)}</div>
+        </td>
+        <td className="py-1.5 pr-3"><AgreeText s={r.s} /></td>
+        <td className="py-1.5 pr-3 tabular-nums text-up">{r.s.bull}</td>
+        <td className="py-1.5 pr-3 tabular-nums text-down">{r.s.bear}</td>
+        <td className="py-1.5 pr-3">{r.s.nextCatalyst ? <span>{r.s.nextCatalyst.what}<div className="text-muted">{r.s.nextCatalyst.date} · {r.s.nextCatalyst.days} days</div></span> : <span className="text-muted">{dash}</span>}</td>
+        <td className="py-1.5 pr-3 tabular-nums">{r.s.squeezeScore != null ? r.s.squeezeScore.toFixed(1) : dash}<div className="text-muted">{r.s.squeezeStage != null ? `${r.s.squeezeStage}/5 stages` : dash}</div></td>
+        {under10 && (
+          <td className="py-1.5 pr-3">
+            <div className={sup?.dilution === "seen" ? "text-down" : ""}>Dilution {sup?.dilution ?? dash}{sup?.offerings365 ? ` (${sup.offerings365} offering papers)` : ""}</div>
+            <div className="text-muted">{sup?.reverseSplit ? `Reverse split ${sup.reverseSplit.day}` : "No reverse split on file"}{sup?.listingNotice ? ` · listing notice ${sup.listingNotice}` : ""}</div>
+            <div className="text-muted">{r.d.halts?.count60 ? `${r.d.halts.count60} halts in 60 days` : "No halts stored (60 days)"}</div>
+          </td>
+        )}
+        <td className="py-1.5 pr-3 tabular-nums">{money(r.d.dollarVol?.v)}{under10 && <div className="text-muted" title="Bid-ask spread is paid data only">spread {dash}</div>}</td>
+        <td className={`py-1.5 pr-3 tabular-nums ${(r.d.ret20?.v ?? 0) >= 0 ? "text-up" : "text-down"}`}>{signed(r.d.ret20?.v)}</td>
+        <td className="py-1.5 pr-3"><OutlookText s={r.s} /></td>
+      </tr>
+      {open && (
+        <tr className="border-t border-border bg-bg">
+          <td colSpan={under10 ? 12 : 11} className="p-3">
+            <DriverDetail d={r.d} macro={macro} ranks={ranks} />
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function Method({ tally }: { tally: DriversLoad["tally"] }) {
+  const passed = H.horizons.filter((h) => h.verdict === "passed").map((h) => `${h.h}`);
+  return (
+    <div className="space-y-2 p-3 text-sm">
+      <p>
+        <b>Engines.</b> {ENGINES.map((e) => e.name).join(", ")}. Each card shows the readings the site already stores for the stock, with source and date; a missing number is "{dash}". Order book, aggressive volume, borrow fee and bid-ask spread are paid data only. sec.gov, reddit and GDELT refuse this site, so 13F holdings, filings history and social chatter are not read.
+      </p>
+      <p>
+        <b>Leans.</b> ▲ bullish and ▼ bearish follow the owner's list of forces with fixed lines (20-session change ±10%, within 5% of the 52-week high, volume 2x with the day's direction, call share top or bottom fifth, forecasts raised or cut, insiders bought or sold, dilution, offerings, reverse splits, going-concern doubt, listing notices, rising rates, wide credit, a high VIX). They are descriptions; every reading carries its own tag from the register.
+      </p>
+      <p>
+        <b>Independence.</b> On {H.status === "scored" ? `${H.coverage.sampleDates} history dates (${H.coverage.from} to ${H.coverage.to})` : "history (not scored yet)"}, readings were ranked across stocks each date; those with |rho| ≥ 0.5 form one cluster: {(H.clusters ?? []).filter((c) => c.length > 1).map((c) => c.map((f) => FEATURES.find((x) => x.id === f)?.label ?? f).join(" + ")).join("; ") || dash}. Agreement counts clusters.
+      </p>
+      <p>
+        <b>The ensemble test.</b> {H.headline} {passed.length ? `Passed: ${passed.join(", ")} sessions.` : `No horizon passed, so the Outlook shows the base rate and "${NO_EDGE_WORDS}".`} Register {HISTORY_ID}.
+      </p>
+      <ul className="list-disc space-y-0.5 pl-4 text-xs text-muted">
+        {H.horizons.map((h) => (
+          <li key={h.h}>
+            {h.h} session{h.h === 1 ? "" : "s"}: {h.verdict}. Brier {h.brier.model ?? dash} vs base rate {h.brier.base ?? dash} and momentum {h.brier.momentum ?? dash} (gains {h.gainBase.mean ?? dash}, t {h.gainBase.t ?? dash}; {h.gainMom.mean ?? dash}, t {h.gainMom.t ?? dash}); calibration slope {h.calibration.slope ?? dash}; range coverage {h.quantiles.all.inside != null ? `${Math.round(h.quantiles.all.inside * 100)}% inside the 10-90 band` : dash} ({h.quantiles.verdict}). {h.why}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-muted">
+        Already tested and quoted, not re-tested: {TESTED.learnedScore.note} {TESTED.momentum.note} {TESTED.callsTopFifth.note} {TESTED.squeezeSetup.note}
+      </p>
+      <p className="text-xs text-muted">
+        Forward record ({FORWARD_ID}): {tally ? `${tally.written} sessions written, ${tally.graded} graded (${tally.stockSessions} stock-sessions)${tally.first ? ` since ${tally.first}` : ""}; judged at 60 counted sessions and 3,000 stock-sessions or on 2027-12-31. Nothing is judged yet.` : "starts with the 2026-12-07 session."}
+      </p>
+      <p className="text-xs text-muted">{H.missing.join(" ")}</p>
+      <p className="text-xs text-muted">{NOT_ADVICE}</p>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ the stock page
+
+type BarLike = { t: number; c: number; h?: number; v?: number };
+
+/** Chart readings from the page's own bars, for a stock on neither list (the same definitions as the history test). */
+function withBars(d: DriverInput, bars: readonly BarLike[] | null | undefined): DriverInput {
+  if (!bars || bars.length < 30 || (d.ret20 && d.above20)) return d;
+  const close = bars.map((b) => b.c);
+  const high = bars.map((b) => b.h ?? b.c);
+  const volume = bars.every((b) => b.v != null) ? bars.map((b) => b.v as number) : null;
+  const t = bars.length - 1;
+  const f = barFeatures({ close, high, volume }, t);
+  const at = new Date(bars[t].t).toISOString().slice(0, 10);
+  const s = "Yahoo daily chart (this page)";
+  const num = (x: number | null) => (x == null ? null : { v: x, src: s, at });
+  const bool = (x: number | null) => (x == null ? null : { v: x === 1, src: s, at });
+  return {
+    ...d,
+    price: d.price ?? num(close[t]),
+    chg: d.chg ?? num(f.ret1),
+    ret20: d.ret20 ?? num(f.ret20),
+    fromHigh: d.fromHigh ?? num(f.fromHigh),
+    rvol: d.rvol ?? num(f.rvol),
+    above20: d.above20 ?? bool(f.above20),
+    rvol2in5: d.rvol2in5 ?? bool(f.rvol2in5),
+    up5: d.up5 ?? bool(f.up5),
+    dollarVol: d.dollarVol ?? num(f.logDollarVol == null ? null : Math.exp(f.logDollarVol)),
+  };
+}
+
+export function StockDriversCard({ symbol, bars }: { symbol: string; bars?: readonly BarLike[] | null }) {
+  const fetchOne = useServerFn(loadDriversForStock);
+  const macro = useMacro();
+  const [load, setLoad] = useState<DriversStockLoad | null>(null);
+  useEffect(() => {
+    let live = true;
+    setLoad(null);
+    fetchOne({ data: { symbol } })
+      .then((l) => live && setLoad(l))
+      .catch(() => live && setLoad({ input: null, notes: [], unavailable: "The database did not answer." }));
+    return () => {
+      live = false;
+    };
+  }, [fetchOne, symbol]);
+  const d = useMemo(() => (load?.input ? withBars(load.input, bars) : null), [load, bars]);
+  return (
+    <Panel label="What's pushing this stock">
+      <PanelHeader eyebrow="Twelve driver engines" title="What's pushing this stock">
+        Bullish and bearish forces from what the site stores, each with its source, date and test tag; independent signals counted once; the outlook only as its test allows. {NOT_ADVICE}
+      </PanelHeader>
+      <div className="px-4 py-3 sm:px-5">
+        {!load ? <p className="text-sm text-muted">Loading…</p> : !d ? <p className="text-sm text-muted">Not read{load.unavailable ? `: ${load.unavailable}` : ""}.</p> : <DriverDetail d={d} macro={macro} />}
+        {load?.notes.length ? <p className="mt-2 text-[11px] text-muted">Not read: {load.notes.join("; ")}</p> : null}
+        <Fold summary="How the drivers are read" hint="engines, leans, independence and the tests" className="mt-3" inset>
+          <Method tally={null} />
+        </Fold>
+      </div>
+    </Panel>
+  );
+}
+
+export type { FeatureId };

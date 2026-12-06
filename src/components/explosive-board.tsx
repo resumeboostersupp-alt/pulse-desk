@@ -20,6 +20,7 @@ import { Fold } from "@/components/ui/fold";
 import { WatchStar } from "@/components/watch-star";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
+import { DriversStrip, useDriversMap } from "@/components/drivers-panel";
 
 // "Explosive stocks & assets" (owner 2026-12-06): stocks at any price of $1 or more with fuel, spark and
 // confirmation side by side with business health and sentiment, and coins, commodities and currencies with their
@@ -179,6 +180,7 @@ function PartsPill({ r }: { r: BoardRow }) {
 function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
   const sqMap = useSqueezeMap();
   const ahMap = useAfterHoursMap();
+  const drvMap = useDriversMap("explosive");
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No row matches these filters.</p>;
   const th = "py-1 pr-3 font-medium align-bottom";
   return (
@@ -226,6 +228,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <div>{r.earnings ? `Earnings ${r.earnings.when === "ahead" ? "expected" : "reported"} ${r.earnings.date}` : <span className="text-muted">No earnings in window</span>}</div>
                 <SqueezeChips symbol={r.s} map={sqMap} />
                 <AfterHoursChip symbol={r.s} map={ahMap} />
+                <DriversStrip symbol={r.s} map={drvMap} />
               </td>
               <td className="max-w-[260px] py-1.5 pr-3"><Health r={r} /></td>
               <td className="py-1.5 pr-3"><Sentiment r={r} /></td>
