@@ -365,12 +365,16 @@ export type Agreement = { bull: number; bear: number; bullClusters: string[][]; 
  * stocks (2026-12-07-drivers-ensemble-history's independence matrix) count once. A reading with no history feature is
  * its own cluster. A cluster with both leans counts for neither.
  */
+const MARKET_WIDE: ReadonlySet<string> = new Set(["macro", "regime"]);
+
 export function agreement(cards: readonly EngineCard[], clusters: ReadonlyArray<readonly FeatureId[]>): Agreement {
   const clusterOf = new Map<FeatureId, number>();
   clusters.forEach((c, i) => c.forEach((f) => clusterOf.set(f, i)));
   const groups = new Map<string, Reading[]>();
+  // Market-wide engines (macro, risk and regime) read the same for every stock, so they never count as this stock's own
+  // agreeing signals; they stay on their cards as context.
   for (const c of cards) for (const r of c.readings) {
-    if (r.lean === 0) continue;
+    if (r.lean === 0 || MARKET_WIDE.has(c.id)) continue;
     const k = r.feature != null && clusterOf.has(r.feature) ? `c${clusterOf.get(r.feature)}` : `r:${r.key}`;
     groups.set(k, [...(groups.get(k) ?? []), r]);
   }

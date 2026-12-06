@@ -151,3 +151,11 @@ test("every 'Tested' tag matches its register entry's verdict in the ledger", as
     assert.ok(allowed[tag.word].includes(v.verdict), `${k}: tag "${tag.word}" but the ledger says "${v.verdict}"`);
   }
 });
+
+test("market-wide macro and regime readings never count as a stock's own agreeing signals", () => {
+  const reading = (key: string, lean: -1 | 0 | 1) => ({ key, label: key, value: "x", src: "s", at: null, lean, tag: "untested", feature: null }) as never;
+  const card = (id: string, readings: unknown[]) => ({ id, name: id, feeds: "", applies: true, readings, missing: [], bull: 0, bear: 0, note: null }) as never;
+  const a = agreement([card("macro", [reading("yield-drop", 1)]), card("regime", [reading("calm", 1)]), card("technical", [reading("above20", 1)])], []);
+  assert.equal(a.bull, 1);
+  assert.equal(a.direction, "bullish");
+});
