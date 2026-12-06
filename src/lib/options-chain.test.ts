@@ -68,12 +68,15 @@ test("expected move is the ATM straddle mid, in dollars and as a share of the pr
   assert.equal(ivMove(null, 10, 100), null);
 });
 
-test("put/call ratios; open interest totals only when every contract has it", () => {
+test("put/call ratios; open interest totals only when at least 80% of contracts carry it", () => {
   const list = [c("C", 100, E1, { volume: 200, openInterest: 1000 }), c("P", 100, E1, { volume: 100, openInterest: 500 }), c("P", 95, E1, { volume: 50, openInterest: 250 })];
   assert.deepEqual(ratios(list), { callVolume: 200, putVolume: 150, putCallVolume: 0.75, callOi: 1000, putOi: 750, putCallOi: 0.75 });
   const partial = ratios([...list, c("C", 105, E1, { volume: 10 })]);
   assert.equal(partial.putCallOi, null);
   assert.equal(partial.callOi, null);
+  // 9 of 10 contracts with open interest: the one new listing is left out, the ratio stands.
+  const most = [...Array.from({ length: 5 }, (_, i) => c("C", 100 + i, E1, { volume: 1, openInterest: 100 })), ...Array.from({ length: 4 }, (_, i) => c("P", 100 + i, E1, { volume: 1, openInterest: 50 })), c("P", 110, E1, { volume: 1 })];
+  assert.equal(ratios(most).putCallOi, 0.4);
   assert.equal(ratios([c("P", 1, E1, { volume: 5 })]).putCallVolume, null, "no calls traded: no ratio");
 });
 

@@ -76,19 +76,24 @@ export function ivMove(iv: number | null, dte: number, spot: number): number | n
 export type Ratios = { callVolume: number; putVolume: number; putCallVolume: number | null; callOi: number | null; putOi: number | null; putCallOi: number | null };
 
 /** Put/call ratios. Open interest totals are null unless every contract counted has its open interest read. */
+/** Open interest counts only when at least this share of the contracts carry it (the rest are left out of both sides). */
+export const OI_MIN_SHARE = 0.8;
 export function ratios(contracts: readonly LiveContract[]): Ratios {
   let callVolume = 0;
   let putVolume = 0;
   let callOi = 0;
   let putOi = 0;
-  let oiKnown = contracts.length > 0;
+  let withOi = 0;
   for (const c of contracts) {
     if (c.type === "C") callVolume += c.volume;
     else putVolume += c.volume;
-    if (c.openInterest == null) oiKnown = false;
-    else if (c.type === "C") callOi += c.openInterest;
+    if (c.openInterest == null) continue;
+    withOi++;
+    if (c.type === "C") callOi += c.openInterest;
     else putOi += c.openInterest;
   }
+  // One contract listed today has no open interest yet; that alone should not blank the ratio.
+  const oiKnown = contracts.length > 0 && withOi / contracts.length >= OI_MIN_SHARE;
   return {
     callVolume,
     putVolume,
