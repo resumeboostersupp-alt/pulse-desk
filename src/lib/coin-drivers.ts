@@ -152,6 +152,8 @@ export type DriverInputs = {
   h8?: string; orderflow?: string;
 };
 
+// For figures already stored in percent points (DefiLlama stablecoin changes): no ×100.
+export const pctPts = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(d)}%`);
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`);
 const logPct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? null : Math.exp(x) - 1);
 const usdShort = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : Math.abs(x) >= 1e3 ? `$${(x / 1e3).toFixed(0)}k` : `$${x.toFixed(0)}`);
@@ -186,18 +188,18 @@ export function driverCards(i: DriverInputs, res: CryptoDriversResults | null): 
     if (f.UPVOL7 != null) (f.UPVOL7 > 0.2 ? b : f.UPVOL7 < -0.2 ? s : []).push(`Volume on ${f.UPVOL7 > 0 ? "up" : "down"} days led the last week`);
     add("supply-demand", 1, "Supply and demand: who is aggressive, how much is resting", [
       r("Taker buy minus sell, OKX spot, 24 hours", pct(i.takerImbalance24h), "OKX", i.takerAt, "OKX does not list this coin's spot taker volume"),
-      r("Tape sample, Coinbase (last 1,000 trades)", i.tapeImbalance == null ? DASH : `${pct(i.tapeImbalance)} buyers${i.tapeSeconds != null ? ` over ${i.tapeSeconds}s` : ""}`, "Coinbase Exchange", i.tapeAt, "not read yet"),
+      r("Tape sample, Coinbase (last 1,000 trades)", i.tapeImbalance == null ? DASH : `net ${i.tapeImbalance > 0 ? "buying" : i.tapeImbalance < 0 ? "selling" : "even"} ${(Math.abs(i.tapeImbalance) * 100).toFixed(1)}% of volume${i.tapeSeconds != null ? ` over ${i.tapeSeconds}s` : ""}`, "Coinbase Exchange", i.tapeAt, "not read yet"),
       r("Book within 1% of the mid", i.book?.imbalance1 == null ? DASH : `${pct(i.book.imbalance1)} (${usdShort(i.book.bid1)} bid, ${usdShort(i.book.ask1)} offered)`, "Coinbase Exchange", i.book?.at, "not read yet"),
-      r("Up-day volume share, last 7 days (daily candles)", f.UPVOL7 == null ? DASH : pct(f.UPVOL7, 0), "Coinbase Exchange", i.featuresAt, "fewer than 90 days of candles"),
+      r("Up-day minus down-day volume, last 7 days (share of all volume)", f.UPVOL7 == null ? DASH : pct(f.UPVOL7, 0), "Coinbase Exchange", i.featuresAt, "fewer than 90 days of candles"),
     ], b, s, [orderflowTag, hist]);
   }
   // 2 exchange flows
   {
     const b: string[] = [], s: string[] = [];
-    if (i.stables?.change30d != null) (i.stables.change30d > 0 ? b : s).push(`Dollar stablecoins ${i.stables.change30d > 0 ? "grew" : "shrank"} ${pct(i.stables.change30d)} in 30 days (${i.stables.change30d > 0 ? "more" : "less"} cash on the sidelines)`);
+    if (i.stables?.change30d != null) (i.stables.change30d > 0 ? b : s).push(`Dollar stablecoins ${i.stables.change30d > 0 ? "grew" : "shrank"} ${Math.abs(i.stables.change30d).toFixed(1)}% in 30 days (${i.stables.change30d > 0 ? "more" : "less"} cash on the sidelines)`);
     add("exchange-flows", 2, "Exchange inflows and outflows (coins and stablecoins)", [
       r("Coins moving onto or off exchanges (netflow, reserves)", DASH, "–", null, PAID),
-      r("Dollar stablecoin supply, all chains", i.stables ? `${usdShort(i.stables.total)} · 7 days ${pct(i.stables.change7d)} · 30 days ${pct(i.stables.change30d)}` : DASH, "DefiLlama", i.stablesAt, "not read yet"),
+      r("Dollar stablecoin supply, all chains", i.stables ? `${usdShort(i.stables.total)} · 7 days ${pctPts(i.stables.change7d)} · 30 days ${pctPts(i.stables.change30d)}` : DASH, "DefiLlama", i.stablesAt, "not read yet"),
     ], b, s, [hist]);
   }
   // 3 squeezes and liquidations

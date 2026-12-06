@@ -80,8 +80,14 @@ test("ten cards, each with a source on every reading and a tag; missing readings
 });
 
 test("readings turn into forces each way; the history tag follows the results file", () => {
-  const cards = driverCards(base({ takerImbalance24h: 0.2, fng: 85, dxy30: -0.02, stables: { total: 3e11, change7d: 0.01, change30d: 0.03 }, fundingDeribit7d: 0.0002 }), null);
+  const cards = driverCards(base({ takerImbalance24h: 0.2, fng: 85, dxy30: -0.02, stables: { total: 3e11, change7d: -0.7, change30d: 3 }, fundingDeribit7d: 0.0002, tapeImbalance: -0.444, tapeSeconds: 20 }), null);
   const by = Object.fromEntries(cards.map((c) => [c.id, c]));
+  // DefiLlama stores stablecoin changes in percent points; net figures are labelled as net, never as a share.
+  const all = cards.flatMap((c) => c.readings);
+  assert.match(all.find((x) => /stablecoin supply/.test(x.label))!.value, /7 days −0\.7% · 30 days \+3\.0%/);
+  assert.ok(cards.some((c) => c.bullish.some((x) => /grew 3\.0% in 30 days/.test(x))));
+  assert.match(all.find((x) => /Tape sample/.test(x.label))!.value, /^net selling 44\.4% of volume over 20s$/);
+  assert.ok(!all.some((x) => /volume share/.test(x.label)));
   assert.ok(by["supply-demand"].bullish.some((x) => /bought more/.test(x)));
   assert.ok(by.sentiment.bearish.some((x) => /Extreme greed/.test(x)));
   assert.ok(by.macro.bullish.some((x) => /Dollar down/.test(x)));
