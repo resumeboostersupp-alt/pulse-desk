@@ -1,0 +1,70 @@
+// While any page of the desk is open, asks the server every five minutes for today's alert events on the watched
+// symbols (one read of one kv row, filtered in the database) and shows a browser notification for each new one.
+// It only asks while the page is visible, or while notifications are allowed (a background tab can then still alert).
+// Nothing is asked when the watchlist is empty. Events already shown are remembered in this browser only.
+import { useEffect, useRef } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadAlertsView } from "@/lib/board.functions";
+import { toNotify } from "@/lib/board";
+import { readWatch, WATCH_EVENT } from "@/components/watch-star";
+
+export const SHOWN_KEY = "pulse-desk-alerts-shown";
+export const POLL_MS = 5 * 60_000;
+
+function readShown(): { day: string; ids: string[] } {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(SHOWN_KEY) ?? "null") as { day?: unknown; ids?: unknown } | null;
+    return v && typeof v.day === "string" && Array.isArray(v.ids) ? { day: v.day, ids: v.ids.filter((x): x is string => typeof x === "string") } : { day: "", ids: [] };
+  } catch {
+    return { day: "", ids: [] };
+  }
+}
+
+export function AlertsPoller() {
+  const fetchAlerts = useServerFn(loadAlertsView);
+  const busy = useRef(false);
+  useEffect(() => {
+    const look = async () => {
+      if (busy.current) return;
+      const allowed = typeof Notification !== "undefined" && Notification.permission === "granted";
+      if (document.visibilityState !== "visible" && !allowed) return;
+      const symbols = readWatch().map((x) => x.symbol.toUpperCase());
+      if (!symbols.length) return;
+      busy.current = true;
+      try {
+        const view = await fetchAlerts({ data: { symbols, others: 0 } });
+        if (!view?.day) return;
+        const before = readShown();
+        // The first look of a day only notes what is already there when notifications are off; with them on, it alerts.
+        const shown = new Set(before.day === view.day ? before.ids : []);
+        const fresh = toNotify(view.watched, symbols, shown);
+        const next = { day: view.day, ids: [...shown, ...view.watched.map((e) => e.id)].slice(-2000) };
+        try {
+          window.localStorage.setItem(SHOWN_KEY, JSON.stringify(next));
+        } catch {
+          /* it may alert again next time */
+        }
+        if (!allowed || !fresh.length) return;
+        if (fresh.length > 3) new Notification(`Pulse Desk: ${fresh.length} alerts for your watchlist`, { body: fresh.slice(0, 3).map((e) => e.title).join(" · ") });
+        else for (const e of fresh) new Notification(`Pulse Desk: ${e.title}`, { body: e.body, tag: e.id });
+      } catch {
+        /* the next look tries again */
+      } finally {
+        busy.current = false;
+      }
+    };
+    void look();
+    const timer = window.setInterval(() => void look(), POLL_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void look();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener(WATCH_EVENT, onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(WATCH_EVENT, onVisible);
+    };
+  }, [fetchAlerts]);
+  return null;
+}

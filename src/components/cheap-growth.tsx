@@ -9,7 +9,7 @@ import { COLLECTOR_EVERY_MIN, FIGURES_PER_PASS, finishSentence } from "@/lib/che
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
-import { ContextFigures, ContextLines, Hidden, LeanCell, OPTIONS_LEAN_LABEL, type ContextKit } from "@/components/cheap-context";
+import { ContextFigures, ContextLines, Hidden, LeanCell, OPTIONS_LEAN_LABEL, SentimentCellFor, SENTIMENT_LABEL, type ContextKit } from "@/components/cheap-context";
 import { passes, sortRows, type Filterable } from "@/lib/cheap-context";
 
 /** Matches LivePrices in cheap-stocks.tsx. */
@@ -145,6 +145,7 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
                   {f?.noBurn && <span className="text-[10px] text-muted"> · not using cash</span>}
                 </div>
                 {kit && <div className="col-span-2 flex items-center gap-1"><dt className="text-muted">Options</dt><dd><LeanCell symbol={r.symbol} kit={kit} /></dd></div>}
+                {kit && <div className="col-span-2 flex items-center gap-1"><dt className="text-muted">Sentiment</dt><dd><SentimentCellFor symbol={r.symbol} kit={kit} /></dd></div>}
               </dl>
               {f && <p className="mt-0.5 text-[10px] text-muted">Figures to {f.latestEnd}{f.firstRevenue ? "; first revenue on file" : ""}</p>}
               {!compact && <p className="mt-1 text-xs">{r.summary}{r.ageNote && <span className="block text-muted">{r.ageNote}</span>}</p>}
@@ -155,7 +156,7 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
         })}
       </ul>
       <div className="hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[56rem] text-sm">
+      <table className="w-full min-w-[64rem] text-sm">
         <thead>
           <tr className="text-left text-xs uppercase tracking-wider text-muted">
             <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Symbol</th>
@@ -167,6 +168,7 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
             <th className="py-1 pr-3 text-right font-medium">Last four quarters</th>
             <th className="py-1 pr-3 text-right font-medium">Cash</th>
             {kit && <th className="py-1 pr-3 font-medium" title={OPTIONS_LEAN_LABEL}>Options lean</th>}
+            {kit && <th className="py-1 pr-3 font-medium" title={SENTIMENT_LABEL}>Sentiment</th>}
             <th className="py-1 font-medium">The business, in plain words</th>
           </tr>
         </thead>
@@ -199,6 +201,7 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
                   {f?.noBurn && <span className="block text-[10px] text-muted">not using cash</span>}
                 </td>
                 {kit && <td className="py-1.5 pr-3"><LeanCell symbol={r.symbol} kit={kit} /></td>}
+                {kit && <td className="py-1.5 pr-3"><SentimentCellFor symbol={r.symbol} kit={kit} /></td>}
                 <td className={`${compact ? "max-w-[24rem] truncate" : "min-w-[16rem]"} py-1.5`} title={compact ? r.summary : undefined}>
                   {r.summary}
                   {!compact && r.ageNote && <span className="block text-xs text-muted">{r.ageNote}</span>}
@@ -210,7 +213,7 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
       </table>
       </div>
       {kit && <Hidden shown={shown.length} total={rows.length} />}
-      {kit && <p className="mt-1 text-xs text-muted">{OPTIONS_LEAN_LABEL}. The lines under each symbol are filed facts read for context; none is used by these lists' rules or records.</p>}
+      {kit && <p className="mt-1 text-xs text-muted">{OPTIONS_LEAN_LABEL}. {SENTIMENT_LABEL}. The lines under each symbol are filed facts read for context; none is used by these lists' rules or records.</p>}
       <p className="mt-1 text-xs text-muted">
         The figures the rule read, as the source reported them on the list's day. "On a year earlier" is the latest quarter's revenue against the same quarter a year before; where the source rounds its figures, the smaller line is the range the true change could lie in. "Quarters up" counts how many of the last quarter-to-quarter steps rose. K is thousand, M million, B billion. These are descriptions of filed figures, not a tested signal.
       </p>

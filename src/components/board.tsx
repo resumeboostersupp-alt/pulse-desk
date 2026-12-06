@@ -1,0 +1,295 @@
+// Today's board: only signals that passed a registered test, each with what it names today and its forward record;
+// then today's alert events (watched symbols first) and the forward-test scoreboard. Everything is read from the
+// kv rows the collector's "board" step keeps (src/lib/board.server.ts); this page works nothing out. Method details
+// sit in closed folds. No advice, no sizing, no orders.
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadAlertsView, loadBoardView, type AlertsView, type BoardLoad, type BoardSignal, type ForwardRecord, type ScoreRow } from "@/lib/board.functions";
+import { BOARD_LINE, MISSING, watchedFirst } from "@/lib/board";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Fold } from "@/components/ui/fold";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { WatchStar, readWatch, useWatchSymbols, WATCH_EVENT, type WatchKind } from "@/components/watch-star";
+
+const share = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? `${Math.round(x * 100)}%` : MISSING);
+const count = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : MISSING);
+const when = (iso: string | null | undefined) => {
+  if (!iso) return MISSING;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " New York" : iso;
+};
+const STATUS_TONE: Record<string, PillTone> = { running: "accent", passed: "up", failed: "down", void: "muted", "too few to tell": "muted", "not started": "muted" };
+const KIND_OF: Record<string, WatchKind> = { stock: "equity", future: "futures", coin: "crypto" };
+
+export function useBoard(): BoardLoad | null | undefined {
+  const fetchBoard = useServerFn(loadBoardView);
+  const [load, setLoad] = useState<BoardLoad | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    fetchBoard()
+      .then((l) => alive && setLoad(l))
+      .catch(() => alive && setLoad(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchBoard]);
+  return load;
+}
+
+function ForwardLine({ f }: { f: ForwardRecord }) {
+  return (
+    <div className="text-xs text-muted">
+      <span className="mr-2">
+        <Pill tone={STATUS_TONE[f.status] ?? "muted"} dot>
+          Forward: {f.status}
+        </Pill>
+      </span>
+      {f.firings != null || f.graded != null ? (
+        <span>
+          {count(f.firings)} written · {count(f.graded)} graded{f.unit ? ` (${f.unit})` : ""}
+          {f.hitRate != null && <> · hit rate {share(f.hitRate)}</>}
+          {f.baseRate != null && <> against {share(f.baseRate)} for the baseline</>}
+        </span>
+      ) : (
+        <span>No counts stored yet ({MISSING}).</span>
+      )}
+      {f.note && <span className="block">{f.note}</span>}
+    </div>
+  );
+}
+
+function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, name: string | null, kind: WatchKind) => void }) {
+  const shown = s.firings.slice(0, 12);
+  const rest = s.firings.slice(12);
+  const row = (f: BoardSignal["firings"][number]) => (
+    <li key={`${s.id}-${f.symbol}`} className="flex min-h-11 items-center gap-2 py-1">
+      {f.watchable ? <WatchStar symbol={f.symbol} name={f.name} kind={KIND_OF[f.kind] ?? "equity"} /> : <span className="inline-block w-11 sm:w-8" aria-hidden="true" />}
+      <span className="min-w-0 flex-1">
+        {f.watchable && onOpen ? (
+          <button type="button" onClick={() => onOpen(f.symbol, f.name, KIND_OF[f.kind] ?? "equity")} className="font-mono text-sm font-medium hover:text-primary">
+            {f.symbol}
+          </button>
+        ) : f.url ? (
+          <a href={f.url} target="_blank" rel="noreferrer" className="font-mono text-sm font-medium hover:text-primary">
+            {f.symbol}
+          </a>
+        ) : (
+          <span className="font-mono text-sm font-medium">{f.symbol}</span>
+        )}
+        {f.name && <span className="ml-2 text-xs text-muted">{f.name}</span>}
+        <span className="block text-xs text-muted">{f.detail}</span>
+      </span>
+    </li>
+  );
+  return (
+    <Panel>
+      <PanelHeader eyebrow={s.lists} title={s.name} aside={<Pill tone="up" dot>{s.verdictWord}</Pill>}>
+        {s.passedLine}
+      </PanelHeader>
+      <div className="px-4 py-3 sm:px-5">
+        <p className="text-xs uppercase tracking-wider text-muted">
+          Today's list{s.asOf ? ` · as of ${s.asOf.length > 10 ? when(s.asOf) : s.asOf}` : ""} · {s.total == null ? MISSING : `${count(s.total)} named`}
+          {s.total != null && s.total > s.firings.length ? ` (first ${s.firings.length} shown)` : ""}
+        </p>
+        {s.firings.length ? (
+          <ul className="mt-1 divide-y divide-border">{shown.map(row)}</ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted">{s.emptyNote ?? MISSING}</p>
+        )}
+        {rest.length > 0 && (
+          <Fold summary={`${rest.length} more`} className="mt-1">
+            <ul className="divide-y divide-border">{rest.map(row)}</ul>
+          </Fold>
+        )}
+        <div className="mt-3">
+          <ForwardLine f={s.forward} />
+        </div>
+      </div>
+      <Fold summary="How it was tested">
+        <p>Register entry {s.registerId}. The verdict above is read from its results file through the site's test ledger, not typed in.</p>
+        {s.caveat && <p className="mt-2">{s.caveat}</p>}
+        <p className="mt-2">Forward record{s.forward.registerId ? ` (${s.forward.registerId})` : ""}: {s.forwardNote}</p>
+        {s.forward.measure && <p className="mt-2">Hit means: {s.forward.measure}.</p>}
+        <p className="mt-2">
+          {s.forwardDecides
+            ? "If this forward record fails or is voided, the signal leaves the board on the next run."
+            : "This forward record does not judge this signal alone, so it cannot take it off the board; a registered fault can."}
+        </p>
+      </Fold>
+    </Panel>
+  );
+}
+
+/** Today's alert events, watched symbols first. */
+export function AlertsSection() {
+  const fetchAlerts = useServerFn(loadAlertsView);
+  const watched = useWatchSymbols();
+  const [view, setView] = useState<AlertsView | null | undefined>(undefined);
+  const [note, setNote] = useState("");
+  const [permission, setPermission] = useState<string>("default");
+  const key = [...watched].sort().join(",");
+  useEffect(() => {
+    setPermission(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+    let alive = true;
+    fetchAlerts({ data: { symbols: readWatch().map((x) => x.symbol), others: 60 } })
+      .then((v) => alive && setView(v))
+      .catch(() => alive && setView(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchAlerts, key]);
+  const ask = async () => {
+    if (typeof Notification === "undefined") return setNote("This browser cannot show notifications.");
+    const answer = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    setPermission(answer);
+    setNote(answer === "granted" ? "Alerts are on for your watchlist while any page of the desk is open." : "Notifications are blocked for this site in your browser, so no alert can be shown.");
+    window.dispatchEvent(new Event(WATCH_EVENT));
+  };
+  const events = view ? watchedFirst([...view.watched, ...view.others], watched) : [];
+  return (
+    <Panel id="alerts">
+      <PanelHeader eyebrow="Alerts" title="Today's events" aside={permission === "granted" ? <Pill tone="up" dot>Notifications on</Pill> : permission === "unsupported" ? undefined : (
+        <button type="button" onClick={ask} className="min-h-11 rounded-full border border-primary/60 px-3 text-sm text-primary hover:bg-surface-2">Turn on alerts</button>
+      )}>
+        A board signal naming a symbol, a move of 10% or more in a day, or options and media flipping between agreeing bullish and bearish. Starred symbols come first and are the only ones that notify.
+      </PanelHeader>
+      <div className="px-4 py-3 sm:px-5">
+        {note && <p className="mb-2 text-sm text-muted">{note}</p>}
+        {view === undefined ? (
+          <p className="text-sm text-muted">Loading…</p>
+        ) : !view || !view.day ? (
+          <p className="text-sm text-muted">No events are stored yet ({MISSING}).</p>
+        ) : (
+          <>
+            <p className="text-xs text-muted">
+              {view.day} · worked out {when(view.at)} · {count(view.counts?.board)} board, {count(view.counts?.move)} big moves, {count(view.counts?.sentiment)} flips · {view.watched.length} for your watchlist
+            </p>
+            {events.length ? (
+              <ul className="mt-2 divide-y divide-border">
+                {events.map((e) => (
+                  <li key={e.id} className="flex items-start gap-2 py-2">
+                    <span className="pt-0.5">
+                      <Pill tone={watched.has(e.symbol) ? "accent" : "muted"} dot={watched.has(e.symbol)}>
+                        {e.kind === "board" ? "Board" : e.kind === "move" ? "Move" : "Flip"}
+                      </Pill>
+                    </span>
+                    <span className="min-w-0 flex-1 text-sm">
+                      <span className="font-medium">{e.title}</span>
+                      <span className="block text-xs text-muted">{e.body}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Nothing today.</p>
+            )}
+            {view.counts && view.others.length < view.counts.board + view.counts.move + view.counts.sentiment - view.watched.length && (
+              <p className="mt-2 text-xs text-muted">Only the first {view.others.length} events for other symbols are listed; star a symbol to see all of its own.</p>
+            )}
+          </>
+        )}
+      </div>
+      <Fold summary="How alerts work">
+        <p>The collector works today's events out at most every 20 minutes and keeps them in one row. While a page of the desk is open (or notifications are allowed), the browser asks every five minutes for the events on its own starred symbols and shows each new one once. The watchlist stays in this browser.</p>
+        {view?.sentimentNote && <p className="mt-2">{view.sentimentNote}</p>}
+        <p className="mt-2">An e-mail digest can be switched on by the site's owner (docs/alerts.md); it is off unless its keys are set.</p>
+      </Fold>
+    </Panel>
+  );
+}
+
+/** The scoreboard read on its own (for the Tests tab): one read of the board's row. */
+export function ForwardScoreboard() {
+  const load = useBoard();
+  return <ScoreboardTable rows={load?.board?.scoreboard ?? null} loading={load === undefined} />;
+}
+
+/** One row per registered forward test: what it has so far, its bar and deadline, and its status. */
+export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; loading: boolean }) {
+  const list = rows;
+  return (
+    <Panel id="forward-scoreboard">
+      <PanelHeader eyebrow="Forward tests" title="Scoreboard">
+        Every registered test that writes its calls down before the outcome, with what it has so far. A dash means its store keeps no such count.
+      </PanelHeader>
+      {!list ? (
+        <p className="px-4 py-4 text-sm text-muted sm:px-5">{loading ? "Loading…" : `Not stored yet (${MISSING}).`}</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr className="border-b border-border">
+                <th className="px-4 py-2 font-medium">Test</th>
+                <th className="px-2 py-2 font-medium">Registered</th>
+                <th className="px-2 py-2 text-right font-medium">Written</th>
+                <th className="px-2 py-2 text-right font-medium">Graded</th>
+                <th className="px-2 py-2 text-right font-medium">Hit rate</th>
+                <th className="px-2 py-2 text-right font-medium">Baseline</th>
+                <th className="px-2 py-2 font-medium">Judged at</th>
+                <th className="px-2 py-2 text-right font-medium">Days left</th>
+                <th className="px-4 py-2 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {list.map((r) => (
+                <tr key={r.registerId} className="align-top">
+                  <td className="px-4 py-2">
+                    <span className="font-medium">{r.name}</span>
+                    <span className="block font-mono text-[11px] text-muted">{r.registerId}</span>
+                    {(r.note || r.measure) && <span className="block text-xs text-muted">{[r.measure ? `Hit: ${r.measure}.` : null, r.note].filter(Boolean).join(" ")}</span>}
+                  </td>
+                  <td className="px-2 py-2 font-mono text-xs">{r.registered ?? MISSING}</td>
+                  <td className="px-2 py-2 text-right font-mono text-xs">{count(r.firings)}{r.firings != null && r.unit ? <span className="block text-muted">{r.unit}</span> : null}</td>
+                  <td className="px-2 py-2 text-right font-mono text-xs">{count(r.graded)}</td>
+                  <td className="px-2 py-2 text-right font-mono text-xs">{share(r.hitRate)}</td>
+                  <td className="px-2 py-2 text-right font-mono text-xs">{share(r.baseRate)}</td>
+                  <td className="px-2 py-2 text-xs">{r.bar ?? MISSING}{r.deadline ? <span className="block text-muted">or {r.deadline}</span> : null}</td>
+                  <td className="px-2 py-2 text-right font-mono text-xs">{r.daysLeft == null ? MISSING : r.daysLeft < 0 ? "past" : r.daysLeft}</td>
+                  <td className="px-4 py-2"><Pill tone={STATUS_TONE[r.status] ?? "muted"} dot>{r.status}</Pill></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Fold summary="Where these figures come from">
+        <p>Names, dates and statuses come from the register (research/register.json) and the site's test ledger. The counts come from each test's own stored record, read by the collector into one row. "Judged at" quotes the first count the test's pass rule names, and the date is the last one it gives. A test whose store keeps no count shows a dash rather than a guess.</p>
+      </Fold>
+    </Panel>
+  );
+}
+
+/** The Today's board tab. */
+export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | null, kind: WatchKind) => void }) {
+  const load = useBoard();
+  const board = load?.board ?? null;
+  return (
+    <div className="space-y-4">
+      <Panel tone="accent">
+        <PanelHeader eyebrow="Today's board" title="Signals that passed a test, and what they name today" tone="accent" as="h1">
+          <span className="font-medium text-fg">{board?.line ?? BOARD_LINE}</span> Everything else on the site is context. Nothing here is advice; no sizes, no orders.
+        </PanelHeader>
+        <p className="px-4 py-2 text-xs text-muted sm:px-5">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : "The board has not been worked out yet."}</p>
+      </Panel>
+      {board && !board.signals.length && <p className="text-sm text-muted">No signal is on the board today.</p>}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {board?.signals.map((s) => <SignalCard key={s.id} s={s} onOpen={onOpen} />)}
+      </div>
+      {board && board.dropped.length > 0 && (
+        <Panel>
+          <Fold summary={`${board.dropped.length} signal${board.dropped.length === 1 ? "" : "s"} taken off the board`}>
+            <ul className="list-disc space-y-1 pl-4">
+              {board.dropped.map((d) => (
+                <li key={d.id}>
+                  {d.name} ({d.registerId}): {d.why}
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        </Panel>
+      )}
+      <AlertsSection />
+      <ScoreboardTable rows={board?.scoreboard ?? null} loading={load === undefined} />
+    </div>
+  );
+}

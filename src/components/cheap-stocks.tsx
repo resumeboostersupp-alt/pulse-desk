@@ -13,7 +13,7 @@ import { StockFactsFor } from "@/components/stock-facts";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 import { passes, pct, share, sortRows, usd as usdShort, type Filterable } from "@/lib/cheap-context";
 import { CheapBreakoutChecklist, DtcCell, explodeFor, useCheapBreakout } from "@/components/cheap-breakout";
-import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources, Hidden, LeanCell, OPTIONS_LEAN_LABEL, RankCell, RunningFlags, UnusualOptionsMark, useCheapContext, useContextKit, type ContextKit } from "@/components/cheap-context";
+import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources, Hidden, LeanCell, OPTIONS_LEAN_LABEL, SentimentCellFor, SENTIMENT_LABEL, RankCell, RunningFlags, UnusualOptionsMark, useCheapContext, useContextKit, type ContextKit } from "@/components/cheap-context";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -87,6 +87,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
               <span><span className="text-muted">Volume </span><span className="font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x usual` : "–"}</span></span>
               {kit && <span><span className="text-muted">Days to cover </span><span className="font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></span></span>}
               {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Options</span> <LeanCell symbol={r.symbol} kit={kit} /></span>}
+              {kit && <span className="inline-flex items-center gap-1"><span className="text-muted">Sentiment</span> <SentimentCellFor symbol={r.symbol} kit={kit} /></span>}
             </p>
             {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
             {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
@@ -96,7 +97,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
       </ul>
       {/* Wider screens: the table, with the symbol column kept in view while it scrolls sideways. */}
       <div className="hidden overflow-x-auto sm:block">
-        <table className={`w-full text-sm ${kit ? "min-w-[58rem]" : "min-w-[30rem]"}`}>
+        <table className={`w-full text-sm ${kit ? "min-w-[66rem]" : "min-w-[30rem]"}`}>
           <thead>
             <tr className="text-left text-xs uppercase tracking-wider text-muted">
               <th className="py-1 pr-3 text-right font-medium" title="Place in this list on the flag day, by the measure the rule ranks on, and the move since the list before">#</th>
@@ -109,7 +110,8 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
               {kit && <th className="py-1 pr-3 text-right font-medium" title="FINRA short interest: shares short ÷ usual daily volume, newest report. Untested.">Days to cover</th>}
               {kit && <th className="py-1 pr-3 text-right font-medium" title="Average close × volume over 20 sessions">$ a day</th>}
               {kit && <th className="py-1 pr-3 text-right font-medium" title="Newest close against the highest close in a year">From 52-wk high</th>}
-              {kit && <th className="py-1 font-medium" title={OPTIONS_LEAN_LABEL}>Options lean</th>}
+              {kit && <th className="py-1 pr-3 font-medium" title={OPTIONS_LEAN_LABEL}>Options lean</th>}
+              {kit && <th className="py-1 font-medium" title={SENTIMENT_LABEL}>Sentiment</th>}
             </tr>
           </thead>
           <tbody>
@@ -140,7 +142,8 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                 {kit && <td className="py-1.5 pr-3 text-right font-mono"><DtcCell view={kit.breakout} symbol={r.symbol} /></td>}
                 {kit && <td className="py-1.5 pr-3 text-right font-mono">{usdShort(ctx?.dollarVolume20)}</td>}
                 {kit && <td className="py-1.5 pr-3 text-right font-mono">{pct(ctx?.fromHigh)}</td>}
-                {kit && <td className="py-1.5"><LeanCell symbol={r.symbol} kit={kit} /></td>}
+                {kit && <td className="py-1.5 pr-3"><LeanCell symbol={r.symbol} kit={kit} /></td>}
+                {kit && <td className="py-1.5"><SentimentCellFor symbol={r.symbol} kit={kit} /></td>}
               </tr>
             ))}
           </tbody>
@@ -149,7 +152,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
       {kit && <Hidden shown={shown.length} total={rows.length} />}
       <p className="mt-1 text-xs text-muted">
         # is the stock's place in this list on the flag day, by the measure the rule ranks on{kit ? ", with its move since the list before" : ""}. {live ? "Price is the latest quote where one is in (live in market hours, otherwise the last print; hover for its time); the small figure is its change since the flag-day close. Otherwise it is the close." : `Price is the close on ${day}.`}
-        {kit ? ` The columns after volume are context, read from outside sources: none is used by the rule or its record, and none has been tested. ${OPTIONS_LEAN_LABEL}.` : ""}
+        {kit ? ` The columns after volume are context, read from outside sources: none is used by the rule or its record, and none has been tested. ${OPTIONS_LEAN_LABEL}. ${SENTIMENT_LABEL}.` : ""}
       </p>
     </div>
   );

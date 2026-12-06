@@ -29,6 +29,7 @@ import { EntryEarnings } from "@/components/entry-earnings";
 import { CheapStocks } from "@/components/cheap-stocks";
 import { OptionsActivity } from "@/components/options-activity";
 import { OptionsLeanCard, OptionsLeanTabEvidence } from "@/components/options-lean";
+import { SentimentCard, SentimentToday } from "@/components/sentiment";
 import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
@@ -61,6 +62,9 @@ import { Fold } from "@/components/ui/fold";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
+import { BoardTab, ForwardScoreboard } from "@/components/board";
+import { AlertsPoller } from "@/components/alerts-poller";
+import { WATCH_EVENT } from "@/components/watch-star";
 import { BetsPage } from "@/components/bets";
 import { Panel, PanelLink } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
@@ -121,6 +125,7 @@ import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
 import { EconomyExtras } from "@/components/economy-extras";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
+import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, LiveSweep2Card, MacroSweep2Card, NflSweep2Card, OptionsSweep2Card, PoliticsSweep2Card, StocksSweep2Card, TodaySweep2Card, TrialsSweep2Card, WeatherSweep2Card } from "@/components/free-sweep-2";
 import { BetsStrategy } from "@/components/bets-strategy";
 import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
@@ -139,7 +144,7 @@ const ExplosiveResearch = lazy(() => import("@/components/explosive-research").t
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
 
-type Tab = "picks" | "today" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder";
+type Tab = "picks" | "today" | "board" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder";
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -420,9 +425,13 @@ export function Desk() {
 
   useEffect(() => {
     setWatch(loadWatch());
+    // A star on another part of the page (components/watch-star.tsx) writes the same list and says so.
+    const rereadWatch = () => setWatch(loadWatch());
+    window.addEventListener(WATCH_EVENT, rereadWatch);
     try {
       setHoldings(parseHoldings(window.localStorage.getItem("pulse-desk-holdings")));
     } catch { /* a private window has no storage; the list starts empty */ }
+    return () => window.removeEventListener(WATCH_EVENT, rereadWatch);
   }, []);
   // What the visitor holds lives in this browser only.
   const saveHoldings = (change: (cur: Holding[]) => Holding[]) => {
@@ -447,6 +456,7 @@ export function Desk() {
       try {
         window.localStorage.setItem("pulse-desk-watch", JSON.stringify(next));
       } catch { /* a private window cannot store it; the list still works until the page closes */ }
+      window.setTimeout(() => window.dispatchEvent(new Event(WATCH_EVENT)), 0);
       return next;
     });
   };
@@ -868,6 +878,7 @@ export function Desk() {
           )}
         </header>
         <main className="px-4 py-5 lg:px-8">
+        <AlertsPoller />
         {tab === "today" && (
           <Today
             board={board}
@@ -888,6 +899,7 @@ export function Desk() {
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
+        {tab === "today" && <div className="mt-4"><TodaySweep2Card /></div>}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
@@ -917,6 +929,7 @@ export function Desk() {
                 <CryptoMood />
                 <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />
                 <CryptoBoard />
+                <CryptoSweep2Card />
                 <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">
                   <div className="space-y-4">
                     <BitcoinNetwork />
@@ -929,6 +942,7 @@ export function Desk() {
             {tab === "futures" && (
               <div className="space-y-4">
                 <FuturesExtra board={board} />
+                <FuturesSweep2Card />
                 <Fold summary="More data" hint="crop progress and fund positioning" className="rounded-xl border border-border bg-surface">
                   <div className="space-y-4">
                     <CropProgress />
@@ -937,10 +951,11 @@ export function Desk() {
                 </Fold>
               </div>
             )}
-            {tab === "fx" && (<div className="space-y-4"><FxExtra board={board} /><FxSweepCard /></div>)}
+            {tab === "fx" && (<div className="space-y-4"><FxExtra board={board} /><FxSweep2Card /><FxSweepCard /></div>)}
             {tab === "equity" && (
               <>
                 <CatalystList rows={catalysts} />
+                <div className="mt-4"><StocksSweep2Card /></div>
                 <ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} />
                 <div className="mt-4">
                   <FinraOtcWeekly />
@@ -956,13 +971,14 @@ export function Desk() {
             <FilmCalendar />
           </div>
         ) : tab === "macro" ? (
-          <Macro readings={macro} />
+          <><Macro readings={macro} /><div className="mt-4"><MacroSweep2Card /></div></>
         ) : tab === "nfl" ? (
           <>
             <NflDesk />
             <div className="mt-4">
               <Nfl board={nfl} error={nflError} />
             </div>
+            <div className="mt-4"><NflSweep2Card /></div>
             <Fold summary="More data" hint="player usage, college football, quarterback ratings" className="mt-4 rounded-xl border border-border bg-surface">
               <div className="space-y-4">
                 <NflverseUsage />
@@ -994,7 +1010,7 @@ export function Desk() {
             <div className="mt-4"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></div>
           </>
         ) : tab === "politics" ? (
-          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
+          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><PoliticsSweep2Card /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
         ) : tab === "picks" ? (
           <Picks />
         ) : tab === "exploder" ? (
@@ -1002,14 +1018,17 @@ export function Desk() {
             <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
             <div className="mb-4"><ExploderStudy /></div>
             <ExplosiveResearch />
+            <div className="mt-4"><TrialsSweep2Card /></div>
           </Suspense>
         ) : tab === "cheap" ? (
-          <><CheapStocks /><div className="mt-4"><CheapSweepCard /></div></>
+          <><CheapStocks /><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
             <OptionsActivity />
             <OptionsLeanTabEvidence />
+            <SentimentToday />
             <div className="mt-4"><OptionsSweepCard /></div>
+            <div className="mt-4"><OptionsSweep2Card /></div>
           </>
         ) : tab === "live" ? null : tab === "screener" ? (
           <>
@@ -1080,6 +1099,8 @@ export function Desk() {
               setTab("markets");
             }}
           />
+        ) : tab === "board" ? (
+          <BoardTab onOpen={(symbol, name, kind) => openMarket({ id: symbol, symbol, name: name ?? symbol, kind: kind as Quote["kind"], price: 0, change: 0 })} />
         ) : tab === "report" ? (
           <Report record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
         ) : (
@@ -1288,6 +1309,7 @@ export function Desk() {
                         <ImpliedMove symbol={selected.symbol} price={headPrice} />
                       </div>
                       <OptionsLeanCard symbol={selected.symbol} />
+                      <SentimentCard symbol={selected.symbol} />
                       <div className="mb-4">
                         <CompanyFundamentals symbol={selected.symbol} price={headPrice} />
                       </div>
@@ -1330,6 +1352,7 @@ export function Desk() {
         {liveSeen && (
           <div hidden={tab !== "live"}>
             <LiveMonitorPage />
+            <div className="mt-4"><LiveSweep2Card /></div>
           </div>
         )}
         </main>
@@ -1400,7 +1423,7 @@ function loadWatch(): WatchItem[] {
 }
 
 const NAV: Array<{ label: string; /** A shorter name where space is tight. */ short?: string; items: Array<{ id: Tab; label: string }> }> = [
-  { label: "", items: [{ id: "today", label: "Today" }] },
+  { label: "", items: [{ id: "today", label: "Today" }, { id: "board", label: "Today's board" }] },
   { label: "Prediction markets", short: "Bets", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }] },
   { label: "Markets", items: [{ id: "live", label: "Live" }, { id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "picks", label: "Picks" }, { id: "spikes", label: "Volume spikes" }, { id: "cheap", label: "Under $10" }, { id: "exploder", label: "Before a sharp rise" }, { id: "options", label: "Options" }] },
@@ -2643,6 +2666,7 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
       </section>
       <HealthPanel />
       <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
+      <ForwardScoreboard />
       <section className="rounded-xl border border-border bg-surface px-5 py-4">
         <h2 className="text-base font-semibold">When to buy: three registered tests</h2>
         <p className="mt-1 text-sm text-muted">Each rule was written down before its data was read. Short answers: the time of day made no clear difference for stocks and funds; going in all at once beat spreading it over months only for single stocks, though spreading softened the bad cases; and the day after a big earnings move was no better an entry than any other day.</p>
@@ -4210,6 +4234,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
       <PickScore group="Weather" />
       <WeatherForwardRecord />
       <WeatherPickTables />
+      <WeatherSweep2Card />
       <Fold summary="More data" hint="normals, live readings, hazards, outlooks" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
           <WeatherNormals />
@@ -4426,6 +4451,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
       <PickScore group="Economy" />
       <EconomyExtras />
       <EconomySweepCard />
+      <EconomySweep2Card />
     </div>
   );
 }

@@ -207,6 +207,19 @@ export const CONNECTIONS: Connection[] = [
   // CPC, CFTC, Kraken Futures, OKX, Polymarket, GitHub and Nasdaq Trader; EIA-930 uses the EIA row and its key)
   { id: "coinpaprika", name: "CoinPaprika (global crypto market figures)", host: "api.coinpaprika.com", probe: "https://api.coinpaprika.com/v1/global", needsKey: null, file: "src/lib/outside/crypto-sweep.ts", everyHours: 6 },
   { id: "drought-monitor", name: "US Drought Monitor statistics", host: "usdmdataservices.unl.edu", probe: "https://usdmdataservices.unl.edu/api/USStatistics/GetDroughtSeverityStatisticsByAreaPercent?aoi=us&startdate=11/1/{year}&enddate=11/8/{year}&statisticsType=1", needsKey: null, file: "src/lib/outside/weather-sweep.ts", everyHours: 12 },
+
+  // ------------------------------------------------------------ free-data sweep 2, 2026-12-06 (new hosts only; the
+  // sweep's other readers ask hosts already listed above: Treasury Fiscal Data (interest expense, average rates),
+  // CFTC (Traders in Financial Futures), Deribit (dated futures) and OKX (liquidations))
+  { id: "defillama-stablecoins", name: "DefiLlama (stablecoin supply)", host: "stablecoins.llama.fi", probe: "https://stablecoins.llama.fi/stablecoinchains", needsKey: null, file: "src/lib/outside/crypto-sweep2.ts", everyHours: 6 },
+  { id: "defillama-api", name: "DefiLlama (chains and DEX volume)", host: "api.llama.fi", probe: "https://api.llama.fi/v2/chains", needsKey: null, file: "src/lib/outside/crypto-sweep2.ts", everyHours: 6 },
+  { id: "umich-sca", name: "University of Michigan Surveys of Consumers", host: "www.sca.isr.umich.edu", probe: "https://www.sca.isr.umich.edu/files/tbmics.csv", needsKey: null, file: "src/lib/outside/macro-sweep2.ts", everyHours: 12 },
+  { id: "cpc-teleconnections", name: "NOAA CPC daily AO and NAO with GFS forecasts", host: "ftp.cpc.ncep.noaa.gov", probe: "https://ftp.cpc.ncep.noaa.gov/cwlinks/norm.daily.ao.gfs.z1000.120days.csv", needsKey: null, file: "src/lib/outside/weather-sweep2.ts", everyHours: 12 },
+  { id: "nohrsc", name: "NOAA NOHRSC national snow analysis", host: "www.nohrsc.noaa.gov", probe: "https://www.nohrsc.noaa.gov/nsa/", needsKey: null, file: "src/lib/outside/weather-sweep2.ts", everyHours: 12 },
+  { id: "house-floor", name: "US House floor schedule (docs.house.gov)", host: "docs.house.gov", probe: "https://docs.house.gov/floor/", needsKey: null, file: "src/lib/outside/politics-sweep2.ts", everyHours: 6 },
+  { id: "espn-fpi", name: "ESPN Football Power Index", host: "site.web.api.espn.com", probe: "https://site.web.api.espn.com/apis/fitt/v3/sports/football/nfl/powerindex?region=us&lang=en", needsKey: null, file: "src/lib/outside/nfl-sweep2.ts", everyHours: 6 },
+  { id: "clinicaltrials", name: "ClinicalTrials.gov (phase 3 trials finishing soon)", host: "clinicaltrials.gov", probe: "https://clinicaltrials.gov/api/v2/studies?pageSize=1&fields=NCTId", needsKey: null, file: "src/lib/outside/stocks-sweep2.ts", everyHours: 6 },
+  { id: "usaspending", name: "USAspending.gov (new federal contracts)", host: "api.usaspending.gov", probe: "https://api.usaspending.gov/api/v2/references/toptier_agencies/", needsKey: null, file: "src/lib/outside/stocks-sweep2.ts", everyHours: 12 },
 ];
 
 /** A free source that needs a sign-up, and what setting its key gives the site. */

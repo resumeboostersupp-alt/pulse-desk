@@ -25,6 +25,8 @@ import {
   type SortKey,
 } from "@/lib/cheap-context";
 import { OptionsLeanBadge, useOptionsLeanBadges } from "@/components/options-lean";
+import { SentimentCell, useSentimentBadges } from "@/components/sentiment";
+import type { SentimentSet } from "@/lib/sentiment.functions";
 import type { LeanEvidence, OptionsLean } from "@/lib/options-lean";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
@@ -63,6 +65,8 @@ export type ContextKit = {
   lists: Record<string, number>;
   /** The breakout checklist's stored figures (days to cover, chart rules), once loaded. */
   breakout?: CheapBreakoutView | null;
+  /** Sentiment factors (options, media, short interest) from src/lib/sentiment.server.ts, once loaded. */
+  sentiment?: SentimentSet | null;
 };
 
 /** The page's filter, sort and row-mode state, with the leans for every symbol the context knows. */
@@ -71,6 +75,7 @@ export function useContextKit(view: CheapContextView | null, symbols: string[]) 
   const [sort, setSort] = useState<SortKey>("rank");
   const [compact, setCompact] = useState(false);
   const leanSet = useOptionsLeanBadges(symbols);
+  const sentiment = useSentimentBadges(symbols);
   const lists = useMemo(() => {
     const out: Record<string, number> = {};
     for (const m of view?.moves ?? []) out[m.symbol] = (out[m.symbol] ?? 0) + 1;
@@ -86,7 +91,7 @@ export function useContextKit(view: CheapContextView | null, symbols: string[]) 
     }
     return { ...view, rows };
   }, [view, leanSet]);
-  const kit: ContextKit = { view: kitView, filters, sort, compact, leans: leanSet?.leans ?? null, evidence: leanSet?.evidence ?? null, lists };
+  const kit: ContextKit = { view: kitView, filters, sort, compact, leans: leanSet?.leans ?? null, evidence: leanSet?.evidence ?? null, lists, sentiment: sentiment ?? null };
   return { kit, setFilters, setSort, setCompact };
 }
 
@@ -169,6 +174,13 @@ export function RankCell({ move }: { move: ListMove | undefined }) {
       {move.streak > 1 && <span className="text-muted"> · {move.streak} in a row</span>}
     </span>
   );
+}
+
+export const SENTIMENT_LABEL = "Sentiment: options and headlines as two factors, not all of it. Options top fifth passed on history (20 sessions, calls side only); headlines and their agreement are untested, shown as context, not used in any score";
+
+/** The sentiment cell: options lean and headline tone side by side, "–" until loaded or when not read. */
+export function SentimentCellFor({ symbol, kit }: { symbol: string; kit: ContextKit }) {
+  return <SentimentCell row={kit.sentiment?.rows[symbol.toUpperCase()]} />;
 }
 
 /** The options-lean cell: the shared badge when loaded, else the page's own read of the same stored day. */

@@ -1,0 +1,443 @@
+<floorschedule congress-num="119" week-date="2026-12-07" create-date="2026-12-02T17:19:17.267" orig-publish-date="2026-12-02T17:29:34.277" update-date="2026-12-04T16:34:16.330">
+  <current-status>R</current-status>
+  <language>en-us</language>
+  <copyright>Pursuant to Title 17 Section 105 of the United States Code, this file is not subject to copyright protection and is in the public domain.</copyright>
+  <publish-dates>
+    <publish-date date="2026-12-02T17:29:34.277" />
+    <publish-date date="2026-12-02T17:30:19.490" />
+    <publish-date date="2026-12-02T18:30:54.217" />
+    <publish-date date="2026-12-03T14:27:27.880" />
+    <publish-date date="2026-12-03T17:30:02.707" />
+    <publish-date date="2026-12-03T22:56:32.640" />
+    <publish-date date="2026-12-04T09:57:15.767" />
+    <publish-date date="2026-12-04T12:05:48.970" />
+    <publish-date date="2026-12-04T12:29:56.383" />
+    <publish-date date="2026-12-04T14:20:29.620" />
+    <publish-date date="2026-12-04T15:25:04.220" />
+    <publish-date date="2026-12-04T16:22:21.613" />
+    <publish-date date="2026-12-04T16:34:16.330" />
+  </publish-dates>
+  <category type="Items that may be considered under suspension of the rules" sort-order="1">
+    <floor-items>
+      <floor-item id="409876" add-date="2026-12-02T17:19:52.127" remove-date="" sort-order="1" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 3334 </legis-num>
+        <floor-text>USCP Empowerment Act of 2025, as amended</floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H3334_SUS_xml.pdf" doc-type="PDF" add-date="2026-12-02T17:19:52.137" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409877" add-date="2026-12-02T17:20:14.877" remove-date="" sort-order="2" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>S. 2682</legis-num>
+        <floor-text>Captain Paul W. 'Bud' Bucha VA Medical Center Act of 2025 </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/s2682/BILLS-119s2682cps.pdf" doc-type="PDF" add-date="2026-12-02T17:20:14.883" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409878" add-date="2026-12-02T17:20:36.387" remove-date="" sort-order="3" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 1964</legis-num>
+        <floor-text>Las Cruces Bataan Memorial Clinic Act </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr1964/BILLS-119hr1964ih.pdf" doc-type="PDF" add-date="2026-12-02T17:20:36.393" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409879" add-date="2026-12-02T17:20:49.657" remove-date="" sort-order="4" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 8597 </legis-num>
+        <floor-text>Air Traffic Situational Awareness Enhancement Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h8597_rh_xml.pdf" doc-type="PDF" add-date="2026-12-02T17:20:49.657" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409880" add-date="2026-12-02T17:21:08.330" remove-date="" sort-order="5" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>S. 3257 </legis-num>
+        <floor-text>John A. Hauser Mental Health in Aviation Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/S 3257.pdf" doc-type="PDF" add-date="2026-12-02T17:21:08.330" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409881" add-date="2026-12-02T17:21:22.400" remove-date="" sort-order="6" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>S. 3258 </legis-num>
+        <floor-text>Aviation Medication Transparency Act of 2026 </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/S 3258.pdf" doc-type="PDF" add-date="2026-12-02T17:21:22.400" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409882" add-date="2026-12-02T17:21:35.173" remove-date="" sort-order="7" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 5645 </legis-num>
+        <floor-text>Pray Safe Act of 2025, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H5645_SUS_xml[1].pdf" doc-type="PDF" add-date="2026-12-02T17:21:35.180" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409883" add-date="2026-12-02T17:21:56.560" remove-date="" sort-order="8" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 8225 </legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 111 South Tremont Street in Tremonton, Utah, as the "Sorensen-Estrada Post Office". </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr8225/BILLS-119hr8225ih.pdf" doc-type="PDF" add-date="2026-12-02T17:21:56.557" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409884" add-date="2026-12-02T17:22:13.833" remove-date="" sort-order="9" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 6099 </legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 2200 South Salina Street in Syracuse, New York, as the "Wallie Howard Jr. Post Office Building".</floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr6099/BILLS-119hr6099ih.pdf" doc-type="PDF" add-date="2026-12-02T17:22:13.853" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409885" add-date="2026-12-02T17:22:50.387" remove-date="" sort-order="10" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 2488</legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 3817 Marysville Boulevard in Sacramento, California, as the "Grantland Johnson Post Office". </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr2488/BILLS-119hr2488ih.pdf" doc-type="PDF" add-date="2026-12-02T17:22:50.393" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409886" add-date="2026-12-02T17:23:10.043" remove-date="" sort-order="11" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 9026</legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 80 Atlantic Avenue in Oceanside, New York, as the "Detective Luis G. Alvarez Post Office".</floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr9026/BILLS-119hr9026ih.pdf" doc-type="PDF" add-date="2026-12-02T17:23:10.047" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409887" add-date="2026-12-02T17:23:31.457" remove-date="" sort-order="12" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 8359</legis-num>
+        <floor-text>To change the address of the postal facility designated in honor of Specialist Jeffrey L. White, Jr. </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr8359/BILLS-119hr8359ih.pdf" doc-type="PDF" add-date="2026-12-02T17:23:31.467" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409888" add-date="2026-12-02T17:23:56.857" remove-date="" sort-order="13" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 8945 </legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 86-014 Farrington Highway in Wai'anae, Hawai'i, as the "U.S. Representative Colleen Hanabusa Post Office Building". </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr8945/BILLS-119hr8945ih.pdf" doc-type="PDF" add-date="2026-12-02T17:23:56.857" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409889" add-date="2026-12-02T17:24:17.817" remove-date="" sort-order="14" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 4283</legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 1157 West Mission Avenue in Escondido, California, as the "Captain E. Royce Williams Post Office Building". </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr4283/BILLS-119hr4283ih.pdf" doc-type="PDF" add-date="2026-12-02T17:24:17.830" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409890" add-date="2026-12-02T17:24:35.007" remove-date="" sort-order="15" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 8419 </legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 3255 Northwest 94th Avenue in Coral Springs, Florida, as the "Nancy Metayer Post Office Building". </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr8419/BILLS-119hr8419ih.pdf" doc-type="PDF" add-date="2026-12-02T17:24:35.020" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409891" add-date="2026-12-02T17:24:52.817" remove-date="" sort-order="16" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 8326</legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 16 Rev Dr Martin Luther King Jr Drive in Willingboro, New Jersey, as the "James A. Cotten Post Office". </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr8326/BILLS-119hr8326ih.pdf" doc-type="PDF" add-date="2026-12-02T17:24:52.820" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409892" add-date="2026-12-02T17:25:11.737" remove-date="" sort-order="17" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>H.R. 8999</legis-num>
+        <floor-text>To designate the facility of the United States Postal Service located at 324 Washington Avenue, Suite 1 in Grand Haven, Michigan, as the "Ell Thomas Simantz Post Office Building". </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr8999/BILLS-119hr8999ih.pdf" doc-type="PDF" add-date="2026-12-02T17:25:11.743" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409893" add-date="2026-12-02T17:25:30.670" remove-date="" sort-order="18" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>S. 675</legis-num>
+        <floor-text>Theodore Roosevelt Presidential Library Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s675es.pdf" doc-type="PDF" add-date="2026-12-02T17:25:30.667" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409894" add-date="2026-12-02T17:26:03.540" remove-date="" sort-order="19" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>S. 257 </legis-num>
+        <floor-text>Promoting Resilient Supply Chains Act of 2025 </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s257es.pdf" doc-type="PDF" add-date="2026-12-02T17:26:03.540" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409895" add-date="2026-12-02T17:26:21.430" remove-date="" sort-order="20" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>S. 289 </legis-num>
+        <floor-text>Youth Poisoning Protection Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s289es.pdf" doc-type="PDF" add-date="2026-12-02T17:26:21.433" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409896" add-date="2026-12-02T17:26:34.650" remove-date="" sort-order="21" publish-date="2026-12-02T17:29:34.277">
+        <legis-num>S. 2563 </legis-num>
+        <floor-text>Global Investment in American Jobs Act of 2025 </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s2563es.pdf" doc-type="PDF" add-date="2026-12-02T17:26:34.660" sort-order="1" publish-date="2026-12-02T17:29:34.277" />
+        </files>
+      </floor-item>
+      <floor-item id="409897" add-date="2026-12-02T17:30:05.290" remove-date="" sort-order="22" publish-date="2026-12-02T17:30:19.490">
+        <legis-num>H.R. 8730 </legis-num>
+        <floor-text>Connected Vehicle Security Act of 2026, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H8730_SUS_01_xml.pdf" doc-type="PDF" add-date="2026-12-02T17:30:05.310" sort-order="1" publish-date="2026-12-02T17:30:19.490" />
+        </files>
+      </floor-item>
+      <floor-item id="409898" add-date="2026-12-02T18:30:07.547" remove-date="" sort-order="23" publish-date="2026-12-02T18:30:54.217">
+        <legis-num>S. 4460</legis-num>
+        <floor-text>Rural Community Hospital Demonstration Program Reauthorization </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s4460es.pdf" doc-type="PDF" add-date="2026-12-02T18:30:07.543" sort-order="1" publish-date="2026-12-02T18:30:54.217" />
+        </files>
+      </floor-item>
+      <floor-item id="409899" add-date="2026-12-02T18:30:25.800" remove-date="" sort-order="24" publish-date="2026-12-02T18:30:54.217">
+        <legis-num>H.R. 8409 </legis-num>
+        <floor-text>Post-Disaster Protection Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H8409_RH_xml.pdf" doc-type="PDF" add-date="2026-12-02T18:30:25.790" sort-order="1" publish-date="2026-12-02T18:30:54.217" />
+        </files>
+      </floor-item>
+      <floor-item id="409900" add-date="2026-12-03T14:15:13.933" remove-date="" sort-order="25" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 10443</legis-num>
+        <floor-text>American Procurement Improvement Act of 2026 </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr10443/BILLS-119hr10443ih.pdf" doc-type="PDF" add-date="2026-12-03T14:15:13.970" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409901" add-date="2026-12-03T14:15:36.563" remove-date="" sort-order="26" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>S. 861 </legis-num>
+        <floor-text>Disaster Assistance Simplification Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s861es.pdf" doc-type="PDF" add-date="2026-12-03T14:15:36.563" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409902" add-date="2026-12-03T14:16:12.720" remove-date="" sort-order="27" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 3286 </legis-num>
+        <floor-text>Mammoth Cave National Park Boundary Adjustment Act of 2025, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h3286_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:16:12.717" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409903" add-date="2026-12-03T14:16:45.233" remove-date="" sort-order="28" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>S. 432 </legis-num>
+        <floor-text>Fort Ontario Holocaust Refugee Shelter National Historical Park Establishment Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/S432_SUS_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:16:45.237" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409904" add-date="2026-12-03T14:17:07.083" remove-date="" sort-order="29" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>S. 2887</legis-num>
+        <floor-text>Route 66 National Historic Trail Designation Act </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/s2887/BILLS-119s2887es.pdf" doc-type="PDF" add-date="2026-12-03T14:17:07.080" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409905" add-date="2026-12-03T14:17:27.837" remove-date="" sort-order="30" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 8674 </legis-num>
+        <floor-text>Geese House Site Conveyance Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h8674_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:17:27.830" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409906" add-date="2026-12-03T14:17:47.407" remove-date="" sort-order="31" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 7031 </legis-num>
+        <floor-text>Making National Parks Safer Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h7031_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:17:47.407" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409907" add-date="2026-12-03T14:18:06.253" remove-date="" sort-order="32" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 9416 </legis-num>
+        <floor-text>Ocmulgee Mounds National Park Redesignation Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h9416_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:18:06.260" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409908" add-date="2026-12-03T14:18:24.517" remove-date="" sort-order="33" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 7882 </legis-num>
+        <floor-text>To provide for the leasing of certain deposits of minerals located within the City of Carlsbad, New Mexico, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H7882_SUS_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:18:24.517" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409909" add-date="2026-12-03T14:18:46.270" remove-date="" sort-order="34" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>S. 1112</legis-num>
+        <floor-text>Big Bend National Park Boundary Adjustment Act </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/s1112/BILLS-119s1112es.pdf" doc-type="PDF" add-date="2026-12-03T14:18:46.270" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409910" add-date="2026-12-03T14:19:04.620" remove-date="" sort-order="35" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>S. 2754</legis-num>
+        <floor-text>Crystal Reservoir Conveyance Act </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/s2754/BILLS-119s2754es.pdf" doc-type="PDF" add-date="2026-12-03T14:19:04.620" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409911" add-date="2026-12-03T14:19:26.550" remove-date="" sort-order="36" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 8546 </legis-num>
+        <floor-text>Pechanga Band of Indians Water Rights Settlement Technical Amendments Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h8546_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:19:26.543" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409912" add-date="2026-12-03T14:19:51.537" remove-date="" sort-order="37" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>S. 1377</legis-num>
+        <floor-text>Theodore Roosevelt National Park Wild Horses Protection Act </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/s1377/BILLS-119s1377rfh.pdf" doc-type="PDF" add-date="2026-12-03T14:19:51.530" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409913" add-date="2026-12-03T14:20:14.223" remove-date="" sort-order="38" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>S. 1051 </legis-num>
+        <floor-text>Historic Greenwood District—Black Wall Street National Monument Establishment Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/S1051_RH_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:20:14.220" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409914" add-date="2026-12-03T14:22:05.053" remove-date="" sort-order="39" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 9148 </legis-num>
+        <floor-text>Scipio Jones House Assessment Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h9148_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:22:05.060" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409915" add-date="2026-12-03T14:22:31.827" remove-date="" sort-order="40" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 7495 </legis-num>
+        <floor-text>To authorize the establishment of memorials to the Wisconsin infantry officers and enlisted men who fought in the Battle of Antietam and the Second Battle of Bull Run, and for other purposes, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h7495_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:22:31.820" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409916" add-date="2026-12-03T14:23:07.557" remove-date="" sort-order="41" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 8276 </legis-num>
+        <floor-text>Quindaro Townsite National Historic Landmark Act, as amended</floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h8276_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:23:07.557" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409917" add-date="2026-12-03T14:23:30.270" remove-date="" sort-order="42" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 8735 </legis-num>
+        <floor-text>American Sovereignty and Monterey Historic Military Site Study Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h8735_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:23:30.277" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409918" add-date="2026-12-03T14:23:47.493" remove-date="" sort-order="43" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 2785</legis-num>
+        <floor-text>New Mexico Land Grant-Mercedes Historical or Traditional Use Cooperation and Coordination Act, as amended</floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h2785_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:23:47.497" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409919" add-date="2026-12-03T14:24:18.647" remove-date="" sort-order="44" publish-date="2026-12-03T14:27:27.880">
+        <legis-num>H.R. 6869 </legis-num>
+        <floor-text>To amend the Aamodt Litigation Settlement Act to modify a provision relating to the extension of certain dates for the completion of the Regional Water System, and for other purposes. </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H6869_RH_xml.pdf" doc-type="PDF" add-date="2026-12-03T14:24:18.643" sort-order="1" publish-date="2026-12-03T14:27:27.880" />
+        </files>
+      </floor-item>
+      <floor-item id="409920" add-date="2026-12-03T17:28:56.413" remove-date="" sort-order="45" publish-date="2026-12-03T17:30:02.707">
+        <legis-num>S. 546 </legis-num>
+        <floor-text>Technical Correction to the Shoshone-Paiute Tribes of the Duck Valley Reservation Water Rights Settlement Act of 2025, as amended</floor-text>
+        <updates>
+          <update-date date="2026-12-04T16:22:11.607" publish-date="2026-12-04T16:22:21.613">
+            <explanatory-notes doc-modified="False" />
+          </update-date>
+        </updates>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/S546_SUS_xml (1).pdf" doc-type="PDF" add-date="2026-12-04T16:22:11.613" sort-order="2" publish-date="2026-12-03T17:30:02.707" />
+        </files>
+      </floor-item>
+      <floor-item id="409921" add-date="2026-12-03T17:29:10.203" remove-date="" sort-order="46" publish-date="2026-12-03T17:30:02.707">
+        <legis-num>H.R. 7254 </legis-num>
+        <floor-text>To amend the National Trails System Act to direct the Secretary of the Interior to conduct a study on the feasibility of designating the Bay Area Ridge National Scenic Trail, and for other purposes., as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/h7254_rh_xml.pdf" doc-type="PDF" add-date="2026-12-03T17:29:10.217" sort-order="1" publish-date="2026-12-03T17:30:02.707" />
+        </files>
+      </floor-item>
+      <floor-item id="409922" add-date="2026-12-03T17:29:34.053" remove-date="" sort-order="47" publish-date="2026-12-03T17:30:02.707">
+        <legis-num>S. 2245</legis-num>
+        <floor-text>A bill to amend the Digital Coast Act to improve the acquisition, integration, and accessibility of data of the Digital Coast program and to extend the program. </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/s2245/BILLS-119s2245es.pdf" doc-type="PDF" add-date="2026-12-03T17:29:34.060" sort-order="1" publish-date="2026-12-03T17:30:02.707" />
+        </files>
+      </floor-item>
+      <floor-item id="409923" add-date="2026-12-03T22:54:39.720" remove-date="" sort-order="48" publish-date="2026-12-03T22:56:32.640">
+        <legis-num>H.R. 6685 </legis-num>
+        <floor-text>To amend the Internal Revenue Code of 1986 to establish an exception for multiemployer plan participants to the requirements for automatic enrollment., as amended </floor-text>
+        <updates>
+          <update-date date="2026-12-04T09:56:48.697" publish-date="2026-12-04T09:57:15.767">
+            <explanatory-notes doc-modified="True" />
+          </update-date>
+        </updates>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H6685_SUS_xml (1).pdf" doc-type="PDF" add-date="2026-12-04T09:56:48.713" sort-order="2" publish-date="2026-12-03T22:56:32.640" />
+        </files>
+      </floor-item>
+      <floor-item id="409924" add-date="2026-12-03T22:54:53.610" remove-date="" sort-order="49" publish-date="2026-12-03T22:56:32.640">
+        <legis-num>H.R. 9489 </legis-num>
+        <floor-text>GRACE for Military Survivors Act, as amended </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/H9489_SUS_xml.pdf" doc-type="PDF" add-date="2026-12-03T22:54:53.617" sort-order="1" publish-date="2026-12-03T22:56:32.640" />
+        </files>
+      </floor-item>
+      <floor-item id="409925" add-date="2026-12-03T22:55:12.437" remove-date="" sort-order="50" publish-date="2026-12-03T22:56:32.640">
+        <legis-num>Senate Amendment to H.R. 1493 </legis-num>
+        <floor-text>To reauthorize and make improvements to Federal programs relating to the prevention, detection, and treatment of traumatic brain injuries, and for other purposes.</floor-text>
+        <updates>
+          <update-date date="2026-12-04T12:05:26.753" publish-date="2026-12-04T12:05:48.970">
+            <explanatory-notes doc-modified="False" />
+          </update-date>
+        </updates>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119hr1493eas.pdf" doc-type="PDF" add-date="2026-12-04T12:05:26.753" sort-order="2" publish-date="2026-12-03T22:56:32.640" />
+        </files>
+      </floor-item>
+      <floor-item id="409926" add-date="2026-12-03T22:55:26.263" remove-date="" sort-order="51" publish-date="2026-12-03T22:56:32.640">
+        <legis-num>Senate Amendment to H.R. 2001 </legis-num>
+        <floor-text>Action for Dental Health Act </floor-text>
+        <updates>
+          <update-date date="2026-12-04T12:05:37.193" publish-date="2026-12-04T12:05:48.970">
+            <explanatory-notes doc-modified="False" />
+          </update-date>
+        </updates>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119hr2001eas.pdf" doc-type="PDF" add-date="2026-12-04T12:05:37.180" sort-order="2" publish-date="2026-12-03T22:56:32.640" />
+        </files>
+      </floor-item>
+      <floor-item id="409927" add-date="2026-12-03T22:55:39.463" remove-date="" sort-order="52" publish-date="2026-12-03T22:56:32.640">
+        <legis-num>S. 2339 </legis-num>
+        <floor-text>EARLY Act Reauthorization of 2025 </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s2339es.pdf" doc-type="PDF" add-date="2026-12-03T22:55:39.470" sort-order="1" publish-date="2026-12-03T22:56:32.640" />
+        </files>
+      </floor-item>
+      <floor-item id="409928" add-date="2026-12-04T12:26:26.183" remove-date="" sort-order="53" publish-date="2026-12-04T12:29:56.383">
+        <legis-num>S. 4395 </legis-num>
+        <floor-text>Terrorism Risk Insurance Program Reauthorization Act of 2026 </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/s4395/BILLS-119s4395es.pdf" doc-type="PDF" add-date="2026-12-04T12:26:26.193" sort-order="1" publish-date="2026-12-04T12:29:56.383" />
+        </files>
+      </floor-item>
+      <floor-item id="409929" add-date="2026-12-04T12:26:51.843" remove-date="" sort-order="54" publish-date="2026-12-04T12:29:56.383">
+        <legis-num>S. 388 </legis-num>
+        <floor-text>Promoting Resilient Buildings Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s388es.pdf" doc-type="PDF" add-date="2026-12-04T12:26:51.847" sort-order="1" publish-date="2026-12-04T12:29:56.383" />
+        </files>
+      </floor-item>
+      <floor-item id="409931" add-date="2026-12-04T14:19:37.617" remove-date="" sort-order="56" publish-date="2026-12-04T14:20:29.620">
+        <legis-num>S. 2934 </legis-num>
+        <floor-text>Protecting Americans from Russian Litigation Act of 2025 </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/BILLS-119s2934es.pdf" doc-type="PDF" add-date="2026-12-04T14:19:37.630" sort-order="1" publish-date="2026-12-04T14:20:29.620" />
+        </files>
+      </floor-item>
+      <floor-item id="409932" add-date="2026-12-04T14:19:57.087" remove-date="" sort-order="57" publish-date="2026-12-04T14:20:29.620">
+        <legis-num>Senate Amendment to H.R. 8463</legis-num>
+        <floor-text>Pre-Payment Fraud Prevention and Treasury Data Access Act </floor-text>
+        <files>
+          <file doc-url="https://www.congress.gov/119/bills/hr8463/BILLS-119hr8463eas.pdf" doc-type="PDF" add-date="2026-12-04T14:19:57.093" sort-order="1" publish-date="2026-12-04T14:20:29.620" />
+        </files>
+      </floor-item>
+      <floor-item id="409933" add-date="2026-12-04T15:24:22.290" remove-date="" sort-order="58" publish-date="2026-12-04T15:25:04.220">
+        <legis-num>H.R. 11236 </legis-num>
+        <floor-text>Banning Congressional, Presidential and Judicial Stock Trading Act </floor-text>
+        <files>
+          <file doc-url="http://docs.house.gov/billsthisweek/20261207/STOCKSBAN_xml.pdf" doc-type="PDF" add-date="2026-12-04T15:24:22.287" sort-order="1" publish-date="2026-12-04T15:25:04.220" />
+        </files>
+      </floor-item>
+    </floor-items>
+  </category>
+</floorschedule>

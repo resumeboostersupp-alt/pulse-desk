@@ -1058,6 +1058,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),
     options: async () => (await import("@/lib/options-activity.server")).collectOptions(sql),
     "grade options": async () => (await import("@/lib/options-activity.server")).gradeOptions(sql),
+    sentiment: async (until) => (await import("@/lib/sentiment.server")).collectSentiment(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    "grade sentiment": async () => (await import("@/lib/sentiment.server")).gradeSentiment(sql),
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
     spikes: () => collectSpikes(sql),
     plays: () => collectPlays(sql, options.forcePlays === true),
@@ -1068,6 +1070,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade earnings beat": async () => (await import("@/lib/earnings-outlook.server")).gradeEarningsBeat(sql),
     "grade plays": (until) => gradePlays(sql, until),
     challenge: () => runChallenge(sql),
+    // Today's board, alert events and forward scoreboard, from the stores above; at most every 20 minutes (board.server.ts).
+    board: async (until) => (await import("@/lib/board.server")).collectBoard(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     "store stats": () => storeStats(sql),
   };
   const step = async (name: string, work: (until: number) => Promise<string>) => {
