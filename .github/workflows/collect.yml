@@ -30,6 +30,12 @@ jobs:
           curl -sS --max-time 120 -H "Authorization: Bearer $CRON_SECRET" \
             "https://pulse-desk-kappa-two.vercel.app/api/collect?only=bets" || true
           echo
+      - name: Nudge the collector inside its tick window
+        # /api/tick touches the database only in the first ten minutes of each half hour (2026-12-05); this job runs
+        # at :07 and :37, so the collector stays on time whatever the outside pinger's schedule.
+        run: |
+          curl -sS --max-time 120 -A "github-actions-watch" https://pulse-desk-kappa-two.vercel.app/api/tick || true
+          echo
       - name: Keep the record of which data sources are answering current
         run: |
           curl -sS -o /dev/null --max-time 150 "https://pulse-desk-kappa-two.vercel.app/api/sources?quiet=1" || true
