@@ -222,6 +222,51 @@ export const FIELD_RULE_SQL = `(bool_or(exclusive) and count(*) >= 2) or (venue 
     and count(*) filter (where outcome ~* '^\\s*(below|under|less than|fewer than)\\s' or outcome ~* '(or below|or less|or lower|or fewer)\\s*$') < 2
     and count(*) filter (where outcome ~* '^\\s*(by|before)\\s') < 2)`;
 
+/**
+ * What the kept question grouping (bet_fields) was worked out from, kept in kv under BET_FIELDS_STATE_KEY: the newest
+ * stored bet it saw, when it was worked out, how many groups it kept, and the list's standing figures (facets) taken
+ * in the same moment. The lists read this one kv row instead of asking bet_fields and bets for their sizes and ages on
+ * every load (database health 2026-12-06).
+ */
+export const BET_FIELDS_STATE_KEY = "bet-fields-state";
+export type BetFieldsState = {
+  /** max(bets.seen_at) when the grouping was worked out, as the database wrote it. */
+  seen: string | null;
+  /** When the grouping was worked out (ms since epoch). */
+  at: number;
+  /** Groups kept. */
+  n: number;
+  facets?: {
+    latest: Array<{ venue: string; at: string | null }>;
+    betCounts: Array<{ venue: string; n: number }>;
+    questionCounts: Array<{ venue: string; bets: number; questions: number }>;
+    categories: Array<{ venue: string; category: string; n: number }>;
+  };
+};
+export const isBetFieldsState = (x: unknown): x is BetFieldsState =>
+  x != null && typeof x === "object" && !Array.isArray(x) && typeof (x as BetFieldsState).at === "number" && typeof (x as BetFieldsState).n === "number" && ((x as BetFieldsState).seen === null || typeof (x as BetFieldsState).seen === "string");
+
+/** The grouping is worked out again at least this often even when no bet changed, since bets pass their closing time. */
+export const FIELDS_REDO_MS = 60 * 60_000;
+/** How old the kept grouping (and the figures beside it) may be before a list works it out live again. */
+export const FIELDS_KEPT_MAX_MS = 2 * 60 * 60_000;
+
+/**
+ * Whether the question grouping must be worked out again on this run. It used to be redone on every nudge (several an
+ * hour, about 18,000 rows rewritten each time) although the bets change only when the list is refreshed. Now: when
+ * nothing is kept, when a bet was stored since, or once an hour.
+ */
+export function fieldsDue(state: BetFieldsState | null, newestSeen: string | null, now: number): boolean {
+  if (!state || state.n <= 0) return true;
+  if (!(now - state.at < FIELDS_REDO_MS) || state.at > now + 60_000) return true;
+  return (newestSeen ?? null) !== (state.seen ?? null);
+}
+
+/** Whether the kept grouping may stand in for the live one on a list load. */
+export function fieldsFresh(state: BetFieldsState | null, now: number): boolean {
+  return !!state && state.n > 0 && now - state.at < FIELDS_KEPT_MAX_MS && state.at <= now + 60_000;
+}
+
 // ------------------------------------------------------------------ grading
 
 /**

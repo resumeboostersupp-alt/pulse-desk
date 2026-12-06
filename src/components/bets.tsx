@@ -118,7 +118,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
   const [howOpen, setHowOpen] = useState(false);
   const [watch, setWatch] = useState<string[]>([]);
   const [watching, setWatching] = useState(false);
-  /** Counts up once a minute while the page is in view, so the list and its live prices are re-read. */
+  /** Counts up every five minutes while the page is in view (and on coming back to it), so the list and its live prices are re-read. */
   const [tick, setTick] = useState(0);
   const lastTick = useRef(0);
   useEffect(() => {
@@ -126,10 +126,24 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
       const saved = JSON.parse(window.localStorage.getItem("pulse-desk-bet-watch") ?? "[]") as unknown;
       if (Array.isArray(saved)) setWatch(saved.filter((x) => typeof x === "string").slice(0, 200));
     } catch { /* a private window keeps no list */ }
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") setTick((n) => n + 1);
-    }, 60000);
-    return () => window.clearInterval(timer);
+    // The stored list changes only when the collector refreshes it (every half hour), so it is re-read every five
+    // minutes while the page is in view, and at once when the visitor comes back to the page after a minute or more
+    // away. It was re-read every minute (database health 2026-12-06).
+    let lastAt = Date.now();
+    const bump = (minGapMs: number) => {
+      if (document.visibilityState !== "visible" || Date.now() - lastAt < minGapMs) return;
+      lastAt = Date.now();
+      setTick((n) => n + 1);
+    };
+    const timer = window.setInterval(() => bump(4.5 * 60_000), 5 * 60_000);
+    const onBack = () => bump(60_000);
+    document.addEventListener("visibilitychange", onBack);
+    window.addEventListener("focus", onBack);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onBack);
+      window.removeEventListener("focus", onBack);
+    };
   }, []);
   const toggleWatch = (id: string) =>
     setWatch((list) => {
@@ -176,11 +190,11 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
   }, [typed]);
   // A ranking order already keeps out what is settled, and a search or the starred list shows exactly what was asked for.
   const keepSettled = decided || watching || !!q || sort === "movers" || sort === "sure" || sort === "open" || sort === "payout";
-  /** The last live read that answered, kept so the minute's re-read of the stored list does not drop it (audit M10). */
+  /** The last live read that answered, kept so the timed re-read of the stored list does not drop it (audit M10). */
   const lastLive = useRef<{ at: string; quotes: Record<string, { price: number | null; bid: number | null; ask: number | null }>; refused: boolean } | null>(null);
   useEffect(() => {
     let live = true;
-    // A minute's refresh swaps the figures in place; only a change the visitor made dims the list.
+    // A timed refresh swaps the figures in place; only a change the visitor made dims the list.
     const visitorChange = lastTick.current === tick;
     if (visitorChange) setBusy(true);
     lastTick.current = tick;
@@ -230,7 +244,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
       .then(async (page) => {
         if (!live) return;
         setFailed(false);
-        // On the minute's re-read the last live prices stay on screen until the new ones arrive; a change the
+        // On a timed re-read the last live prices stay on screen until the new ones arrive; a change the
         // visitor made starts afresh, since those prices were asked for other questions.
         if (visitorChange) lastLive.current = null;
         show(page, lastLive.current);
@@ -352,7 +366,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
             </p>
             <p className="text-muted">
               Where one of several outcomes must win, such as who gets a nomination, the outcomes are shown together with the front-runner first. A bet that stands alone is a yes-or-no question, and the likelier side is named.
-              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.${Number.isFinite(Number(result.cover.kalshiPages)) ? ` The last refresh that stored anything read ${Number(result.cover.kalshiPages).toLocaleString()} ${Number(result.cover.kalshiPages) === 1 ? "page" : "pages"} of Kalshi's list` : " How many pages of Kalshi's list the last refresh read is not on record"}${result.cover.refused ? ", and an exchange refused a request during it, so part of the list may be older than the rest." : ", and neither exchange refused a request during it."}` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, last re-read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens and each minute after, and a question the exchange did not price just now is marked "stored price" with that time. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points, from the stored list; it is left off a row whose live price has moved a point or more from the stored one, because it would then be out of date. The site only reads these markets and cannot place a bet.
+              {result?.cover ? ` ${result.cover.kalshiWhole ? "All of Kalshi's quoted markets are here" : "Kalshi's list is too long for one pass, so each refresh reads a stretch and continues where the last stopped"}; Polymarket is its ${result.cover.polymarketEvents.toLocaleString()} most traded events.${Number.isFinite(Number(result.cover.kalshiPages)) ? ` The last refresh that stored anything read ${Number(result.cover.kalshiPages).toLocaleString()} ${Number(result.cover.kalshiPages) === 1 ? "page" : "pages"} of Kalshi's list` : " How many pages of Kalshi's list the last refresh read is not on record"}${result.cover.refused ? ", and an exchange refused a request during it, so part of the list may be older than the rest." : ", and neither exchange refused a request during it."}` : ""} Which questions are listed, and their order, come from the stored list{result?.asOf ? `, last re-read at ${result.asOf.slice(11)} UTC` : ""}, which is re-read every half hour; the prices beside them are asked of the exchange when the page opens, every five minutes after while it is in view, and when you come back to it, and a question the exchange did not price just now is marked "stored price" with that time. The percentage is the chance the crowd gives for the outcome named above it, and the small figure beside it is the move over the last day in points, from the stored list; it is left off a row whose live price has moved a point or more from the stored one, because it would then be out of date. The site only reads these markets and cannot place a bet.
             </p>
             {bets > 0 && (
               <p className="text-muted">

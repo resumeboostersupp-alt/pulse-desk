@@ -34,9 +34,25 @@ export async function auditDatabase(sql: Sql): Promise<Record<string, unknown>> 
   await run("collectorRuns", "select * from collector_runs order by id desc limit 12");
   await run("kvBiggest", "select key, pg_column_size(value) as bytes, at from kv order by pg_column_size(value) desc limit 20");
   await run("kvCount", "select count(*)::int as keys, sum(pg_column_size(value))::bigint as bytes from kv");
+  await run("kvPrefixes", KV_PREFIXES_SQL);
+  await run("growth", GROWTH_SQL);
   out.summary = judgeDatabase(out);
   return out;
 }
+
+/**
+ * How fast each growing table fills (rows written in the last day and the last seven), for the retention check: a
+ * table's size is bounded only if what is written per day times the days it is kept is. Each table is counted on its
+ * own time column; a table that is missing gives no row rather than failing the read (to_regclass).
+ */
+export const GROWTH_TABLES: Array<[table: string, column: string]> = [
+  ["price_points", "at"], ["estimates", "made_at"], ["collector_runs", "at"], ["screen_days", "day"], ["bet_marks", "day"], ["bet_results", "checked_at"],
+  ["outside_marks", "at"], ["outside_seen", "day"], ["outside_observations", "at"], ["gap_checks", "at"], ["gap_log", "first_seen"], ["arb_sightings", "first_seen"],
+  ["bet_ticks", "at"], ["bet_trades", "at"],
+];
+export const GROWTH_SQL = GROWTH_TABLES.map(([t, c]) => `select '${t}' as table, count(*) filter (where ${c} > now() - interval '1 day')::int as day1, count(*) filter (where ${c} > now() - interval '7 days')::int as day7, min(${c})::text as oldest from ${t}`).join(" union all ");
+/** The kv keys grouped by their prefix (up to the first ':'), largest first: which families of keys only accumulate. */
+export const KV_PREFIXES_SQL = "select split_part(key, ':', 1) as prefix, count(*)::int as keys, sum(pg_column_size(value))::bigint as bytes, min(at)::text as oldest from kv group by 1 order by 3 desc limit 25";
 
 export type DbVerdict = { ok: boolean; problems: string[]; sizeMb: number | null; cacheHitPct: number | null; worstDeadPct: number | null; slowestMeanMs: number | null };
 

@@ -255,10 +255,22 @@ async function fetchSparkBatch(symbols: string[]): Promise<void> {
   }
 }
 
-async function pool(tasks: Array<() => Promise<void>>, parallel: number): Promise<void> {
+/**
+ * Runs the tasks `parallel` at a time. Never rejects: a task that throws is skipped and the worker moves on. Before
+ * 2026-12-06 one failed batch rejected the pool (started with `void`, so an unhandled rejection) and stopped that
+ * worker, so batches queued behind it never ran and the visitors waiting on them waited for the host's time limit.
+ */
+export async function pool(tasks: Array<() => Promise<void>>, parallel: number): Promise<void> {
   let next = 0;
   const worker = async () => {
-    while (next < tasks.length) await tasks[next++]();
+    while (next < tasks.length) {
+      const task = tasks[next++];
+      try {
+        await task();
+      } catch {
+        /* that batch's symbols go unanswered; the rest still run */
+      }
+    }
   };
   await Promise.all(Array.from({ length: Math.min(parallel, tasks.length) }, worker));
 }

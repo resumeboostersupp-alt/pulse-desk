@@ -321,12 +321,75 @@ test("the kept question grouping (bet_fields) matches the live grouping, drops c
   const kept = await sql.query<{ event_id: string; n: number; field: boolean }>(`select event_id, n, field from bet_fields order by event_id`);
   const live = await sql.query<{ event_id: string; n: number; field: boolean }>(`select event_id, count(*)::int as n, ${FIELD_RULE_SQL} as field from bets group by venue, event_id order by event_id`);
   assert.deepEqual(kept, live);
-  // A group whose bets all closed leaves the kept table on the next pass.
+  // Nothing stored since and under an hour old: the grouping is not worked out again (it used to be, every nudge).
   await sql.query(`update bets set closes_at = now() - interval '1 hour' where event_id = 'SOLO'`);
-  assert.match(await refreshBetFields(sql), /question groups kept 2 \(1 closed\)/);
+  assert.match(await refreshBetFields(sql), /question groups unchanged \(3\)/);
+  // An hour on, it is redone even with nothing stored, so groups whose bets all passed their closing time leave.
+  assert.match(await refreshBetFields(sql, Date.now() + 61 * 60_000), /question groups kept 2 \(1 closed\)/);
+  // A bet stored since (a newer seen_at) makes it due at once; an unchanged group is not rewritten.
+  const before = await sql.query<{ at: string }>(`select at::text as at from bet_fields where event_id = 'NAMES'`);
+  await sql.query(`update bets set seen_at = now() + interval '1 second' where id = 'L1'`);
+  assert.match(await refreshBetFields(sql), /question groups kept 2 \(0 closed\)/);
+  assert.deepEqual(await sql.query<{ at: string }>(`select at::text as at from bet_fields where event_id = 'NAMES'`), before);
+  // The standing figures are kept beside it, so a list load does not group the bets table again.
+  const [state] = await sql.query<{ value: { n: number; facets?: { questionCounts: unknown[] } } }>(`select value from kv where key = 'bet-fields-state'`);
+  assert.equal(state.value.n, 2);
+  assert.deepEqual(state.value.facets?.questionCounts, [{ venue: "kalshi", bets: 4, questions: 3 }]);
   // The list reads the kept grouping and still shows NAMES as one question.
   const page = await searchQuestions(sql, { venue: "kalshi" } as Parameters<typeof searchQuestions>[1]);
   const keys = page.rows.map((q) => (q as { key?: string }).key);
   assert.ok(keys.includes("e:NAMES"), JSON.stringify(keys));
   assert.deepEqual(page.counts.find((c) => c.venue === "kalshi"), { venue: "kalshi", bets: 4, questions: 3 });
+});
+
+test("one read of many questions gives the same questions, in the same order, as page after page of fifty", async () => {
+  const { aliasImports, migratedDb } = await import("./test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  const { searchQuestions, refreshBetFields } = await import("./bets.server.ts");
+  const soon = new Date(Date.now() + 5 * 86400000).toISOString();
+  const rows = Array.from({ length: 130 }, (_, i) => ({ venue: i % 3 ? "kalshi" : "polymarket", id: `B${i}`, event_id: `E${i % 110}`, event: `Event ${i % 110}`, outcome: `Out ${i}`, price: 0.2 + (i % 7) / 20, volume_day: (i * 37) % 101, closes_at: soon }));
+  await sql.query(
+    `insert into bets (venue, id, event_id, event, outcome, price, bid, ask, volume_day, closes_at)
+     select venue, id, event_id, event, outcome, price, price - 0.01, price + 0.01, volume_day, closes_at from jsonb_to_recordset($1::jsonb) as x(venue text, id text, event_id text, event text, outcome text, price float8, volume_day float8, closes_at timestamptz)`,
+    [JSON.stringify(rows)],
+  );
+  await refreshBetFields(sql);
+  for (const sort of ["volume", "closing"]) {
+    const paged: string[] = [];
+    for (let offset = 0; ; offset += 50) {
+      const page = await searchQuestions(sql, { offset, decided: true, floor: "any", sort });
+      paged.push(...page.rows.map((q) => `${q.venue}|${q.key}`));
+      if (page.rows.length < 50) break;
+    }
+    const whole = await searchQuestions(sql, { offset: 0, decided: true, floor: "any", sort }, { pageSize: 1000, outcomes: false });
+    assert.ok(paged.length > 100, String(paged.length));
+    assert.deepEqual(whole.rows.map((q) => `${q.venue}|${q.key}`), paged);
+    assert.ok(whole.rows.every((q) => q.top.length === 0), "outcomes skipped when not asked for");
+  }
+  const withTop = await searchQuestions(sql, { offset: 0 }, { pageSize: 200 });
+  assert.ok(withTop.rows.length > 50 && withTop.rows.every((q) => q.top.length > 0));
+});
+
+test("the health picture counts questions from the kept figures when current, and live otherwise, with the same answer", async () => {
+  const { aliasImports, migratedDb } = await import("./test-pglite.ts");
+  aliasImports();
+  const sql = await migratedDb();
+  const { refreshBetFields } = await import("./bets.server.ts");
+  const { betsPicture } = await import("./bets-health.server.ts");
+  const soon = new Date(Date.now() + 5 * 86400000).toISOString();
+  const add = (id: string, event: string, outcome: string, price: number) =>
+    sql.query(`insert into bets (venue, id, event_id, event, outcome, price, bid, ask, volume_day, closes_at) values ('kalshi', $1, $2, $2, $3, $4, $4, $4, 10, $5)`, [id, event, outcome, price, soon]);
+  await add("N1", "NAMES", "Smith", 0.55);
+  await add("N2", "NAMES", "Jones", 0.4);
+  await add("S1", "SOLO", "Yes", 0.3);
+  const live = await betsPicture(sql);
+  assert.equal(live.venues.kalshi.questions, 2);
+  await refreshBetFields(sql);
+  // A wrong count planted in the kept figures shows the picture really reads them while they are current…
+  await sql.query(`update kv set value = jsonb_set(value, '{facets,questionCounts}', '[{"venue":"kalshi","bets":3,"questions":7}]') where key = 'bet-fields-state'`);
+  assert.equal((await betsPicture(sql)).venues.kalshi.questions, 7);
+  // …and a bet stored since makes it count live again.
+  await sql.query(`update bets set seen_at = now() + interval '1 second' where id = 'S1'`);
+  assert.equal((await betsPicture(sql)).venues.kalshi.questions, 2);
 });

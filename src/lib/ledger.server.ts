@@ -1044,6 +1044,15 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
       return turn.length ? (await import("@/lib/props-gate.server")).collectPropsGate(sql) : "props gate waits its turn";
     },
     // Forward record 2026-12-07-props-usage-matchup-forward: at most once an hour (its own kv turn), no outside request of its own.
+    // The props page's nflverse share: stored by the collector (longer read budget than a page load) when it is missing.
+    "nflverse props": async () => {
+      const m = await import("@/lib/nflverse-usage.server");
+      const have = await m.readPropsUsage(sql);
+      if (have.usage) return `nflverse props stored (week ${have.week ?? "–"})`;
+      const v = await m.loadNflverseUsage(Date.now(), { sql, refresh: true, budgetMs: 25_000 });
+      const after = await m.readPropsUsage(sql);
+      return after.usage ? `nflverse props stored now (week ${after.week ?? "–"})` : `nflverse props not stored: ${v.note ?? "no props share in the read"}`;
+    },
     "props agree": async () => (await import("@/lib/props-agree.server")).collectPropsAgree(sql),
     "grade props agree": async () => (await import("@/lib/props-agree.server")).gradePropsAgree(sql),
     scan: (until) => collectScreen(sql, options.forceScan === true, until),

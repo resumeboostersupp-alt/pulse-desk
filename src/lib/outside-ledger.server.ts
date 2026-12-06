@@ -52,14 +52,11 @@ export async function markOutside(sql: Sql, deadline = Date.now() + 30000): Prom
   const rows: Array<{ venue: string; key: string; closesAt: string | null; volumeDay: number }> = [];
   const listUntil = started + Math.min(15000, (end - started) / 4);
   for (const [sort, pages] of [["volume", VOLUME_PAGES], ["closing", CLOSING_PAGES]] as const) {
-    // The next page starts where this one ended, whatever size searchQuestions gives a page (50 today): a fixed
-    // step of 60 skipped rows, and a "fewer than 60" test stopped every list after its first page.
-    for (let page = 0, offset = 0; page < pages && Date.now() < listUntil; page++) {
-      const found = await searchQuestions(sql, { offset, decided: true, floor: "any", sort });
-      if (!found.rows.length) break;
-      rows.push(...found.rows.map((q) => ({ venue: q.venue, key: q.key, closesAt: q.closesAt, volumeDay: q.volumeDay })));
-      offset += found.rows.length;
-    }
+    // All of a list's pages come in one read of the stored bets (they used to be asked for fifty at a time, one pass
+    // over every open bet per page); the outcomes under each question are not needed here.
+    if (Date.now() >= listUntil) break;
+    const found = await searchQuestions(sql, { offset: 0, decided: true, floor: "any", sort }, { pageSize: pages * 50, outcomes: false });
+    rows.push(...found.rows.map((q) => ({ venue: q.venue, key: q.key, closesAt: q.closesAt, volumeDay: q.volumeDay })));
   }
   // Which candidates were read on some earlier day (misses do not count as reads).
   const keys = [...new Set(rows.map((r) => r.key))];
@@ -210,12 +207,12 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
   // The stored lists' time: every quote on this board is a stored one, current only while that time is recent.
   let asOf: string | null = null;
   // The most traded questions, in order of trading; those with a clear favourite are kept below and shown surest first.
-  // searchQuestions returns 50 questions a page.
-  for (let offset = 0; offset < 900; offset += 50) {
-    const page = await searchQuestions(sql, { venue, offset });
-    if (offset === 0) asOf = page.asOf;
+  // The first 900, in one read of the stored bets (they were asked for fifty at a time: eighteen passes over every
+  // open bet; database health 2026-12-06).
+  {
+    const page = await searchQuestions(sql, { venue, offset: 0 }, { pageSize: 900 });
+    asOf = page.asOf;
     rows.push(...page.rows);
-    if (page.rows.length < 50) break;
   }
   // One pick per family of questions: a ladder of "Bitcoin above ___" bets is one question asked many ways.
   const families = new Set<string>();

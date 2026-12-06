@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BOARD_COINS, MAX_SYMBOLS, answersFor, monitorItems, rankCoinProducts, readSpark } from "./live-monitor.functions.ts";
+import { BOARD_COINS, MAX_SYMBOLS, answersFor, monitorItems, pool, rankCoinProducts, readSpark } from "./live-monitor.functions.ts";
 
 // Shaped like Yahoo's spark answer read on 2026-12-02 (fields trimmed to the ones read).
 const SPARK = {
@@ -86,4 +86,15 @@ test("a symbol with no answer at all is failed, not missing, so the page asks fo
   assert.deepEqual(out.quotes.map((q) => q.id), ["AAPL"]);
   assert.deepEqual(out.missing, ["NOPE"]);
   assert.deepEqual(out.failed, ["TIMEDOUT"]);
+});
+
+test("the batch pool never rejects, and a failed batch does not stop the batches queued behind it", async () => {
+  const ran: number[] = [];
+  const tasks = [0, 1, 2, 3, 4, 5].map((i) => async () => {
+    if (i % 2 === 0) throw new Error(`batch ${i} failed`);
+    ran.push(i);
+  });
+  await pool(tasks, 2);
+  assert.deepEqual(ran.sort(), [1, 3, 5]);
+  await pool([], 3);
 });

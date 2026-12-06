@@ -295,3 +295,20 @@ test("requests to Kalshi take turns a fixed gap apart; other hosts are not paced
   assert.deepEqual(turnFor(host, 1000 + 10 * gap, turns), { at: 1000 + 10 * gap, wait: 0 });
   assert.deepEqual(turnFor("gamma-api.polymarket.com", 1000, turns), { at: 1000, wait: 0 });
 });
+
+test("the question grouping is redone only when a bet was stored since, or once an hour; the lists trust it for two hours", async () => {
+  const { fieldsDue, fieldsFresh, isBetFieldsState } = await import("./bets-guard.ts");
+  const now = Date.parse("2026-12-06T14:00:00Z");
+  const state = { seen: "2026-12-06 13:37:10+00", at: now - 10 * 60_000, n: 18000 };
+  assert.equal(fieldsDue(null, state.seen, now), true);
+  assert.equal(fieldsDue({ ...state, n: 0 }, state.seen, now), true);
+  assert.equal(fieldsDue(state, state.seen, now), false);
+  assert.equal(fieldsDue(state, "2026-12-06 14:07:02+00", now), true);
+  assert.equal(fieldsDue({ ...state, at: now - 61 * 60_000 }, state.seen, now), true);
+  assert.equal(fieldsDue({ ...state, at: now + 10 * 60_000 }, state.seen, now), true, "a time from the future is not trusted");
+  assert.equal(fieldsFresh(state, now), true);
+  assert.equal(fieldsFresh({ ...state, at: now - 121 * 60_000 }, now), false);
+  assert.equal(fieldsFresh(null, now), false);
+  assert.equal(isBetFieldsState(state), true);
+  assert.equal(isBetFieldsState({ at: "x", n: 1, seen: null }), false);
+});

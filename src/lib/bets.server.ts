@@ -5,7 +5,7 @@ import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, fromKa
 import type { Sql } from "@/lib/db";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
-import { asOfFor, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, pastCeiling, readKalshiMarkets, readPolymarketMarkets, refusalsNow, timeLeft } from "@/lib/bets-guard";
+import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, pastCeiling, readKalshiMarkets, readPolymarketMarkets, refusalsNow, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -214,27 +214,44 @@ type ListFacets = {
 };
 export const FACETS_KEPT_MS = 60_000;
 const facetsKept = new WeakMap<object, { at: number; value: Promise<ListFacets> }>();
+
+/** The four standing figures worked out over the stored bets, with `fields` the question grouping CTE to count from. */
+async function facetFigures(sql: Sql, fields: string): Promise<NonNullable<BetFieldsState["facets"]>> {
+  const [latest, betCounts, questionCounts, categories] = await Promise.all([
+    sql<{ venue: string; at: string | null }>`select venue, to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets group by venue`,
+    sql<{ venue: string; n: number }>`select venue, count(*)::int as n from bets group by venue order by venue`,
+    // Every open bet belongs to exactly one event, so the bets are the events' sizes added up; a field is one
+    // question and every other bet is its own. The same two numbers as joining the bets back and counting.
+    sql.query(`with ${fields} select venue, sum(n)::int as bets, sum(case when field then 1 else n end)::int as questions from fields group by venue order by venue`) as unknown as Promise<Array<{ venue: string; bets: number; questions: number }>>,
+    // Only open bets, as the list itself shows (audit L5): a chip must not count bets the list leaves out.
+    sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' and (closes_at is null or closes_at > now()) group by venue, category having count(*) >= 5 order by count(*) desc limit 60`,
+  ]);
+  return {
+    latest,
+    betCounts: betCounts.map((c) => ({ venue: c.venue, n: Number(c.n) })),
+    questionCounts: questionCounts.map((c) => ({ venue: c.venue, bets: Number(c.bets), questions: Number(c.questions) })),
+    categories: categories.map((c) => ({ venue: c.venue, category: c.category, n: Number(c.n) })),
+  };
+}
+
+/**
+ * The standing figures. Worked out once per exchange pass beside the question grouping (refreshBetFields) and kept in
+ * kv; a list load reads that one row, plus the newest stored bet's time (one step down the bets_seen index) to be
+ * sure no refresh has landed since. Before 2026-12-06 each load on a cold server grouped the whole bets table three
+ * more times. When the kept figures are missing, too old or behind the list, they are worked out live as before.
+ */
 export function listFacets(sql: Sql, now = Date.now()): Promise<ListFacets> {
   const kept = facetsKept.get(sql);
   if (kept && now - kept.at < FACETS_KEPT_MS) return kept.value;
   const value = (async (): Promise<ListFacets> => {
-    const [latest, coverRows, betCounts, questionCounts, categories] = await Promise.all([
-      sql<{ venue: string; at: string | null }>`select venue, to_char(max(seen_at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at from bets group by venue`,
+    const [coverRows, state, [newest]] = await Promise.all([
       sql<{ value: unknown }>`select value from kv where key = 'bets-cover'`,
-      sql<{ venue: string; n: number }>`select venue, count(*)::int as n from bets group by venue order by venue`,
-      // Every open bet belongs to exactly one event, so the bets are the events' sizes added up; a field is one
-      // question and every other bet is its own. The same two numbers as joining the bets back and counting.
-      sql.query(`with ${await fieldsCte(sql)} select venue, sum(n)::int as bets, sum(case when field then 1 else n end)::int as questions from fields group by venue order by venue`) as unknown as Promise<Array<{ venue: string; bets: number; questions: number }>>,
-      // Only open bets, as the list itself shows (audit L5): a chip must not count bets the list leaves out.
-      sql<{ venue: string; category: string; n: number }>`select venue, category, count(*)::int as n from bets where category <> '' and (closes_at is null or closes_at > now()) group by venue, category having count(*) >= 5 order by count(*) desc limit 60`,
+      keptFieldsState(sql),
+      sql<{ seen: string | null }>`select max(seen_at)::text as seen from bets`,
     ]);
-    return {
-      latest,
-      cover: parseKept(coverRows[0]?.value, isCover),
-      betCounts: betCounts.map((c) => ({ venue: c.venue, n: Number(c.n) })),
-      questionCounts: questionCounts.map((c) => ({ venue: c.venue, bets: Number(c.bets), questions: Number(c.questions) })),
-      categories: categories.map((c) => ({ venue: c.venue, category: c.category, n: Number(c.n) })),
-    };
+    const cover = parseKept(coverRows[0]?.value, isCover);
+    if (state?.facets && fieldsFresh(state, now) && (newest?.seen ?? null) === (state.seen ?? null)) return { ...state.facets, cover };
+    return { ...(await facetFigures(sql, fieldsFresh(state, now) ? FIELDS_KEPT : FIELDS)), cover };
   })();
   facetsKept.set(sql, { at: now, value });
   // A read that failed is not kept: the next page asks again.
@@ -1364,34 +1381,49 @@ const FIELDS = `fields as (
   ${FIELDS_SELECT})`;
 /** The same grouping read from bet_fields, kept by refreshBetFields after each exchange pass (migration 0024). */
 const FIELDS_KEPT = `fields as (select venue, event_id, n, field from bet_fields)`;
-/** How old the kept grouping may be before the list works it out live again. */
-const FIELDS_KEPT_MAX_S = 7200;
+
+/** The kept grouping's state (BET_FIELDS_STATE_KEY), or null when missing or unreadable. One primary-key read. */
+async function keptFieldsState(sql: Sql): Promise<BetFieldsState | null> {
+  try {
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${BET_FIELDS_STATE_KEY}`;
+    return parseKept(row?.value, isBetFieldsState);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Works out which open bets form one question (FIELD_RULE_SQL) once, after an exchange pass, and keeps it in
  * bet_fields, so a list load reads a small table instead of grouping every open bet again (about 1.4 s each time,
- * found by the 2026-12-06 database audit). Groups no longer open are removed.
+ * found by the 2026-12-06 database audit). Groups no longer open are removed. The list's standing figures are worked
+ * out in the same moment and kept beside it in kv. Skipped when no bet was stored since the last time and that was
+ * under an hour ago (fieldsDue): it used to rewrite every group on every nudge, several times an hour.
  */
-export async function refreshBetFields(sql: Sql): Promise<string> {
-  // The database's own clock marks this pass, so a gap between the server's clock and the database's cannot drop fresh rows.
+export async function refreshBetFields(sql: Sql, now = Date.now()): Promise<string> {
+  const [state, [newest]] = await Promise.all([keptFieldsState(sql), sql<{ seen: string | null }>`select max(seen_at)::text as seen from bets`]);
+  if (!fieldsDue(state, newest?.seen ?? null, now)) return `question groups unchanged (${state?.n ?? 0})`;
+  // The database's own clock marks this pass, so a gap between the server's clock and the database's cannot drop open groups.
   const [{ started }] = (await sql.query(`select now()::text as started`)) as Array<{ started: string }>;
+  // A group is rewritten only when its size or its field flag changed (bet_fields.at is when it last changed); how
+  // fresh the grouping is lives in the kv state below. It used to rewrite all ~18,000 groups on every run.
   await sql.query(`insert into bet_fields (venue, event_id, n, field, at)
     select venue, event_id, count(*)::int, ${FIELD_RULE_SQL}, now()
     from bets where closes_at is null or closes_at > now() group by venue, event_id
-    on conflict (venue, event_id) do update set n = excluded.n, field = excluded.field, at = excluded.at`);
-  const gone = (await sql.query(`delete from bet_fields where at < $1::timestamptz returning 1`, [started])) as unknown[];
+    on conflict (venue, event_id) do update set n = excluded.n, field = excluded.field, at = excluded.at
+    where (bet_fields.n, bet_fields.field) is distinct from (excluded.n, excluded.field)`);
   const [{ n }] = (await sql.query(`select count(*)::int as n from bet_fields`)) as Array<{ n: number }>;
-  return `question groups kept ${n} (${gone.length} closed)`;
+  const gone = n ? ((await sql.query(`delete from bet_fields b where not exists (select 1 from bets x where x.venue = b.venue and x.event_id = b.event_id and (x.closes_at is null or x.closes_at > $1::timestamptz)) returning 1`, [started])) as unknown[]) : [];
+  const kept = n - gone.length;
+  const facets = await facetFigures(sql, FIELDS_KEPT).catch(() => undefined);
+  const next: BetFieldsState = { seen: newest?.seen ?? null, at: Date.now(), n: kept, ...(facets ? { facets } : {}) };
+  await sql`insert into kv (key, value, at) values (${BET_FIELDS_STATE_KEY}, ${JSON.stringify(next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  facetsKept.delete(sql);
+  return `question groups kept ${kept} (${gone.length} closed)`;
 }
 
 /** The fields CTE to use: the kept table while it is fresh, otherwise the live grouping. */
-async function fieldsCte(sql: Sql): Promise<string> {
-  try {
-    const [row] = (await sql.query(`select extract(epoch from (now() - min(at)))::float8 as age, count(*)::int as n from bet_fields`)) as Array<{ age: number | null; n: number }>;
-    return row && row.n > 0 && row.age != null && row.age < FIELDS_KEPT_MAX_S ? FIELDS_KEPT : FIELDS;
-  } catch {
-    return FIELDS;
-  }
+async function fieldsCte(sql: Sql, now = Date.now()): Promise<string> {
+  return fieldsFresh(await keptFieldsState(sql), now) ? FIELDS_KEPT : FIELDS;
 }
 
 const QUESTION_SORTS: Record<string, string> = {
@@ -1450,7 +1482,11 @@ async function pageOutcomes(sql: Sql, rows: Array<Record<string, unknown>>, cate
  * are one question with a leader; every other bet is its own yes-or-no
  * question. This is what stops a long shot being listed as if it were a pick.
  */
-export async function searchQuestions(sql: Sql, query: BetQuery): Promise<QuestionPage> {
+export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSize?: number; outcomes?: boolean } = {}): Promise<QuestionPage> {
+  // The collector's own lists (the outside record, the picks board) take many pages at once in one pass over the
+  // bets, where they used to ask page by page: fifteen to twenty passes over every open bet per run (database health
+  // 2026-12-06). Visitors' pages stay at fifty. `outcomes: false` skips the outcomes under each question.
+  const pageSize = Math.max(1, Math.min(1000, Math.floor(opts.pageSize ?? 50)));
   const where: string[] = ["b.closes_at is null or b.closes_at > now()"];
   const params: unknown[] = [];
   const q = (query.q ?? "").trim().slice(0, 60);
@@ -1538,10 +1574,10 @@ export async function searchQuestions(sql: Sql, query: BetQuery): Promise<Questi
   const facetsAsked = listFacets(sql);
   // If the page fails first, the standing figures' own failure must not go unhandled.
   facetsAsked.catch(() => undefined);
-  const rows = (await sql.query(`${scored} select *, (count(*) over ())::int as total from kept order by ${order}, key limit 50 offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;
+  const rows = (await sql.query(`${scored} select *, (count(*) over ())::int as total from kept order by ${order}, key limit ${pageSize} offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;
   // A page past the end has no row to carry the total, so only then is it counted on its own.
   const total = rows.length ? Number(rows[0].total) : offset === 0 ? 0 : Number(((await sql.query(`${scored} select count(*)::int as n from kept`, params)) as unknown as Array<{ n: number }>)[0]?.n ?? 0);
-  const tops = await pageOutcomes(sql, rows, query.category ? query.category.slice(0, 40) : null);
+  const tops = opts.outcomes === false ? new Map<string, Array<Record<string, unknown>>>() : await pageOutcomes(sql, rows, query.category ? query.category.slice(0, 40) : null);
   for (const row of rows) row.top = tops.get(`${String(row.venue)}|${String(row.key)}`) ?? [];
   const facets = await facetsAsked;
   const { asOf, cover } = metaOf(facets, query.venue);

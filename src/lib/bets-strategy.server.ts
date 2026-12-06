@@ -302,7 +302,9 @@ export async function forwardStatus(sql: Sql, now = Date.now()): Promise<Forward
   const ids = [...new Set(fills.map((f) => `${f.venue}|${f.id}`))];
   const results = new Map<string, boolean>();
   if (ids.length) {
-    const res = (await sql.query(`select venue, id, yes from bet_results where yes is not null and (venue || '|' || id) = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; yes: boolean }>;
+    // Looked up on the (venue, id) key: matching on venue || '|' || id read the whole results table every run.
+    const split = ids.map((k) => [k.slice(0, k.indexOf("|")), k.slice(k.indexOf("|") + 1)]);
+    const res = (await sql.query(`select r.venue, r.id, r.yes from bet_results r join unnest($1::text[], $2::text[]) as k(venue, id) on r.venue = k.venue and r.id = k.id where r.yes is not null`, [split.map((x) => x[0]), split.map((x) => x[1])])) as unknown as Array<{ venue: string; id: string; yes: boolean }>;
     for (const r of res) results.set(`${r.venue}|${r.id}`, r.yes === true);
   }
   const mm = mmStatus(fills, results, now);

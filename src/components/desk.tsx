@@ -4401,7 +4401,7 @@ function PickScore({ group }: { group: string }) {
       )}
       <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
       <p className="mt-2 max-w-3xl text-sm">
-        Pick with the better record on this page: <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>. <span className="text-muted">{betterPick(group, t).why.replace(/^./, (ch) => ch.toUpperCase())}. Each card shows both: our own call, and this one.</span>
+        {t && t.differed > 0 && t.oursRightWhenDiffered === t.crowdRightWhenDiffered ? <>Neither pick has the better record here: they are level. The pick shown on this page is <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>.</> : <>Pick with the better record on this page: <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>.</>} <span className="text-muted">{betterPick(group, t).why.replace(/^./, (ch) => ch.toUpperCase())}. Each card shows both: our own call, and this one.</span>
       </p>
       <Fold summary="How this is counted" className="mt-2" inset>
         {t && t.events > 0 && (

@@ -3,7 +3,7 @@
 // one fails alone: a query that errors leaves its part of the picture empty rather than throwing. The rules that
 // judge the picture are in src/lib/bets-health.ts.
 import type { Sql } from "@/lib/db";
-import { parseKept, isCover, COOL_MS, FIELD_RULE_SQL } from "@/lib/bets-guard";
+import { parseKept, isCover, COOL_MS, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
 import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
 
 /** How far back the grading queue is counted: past the two-week void rule and the broken line of fifteen days. */
@@ -78,6 +78,21 @@ export function emptyPicture(error: string | null = null): BetsPicture {
   };
 }
 
+/**
+ * Open questions per exchange from the figures kept beside the question grouping (BET_FIELDS_STATE_KEY), or null
+ * when they are missing, over two hours old, or older than the newest stored bet.
+ */
+async function keptQuestions(sql: Sql, nowMs: number): Promise<Array<{ venue: string; n: number }> | null> {
+  try {
+    const [row] = await sql.query<{ value: unknown; seen: string | null }>(`select (select value from kv where key = $1) as value, (select max(seen_at)::text from bets) as seen`, [BET_FIELDS_STATE_KEY]);
+    const state = parseKept(row?.value, isBetFieldsState);
+    if (!state?.facets || !fieldsFresh(state, nowMs) || (row?.seen ?? null) !== (state.seen ?? null)) return null;
+    return state.facets.questionCounts.map((c) => ({ venue: c.venue, n: c.questions }));
+  } catch {
+    return null;
+  }
+}
+
 /** The picture. Never throws: a database that does not answer gives an empty picture carrying the reason. */
 export async function betsPicture(sql: Sql): Promise<BetsPicture> {
   try {
@@ -111,21 +126,16 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
         "list",
       ),
       // Questions as the tabs count them (the same rule as FIELDS in bets.server.ts): a field of outcomes of which one
-      // wins is one question; any other bet is its own.
-      rows(
+      // wins is one question; any other bet is its own. Read from the figures refreshBetFields keeps in kv beside the
+      // grouping when they are under two hours old and no bet was stored since; otherwise worked out live. The live
+      // count took about 1.4 s per health read (database audit 2026-12-06).
+      keptQuestions(sql, nowMs).then((kept) => kept ?? rows(
         sql,
-        // The question grouping kept by refreshBetFields each exchange pass (migration 0024) when under two hours old,
-        // else worked out live: the live grouping took about 1.4 s per health read (database audit 2026-12-06).
-        `with kept as (select (count(*) > 0 and min(at) > now() - interval '2 hours') as fresh from bet_fields),
-         fields as (
-           select venue, event_id, field from bet_fields where (select fresh from kept)
-           union all
-           select venue, event_id, ${FIELD_RULE_SQL} as field
-           from bets where not (select fresh from kept) and (closes_at is null or closes_at > now()) group by venue, event_id)
-         select b.venue, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as n
-         from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id
+        `select b.venue, count(distinct case when f.field then 'e:' || b.event_id else 'b:' || b.id end)::int as n
+         from bets b join (select venue, event_id, ${FIELD_RULE_SQL} as field from bets where closes_at is null or closes_at > now() group by venue, event_id) f
+           on f.venue = b.venue and f.event_id = b.event_id
          where b.closes_at is null or b.closes_at > now() group by b.venue`,
-      ),
+      )),
       rows<{ key: string; value: unknown; at: string; age: unknown }>(
         sql,
         `select key, value, ${iso("at")} as at, extract(epoch from (now() - at)) / 60 as age from kv where key in ('bets-cover', 'bets-started', 'bets-cursor', 'bets-pass', 'exchange-refusals', 'bets-notes')`,
