@@ -7,6 +7,7 @@ import { CONNECTIONS } from "@/lib/connections";
 import { countsSentence } from "@/lib/source-watch";
 import { loadSourceWatchView, type SourceWatch } from "@/lib/model.functions";
 import { Fold } from "@/components/ui/fold";
+import { CoverageCard } from "@/components/coverage";
 
 /**
  * The source watch's last stored verdict, whole: whether anything needs a person, the counts, every alarm, everything
@@ -107,6 +108,8 @@ export function SourcesPage() {
           Everything on this site comes from free, public data. The count is every outside address the site reads, the same list the source watch below checks. After the watch, the sources are grouped by what they feed, with where each falls short. Below that are the free sources the site does not read yet, with what each would let it test. More data does not by itself make a prediction better: a new source earns a place only when a rule built on it clears the same bar as everything else.
         </p>
       </section>
+
+      <CoverageCard />
 
       <SourceWatchBlock />
 

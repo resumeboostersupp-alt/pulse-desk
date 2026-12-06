@@ -19,6 +19,19 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Every US listing read daily, ADRs labelled, live prices in the directory, a wider nightly scan, and 147 more currency pairs and 48 more futures",
+    changes: [
+      { kind: "data", text: "Every US listing is now read once a day from Nasdaq Trader's two symbol files (the host the trading-halts reader already uses, under the same refusal rule): 13,270 listings on the 2026-12-04 files, 5,242 common stocks, 328 ADRs, 6,145 funds, 488 preferred shares, 409 warrants, 291 units, 119 rights and 248 notes. Test issues are left out. Until the first daily read is stored, the copy built from that read is used, and the page says which one it is showing." },
+      { kind: "feature", text: "ADRs (a foreign company's shares held by a US bank) are now their own kind in the directory, the search box and the Sources tab, recognised from the security's name; four ADRs that stand for preferred shares (Itau Unibanco, Petrobras class A, Grupo Aval and Grupo Cibest) moved from \"preferred\" to \"ADR\"." },
+      { kind: "feature", text: "The directory on the Stocks tab shows Yahoo's latest price, the day's change and the trade time for the rows on screen (at most 50 a read, again every minute while the page is open); a symbol Yahoo does not answer shows \"–\". The Sources tab has a new card with the counts by kind, the scans and the board's lists." },
+      { kind: "feature", text: "A wider nightly scan: after the $1B+ scan has stored the close, the other 3,137 listed common stocks and ADRs are measured with the same four flags (large up or down day, 3-month high or low), 400 a collector run, so a full pass takes about 8 runs and no run gets longer. The Screener tab says how many of them were measured for the last session and lists the flagged ones at $1 or more. These flags have no tested record and feed nothing scored; the $1B+ scan, its tallies and every registered list are unchanged." },
+      { kind: "data", text: "Currencies: 147 more pairs, every further G10 and emerging-market currency against the dollar and crosses against the euro, pound and yen that Yahoo answered with a current price on 2026-12-06 (a currency held at a fixed rate says so). Six that Yahoo did not answer or had not priced in over a week were left out." },
+      { kind: "data", text: "Futures: 48 more front months that Yahoo answered as futures with a current print: micro and E-mini stock index contracts, the eleven S&P sector futures, the Nikkei, ultra 10-year and one-month SOFR, E-mini and micro energy and metals, aluminum, steel, four dairy contracts, more currency futures, and CME's micro bitcoin, micro ether, Solana and XRP futures. Contracts with no answer, only an alias, or an old print were left out." },
+      { kind: "data", text: "Coins: every coin Coinbase trades against the dollar (399 online pairs on 2026-12-06) stays searchable with its own page and on the Crypto tab's exchange board. The four Coinbase pairs that trade only against USDC are fiat stablecoins (EURC, XSGD, AUDD, TGBP), so none was added." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Economy, Politics, Weather and News: a release calendar, the Fed path, races grouped with price history, today's ladders against the thermometer, and headlines by company",
     changes: [
       { kind: "feature", text: "Economy: a calendar of the next 14 days of releases from the agencies' own schedules (the Fed's meeting table, BEA's release dates, the Census Bureau's calendar, the weekly jobless-claims rule), each with the Kalshi market that settles on it, its price, volume and read time. The Bureau of Labor Statistics' schedule page refuses this site, so a CPI or jobs release shows only when a listed market closes on it, and says so. Polymarket's economic questions are not read on this tab." },

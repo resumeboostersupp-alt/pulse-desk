@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ScreenBoard } from "@/lib/ledger.server";
 import type { PremarketScan } from "@/lib/premarket";
+import type { WideScanSummary } from "@/lib/symbol-master";
 
 export type { ScreenBoard, ScreenRow, ScreenTally } from "@/lib/ledger.server";
 
@@ -14,6 +15,8 @@ export type ScreenerResult = {
   universe: { markets: number; listed: number; builtAt: string };
   /** The newest before-the-open scan, and whether its data source is connected on this host. */
   premarket: { scan: PremarketScan | null; connected: boolean };
+  /** The wider nightly scan of every other listed common stock and ADR (browsing only), with names for its flagged rows. */
+  wide: (WideScanSummary & { names: Record<string, string> }) | null;
 };
 
 export const loadScreener = createServerFn({ method: "GET" }).handler(async (): Promise<ScreenerResult> => {
@@ -26,16 +29,35 @@ export const loadScreener = createServerFn({ method: "GET" }).handler(async (): 
     const wanted = new Set([...board.rows.map((row) => row.symbol), ...(premarket.scan?.rows ?? []).map((row) => row.symbol)]);
     const names: Record<string, Found> = {};
     for (const market of universe.markets) if (wanted.has(market.s)) names[market.s] = market;
-    return { board, unavailable: null, names, universe: size, premarket };
+    return { board, unavailable: null, names, universe: size, premarket, wide: await wideWithNames() };
   } catch (error) {
-    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", names: {}, universe: size, premarket: { scan: null, connected: false } };
+    return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", names: {}, universe: size, premarket: { scan: null, connected: false }, wide: null };
   }
 });
+
+/** The wider scan's newest state with each flagged symbol's name from the listing directory. Never throws. */
+async function wideWithNames(): Promise<ScreenerResult["wide"]> {
+  try {
+    const master = await import("@/lib/symbol-master.server");
+    const wide = await master.readWideScan();
+    if (!wide) return null;
+    const flagged = new Set(wide.flagged.map((f) => f.symbol));
+    const { pageSymbol } = await import("@/lib/listed-directory");
+    const names: Record<string, string> = {};
+    for (const t of (await master.readDirectory()).rows) {
+      const id = pageSymbol(t[0]);
+      if (flagged.has(id)) names[id] = t[1];
+    }
+    return { ...wide, names };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Finds markets by symbol or name: the $1B+ stock list first (largest first), then every market on the board (coins,
  * currencies, futures, world stock indexes, Treasury yields, the board's stocks and funds) and every other coin
- * Coinbase trades against the dollar, then every US-listed stock and fund. Exact symbols lead,
+ * Coinbase trades against the dollar, then every US-listed stock, ADR, fund, preferred, warrant, unit, right and note. Exact symbols lead,
  * then symbols or names that start with the text, then names that contain it.
  */
 export const searchUniverse = createServerFn({ method: "POST" })
@@ -43,12 +65,14 @@ export const searchUniverse = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<Found[]> => {
     const q = data.q.trim().toLowerCase().slice(0, 40);
     if (!q) return [];
-    const [{ universe }, { BOARD_MARKETS }, { listedDirectory }, { searchEverything }] = await Promise.all([
+    const [{ universe }, { BOARD_MARKETS }, master, { searchEverything }] = await Promise.all([
       import("@/lib/universe-data"),
       import("@/lib/market.functions"),
-      import("@/lib/listed-directory-data"),
+      import("@/lib/symbol-master.server"),
       import("@/lib/listed-directory"),
     ]);
+    // The collector's daily read of every listing, or the built-in copy until one is stored.
+    const directory = await master.readDirectory();
     // Every coin Coinbase trades against the dollar is searchable and opens its own page (its daily candles come from
     // Coinbase). The list is the live monitor's once-a-day product read; a search waits at most three seconds for it.
     const onBoard = new Set(BOARD_MARKETS.map((m) => m.id));
@@ -57,5 +81,5 @@ export const searchUniverse = createServerFn({ method: "POST" })
       new Promise<[]>((resolve) => setTimeout(() => resolve([]), 3000)),
     ]);
     const more = coins.filter((c) => !onBoard.has(c.id)).map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "crypto" as const, group: "Coinbase" }));
-    return searchEverything(q, universe.markets, [...BOARD_MARKETS, ...more], listedDirectory.rows, 15);
+    return searchEverything(q, universe.markets, [...BOARD_MARKETS, ...more], directory.rows, 15);
   });

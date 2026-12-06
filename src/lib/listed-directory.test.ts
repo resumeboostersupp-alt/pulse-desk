@@ -108,7 +108,7 @@ test("the generated directory is whole and well formed", () => {
     seen.add(row[0]);
     assert.ok(row[1].length > 0 && !/undefined|NaN/.test(row[1]), `bad name for ${row[0]}`);
     assert.ok("QNAPZVMF".includes(row[2]) && row[2].length === 1, `bad exchange for ${row[0]}`);
-    assert.ok("sfpwurn".includes(row[3]) && row[3].length === 1, `bad kind for ${row[0]}`);
+    assert.ok("safpwurn".includes(row[3]) && row[3].length === 1, `bad kind for ${row[0]}`);
   }
   for (const s of ["AAPL", "SPY", "BRK.B", "QQQ"]) assert.ok(seen.has(s), `${s} missing`);
   // No test issues.

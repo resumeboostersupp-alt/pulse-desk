@@ -3,13 +3,13 @@
 // lists. Pure: the caller hands in the rows, so tests need no network and the data file is only loaded on the server.
 // For browsing and search only: nothing here feeds a scan, screen, model or rule.
 
-export type ListedKind = "stock" | "fund" | "preferred" | "warrant" | "unit" | "right" | "note";
+export type ListedKind = "stock" | "adr" | "fund" | "preferred" | "warrant" | "unit" | "right" | "note";
 export type ListedRowTuple = [symbol: string, name: string, exchange: string, kind: string, etf: 0 | 1];
 
-export const KIND_BY_CODE: Record<string, ListedKind> = { s: "stock", f: "fund", p: "preferred", w: "warrant", u: "unit", r: "right", n: "note" };
-export const CODE_BY_KIND: Record<ListedKind, string> = { stock: "s", fund: "f", preferred: "p", warrant: "w", unit: "u", right: "r", note: "n" };
-export const LISTED_KINDS: ListedKind[] = ["stock", "fund", "preferred", "warrant", "unit", "right", "note"];
-export const KIND_LABEL: Record<ListedKind, string> = { stock: "Stock", fund: "Fund", preferred: "Preferred", warrant: "Warrant", unit: "Unit", right: "Right", note: "Note" };
+export const KIND_BY_CODE: Record<string, ListedKind> = { s: "stock", a: "adr", f: "fund", p: "preferred", w: "warrant", u: "unit", r: "right", n: "note" };
+export const CODE_BY_KIND: Record<ListedKind, string> = { stock: "s", adr: "a", fund: "f", preferred: "p", warrant: "w", unit: "u", right: "r", note: "n" };
+export const LISTED_KINDS: ListedKind[] = ["stock", "adr", "fund", "preferred", "warrant", "unit", "right", "note"];
+export const KIND_LABEL: Record<ListedKind, string> = { stock: "Stock", adr: "ADR (foreign company's shares)", fund: "Fund", preferred: "Preferred", warrant: "Warrant", unit: "Unit", right: "Right", note: "Note" };
 export const EXCHANGE_LABEL: Record<string, string> = {
   Q: "Nasdaq", N: "NYSE", A: "NYSE American", P: "NYSE Arca", Z: "Cboe BZX", V: "IEX", M: "NYSE Texas", F: "Texas Stock Exchange",
 };
@@ -45,6 +45,8 @@ export type DirectoryRow = {
   etf: boolean;
   /** In the site's daily scan of US stocks worth $1 billion or more. */
   scanned: boolean;
+  /** A common stock or ADR outside that list: measured by the wider nightly scan (symbol-master.ts), browsing only. */
+  wide?: boolean;
 };
 
 export type DirectoryQuery = { q?: string; kind?: string; exchange?: string; page?: number; pageSize?: number };
@@ -61,7 +63,8 @@ export type DirectoryPage = {
 const toRow = (t: ListedRowTuple, scanned: ReadonlySet<string>): DirectoryRow => {
   const id = pageSymbol(t[0]);
   const kind = KIND_BY_CODE[t[3]] ?? "stock";
-  return { symbol: t[0], id, name: t[1], exchange: t[2], exchangeName: EXCHANGE_LABEL[t[2]] ?? t[2], kind, etf: t[4] === 1, scanned: scanned.has(id) };
+  const inScan = scanned.has(id);
+  return { symbol: t[0], id, name: t[1], exchange: t[2], exchangeName: EXCHANGE_LABEL[t[2]] ?? t[2], kind, etf: t[4] === 1, scanned: inScan, wide: !inScan && (kind === "stock" || kind === "adr") };
 };
 
 /** Cleans what a visitor sent. Unknown kinds and exchanges mean "all"; the page is clamped later. */

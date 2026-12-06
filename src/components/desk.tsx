@@ -110,6 +110,7 @@ import { CensusIndicators, CropProgress, FilmCalendar, CollegeFootball, FinraOtc
 import { CryptoMood } from "@/components/crypto-mood";
 import { CryptoBoard } from "@/components/crypto-board";
 import { ListedDirectory } from "@/components/listed-directory";
+import { WideScanSection } from "@/components/coverage";
 import { BOARD_COIN_IDS, futuresPageNote } from "@/lib/market-lists";
 import { NflDesk } from "@/components/nfl-desk";
 import { PriceAt } from "@/components/ui/price-at";
@@ -2920,6 +2921,11 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
               <p className="mt-3 font-mono text-xs text-muted">
                 Close of {board.day} · {board.scanned.toLocaleString()} of {result.universe.markets.toLocaleString()} stocks measured{board.scanned < result.universe.markets * 0.8 ? " (a partial scan)" : ""} · {board.days} sessions stored
               </p>
+              <p className="mt-1 font-mono text-xs text-muted">
+                {result.wide
+                  ? `Wider scan, close of ${result.wide.day}: ${result.wide.asked.toLocaleString()} of ${result.wide.total.toLocaleString()} other listed stocks and ADRs asked for, ${result.wide.measured.toLocaleString()} measured${result.wide.done ? "" : " (in progress)"} · listed below`
+                  : "Wider scan of the other listed stocks and ADRs: – (none stored yet)"}
+              </p>
               {behind > 0 && (
                 <p className="mt-2 rounded-md border border-down/50 px-3 py-2 text-sm text-down">
                   These lists are from the {board.day} close; {behind} later {behind === 1 ? "session has" : "sessions have"} not been scanned yet.
@@ -3020,6 +3026,8 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
           })}
         </div>
       )}
+
+      <WideScanSection wide={result.wide} onOpen={(symbol, name) => onOpen({ s: symbol, n: name, sec: "", ind: "", cap: 0 }, 0, 0)} />
 
       <ShortInterestSection />
 

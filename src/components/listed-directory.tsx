@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadListedDirectory, type DirectoryView } from "@/lib/listed-directory.functions";
+import { loadListedDirectory, loadListingQuotes, type DirectoryView } from "@/lib/listed-directory.functions";
 import type { DirectoryRow, ListedKind } from "@/lib/listed-directory";
+import type { ListingQuote } from "@/lib/symbol-master";
+import { nyTime, priceAge } from "@/lib/feed-freshness";
 
 // Labels are repeated here (not imported from listed-directory.ts) so the page's first load carries none of the
 // directory code; the rows themselves arrive from the server a page at a time.
 const KINDS: Array<{ id: ListedKind | ""; label: string }> = [
   { id: "", label: "All kinds" },
   { id: "stock", label: "Stocks" },
+  { id: "adr", label: "ADRs (foreign companies)" },
   { id: "fund", label: "Funds" },
   { id: "preferred", label: "Preferred shares" },
   { id: "note", label: "Notes" },
@@ -15,7 +18,7 @@ const KINDS: Array<{ id: ListedKind | ""; label: string }> = [
   { id: "unit", label: "Units" },
   { id: "right", label: "Rights" },
 ];
-const KIND_ONE: Record<ListedKind, string> = { stock: "Stock", fund: "Fund", preferred: "Preferred", warrant: "Warrant", unit: "Unit", right: "Right", note: "Note" };
+const KIND_ONE: Record<ListedKind, string> = { stock: "Stock", adr: "ADR", fund: "Fund", preferred: "Preferred", warrant: "Warrant", unit: "Unit", right: "Right", note: "Note" };
 const EXCHANGES: Array<{ id: string; label: string }> = [
   { id: "", label: "All exchanges" },
   { id: "Q", label: "Nasdaq" },
@@ -30,6 +33,8 @@ const EXCHANGES: Array<{ id: string; label: string }> = [
 const PAGE_SIZE = 50;
 const DASH = "–";
 
+const money = (x: number) => `$${x.toLocaleString("en-US", { minimumFractionDigits: x >= 1 ? 2 : 4, maximumFractionDigits: x >= 1 ? 2 : 4 })}`;
+const signedPct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(2)}%`;
 const num = (x: number | null | undefined) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : DASH);
 const builtDay = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;
@@ -58,6 +63,9 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
   const [view, setView] = useState<DirectoryView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const fetchQuotes = useServerFn(loadListingQuotes);
+  const [quotes, setQuotes] = useState<Record<string, ListingQuote | null>>({});
+  const [quotesAt, setQuotesAt] = useState<number | null>(null);
 
   // Wait for a pause in typing, then start again from the first page.
   useEffect(() => {
@@ -88,23 +96,53 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, kind, exchange, page]);
 
+  // Prices for the rows on screen only (one batched read of at most 50), again every minute while the page is open.
+  const visible = (view?.rows ?? []).map((row) => row.id).join(",");
+  useEffect(() => {
+    if (!visible) return;
+    let stale = false;
+    const read = () =>
+      fetchQuotes({ data: { symbols: visible.split(",") } })
+        .then((got) => {
+          if (stale) return;
+          setQuotes((old) => ({ ...old, ...got.quotes }));
+          setQuotesAt(got.readAt);
+        })
+        .catch(() => undefined);
+    read();
+    const timer = window.setInterval(read, 60_000);
+    return () => {
+      stale = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
+
   const counts = view?.byKind;
+  const wide = view?.wide ?? null;
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-medium">Every US-listed stock and fund</h2>
+          <h2 className="text-sm font-medium">Every US-listed stock, ADR and fund</h2>
           <span className="text-xs text-muted">
-            {view ? `${num(view.listed)} listings · list read ${builtDay(view.builtAt)}` : loading ? "Loading…" : DASH}
+            {view ? `${num(view.listed)} listings · list read ${builtDay(view.builtAt)}${view.source === "built-in copy" ? " (built-in copy; the daily read is not stored yet)" : ""}` : loading ? "Loading…" : DASH}
           </span>
         </div>
         {view && counts && (
           <p className="mt-1 text-xs text-muted">
-            {num(counts.stock)} stocks, {num(counts.fund)} funds, {num(counts.preferred)} preferred shares, {num(counts.note)} notes, {num(counts.warrant)} warrants, {num(counts.unit)} units and {num(counts.right)} rights, from Nasdaq Trader's lists of Nasdaq and other US exchange listings. {num(view.scannedCount)} are in the daily scan.
+            {num(counts.stock)} stocks, {num(counts.adr)} ADRs (foreign companies' shares), {num(counts.fund)} funds, {num(counts.preferred)} preferred shares, {num(counts.note)} notes, {num(counts.warrant)} warrants, {num(counts.unit)} units and {num(counts.right)} rights, from Nasdaq Trader's lists of Nasdaq and other US exchange listings. {num(view.scannedCount)} are in the daily scan.
+          </p>
+        )}
+        {view && (
+          <p className="mt-1 text-xs text-muted">
+            {wide
+              ? `Wider nightly scan, close of ${wide.day}: ${num(wide.asked)} of ${num(wide.total)} other listed stocks and ADRs asked for, ${num(wide.measured)} measured, ${num(wide.atOrAboveOne)} at $1 or more${wide.done ? "" : " (still paging through the list, a slice each collector run)"}.`
+              : "Wider nightly scan of the other listed stocks and ADRs: – (no session stored yet)."}
           </p>
         )}
         <p className="mt-1 text-xs text-muted">
-          Rows tagged "scanned daily" are in the site's daily scan of US stocks worth $1 billion or more. Every other listing has its own page with prices, and filing facts where the company files them, but it is not in the daily scan or in any tested list. Kinds come from the exchange's symbol and the security's name; funds without an ETF flag (closed-end funds) are recognised by name and a few may be labelled as stocks.
+          Rows tagged "scanned daily" are in the site's daily scan of US stocks worth $1 billion or more; "wider scan" rows are common stocks and ADRs measured by the same flags each night, for browsing only. Every listing has its own page with prices, and filing facts where the company files them; none outside the $1B+ list is in any tested list. Prices are Yahoo's latest for the rows on screen, with the trade time Yahoo gives; "–" where Yahoo gave none. Kinds come from the exchange's symbol and the security's name; funds without an ETF flag (closed-end funds) are recognised by name and a few may be labelled as stocks.
         </p>
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
           <input
@@ -169,7 +207,20 @@ export function ListedDirectory({ onOpen }: { onOpen?: (row: DirectoryRow) => vo
                   <span className="ml-2 text-sm">{row.name || DASH}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
+                  {(() => {
+                    const q = quotes[row.id];
+                    if (q === undefined) return null;
+                    if (!q) return <span title="Yahoo gave no price for this symbol">{DASH}</span>;
+                    const age = priceAge(q.asOf, "equity", quotesAt ?? Date.now(), row.id);
+                    return (
+                      <span className="font-mono" title={`${age.text} Trade time ${nyTime(q.asOf)} (Yahoo).`}>
+                        {money(q.price)} <span className={q.change >= 0 ? "text-up" : "text-down"}>{signedPct(q.change)}</span>
+                        <span className="ml-1 hidden md:inline">{nyTime(q.asOf)}</span>
+                      </span>
+                    );
+                  })()}
                   {row.scanned && <span className="rounded-full border border-primary px-2 py-0.5 text-primary">scanned daily</span>}
+                  {!row.scanned && row.wide && <span className="hidden rounded-full border border-border px-2 py-0.5 sm:inline">wider scan</span>}
                   <span>{KIND_ONE[row.kind] ?? DASH}</span>
                   <span className="hidden sm:inline">{row.exchangeName || DASH}</span>
                 </span>

@@ -1067,6 +1067,27 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "props agree": async () => (await import("@/lib/props-agree.server")).collectPropsAgree(sql),
     "grade props agree": async () => (await import("@/lib/props-agree.server")).gradePropsAgree(sql),
     scan: (until) => collectScreen(sql, options.forceScan === true, until),
+    // Every US listing (symbol-master.server.ts): Nasdaq Trader's two symbol files once a day into kv, on the halts
+    // reader's host and refusal record.
+    listings: async () => (await import("@/lib/symbol-master.server")).collectListings(sql),
+    // The wider scan: every other listed common stock and ADR, measured with the same rules after the main scan is
+    // stored, a slice a run (one kv row; browsing only, nothing scored reads it).
+    "scan wide": async (until) => {
+      const now = new Date();
+      const { universe } = await import("@/lib/universe-data");
+      const day = sessionDay(now);
+      const open = isMarketOpen(now.getTime());
+      const settled = afterClose(now);
+      // The main scan's count is only read when the pass could run.
+      const [have] = !open && settled ? await sql<{ n: number }>`select count(*)::int as n from screen_days where day = ${day}::date` : [];
+      return (await import("@/lib/symbol-master.server")).collectWideScan(sql, until, {
+        day,
+        open,
+        afterClose: settled,
+        mainDone: scanDone(Number(have?.n ?? 0), universe.markets.length),
+        mainSymbols: new Set(universe.markets.map((m) => m.s.toUpperCase())),
+      });
+    },
     premarket: async () => (await import("@/lib/premarket.server")).collectPremarket(sql),
     // After hours, overnight and pre-market (after-hours.server.ts): reads only from the close to 20:00 and 04:00 to the
     // open (and once after 20:00 for the evening snapshot); writes the snapshots of 2026-12-07-after-hours-forward.

@@ -33,6 +33,9 @@ export const HEAVY_STEPS: Record<string, { floorMs: number; ceilingMs: number }>
   spikes: { floorMs: 20_000, ceilingMs: 45_000 },
   "grade crowd": { floorMs: 15_000, ceilingMs: 40_000 },
   options: { floorMs: 15_000, ceilingMs: 40_000 },
+  // The wider scan (symbol-master.server.ts): a slice of the listed stocks outside the $1B+ list each run; it starts no
+  // round of reads that could pass this ceiling, and the rest waits for the next run.
+  "scan wide": { floorMs: 20_000, ceilingMs: 30_000 },
 };
 
 /** When the collector's part of a nudge must end. `started` is when the nudge (or the direct call) began. */
