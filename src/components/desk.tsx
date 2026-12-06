@@ -60,6 +60,7 @@ import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart } from "@/components/price-chart";
+import { CoinDesk } from "@/components/coin-desk";
 import { Fold } from "@/components/ui/fold";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
@@ -1254,7 +1255,12 @@ export function Desk() {
                       <PriceTarget symbol={selected.symbol} price={headPrice} />
                     </div>
                   )}
-                  <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
+                  {/* A coin has no earnings: its page leads with order flow, supply and demand, tech catalysts and the network (coin-desk.tsx). */}
+                  {selected.kind === "crypto" ? (
+                    <div className="mb-4"><CoinDesk id={selected.id} name={selected.name} /></div>
+                  ) : (
+                    <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
+                  )}
                   {selected.kind === "equity" && (
                     <div className="mb-4">
                       <StockFactsCard symbol={selected.symbol} />

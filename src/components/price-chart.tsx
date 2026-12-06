@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Area, ComposedChart, Customized, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
 import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
@@ -12,9 +12,15 @@ import { wordIs } from "@/lib/verdict-words";
 import type { BarEvents } from "@/lib/price-quality";
 import { catalystMarkers, useStockCatalystList } from "@/components/catalysts";
 import { CONFIDENCE_WORD, KIND_WORD, type Catalyst, type CatalystKind } from "@/lib/catalysts";
+import { useCoinDesk } from "@/components/coin-desk";
+import { COIN_KIND_WORD } from "@/lib/coin-catalysts";
+import { coinChartCatalysts, coinPaneRows } from "@/lib/coin-chart";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
-// pane, the tested 12-month range where one exists, splits and dividends, and a regime label. Indicator maths:
+// pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
+// for crypto (owner 2026-12-06): no earnings, dividends or splits; its catalyst flags come from the coin catalyst list
+// (network upgrades, the halving, Deribit and CME expiries, the Fed and CPI as market-wide), and its lower panes add
+// cumulative volume delta, funding, open interest and (Bitcoin) spot ETF flows, with forced closes marked. Indicator maths:
 // src/lib/indicators.ts (pure, tested). Every indicator is a description; each chip says whether register entry
 // 2026-12-06-indicator-direction-baselines tested it and what it found. Nothing here is advice.
 
@@ -22,7 +28,8 @@ export type Span = 60 | 120 | 250 | 500 | 1260 | 2520;
 const SPANS: ReadonlyArray<readonly [Span, string]> = [[60, "3M"], [120, "6M"], [250, "1Y"], [500, "2Y"], [1260, "5Y"], [2520, "10Y"]];
 
 type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile" | "catalysts";
-type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv";
+type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv" | CoinPaneId;
+type CoinPaneId = "cvd" | "funding" | "oi" | "etf";
 
 /** Which test (if any) scored each chip, by the results file's model id. */
 const TESTED: Partial<Record<OverlayId | PaneId, string>> = { sma200: "sma200", bollinger: "bollinger", donchian: "donchian", rsi: "rsi", macd: "macd", adx: "adx", obv: "obv" };
@@ -56,6 +63,14 @@ const PANES: ReadonlyArray<{ id: PaneId; label: string }> = [
   { id: "obv", label: "OBV" },
 ];
 
+/** A coin chart's own panes (order flow and leverage), shown before the indicator panes. All untested context. */
+const COIN_PANES: ReadonlyArray<{ id: CoinPaneId; label: string; btcOnly?: boolean }> = [
+  { id: "cvd", label: "Volume delta (OKX spot)" },
+  { id: "funding", label: "Funding (OKX perp)" },
+  { id: "oi", label: "Open interest (OKX)" },
+  { id: "etf", label: "ETF flows (US spot)", btcOnly: true },
+];
+
 const LINE_KEY: Partial<Record<OverlayId, string>> = { sma20: "sma20", sma50: "sma50", sma100: "sma100", sma200: "sma200", ema9: "ema9", ema21: "ema21", ema50: "ema50", ema200: "ema200", vwap: "vwap" };
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
@@ -69,6 +84,8 @@ const catDay = (date: string) => Date.parse(`${date}T12:00:00Z`);
 const shortDay = (date: string) => new Date(catDay(date)).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 
 export type ChartCatalyst = { t: number; date: string; company: boolean; items: Catalyst[] };
+/** One flag on the chart, stock or coin: its day, whether it is the asset's own (coloured), the hover text and the footer words. */
+type Flag = { t: number; date: string; company: boolean; tip: string; words: string };
 
 /** The catalysts a price chart draws: the chart kinds, after the last bar and within the next 30 days, one entry per day. Pure. */
 export function chartCatalysts(list: readonly Catalyst[], lastBarT: number, today: string | null): ChartCatalyst[] {
@@ -103,6 +120,7 @@ const num = (x: unknown, d = 2): string => (typeof x === "number" && Number.isFi
 const priceDigits = (p: number) => (p >= 1000 ? 0 : p >= 20 ? 2 : p >= 1 ? 3 : 5);
 const pctTxt = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
 const big = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : x.toFixed(0));
+const signedBig = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? `${x < 0 ? "−" : "+"}${big(Math.abs(x))}` : DASH);
 const dayLabel = (t: number) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 const monthEnd = (month: string) => Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0, 12);
 
@@ -144,7 +162,7 @@ export function PriceChart({
   error?: string | null;
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50", "catalysts"]));
-  const [pane, setPane] = useState<PaneId | null>(null);
+  const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
   const [log, setLog] = useState(false);
   const [candles, setCandles] = useState(true);
   const [showRel, setShowRel] = useState(false);
@@ -179,6 +197,13 @@ export function PriceChart({
 
   // Upcoming catalysts from the shared catalyst index: a stock's own dates plus market-wide ones; other assets get the market-wide ones only.
   const cat = useStockCatalystList(kind === "equity" ? symbol : "");
+  // A coin's own figures (catalysts, order flow, leverage), shared with the coin page's cards.
+  const coin = useCoinDesk(kind === "crypto" ? symbol : null);
+  const isCoin = kind === "crypto";
+  const coinRows = useMemo(() => (isCoin ? coinPaneRows(coin) : null), [isCoin, coin]);
+  useEffect(() => {
+    if (!isCoin && pane && COIN_PANES.some((p) => p.id === pane)) setPane(null);
+  }, [isCoin, pane]);
 
   const ohlc = useMemo(() => hasOhlc(bars.slice(-span)), [bars, span]);
   const vol = useMemo(() => hasVolume(bars.slice(-span)), [bars, span]);
@@ -200,7 +225,10 @@ export function PriceChart({
 
   // Rows the chart draws: the window, the benchmark line, and (when shown) the tested range's end point after the last bar.
   const data = useMemo(() => {
-    const out: Array<ChartRow | { t: number; [k: string]: unknown }> = rows.map((r, i) => ({ ...r, rel: rel?.[i] ?? null }));
+    const out: Array<ChartRow | { t: number; [k: string]: unknown }> = rows.map((r, i) => {
+      const c = coinRows?.get(new Date(r.t).toISOString().slice(0, 10));
+      return { ...r, rel: rel?.[i] ?? null, ...(c ? { cvdD: c.cvd ?? null, deltaD: c.delta ?? null, fundingD: c.funding ?? null, oiD: c.oi ?? null, etfD: c.etf ?? null } : {}) };
+    });
     if (showFan && own && rows.length) {
       const setT = monthEnd(own.setAt);
       const endT = monthEnd(own.forMonth);
@@ -214,12 +242,33 @@ export function PriceChart({
       out.push({ t: endT, fan80: [own.r80[0], own.r80[1]], fan50: [own.r50[0], own.r50[1]], target: own.target });
     }
     return out;
-  }, [rows, rel, showFan, own]);
+  }, [rows, rel, showFan, own, coinRows]);
 
   const visibleLines = OVERLAYS.filter((o) => on.has(o.id) && LINE_KEY[o.id]);
-  const ahead = useMemo(() => (on.has("catalysts") && rows.length ? chartCatalysts(cat.list, rows[rows.length - 1].t, cat.day) : []), [on, rows, cat.list, cat.day]);
+  const flagDay = isCoin ? coin?.today ?? null : cat.day;
+  const ahead = useMemo((): Flag[] => {
+    if (!on.has("catalysts") || !rows.length) return [];
+    const lastT = rows[rows.length - 1].t;
+    if (isCoin)
+      return coinChartCatalysts(coin?.catalysts ?? [], lastT, coin?.today ?? null).map((m) => ({
+        t: m.t,
+        date: m.date,
+        company: m.network,
+        tip: m.items.map((c) => `${c.title}${c.time ? `, ${c.time}` : ""} (${c.scope === "market-wide" ? "market-wide" : CONFIDENCE_WORD[c.confidence]}; ${c.source})`).join("; "),
+        words: m.items.map((c) => COIN_KIND_WORD[c.kind]).join(" + "),
+      }));
+    return chartCatalysts(cat.list, lastT, cat.day).map((m) => ({
+      t: m.t,
+      date: m.date,
+      company: m.company,
+      tip: m.items.map((c) => `${c.title}${c.time ? `, ${c.time}` : ""} (${c.scope === "company" ? CONFIDENCE_WORD[c.confidence] : "market-wide"})`).join("; "),
+      words: m.items.map((c) => KIND_WORD[c.kind]).join(" + "),
+    }));
+  }, [on, rows, cat.list, cat.day, isCoin, coin]);
   // The x-axis runs into the next 30 days only when there is a catalyst to draw there.
-  const xDomain: [number, number] | null = data.length ? [data[0].t, Math.max(data[data.length - 1].t, ahead.length && cat.day ? catDay(cat.day) + AHEAD_DAYS * DAY_MS : 0)] : null;
+  const xDomain: [number, number] | null = data.length ? [data[0].t, Math.max(data[data.length - 1].t, ahead.length && flagDay ? catDay(flagDay) + AHEAD_DAYS * DAY_MS : 0)] : null;
+  // Forced closes (OKX, the last 100 or so, minutes old) are marked on the newest bar.
+  const liqMark = isCoin ? coin?.liq.data?.find((l) => l.coin === coin.coin) ?? null : null;
 
   const marks = useMemo(() => {
     if (!showEvents || !events || !rows.length) return [] as Array<{ t: number; kind: "split" | "dividend"; text: string }>;
@@ -272,6 +321,10 @@ export function PriceChart({
       if (pane === "atr") lines.push(["ATR 14", num(r.atr, digits)]);
       if (pane === "adx") lines.push(["ADX / +DI / −DI", `${num(r.adx, 1)} / ${num(r.plusDI, 1)} / ${num(r.minusDI, 1)}`]);
       if (pane === "obv") lines.push(["OBV", big(r.obv as number | null)]);
+      if (pane === "cvd") lines.push(["Volume delta (day / running)", `${signedBig(r.deltaD)} / ${signedBig(r.cvdD)}`]);
+      if (pane === "funding") lines.push(["Funding, mean per 8 h", typeof r.fundingD === "number" ? `${(r.fundingD * 100).toFixed(4)}%` : DASH]);
+      if (pane === "oi") lines.push(["Open interest", typeof r.oiD === "number" ? `$${big(r.oiD)}` : DASH]);
+      if (pane === "etf") lines.push(["ETF net flow", typeof r.etfD === "number" ? `${r.etfD < 0 ? "−" : ""}$${big(Math.abs(r.etfD))}` : DASH]);
     }
     if (Array.isArray(r.fan80) && typeof r.target === "number") {
       lines.push(["Tested range, 8 in 10", `${num((r.fan80 as number[])[0], digits)} – ${num((r.fan80 as number[])[1], digits)}`]);
@@ -368,13 +421,29 @@ export function PriceChart({
           const color = m.company ? "var(--color-primary)" : "var(--color-muted)";
           return (
             <g key={m.date}>
-              <title>{`${shortDay(m.date)}: ${m.items.map((c) => `${c.title}${c.time ? `, ${c.time}` : ""} (${c.scope === "company" ? CONFIDENCE_WORD[c.confidence] : "market-wide"})`).join("; ")}. ${UNTESTED}`}</title>
+              <title>{`${shortDay(m.date)}: ${m.tip}. ${UNTESTED}`}</title>
               <line x1={x} x2={x} y1={s.top + 12} y2={s.top + s.height} stroke={color} strokeDasharray="3 3" strokeWidth={1} />
               <path d={`M${x},${s.top + 2} h9 l-3,4 l3,4 h-9 z`} fill={color} />
               <rect x={x - 6} y={s.top} width={18} height={s.height} fill="transparent" />
             </g>
           );
         })}
+      </g>
+    );
+  };
+
+  /** Forced closes on the newest bar: a downward triangle for longs closed, upward for shorts, sized by the larger side. */
+  const LiqMark = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s || !liqMark || !rows.length) return null;
+    const r = rows[rows.length - 1];
+    const x = s.x(r.t);
+    const longs = liqMark.longUsd >= liqMark.shortUsd;
+    const y = longs ? s.y(r.l ?? r.c) + 10 : s.y(r.h ?? r.c) - 10;
+    return (
+      <g>
+        <title>{`Forced closes, OKX ${liqMark.coin}-USDT perpetual, the last ${liqMark.count} over ${liqMark.minutes} minutes (newest ${new Date(liqMark.newest).toISOString().slice(11, 16)} UTC): longs ${big(liqMark.longUsd)}, shorts ${big(liqMark.shortUsd)}. ${UNTESTED}`}</title>
+        <path d={longs ? `M${x - 5},${y - 4} h10 l-5,8 z` : `M${x - 5},${y + 4} h10 l-5,-8 z`} fill={longs ? "var(--color-down)" : "var(--color-up)"} />
       </g>
     );
   };
@@ -503,6 +572,7 @@ export function PriceChart({
             {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {marks.length > 0 && <Customized component={Marks} />}
             {ahead.length > 0 && <Customized component={CatalystFlags} />}
+            {liqMark && <Customized component={LiqMark} />}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -522,6 +592,15 @@ export function PriceChart({
       )}
 
       <div className="mt-2 flex flex-wrap gap-2">
+        {isCoin &&
+          COIN_PANES.filter((p) => !p.btcOnly || coin?.coin === "BTC").map((p) => {
+            const active = pane === p.id;
+            return (
+              <button key={p.id} type="button" onClick={() => setPane(active ? null : p.id)} aria-pressed={active} className={chipClass(active)} title={UNTESTED}>
+                {p.label}
+              </button>
+            );
+          })}
         {PANES.map((p) => {
           const words = testWords(p.id);
           const active = pane === p.id;
@@ -539,7 +618,7 @@ export function PriceChart({
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
               {xAxis(true)}
-              <YAxis orientation="right" width={52} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" ? big(v) : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
+              <YAxis orientation="right" width={52} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" || pane === "cvd" || pane === "oi" || pane === "etf" ? signedBig(v).replace(/^\+/, "") : pane === "funding" ? `${(v * 100).toFixed(3)}%` : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
               <Tooltip content={() => null} {...tipStyle} />
               {pane === "rsi" && <ReferenceLine y={70} stroke="var(--color-down)" strokeDasharray="3 3" />}
               {pane === "rsi" && <ReferenceLine y={30} stroke="var(--color-up)" strokeDasharray="3 3" />}
@@ -558,6 +637,17 @@ export function PriceChart({
               {pane === "adx" && <Line dataKey="plusDI" stroke="var(--color-up)" dot={false} strokeWidth={1} isAnimationActive={false} />}
               {pane === "adx" && <Line dataKey="minusDI" stroke="var(--color-down)" dot={false} strokeWidth={1} isAnimationActive={false} />}
               {pane === "obv" && <Line dataKey="obv" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "cvd" && <ReferenceLine y={0} stroke="var(--color-border)" />}
+              {pane === "cvd" && <Line dataKey="cvdD" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} connectNulls={false} isAnimationActive={false} />}
+              {pane === "funding" && <ReferenceLine y={0.0001} stroke="var(--color-down)" strokeDasharray="3 3" label={{ value: "H8 line 0.01%", position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />}
+              {pane === "funding" && <ReferenceLine y={0} stroke="var(--color-border)" />}
+              {pane === "funding" && <Line dataKey="fundingD" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} connectNulls={false} isAnimationActive={false} />}
+              {pane === "oi" && <Line dataKey="oiD" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} connectNulls={false} isAnimationActive={false} />}
+              {pane === "etf" && <ReferenceLine y={0} stroke="var(--color-border)" />}
+              {pane === "etf" && <Bar dataKey="etfD" isAnimationActive={false}>{data.map((r, i) => {
+                    const x = (r as Record<string, unknown>).etfD;
+                    return <Cell key={i} fill={typeof x === "number" && x < 0 ? "var(--color-down)" : "var(--color-up)"} />;
+                  })}</Bar>}
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -569,17 +659,20 @@ export function PriceChart({
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {marks.some((m) => m.kind === "split") ? " · square: split" : ""}
         {marks.some((m) => m.kind === "dividend") ? " · dot: ex-dividend" : ""}
+        {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
         {candles && ohlc && rows.length > 400 ? " · candles from 1Y and shorter windows" : ""}. Last close {num(last?.c, digits)}
         {prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.
       </p>
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote}</p>}
       {on.has("catalysts") && (
         <p className="mt-1 text-xs text-muted">
-          {cat.loading
+          {!isCoin && cat.loading
             ? "Catalysts: loading…"
             : ahead.length
-              ? <>Flags ahead (next {AHEAD_DAYS} days{kind === "equity" ? "" : ", market-wide only"}): {ahead.map((m) => `${shortDay(m.date)} ${m.items.map((c) => KIND_WORD[c.kind]).join(" + ")}`).join(" · ")}. Coloured flags are this company's own dates. {UNTESTED}</>
-              : `Catalysts: none of earnings, ex-dividend, split, lock-up, Fed, CPI or jobs days in the next ${AHEAD_DAYS} days${cat.day ? "" : " (the catalyst store could not be read)"}.`}
+              ? <>Flags ahead (next {AHEAD_DAYS} days{kind === "equity" || isCoin ? "" : ", market-wide only"}): {ahead.map((m) => `${shortDay(m.date)} ${m.words}`).join(" · ")}. {isCoin ? "Coloured flags are the network's own events (upgrades, the halving); grey are expiries and market-wide days." : "Coloured flags are this company's own dates."} {UNTESTED}</>
+              : isCoin
+                ? `Catalysts: no network upgrade, halving, quarterly or CME expiry, Fed or CPI day in the next ${AHEAD_DAYS} days${coin === undefined ? " (reading…)" : coin ? "" : " (the coin figures could not be read)"}.`
+                : `Catalysts: none of earnings, ex-dividend, split, lock-up, Fed, CPI or jobs days in the next ${AHEAD_DAYS} days${cat.day ? "" : " (the catalyst store could not be read)"}.`}
         </p>
       )}
 
@@ -595,6 +688,11 @@ export function PriceChart({
           <li>
             The shaded 12-month range appears only for stocks and only while its test passes (register 2026-12-02-price-target-12m); no untested cone is drawn. The range is set on dividend-adjusted month-end closes; the candles are not adjusted for dividends, so for a payer the start point can sit a little off the candle.
           </li>
+          {isCoin && (
+            <li>
+              Coin charts: no earnings, dividends or splits exist for a coin, so none is drawn. Flags are the coin's catalyst list (network upgrades from a hand-entered, cited table, the Bitcoin halving estimated from the block height, Deribit quarterly and CME expiries by rule, and the Fed and CPI as market-wide). Coin panes: volume delta is OKX spot taker buying minus selling per OKX day (00:00 Hong Kong, labelled with the UTC day it mostly covers), added up from the first day OKX gives (about 180 days); funding is the day's mean of OKX's 8-hour perpetual rates, with the H8 line (0.01%) dashed; open interest is OKX's futures total in dollars; ETF flows are the US spot Bitcoin funds' daily net flow (TFTC, CC BY 4.0, last 30 days). Each is {UNTESTED.toLowerCase().replace(/\.$/, "")}; register 2026-12-07-crypto-orderflow-forward is testing hourly order flow forward.
+            </li>
+          )}
           <li>Not advice: no line here says to buy, sell or how much.</li>
         </ul>
       </Fold>

@@ -1108,6 +1108,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     challenge: () => runChallenge(sql),
     // Today's board, alert events and forward scoreboard, from the stores above; at most every 20 minutes (board.server.ts).
     board: async (until) => (await import("@/lib/board.server")).collectBoard(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
+    // Coin order flow (coin-desk.server.ts): one hourly summary per top coin (OKX taker volume, Coinbase book and
+    // candles), written once between :02 and :55 after the hour for register 2026-12-07-crypto-orderflow-forward.
+    "coin flow hour": async (until) => (await import("@/lib/coin-desk.server")).collectCoinFlowHour(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
+    "grade coin flow": async (until) => (await import("@/lib/coin-desk.server")).gradeCoinFlow(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "store stats": () => storeStats(sql),
   };
   const step = async (name: string, work: (until: number) => Promise<string>) => {
