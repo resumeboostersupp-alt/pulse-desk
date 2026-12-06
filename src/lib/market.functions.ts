@@ -7,8 +7,8 @@ import { crowdResults } from "@/lib/crowd-results";
 import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
-import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
-import { cleanBars, parseYahooDaily, quoteCheck, sourceTime, type BarEvents } from "@/lib/price-quality";
+import { ADDED_COINS, ADDED_ETFS, ADDED_FUTURES, ADDED_FX, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, stillHeld, type BarEvents } from "@/lib/price-quality";
 
 export type Quote = {
   id: string;
@@ -32,6 +32,8 @@ export type Series = Quote & {
   timezone?: string | null;
   /** Splits and dividends the source reported with the bars (Yahoo only); the chart marks them. */
   events?: BarEvents | null;
+  /** Recent bars that moved over 40% with no split or dividend, not yet confirmed by a second read (price-quality.ts). */
+  unconfirmed?: Array<{ t: number; move: number }>;
 };
 
 export type Headline = { title: string; url: string; source: string; date: string; /** When the feed was read (ISO), for the page's "read N min ago" (audit L6). */ readAt?: string };
@@ -238,6 +240,8 @@ const WIDE_BOARD_ITEMS: BoardItem[] = [
   ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
   ...MORE.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
   ...MORE2.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  // Funds added 2026-12-07 (market-lists.ts ADDED_ETFS): sector, thematic, country, and leveraged/inverse, each labelled.
+  ...ADDED_ETFS.map((e) => ({ id: e.symbol, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.symbol, group: e.group as string })),
   ...[...COINS, ...ADDED_COINS].map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
   ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: "Majors" })),
   ...ADDED_FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: c.group as string })),
@@ -642,9 +646,35 @@ export const loadSeries = createServerFn({ method: "POST" })
     const unchecked = data.kind === "crypto" && !ORIGINAL_COIN_IDS.includes(data.id) && !YAHOO_PLAIN_COINS.has(data.id) && !COINBASE_BARS.has(data.id);
     const parsed = unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
     if (!parsed) throw new Error(unchecked ? "No daily history: Coinbase does not trade this coin against the dollar, and the site does not read its history from anywhere else." : "No price history");
+    const unconfirmed = await holdBigMoves(data.id, parsed.bars, "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null);
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null };
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed };
   });
+
+/**
+ * The big-move hold (price-quality.ts bigMoveHolds): a recent bar that moved over 40% with no split or dividend is
+ * unconfirmed until a second read gives the same close. The first read's closes are kept in kv "price-hold:<id>" (only
+ * when there is a held bar), so the next read can confirm them. Never throws: without a store every hold stays shown.
+ */
+async function holdBigMoves(id: string, bars: Bar[], events: BarEvents | null): Promise<Array<{ t: number; move: number }>> {
+  const holds = bigMoveHolds(bars, events);
+  if (!holds.length) return [];
+  try {
+    const { getSql } = await import("@/lib/db");
+    const sql = await getSql();
+    const key = `price-hold:${id}`.slice(0, 80);
+    const [row] = await sql<{ value: unknown; at: string }>`select value, at::text as at from kv where key = ${key}`;
+    const seen = row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as Record<string, number>) : null;
+    // A read within the same minute is the same read again, not a second one.
+    const second = row && Date.now() - Date.parse(row.at) > 60_000 ? seen : null;
+    const left = stillHeld(holds, second);
+    const next = Object.fromEntries(holds.map((h) => [String(h.t), h.c]));
+    if (!seen || holds.some((h) => seen[String(h.t)] !== h.c)) await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(next)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+    return left.map((h) => ({ t: h.t, move: h.move }));
+  } catch {
+    return holds.map((h) => ({ t: h.t, move: h.move }));
+  }
+}
 
 /** Feed text with its character codes turned back into characters. "&amp;" goes last, so "&amp;lt;" stays as written. */
 const plain = (text: string) =>

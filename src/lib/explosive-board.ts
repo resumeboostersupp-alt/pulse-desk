@@ -11,6 +11,7 @@
 // history, 20 sessions, on the site's list of US stocks worth $100 million or more) and the high tight flag (passed on
 // stocks in the breakout history test). The forward test registered before any outcome was read asks whether rows
 // with all three parts present explode more often than their price band does.
+import type { CashPile } from "./cash-pile.ts";
 import { INGREDIENT_LINES, ingredientsOf, partsPresent, type Ingredient } from "./explosion-ingredients.ts";
 import { radarRows, readMarket, type Extras, type RadarRow } from "./breakout-forward.ts";
 import { readDay, type BreakoutBars } from "./breakout-rules.ts";
@@ -150,6 +151,24 @@ export type UniverseMarket = { s: string; n: string; sec: string; ind: string; c
 export function universeOf(lists: ReadonlyArray<ReadonlyArray<UniverseMarket>>): Map<string, UniverseMarket> {
   const out = new Map<string, UniverseMarket>();
   for (const list of lists) for (const m of list) if (!out.has(siteSymbol(m.s))) out.set(siteSymbol(m.s), { ...m, s: siteSymbol(m.s) });
+  return out;
+}
+
+/** Listing names that are not a company's common shares: warrants, units, rights, preferreds, notes. */
+const NOT_COMMON = /\b(warrants?|units?|rights?|preferred|preference|notes due|debentures?|subordinated)\b|\d% /i;
+
+/**
+ * Owner 2026-12-06: "all US-listed common stocks with a price of $1 or more and $1 million of dollar volume". Every
+ * eligible row of the listing feed that neither of the site's two lists holds, as a market of its own (name, sector
+ * and industry from the feed, size in millions as the lists keep it). Display rows only: the registered forward panel
+ * still draws from the two lists.
+ */
+export function listingMarkets(listing: ReadonlyMap<string, ListingRow>, have: ReadonlyMap<string, unknown>): UniverseMarket[] {
+  const out: UniverseMarket[] = [];
+  for (const [s, r] of listing) {
+    if (have.has(s) || !eligible(r) || NOT_COMMON.test(r.name)) continue;
+    out.push({ s, n: r.name, sec: r.sec, ind: r.ind, cap: r.cap != null ? r.cap / 1e6 : 0 });
+  }
   return out;
 }
 
@@ -329,6 +348,10 @@ export type HealthCell = {
   readAt: string | null;
   /** Which reader's store the figures came from. */
   from: "under-10" | "any-price" | null;
+  /** Cash plus short-term investments now against the quarter before and a year ago, net cash, runway (cash-pile.ts). */
+  pile?: CashPile | null;
+  /** The date of a report newer than the quarter shown, not yet in the source (financials-fresh.ts); null when current. */
+  newerReported?: string | null;
 };
 
 export type BoardRow = {

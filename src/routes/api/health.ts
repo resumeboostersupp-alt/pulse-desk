@@ -4,7 +4,8 @@ import { createFileRoute } from "@tanstack/react-router";
 // it reveals only ages, counts and a ranking month. A watcher outside the site calls
 // it on a schedule and raises an alarm on anything but 200.
 // The "bets" block judges Kalshi and Polymarket each on its own (src/lib/bets-health.ts), so one exchange cannot
-// stay dead behind the other's fresh list; ?detail=1 adds the whole picture behind the findings.
+// stay dead behind the other's fresh list; ?detail=1 adds the whole picture behind the findings. The "quality" block
+// (cross-source agreement, split adjustment, stale financials) is amber at worst and never changes "ok".
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
@@ -53,7 +54,13 @@ export const Route = createFileRoute("/api/health")({
           }
           const ok = health.checks.every((check) => check.ok);
           const detail = new URL(request.url).searchParams.get("detail") === "1";
-          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) } };
+          // Data-quality cross-checks (data-quality.ts): amber findings only, never part of "ok".
+          const { loadQualityReport } = await import("@/lib/data-quality.server");
+          const { judgeQuality } = await import("@/lib/data-quality");
+          const report = await loadQualityReport(sql);
+          const qualityFindings = judgeQuality(report, now.getTime());
+          const quality = { level: qualityFindings.some((q) => q.level === "amber") ? "amber" : "green", findings: qualityFindings, ...(detail ? { report } : {}) };
+          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality };
           return Response.json(body, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {
           return Response.json({ ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, headers: { "cache-control": "no-store" } });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { StockFactsFor } from "@/components/stock-facts";
+import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCheapGrowthBoard, type GrowthLoad, type GrowthNoteData, type GrowthRow } from "@/lib/cheap-growth.functions";
 import { GROWTH_RULE, type GrowthVerdict } from "@/lib/cheap-growth";
@@ -75,6 +76,8 @@ export function GrowthNote({ symbol, notes }: { symbol: string; notes: Record<st
     <span className={`block whitespace-normal text-xs ${n.status === "ok" ? "text-fg" : "text-muted"}`}>
       {n.summary}
       {n.ageNote ? <span className="text-muted"> {n.ageNote}</span> : null}
+      <CashPileLine pile={n.pile} compact />
+      <NewerQuarterLabel date={n.newerReported} />
     </span>
   );
 }
@@ -428,6 +431,8 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                     </p>
                   )}
                   {d.cash && <p className="mt-1">{d.cash}</p>}
+                  <CashPileLine pile={n.pile} className="mt-1" />
+                  <NewerQuarterLabel date={n.newerReported} className="mt-1" />
                   <StockFactsFor symbol={n.symbol} className="mt-2" />
                   <p className="mt-2 text-xs text-muted">{d.headlineLean}</p>
                   {d.headlines.length > 0 && (

@@ -288,6 +288,9 @@ export type CompanyRecord = {
   dividends: DividendRead | null;
   split: { date: string; ratio: string } | null;
   ipoDate: string | null;
+  /** The newest earnings report already out (date on or before the read), with the fiscal quarter it covered, kept
+   * when the source moves on to the next date. For the stale-financials label (financials-fresh.ts). */
+  lastReported?: { date: string; fq: string | null } | null;
 };
 
 const mdY = (s: unknown): string | null => {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { OptionsDataQuality } from "@/components/options-flow";
+import { DataQualityBlock } from "@/components/data-quality";
 import { useServerFn } from "@tanstack/react-start";
 import { SOURCES_MISSING, SOURCES_USED, type SourceGap } from "@/lib/sources";
 import { CONNECTIONS } from "@/lib/connections";
@@ -108,6 +109,8 @@ export function SourcesPage() {
       </section>
 
       <SourceWatchBlock />
+
+      <DataQualityBlock />
 
       <OptionsDataQuality />
 

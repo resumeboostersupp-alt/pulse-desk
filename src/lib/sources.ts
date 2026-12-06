@@ -112,6 +112,13 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
     ],
   },
   {
+    area: "Free-source sweep 3 and data checks (added 7 Dec 2026, untested, in no score)",
+    sources: [
+      { name: "FDIC BankFind Suite, api.fdic.gov", gives: "The latest bank failures with assets and estimated cost, and the banking industry's quarterly deposits, loans, assets and net income from the Call Reports", feeds: "Economy tab banks card (context)", limit: "US government, free, no key. Read every 12 hours. The money fields arrive in thousands of dollars; the quarter's income is year-to-date less the quarter before." },
+      { name: "Cross-checks: Coinbase daily candles, ECB reference rates, Alpaca IEX snapshots against Yahoo", gives: "A second read of BTC, ETH and SOL, four currencies, and five large stocks and funds, once a day", feeds: "Sources tab data-quality block and /api/health detail (amber when two sources differ by more than 0.5%)", limit: "Hosts already read elsewhere; Alpaca only with its keys set. A host that refuses is left alone for a day." },
+    ],
+  },
+  {
     area: "Explosive stocks & assets (added 6 Dec 2026)",
     sources: [
       { name: "Nasdaq stock screener, read after each close", gives: "Every US-listed stock's last sale, day change, volume, market value and sector", feeds: "Explosive stocks & assets: eligibility, price bands, relative volume from 25 stored sessions", limit: "One read a session. Last sale may include after-hours trades; no open or average volume." },
@@ -227,6 +234,7 @@ export const SOURCES_MISSING: SourceGap[] = [
   { name: "GDELT", gives: "A count and tone score for news about any company or topic", adds: "A test of whether news tone is followed by price moves. The stock page's attention card now shows tone and counts (untested, in no score).", status: "hard", note: "Refused from this host: no live answer has been seen. The card asks it from the server and pauses a day after any refusal." },
   { name: "Google Trends", gives: "How much search attention a company or topic is getting", adds: "A test of attention as a signal. Wikipedia page views are now shown on each stock page (untested, in no score).", status: "hard", note: "No official feed." },
   { name: "BLS release calendar (.ics)", gives: "Machine-readable release times for CPI, jobs and other BLS figures", adds: "Exact release times for the economic questions; the Macro tab says no BLS time is shown today.", status: "hard", note: "The www.bls.gov schedule pages refused this site's reader; the .ics file on the same host has not been tried." },
+  { name: "MyMarketNews, USDA Agricultural Marketing Service (marsapi.ams.usda.gov)", gives: "Daily cash prices for cattle, hogs, grain and dairy from USDA market reports", adds: "Cash prices beside the livestock and grain futures.", status: "key", note: "Not built: on 2026-12-06 the API answered 403 without a key. A free key comes with a MyMarketNews account." },
   // Free, no key, not built yet.
   { name: "NBM text bulletins (National Blend of Models, NOMADS)", gives: "Per-station forecast high and low with a spread (TXN, TXNSD)", adds: "A calibrated per-station high with its uncertainty, the shape of the temperature contracts. The blend's plain forecast is already read through Open-Meteo.", status: "hard", note: "NOAA open data. Not built: on 2026-12-05 the NOMADS server answered 200 with an empty body to three requests from this machine (a directory and the day's text folder), and each run's station file is many megabytes with no index to read one station. A copy sits in NOAA's AWS open-data bucket; using it is the owner's call." },
   { name: "Atlanta Fed Market Probability Tracker", gives: "Rate-path odds implied by SOFR options", adds: "A second market-implied view beside the Fed funds futures read on Fed decision questions.", status: "next", note: "Not built: the RSS feed carries only 'updated' notices with no figures, and the data download (mpt_histdata.xlsx, checked 2026-12-05) is a 7.4 MB workbook holding a 68 MB sheet of 329,000 rows, too heavy to read on a page view. Its licence sheet is blank. GDPNow is already read from the same site." },

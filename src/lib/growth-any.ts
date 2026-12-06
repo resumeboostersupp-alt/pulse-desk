@@ -35,11 +35,11 @@ export function isDue(entry: FigIndexEntry | undefined, nowMs: number): boolean 
 }
 
 /**
- * The order companies are read in: (1) the stocks on the Explosive list now, (2) never read, (3) the rest oldest
+ * The order companies are read in: (0) companies chasing a newer reported quarter, (1) the stocks on the Explosive list now, (2) never read, (3) the rest oldest
  * first. Companies the Under $10 group holds are left out (their reader owns them), and so is any company with a
  * fresh Under $10 read (it is used as it stands). Only due companies are returned.
  */
-export function anyOrder(universe: readonly string[], onList: readonly string[], cheapGroup: ReadonlySet<string>, own: ReadonlyMap<string, FigIndexEntry>, shared: ReadonlyMap<string, FigIndexEntry>, nowMs: number): string[] {
+export function anyOrder(universe: readonly string[], onList: readonly string[], cheapGroup: ReadonlySet<string>, own: ReadonlyMap<string, FigIndexEntry>, shared: ReadonlyMap<string, FigIndexEntry>, nowMs: number, chase: ReadonlySet<string> = new Set()): string[] {
   const inUniverse = new Set(universe);
   const freshShared = (s: string) => {
     const e = shared.get(s);
@@ -47,7 +47,10 @@ export function anyOrder(universe: readonly string[], onList: readonly string[],
     return !!e && e.status === "ok" && Number.isFinite(t) && nowMs - t <= SHARED_FRESH_DAYS * 86400_000;
   };
   const mine = (s: string) => inUniverse.has(s) && !cheapGroup.has(s) && !freshShared(s) && isDue(own.get(s), nowMs);
-  const first = onList.filter(mine);
+  // (0) A company that has reported a quarter newer than the one stored is asked again, once a day, until it appears
+  // (financials-fresh.ts chaseDue decides; the caller passes the set). Same pace, same host rules.
+  const chasing = universe.filter((s) => chase.has(s) && !cheapGroup.has(s));
+  const first = [...chasing, ...onList.filter(mine)];
   const unread = universe.filter((s) => !own.has(s) && mine(s));
   const oldest = universe.filter(mine).sort((a, b) => (own.get(a)?.readAt ?? "").localeCompare(own.get(b)?.readAt ?? ""));
   return [...new Set([...first, ...unread, ...oldest])];

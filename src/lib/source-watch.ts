@@ -126,6 +126,7 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "price-target-refusal": { source: "Yahoo prices for the price target", rule: "day", connections: ["yahoo-chart"] },
   "weather-forward-refusals": { source: "Weather forecast readers", rule: "manual", connections: ["nws", "open-meteo"] },
   "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"] },
+  "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
   "halts-state": { source: "Trading halts reader (Nasdaq Trader)", rule: "manual", connections: ["nasdaqtrader-halts"], field: "paused" },
 };
 
@@ -337,3 +338,40 @@ export function countsSentence(c: Partial<WatchCounts> | null | undefined): stri
   const pausedPart = paused ? `, ${paused} answering but with a reader of it paused` : "";
   return `Of ${s(total)} sources: ${s(probed)} probed (${s(ok)} answering${pausedPart}, ${s(trouble)} not answering or refusing), ${s(notProbed)} not probed, ${s(key)} waiting for a key.`;
 }
+
+/**
+ * The max-age rule for every kept-copy feed a tab shows (kv "feed:<name>", written by loadFeed when a tab opens or the
+ * collector refreshes it): how many hours a stored copy may go without new figures before the daily check calls it
+ * stale (amber). Sized from each source's own cadence with room for a weekend: fast market feeds 2 days, sources
+ * refreshed every few hours 3 days, daily releases 4 days, weekly releases 10 days, monthly 40 days. Every feed key in
+ * the code must have a rule here: feed-max-age.test.ts walks the source files and fails on one without.
+ */
+const H48 = 48, H72 = 72, D4 = 96, D10 = 240, D40 = 960;
+export const FEED_MAX_AGE_HOURS: Record<string, number> = {
+  // fast market feeds (minutes to an hour)
+  "feed:bitfinex-margin": H48, "feed:bybit-positioning": H48, "feed:deribit-big-trades": H48, "feed:deribit-vol": H48,
+  "feed:hf-trending": H48, "feed:hyperliquid-funding": H48, "feed:live-now-intraday": H48, "feed:kraken-futures": H48, "feed:mempool-network": H48,
+  "feed:noaa-tides": H48, "feed:nws-afd": H48, "feed:nws-alerts": H48, "feed:okx-positioning": H48,
+  "feed:polymarket-history": H48, "feed:sweep-paprika": H48, "feed:sweep-poly-politics": H48,
+  "feed:sweep2-deribit-basis": H48, "feed:sweep2-okx-liq": H48,
+  // every few hours
+  "feed:commod-curve": H72, "feed:commod-prices": H72, "feed:cpc-outlooks": H72, "feed:nhc-two": H72,
+  "feed:sweep-kraken-oi": H72, "feed:sweep-okx-putcall": H72, "feed:sweep2-house-floor": H72, "feed:tftc-etf-flows": H72,
+  "feed:sweep2-llama-defi": H72, "feed:sweep2-llama-stables": H72, "feed:openfda": H72,
+  // daily releases (weekends and holidays allowed)
+  "feed:chicagofed": D4, "feed:commod-real-yields": D4, "feed:commod-season": D4, "feed:nyfed-swaps": D4,
+  "feed:sweep-dts-taxes": D4, "feed:sweep3-fdic": D4, "feed:sweep-eia930": D4, "feed:sweep-regsho": D4, "feed:sweep-treasury-fx": D4,
+  "feed:sweep2-interest": D4, "feed:sweep2-snow": D4, "feed:sweep2-trials": D4, "feed:sweep2-usaspending": D4,
+  "feed:sweep2-tele": D4, "feed:sweep2-fpi": D4, "feed:sweep-bls-extras": D4, "feed:census-eits": D4,
+  "feed:cfbd": D4, "feed:tmdb-films": D4, "feed:nass-crops": D10,
+  // weekly releases
+  "feed:commod-cftc": D10, "feed:commod-eia-gas": D10, "feed:commod-eia-petroleum": D10, "feed:eia-weekly": D10,
+  "feed:sweep-cftc-mm": D10, "feed:sweep-cpc-nino": D10, "feed:sweep-h10": D10, "feed:sweep-nyfed-pd": D10,
+  "feed:sweep-usdm": D10, "feed:sweep2-tff": D10, "feed:cdc-nwss": D10, "feed:finra-otc-weekly": D10,
+  "feed:sweep-qbr": D10, "feed:epoch-models": D10,
+  // monthly releases
+  "feed:commod-wasde": D40, "feed:sweep2-umich": D40,
+};
+
+/** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */
+export const feedMaxAgeHours = (key: string): number | null => FEED_MAX_AGE_HOURS[key] ?? null;

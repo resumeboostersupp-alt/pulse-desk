@@ -3,6 +3,9 @@ name: Database health
 # Once a day, reads the site's read-only database audit (/api/collect?only=db-audit) and fails, which emails the
 # repository owner, when the database's own verdict finds a problem: size, memory hit rate, dead rows, a stuck
 # transaction or a slow repeated statement (src/lib/db-audit.server.ts judgeDatabase).
+# Two more alerts of its own (sweep 3, 2026-12-07): the database grew more than 5% since the last run (the last size is
+# kept between runs in the Actions cache), or the memory hit rate is under 99%. Each table's row count is printed with
+# its change since the last run, so the log says which table grew.
 on:
   schedule:
     - cron: "50 13 * * *"
@@ -13,6 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
+      - name: Restore the last run's sizes
+        uses: actions/cache/restore@v4
+        with:
+          path: db-last.json
+          key: db-size-${{ github.run_id }}
+          restore-keys: db-size-
       - name: Read the audit and its verdict
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -22,3 +31,35 @@ jobs:
           echo "status $code"
           test "$code" = "200"
           node -e 'const a=JSON.parse(require("fs").readFileSync("audit.json","utf8")); const v=a.summary; console.log(JSON.stringify(v,null,1)); if(!v||!v.ok) process.exit(1)'
+      - name: Growth in a day and the memory hit rate
+        run: |
+          node -e '
+          const fs = require("fs");
+          const a = JSON.parse(fs.readFileSync("audit.json", "utf8"));
+          const bytes = Number(a.server?.[0]?.bytes);
+          const hit = Number(a.summary?.cacheHitPct ?? a.dbStats?.[0]?.cache_hit_pct);
+          const tables = Object.fromEntries((a.tables ?? []).map((t) => [t.table, Number(t.live)]));
+          let last = null;
+          try { last = JSON.parse(fs.readFileSync("db-last.json", "utf8")); } catch {}
+          const problems = [];
+          if (Number.isFinite(hit) && hit < 99) problems.push(`memory hit rate ${hit}% is under 99%`);
+          if (last && Number.isFinite(bytes) && last.bytes > 0) {
+            const hours = (Date.now() - Date.parse(last.at)) / 3600000;
+            const grew = bytes / last.bytes - 1;
+            const perDay = hours > 0 ? grew * 24 / hours : grew;
+            console.log(`size ${(bytes / 1048576).toFixed(0)} MB, ${(grew * 100).toFixed(2)}% since ${last.at} (${(perDay * 100).toFixed(2)}% a day)`);
+            if (perDay > 0.05) problems.push(`the database grew ${(perDay * 100).toFixed(1)}% in a day`);
+            for (const [t, n] of Object.entries(tables)) {
+              const before = last.tables?.[t];
+              if (Number.isFinite(before)) console.log(`  ${t}: ${n} rows (${n - before >= 0 ? "+" : ""}${n - before} since the last run)`);
+            }
+          } else console.log(`size ${(bytes / 1048576).toFixed(0)} MB; no earlier run kept to compare with`);
+          fs.writeFileSync("db-last.json", JSON.stringify({ at: new Date().toISOString(), bytes, tables }));
+          if (problems.length) { console.log("PROBLEMS: " + problems.join("; ")); process.exit(1); }
+          '
+      - name: Keep today's sizes for tomorrow
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: db-last.json
+          key: db-size-${{ github.run_id }}

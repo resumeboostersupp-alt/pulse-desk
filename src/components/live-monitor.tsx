@@ -210,6 +210,8 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
     return frozen.map((id) => byId.get(id)).filter((r): r is Row => r != null);
   }, [sorted, frozen]);
   const movers = useMemo(() => topMovers(rows.filter((r) => groupOf(r.kind) === group), 3), [rows, group]);
+  // Every stock this monitor prices, for the top's session lead, breadth and timeline (no second stream for them).
+  const universe = useMemo(() => rows.filter((r) => r.kind === "stock").map((r) => ({ id: r.symbol, price: r.price ?? 0, change: r.change, status: r.price == null ? ("waiting" as const) : r.status, asOf: r.live?.asOf ?? null })), [rows]);
   const session = stockSession(now, nyse);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE));
   const view = shown.slice(page * PAGE, page * PAGE + PAGE);
@@ -224,7 +226,7 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
   return (
     <div className="space-y-4">
       {/* The information that matters most first (owner 2026-12-06); the full monitor follows. */}
-      <LiveTopBlocks />
+      <LiveTopBlocks universe={universe} />
       <Panel label="Live prices">
         <PanelHeader eyebrow="Every market" title="Every market we watch, live">
           {loading ? (

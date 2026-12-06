@@ -169,3 +169,47 @@ export const sourceTime = (ms: unknown): number | null => (finitePos(ms) && ms >
 
 /** The one way a missing number is written on the site. */
 export const DASH = "–";
+
+// ------------------------------------------------------------------ the big-move hold (sweep 3, 2026-12-06)
+// The bad-print filter above only drops a close five times (or a fifth of) BOTH neighbours, so a one-day move of 40% to
+// 400% that has not come back yet stays in the history. Such a move is real far more often than not (a small company
+// on news), but a wrong print looks the same on its first day. So a daily bar that moved more than HOLD_MOVE from the
+// close before, in the last HOLD_SESSIONS sessions, with no split or dividend reported between the two, is HELD as
+// "unconfirmed" until a second read of the source gives the same close (within CONFIRM_GAP). Held bars stay in the
+// history and on the chart; the page says they are unconfirmed. This extends cleanBars, it does not replace it.
+
+/** A daily move larger than this (either way) with no event between is held as unconfirmed. */
+export const HOLD_MOVE = 0.4;
+/** Only the last few sessions are held; older moves have been read many times already. */
+export const HOLD_SESSIONS = 10;
+/** A second read within this share of the first confirms the bar. */
+export const CONFIRM_GAP = 0.005;
+
+export type HeldBar = { t: number; c: number; prev: number; move: number };
+
+/** Bars in the last HOLD_SESSIONS with a move over HOLD_MOVE and no split or dividend (or halt day, when given) since the bar before. */
+export function bigMoveHolds(bars: ReadonlyArray<{ t: number; c: number }>, events: BarEvents | null | undefined, opts: { move?: number; sessions?: number; haltDays?: ReadonlySet<string> } = {}): HeldBar[] {
+  const move = opts.move ?? HOLD_MOVE;
+  const from = Math.max(1, bars.length - (opts.sessions ?? HOLD_SESSIONS));
+  const marks = [...(events?.splits ?? []).map((s) => s.t), ...(events?.dividends ?? []).map((d) => d.t)];
+  const out: HeldBar[] = [];
+  for (let i = from; i < bars.length; i++) {
+    const a = bars[i - 1];
+    const b = bars[i];
+    if (!finitePos(a?.c) || !finitePos(b?.c)) continue;
+    const m = b.c / a.c - 1;
+    if (Math.abs(m) <= move) continue;
+    if (marks.some((t) => t > a.t && t <= b.t)) continue;
+    if (opts.haltDays?.has(new Date(b.t).toISOString().slice(0, 10))) continue;
+    out.push({ t: b.t, c: b.c, prev: a.c, move: m });
+  }
+  return out;
+}
+
+/** The held bars a second read does not confirm. `seen` maps a bar time (ms, as a string) to the close an earlier read gave. */
+export function stillHeld(holds: readonly HeldBar[], seen: Readonly<Record<string, number>> | null | undefined, gap = CONFIRM_GAP): HeldBar[] {
+  return holds.filter((h) => {
+    const c = seen?.[String(h.t)];
+    return !(finitePos(c) && Math.abs(c / h.c - 1) <= gap);
+  });
+}

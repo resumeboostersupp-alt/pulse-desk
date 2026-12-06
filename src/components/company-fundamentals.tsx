@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
-import { loadCompanyFundamentals, type FundamentalsView as View } from "@/lib/company-fundamentals.functions";
+import { loadCompanyFundamentals, type CashView, type FundamentalsView } from "@/lib/company-fundamentals.functions";
+type View = FundamentalsView & { cash?: CashView | null };
 import { valuation, type FundPeriod, type Ratio } from "@/lib/outside/sec-facts";
 
 const DASH = "–";
@@ -130,6 +132,13 @@ export function CompanyFundamentals({ symbol, price }: { symbol: string; price: 
         <h2 className="text-lg font-semibold">Company figures from its filings</h2>
         <Pill tone="muted">Facts, not a forecast</Pill>
       </div>
+      {view && (
+        <div className="mt-2 rounded-lg border border-border px-3 py-2">
+          <p className="text-xs font-medium">Is the cash pile growing?</p>
+          {view.cash?.pile ? <CashPileLine pile={view.cash.pile} className="mt-0.5" /> : <p className="mt-0.5 text-xs text-muted">Cash pile – (this company's quarterly figures from Nasdaq have not been read yet).</p>}
+          <NewerQuarterLabel date={view.cash?.newerReported} className="mt-0.5" />
+        </div>
+      )}
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the company's filed figures…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The company's filed figures did not load.</p>}
       {view && view.note && <p className="mt-2 text-sm text-muted">{view.note}</p>}

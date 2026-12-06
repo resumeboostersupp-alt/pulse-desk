@@ -7,6 +7,7 @@
 //
 // Imports of the app's own modules are lazy and can be replaced (Deps), so health-daily.server.test.ts can run the
 // whole check under plain Node against PGlite with fakes for everything built by the bundler.
+import { FEED_MAX_AGE_HOURS } from "./source-watch.ts";
 import type { Sql } from "./db.ts";
 import { appendLog, judgeDaily, poisonIn, redSince, type DailyFacts, type DailyHealth, type DailyLogEntry, type FeedFacts, type KindFacts, type ResultFile, type TabSmoke } from "./health-daily.ts";
 import { lastClosedSession } from "./nyse-calendar.ts";
@@ -164,7 +165,8 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
     const v = asJson<{ at?: unknown; pausedAt?: unknown }>(r.value);
     const atMs = typeof v?.at === "number" && Number.isFinite(v.at) ? v.at : null;
     const pausedAt = typeof v?.pausedAt === "number" && Number.isFinite(v.pausedAt) ? v.pausedAt : null;
-    return { key: r.key, at: atMs, paused: pausedAt != null && at - pausedAt < 86400_000 };
+    const limitHours = FEED_MAX_AGE_HOURS[r.key];
+    return { key: r.key, at: atMs, paused: pausedAt != null && at - pausedAt < 86400_000, ...(limitHours ? { limitHours } : {}) };
   });
   const feeds: FeedFacts = { board, optionsAt: numOr(options?.at), stores };
 
@@ -202,6 +204,14 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
     results: { files, registerIds: entriesList.map((e) => e.id), ledgerIds: ledger.ids, macroTakenAt: await safe(() => deps.macroTakenAt(), null) },
     tabs,
     feeds,
+    quality: await (async () => {
+      try {
+        const [{ loadQualityReport }, { judgeQuality }] = await Promise.all([import("./data-quality.server.ts"), import("./data-quality.ts")]);
+        return judgeQuality(await loadQualityReport(sql), Date.now());
+      } catch {
+        return undefined;
+      }
+    })(),
     keysSet,
   };
 }

@@ -32,6 +32,10 @@ import { computeFacts, parseYahooRss } from "./cheap-growth.ts";
 import { addSeen, mediaFactor, n24Of, newestRecord, optionsFactor, rankDay, type MediaRecord } from "./sentiment.ts";
 import { addDays, lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { afterClose, SETTLE_MINUTES } from "./collector-rules.ts";
+import { cashPile } from "./cash-pile.ts";
+import { listingMarkets } from "./explosive-board.ts";
+import { loadReported } from "./financials-fresh.server.ts";
+import { newerReported, reportedOf, type Reported } from "./financials-fresh.ts";
 import { figuresFor, growthCoverage, nasdaqJson, nasdaqStop, noteNasdaqRefusal, NasdaqRefused } from "./growth-any.server.ts";
 import {
   ASSETS,
@@ -309,7 +313,7 @@ function mediaCell(rec: MediaRecord | undefined): MediaCell | null {
   return { tone: m.tone, count: m.count, net: m.net, attention: m.attention, n24: m.n24, usual24: m.usual24, readAt: m.readAt };
 }
 
-function healthCell(symbol: string, name: string, day: string, market: { sec: string; ind: string; cap: number } | null, got: { stored: { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null }; from: "under-10" | "any-price" } | undefined): HealthCell | null {
+function healthCell(symbol: string, name: string, day: string, market: { sec: string; ind: string; cap: number } | null, got: { stored: { readAt: string; status: "ok" | "none" | "error"; figures: NoteFigures | null }; from: "under-10" | "any-price" } | undefined, rep: Reported | null = null): HealthCell | null {
   if (!got) return null;
   const note = businessNote({ symbol, name, day, market, stored: got.stored, news: null });
   const f = got.stored.figures ? computeFacts(got.stored.figures, day) : null;
@@ -331,6 +335,8 @@ function healthCell(symbol: string, name: string, day: string, market: { sec: st
     cautions: note.cautions,
     readAt: got.stored.readAt,
     from: got.from,
+    pile: cashPile(got.stored.figures?.flows ?? (got.stored.figures?.balance ? [got.stored.figures.balance] : null), day),
+    newerReported: newerReported(f?.latestEnd ?? got.stored.figures?.balance?.end ?? null, rep, day),
   };
 }
 
@@ -396,6 +402,8 @@ export type ExplosiveBoard = {
 async function buildBoard(sql: Sql, stage: Stage, listing: Map<string, ListingRow>, vols: VolStore | null, deps: BoardDeps, now: Date): Promise<ExplosiveBoard> {
   const markets = deps.markets ?? (await siteMarkets());
   const uni = new Map(markets.map((m) => [siteSymbol(m.s), m]));
+  // Every other eligible common stock on the listing feed (display rows only; the forward panel keeps the two lists).
+  if (!deps.markets) for (const m of listingMarkets(listing, uni)) uni.set(m.s, m);
   const day = stage.day;
   const elig = [...uni.keys()].filter((s) => eligible(listing.get(s)));
   const byBand = Object.fromEntries(BANDS.map((b) => [b, 0])) as Record<Band, number>;
@@ -409,7 +417,13 @@ async function buildBoard(sql: Sql, stage: Stage, listing: Map<string, ListingRo
     const p = preOf(s, listing.get(s)!, short, regSho.set, stage.earnings, opts.cells, vols, day);
     return (p.dtc != null && p.dtc >= 5) || p.regSho || p.earnings != null || p.callsTopFifth || (p.storedRvol ?? 0) >= 2;
   });
-  const [media, figs] = await Promise.all([mediaRecords(sql, rowsIn), figuresFor(sql, rowsIn)]);
+  const [media, figs, reportedMap] = await Promise.all([mediaRecords(sql, rowsIn), figuresFor(sql, rowsIn), loadReported(sql)]);
+  // The last report out: the catalysts reader's record, or this board's own calendar when it is newer.
+  const repOf = (s: string): Reported | null => {
+    const kept = reportedOf(reportedMap, s);
+    const own = stage.earnings?.[s];
+    return own && own < day && (!kept || own > kept.date) ? { date: own, fq: null } : kept;
+  };
   const rows: BoardRow[] = rowsIn.map((s) => {
     const m = uni.get(s)!;
     const l = listing.get(s)!;
@@ -431,7 +445,7 @@ async function buildBoard(sql: Sql, stage: Stage, listing: Map<string, ListingRo
       earningsDate: stage.earnings?.[s] ?? null,
       options: opts.cells.get(s) ?? null,
       media: mediaCell(media.get(s)),
-      health: healthCell(s, m.n, day, { sec: m.sec, ind: m.ind, cap: m.cap }, figs.get(s)),
+      health: healthCell(s, m.n, day, { sec: m.sec, ind: m.ind, cap: m.cap }, figs.get(s), repOf(s)),
     });
   });
   const kept = keepRows(rows);

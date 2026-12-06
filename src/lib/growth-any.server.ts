@@ -15,6 +15,8 @@
 import type { Sql } from "./db.ts";
 import { mergeFigures, parseRevenuePage, parseStatements } from "./cheap-growth.ts";
 import type { NoteFigures } from "./business-note.ts";
+import { mergeFlows } from "./cash-pile.ts";
+import { chaseSet } from "./financials-fresh.server.ts";
 import { ANY_GAP_MS, ANY_PASS_MS, anyOrder, isDue, passLimit, type FigIndexEntry } from "./growth-any.ts";
 
 export const NASDAQ = "api.nasdaq.com";
@@ -102,7 +104,7 @@ export async function readFigures(fetcher: Fetcher, symbol: string, now: Date): 
   const readAt = now.toISOString();
   if (!statements) return { readAt, status: "none", figures: null };
   const figures = mergeFigures(statements, parseRevenuePage(pageBody));
-  return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf })) } : null };
+  return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf, debt: q.debt ?? null })) } : null };
 }
 
 async function indexOf(sql: Sql, prefix: string): Promise<Map<string, FigIndexEntry>> {
@@ -132,7 +134,7 @@ function siteUniverse(): Promise<string[]> {
   return universeMemo;
 }
 
-export type GrowthAnyDeps = { fetch?: Fetcher; pauseMs?: number; universe?: readonly string[]; onList?: readonly string[] };
+export type GrowthAnyDeps = { fetch?: Fetcher; pauseMs?: number; universe?: readonly string[]; onList?: readonly string[]; chase?: ReadonlySet<string> };
 
 /** One pass of the any-price reader. Returns a plain note. */
 export async function collectGrowthAny(sql: Sql, opts: { now?: Date; budgetMs?: number; deps?: GrowthAnyDeps } = {}): Promise<string> {
@@ -140,17 +142,19 @@ export async function collectGrowthAny(sql: Sql, opts: { now?: Date; budgetMs?: 
   const deps = opts.deps ?? {};
   const stop = await nasdaqStop(sql, now.getTime());
   if (stop) return `growth any stopped: ${stop}`;
-  const universe = deps.universe ?? (await siteUniverse());
   let onList = deps.onList;
   if (!onList) {
     const board = await kvGet<{ rows?: Array<{ s: string }> }>(sql, "explosive-board").catch(() => null);
     onList = (board?.rows ?? []).map((r) => r.s);
   }
+  // The board's rows now include listed stocks outside the site's two lists (explosive-board.ts listingMarkets), so
+  // those rows are part of this reader's universe too; the two lists stay first.
+  const universe = deps.universe ?? [...new Set([...(await siteUniverse()), ...onList])];
   const group = await cheapGroup(sql);
   const groupSet = new Set(group);
   const [own, shared] = await Promise.all([indexOf(sql, OWN_PREFIX), indexOf(sql, SHARED_PREFIX)]);
   const cheapDue = group.filter((s) => isDue(shared.get(s), now.getTime())).length;
-  const order = anyOrder(universe, onList, groupSet, own, shared, now.getTime());
+  const order = anyOrder(universe, onList, groupSet, own, shared, now.getTime(), deps.chase ?? (await chaseSet(sql, OWN_PREFIX, now.getTime())));
   const limit = passLimit(cheapDue);
   const until = Date.now() + Math.max(0, Math.min(opts.budgetMs ?? ANY_PASS_MS, ANY_PASS_MS));
   const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
@@ -160,7 +164,13 @@ export async function collectGrowthAny(sql: Sql, opts: { now?: Date; budgetMs?: 
   for (const s of order) {
     if (Date.now() >= until || read + failed >= limit) break;
     try {
-      await kvSet(sql, `${OWN_PREFIX}${s}`, await readFigures(fetcher, s, new Date()));
+      const fresh = await readFigures(fetcher, s, new Date());
+      // Older quarters the source no longer shows are kept (up to eight), so a year-ago cash pile can be given.
+      if (fresh.figures?.flows) {
+        const prior = await kvGet<StoredFigs>(sql, `${OWN_PREFIX}${s}`).catch(() => null);
+        fresh.figures.flows = mergeFlows(prior?.figures?.flows, fresh.figures.flows);
+      }
+      await kvSet(sql, `${OWN_PREFIX}${s}`, fresh);
       read++;
       streak = 0;
     } catch (e) {

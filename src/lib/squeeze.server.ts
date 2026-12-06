@@ -50,6 +50,8 @@ export const ALERTS_KEY = "squeeze-alerts";
 export const TALLY_KEY = "squeeze-watch-tally";
 export const GRADE_STAGE_KEY = "squeeze-watch-grade-stage";
 export const DAY_KIND = "squeeze-watch-day";
+/** The registered record starts with the 2026-12-07 session; nothing earlier is written or counted. */
+export const FIRST_RECORD_DAY = "2026-12-07";
 const BOARD_KEY = "explosive-board";
 const CONTEXT_KEY = "cheap-context";
 const CATALYST_KEY = "catalysts-next";
@@ -313,7 +315,7 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
   const events = view.day ? squeezeEvents(view.day, view.rows, view.watchBefore.symbols) : [];
   await kvSet(sql, ALERTS_KEY, { at: now.toISOString(), day: view.day, events });
   let rec = "";
-  if (view.day && now.toISOString() < `${nextSession(view.day)}${SHUTS_UTC}` && now.toISOString() >= `${view.day}T20:20:00.000Z`) {
+  if (view.day && view.day >= FIRST_RECORD_DAY && now.toISOString() < `${nextSession(view.day)}${SHUTS_UTC}` && now.toISOString() >= `${view.day}T20:20:00.000Z`) {
     const day = watchDayOf(view, now);
     if (day && day.scored.length) {
       const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${DAY_KIND}, ${"day"}, ${day.day}, ${dueAt(day.day)}::timestamptz, ${day.scored.filter((x) => x[2] === 1).length}::float8, ${JSON.stringify(day)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
@@ -347,7 +349,7 @@ export async function gradeSqueezeWatch(sql: Sql, opts: { now?: Date; budgetMs?:
   const until = Date.now() + Math.max(0, opts.budgetMs ?? 20_000);
   const { spark, yahooStop, Refused, YAHOO_REFUSAL_KEY } = await import("./explosive-board.server.ts");
   const fetcher = opts.fetch ?? ((url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => fetch(url, init));
-  const due = await sql<{ id: number; slot: string; detail: unknown }>`select id, slot, detail from estimates where kind = ${DAY_KIND} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by slot limit 3`;
+  const due = await sql<{ id: number; slot: string; detail: unknown }>`select id, slot, detail from estimates where kind = ${DAY_KIND} and slot >= ${FIRST_RECORD_DAY} and graded_at is null and due_at < ${now.toISOString()}::timestamptz order by slot limit 3`;
   let graded = 0;
   let closed = 0;
   let note = "";
@@ -413,7 +415,7 @@ export async function gradeSqueezeWatch(sql: Sql, opts: { now?: Date; budgetMs?:
 }
 
 export async function refreshTally(sql: Sql, now: Date): Promise<WatchTally> {
-  const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${DAY_KIND} order by slot`;
+  const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${DAY_KIND} and slot >= ${FIRST_RECORD_DAY} order by slot`;
   const days = rows.map((r) => {
     const o = r.outcome == null ? null : asJson<WatchOutcome & { noPrice?: boolean }>(r.outcome);
     return { rec: asJson<WatchDay>(r.detail), out: o && !o.noPrice ? o : null };

@@ -221,6 +221,10 @@ export const CONNECTIONS: Connection[] = [
   { id: "espn-fpi", name: "ESPN Football Power Index", host: "site.web.api.espn.com", probe: "https://site.web.api.espn.com/apis/fitt/v3/sports/football/nfl/powerindex?region=us&lang=en", needsKey: null, file: "src/lib/outside/nfl-sweep2.ts", everyHours: 6 },
   { id: "clinicaltrials", name: "ClinicalTrials.gov (phase 3 trials finishing soon)", host: "clinicaltrials.gov", probe: "https://clinicaltrials.gov/api/v2/studies?pageSize=1&fields=NCTId", needsKey: null, file: "src/lib/outside/stocks-sweep2.ts", everyHours: 6 },
   { id: "usaspending", name: "USAspending.gov (new federal contracts)", host: "api.usaspending.gov", probe: "https://api.usaspending.gov/api/v2/references/toptier_agencies/", needsKey: null, file: "src/lib/outside/stocks-sweep2.ts", everyHours: 12 },
+
+  // ------------------------------------------------------------ free-source sweep 3, 2026-12-07 (new hosts only; the
+  // data-quality cross-checks read hosts already listed: Coinbase, Yahoo, the ECB and Alpaca)
+  { id: "fdic", name: "FDIC BankFind Suite (bank failures, industry totals)", host: "api.fdic.gov", probe: "https://api.fdic.gov/banks/failures?limit=1&fields=NAME,FAILDATE", needsKey: null, file: "src/lib/outside/fdic.ts", everyHours: 12 },
 ];
 
 /** A free source that needs a sign-up, and what setting its key gives the site. */

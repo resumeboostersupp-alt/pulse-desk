@@ -30,6 +30,9 @@
 // affected arm waits) until a person has looked and deletes that host's entry from
 // the kv key; no other client is tried. The cheap collector's own Yahoo refusal is
 // honoured too while it is in force.
+import { cashPile, mergeFlows, type CashPile } from "./cash-pile.ts";
+import { chaseSet, loadReported } from "./financials-fresh.server.ts";
+import { newerReported, reportedOf } from "./financials-fresh.ts";
 import { getSql, type Sql } from "@/lib/db";
 import {
   GROWTH_ARMS,
@@ -191,7 +194,7 @@ async function readFigures(symbol: string): Promise<StoredFigs> {
   const page = parseRevenuePage(pageBody);
   const figures = mergeFigures(statements, page);
   // Every statement quarter's cash and operating cash flow is kept too, so the page can say cash use over a year.
-  return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf })) } : null };
+  return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf, debt: q.debt ?? null })) } : null };
 }
 
 /** One company's recent headlines (14 days, at most 20). Throws Refused. */
@@ -303,16 +306,20 @@ async function rotateFigures(sql: Sql, members: string[], priority: string[], un
   const weekAgo = now.getTime() - GROWTH_RULE.rereadDays * 86400000;
   const dayAgo = now.getTime() - 86400000;
   const first = new Set(priority);
+  // A company that reported a quarter newer than the one stored is asked again once a day until it appears
+  // (financials-fresh.ts chaseDue); it goes first among the price-flagged ones, at the same pace.
+  const chase = await chaseSet(sql, FIGS, now.getTime());
   const due = (s: string) => {
     const r = index.get(s);
     if (!r) return true;
+    if (chase.has(s)) return true;
     // A flagged company read before the yearly cash figures were kept is read once more, so its note is complete.
     if (first.has(s) && r.status === "ok" && !r.flows) return true;
     const t = Date.parse(r.readAt);
     if (!Number.isFinite(t)) return true;
     return r.status === "error" ? t < dayAgo : t < weekAgo;
   };
-  const order = figuresOrder(members, priority, await listedNow(sql), index).filter(due);
+  const order = figuresOrder(members, [...members.filter((s) => chase.has(s)), ...priority], await listedNow(sql), index).filter(due);
   let read = 0;
   let failed = 0;
   let streak = 0;
@@ -320,6 +327,11 @@ async function rotateFigures(sql: Sql, members: string[], priority: string[], un
     if (Date.now() >= until || read + failed >= maxCompanies) break;
     try {
       const stored = await readFigures(symbol);
+      // Older quarters the source no longer shows are kept (up to eight), so a year-ago cash pile can be given.
+      if (stored.figures?.flows && index.has(symbol)) {
+        const prior = (await readKv<StoredFigs>(sql, `${FIGS}${symbol}`))?.value;
+        stored.figures.flows = mergeFlows(prior?.figures?.flows, stored.figures.flows);
+      }
       await writeKv(sql, `${FIGS}${symbol}`, stored);
       read += 1;
       streak = 0;
@@ -660,6 +672,10 @@ export type GrowthNoteData = {
   flows: GrowthFlow[];
   /** The SEC's own copy of the quarterly revenue, when it has been read: quarters, the filing day and the reporting tag. */
   sec: { readAt: string | null; quarters: Array<{ end: string; val: number; form: string }>; filed: string | null; tag: string | null } | null;
+  /** Cash pile now against the quarter before and a year ago, net cash, runway (cash-pile.ts). Display only. */
+  pile?: CashPile | null;
+  /** A report newer than the quarter shown, not yet in the source (financials-fresh.ts). */
+  newerReported?: string | null;
 };
 
 export type GrowthBoard = {
@@ -747,6 +763,7 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     const { SEC_FACTS } = await import("@/lib/sec-check.server");
     const secOn = (await import("@/lib/outside/sec-contact")).secContact() != null;
     const secs = secOn ? await loadPrefixed<{ readAt?: string; facts: import("@/lib/outside/sec-facts").SecFacts | null }>(sql, SEC_FACTS, want) : null;
+    const reportedMap = await loadReported(sql);
     for (const s of cheap.priceFlagged) {
       const detail = businessNote({ symbol: s, name: names.get(s) ?? null, day: cheap.day, market: markets.get(s) ?? null, stored: figs.get(s) ?? null, news: news.get(s) ?? null, ...(secs && secs.has(s) ? { sec: secs.get(s)!.facts } : {}) });
       const stored = figs.get(s)?.figures ?? null;
@@ -761,6 +778,8 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
         quarters: (stored?.quarters ?? []).filter((q) => q.end <= cheap.day),
         flows: (stored?.flows ?? (stored?.balance ? [stored.balance] : [])).filter((f) => f.end <= cheap.day).map((f) => ({ end: f.end, cash: f.cash, shortTerm: f.shortTerm, ocf: f.ocf })),
         sec: sec?.facts ? { readAt: sec.readAt ?? null, quarters: sec.facts.quarters, filed: sec.facts.filed, tag: sec.facts.tag } : null,
+        pile: cashPile(stored?.flows ?? (stored?.balance ? [stored.balance] : null), today),
+        newerReported: newerReported([stored?.quarters?.[stored.quarters.length - 1]?.end, stored?.balance?.end].filter((x): x is string => !!x).sort().pop() ?? null, reportedOf(reportedMap, s), today),
       };
     }
     const index = await figsIndex(sql);

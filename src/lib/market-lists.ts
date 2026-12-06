@@ -267,3 +267,67 @@ export function futuresPageNote(id: string): string {
 
 /** A market from the widened lists, for the search box. */
 export type ListedMarket = { id: string; symbol: string; name: string; kind: BoardKind; group: string };
+
+/**
+ * Funds added on 2026-12-07 (sweep 3, owner: "more ETFs incl. sector/thematic/leveraged clearly labelled"). Display,
+ * search and single pages only, like the lists above. Each name says what kind of fund it is; a leveraged or inverse
+ * fund says so and that it resets daily, because over more than a day it does not track the multiple of the index.
+ */
+export const ADDED_ETFS: Array<{ symbol: string; name: string; group: "Sector ETFs" | "Thematic ETFs" | "Country ETFs" | "Leveraged and inverse ETFs (reset daily)" }> = [
+  // Sector funds (Vanguard and SPDR industry slices)
+  { symbol: "VGT", name: "Information technology sector ETF (Vanguard)", group: "Sector ETFs" },
+  { symbol: "VHT", name: "Health care sector ETF (Vanguard)", group: "Sector ETFs" },
+  { symbol: "VFH", name: "Financials sector ETF (Vanguard)", group: "Sector ETFs" },
+  { symbol: "VDE", name: "Energy sector ETF (Vanguard)", group: "Sector ETFs" },
+  { symbol: "VIS", name: "Industrials sector ETF (Vanguard)", group: "Sector ETFs" },
+  { symbol: "IBB", name: "Biotechnology sector ETF (iShares)", group: "Sector ETFs" },
+  { symbol: "KBE", name: "Banks sector ETF (SPDR)", group: "Sector ETFs" },
+  { symbol: "KIE", name: "Insurance sector ETF (SPDR)", group: "Sector ETFs" },
+  { symbol: "IYT", name: "Transportation sector ETF (iShares)", group: "Sector ETFs" },
+  { symbol: "XAR", name: "Aerospace and defense sector ETF (SPDR)", group: "Sector ETFs" },
+  { symbol: "ITA", name: "Aerospace and defense sector ETF (iShares)", group: "Sector ETFs" },
+  { symbol: "IHI", name: "Medical devices sector ETF (iShares)", group: "Sector ETFs" },
+  { symbol: "XSD", name: "Semiconductor sector ETF, equal weight (SPDR)", group: "Sector ETFs" },
+  { symbol: "XSW", name: "Software sector ETF, equal weight (SPDR)", group: "Sector ETFs" },
+  { symbol: "PAVE", name: "US infrastructure ETF (Global X)", group: "Sector ETFs" },
+  // Thematic funds
+  { symbol: "ICLN", name: "Clean energy thematic ETF (iShares)", group: "Thematic ETFs" },
+  { symbol: "LIT", name: "Lithium and battery thematic ETF (Global X)", group: "Thematic ETFs" },
+  { symbol: "URA", name: "Uranium thematic ETF (Global X)", group: "Thematic ETFs" },
+  { symbol: "BOTZ", name: "Robotics and AI thematic ETF (Global X)", group: "Thematic ETFs" },
+  { symbol: "CIBR", name: "Cybersecurity thematic ETF (First Trust)", group: "Thematic ETFs" },
+  { symbol: "SKYY", name: "Cloud computing thematic ETF (First Trust)", group: "Thematic ETFs" },
+  { symbol: "ARKG", name: "Genomics thematic ETF (ARK)", group: "Thematic ETFs" },
+  { symbol: "ARKW", name: "Next-generation internet thematic ETF (ARK)", group: "Thematic ETFs" },
+  { symbol: "BLOK", name: "Blockchain thematic ETF (Amplify)", group: "Thematic ETFs" },
+  { symbol: "REMX", name: "Rare earth and strategic metals thematic ETF (VanEck)", group: "Thematic ETFs" },
+  { symbol: "COPX", name: "Copper miners thematic ETF (Global X)", group: "Thematic ETFs" },
+  { symbol: "GDXJ", name: "Junior gold miners ETF (VanEck)", group: "Thematic ETFs" },
+  { symbol: "SIL", name: "Silver miners ETF (Global X)", group: "Thematic ETFs" },
+  { symbol: "MOO", name: "Agribusiness thematic ETF (VanEck)", group: "Thematic ETFs" },
+  { symbol: "QTUM", name: "Quantum computing and machine learning thematic ETF (Defiance)", group: "Thematic ETFs" },
+  { symbol: "ESPO", name: "Video games and esports thematic ETF (VanEck)", group: "Thematic ETFs" },
+  // Country funds
+  { symbol: "EWG", name: "Germany country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "EWU", name: "United Kingdom country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "EWC", name: "Canada country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "EWA", name: "Australia country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "INDA", name: "India country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "EWY", name: "South Korea country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "EWT", name: "Taiwan country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "MCHI", name: "China country ETF (iShares)", group: "Country ETFs" },
+  { symbol: "EWW", name: "Mexico country ETF (iShares)", group: "Country ETFs" },
+  // Leveraged and inverse funds: a daily multiple, reset every day
+  { symbol: "TQQQ", name: "Nasdaq-100 3x daily leveraged ETF (ProShares, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "SQQQ", name: "Nasdaq-100 −3x daily inverse ETF (ProShares, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "UPRO", name: "S&P 500 3x daily leveraged ETF (ProShares, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "SPXU", name: "S&P 500 −3x daily inverse ETF (ProShares, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "SOXL", name: "Semiconductors 3x daily leveraged ETF (Direxion, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "SOXS", name: "Semiconductors −3x daily inverse ETF (Direxion, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "TNA", name: "Russell 2000 3x daily leveraged ETF (Direxion, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "TZA", name: "Russell 2000 −3x daily inverse ETF (Direxion, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "LABU", name: "Biotech 3x daily leveraged ETF (Direxion, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "TMF", name: "20+ year Treasuries 3x daily leveraged ETF (Direxion, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "SH", name: "S&P 500 −1x daily inverse ETF (ProShares, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
+  { symbol: "UVXY", name: "VIX short-term futures 1.5x daily leveraged ETF (ProShares, resets daily; decays over time)", group: "Leveraged and inverse ETFs (reset daily)" },
+];

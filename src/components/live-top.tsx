@@ -21,6 +21,9 @@ import { loadNewsBoard, type NewsBoard } from "@/lib/news-board.functions";
 import { loadHaltsBoard, type HaltsLoad } from "@/lib/halts.functions";
 import { catalystsFor, recordOfLite, type Catalyst } from "@/lib/catalysts";
 import { easternToUtc } from "@/lib/outside/release-calendar";
+import { LiveNowBlocks } from "@/components/live-now";
+import { liveNowIds, useLiveNow } from "@/lib/use-live-now";
+import type { Px } from "@/lib/live-now";
 
 const tone = (x: number | null | undefined) => (x == null ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "text-muted");
 const stamp = (ms: number | null | undefined, now: number) => (ms == null ? "–" : `${ageText(Math.max(0, now - ms))} ago`);
@@ -140,7 +143,7 @@ function TodayCatalysts({ now, symbols }: { now: number; symbols: readonly strin
   );
 }
 
-export function LiveTopBlocks() {
+export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -171,9 +174,11 @@ export function LiveTopBlocks() {
   }, [fetchTop]);
   const board = top?.top?.board ?? [];
   const movers = useMemo(() => [...new Set([...watch, ...board])].slice(0, 60), [watch, board]);
-  const stockIds = useMemo(() => [...PULSE.filter((p) => p.kind !== "coin").map((p) => p.id), ...SECTORS.map((s) => s.id), ...movers], [movers]);
+  const liveNow = useLiveNow();
+  const nowIds = useMemo(() => liveNowIds(liveNow?.now ?? null), [liveNow]);
+  const stockIds = useMemo(() => [...PULSE.filter((p) => p.kind !== "coin").map((p) => p.id), ...SECTORS.map((s) => s.id), ...movers, ...nowIds], [movers, nowIds]);
   const coinIds = useMemo(() => PULSE.filter((p) => p.kind === "coin").map((p) => p.id), []);
-  const kinds = useMemo(() => ({ ...KIND_OF, ...Object.fromEntries(movers.map((s) => [s, "stock" as LiveKind])) }), [movers]);
+  const kinds = useMemo(() => ({ ...KIND_OF, "^VIX3M": "fund" as LiveKind, ...Object.fromEntries([...movers, ...nowIds.filter((s) => s !== "^VIX3M")].map((s) => [s, "stock" as LiveKind])) }), [movers, nowIds]);
   const live = useLivePrices(stockIds, coinIds, { kinds });
   const trailIds = useMemo(() => PULSE.map((p) => p.id), []);
   const trail = useTrail(live.prices, trailIds);
@@ -214,6 +219,8 @@ export function LiveTopBlocks() {
           <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours. The sparkline is the prices seen since you opened this page, one point every 30 seconds, not a day chart. A tile with no price shows –.</p>
         </Fold>
       </Panel>
+
+      <LiveNowBlocks now={now} data={liveNow?.now ?? null} unavailable={liveNow?.unavailable ?? null} prices={live.prices} universe={universe} betMoves={top?.top?.betMoves ?? []} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <TodayCatalysts now={now} symbols={movers} />

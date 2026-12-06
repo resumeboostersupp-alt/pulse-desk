@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
@@ -243,8 +244,10 @@ function Health({ r }: { r: BoardRow }) {
       <div className="tabular-nums text-muted">
         {h.noBurn ? "No cash burn" : num(h.burn) ? `Burn ${money(h.burn)}/qtr` : `Burn ${dash}`} · {num(h.runway) ? `runway ${h.runway! > 40 ? "40+" : h.runway!.toFixed(1)} qtrs` : `runway ${dash}`} · cash {money(h.cash)}
       </div>
+      <CashPileLine pile={h.pile} compact className="mt-0.5" />
       <div className="mt-0.5 line-clamp-2 text-muted" title={[h.note, ...h.cautions].join(" ")}>{h.note || dash}</div>
       <div className="text-[10px] text-muted">{h.quarterEnd ? `Quarter to ${h.quarterEnd}` : dash}{num(h.ageDays) ? `, ${h.ageDays} days old` : ""} · {h.from === "under-10" ? "Under $10 reader" : "any-price reader"}</div>
+      <NewerQuarterLabel date={h.newerReported} />
     </div>
   );
 }

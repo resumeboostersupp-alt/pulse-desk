@@ -16,7 +16,7 @@ export type NflverseUsageView = {
   note: string | null;
 };
 
-type Store = { at?: number; summary?: UsageSummary | null; triedAt?: number; pausedAt?: number };
+type Store = { at?: number; summary?: UsageSummary | null; triedAt?: number; pausedAt?: number; lastError?: string };
 const KEY = "nflverse-usage";
 /** The props page's share of the same read (week-by-week usage, defense against position), kept apart so the usage table's copy stays small. */
 export const PROPS_USAGE_KEY = "nflverse-props";
@@ -52,12 +52,17 @@ export async function loadNflverseUsage(now: number = Date.now(), deps: UsageDep
       }
       store.at = now;
       delete store.pausedAt;
+      delete store.lastError;
     } else note = "nflverse has no player statistics file for this season or the last one.";
   } catch (e) {
     if (e instanceof NflverseRefused) {
       store.pausedAt = now;
       note = "GitHub turned a request down just now, so the site is not asking it again for a day.";
-    } else note = store.summary ? "The newest files could not be read just now; these are the last figures read." : "The nflverse files could not be read just now.";
+    } else {
+      const why = e instanceof Error ? e.message.slice(0, 140) : String(e).slice(0, 140);
+      store.lastError = why;
+      note = store.summary ? "The newest files could not be read just now; these are the last figures read." : "The nflverse files could not be read just now.";
+    }
   }
   await sql`insert into kv (key, value, at) values (${KEY}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   return view(note);

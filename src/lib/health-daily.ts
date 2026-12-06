@@ -74,6 +74,8 @@ export type DailyFacts = {
   tabs: TabSmoke[];
   /** Per-feed staleness facts (feed audit 2026-12-05). Absent in older callers: the item then says it was not checked. */
   feeds?: FeedFacts;
+  /** The data-quality findings (data-quality.ts judgeQuality): amber or green only, never red. Absent: not checked. */
+  quality?: Array<{ id: string; level: "green" | "amber"; text: string }>;
 };
 
 /** One quote as the board stored it: the source's own trade time (ms), null when it gave none. */
@@ -84,7 +86,7 @@ export type FeedFacts = {
   /** The options collector's stored chains (kv options-chains): when last written (ms). */
   optionsAt: number | null;
   /** The kept-copy feeds (kv feed:*): when each last read figures (ms) and whether it is paused after a refusal. */
-  stores: Array<{ key: string; at: number | null; paused: boolean }>;
+  stores: Array<{ key: string; at: number | null; paused: boolean; /** The feed's own max age (source-watch.ts FEED_MAX_AGE_HOURS); absent: FEED_STORE_AMBER_DAYS. */ limitHours?: number }>;
 };
 
 // ------------------------------------------------------------------ limits
@@ -180,14 +182,14 @@ export function judgeFeeds(feeds: FeedFacts | undefined, now: number): DailyItem
     add("feed-options", level, `The options collector last stored chains ${ageText((now - feeds.optionsAt) / 3600_000)} ago (${plural(days, "weekday")}).`);
   }
   const stores = Array.isArray(feeds.stores) ? feeds.stores : [];
-  const old = stores.filter((x) => x.at == null || !Number.isFinite(x.at) || now - x.at > FEED_STORE_AMBER_DAYS * 86400_000);
+  const old = stores.filter((x) => x.at == null || !Number.isFinite(x.at) || now - x.at > (typeof x.limitHours === "number" && x.limitHours > 0 ? x.limitHours * 3600_000 : FEED_STORE_AMBER_DAYS * 86400_000));
   const paused = stores.filter((x) => x.paused);
   const label = (k: string) => k.replace(/^feed:/, "");
   add(
     "feed-stores",
     old.length || paused.length ? "amber" : "green",
     stores.length
-      ? `${plural(stores.length, "kept-copy feed")}: ${old.length ? `${old.length} with no figures read for ${FEED_STORE_AMBER_DAYS} days (${old.slice(0, 5).map((x) => label(x.key)).join(", ")}${old.length > 5 ? " and others" : ""})` : `all read in the last ${FEED_STORE_AMBER_DAYS} days`}${paused.length ? `; ${paused.length} paused after a refusal (${paused.slice(0, 5).map((x) => label(x.key)).join(", ")})` : ""}.`
+      ? `${plural(stores.length, "kept-copy feed")}: ${old.length ? `${old.length} with no figures read ${old.some((x) => typeof x.limitHours === "number") ? "inside their own max age (source-watch.ts)" : `for ${FEED_STORE_AMBER_DAYS} days`} (${old.slice(0, 5).map((x) => label(x.key)).join(", ")}${old.length > 5 ? " and others" : ""})` : `all read in the last ${FEED_STORE_AMBER_DAYS} days`}${paused.length ? `; ${paused.length} paused after a refusal (${paused.slice(0, 5).map((x) => label(x.key)).join(", ")})` : ""}.`
       : "No kept-copy feed is stored yet.",
   );
   return items;
@@ -384,6 +386,9 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
 
   // 7. Price feeds ----------------------------------------------------------------------------------------------
   items.push(...judgeFeeds(f.feeds, f.now));
+
+  // 8. Data quality: cross-source agreement, split adjustment, stale financials. Amber at worst, never red.
+  for (const q of f.quality ?? []) add("feeds", q.id, q.level === "amber" ? "amber" : "green", q.text);
 
   const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
   for (const i of items) counts[i.level]++;

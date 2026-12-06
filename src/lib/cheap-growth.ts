@@ -158,7 +158,9 @@ function cell(row: Record<string, unknown> | null, key: string): number | null {
   return m ? m.value * STATEMENT_UNIT : null;
 }
 
-export type StatementQuarter = { end: string; revenue: number | null; cash: number | null; shortTerm: number | null; ocf: number | null };
+/** `debt`: short-term debt (with the current part of long-term debt) plus long-term debt; a "--" beside a reported
+ * cash figure counts as none. Null when the balance sheet has no cash figure for the quarter. */
+export type StatementQuarter = { end: string; revenue: number | null; cash: number | null; shortTerm: number | null; ocf: number | null; debt?: number | null };
 
 /** The quarterly statements answer, oldest quarter first. Null when the source has nothing for the company. */
 export function parseStatements(body: unknown): StatementQuarter[] | null {
@@ -177,9 +179,13 @@ export function parseStatements(body: unknown): StatementQuarter[] | null {
   for (const c of columns(income)) at(c.end).revenue = cell(rev, c.key);
   const cash = rowOf(balance, "Cash and Cash Equivalents");
   const sti = rowOf(balance, "Short-Term Investments");
+  const std = rowOf(balance, "Short-Term Debt / Current Portion of Long-Term Debt");
+  const ltd = rowOf(balance, "Long-Term Debt");
   for (const c of columns(balance)) {
-    at(c.end).cash = cell(cash, c.key);
-    at(c.end).shortTerm = cell(sti, c.key);
+    const q = at(c.end);
+    q.cash = cell(cash, c.key);
+    q.shortTerm = cell(sti, c.key);
+    q.debt = q.cash == null || (!std && !ltd) ? null : (cell(std, c.key) ?? 0) + (cell(ltd, c.key) ?? 0);
   }
   const ocf = rowOf(flow, "Net Cash Flow-Operating");
   for (const c of columns(flow)) at(c.end).ocf = cell(ocf, c.key);

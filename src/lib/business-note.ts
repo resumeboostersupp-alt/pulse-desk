@@ -11,7 +11,7 @@
 import { secView, type SecFacts } from "./outside/sec-facts.ts";
 import { GROWTH_RULE, computeFacts, daysBetween, newsLean, type Figures, type Lean, type NewsItem, type QuarterFig } from "./cheap-growth.ts";
 
-export type QuarterFlow = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null };
+export type QuarterFlow = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null; debt?: number | null };
 /** Stored figures; `flows` (every statement quarter's cash and operating cash flow) is present on reads from 2026-12-02 on. */
 export type NoteFigures = Figures & { flows?: QuarterFlow[] };
 

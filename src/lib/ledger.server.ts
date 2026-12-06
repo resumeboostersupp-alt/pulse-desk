@@ -1051,7 +1051,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
       if (have.usage) return `nflverse props stored (week ${have.week ?? "–"})`;
       const v = await m.loadNflverseUsage(Date.now(), { sql, refresh: true, budgetMs: 25_000 });
       const after = await m.readPropsUsage(sql);
-      return after.usage ? `nflverse props stored now (week ${after.week ?? "–"})` : `nflverse props not stored: ${v.note ?? "no props share in the read"}`;
+      if (after.usage) return `nflverse props stored now (week ${after.week ?? "–"})`;
+      const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nflverse-usage'`;
+      const err = row && typeof row.value === "object" && row.value ? (row.value as { lastError?: string }).lastError : undefined;
+      return `nflverse props not stored: ${v.note ?? "no props share in the read"}${err ? ` (${err})` : ""}`;
     },
     "props agree": async () => (await import("@/lib/props-agree.server")).collectPropsAgree(sql),
     "grade props agree": async () => (await import("@/lib/props-agree.server")).gradePropsAgree(sql),
@@ -1077,6 +1080,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),
     // Upcoming catalysts (api.nasdaq.com one stock at a time, after the other Nasdaq readers; agency calendars once a day).
     catalysts: async (until) => (await import("@/lib/catalysts.server")).collectCatalysts(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    // Data-quality cross-checks, once a day (data-quality.server.ts): two sources per number, split adjustment, stale financials.
+    "data quality": async () => (await import("@/lib/data-quality.server")).collectDataQuality(sql),
+    // Free-source sweep 3 (sweep3.server.ts): FDIC bank failures and industry totals, every 12 hours, api.fdic.gov.
+    "sweep 3": async () => (await import("@/lib/sweep3.server")).collectSweep3({ sql }),
     "catalyst forward": async () => (await import("@/lib/catalyst-window.server")).collectCatalystWindow(sql),
     "grade catalyst forward": async () => (await import("@/lib/catalyst-window.server")).gradeCatalystWindow(sql),
     options: async () => (await import("@/lib/options-activity.server")).collectOptions(sql),

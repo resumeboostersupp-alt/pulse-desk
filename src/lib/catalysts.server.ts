@@ -40,6 +40,8 @@ import {
 } from "./catalysts.ts";
 export type { Lite } from "./catalysts.ts";
 import { parseEarningsDate } from "./outside/earnings-calendar.ts";
+import { noteReported, type ReportedMap } from "./financials-fresh.ts";
+import { REPORTED_KEY } from "./financials-fresh.server.ts";
 import { parseBeaDates, parseCensusCalendar } from "./outside/release-calendar.ts";
 import { parseAuctions } from "./outside/treasury-auctions.ts";
 import { parseCalendar as parseFinnhubCalendar } from "./outside/finnhub-earnings.ts";
@@ -52,6 +54,7 @@ const OTHER_NASDAQ_REFUSALS = ["analyst-insider-refusal"];
 export const MACRO_KEY = "catalysts-macro";
 export const NEXT_KEY = "catalysts-next";
 export const RECORD_PREFIX = "catalysts:";
+
 const HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)", Accept: "application/json" };
 const API = "https://api.nasdaq.com/api";
 export const GAP_MS = 1000;
@@ -209,6 +212,9 @@ async function readStock(rec: CompanyRecord, f: Fetcher, now: number, gapMs: num
   const out: CompanyRecord = { ...rec };
   const at = new Date(now).toISOString();
   if (earningsDue(rec, now)) {
+    // A report already out is kept before the source's next date replaces it (financials-fresh.ts reads it).
+    const today = new Date(now).toISOString().slice(0, 10);
+    if (rec.earnings?.date && rec.earnings.date <= today && (!rec.lastReported || rec.lastReported.date < rec.earnings.date)) out.lastReported = { date: rec.earnings.date, fq: rec.earnings.fiscalQuarter ?? null };
     const parsed = parseEarningsDate(json(await get(`${API}/analyst/${encodeURIComponent(rec.symbol)}/earnings-date`, f, "json")), rec.symbol);
     reads++;
     if (parsed) {
@@ -390,6 +396,14 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
   for (const [s, sp] of Object.entries(macro.splits)) if (!next.recs[s]) { const l = liteOf({ ...emptyRecord(s), split: sp }, today); if (l) next.recs[s] = l; }
   for (const [s, d] of Object.entries(macro.ipos)) if (!next.recs[s]) { const l = liteOf({ ...emptyRecord(s), ipoDate: d }, today); if (l) next.recs[s] = l; }
   await kvSet(sql, NEXT_KEY, next);
+  // Each read stock's last report already out, one compact row for the stale-financials label and health count.
+  const reported = ((await kvGet<ReportedMap>(sql, REPORTED_KEY)) ?? {}) as ReportedMap;
+  let reportedChanged = false;
+  for (const [s, rec] of stored) {
+    if (rec.lastReported) reportedChanged = noteReported(reported, s, rec.lastReported.date, rec.lastReported.fq, today) || reportedChanged;
+    if (rec.earnings?.date && rec.earnings.date < today) reportedChanged = noteReported(reported, s, rec.earnings.date, rec.earnings.fiscalQuarter, today) || reportedChanged;
+  }
+  if (reportedChanged) await kvSet(sql, REPORTED_KEY, reported);
   const covered = next.read.length;
   const paused = Object.keys(macro.paused).length ? `; paused today: ${Object.keys(macro.paused).join(", ")}` : "";
   if (refusal && !stopNote) return `catalysts: ${NASDAQ_HOST} is on hold after a refusal recorded ${refusal.at.slice(0, 10)}; ${covered} of ${order.length} stocks have a stored read; ${macro.releases.length} agency dates${paused}`;
