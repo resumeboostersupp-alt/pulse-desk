@@ -6,7 +6,7 @@ import { kalshi } from "@/lib/odds.functions";
 import { stdZone } from "@/lib/weather-forward";
 
 /** `loose` marks a range whose bid and ask are far apart: its figure is a rough middle, not an agreed price. */
-export type WeatherRow = { label: string; crowd: number; ours: number | null; ticker: string; closes: string | null; loose?: boolean };
+export type WeatherRow = { label: string; crowd: number; ours: number | null; ticker: string; closes: string | null; loose?: boolean; /** The contract's own strike, for the observed-so-far check on the page (display only). */ strike?: { type: string | null; floor: number | null; cap: number | null } };
 export type WeatherDay = {
   eventId: string;
   day: string;
@@ -192,7 +192,7 @@ async function readCity(c: number, readAt: string, ask: (path: string) => Promis
       const strike = { type: m.strike_type, floor: m.floor_strike, cap: m.cap_strike };
       // The scored model when the station has a recent record; otherwise the raw ensemble.
       const ours = center != null && shift != null && spread != null ? bucketChance(strike, [center], spread) : values.length ? bucketChance(strike, [ensemble!], DAY_AHEAD_SPREAD) : null;
-      rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd: quote.p, ours, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined });
+      rows.push({ label: (m.yes_sub_title ?? "Contract").replace(/\*\*/g, ""), crowd: quote.p, ours, ticker: m.ticker, closes: m.close_time ?? null, loose: quote.loose || undefined, strike: { type: m.strike_type ?? null, floor: m.floor_strike ?? null, cap: m.cap_strike ?? null } });
     }
     if (!rows.length) return null;
     const nws = await gridTemps(lat, lon, day).then((t) => (kind === "high" ? t.high : t.low)).catch(() => null);

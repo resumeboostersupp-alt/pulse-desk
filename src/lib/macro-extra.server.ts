@@ -19,6 +19,7 @@
 
 import { fetchNowcastSummary, type Measure, type NowcastSummary, type SeriesKey } from "./outside/cleveland-nowcast.ts";
 import { parseBlsResponse, SERIES_IDS, summarise, type BlsMatch, type BlsPoint, type BlsSummary } from "./outside/bls.ts";
+import { lastPrints, type Print } from "./econ-calendar.ts";
 import { ENV as BLS_ENV, V1 as BLS_V1, V2 as BLS_V2 } from "./outside/bls-keyed.ts";
 import { parseClaimsXml, PAGE_URL as CLAIMS_PAGE, type ClaimsWeek } from "./outside/jobless-claims.ts";
 import { fetchYieldYear, type Tenor, type YieldRow } from "./outside/treasury-yields.ts";
@@ -300,7 +301,7 @@ const REAL: MacroExtraDeps = {
 };
 
 export type NowcastRow = { measure: Measure; year: number; /** 0 for January. */ month: number; values: Partial<Record<SeriesKey, number>> };
-export type BlsLine = { topic: BlsMatch["topic"]; summary: BlsSummary | null };
+export type BlsLine = { topic: BlsMatch["topic"]; summary: BlsSummary | null; /** The last six monthly prints, newest first (Economy tab); absent on copies kept before 2026-12-07. */ prints?: Print[] };
 export type YieldLine = { tenor: Tenor; now: number | null; weekAgo: number | null };
 export type BankLine = { bank: Bank; name: string; rate: number | null; asOf: string | null; changed: { date: string; from: number; to: number } | null; overnight: { date: string; value: number } | null };
 export type EiaLine = { id: EiaSeriesId; name: string; unit: string; page: string; latest: EiaPoint | null; prior: EiaPoint | null };
@@ -460,7 +461,13 @@ async function gather(now: number, deps: MacroExtraDeps): Promise<MacroExtra> {
       } catch {
         summary = null;
       }
-      return { topic: match.topic, summary };
+      let prints: Print[] = [];
+      try {
+        prints = Array.isArray(points) ? lastPrints(match.topic, points, 6) : [];
+      } catch {
+        prints = [];
+      }
+      return { topic: match.topic, summary, prints };
     });
     return { data: lines.some((line) => line.summary) ? lines : null, status: batch?.status, limit: batch?.limit === true };
   };

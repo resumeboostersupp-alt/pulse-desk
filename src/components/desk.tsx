@@ -122,6 +122,10 @@ import { FuturesExtra } from "@/components/futures-extra";
 import { Commodities } from "@/components/commodities";
 import { FxExtra } from "@/components/fx-extra";
 import { HoldingsExtra } from "@/components/holdings-extra";
+import { NewsByTicker } from "@/components/news-by-ticker";
+import { WeatherToday } from "@/components/weather-today";
+import { EconCalendar } from "@/components/econ-calendar";
+import { PoliticsGroups } from "@/components/politics-groups";
 import { NewsBoard } from "@/components/news-board";
 import { RevenueLag } from "@/components/revenue-lag";
 import { WeatherPickTables } from "@/components/weather-pick-tables";
@@ -954,6 +958,7 @@ export function Desk() {
           <Commodities />
         ) : tab === "events" ? (
           <div className="space-y-4">
+            <NewsByTicker />
             <NewsBoard />
             <AiAttention />
             <HealthSignals />
@@ -986,6 +991,7 @@ export function Desk() {
         ) : tab === "weather" ? (
           <>
             <WeatherPage cities={weather} />
+            <div className="mt-4"><WeatherToday cities={weather} /></div>
             <div className="mt-4"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></div>
           </>
         ) : tab === "props" ? (
@@ -996,10 +1002,11 @@ export function Desk() {
         ) : tab === "econ" ? (
           <>
             <Economy events={economy} />
+            <div className="mt-4"><EconCalendar events={economy} /></div>
             <div className="mt-4"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></div>
           </>
         ) : tab === "politics" ? (
-          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><PoliticsSweep2Card /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
+          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsGroups data={politics} /></div><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><PoliticsSweep2Card /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
         ) : tab === "picks" ? (
           <Picks />
         ) : tab === "exploder" ? (

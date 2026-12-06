@@ -354,6 +354,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:noaa-tides": H48, "feed:nws-afd": H48, "feed:nws-alerts": H48, "feed:okx-positioning": H48,
   "feed:polymarket-history": H48, "feed:sweep-paprika": H48, "feed:sweep-poly-politics": H48,
   "feed:sweep2-deribit-basis": H48, "feed:sweep2-okx-liq": H48,
+  "feed:fed-path": H48, "feed:news-moves": H48, "feed:politics-history": H48,
   // every few hours
   "feed:commod-curve": H72, "feed:commod-prices": H72, "feed:cpc-outlooks": H72, "feed:nhc-two": H72,
   "feed:sweep-kraken-oi": H72, "feed:sweep-okx-putcall": H72, "feed:sweep2-house-floor": H72, "feed:tftc-etf-flows": H72,
@@ -364,7 +365,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:sweep-dts-taxes": D4, "feed:sweep3-fdic": D4, "feed:sweep-eia930": D4, "feed:sweep-regsho": D4, "feed:sweep-treasury-fx": D4,
   "feed:sweep2-interest": D4, "feed:sweep2-snow": D4, "feed:sweep2-trials": D4, "feed:sweep2-usaspending": D4,
   "feed:sweep2-tele": D4, "feed:sweep2-fpi": D4, "feed:sweep-bls-extras": D4, "feed:census-eits": D4,
-  "feed:cfbd": D4, "feed:tmdb-films": D4, "feed:nass-crops": D10,
+  "feed:econ-calendar": D4, "feed:votehub-polls": H72, "feed:cfbd": D4, "feed:tmdb-films": D4, "feed:nass-crops": D10,
   // weekly releases
   "feed:commod-cftc": D10, "feed:commod-eia-gas": D10, "feed:commod-eia-petroleum": D10, "feed:eia-weekly": D10,
   "feed:sweep-cftc-mm": D10, "feed:sweep-cpc-nino": D10, "feed:sweep-h10": D10, "feed:sweep-nyfed-pd": D10,

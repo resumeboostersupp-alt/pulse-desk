@@ -1,0 +1,122 @@
+[
+{
+"slug": "who-will-be-the-next-prime-minister-of-israel-after-the-next-election",
+"title": "Prime Minister of Israel after the next election?",
+"endDate": "2026-10-28T03:59:00Z",
+"resolutionSource": "",
+"markets": [
+{
+"question": "Will Benjamin Netanyahu be the next Prime Minister of Israel?",
+"groupItemTitle": "Benjamin Netanyahu",
+"clobTokenIds": "[\"20006732765674855733524007935991362439352594042415161039767275461950712817548\", \"54533569528927082430133047556849600511985191158927477533124630301934489498530\"]",
+"outcomePrices": "[\"0.1095\", \"0.8905\"]",
+"closed": false,
+"resolutionSource": ""
+},
+{
+"question": "Will Naftali Bennett be the next Prime Minister of Israel?",
+"groupItemTitle": "Naftali Bennett",
+"clobTokenIds": "[\"58945936829392654397399777214757608864525173988558750256164021442231118224154\", \"39409206330527880169507414405291721950884951005340760541937649898052386499519\"]",
+"outcomePrices": "[\"0.008\", \"0.992\"]",
+"closed": false,
+"resolutionSource": ""
+},
+{
+"question": "Will Yair Lapid be the next Prime Minister of Israel?",
+"groupItemTitle": "Yair Lapid",
+"clobTokenIds": "[\"30912854850866302644106316438153629460678506137655559406260043509960678109607\", \"111793355166132295017239163560645146761744336187614021796771100619201573005168\"]",
+"outcomePrices": "[\"0.0005\", \"0.9995\"]",
+"closed": false,
+"resolutionSource": ""
+},
+{
+"question": "Will Gadi Eizenkot be the next Prime Minister of Israel?",
+"groupItemTitle": "Gadi Eizenkot",
+"clobTokenIds": "[\"52487256270918227930942830546248720603566203568229607048093730748840489555808\", \"1507744758511144558263623459899956467548763419522526462308518027912401299177\"]",
+"outcomePrices": "[\"0.8505\", \"0.1495\"]",
+"closed": false,
+"resolutionSource": ""
+}
+]
+},
+{
+"slug": "will-the-us-confirm-that-aliens-exist-before-2027",
+"title": "Will the US confirm that aliens exist by...?",
+"endDate": "2027-01-01T04:59:00Z",
+"resolutionSource": "",
+"markets": [
+{
+"question": "Will the US confirm that aliens exist by April 30?",
+"groupItemTitle": "April 30",
+"clobTokenIds": "[\"104268876692392276927761136131863837938711624325349351079707071243090842122607\", \"95952948466485448096619802212707686917250466639517343892457899612643786080728\"]",
+"outcomePrices": "[\"0\", \"1\"]",
+"closed": true,
+"resolutionSource": ""
+},
+{
+"question": "Will the US confirm that aliens exist by June 30?",
+"groupItemTitle": "June 30",
+"clobTokenIds": "[\"46812900989504880098357062882629805283165626694938174242352493727380998246351\", \"79271461689096588046442244003517649721120722929791668509110271864004020573472\"]",
+"outcomePrices": "[\"0\", \"1\"]",
+"closed": true,
+"resolutionSource": ""
+},
+{
+"question": "Will the US confirm that aliens exist by September 30?",
+"groupItemTitle": "September 30",
+"clobTokenIds": "[\"105069795193894788513793544317232573603113601482800430284884125529472460504203\", \"36187795093008220558219256261729424135850137511571634448544248306719357578130\"]",
+"outcomePrices": "[\"0\", \"1\"]",
+"closed": true,
+"resolutionSource": ""
+},
+{
+"question": "Will the US confirm that aliens exist by May 31?",
+"groupItemTitle": "May 31",
+"clobTokenIds": "[\"12389685960289535793784844547591626184160820043533024006256206890230791648531\", \"14610469786080462231417990007220962378400770437109203380723373332109029744810\"]",
+"outcomePrices": "[\"0\", \"1\"]",
+"closed": true,
+"resolutionSource": ""
+}
+]
+},
+{
+"slug": "next-french-presidential-election",
+"title": "Next French Presidential Election",
+"endDate": "2027-04-19T03:59:00Z",
+"resolutionSource": "",
+"markets": [
+{
+"question": "Will Marine Le Pen win the 2027 French presidential election?",
+"groupItemTitle": "Marine Le Pen",
+"clobTokenIds": "[\"55764212211467781322980371912612507865974994976253196346176314491480419639168\", \"5649717099758674861276159343380402289083378331461490840325685141994171250523\"]",
+"outcomePrices": "[\"0.4055\", \"0.5945\"]",
+"closed": false,
+"resolutionSource": "https://www.interieur.gouv.fr/"
+},
+{
+"question": "Will Jordan Bardella win the 2027 French presidential election?",
+"groupItemTitle": "Jordan Bardella",
+"clobTokenIds": "[\"1114938555853162662375805609341386795965961002028313810409954359771505507177\", \"39814929193752558825038669670647206213767631805507014416889259758143556745530\"]",
+"outcomePrices": "[\"0.0155\", \"0.9845\"]",
+"closed": false,
+"resolutionSource": "https://www.interieur.gouv.fr/"
+},
+{
+"question": "Will \u00c9ric Zemmour win the 2027 French presidential election?",
+"groupItemTitle": "\u00c9ric Zemmour",
+"clobTokenIds": "[\"51126599157451146230415396920771455069752975116525743821340393650626382714261\", \"90997833546019007990916014938756861651789144262105272333307948825561373623753\"]",
+"outcomePrices": "[\"0.0015\", \"0.9985\"]",
+"closed": false,
+"resolutionSource": "https://www.interieur.gouv.fr/"
+},
+{
+"question": "Will \u00c9douard Philippe win the 2027 French presidential election?",
+"groupItemTitle": "\u00c9douard Philippe",
+"clobTokenIds": "[\"84846382165343032223975853870946110241285484772019446686866815597350660955868\", \"80456575204440643570499123641511043765364487572502085512858581574010154701650\"]",
+"outcomePrices": "[\"0.0175\", \"0.9825\"]",
+"closed": false,
+"resolutionSource": "https://www.interieur.gouv.fr/"
+}
+]
+}
+]

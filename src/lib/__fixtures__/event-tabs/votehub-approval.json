@@ -1,0 +1,164 @@
+[
+{
+"id": "appdoname6dda3669",
+"poll_type": "approval",
+"sample_size": 1001,
+"population": "rv",
+"url": "https://americanresearchgroup.com/economy#11-21-2026",
+"created_at": "2026-11-25",
+"start_date": "2026-11-16",
+"end_date": "2026-11-21",
+"pollster": "American Research Group",
+"answers": [
+{
+"choice": "Approve",
+"pct": 30.0
+},
+{
+"choice": "Disapprove",
+"pct": 70.0
+}
+],
+"seat_name": null,
+"sponsors": [],
+"internal": false,
+"partisan": null,
+"subject": "Donald Trump"
+},
+{
+"id": "appdoname2ee0c27a",
+"poll_type": "approval",
+"sample_size": 1100,
+"population": "a",
+"url": "https://americanresearchgroup.com/economy#11-21-2026",
+"created_at": "2026-11-25",
+"start_date": "2026-11-16",
+"end_date": "2026-11-21",
+"pollster": "American Research Group",
+"answers": [
+{
+"choice": "Approve",
+"pct": 29.0
+},
+{
+"choice": "Disapprove",
+"pct": 68.0
+}
+],
+"seat_name": null,
+"sponsors": [],
+"internal": false,
+"partisan": null,
+"subject": "Donald Trump"
+},
+{
+"id": "appdonmor6b7cbfe9",
+"poll_type": "approval",
+"sample_size": 2201,
+"population": "rv",
+"url": "https://eyokley.com/read/outlook-2026-11-23/?return=%2Fread%2F%23archive",
+"created_at": "2026-11-25",
+"start_date": "2026-11-20",
+"end_date": "2026-11-22",
+"pollster": "Morning Consult",
+"answers": [
+{
+"choice": "Approve",
+"pct": 40.0
+},
+{
+"choice": "Disapprove",
+"pct": 57.0
+}
+],
+"seat_name": null,
+"sponsors": [],
+"internal": false,
+"partisan": null,
+"subject": "Donald Trump"
+},
+{
+"id": "appdonyoue3cb5b62",
+"poll_type": "approval",
+"sample_size": 1360,
+"population": "rv",
+"url": "https://d3nkl3psvxxpe9.cloudfront.net/documents/econTabReport_6RSfRkJ.pdf#page=19",
+"created_at": "2026-11-25",
+"start_date": "2026-11-20",
+"end_date": "2026-11-23",
+"pollster": "YouGov",
+"answers": [
+{
+"choice": "Approve",
+"pct": 35.0
+},
+{
+"choice": "Disapprove",
+"pct": 63.0
+}
+],
+"seat_name": null,
+"sponsors": [
+"The Economist"
+],
+"internal": false,
+"partisan": null,
+"subject": "Donald Trump"
+},
+{
+"id": "appdonyouac048b90",
+"poll_type": "approval",
+"sample_size": 1623,
+"population": "a",
+"url": "https://d3nkl3psvxxpe9.cloudfront.net/documents/econTabReport_6RSfRkJ.pdf#page=19",
+"created_at": "2026-11-25",
+"start_date": "2026-11-20",
+"end_date": "2026-11-23",
+"pollster": "YouGov",
+"answers": [
+{
+"choice": "Approve",
+"pct": 33.0
+},
+{
+"choice": "Disapprove",
+"pct": 63.0
+}
+],
+"seat_name": null,
+"sponsors": [
+"The Economist"
+],
+"internal": false,
+"partisan": null,
+"subject": "Donald Trump"
+},
+{
+"id": "appdonhar50f7c9aa",
+"poll_type": "approval",
+"sample_size": 2150,
+"population": "rv",
+"url": "https://harvardharrispoll.com/assets/uploads/2026/09/HHP_Nov2026_KeyResults.pdf",
+"created_at": "2026-12-03",
+"start_date": "2026-11-20",
+"end_date": "2026-11-23",
+"pollster": "HarrisX",
+"answers": [
+{
+"choice": "Approve",
+"pct": 41.0
+},
+{
+"choice": "Disapprove",
+"pct": 56.0
+}
+],
+"seat_name": null,
+"sponsors": [
+"Harvard CAPS"
+],
+"internal": false,
+"partisan": null,
+"subject": "Donald Trump"
+}
+]
