@@ -39,7 +39,6 @@ import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
 import { LiveMonitorPage } from "@/components/live-monitor";
 import { pickLine } from "@/lib/pick-record";
-import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
 import { loadEconomy, loadPolitics, type CardReadFull, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
 import { FACTORS } from "@/lib/factors";
 import { factorResults } from "@/lib/factor-results";
@@ -114,6 +113,8 @@ import { ListedDirectory } from "@/components/listed-directory";
 import { BOARD_COIN_IDS, futuresPageNote } from "@/lib/market-lists";
 import { NflDesk } from "@/components/nfl-desk";
 import { PriceAt } from "@/components/ui/price-at";
+import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
+import { sharedStreamClient } from "@/lib/stream-client";
 import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
 import { ImpliedMove } from "@/components/implied-move";
@@ -149,6 +150,7 @@ import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 
 // The exploder study is large and only read when its tab opens (audit L15).
+const OptionsChain = lazy(() => import("@/components/options-chain").then((m) => ({ default: m.OptionsChain })));
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
@@ -552,107 +554,72 @@ export function Desk() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Board prices ride the tab's shared stream (stream-client.ts): one Coinbase socket for the coins and one Yahoo
+  // socket for stocks, funds, futures and currencies, shared with every LiveQuote on the page. A stream that drops
+  // is retried with a growing wait; meanwhile the 15-second poll above keeps the board priced.
+  const paintTicks = useRef<() => void>(() => {});
+  paintTicks.current = () => {
+    setBoard((cur) => (cur ? cur.map((row) => {
+      const tick = liveTicks.current.get(row.id);
+      if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
+      const prev = priorClose.current.get(row.id);
+      return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
+    }) : cur));
+    setLiveIds(freshIds());
+  };
   useEffect(() => {
-    let ws: WebSocket | null = null;
-    let stop = false;
-    let retry = 0;
+    const client = sharedStreamClient();
+    if (!client) return;
+    const state = () => {
+      const map = (f: string): "connecting" | "live" | "down" => (f === "up" ? "live" : f === "down" || f === "gave up" ? "down" : "connecting");
+      setSocket(map(client.feedState("coinbase")));
+      setTape(map(client.feedState("yahoo")));
+    };
+    state();
+    return client.onStats(state);
+  }, []);
+  useEffect(() => {
+    const client = sharedStreamClient();
+    if (!client) return;
     let flush = 0;
-    const paint = () => {
-      flush = 0;
-      setBoard((cur) => (cur ? cur.map((row) => {
-        const tick = liveTicks.current.get(row.id);
-        if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
-        const prev = priorClose.current.get(row.id);
-        return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
-      }) : cur));
-      setLiveIds(freshIds());
-      setSocket("live");
+    const later = () => {
+      if (!flush) flush = window.setTimeout(() => {
+        flush = 0;
+        paintTicks.current();
+      }, 1000);
     };
-    const connect = () => {
-      if (stop) return;
-      ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
-      setSocket("connecting");
-      ws.onopen = () => {
-        ws?.send(JSON.stringify({ type: "subscribe", product_ids: COIN_IDS, channels: ["ticker"] }));
-      };
-      ws.onmessage = (event) => {
-        let msg: { type?: string; product_id?: string; price?: string; time?: string };
-        try {
-          msg = JSON.parse(String(event.data)) as typeof msg;
-        } catch {
-          return;
-        }
-        if (msg.type !== "ticker" || !msg.product_id || !msg.price) return;
-        const price = Number(msg.price);
-        if (!Number.isFinite(price)) return;
-        const asOf = msg.time ? Date.parse(msg.time) : Date.now();
-        liveTicks.current.set(msg.product_id, { price, asOf: Number.isFinite(asOf) ? asOf : Date.now() });
-        if (!flush) flush = window.setTimeout(paint, 1000);
-      };
-      ws.onclose = () => {
-        setSocket("down");
-        if (!stop) retry = window.setTimeout(connect, 3000);
-      };
-    };
-    connect();
+    const stops = COIN_IDS.map((id) => client.watch("coinbase", id, (q) => {
+      liveTicks.current.set(id, { price: q.price, asOf: q.asOf });
+      later();
+    }));
     return () => {
-      stop = true;
-      window.clearTimeout(retry);
       window.clearTimeout(flush);
-      ws?.close();
+      for (const stop of stops) stop();
     };
-     
   }, []);
 
-  // Stocks, funds, futures and currencies: one socket for every row on the board.
+  // Stocks, funds, futures and currencies: every row on the board.
   const feedKey = (board ?? []).filter((quote) => quote.kind !== "crypto" && quote.feed).map((quote) => `${quote.feed}>${quote.id}`).join(",");
   useEffect(() => {
-    if (!feedKey) return;
+    const client = sharedStreamClient();
+    if (!feedKey || !client) return;
     const byFeed = new Map(feedKey.split(",").map((pair) => pair.split(">") as [string, string]));
-    let ws: WebSocket | null = null;
-    let stop = false;
-    let retry = 0;
     let flush = 0;
-    const paint = () => {
-      flush = 0;
-      setBoard((cur) => (cur ? cur.map((row) => {
-        const tick = liveTicks.current.get(row.id);
-        if (!tick || (row.asOf != null && tick.asOf < row.asOf)) return row;
-        const prev = priorClose.current.get(row.id);
-        return prev ? { ...row, price: tick.price, asOf: tick.asOf, change: tick.price / prev - 1 } : { ...row, price: tick.price, asOf: tick.asOf };
-      }) : cur));
-      setLiveIds(freshIds());
-    };
-    const connect = () => {
-      if (stop) return;
-      ws = new WebSocket(LIVE_FEED_URL);
-      setTape("connecting");
-      ws.onopen = () => {
-        setTape("live");
-        ws?.send(JSON.stringify({ subscribe: [...byFeed.keys()] }));
-      };
-      ws.onmessage = (event) => {
-        const tick = readFrame(String(event.data));
-        const id = tick ? byFeed.get(tick.id) : undefined;
-        if (!tick || !id) return;
-        liveTicks.current.set(id, { price: tick.price, asOf: tick.time });
-        const prev = previousClose(tick);
-        if (prev) priorClose.current.set(id, prev);
-        if (!flush) flush = window.setTimeout(paint, 1000);
-      };
-      ws.onclose = () => {
-        setTape("down");
-        if (!stop) retry = window.setTimeout(connect, 5000);
-      };
-    };
-    connect();
+    const stops = [...byFeed].map(([feed, id]) => client.watch("yahoo", feed, (q) => {
+      liveTicks.current.set(id, { price: q.price, asOf: q.asOf });
+      if (q.change != null && q.change > -0.999) {
+        const prev = q.price / (1 + q.change);
+        if (Number.isFinite(prev) && prev > 0) priorClose.current.set(id, prev);
+      }
+      if (!flush) flush = window.setTimeout(() => {
+        flush = 0;
+        paintTicks.current();
+      }, 1000);
+    }));
     return () => {
-      stop = true;
-      window.clearTimeout(retry);
       window.clearTimeout(flush);
-      ws?.close();
+      for (const stop of stops) stop();
     };
-     
   }, [feedKey]);
 
   // Reopening a market read in the last ten minutes shows the series already held instead of clearing it and reading
@@ -788,6 +755,23 @@ export function Desk() {
   }, [moreOpen]);
   const here = NAV.find((group) => group.items.some((item) => item.id === tab));
   const tapeLine = liveIds.length ? `${liveIds.length} markets streaming` : tape === "live" ? "Connected · markets closed" : "No live tape";
+  // The header's stream line counts the board's own sockets and the shared stream (stream-client.ts) once each.
+  const boardLive = (() => {
+    const live = new Set(liveIds);
+    const stocks: string[] = [];
+    const coins: string[] = [];
+    for (const row of board ?? []) {
+      if (!live.has(row.id)) continue;
+      if (row.kind === "crypto") coins.push(row.id);
+      else stocks.push(row.feed ?? row.id);
+    }
+    let newest: number | null = null;
+    for (const id of liveIds) {
+      const t = liveTicks.current.get(id)?.asOf;
+      if (t != null && (newest == null || t > newest)) newest = t;
+    }
+    return { stocks, coins, newestTickAt: newest };
+  })();
   const failed = health.filter((line) => line.endsWith("failed"));
   const feeds = (
     <>
@@ -815,7 +799,9 @@ export function Desk() {
           </span>
           <span>
             <span className="block text-base font-semibold tracking-tight">Pulse Desk</span>
-            <span className="block font-mono text-xs text-muted">{tapeLine}</span>
+            <StreamStatusLine extra={boardLive} />
+            {(tape === "down" || socket === "down") && <span className="block text-xs text-down">{tape === "down" ? "Board stock stream" : "Board coin stream"} down, reconnecting — board prices fall back to a 15-second poll</span>}
+            {!liveIds.length && tape === "live" && <span className="block font-mono text-xs text-muted">{tapeLine}</span>}
           </span>
         </button>
         <nav aria-label="Sections" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3">
@@ -1030,6 +1016,7 @@ export function Desk() {
         ) : tab === "options" ? (
           <>
             <BigCallsToday />
+            <Suspense fallback={null}><OptionsChain pickable /></Suspense>
             <OptionsActivity />
             <OptionsLeanTabEvidence />
             <SentimentToday />
@@ -1202,7 +1189,7 @@ export function Desk() {
                       </h1>
                     </div>
                     <p className="font-mono text-2xl">
-                      {headPrice != null ? fmt(headPrice) : "–"}
+                      <LiveQuote id={selected.kind === "crypto" ? selected.id : (selected.feed ?? selected.id)} kind={selected.kind} fallback={{ price: headPrice, asOf: board?.find((q) => q.id === selected.id)?.asOf ?? (series && series.id === selected.id ? series.asOf : null) }} />
                       <span className={`ml-2 text-sm ${(headChange ?? 0) >= 0 ? "text-up" : "text-down"}`}>
                         {headPrice != null && headChange != null && Number.isFinite(headChange) ? pct(headChange) : "–"}
                       </span>
@@ -1303,6 +1290,7 @@ export function Desk() {
                       <div className="mb-4">
                         <ImpliedMove symbol={selected.symbol} price={headPrice} />
                       </div>
+                      <Suspense fallback={null}><OptionsChain symbol={selected.symbol} /></Suspense>
                       <OptionsFlowCard symbol={selected.symbol} />
                       <OptionsLeanCard symbol={selected.symbol} />
                       <SentimentCard symbol={selected.symbol} />

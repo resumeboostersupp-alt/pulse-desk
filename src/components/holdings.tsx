@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LiveQuote } from "@/components/ui/live-quote";
 import { CatalystChip } from "@/components/catalysts";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSeries, type Quote, type Series } from "@/lib/market.functions";
@@ -149,7 +150,7 @@ function HoldingCard({
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Now</p>
-          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums sm:text-lg">{read ? fmt(read.last, digits(read.last)) : failed ? "No data" : "–"}</p>
+          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums sm:text-lg">{read ? (holding.kind === "equity" || holding.kind === "crypto" ? <LiveQuote id={holding.id} kind={holding.kind} fallback={{ price: read.last, asOf: read.at }} digits={digits(read.last)} /> : fmt(read.last, digits(read.last))) : failed ? "No data" : "–"}</p>
           {read && <p className="truncate text-[11px] text-muted" suppressHydrationWarning>{read.source}{read.at != null && Number.isFinite(read.at) ? `, ${priceWhen(read.at)}` : ""}</p>}
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">

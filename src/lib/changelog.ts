@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Streaming prices on every chart and holding, one shared connection per feed, and a full option chain with greeks",
+    changes: [
+      { kind: "feature", text: "Prices on the board, every market page and Holdings now follow one shared stream per browser tab: one Yahoo connection for stocks, funds, futures and currencies, and one Coinbase connection for coins, instead of a connection per panel. A price asks for ticks only while it is on screen and stops when it scrolls away. While trades keep arriving it shows \"Live\" with a pulse; otherwise it shows how old the last trade is. Ticks before the open, after the close or overnight are labelled Pre-market, After hours or Overnight." },
+      { kind: "feature", text: "The side panel now reads \"Live: N stocks, M coins streaming · last tick 1 s ago\". If a stream drops it says which one and that those prices fall back to the 15-second poll while it reconnects (with a growing wait)." },
+      { kind: "feature", text: "Options tab and every stock page: a full option chain from Alpaca for each expiry in the next 120 days. It shows the strike ladder with bid, ask, last, volume, open interest, implied volatility, delta, gamma, theta and vega (each quote with its time), the at-the-money IV, put/call volume and open-interest ratios, the move the at-the-money straddle prices, an IV term-structure chart, and unusual activity (today's volume above yesterday's open interest). It refreshes every 15 seconds while it is on screen in market hours." },
+      { kind: "data", text: "The chain uses Alpaca's free indicative feed. Alpaca calls it a derivative of the OPRA feed: its quotes are not the consolidated OPRA quote and its trades are 15 minutes late, so the chain is labelled that way and is never called real time. Open interest is the previous day's figure, from Alpaca's contracts list. All of it is display only: no pick, score or registered test uses it." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Economy, Politics, Weather and News: a release calendar, the Fed path, races grouped with price history, today's ladders against the thermometer, and headlines by company",
     changes: [
       { kind: "feature", text: "Economy: a calendar of the next 14 days of releases from the agencies' own schedules (the Fed's meeting table, BEA's release dates, the Census Bureau's calendar, the weekly jobless-claims rule), each with the Kalshi market that settles on it, its price, volume and read time. The Bureau of Labor Statistics' schedule page refuses this site, so a CPI or jobs release shows only when a listed market closes on it, and says so. Polymarket's economic questions are not read on this tab." },

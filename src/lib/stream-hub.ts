@@ -1,0 +1,195 @@
+// The pure parts of the shared price stream (src/lib/stream-client.ts): which symbols each feed should carry while
+// they are on screen, the subscribe and unsubscribe messages each feed expects, whether a price is live, the
+// extended-hours label, and the header's status line. Nothing here opens a socket, so every rule is tested with
+// fixtures (src/lib/stream-hub.test.ts).
+//
+// Feeds (both keyless, read in the browser):
+//   yahoo     wss://streamer.finance.yahoo.com (stocks, funds, futures, currencies, indexes). Unofficial; protobuf ticks
+//             decoded by live-feed.ts. Each tick carries the trade time and a session field (pre, regular, after hours).
+//   coinbase  wss://ws-feed.exchange.coinbase.com, ticker channel (coins). Each tick carries the trade time.
+
+export type StreamSource = "yahoo" | "coinbase";
+
+/** A price is shown as "Live" only while its own trade time is this recent. */
+export const STREAM_LIVE_MS = 60_000;
+
+/**
+ * Reference counts of who wants which symbol. Two rows showing AAPL on one page share one subscription; the symbol is
+ * dropped only when the last row showing it scrolls away or unmounts.
+ */
+export class SubscriptionBook {
+  private counts = new Map<string, number>();
+
+  private key(source: StreamSource, id: string) {
+    return `${source}|${id}`;
+  }
+
+  /** Returns true when this is the first watcher (the symbol needs subscribing). */
+  add(source: StreamSource, id: string): boolean {
+    const k = this.key(source, id);
+    const n = this.counts.get(k) ?? 0;
+    this.counts.set(k, n + 1);
+    return n === 0;
+  }
+
+  /** Returns true when this was the last watcher (the symbol can be unsubscribed). Removing an unknown symbol is a no-op. */
+  remove(source: StreamSource, id: string): boolean {
+    const k = this.key(source, id);
+    const n = this.counts.get(k) ?? 0;
+    if (n <= 1) {
+      const had = n === 1;
+      this.counts.delete(k);
+      return had;
+    }
+    this.counts.set(k, n - 1);
+    return false;
+  }
+
+  watchers(source: StreamSource, id: string): number {
+    return this.counts.get(this.key(source, id)) ?? 0;
+  }
+
+  /** Every symbol at least one watcher wants from this feed, sorted. */
+  wanted(source: StreamSource): string[] {
+    const prefix = `${source}|`;
+    return [...this.counts.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length)).sort();
+  }
+}
+
+/**
+ * What to send so a socket that has been told `sent` ends up carrying exactly `wanted`. After a reconnect `sent` is
+ * empty, so everything wanted is subscribed again. Blanks and repeats are dropped.
+ */
+export function diffSubscriptions(sent: Iterable<string>, wanted: Iterable<string>): { add: string[]; drop: string[] } {
+  const have = new Set([...sent].filter(Boolean));
+  const want = new Set([...wanted].map((s) => s.trim()).filter(Boolean));
+  return { add: [...want].filter((s) => !have.has(s)).sort(), drop: [...have].filter((s) => !want.has(s)).sort() };
+}
+
+/** Most symbols in one subscribe message. */
+export const PER_MESSAGE = 100;
+
+/** The JSON messages a feed expects for a change, split into messages of at most PER_MESSAGE symbols. */
+export function subscriptionFrames(source: StreamSource, change: { add: readonly string[]; drop: readonly string[] }, perMessage = PER_MESSAGE): string[] {
+  const out: string[] = [];
+  const parts = (list: readonly string[]) => {
+    const step = Math.max(1, Math.floor(perMessage));
+    const chunks: string[][] = [];
+    for (let i = 0; i < list.length; i += step) chunks.push(list.slice(i, i + step));
+    return chunks;
+  };
+  for (const part of parts(change.drop)) out.push(source === "yahoo" ? JSON.stringify({ unsubscribe: part }) : JSON.stringify({ type: "unsubscribe", product_ids: part, channels: ["ticker"] }));
+  for (const part of parts(change.add)) out.push(source === "yahoo" ? JSON.stringify({ subscribe: part }) : JSON.stringify({ type: "subscribe", product_ids: part, channels: ["ticker"] }));
+  return out;
+}
+
+/** One streamed price as the page holds it. */
+export type StreamQuote = {
+  id: string;
+  source: StreamSource;
+  price: number;
+  /** The trade time the feed gave, ms. */
+  asOf: number;
+  /** When this browser received it, ms. */
+  receivedAt: number;
+  /** Yahoo's session field: 0 pre-market, 1 regular hours, 2 after hours, 3 overnight/extended. Null for coins. */
+  session: number | null;
+  /** Change from the previous close (Yahoo) or from 24 hours ago (Coinbase), as a fraction; null when not sent. */
+  change: number | null;
+};
+
+/** Keeps the newer of two ticks for one symbol (ticks can arrive out of order across a reconnect). */
+export function newerQuote(cur: StreamQuote | undefined, next: StreamQuote): StreamQuote {
+  if (!Number.isFinite(next.price) || next.price <= 0) return cur ?? next;
+  if (cur && next.asOf < cur.asOf) return cur;
+  return next;
+}
+
+/** Live while the tick's own trade time is under STREAM_LIVE_MS old. A tick dated in the future (clock skew) counts as now. */
+export function isLive(quote: Pick<StreamQuote, "asOf"> | null | undefined, now: number, liveMs = STREAM_LIVE_MS): boolean {
+  if (!quote || !Number.isFinite(quote.asOf)) return false;
+  return now - quote.asOf < liveMs;
+}
+
+/** The label for a tick outside regular hours, or null in regular hours / for coins. */
+export function sessionLabel(session: number | null | undefined): string | null {
+  if (session === 0) return "Pre-market";
+  if (session === 2) return "After hours";
+  if (session === 3) return "Overnight";
+  return null;
+}
+
+/** Picks the price to show: the streamed tick when it is newer than the page's own (polled or stored) price. */
+export function pickPrice(stream: StreamQuote | null | undefined, fallback: { price: number | null | undefined; asOf: number | null | undefined } | null | undefined): { price: number | null; asOf: number | null; from: "stream" | "page" } {
+  const fp = fallback?.price != null && Number.isFinite(fallback.price) && fallback.price > 0 ? fallback.price : null;
+  const fa = fallback?.asOf != null && Number.isFinite(fallback.asOf) ? fallback.asOf : null;
+  if (stream && (fp == null || fa == null || stream.asOf >= fa)) return { price: stream.price, asOf: stream.asOf, from: "stream" };
+  return { price: fp, asOf: fa, from: "page" };
+}
+
+export type FeedState = "idle" | "connecting" | "up" | "down" | "gave up";
+
+export type StreamStats = {
+  /** Stocks, funds, futures, currencies with a tick under STREAM_LIVE_MS old. */
+  stocks: number;
+  coins: number;
+  /** Symbols being asked for from each feed. */
+  wantedStocks: number;
+  wantedCoins: number;
+  newestTickAt: number | null;
+  feeds: Record<StreamSource, FeedState>;
+  /** The live symbols themselves, so the header can merge them with the board's own sockets without counting twice. */
+  liveIds: { yahoo: string[]; coinbase: string[] };
+};
+
+/** Counts the live symbols per feed from the held quotes. */
+export function countLive(quotes: Iterable<StreamQuote>, wanted: { yahoo: ReadonlySet<string>; coinbase: ReadonlySet<string> }, now: number): { stocks: number; coins: number; newestTickAt: number | null; liveIds: { yahoo: string[]; coinbase: string[] } } {
+  const yahoo: string[] = [];
+  const coinbase: string[] = [];
+  let newest: number | null = null;
+  for (const q of quotes) {
+    if (!wanted[q.source].has(q.id)) continue;
+    if (newest == null || q.receivedAt > newest) newest = q.receivedAt;
+    if (!isLive(q, now)) continue;
+    (q.source === "yahoo" ? yahoo : coinbase).push(q.id);
+  }
+  return { stocks: yahoo.length, coins: coinbase.length, newestTickAt: newest, liveIds: { yahoo: yahoo.sort(), coinbase: coinbase.sort() } };
+}
+
+const FEED_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stock stream", coinbase: "Coinbase coin stream" };
+
+function agoText(ms: number): string {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return `${s} s ago`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m} min ago`;
+  return `${Math.round(m / 60)} h ago`;
+}
+
+/** Symbols streamed by the board's own sockets (desk.tsx), in feed symbols, merged into the header's counts. */
+export type ExtraLive = { stocks: readonly string[]; coins: readonly string[]; newestTickAt: number | null };
+
+/**
+ * The header's status line, e.g. "Live: 12 stocks, 3 coins streaming · last tick 1 s ago". A feed that is down or has
+ * been given up on is named, with the fallback: "Yahoo stock stream down — those prices fall back to a 15-second poll".
+ * `extra` adds symbols streamed by the board's own sockets; a symbol streamed by both is counted once.
+ */
+export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraLive): { text: string; problems: string[] } {
+  const stocks = new Set([...stats.liveIds.yahoo, ...(extra?.stocks ?? [])]).size;
+  const coins = new Set([...stats.liveIds.coinbase, ...(extra?.coins ?? [])]).size;
+  const newest = Math.max(stats.newestTickAt ?? 0, extra?.newestTickAt ?? 0) || null;
+  const problems: string[] = [];
+  for (const source of ["yahoo", "coinbase"] as const) {
+    const state = stats.feeds[source];
+    const asked = source === "yahoo" ? stats.wantedStocks : stats.wantedCoins;
+    if (!asked) continue;
+    if (state === "down") problems.push(`${FEED_NAME[source]} down, reconnecting — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
+    if (state === "gave up") problems.push(`${FEED_NAME[source]} stopped answering — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
+  }
+  const parts: string[] = [];
+  if (stocks) parts.push(`${stocks} ${stocks === 1 ? "stock" : "stocks"}`);
+  if (coins) parts.push(`${coins} ${coins === 1 ? "coin" : "coins"}`);
+  const head = parts.length ? `Live: ${parts.join(", ")} streaming` : "Live: nothing streaming";
+  const tail = newest != null ? ` · last tick ${agoText(now - newest)}` : "";
+  return { text: head + tail, problems };
+}
