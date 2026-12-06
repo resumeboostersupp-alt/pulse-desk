@@ -30,6 +30,8 @@ export const Route = createFileRoute("/api/collect")({
           // A read-only look at what was written down, for checking a record. Runs nothing.
           if (params.get("only") === "props-book-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-book-line.server")).exportPropsBookLine(await getSql())); }
           if (params.get("only") === "props-gate-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-gate.server")).exportPropsGate(await getSql())); }
+          // Read-only database audit for the owner: catalog and statistics reads, changes nothing.
+          if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {
             const { getSql } = await import("@/lib/db");
