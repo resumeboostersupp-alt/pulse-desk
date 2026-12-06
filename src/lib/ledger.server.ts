@@ -1043,6 +1043,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
       const turn = await sql.query(`insert into kv (key, value, at) values ('props-gate-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - interval '6 hours' returning key`);
       return turn.length ? (await import("@/lib/props-gate.server")).collectPropsGate(sql) : "props gate waits its turn";
     },
+    // Forward record 2026-12-07-props-usage-matchup-forward: at most once an hour (its own kv turn), no outside request of its own.
+    "props agree": async () => (await import("@/lib/props-agree.server")).collectPropsAgree(sql),
+    "grade props agree": async () => (await import("@/lib/props-agree.server")).gradePropsAgree(sql),
     scan: (until) => collectScreen(sql, options.forceScan === true, until),
     premarket: async () => (await import("@/lib/premarket.server")).collectPremarket(sql),
     halts: async () => (await import("@/lib/halts.server")).collectHalts(sql),

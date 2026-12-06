@@ -7,6 +7,9 @@
 //   nextgen_stats/ngs_{receiving,passing,rushing}.csv.gz   all seasons in one file; only this season's rows are kept
 // The three Next Gen files are optional: any that does not finish inside the time budget is left out and named.
 //
+// The same statistics rows also give the props page its week-by-week usage and what each defense gave up to each
+// position (nflverse-props.ts); the reader hands them over in `props`, and the loader stores them under their own key.
+//
 // These are facts about games already played. Nothing here is a projection, and nothing on this site's player
 // projections reads this file.
 
@@ -170,6 +173,8 @@ export type UsagePlayer = {
   ngs?: NgsLine;
 };
 
+import { propsUsage, type PropsUsage } from "./nflverse-props.ts";
+
 export type UsageSummary = {
   season: number;
   /** The latest week with any player statistics, and how many teams have a game in it so far. */
@@ -180,11 +185,15 @@ export type UsageSummary = {
   players: UsagePlayer[];
   /** Files that could not be read in time, in plain words. */
   leftOut: string[];
+  /** Week-by-week usage and defense against position for the props page; split off and stored under its own key. */
+  props?: PropsUsage;
 };
 
 export type SnapRow = { pfr: string; name: string; pos: string; team: string; week: number; snaps: number; pct: number };
 export type StatRow = {
   id: string; name: string; pos: string; team: string; week: number;
+  /** The defense faced that week (opponent_team). */
+  opp?: string;
   targets: number; targetShare: number | null; carries: number; airYards: number; receptions: number; recYards: number; rushYards: number; tds: number;
   passAtt: number; passYards: number; passTds: number;
 };
@@ -322,7 +331,7 @@ export function summarize(season: number, snaps: SnapRow[], stats: StatRow[], ng
     players.push(out);
   }
   players.sort((a, b) => (b.week.snapPct ?? -1) - (a.week.snapPct ?? -1) || a.name.localeCompare(b.name));
-  return { season, week, teamsInWeek: teams.size, snapWeek, players, leftOut };
+  return { season, week, teamsInWeek: teams.size, snapWeek, players, leftOut, ...(stats.length ? { props: propsUsage(stats, snaps, week) } : {}) };
 }
 
 // ---------------------------------------------------------------- reading the files
@@ -402,7 +411,7 @@ export async function readNflverseUsage(season: number, opts: { fetch?: FetchLik
   try {
     const statsJob = readCsv(statsUrl(season), (col) => {
       const c = {
-        id: col("player_id"), name: col("player_display_name"), pos: col("position"), team: col("team"), week: col("week"),
+        id: col("player_id"), name: col("player_display_name"), pos: col("position"), team: col("team"), opp: col("opponent_team"), week: col("week"),
         targets: col("targets"), share: col("target_share"), carries: col("carries"), air: col("receiving_air_yards"), rec: col("receptions"),
         recYds: col("receiving_yards"), rushYds: col("rushing_yards"), rushTd: col("rushing_tds"), recTd: col("receiving_tds"),
         att: col("attempts"), passYds: col("passing_yards"), passTd: col("passing_tds"),
@@ -412,7 +421,7 @@ export async function readNflverseUsage(season: number, opts: { fetch?: FetchLik
         const week = Number(r[c.week]);
         if (!Number.isInteger(week) || week < 1 || !r[c.id]) return;
         stats.push({
-          id: r[c.id], name: r[c.name] ?? "", pos: r[c.pos], team: r[c.team] ?? "", week,
+          id: r[c.id], name: r[c.name] ?? "", pos: r[c.pos], team: r[c.team] ?? "", opp: r[c.opp] ?? "", week,
           targets: num(r[c.targets]), targetShare: numOrNull(r[c.share]), carries: num(r[c.carries]), airYards: num(r[c.air]), receptions: num(r[c.rec]),
           recYards: num(r[c.recYds]), rushYards: num(r[c.rushYds]), tds: num(r[c.rushTd]) + num(r[c.recTd]),
           passAtt: num(r[c.att]), passYards: num(r[c.passYds]), passTds: num(r[c.passTd]),

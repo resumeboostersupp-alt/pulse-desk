@@ -75,7 +75,6 @@ import { CombineNote } from "@/components/combine-note";
 import { PORTFOLIO_ASSETS, RULES } from "@/lib/portfolio";
 import { loadPortfolio, type PortfolioNow } from "@/lib/portfolio.functions";
 import { portfolioResults } from "@/lib/portfolio-results";
-import { PROP_INFO } from "@/lib/props";
 import { recommendEvent, type Recommendation } from "@/lib/recommend";
 import { loadProps, type PropBoard } from "@/lib/props.functions";
 import { propsResults } from "@/lib/props-results";
@@ -109,7 +108,6 @@ import { CryptoBoard } from "@/components/crypto-board";
 import { ListedDirectory } from "@/components/listed-directory";
 import { BOARD_COIN_IDS, futuresPageNote } from "@/lib/market-lists";
 import { NflDesk } from "@/components/nfl-desk";
-import { NflPropsContext } from "@/components/nfl-props-context";
 import { PriceAt } from "@/components/ui/price-at";
 import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
@@ -136,6 +134,7 @@ import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
 import { changeSince, groupAverages, printAge, rangeStats, relativeChange, signedPct, sortQuotes, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
+import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 
 // The exploder study is large and only read when its tab opens (audit L15).
@@ -983,8 +982,8 @@ export function Desk() {
           </>
         ) : tab === "props" ? (
           <>
-            <PropsPage board={props} />
-            <div className="mt-4"><NflPropsContext /></div>
+            <PropsWeek board={props} />
+            <div className="mt-4"><PropsPage board={props} /></div>
           </>
         ) : tab === "econ" ? (
           <>
@@ -4207,27 +4206,8 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
   );
 }
 
-/** A yes-or-no line as a pick: which side is likelier, and how likely. */
-const sidePick = (p: number) => `${p >= 0.5 ? "Yes" : "No"} ${crowdPct(Math.max(p, 1 - p))}`;
-
 function PropsPage({ board }: { board: PropBoard | null }) {
   const r = propsResults;
-  const now = useNow();
-  const [stat, setStat] = useState<string>("all");
-  const [byGap, setByGap] = useState(false);
-  const stats = [...new Set((board?.games ?? []).flatMap((game) => game.rows.map((row) => row.stat)))];
-  // A game that kicked off after the read is left out, so no in-game line is shown as a pre-game price (audit M11).
-  const games = (board?.games ?? [])
-    .filter((game) => !game.when || !Number.isFinite(Date.parse(game.when)) || Date.parse(game.when) > now)
-    .map((game) => {
-      const rows = game.rows.filter((row) => stat === "all" || row.stat === stat);
-      return { ...game, rows: byGap ? rows.filter((row) => row.ours != null).sort((a, b) => Math.abs((b.ours ?? 0) - b.crowd) - Math.abs((a.ours ?? 0) - a.crowd)) : rows };
-    })
-    .filter((game) => game.rows.length);
-  const kickoff = (iso: string) => {
-    const min = Math.round((Date.parse(iso) - now) / 60_000);
-    return !Number.isFinite(min) ? "" : min < 60 ? ` · in ${min} min` : min < 48 * 60 ? ` · in ${Math.round(min / 60)} h` : ` · in ${Math.round(min / 1440)} days`;
-  };
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -4235,8 +4215,8 @@ function PropsPage({ board }: { board: PropBoard | null }) {
           <p className="text-xs uppercase tracking-wider text-muted">NFL props</p>
           <Badge tone="none">Crowd is ahead</Badge>
         </div>
-        <h1 className="mt-1 text-2xl font-semibold">Player lines: the crowd's odds and ours</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">Each player's line for games that have not kicked off, with the crowd's pick next to ours.</p>
+        <h2 className="mt-1 text-xl font-semibold">How the site's props model has scored</h2>
+        <p className="mt-2 max-w-3xl text-sm text-muted">The lines above show this model's figure as context only: on settled lines it did worse than the crowd's price.</p>
         <Fold summary="How this works" hint="the model and its score" className="mt-3" inset>
           <p className="text-sm text-muted">
             Only games that have not kicked off are listed. For each player the page shows the contract priced nearest to even money, which is his line, with what people are paying and what this site's model gives it. The model works from the player's own earlier games this season and is then corrected for being too sure of itself. It does not know about injuries, weather or the opponent.
@@ -4262,64 +4242,6 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         />
         {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString()} contracts with a tight quote are open.</p>}
       </section>
-      {board?.readAt && (
-        <p className="text-xs text-muted">
-          Prices <ReadAt at={board.readAt} every="10 min" />
-        </p>
-      )}
-      {!board && <p className="text-sm text-muted">Loading open prop contracts…</p>}
-      {board && !board.games.length && <p className="text-sm text-muted">No game that has yet to kick off has prop contracts with a tight quote right now.</p>}
-      {board && board.games.length > 0 && (
-        <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Filter and order">
-          <button type="button" onClick={() => setStat("all")} aria-pressed={stat === "all"} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${stat === "all" ? "border-primary text-primary" : "border-border text-muted"}`}>Every stat</button>
-          {stats.map((id) => (
-            <button key={id} type="button" onClick={() => setStat(id)} aria-pressed={stat === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${stat === id ? "border-primary text-primary" : "border-border text-muted"}`}>{PROP_INFO[id as keyof typeof PROP_INFO]?.label ?? id}</button>
-          ))}
-          <button type="button" onClick={() => setByGap((on) => !on)} aria-pressed={byGap} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${byGap ? "border-primary text-primary" : "border-border text-muted"}`}>{byGap ? "Widest gap first (rows with our figure)" : "Order by gap, ours − crowd"}</button>
-        </div>
-      )}
-      {board && board.games.length > 0 && !games.length && <p className="text-sm text-muted">No line matches; any game that has kicked off since the read is left out.</p>}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {games.map((game) => (
-          <section key={game.key} className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <h2 className="text-sm font-medium">{game.label}</h2>
-              <p className="font-mono text-xs text-muted" suppressHydrationWarning>
-                {game.when ? `Kicks off ${new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${kickoff(game.when)}` : game.day}
-              </p>
-            </div>
-            <div className="max-h-[30rem] overflow-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="sticky top-0 bg-surface text-xs uppercase tracking-wider text-muted">
-                  <tr className="border-b border-border">
-                    <th className="px-4 py-2 font-medium">Player</th>
-                    <th className="hidden px-2 py-2 font-medium sm:table-cell">Line</th>
-                    <th className="px-2 py-2 text-right font-medium">Crowd pick</th>
-                    <th className="px-2 py-2 text-right font-medium">Our pick</th>
-                    <th className="hidden px-4 py-2 text-right font-medium sm:table-cell">Season avg</th>
-                  </tr>
-                </thead>
-                <tbody className="font-mono text-xs">
-                  {game.rows.map((row) => (
-                    <tr key={row.ticker} className="border-t border-border">
-                      <td className="px-4 py-2 font-sans">
-                        {row.player}
-                        {row.team ? <span className="ml-2 font-mono text-xs text-muted">{row.team}</span> : null}
-                        {/* On a phone the line and the season average ride under the name. */}
-                        <span className="block font-mono text-[11px] text-muted sm:hidden">{row.threshold}+ {PROP_INFO[row.stat].unit} · avg {row.average == null ? "–" : `${row.average.toFixed(1)} in ${row.games}`}</span>
-                      </td>
-                      <td className="hidden px-2 py-2 sm:table-cell">{row.threshold}+ {PROP_INFO[row.stat].unit}<span className="block font-sans text-xs text-muted">{PROP_INFO[row.stat].label}</span></td>
-                      <td className="px-2 py-2 text-right text-primary">{sidePick(row.crowd)}</td>
-                      <td className={`px-2 py-2 text-right ${row.ours != null && row.ours >= 0.5 !== row.crowd >= 0.5 ? "font-semibold text-fg" : ""}`}>{row.ours == null ? <span className="font-sans text-muted">none (too few games)</span> : sidePick(row.ours)}</td>
-                      <td className="hidden px-4 py-2 text-right text-muted sm:table-cell">{row.average == null ? "–" : `${row.average.toFixed(1)} in ${row.games}`}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        ))}
-      </div>
       <PickScore group="Props" />
       <PropsBook />
     </div>
