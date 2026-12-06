@@ -71,3 +71,24 @@ test("sourceTime: zero, missing and pre-2000 times are null", () => {
   assert.equal(sourceTime(1000), null);
   assert.equal(sourceTime(Date.parse("2026-12-05T00:00:00Z")), Date.parse("2026-12-05T00:00:00Z"));
 });
+
+test("open, volume, splits and dividends are read when the answer gives them; an open outside the day's range is bounded", () => {
+  const got = parseYahooDaily({
+    chart: {
+      result: [
+        {
+          meta: {},
+          timestamp: [1000, 87400],
+          events: { splits: { a: { date: 87400, numerator: 4, denominator: 1 } }, dividends: { b: { date: 1000, amount: 0.25 }, c: { date: 5, amount: 0 } } },
+          indicators: { quote: [{ open: [9.5, 30], high: [11, 12], low: [9, 10], close: [10, 11], volume: [500, null] }] },
+        },
+      ],
+    },
+  })!;
+  assert.equal(got.bars[0].o, 9.5);
+  assert.equal(got.bars[0].v, 500);
+  assert.equal(got.bars[1].o, 12);
+  assert.equal(got.bars[1].v, undefined);
+  assert.deepEqual(got.events.splits, [{ t: 87400_000, ratio: 4 }]);
+  assert.deepEqual(got.events.dividends, [{ t: 1000_000, amount: 0.25 }]);
+});

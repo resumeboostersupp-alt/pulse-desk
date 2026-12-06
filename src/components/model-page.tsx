@@ -19,6 +19,7 @@ import { STOP_BLOCKS } from "@/lib/outside-ledger";
 import { loadExams, type ExamRecord as ExamData } from "@/lib/exam-ledger.functions";
 import { ExamRecord } from "@/components/exam-record";
 import { TestDetailView } from "@/components/test-figures";
+import { RangeCoverageChart, ScoreboardChart } from "@/components/accuracy-charts";
 import { SourceWatchBlock } from "@/components/sources";
 import { verdictIs } from "@/lib/test-ledger";
 
@@ -580,6 +581,10 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
             </button>
           );
         })}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <ScoreboardChart tests={tests} />
+        <RangeCoverageChart />
       </div>
       {visible.length === 0 ? (
         <p className="py-2 text-sm text-muted">No test is in this list.</p>

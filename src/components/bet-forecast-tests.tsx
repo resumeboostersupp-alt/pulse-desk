@@ -7,6 +7,7 @@ import { accuracy } from "@/lib/accuracy-results";
 import { kalshiFills } from "@/lib/kalshi-fills-results";
 import { ArchiveTests } from "@/components/archive-tests";
 import { AccuracyAudit } from "@/components/bet-accuracy";
+import { CalibrationCurve } from "@/components/accuracy-charts";
 import type { BetRecord } from "@/lib/bets.server";
 
 const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
@@ -79,6 +80,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
           </p>
         </div>
         <Bands bands={poly.bands} caption={`First sample: how often bets came true against their price, all ${poly.bets} bets`} />
+        <CalibrationCurve bands={poly.bands} caption={`First sample, ${poly.bets} settled Polymarket bets: price said against came true`} />
         <p className="text-xs text-muted">
           This table leaned: bets priced 90 or more came true less often than priced, and cheap ones more often. I first put that down to bets that close early when their event happens, whose "price a day before the close" is a price before a surprise. That was wrong: among the {calibrationDiagnostic.scheduled.bets} bets that closed on schedule the lean was just as strong.
         </p>

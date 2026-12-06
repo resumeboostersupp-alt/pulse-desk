@@ -1,0 +1,103 @@
+// The price chart's rows: every indicator computed once on the whole history (so a short window still has its 200-day
+// average), then cut to the window. Pure, so a node test checks the cut and the alignment.
+import { adx, anchoredVwap, atr, bollinger, donchian, ema, ichimoku, macd, obv, rsi, sma, stochRsi, type Series } from "./indicators.ts";
+
+export type ChartBar = { t: number; c: number; h?: number; l?: number; o?: number; v?: number };
+
+export type ChartRow = {
+  t: number;
+  c: number;
+  o: number | null;
+  h: number | null;
+  l: number | null;
+  v: number | null;
+  /** Close against the previous bar's close (a fraction); null on the first bar. */
+  chg: number | null;
+  up: boolean;
+  [key: string]: number | null | boolean | [number, number] | undefined;
+};
+
+const MA = [20, 50, 100, 200] as const;
+const EMA = [9, 21, 50, 200] as const;
+
+/** Whether at least half of the bars carry an open, high and low (candles are then worth drawing). */
+export const hasOhlc = (bars: readonly ChartBar[]): boolean => bars.length > 0 && bars.filter((b) => b.o != null && b.h != null && b.l != null).length * 2 >= bars.length;
+/** Whether at least half of the bars carry a volume. */
+export const hasVolume = (bars: readonly ChartBar[]): boolean => bars.length > 0 && bars.filter((b) => b.v != null && b.v > 0).length * 2 >= bars.length;
+
+const range = (a: number | null | undefined, b: number | null | undefined): [number, number] | undefined => (a != null && b != null ? [Math.min(a, b), Math.max(a, b)] : undefined);
+
+/** Rows for the last `span` bars with every overlay and pane value; VWAP is anchored at the window's first bar. */
+export function chartRows(bars: readonly ChartBar[], span: number): ChartRow[] {
+  const n = bars.length;
+  if (!n) return [];
+  const from = Math.max(0, n - span);
+  const c = bars.map((b) => (Number.isFinite(b.c) && b.c > 0 ? b.c : null));
+  const h = bars.map((b, i) => b.h ?? c[i]);
+  const l = bars.map((b, i) => b.l ?? c[i]);
+  const v = bars.map((b) => (b.v != null && Number.isFinite(b.v) ? b.v : null));
+  const lines: Record<string, Series> = {};
+  for (const k of MA) lines[`sma${k}`] = sma(c, k);
+  for (const k of EMA) lines[`ema${k}`] = ema(c, k);
+  const bb = bollinger(c, 20, 2);
+  lines.bbUpper = bb.upper;
+  lines.bbLower = bb.lower;
+  lines.bbMid = bb.mid;
+  const dc = donchian(h, l, 20);
+  lines.dcUpper = dc.upper;
+  lines.dcLower = dc.lower;
+  lines.vwap = anchoredVwap(h, l, c, v, from);
+  const ich = ichimoku(h, l, c);
+  lines.tenkan = ich.tenkan;
+  lines.kijun = ich.kijun;
+  lines.spanA = ich.spanA;
+  lines.spanB = ich.spanB;
+  lines.rsi = rsi(c, 14);
+  const st = stochRsi(c);
+  lines.stochK = st.k;
+  lines.stochD = st.d;
+  const m = macd(c, 12, 26, 9);
+  lines.macd = m.macd;
+  lines.macdSignal = m.signal;
+  lines.macdHist = m.hist;
+  lines.atr = atr(h, l, c, 14);
+  const a = adx(h, l, c, 14);
+  lines.adx = a.adx;
+  lines.plusDI = a.plusDI;
+  lines.minusDI = a.minusDI;
+  lines.obv = obv(c, v);
+  const out: ChartRow[] = [];
+  for (let i = from; i < n; i++) {
+    const b = bars[i];
+    const prev = i > 0 ? c[i - 1] : null;
+    const row: ChartRow = {
+      t: b.t,
+      c: b.c,
+      o: b.o ?? null,
+      h: b.h ?? null,
+      l: b.l ?? null,
+      v: v[i],
+      chg: prev != null && prev > 0 ? b.c / prev - 1 : null,
+      up: prev == null ? (b.o != null ? b.c >= b.o : true) : b.c >= prev,
+    };
+    for (const [k, s] of Object.entries(lines)) row[k] = s[i];
+    row.bbBand = range(lines.bbLower[i], lines.bbUpper[i]);
+    row.cloud = range(lines.spanA[i], lines.spanB[i]);
+    out.push(row);
+  }
+  return out;
+}
+
+/** The highest high and lowest low (closes where a bar lacks them) of the last `n` bars. */
+export function windowHighLow(bars: readonly ChartBar[], n = 252): { high: number; low: number } | null {
+  const rows = bars.slice(-n);
+  let high = -Infinity;
+  let low = Infinity;
+  for (const b of rows) {
+    const hi = b.h ?? b.c;
+    const lo = b.l ?? b.c;
+    if (Number.isFinite(hi) && hi > high) high = hi;
+    if (Number.isFinite(lo) && lo > 0 && lo < low) low = lo;
+  }
+  return Number.isFinite(high) && Number.isFinite(low) ? { high, low } : null;
+}

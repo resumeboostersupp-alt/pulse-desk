@@ -1,6 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Area, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Activity, Gauge, LayoutGrid, Newspaper, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
@@ -58,6 +57,7 @@ import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
+import { PriceChart } from "@/components/price-chart";
 import { Fold } from "@/components/ui/fold";
 import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
@@ -130,7 +130,7 @@ import { BetsStrategy } from "@/components/bets-strategy";
 import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
-import { changeSince, groupAverages, printAge, rangeStats, relativeChange, relativeLine, signedPct, sortQuotes, type SortKey } from "@/lib/desk-figures";
+import { changeSince, groupAverages, printAge, rangeStats, relativeChange, signedPct, sortQuotes, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
 
@@ -244,9 +244,6 @@ export function Desk() {
     setLiveIds(freshIds());
   }
   const [span, setSpan] = useState<60 | 120 | 250 | 500 | 1260 | 2520>(1260);
-  const [show20, setShow20] = useState(true);
-  const [show50, setShow50] = useState(true);
-  const [show200, setShow200] = useState(false);
 
   async function refresh() {
     setBusy(true);
@@ -742,33 +739,10 @@ export function Desk() {
   }, [series, selected, plays, livePrice]);
 
   // The market against its benchmark (the S&P 500 fund for stocks, Bitcoin for coins), drawn on the chart when asked.
-  const [showRel, setShowRel] = useState(false);
   const benchBars = series?.kind === "crypto" ? (series.id === "BTC-USD" ? null : btcBars) : series?.kind === "equity" ? (series.id === "SPY" ? null : spyBars) : null;
   const benchName = series?.kind === "crypto" ? "Bitcoin" : "the S&P 500 (SPY)";
   const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice) : null), [series, selected, livePrice]);
   const relWindow = useMemo(() => (series && benchBars ? relativeChange(series.bars, benchBars, span) : null), [series, benchBars, span]);
-  const chartData = useMemo(() => {
-    const bars = series?.bars ?? [];
-    const rel = benchBars ? relativeLine(bars, benchBars, span) : null;
-    const closes = bars.map((b) => b.c);
-    const roll = (n: number, i: number) => {
-      if (i + 1 < n) return null;
-      let s = 0;
-      for (let k = i - n + 1; k <= i; k++) s += closes[k];
-      return s / n;
-    };
-    return bars.slice(-span).map((b, idx) => {
-      const i = closes.length - Math.min(bars.length, span) + idx;
-      return {
-        label: new Date(b.t).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-        c: b.c,
-        sma20: roll(20, i),
-        sma50: roll(50, i),
-        sma200: roll(200, i),
-        rel: rel?.[idx] ?? null,
-      };
-    });
-  }, [series, span, benchBars]);
 
   const needle = quoteQuery.trim().toLowerCase();
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
@@ -1228,54 +1202,19 @@ export function Desk() {
                   )}
 
                   <div className="mb-4">
-                    <div className="mb-3 flex flex-wrap gap-2">
-                      {([
-                        [60, "3M"],
-                        [120, "6M"],
-                        [250, "1Y"],
-                        [500, "2Y"],
-                        [1260, "5Y"],
-                        [2520, "10Y"],
-                      ] as const).map(([days, label]) => (
-                        <button key={label} type="button" onClick={() => setSpan(days)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>{label}</button>
-                      ))}
-                      <button type="button" onClick={() => setShow20((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show20 ? "border-primary text-primary" : "border-border text-muted"}`}>20-day</button>
-                      <button type="button" onClick={() => setShow50((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show50 ? "border-primary text-fg" : "border-border text-muted"}`}>50-day</button>
-                      <button type="button" onClick={() => setShow200((v) => !v)} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${show200 ? "border-primary text-fg" : "border-border text-muted"}`}>200-day</button>
-                      {benchBars && (
-                        <button type="button" onClick={() => setShowRel((v) => !v)} aria-pressed={showRel} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${showRel ? "border-primary text-fg" : "border-border text-muted"}`}>vs {series?.kind === "crypto" ? "BTC" : "SPY"}</button>
-                      )}
-                    </div>
-                    <div className="h-72 w-full">
-                      {loadingSeries && <p className="text-sm text-muted">Loading history…</p>}
-                      {seriesError && <p className="text-sm text-down">{seriesError}</p>}
-                      {!loadingSeries && !seriesError && chartData.length === 0 && (
-                        <p className="text-sm text-muted">No daily history came back for this symbol.</p>
-                      )}
-                      {!loadingSeries && chartData.length > 0 && (
-                        <ResponsiveContainer width="100%" height="100%">
-                          <ComposedChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                            <XAxis dataKey="label" hide />
-                            <YAxis domain={["auto", "auto"]} hide />
-                            <Tooltip
-                              contentStyle={{
-                                background: "var(--color-surface)",
-                                border: "1px solid var(--color-border)",
-                                borderRadius: 8,
-                                fontSize: 12,
-                              }}
-                              labelStyle={{ color: "var(--color-muted)" }}
-                            />
-                            {show50 && <Line type="monotone" dataKey="sma50" stroke="var(--color-muted)" dot={false} strokeWidth={1} />}
-                            {show200 && <Line type="monotone" dataKey="sma200" stroke="#6f8f9a" dot={false} strokeWidth={1} />}
-                            {show20 && <Line type="monotone" dataKey="sma20" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} />}
-                            {showRel && benchBars && <Line type="monotone" dataKey="rel" stroke="#b07cc6" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls name="vs benchmark" />}
-                            <Area type="monotone" dataKey="c" stroke="var(--color-fg)" fill="var(--color-fg)" fillOpacity={0.06} strokeWidth={2} />
-                          </ComposedChart>
-                        </ResponsiveContainer>
-                      )}
-                    </div>
-                    <p className="mt-2 font-mono text-xs text-muted">Solid line: price{show20 ? " · accent 20-day" : ""}{show50 ? " · gray 50-day" : ""}{show200 ? " · blue 200-day" : ""}{showRel && benchBars ? ` · dashed purple: price relative to ${benchName}, started level with the price (rising means it did better)` : ""}. Ten years of daily closes are loaded.</p>
+                    <PriceChart
+                      bars={series && series.id === selected.id ? series.bars : []}
+                      symbol={selected.symbol}
+                      kind={selected.kind}
+                      span={span}
+                      onSpan={setSpan}
+                      benchBars={benchBars}
+                      benchName={benchName}
+                      benchLabel={series?.kind === "crypto" ? "BTC" : "SPY"}
+                      events={series && series.id === selected.id ? series.events : null}
+                      loading={loadingSeries}
+                      error={seriesError}
+                    />
                     {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}</p>}
                     {relWindow && (
                       <p className="mt-1 font-mono text-xs text-muted">

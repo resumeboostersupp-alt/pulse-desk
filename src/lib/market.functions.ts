@@ -8,7 +8,7 @@ import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
 import { ADDED_COINS, ADDED_FUTURES, ADDED_FX, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
-import { cleanBars, parseYahooDaily, quoteCheck, sourceTime } from "@/lib/price-quality";
+import { cleanBars, parseYahooDaily, quoteCheck, sourceTime, type BarEvents } from "@/lib/price-quality";
 
 export type Quote = {
   id: string;
@@ -30,6 +30,8 @@ export type Series = Quote & {
   badPrints?: number;
   /** The exchange's own time zone for the bars, when the source gives it (e.g. "Europe/London"). */
   timezone?: string | null;
+  /** Splits and dividends the source reported with the bars (Yahoo only); the chart marks them. */
+  events?: BarEvents | null;
 };
 
 export type Headline = { title: string; url: string; source: string; date: string; /** When the feed was read (ISO), for the page's "read N min ago" (audit L6). */ readAt?: string };
@@ -291,9 +293,11 @@ async function coinbaseBars(id: string, clean = false): Promise<{ price: number;
   const bars: Bar[] = [];
   for (const row of raw as unknown[]) {
     if (!Array.isArray(row)) continue;
-    const [t, l, h, , c] = row as number[];
+    const [t, l, h, o, c, v] = row as number[];
     if (![t, l, h, c].every((x) => typeof x === "number" && Number.isFinite(x)) || c <= 0) continue;
-    bars.push({ t: t * 1000, c, h: Math.max(h, c), l: Math.min(l, c) });
+    const hi = Math.max(h, c);
+    const lo = Math.min(l, c);
+    bars.push({ t: t * 1000, c, h: hi, l: lo, ...(typeof o === "number" && o > 0 ? { o: Math.min(hi, Math.max(lo, o)) } : {}), ...(typeof v === "number" && Number.isFinite(v) && v >= 0 ? { v } : {}) });
   }
   bars.sort((a, b) => a.t - b.t);
   // Pages read the candles through the shared bad-print filter; the scored collector's read stays as it was.
@@ -313,9 +317,9 @@ async function coinbaseBars(id: string, clean = false): Promise<{ price: number;
 }
 
 /** A market's daily bars from the source that actually carries it. */
-async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number; timezone?: string | null } | null> {
+async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number; timezone?: string | null; events?: BarEvents } | null> {
   if (COINBASE_BARS.has(yahoo)) return coinbaseBars(yahoo, true);
-  return yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y&events=split`));
+  return yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y&events=div%2Csplit`));
 }
 
 /**
@@ -324,13 +328,13 @@ async function barsOf(yahoo: string): Promise<{ price: number; change: number; a
  * The price is the newest bar's close and asOf that bar's time; the latest trade, when Yahoo gives one that passes
  * the check against that close, replaces both.
  */
-function yahooBars(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[]; badPrints: number; timezone: string | null } | null {
+function yahooBars(raw: unknown): { price: number; change: number; asOf: number; bars: Bar[]; badPrints: number; timezone: string | null; events: BarEvents } | null {
   const parsed = parseYahooDaily(raw);
   if (!parsed || parsed.bars.length < 2) return null;
   const bars = parsed.bars as Bar[];
   const last = bars[bars.length - 1];
   const prev = bars[bars.length - 2].c;
-  return { price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars, badPrints: parsed.dropped.length, timezone: parsed.timezone };
+  return { price: last.c, change: prev ? last.c / prev - 1 : 0, asOf: last.t, bars, badPrints: parsed.dropped.length, timezone: parsed.timezone, events: parsed.events };
 }
 
 /** The scored collector's parser, exactly as it read Yahoo before 2026-12-05 (no filter), so stored prices do not move. */
@@ -639,7 +643,7 @@ export const loadSeries = createServerFn({ method: "POST" })
     const parsed = unchecked ? (/^[A-Z0-9]{1,12}-USD$/.test(data.id) ? await coinbaseBars(data.id, true) : null) : await barsOf(yahoo);
     if (!parsed) throw new Error(unchecked ? "No daily history: Coinbase does not trade this coin against the dollar, and the site does not read its history from anywhere else." : "No price history");
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null };
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null };
   });
 
 /** Feed text with its character codes turned back into characters. "&amp;" goes last, so "&amp;lt;" stays as written. */

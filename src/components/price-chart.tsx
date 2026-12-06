@@ -1,0 +1,530 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Area, ComposedChart, Customized, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Fold } from "@/components/ui/fold";
+import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
+import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
+import { relativeLine } from "@/lib/desk-figures";
+import { loadPriceTargetView, type PriceTargetView } from "@/lib/price-target.functions";
+import { priceTargetResults as PT } from "@/lib/price-target-results";
+import { indicatorDirection as ID } from "@/lib/indicator-direction-results";
+import { wordIs } from "@/lib/verdict-words";
+import type { BarEvents } from "@/lib/price-quality";
+
+// The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
+// pane, the tested 12-month range where one exists, splits and dividends, and a regime label. Indicator maths:
+// src/lib/indicators.ts (pure, tested). Every indicator is a description; each chip says whether register entry
+// 2026-12-06-indicator-direction-baselines tested it and what it found. Nothing here is advice.
+
+export type Span = 60 | 120 | 250 | 500 | 1260 | 2520;
+const SPANS: ReadonlyArray<readonly [Span, string]> = [[60, "3M"], [120, "6M"], [250, "1Y"], [500, "2Y"], [1260, "5Y"], [2520, "10Y"]];
+
+type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile";
+type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv";
+
+/** Which test (if any) scored each chip, by the results file's model id. */
+const TESTED: Partial<Record<OverlayId | PaneId, string>> = { sma200: "sma200", bollinger: "bollinger", donchian: "donchian", rsi: "rsi", macd: "macd", adx: "adx", obv: "obv" };
+
+const OVERLAYS: ReadonlyArray<{ id: OverlayId; label: string; group: "Averages" | "Bands" | "Levels"; color: string; first?: boolean }> = [
+  { id: "sma20", label: "SMA 20", group: "Averages", color: "var(--color-primary)", first: true },
+  { id: "sma50", label: "SMA 50", group: "Averages", color: "var(--color-muted)", first: true },
+  { id: "sma200", label: "SMA 200", group: "Averages", color: "#6f8f9a", first: true },
+  { id: "bollinger", label: "Bollinger 20, 2", group: "Bands", color: "#c9a14a", first: true },
+  { id: "vwap", label: "VWAP (window)", group: "Bands", color: "#b07cc6", first: true },
+  { id: "hl52", label: "52-week high/low", group: "Levels", color: "var(--color-muted)", first: true },
+  { id: "sma100", label: "SMA 100", group: "Averages", color: "#8aa37a" },
+  { id: "ema9", label: "EMA 9", group: "Averages", color: "#e0b25a" },
+  { id: "ema21", label: "EMA 21", group: "Averages", color: "#d98a5f" },
+  { id: "ema50", label: "EMA 50", group: "Averages", color: "#a98bd6" },
+  { id: "ema200", label: "EMA 200", group: "Averages", color: "#5f9fd9" },
+  { id: "donchian", label: "Donchian 20", group: "Bands", color: "#5fb3a1" },
+  { id: "ichimoku", label: "Ichimoku cloud", group: "Bands", color: "#7a9ad6" },
+  { id: "pivots", label: "Pivots (last session)", group: "Levels", color: "#c98a6a" },
+  { id: "fib", label: "Fibonacci of window", group: "Levels", color: "#9a8f6f" },
+  { id: "vprofile", label: "Volume by price", group: "Levels", color: "var(--color-muted)" },
+];
+
+const PANES: ReadonlyArray<{ id: PaneId; label: string }> = [
+  { id: "rsi", label: "RSI 14" },
+  { id: "stochRsi", label: "Stoch RSI" },
+  { id: "macd", label: "MACD 12, 26, 9" },
+  { id: "atr", label: "ATR 14" },
+  { id: "adx", label: "ADX 14" },
+  { id: "obv", label: "OBV" },
+];
+
+const LINE_KEY: Partial<Record<OverlayId, string>> = { sma20: "sma20", sma50: "sma50", sma100: "sma100", sma200: "sma200", ema9: "ema9", ema21: "ema21", ema50: "ema50", ema200: "ema200", vwap: "vwap" };
+
+const UNTESTED = "Untested — shown as context, not used in any score.";
+const DASH = "–";
+
+/** The chip's test words, read from the results file. */
+function testWords(id: OverlayId | PaneId): string | null {
+  const modelId = TESTED[id];
+  if (!modelId) return null;
+  if (ID.status !== "scored") return "tested: registered, not yet run";
+  const m = ID.models.find((x) => x.id === modelId);
+  if (!m || !m.verdict) return null;
+  return m.verdict === "PASS" ? "tested: passed" : m.verdict === "VOID" ? "tested: void" : "tested: no edge";
+}
+
+const num = (x: unknown, d = 2): string => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
+const priceDigits = (p: number) => (p >= 1000 ? 0 : p >= 20 ? 2 : p >= 1 ? 3 : 5);
+const pctTxt = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const big = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : x.toFixed(0));
+const dayLabel = (t: number) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+const monthEnd = (month: string) => Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0, 12);
+
+type Scales = { x: (v: number) => number; y: (v: number) => number; left: number; top: number; width: number; height: number };
+/** Recharts 2 hands a Customized child its axes' scales; this reads them without leaning on its internal types. */
+function scalesOf(props: unknown): Scales | null {
+  const p = props as { xAxisMap?: Record<string, { scale?: (v: number) => number }>; yAxisMap?: Record<string, { scale?: (v: number) => number }>; offset?: { left: number; top: number; width: number; height: number } };
+  const xa = p.xAxisMap ? Object.values(p.xAxisMap)[0] : undefined;
+  const ya = p.yAxisMap ? Object.values(p.yAxisMap)[0] : undefined;
+  if (!xa?.scale || !ya?.scale || !p.offset) return null;
+  return { x: xa.scale, y: ya.scale, ...p.offset };
+}
+
+const chipClass = (on: boolean) => `min-h-11 rounded-md border px-2 py-1 text-left font-mono text-xs sm:min-h-0 ${on ? "border-primary text-fg" : "border-border text-muted"}`;
+
+export function PriceChart({
+  bars,
+  symbol,
+  kind,
+  span,
+  onSpan,
+  benchBars,
+  benchName,
+  benchLabel,
+  events,
+  loading,
+  error,
+}: {
+  bars: readonly ChartBar[];
+  symbol: string;
+  kind: "equity" | "crypto" | "fx" | "futures";
+  span: Span;
+  onSpan: (s: Span) => void;
+  benchBars?: readonly ChartBar[] | null;
+  benchName?: string;
+  benchLabel?: string;
+  events?: BarEvents | null;
+  loading?: boolean;
+  error?: string | null;
+}) {
+  const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50"]));
+  const [pane, setPane] = useState<PaneId | null>(null);
+  const [log, setLog] = useState(false);
+  const [candles, setCandles] = useState(true);
+  const [showRel, setShowRel] = useState(false);
+  // The 12-month range would squeeze a short window into a corner, so it starts shown from 2-year windows up; the chip overrides.
+  const [fanChoice, setFanChoice] = useState<boolean | null>(null);
+  const showFan = fanChoice ?? span >= 500;
+  const [showEvents, setShowEvents] = useState(true);
+  const toggle = (id: OverlayId) =>
+    setOn((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  // The tested 12-month range (register 2026-12-02-price-target-12m), stocks only, and only while that test passes.
+  const fetchTarget = useServerFn(loadPriceTargetView);
+  const [target, setTarget] = useState<PriceTargetView | null>(null);
+  const rangePassed = wordIs(PT.verdict, "passFail", "PASS");
+  useEffect(() => {
+    let alive = true;
+    setTarget(null);
+    if (kind !== "equity" || !rangePassed) return;
+    fetchTarget({ data: { symbol } })
+      .then((v) => alive && setTarget(v))
+      .catch(() => alive && setTarget(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchTarget, symbol, kind, rangePassed]);
+  const own = target?.own ?? null;
+
+  const ohlc = useMemo(() => hasOhlc(bars.slice(-span)), [bars, span]);
+  const vol = useMemo(() => hasVolume(bars.slice(-span)), [bars, span]);
+  const rows = useMemo(() => chartRows(bars, span), [bars, span]);
+  const rel = useMemo(() => (benchBars && showRel ? relativeLine(bars as ChartBar[], benchBars as ChartBar[], span) : null), [bars, benchBars, span, showRel]);
+  const reg = useMemo(() => regime(bars.map((b) => b.h ?? b.c), bars.map((b) => b.l ?? b.c), bars.map((b) => b.c)), [bars]);
+  const hl52 = useMemo(() => windowHighLow(bars, 252), [bars]);
+  const winHL = useMemo(() => windowHighLow(bars, span), [bars, span]);
+  const last = rows.at(-1) ?? null;
+  const prevBar = bars.length > 1 ? bars[bars.length - 2] : null;
+  const pivots = useMemo(() => {
+    // The last finished session: the newest bar's high, low and close.
+    const b = bars.at(-1);
+    return b ? classicPivots(b.h, b.l, b.c) : null;
+  }, [bars]);
+  const fibs = useMemo(() => (winHL ? fibonacci(winHL.high, winHL.low) : []), [winHL]);
+  const profile = useMemo(() => (vol ? volumeProfile(rows.map((r) => r.c), rows.map((r) => r.v), 24) : []), [rows, vol]);
+  const drawCandles = candles && ohlc && rows.length <= 400;
+
+  // Rows the chart draws: the window, the benchmark line, and (when shown) the tested range's end point after the last bar.
+  const data = useMemo(() => {
+    const out: Array<ChartRow | { t: number; [k: string]: unknown }> = rows.map((r, i) => ({ ...r, rel: rel?.[i] ?? null }));
+    if (showFan && own && rows.length) {
+      const setT = monthEnd(own.setAt);
+      const endT = monthEnd(own.forMonth);
+      // The fan starts at the set month-end close (or the window's first bar if that is later) and opens to the tested edges.
+      const startT = Math.max(setT, rows[0].t);
+      const startRow = out.find((r) => r.t >= startT) as ChartRow | undefined;
+      if (startRow) {
+        startRow.fan80 = [own.setClose, own.setClose];
+        startRow.fan50 = [own.setClose, own.setClose];
+      }
+      out.push({ t: endT, fan80: [own.r80[0], own.r80[1]], fan50: [own.r50[0], own.r50[1]], target: own.target });
+    }
+    return out;
+  }, [rows, rel, showFan, own]);
+
+  const visibleLines = OVERLAYS.filter((o) => on.has(o.id) && LINE_KEY[o.id]);
+  const xDomain: [number, number] | null = data.length ? [data[0].t, data[data.length - 1].t] : null;
+
+  const marks = useMemo(() => {
+    if (!showEvents || !events || !rows.length) return [] as Array<{ t: number; kind: "split" | "dividend"; text: string }>;
+    const a = rows[0].t;
+    const b = rows[rows.length - 1].t + 86400_000;
+    return [
+      ...events.splits.filter((s) => s.t >= a && s.t <= b).map((s) => ({ t: s.t, kind: "split" as const, text: `Split ${s.ratio >= 1 ? `${num(s.ratio, s.ratio % 1 ? 2 : 0)} for 1` : `1 for ${num(1 / s.ratio, 0)}`}` })),
+      ...events.dividends.filter((d) => d.t >= a && d.t <= b).map((d) => ({ t: d.t, kind: "dividend" as const, text: `Ex-dividend ${num(d.amount, d.amount < 1 ? 3 : 2)}` })),
+    ];
+  }, [events, rows, showEvents]);
+
+  if (loading) return <p className="text-sm text-muted">Loading history…</p>;
+  if (error) return <p className="text-sm text-down">{error}</p>;
+  if (!rows.length) return <p className="text-sm text-muted">No daily history came back for this symbol.</p>;
+
+  const digits = priceDigits(last?.c ?? 1);
+  const shownFirst = OVERLAYS.filter((o) => o.first);
+  const shownMore = OVERLAYS.filter((o) => !o.first);
+  const moreOn = shownMore.filter((o) => on.has(o.id)).length;
+
+  const chip = (o: (typeof OVERLAYS)[number]) => {
+    const words = testWords(o.id);
+    return (
+      <button key={o.id} type="button" onClick={() => toggle(o.id)} aria-pressed={on.has(o.id)} className={chipClass(on.has(o.id))}>
+        <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: o.color }} aria-hidden="true" />
+        {o.label}
+        {words && <span className="text-muted"> — {words}</span>}
+      </button>
+    );
+  };
+
+  /** One crosshair read-out with every value on screen. */
+  const tip = ({ active, payload }: { active?: boolean; payload?: Array<{ payload?: Record<string, unknown> }> }) => {
+    const r = payload?.[0]?.payload;
+    if (!active || !r) return null;
+    const lines: Array<[string, ReactNode]> = [];
+    if (typeof r.c === "number") {
+      if (ohlc) lines.push(["O / H / L / C", `${num(r.o, digits)} / ${num(r.h, digits)} / ${num(r.l, digits)} / ${num(r.c, digits)}`]);
+      else lines.push(["Close", num(r.c, digits)]);
+      lines.push(["Change", pctTxt(r.chg as number | null, 2)]);
+      if (vol) lines.push(["Volume", big(r.v as number | null)]);
+      for (const o of visibleLines) lines.push([o.label, num(r[LINE_KEY[o.id]!], digits)]);
+      if (on.has("bollinger")) lines.push(["Bollinger", `${num(r.bbLower, digits)} – ${num(r.bbUpper, digits)}`]);
+      if (on.has("donchian")) lines.push(["Donchian", `${num(r.dcLower, digits)} – ${num(r.dcUpper, digits)}`]);
+      if (on.has("ichimoku")) lines.push(["Ichimoku", `conv. ${num(r.tenkan, digits)}, base ${num(r.kijun, digits)}, cloud ${num(r.spanA, digits)} / ${num(r.spanB, digits)}`]);
+      if (showRel && rel) lines.push([`vs ${benchLabel ?? "benchmark"}`, num(r.rel, digits)]);
+      if (pane === "rsi") lines.push(["RSI 14", num(r.rsi, 1)]);
+      if (pane === "stochRsi") lines.push(["Stoch RSI %K / %D", `${num(r.stochK, 1)} / ${num(r.stochD, 1)}`]);
+      if (pane === "macd") lines.push(["MACD / signal / hist", `${num(r.macd, digits)} / ${num(r.macdSignal, digits)} / ${num(r.macdHist, digits)}`]);
+      if (pane === "atr") lines.push(["ATR 14", num(r.atr, digits)]);
+      if (pane === "adx") lines.push(["ADX / +DI / −DI", `${num(r.adx, 1)} / ${num(r.plusDI, 1)} / ${num(r.minusDI, 1)}`]);
+      if (pane === "obv") lines.push(["OBV", big(r.obv as number | null)]);
+    }
+    if (Array.isArray(r.fan80) && typeof r.target === "number") {
+      lines.push(["Tested range, 8 in 10", `${num((r.fan80 as number[])[0], digits)} – ${num((r.fan80 as number[])[1], digits)}`]);
+      lines.push(["Tested range, 5 in 10", `${num((r.fan50 as number[])[0], digits)} – ${num((r.fan50 as number[])[1], digits)}`]);
+    }
+    return (
+      <div className="max-w-[18rem] rounded-lg border border-border bg-surface px-2 py-1.5 text-[11px] shadow">
+        <div className="mb-1 text-muted">{dayLabel(r.t as number)}</div>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-2">
+          {lines.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="text-muted">{k}</dt>
+              <dd className="text-right font-mono">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    );
+  };
+
+  /** Candles (wick and body), drawn from the chart's own scales. */
+  const Candles = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s) return null;
+    const w = Math.max(1, Math.min(9, (s.width / rows.length) * 0.7));
+    return (
+      <g aria-hidden="true">
+        {rows.map((r) => {
+          const x = s.x(r.t);
+          const color = r.o != null ? (r.c >= r.o ? "var(--color-up)" : "var(--color-down)") : "var(--color-muted)";
+          const top = s.y(Math.max(r.o ?? r.c, r.c));
+          const bot = s.y(Math.min(r.o ?? r.c, r.c));
+          return (
+            <g key={r.t}>
+              {r.h != null && r.l != null && <line x1={x} x2={x} y1={s.y(r.h)} y2={s.y(r.l)} stroke={color} strokeWidth={1} />}
+              <rect x={x - w / 2} y={top} width={w} height={Math.max(1, bot - top)} fill={color} />
+            </g>
+          );
+        })}
+      </g>
+    );
+  };
+
+  /** Volume by price at the right edge: each slice's bar length is its share of the largest slice. */
+  const Profile = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s || !profile.length) return null;
+    const maxV = Math.max(...profile.map((p) => p.volume));
+    if (!(maxV > 0)) return null;
+    const room = s.width * 0.22;
+    const right = s.left + s.width;
+    return (
+      <g aria-hidden="true">
+        {profile.map((p) => {
+          const y1 = s.y(p.hi);
+          const y2 = s.y(p.lo);
+          const len = (p.volume / maxV) * room;
+          return <rect key={p.lo} x={right - len} y={Math.min(y1, y2)} width={len} height={Math.max(1, Math.abs(y2 - y1) - 1)} fill="var(--color-muted)" opacity={0.18} />;
+        })}
+      </g>
+    );
+  };
+
+  /** Split and ex-dividend marks along the bottom edge. */
+  const Marks = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s || !marks.length) return null;
+    const y = s.top + s.height - 6;
+    return (
+      <g>
+        {marks.map((m) => (
+          <g key={`${m.kind}${m.t}`}>
+            <title>{`${m.text} · ${dayLabel(m.t)}`}</title>
+            {m.kind === "split" ? <rect x={s.x(m.t) - 4} y={y - 4} width={8} height={8} fill="var(--color-primary)" /> : <circle cx={s.x(m.t)} cy={y} r={3.5} fill="#b07cc6" />}
+          </g>
+        ))}
+      </g>
+    );
+  };
+
+  /** Volume bars coloured by an up or down close. */
+  const VolumeBars = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s) return null;
+    const w = Math.max(1, Math.min(9, (s.width / rows.length) * 0.7));
+    const base = s.y(0);
+    return (
+      <g aria-hidden="true">
+        {rows.map((r) => (r.v != null && r.v > 0 ? <rect key={r.t} x={s.x(r.t) - w / 2} y={s.y(r.v)} width={w} height={Math.max(0, base - s.y(r.v))} fill={r.up ? "var(--color-up)" : "var(--color-down)"} opacity={0.55} /> : null))}
+      </g>
+    );
+  };
+
+  const MacdBars = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s) return null;
+    const w = Math.max(1, Math.min(6, (s.width / rows.length) * 0.6));
+    const zero = s.y(0);
+    return (
+      <g aria-hidden="true">
+        {rows.map((r) => {
+          const h = r.macdHist as number | null;
+          if (h == null) return null;
+          const y = s.y(h);
+          return <rect key={r.t} x={s.x(r.t) - w / 2} y={Math.min(y, zero)} width={w} height={Math.abs(zero - y)} fill={h >= 0 ? "var(--color-up)" : "var(--color-down)"} opacity={0.6} />;
+        })}
+      </g>
+    );
+  };
+
+  const xAxis = (show: boolean) => (
+    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => new Date(t).toLocaleDateString(undefined, span <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" })} minTickGap={40} />
+  );
+  const tipStyle = { cursor: { stroke: "var(--color-muted)", strokeDasharray: "3 3" } };
+
+  const fanNote = own ? `Tested 12-month range from the ${own.setAt} month-end close: the darker band is the range that held about 5 times in 10 on history (${Math.round(((PT.halves[0].in50 + PT.halves[1].in50) / 2) * 100)}%), the lighter about 8 in 10 (${Math.round(((PT.halves[0].in80 + PT.halves[1].in80) / 2) * 100)}%), register 2026-12-02-price-target-12m. Only the end of ${own.forMonth} was tested; the straight edges between are drawn, not forecast.` : null;
+
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
+        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
+          Trend: <span className="text-fg">{reg.trend ?? DASH}</span>
+          {reg.vs200 != null && ` (${pctTxt(reg.vs200)} vs 200-day${reg.adx != null ? `, ADX ${reg.adx.toFixed(0)}` : ""})`}
+        </span>
+        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
+          Swing: <span className="text-fg">{reg.volLabel ?? DASH}</span>
+          {reg.vol20 != null && ` (${(reg.vol20 * 100).toFixed(0)}% a year${reg.volPct != null ? `, ${Math.round(reg.volPct * 100)}th percentile of its year` : ""})`}
+        </span>
+        <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
+          From 1-year high: <span className="text-fg">{pctTxt(reg.drawdown)}</span>
+        </span>
+        <span className="text-[11px] text-muted">{UNTESTED}</span>
+      </div>
+
+      <div className="mb-2 flex flex-wrap gap-2">
+        {SPANS.map(([days, label]) => (
+          <button key={label} type="button" onClick={() => onSpan(days)} aria-pressed={span === days} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>
+            {label}
+          </button>
+        ))}
+        {ohlc && (
+          <button type="button" onClick={() => setCandles((v) => !v)} aria-pressed={candles} className={chipClass(candles)}>
+            {candles ? "Candles" : "Line"}
+          </button>
+        )}
+        <button type="button" onClick={() => setLog((v) => !v)} aria-pressed={log} className={chipClass(log)}>
+          {log ? "Log scale" : "Linear scale"}
+        </button>
+        {benchBars && (
+          <button type="button" onClick={() => setShowRel((v) => !v)} aria-pressed={showRel} className={chipClass(showRel)}>
+            vs {benchLabel ?? "benchmark"}
+          </button>
+        )}
+        {own && (
+          <button type="button" onClick={() => setFanChoice(!showFan)} aria-pressed={showFan} className={chipClass(showFan)}>
+            Tested 12-month range
+          </button>
+        )}
+        {events && (events.splits.length > 0 || events.dividends.length > 0) && (
+          <button type="button" onClick={() => setShowEvents((v) => !v)} aria-pressed={showEvents} className={chipClass(showEvents)}>
+            Splits, dividends
+          </button>
+        )}
+      </div>
+
+      <div className="mb-2 flex flex-wrap gap-2">{shownFirst.map(chip)}</div>
+      <Fold summary="More overlays" hint={moreOn ? `${moreOn} on` : `${shownMore.length} more`} className="mb-2" inset>
+        {(["Averages", "Bands", "Levels"] as const).map((g) => (
+          <div key={g} className="mb-2">
+            <div className="mb-1 text-[11px] uppercase tracking-wider text-muted">{g}</div>
+            <div className="flex flex-wrap gap-2">{shownMore.filter((o) => o.group === g).map(chip)}</div>
+          </div>
+        ))}
+      </Fold>
+
+      <div className="h-72 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
+            {xAxis(!vol && !pane)}
+            <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, v >= 1000 ? 0 : v >= 10 ? 0 : 2)} />
+            <Tooltip content={tip} {...tipStyle} />
+            {on.has("ichimoku") && <Area dataKey="cloud" stroke="none" fill="#7a9ad6" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
+            {on.has("bollinger") && <Area dataKey="bbBand" stroke="#c9a14a" strokeOpacity={0.5} strokeWidth={1} fill="#c9a14a" fillOpacity={0.08} isAnimationActive={false} />}
+            {showFan && own && <Area dataKey="fan80" stroke="var(--color-primary)" strokeOpacity={0.5} strokeDasharray="4 3" fill="var(--color-primary)" fillOpacity={0.08} connectNulls isAnimationActive={false} />}
+            {showFan && own && <Area dataKey="fan50" stroke="var(--color-primary)" strokeOpacity={0.7} fill="var(--color-primary)" fillOpacity={0.16} connectNulls isAnimationActive={false} />}
+            {on.has("vprofile") && profile.length > 0 && <Customized component={Profile} />}
+            {on.has("donchian") && <Line dataKey="dcUpper" stroke="#5fb3a1" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {on.has("donchian") && <Line dataKey="dcLower" stroke="#5fb3a1" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {on.has("ichimoku") && <Line dataKey="tenkan" stroke="#d98a5f" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {on.has("ichimoku") && <Line dataKey="kijun" stroke="#7a9ad6" dot={false} strokeWidth={1} isAnimationActive={false} />}
+            {visibleLines.map((o) => (
+              <Line key={o.id} dataKey={LINE_KEY[o.id]} stroke={o.color} dot={false} strokeWidth={o.id === "sma20" ? 1.5 : 1} isAnimationActive={false} />
+            ))}
+            {showRel && rel && <Line dataKey="rel" stroke="#b07cc6" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls isAnimationActive={false} />}
+            {/* Invisible high and low lines give the price axis its range when candles (drawn by hand) replace the line. */}
+            {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
+            {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
+            {drawCandles ? <Customized component={Candles} /> :<Line dataKey="c" stroke="var(--color-fg)" dot={false} strokeWidth={1.75} isAnimationActive={false} />}
+            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `52w high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
+            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `52w low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
+            {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
+            {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
+            {marks.length > 0 && <Customized component={Marks} />}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+
+      {vol && (
+        <div className="h-14 w-full" aria-label="Volume">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={data} margin={{ top: 2, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
+              {xAxis(!pane)}
+              <YAxis domain={[0, "dataMax"]} orientation="right" width={52} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => big(v)} tickCount={2} />
+              <Tooltip content={() => null} {...tipStyle} />
+              <Line dataKey="v" stroke="none" dot={false} activeDot={false} isAnimationActive={false} />
+              <Customized component={VolumeBars} />
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      <div className="mt-2 flex flex-wrap gap-2">
+        {PANES.map((p) => {
+          const words = testWords(p.id);
+          const active = pane === p.id;
+          return (
+            <button key={p.id} type="button" onClick={() => setPane(active ? null : p.id)} aria-pressed={active} className={chipClass(active)}>
+              {p.label}
+              {words && <span className="text-muted"> — {words}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      {pane && (
+        <div className="mt-1 h-28 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <ComposedChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }} syncId="price-chart" syncMethod="value">
+              {xAxis(true)}
+              <YAxis orientation="right" width={52} domain={pane === "rsi" || pane === "stochRsi" ? [0, 100] : pane === "adx" ? [0, "auto"] : ["auto", "auto"]} tick={{ fontSize: 9, fill: "var(--color-muted)" }} tickFormatter={(v: number) => (pane === "obv" ? big(v) : num(v, pane === "macd" || pane === "atr" ? 2 : 0))} tickCount={3} />
+              <Tooltip content={() => null} {...tipStyle} />
+              {pane === "rsi" && <ReferenceLine y={70} stroke="var(--color-down)" strokeDasharray="3 3" />}
+              {pane === "rsi" && <ReferenceLine y={30} stroke="var(--color-up)" strokeDasharray="3 3" />}
+              {pane === "rsi" && <Line dataKey="rsi" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "stochRsi" && <ReferenceLine y={80} stroke="var(--color-down)" strokeDasharray="3 3" />}
+              {pane === "stochRsi" && <ReferenceLine y={20} stroke="var(--color-up)" strokeDasharray="3 3" />}
+              {pane === "stochRsi" && <Line dataKey="stochK" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "stochRsi" && <Line dataKey="stochD" stroke="#b07cc6" dot={false} strokeWidth={1} isAnimationActive={false} />}
+              {pane === "macd" && <ReferenceLine y={0} stroke="var(--color-border)" />}
+              {pane === "macd" && <Customized component={MacdBars} />}
+              {pane === "macd" && <Line dataKey="macd" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "macd" && <Line dataKey="macdSignal" stroke="#b07cc6" dot={false} strokeWidth={1} isAnimationActive={false} />}
+              {pane === "atr" && <Line dataKey="atr" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "adx" && <ReferenceLine y={25} stroke="var(--color-border)" strokeDasharray="3 3" />}
+              {pane === "adx" && <Line dataKey="adx" stroke="var(--color-fg)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+              {pane === "adx" && <Line dataKey="plusDI" stroke="var(--color-up)" dot={false} strokeWidth={1} isAnimationActive={false} />}
+              {pane === "adx" && <Line dataKey="minusDI" stroke="var(--color-down)" dot={false} strokeWidth={1} isAnimationActive={false} />}
+              {pane === "obv" && <Line dataKey="obv" stroke="var(--color-primary)" dot={false} strokeWidth={1.25} isAnimationActive={false} />}
+            </ComposedChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+
+      <p className="mt-2 font-mono text-xs text-muted">
+        {drawCandles ? "Candles: green closed above its open, red below" : "Solid line: daily close"}
+        {vol ? " · volume below, green on an up day" : ""}
+        {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
+        {marks.some((m) => m.kind === "split") ? " · square: split" : ""}
+        {marks.some((m) => m.kind === "dividend") ? " · dot: ex-dividend" : ""}
+        {candles && ohlc && rows.length > 400 ? " · candles from 1Y and shorter windows" : ""}. Last close {num(last?.c, digits)}
+        {prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.
+      </p>
+      {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote}</p>}
+
+      <Fold summary="How these lines are drawn, and what was tested" hint="method" className="mt-2" inset>
+        <ul className="list-disc space-y-1 pl-5 text-xs">
+          <li>
+            Every indicator is computed on the whole ten-year history, then the window is cut, so a 3-month view still has its 200-day average. A missing day is a gap: averages across it show {DASH}, never a guess. Maths: SMA plain mean; EMA seeded with the SMA of its first n days; RSI, ATR and ADX use Wilder's smoothing; Bollinger uses the population standard deviation (20 days, 2 widths); Ichimoku 9, 26, 52 with the cloud drawn 26 days ahead of the bars that made it (it stops at the last bar); VWAP is anchored at the window's first day; pivots are the classic ones from the last session's high, low and close; Fibonacci levels run from the window's high to its low; volume by price puts each day's volume at its close.
+          </li>
+          <li>
+            Register entry 2026-12-06-indicator-direction-baselines tested seven of these on the 200 largest US stocks, 2012 onward, for the direction of the next five sessions against the base rate of up weeks. {ID.status === "scored" ? ID.headline : "It is registered and not yet run."} The chips above carry each result. Everything without a test result is {UNTESTED.toLowerCase().replace(/\.$/, "")}.
+          </li>
+          <li>The trend, swing and drawdown labels describe where the price stands; they were not tested as forecasts. Trend: close against its 200-day average, "sideways" when ADX is under 20. Swing: 20-day realised volatility against its own past year (lower third calm, upper third wild).</li>
+          <li>
+            The shaded 12-month range appears only for stocks and only while its test passes (register 2026-12-02-price-target-12m); no untested cone is drawn. The range is set on dividend-adjusted month-end closes; the candles are not adjusted for dividends, so for a payer the start point can sit a little off the candle.
+          </li>
+          <li>Not advice: no line here says to buy, sell or how much.</li>
+        </ul>
+      </Fold>
+    </div>
+  );
+}

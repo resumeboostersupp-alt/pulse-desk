@@ -15,7 +15,10 @@
 // exactly (src/lib/ranges.ts, src/lib/stock-ranges-live.ts, exploder, breakout, price-target) and the scored
 // collectors keep their own parsers, so their recorded results do not move (docs/feed-freshness.md).
 
-export type CleanBar = { t: number; c: number; h?: number; l?: number };
+/** o (open, inside the high-low range) and v (volume) are present when the source gave them; the chart draws candles and volume from them. */
+export type CleanBar = { t: number; c: number; h?: number; l?: number; o?: number; v?: number };
+/** Splits and dividends the source reported with the bars: time (ms), and the split ratio (new shares per old) or the cash amount. */
+export type BarEvents = { splits: Array<{ t: number; ratio: number }>; dividends: Array<{ t: number; amount: number }> };
 export type DroppedBar = { t: number; c: number | null; why: "not a price" | "repeated time" | "spike" };
 export type Cleaned<T> = { bars: T[]; dropped: DroppedBar[]; reordered: boolean };
 
@@ -79,7 +82,7 @@ export type YahooChartRaw = {
     result?: Array<{
       meta?: { regularMarketPrice?: number; regularMarketTime?: number; chartPreviousClose?: number; previousClose?: number; exchangeTimezoneName?: string; currency?: string; instrumentType?: string };
       timestamp?: number[];
-      events?: { splits?: Record<string, { date?: number }> };
+      events?: { splits?: Record<string, { date?: number; numerator?: number; denominator?: number }>; dividends?: Record<string, { date?: number; amount?: number }> };
       indicators?: { quote?: YahooQuoteBlock[] };
     }>;
   };
@@ -94,6 +97,7 @@ export type YahooDaily = {
   previousClose: number | null;
   timezone: string | null;
   currency: string | null;
+  events: BarEvents;
 };
 
 /** Yahoo's chart answer read through the bad-print filter. Null when the answer has no result at all. */
@@ -111,10 +115,24 @@ export function parseYahooDaily(raw: unknown): YahooDaily | null {
     if (finitePos(h) && finitePos(l) && finitePos(bar.c)) {
       bar.h = Math.max(h, bar.c);
       bar.l = Math.min(l, bar.c);
+      const o = q?.open?.[i];
+      if (finitePos(o)) bar.o = Math.min(bar.h, Math.max(bar.l, o));
     }
+    const v = q?.volume?.[i];
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) bar.v = v;
     rows.push(bar);
   }
   const splits = Object.values(result.events?.splits ?? {}).map((s) => Number(s?.date) * 1000).filter(Number.isFinite);
+  const events: BarEvents = {
+    splits: Object.values(result.events?.splits ?? {})
+      .map((s) => ({ t: Number(s?.date) * 1000, ratio: finitePos(s?.numerator) && finitePos(s?.denominator) ? s.numerator / s.denominator : NaN }))
+      .filter((s) => Number.isFinite(s.t) && Number.isFinite(s.ratio))
+      .sort((a, b) => a.t - b.t),
+    dividends: Object.values(result.events?.dividends ?? {})
+      .map((d) => ({ t: Number(d?.date) * 1000, amount: Number(d?.amount) }))
+      .filter((d) => Number.isFinite(d.t) && finitePos(d.amount))
+      .sort((a, b) => a.t - b.t),
+  };
   const { bars, dropped } = cleanBars(rows, { splits });
   const meta = result.meta ?? {};
   const time = finitePos(meta.regularMarketTime) ? meta.regularMarketTime * 1000 : null;
@@ -127,6 +145,7 @@ export function parseYahooDaily(raw: unknown): YahooDaily | null {
     previousClose: prev,
     timezone: typeof meta.exchangeTimezoneName === "string" ? meta.exchangeTimezoneName : null,
     currency: typeof meta.currency === "string" ? meta.currency : null,
+    events,
   };
 }
 
