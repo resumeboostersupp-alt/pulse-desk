@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Crypto: a ranking of who is building the most",
+    changes: [
+      { kind: "feature", text: "The Crypto tab's developer section now ranks the coins by how much work goes into their public code: overall (the coding activity score), commits, people coding, work done (pull requests merged and issues closed), or fastest growing. Each line shows the coin's rank, a bar and the figures behind it, and every row of the table carries its overall rank. It ranks the code, not the price: the registered test found coding activity does not reliably call the price." },
+      { kind: "fix", text: "The pull requests column said \"in\" for merged ones; it now says \"merged\"." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Easier to read: plain page groups, one answer line at the top, tables that fit a phone",
     changes: [
       { kind: "feature", text: "The pages are grouped in plain sections (Stocks, Crypto & assets, Bets & sports, Economy, Your stuff, Proof), each page with a short line under its name saying what it is for. The open page is marked in the side column and in the phone's list, and stays in view. Old links still open the same page." },
