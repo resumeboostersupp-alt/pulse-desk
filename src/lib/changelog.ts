@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Coins now stream from Pyth Pro too",
+    changes: [
+      { kind: "data", text: "The 14 coins on the site's Pyth Pro plan (Bitcoin, Ether, Solana, XRP, Dogecoin, BNB, Sui, Hyperliquid, Pyth, wrapped Bitcoin, staked Ether, JitoSOL, USDC and USDT) now stream from Pyth as well as Coinbase, wherever a coin price shows live. The newer trade of the two is shown and marked with its source. Pyth's price carries the same 24-hour change as Coinbase's, measured from Coinbase's price 24 hours earlier. Coins outside the plan stay on Coinbase alone. This uses every feed the current key allows: two funds and one stock (QQQ, VOO, TSLA), 3 currency pairs, spot gold and silver, and these 14 coins." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Pyth Pro joins the live prices, and live pages fill faster",
     changes: [
       { kind: "data", text: "Pyth Pro (the site's own key) now streams alongside Yahoo, through one connection per browser tab, and the newer trade of the two is shown. The key stays on the site's server: the browser gets a sign-in token that lasts at most fifteen minutes. The plan on the key today covers QQQ, TSLA, VOO, EUR/USD, USD/JPY, USD/CNH, spot gold and spot silver (and 14 coins, which already stream from Coinbase), so pages ask Pyth only for those. A larger plan is picked up within the hour with no change to the site: 1,056 US stocks and funds and 39 currency pairs are already matched to Pyth's feeds, including overnight stock trading (8 PM to 4 AM ET). A Pyth price that was only carried forward keeps the time it last changed, so it is never shown as a fresh trade. Futures, oil and indexes stay on their own sources: Pyth's gold is spot gold, not the future, and its oil feeds are inactive." },

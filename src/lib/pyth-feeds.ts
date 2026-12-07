@@ -33,6 +33,33 @@ export const PYTH_CHECKED_OTHER: Readonly<Record<string, string>> = {};
  */
 export const PYTH_METAL: Readonly<Record<string, number>> = { "XAUUSD=X": 346, "XAGUSD=X": 345 };
 
+/**
+ * Coins as the site streams them from Coinbase (BTC-USD), with Pyth's spot feed for the same coin in dollars
+ * (Crypto.BTC/USD is 1, read from pyth.dourolabs.app/v1/symbols 2026-12-07). These are the coins the owner's plan
+ * covers; a coin outside the plan is dropped by the entitlement list anyway.
+ */
+export const PYTH_COIN: Readonly<Record<string, number>> = {
+  "BTC-USD": 1,
+  "ETH-USD": 2,
+  "PYTH-USD": 3,
+  "SOL-USD": 6,
+  "USDC-USD": 7,
+  "USDT-USD": 8,
+  "SUI-USD": 11,
+  "DOGE-USD": 13,
+  "XRP-USD": 14,
+  "BNB-USD": 15,
+  "WBTC-USD": 103,
+  "HYPE-USD": 110,
+  "JITOSOL-USD": 458,
+  "STETH-USD": 572,
+};
+
+/** The Pyth Pro feed id for a coin as the site streams it from Coinbase; null when not mapped. */
+export function pythCoinIdFor(coinbaseId: string): number | null {
+  return PYTH_COIN[coinbaseId.trim().toUpperCase()] ?? null;
+}
+
 /** The Pyth Pro feed id for a symbol as the site streams it from Yahoo; null when Pyth has no same instrument. */
 export function pythIdFor(yahooId: string): number | null {
   const id = yahooId.trim().toUpperCase();

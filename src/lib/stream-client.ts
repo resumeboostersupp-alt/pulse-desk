@@ -11,7 +11,10 @@
 
 import { readFrame } from "./live-feed.ts";
 import { afterClose, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
-import { PYTH_STREAM_URL, pythIdFor, pythSubscriptionFrames, readPythMessage } from "./pyth-feeds.ts";
+import { PYTH_STREAM_URL, pythCoinIdFor, pythIdFor, pythSubscriptionFrames, readPythMessage } from "./pyth-feeds.ts";
+
+/** How a Coinbase coin is written in the Pyth book (a Yahoo id is written as is). */
+const COIN_ENTRY = "c:";
 import { countLive, diffSubscriptions, FEED_LIMITS, feedStateOf, newerQuote, planLanes, subscriptionFrames, SubscriptionBook, type FeedState, type StreamQuote, type StreamSource, type StreamStats } from "./stream-hub.ts";
 
 export const STREAM_URLS: Record<StreamSource, string> = {
@@ -99,8 +102,9 @@ export class StreamClient {
   /** The Pyth feeds the site's plan may read, once the first sign-in told us; null until then (or when not known). */
   private pythAllowed: ReadonlySet<number> | null = null;
 
-  private pythFeed(id: string): number | null {
-    const f = pythIdFor(id);
+  /** A Pyth book entry: a Yahoo id as is, a Coinbase coin as "c:BTC-USD". */
+  private pythFeed(entry: string): number | null {
+    const f = entry.startsWith(COIN_ENTRY) ? pythCoinIdFor(entry.slice(COIN_ENTRY.length)) : pythIdFor(entry);
     return f != null && (this.pythAllowed == null || this.pythAllowed.has(f)) ? f : null;
   }
 
@@ -120,10 +124,11 @@ export class StreamClient {
     set.add(listener);
     this.book.add(source, id);
     this.schedule(source);
-    // A Yahoo symbol Pyth carries (the same instrument) is asked of Pyth too, when Pyth can sign in.
-    const backed = source === "yahoo" && this.deps.auth != null && pythIdFor(id) != null;
+    // A Yahoo symbol or Coinbase coin Pyth carries (the same instrument) is asked of Pyth too, when Pyth can sign in.
+    const entry = source === "coinbase" ? COIN_ENTRY + id : id;
+    const backed = this.deps.auth != null && (source === "yahoo" ? pythIdFor(id) != null : source === "coinbase" && pythCoinIdFor(id) != null);
     if (backed) {
-      this.book.add("pyth", id);
+      this.book.add("pyth", entry);
       this.schedule("pyth");
     }
     let done = false;
@@ -135,7 +140,7 @@ export class StreamClient {
       this.book.remove(source, id);
       this.schedule(source);
       if (backed) {
-        this.book.remove("pyth", id);
+        this.book.remove("pyth", entry);
         this.schedule("pyth");
       }
     };
@@ -193,7 +198,9 @@ export class StreamClient {
 
   stats(): StreamStats {
     const wanted = { yahoo: new Set(this.book.wanted("yahoo")), coinbase: new Set(this.book.wanted("coinbase")) };
-    const live = countLive(this.quotes.values(), wanted, this.deps.now());
+    // A Pyth tick counts on the side of the symbol it backs: held under "coinbase|" it is a coin.
+    const held = [...this.quotes].map(([k, q]) => (q.source === "pyth" && k.startsWith("coinbase|") ? { ...q, source: "coinbase" as const } : q));
+    const live = countLive(held, wanted, this.deps.now());
     return {
       ...live,
       wantedStocks: wanted.yahoo.size,
@@ -432,9 +439,10 @@ export class StreamClient {
       if (t && t.time != null) quote = { id: t.id, source, price: t.price, asOf: t.time, receivedAt: now, session: null, change: t.open24h ? t.price / t.open24h - 1 : null };
     }
     if (!quote) return false;
-    if (source === "yahoo" && quote.change != null && quote.change > -0.999) {
+    if (quote.change != null && quote.change > -0.999) {
+      // Yahoo's previous close, or Coinbase's price 24 hours ago, so a Pyth tick can carry the same change.
       const base = quote.price / (1 + quote.change);
-      if (Number.isFinite(base) && base > 0) this.bases.set(quote.id, base);
+      if (Number.isFinite(base) && base > 0) this.bases.set(source === "coinbase" ? COIN_ENTRY + quote.id : quote.id, base);
     }
     this.deliver(this.qkey(source, quote.id), quote);
     return true;
@@ -446,21 +454,27 @@ export class StreamClient {
     if (kept === quote) for (const fn of [...(this.listeners.get(k) ?? [])]) fn(quote);
   }
 
-  /** A Pyth message: each feed's tick goes to the Yahoo symbols it backs, under their Yahoo key, marked as from Pyth. */
+  /**
+   * A Pyth message: each feed's tick goes to the Yahoo symbols or Coinbase coins it backs, under their own key, marked
+   * as from Pyth.
+   */
   private takePyth(data: string, now: number): boolean {
     const ticks = readPythMessage(data);
     if (!ticks.length) return false;
     const byFeed = new Map<number, string[]>();
-    for (const id of this.book.wanted("pyth")) {
-      const f = this.pythFeed(id);
-      if (f != null) byFeed.set(f, [...(byFeed.get(f) ?? []), id]);
+    for (const entry of this.book.wanted("pyth")) {
+      const f = this.pythFeed(entry);
+      if (f != null) byFeed.set(f, [...(byFeed.get(f) ?? []), entry]);
     }
     let used = false;
     for (const t of ticks) {
-      for (const id of byFeed.get(t.feedId) ?? []) {
-        const base = this.bases.get(id);
-        const quote: StreamQuote = { id, source: "pyth", price: t.price, asOf: t.asOf, receivedAt: now, session: t.session, change: base ? t.price / base - 1 : null };
-        this.deliver(this.qkey("yahoo", id), quote);
+      for (const entry of byFeed.get(t.feedId) ?? []) {
+        const coin = entry.startsWith(COIN_ENTRY);
+        const id = coin ? entry.slice(COIN_ENTRY.length) : entry;
+        const base = this.bases.get(entry);
+        // Coins have no market session.
+        const quote: StreamQuote = { id, source: "pyth", price: t.price, asOf: t.asOf, receivedAt: now, session: coin ? null : t.session, change: base ? t.price / base - 1 : null };
+        this.deliver(this.qkey(coin ? "coinbase" : "yahoo", id), quote);
         used = true;
       }
     }

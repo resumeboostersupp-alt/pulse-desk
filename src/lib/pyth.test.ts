@@ -228,3 +228,29 @@ test("client: only the feeds the plan covers are asked for; nothing covered, no 
   assert.equal(h2.sockets.filter((s) => s.url === STREAM_URLS.pyth).length, 0, "plan covers none of the page's symbols");
   assert.equal(h2.client.feedState("pyth"), "idle");
 });
+
+test("client: a Coinbase coin the plan covers is asked of Pyth; its ticks reach the coin watchers with the 24-hour change", async () => {
+  const h = harness("tok", [1, 922]);
+  const got: Array<{ id: string; price: number; source: string; change: number | null; session: number | null }> = [];
+  h.client.watch("coinbase", "BTC-USD", (q) => got.push({ id: q.id, price: q.price, source: q.source, change: q.change, session: q.session }));
+  h.client.watch("coinbase", "LTC-USD", () => {});
+  await h.advance(FLUSH_MS);
+  const pyth = h.sockets.find((s) => s.url === STREAM_URLS.pyth)!;
+  assert.ok(pyth, "a Pyth socket opened for the coin");
+  pyth.open();
+  assert.deepEqual(JSON.parse(pyth.sent.at(-1)!).priceFeedIds, [1], "BTC only: LTC is not mapped");
+  // Coinbase sends the 24-hour open; Pyth's later tick carries the change from it.
+  const coinbase = h.sockets.find((s) => s.url === STREAM_URLS.coinbase)!;
+  coinbase.open();
+  coinbase.push(JSON.stringify({ type: "ticker", product_id: "BTC-USD", price: "100000", open_24h: "95000", time: new Date(h.at() - 2000).toISOString() }));
+  const us = (h.at() - 500) * 1000;
+  pyth.push(JSON.stringify({ type: "streamUpdated", parsed: { timestampUs: String(h.at() * 1000), priceFeeds: [{ priceFeedId: 1, price: "10100000000000", exponent: -8, marketSession: "regular", feedUpdateTimestamp: us }] } }));
+  const last = got.at(-1)!;
+  assert.equal(last.source, "pyth");
+  assert.equal(last.id, "BTC-USD");
+  assert.equal(last.price, 101000);
+  assert.equal(last.session, null, "coins have no session");
+  assert.ok(Math.abs((last.change ?? 0) - (101000 / 95000 - 1)) < 1e-12);
+  assert.equal(h.client.latest("coinbase", "BTC-USD")?.source, "pyth");
+  assert.equal(h.client.stats().coins, 1, "counted as a live coin");
+});
