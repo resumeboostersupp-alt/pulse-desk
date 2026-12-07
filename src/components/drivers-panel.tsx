@@ -1,9 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDriversForStock, loadDriversView, unpackDriversLoad, type DriversLoad, type DriversStockLoad } from "@/lib/drivers.functions";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { driversHistory } from "@/lib/drivers-results";
-import { ENGINES, FEATURES, HISTORY_ID, FORWARD_ID, NOT_ADVICE, NO_EDGE_WORDS, UNTESTED, barFeatures, dash, inHundred, type DriversHistory, type FeatureId } from "@/lib/drivers";
+import { driversWeightedHistory } from "@/lib/drivers-weighted-results";
+import { WEIGHTED_ID, driversCall, wFactsOf, type DriversCall, type WeightedHistory } from "@/lib/drivers-weighted";
+import { ENGINES, FEATURES, HISTORY_ID, FORWARD_ID, NOT_ADVICE, NO_EDGE_WORDS, UNTESTED, barFeatures, dash, type DriversHistory, type FeatureId } from "@/lib/drivers";
 import {
   FILTER_WORDS,
   NO_FILTERS,
@@ -27,6 +29,7 @@ import {
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
 
 // "What's pushing this stock" (owner 2026-12-06): the twelve driver engines as cards, bullish and bearish forces with
@@ -37,6 +40,7 @@ import { WatchStar } from "@/components/watch-star";
 type Open = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) => void;
 type List = "explosive" | "under10";
 const H: DriversHistory = driversHistory;
+const W: WeightedHistory = driversWeightedHistory;
 
 // ------------------------------------------------------------------ shared loads (one request per list for every component)
 
@@ -78,7 +82,7 @@ type Row = { d: DriverInput; s: Strip; cards: EngineCard[] };
 function rowsOf(view: DriversLoad["view"], macro: MacroInput | null): Row[] {
   return (view?.rows ?? []).map((d) => {
     const cards = engineCards(d, macro);
-    return { d, s: stripOf(d, cards, H), cards };
+    return { d, s: { ...stripOf(d, cards, H), call: d.kind === "equity" ? driversCall(wFactsOf(d), W) : null }, cards };
   });
 }
 
@@ -146,35 +150,6 @@ function passedCount(s: Strip): number {
   return groups.filter((g) => groupStatus(g) === "passed").length;
 }
 
-function AgreeText({ s }: { s: Strip }) {
-  if (s.direction === "none") return <span className="text-muted">nothing read</span>;
-  const passed = s.detail ? passedCount(s) : 0;
-  // Plain words, in the page's normal colour: a count of signals is a description, not a call (the count has not passed
-  // a test; the bracket names how many of its signals passed a test of their own).
-  const lean = s.direction === "mixed" ? "pull both ways" : s.direction === "bullish" ? "point up" : "point down";
-  return (
-    <span title="Independent signals: readings that move together across stocks (|rho| 0.5 or more on history) count once. The count is a description, not a forecast: counting signals has not passed a test. The bracket says how many of them passed a test of their own.">
-      <span className="text-up">▲ {s.bull} up</span> · <span className="text-down">▼ {s.bear} down</span>
-      <span className="text-muted">
-        {" "}
-        (signals {lean}
-        {passed ? `; ${passed} passed a test of its own` : "; none passed a test"}; the count itself does not predict)
-      </span>
-    </span>
-  );
-}
-
-function OutlookText({ s }: { s: Strip }) {
-  const o = s.outlook5;
-  if (!o) return <span className="text-muted">{dash}</span>;
-  if (o.tested === "passed" && o.chance != null) return <span title={o.words}>Up {inHundred(o.chance)} (5 sessions, tested)</span>;
-  return (
-    <span className="text-muted" title={o.words}>
-      {NO_EDGE_WORDS} · base {inHundred(o.baseRate)}
-    </span>
-  );
-}
-
 function ReadingLine({ r }: { r: Reading }) {
   return (
     <li className="flex flex-wrap items-baseline gap-x-1.5">
@@ -213,108 +188,103 @@ function GroupList({ title, groups, tone }: { title: string; groups: Reading[][]
   );
 }
 
-/** The ⓘ beside "Drivers": every reading behind the counts, with value, source, as-of and test status. Opens on hover,
- *  keyboard focus or tap; Escape closes it. */
-function DriversInfo({ s }: { s: Strip }) {
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
-  const open = pos != null;
-  const id = useId();
-  const d = s.detail;
-  // Fixed to the viewport so the table's scroll box never clips it, and kept on screen near the right edge.
-  const show = (el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    const width = Math.min(384, window.innerWidth * 0.88);
-    const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
-    // Open on the side with more room, and never taller than that room, so the card always fits in the window.
-    const below = window.innerHeight - r.bottom - 12;
-    const above = r.top - 12;
-    setPos(
-      below >= 320 || below >= above
-        ? { top: r.bottom + 4, left, width, maxHeight: below }
-        : { bottom: window.innerHeight - r.top + 4, left, width, maxHeight: above },
-    );
-  };
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const setOpen = (v: boolean | ((o: boolean) => boolean), el?: HTMLElement | null) => {
-    if (timer.current) clearTimeout(timer.current);
-    const next = typeof v === "function" ? v(open) : v;
-    if (next && el) show(el);
-    else if (!next) setPos(null);
-  };
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      // Scrolling inside the card itself keeps it open; scrolling the page closes it so it never floats loose.
-      if (e.type === "scroll" && e.target instanceof Node && document.getElementById(id)?.contains(e.target)) return;
-      setPos(null);
-    };
-    window.addEventListener("scroll", close, true);
-    window.addEventListener("resize", close);
-    return () => {
-      window.removeEventListener("scroll", close, true);
-      window.removeEventListener("resize", close);
-    };
-  }, [open, id]);
+/** The weighted lean's own test, in a few plain words, for the row and the popover. */
+const W_FAILED = W.status === "scored" && !W.horizons.some((h) => h.verdict === "passed");
+
+/** "lean up" in the page's normal colour unless the weighted lean passed its test at that horizon (2026-12-07-drivers-weighted-history). */
+function LeanText({ c }: { c: DriversCall | null | undefined }) {
+  if (!c || c.word === "nothing read") return <span className="text-muted">nothing read</span>;
+  const tone = c.testedH ? (c.word === "lean up" ? "text-up" : c.word === "lean down" ? "text-down" : "") : "";
   return (
-    <span className="relative inline-flex" onMouseEnter={(e) => (open ? timer.current && clearTimeout(timer.current) : setOpen(true, e.currentTarget.querySelector("button")))} onMouseLeave={() => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setPos(null), 200); }}>
-      <button
-        type="button"
-        aria-label={`What the drivers for ${s.symbol} are`}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={(e) => setOpen((o) => !o, e.currentTarget)}
-        onFocus={(e) => setOpen(true, e.currentTarget)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-border text-[9px] leading-none text-muted hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
-      >
-        i
-      </button>
-      {pos ? (
-        <div id={id} role="tooltip" style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }} className="fixed z-50 overflow-y-auto rounded-lg border border-border bg-bg p-2.5 text-[11px] leading-snug text-fg shadow-lg">
-          <div className="font-semibold">What is pushing {s.symbol}</div>
-          <div className="text-muted">Each numbered item is one independent signal: readings that moved together across stocks on history (|rho| 0.5 or more) count once.</div>
-          <GroupList title="Bullish forces" groups={d.bull} tone="text-up" />
-          <GroupList title="Bearish forces" groups={d.bear} tone="text-down" />
-          {d.mixed.length ? <GroupList title="Pulling both ways (not counted)" groups={d.mixed} tone="text-muted" /> : null}
-          {d.marketWide.length ? (
-            <div className="mt-1.5">
-              <div className="font-semibold text-muted">Market-wide (same for every stock, not counted)</div>
-              <ul className="mt-0.5 space-y-0.5">
-                {d.marketWide.map((r) => (
-                  <ReadingLine key={r.key} r={r} />
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <div className="mt-1.5 space-y-0.5 border-t border-border pt-1.5">
-            <div>
-              <span className="text-muted">Next catalyst: </span>
-              {s.nextCatalyst ? `${s.nextCatalyst.what} ${s.nextCatalyst.date} (${s.nextCatalyst.days === 0 ? "today" : `in ${s.nextCatalyst.days} day${s.nextCatalyst.days === 1 ? "" : "s"}`})` : dash}
-            </div>
-            <div>
-              <span className="text-muted">Squeeze: </span>
-              {s.squeezeStage != null ? `stage ${s.squeezeStage} of 5${s.squeezeScore != null ? `, score ${s.squeezeScore.toFixed(2)}` : ""}` : dash}
-            </div>
-            <div>
-              <span className="text-muted">Dilution: </span>
-              {s.dilution90 === true ? <span className="text-down">an offering or a 20%+ rise in shares seen</span> : s.dilution90 === false ? "none seen" : dash}
-            </div>
-            <div>
-              <span className="text-muted">Outlook (5 sessions): </span>
-              {s.outlook5 ? s.outlook5.words : dash}
-            </div>
-          </div>
-          <div className="mt-1.5 text-muted">
-            Labels: <span className="text-up">passed</span> = beat the same-day average after a 0.5% cost on history; <span className="text-primary">in part</span> = real but too small to trade, or only part of the claim; <span>no edge</span> = tested and failed; <span className="text-primary/80">being tested</span> = no free history here, so it is written down every session from 2026-12-08 and judged later. Hover a label for its numbers. Counting the forces is a description, not a forecast.
-          </div>
-        </div>
-      ) : null}
+    <span title={c.trust}>
+      <span className={`font-medium ${tone}`}>{c.word}</span>
+      <span className="text-muted"> · {c.testedH ? `tested, passed at ${c.testedH} sessions` : W.status === "scored" ? "failed its test, description only" : "not tested yet, description only"}</span>
     </span>
   );
 }
 
-/** One line under a row of the Explosive or Under $10 table. */
+/** The short answer block: the lean, how far to trust it, and the readings with the weight each carries. */
+function LeanAnswer({ c }: { c: DriversCall | null | undefined }) {
+  if (!c) return null;
+  const h5 = W.horizons.find((h) => h.h === 5);
+  const h20 = W.horizons.find((h) => h.h === 20);
+  const pts = (x: number | null | undefined) => (x == null ? dash : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)} points`);
+  return (
+    <div className="space-y-1">
+      <div className="font-semibold">
+        Drivers: <LeanText c={c} />
+      </div>
+      <p className="text-muted">{c.trust}</p>
+      {c.fired.length ? (
+        <ul className="space-y-0.5">
+          {c.fired.map((f) => (
+            <li key={f.key}>
+              {f.label}: leans {f.lean > 0 ? "up" : "down"}, weight {f.w.toFixed(1)} (its own record before {h5?.weightsAsOf ?? dash})
+              {f.w * f.lean < 0 ? <span className="text-muted"> — its record pointed the other way, so it counts the other way</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {W.status === "scored" ? (
+        <p className="text-muted">
+          The test ({WEIGHTED_ID}): direction against the base rate and the called side against the same-day average after a 0.5% cost, 2022-2026, both halves. 5 sessions: {h5?.verdict ?? dash} (early {pts(h5?.early.hit)}, t {h5?.early.tHit ?? dash}; late {pts(h5?.late.hit)}, t {h5?.late.tHit ?? dash}). 20 sessions: {h20?.verdict ?? dash} (early {pts(h20?.early.hit)}, t {h20?.early.tHit ?? dash}; late {pts(h20?.late.hit)}, t {h20?.late.tHit ?? dash}). Lean score {c.s5 == null ? dash : c.s5.toFixed(1)} at 5 sessions, {c.s20 == null ? dash : c.s20.toFixed(1)} at 20.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** The ⓘ beside "Drivers": the short answer first, then every reading behind it, with value, source, as-of and test status. */
+function DriversInfo({ s }: { s: Strip }) {
+  const d = s.detail;
+  return (
+    <InfoPop label={`What the drivers for ${s.symbol} are`}>
+      <div className="font-semibold">What is pushing {s.symbol}</div>
+      <div className="mt-1 border-b border-border pb-1.5">
+        <LeanAnswer c={s.call} />
+      </div>
+      <div className="mt-1.5 text-muted">
+        Counted another way: {s.bull} independent signal{s.bull === 1 ? "" : "s"} up, {s.bear} down ({passedCount(s) ? `${passedCount(s)} passed a test of its own` : "none passed a test of its own"}; the count itself does not predict). Each numbered item is one independent signal: readings that moved together across stocks on history (|rho| 0.5 or more) count once.
+      </div>
+      <GroupList title="Bullish forces" groups={d.bull} tone="" />
+      <GroupList title="Bearish forces" groups={d.bear} tone="" />
+      {d.mixed.length ? <GroupList title="Pulling both ways (not counted)" groups={d.mixed} tone="text-muted" /> : null}
+      {d.marketWide.length ? (
+        <div className="mt-1.5">
+          <div className="font-semibold text-muted">Market-wide (same for every stock, not counted)</div>
+          <ul className="mt-0.5 space-y-0.5">
+            {d.marketWide.map((r) => (
+              <ReadingLine key={r.key} r={r} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div className="mt-1.5 space-y-0.5 border-t border-border pt-1.5">
+        <div>
+          <span className="text-muted">Next catalyst: </span>
+          {s.nextCatalyst ? `${s.nextCatalyst.what} ${s.nextCatalyst.date} (${s.nextCatalyst.days === 0 ? "today" : `in ${s.nextCatalyst.days} day${s.nextCatalyst.days === 1 ? "" : "s"}`})` : dash}
+        </div>
+        <div>
+          <span className="text-muted">Squeeze stages on: </span>
+          {s.squeezeStage != null ? `${s.squeezeStage} of 5${s.squeezeScore != null ? ` (setup score ${s.squeezeScore.toFixed(1)} of 6)` : ""}` : dash}
+        </div>
+        <div>
+          <span className="text-muted">Dilution: </span>
+          {s.dilution90 === true ? <span className="text-down">an offering or a 20%+ rise in shares seen</span> : s.dilution90 === false ? "none seen" : dash}
+        </div>
+        <div>
+          <span className="text-muted">Chance of a higher close in 5 sessions: </span>
+          {s.outlook5 ? s.outlook5.words : dash}
+        </div>
+      </div>
+      <div className="mt-1.5 text-muted">
+        Labels: passed = beat the same-day average after a 0.5% cost on history; in part = real but too small to trade, or only part of the claim; no edge = tested and failed; being tested = no free history here, so it is written down every session from 2026-12-08 and judged later. Hover a label for its numbers. Not advice: no buy or sell, no sizing.
+      </div>
+    </InfoPop>
+  );
+}
+
+/** One line under a row of the Explosive or Under $10 table: the lean first, how far to trust it, details in the ⓘ. */
 export function DriversStrip({ symbol, map }: { symbol: string; map: Map<string, Strip> | null }) {
   if (!map) return null;
   const s = map.get(symbol.toUpperCase());
@@ -324,11 +294,9 @@ export function DriversStrip({ symbol, map }: { symbol: string; map: Map<string,
       <span className="inline-flex items-center gap-1 text-muted">
         Drivers: <DriversInfo s={s} />
       </span>
-      <AgreeText s={s} />
-      {s.nextCatalyst && <span>Next event: {s.nextCatalyst.what} {s.nextCatalyst.date}</span>}
-      {s.squeezeStage != null && <span className="text-muted">squeeze stage {s.squeezeStage} of 5</span>}
+      <LeanText c={s.call} />
+      {s.nextCatalyst && <span className="text-muted">next: {s.nextCatalyst.what} {s.nextCatalyst.date}</span>}
       {s.dilution90 === true && <span className="text-down">sold new shares in the last 90 days</span>}
-      <OutlookText s={s} />
     </div>
   );
 }
@@ -427,10 +395,10 @@ function AgreementBlock({ cards }: { cards: EngineCard[] }) {
       </h4>
       <ul className="mt-1 space-y-0.5 text-xs">
         {a.bullClusters.map((c, i) => (
-          <li key={`b${i}`} className="text-up">▲ {c.join(" + ")}</li>
+          <li key={`b${i}`}>▲ {c.join(" + ")}</li>
         ))}
         {a.bearClusters.map((c, i) => (
-          <li key={`r${i}`} className="text-down">▼ {c.join(" + ")}</li>
+          <li key={`r${i}`}>▼ {c.join(" + ")}</li>
         ))}
       </ul>
       <p className="mt-1 text-[11px] text-muted">
@@ -443,8 +411,14 @@ function AgreementBlock({ cards }: { cards: EngineCard[] }) {
 /** Everything for one stock: outlook, agreement, the twelve cards and the re-value list. */
 export function DriverDetail({ d, macro, ranks }: { d: DriverInput; macro: MacroInput | null; ranks?: { dtc: number | null; calls: number | null } }) {
   const cards = useMemo(() => engineCards(d, macro), [d, macro]);
+  const call = useMemo(() => (d.kind === "equity" ? driversCall(wFactsOf(d), W) : null), [d]);
   return (
     <div className="space-y-3">
+      {call ? (
+        <div className="rounded-md border border-border p-2 text-xs">
+          <LeanAnswer c={call} />
+        </div>
+      ) : null}
       <div className="grid gap-3 lg:grid-cols-3">
         <OutlookBlock d={d} ranks={ranks} />
         <AgreementBlock cards={cards} />
@@ -456,6 +430,24 @@ export function DriverDetail({ d, macro, ranks }: { d: DriverInput; macro: Macro
 }
 
 // ------------------------------------------------------------------ the list (Explosive and Under $10 tabs)
+
+/** The section's one plain answer: how the leans split, and whether the lean is a tested call or a description. */
+function LeanSummary({ rows }: { rows: Row[] }) {
+  const n = (w: DriversCall["word"]) => rows.filter((r) => r.s.call?.word === w).length;
+  const tested = W.horizons.filter((h) => h.verdict === "passed").map((h) => h.h);
+  return (
+    <p className="mt-2 text-sm">
+      <span className="font-medium">Drivers: {n("lean up")} lean up, {n("lean down")} lean down, {n("mixed")} mixed.</span>{" "}
+      <span className="text-muted">
+        {W.status !== "scored"
+          ? "The weighted lean has not been scored on history yet, so every lean is description only."
+          : W_FAILED
+            ? `How far to trust it: not at all as a forecast. Weighting each reading by its own earlier record failed its history test at 5 and 20 sessions (${WEIGHTED_ID}), so every lean here is a description.`
+            : `How far to trust it: the lean passed its history test at ${tested.join(" and ")} sessions (${WEIGHTED_ID}); a lean, not a promise.`}
+      </span>
+    </p>
+  );
+}
 
 const PAGE = 40;
 
@@ -484,7 +476,7 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
   return (
     <Panel label="What's pushing these stocks">
       <PanelHeader eyebrow={under10 ? "Under $10 · twelve driver engines" : "Stocks only · twelve driver engines (coins and futures: first section of this tab)"} title="What's pushing these stocks" aside={view?.day ? <Pill tone="muted">Session {view.day}</Pill> : null}>
-        Each row: independent signals agreeing, bullish against bearish forces, the next catalyst, the squeeze stage and the outlook per its test{under10 ? ", with dilution, liquidity, halts and reverse splits up front" : ""}. Open a row for all twelve engines. {NOT_ADVICE}
+        Each row leads with the Drivers lean (up, down or mixed) and how far to trust it, then the next catalyst and the squeeze stage{under10 ? ", with dilution, liquidity, halts and reverse splits up front" : ""}. Open a row for all twelve engines. {NOT_ADVICE}
       </PanelHeader>
       <div className="px-4 py-3 sm:px-5">
         {load === undefined ? (
@@ -511,6 +503,7 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
                 {desc ? "High first" : "Low first"}
               </button>
             </div>
+            <LeanSummary rows={stocks} />
             <p className="mt-2 text-xs text-muted">
               {stocks.length.toLocaleString("en-US")} of {all.filter((r) => r.d.kind === "equity").length.toLocaleString("en-US")} stocks · built {view.builtAt.slice(0, 16).replace("T", " ")} UTC from stored readings{view.notes.length ? ` · not read: ${view.notes.join("; ")}` : ""}
             </p>
@@ -524,10 +517,9 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
                   </div>
                   <p className="truncate text-xs text-muted">{r.d.name}</p>
                   <div className="mt-1 space-y-0.5 text-xs">
-                    <div><AgreeText s={r.s} /></div>
+                    <div>Drivers: <LeanText c={r.s.call} /></div>
                     <div>{r.s.nextCatalyst ? `${r.s.nextCatalyst.what} ${r.s.nextCatalyst.date} (${r.s.nextCatalyst.days} days)` : <span className="text-muted">no catalyst read</span>}</div>
                     <div className="text-muted">Squeeze {r.s.squeezeStage != null ? `${r.s.squeezeStage}/5` : dash}{under10 ? ` · ${money(r.d.dollarVol?.v)} a day · dilution ${r.d.supply?.dilution ?? dash}${r.d.halts?.count60 ? ` · ${r.d.halts.count60} halts` : ""}${r.d.supply?.reverseSplit ? ` · reverse split ${r.d.supply.reverseSplit.day}` : ""}` : ""}</div>
-                    <div><OutlookText s={r.s} /></div>
                   </div>
                   <button type="button" className="mt-1 min-h-9 text-xs text-primary" aria-expanded={open === r.d.symbol} onClick={() => setOpen(open === r.d.symbol ? null : r.d.symbol)}>
                     {open === r.d.symbol ? "Hide the twelve engines" : "Show the twelve engines"}
@@ -544,15 +536,12 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
                     <th className={th} />
                     {head("symbol", "Stock")}
                     {head("price", "Price")}
-                    {head("agree", "Signals agreeing", "Independent clusters of readings leaning the same way (a description).")}
-                    {head("bull", "Bull")}
-                    {head("bear", "Bear")}
+                    {head("agree", "Drivers lean", "Each reading weighted by its own earlier record (2026-12-07-drivers-weighted-history). Sorted by independent signals agreeing.")}
                     {head("catalyst", "Next catalyst")}
                     {head("squeeze", "Squeeze", "Squeeze setup score and stages on (of 5). Fuel, both ways.")}
                     {under10 && <th className={th}>Dilution · reverse split · halts</th>}
                     {head("dollarVol", under10 ? "Liquidity ($ a day)" : "$ a day")}
                     {head("ret20", "20 sessions")}
-                    <th className={th}>Outlook (5 sessions)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -610,9 +599,10 @@ function RowView({ r, under10, open, onToggle, onOpen, macro, ranks }: { r: Row;
           {price(r.d.price?.v)}
           <div className={(r.d.chg?.v ?? 0) >= 0 ? "text-up" : "text-down"}>{signed(r.d.chg?.v)}</div>
         </td>
-        <td className="py-1.5 pr-3"><AgreeText s={r.s} /></td>
-        <td className="py-1.5 pr-3 tabular-nums text-up">{r.s.bull}</td>
-        <td className="py-1.5 pr-3 tabular-nums text-down">{r.s.bear}</td>
+        <td className="py-1.5 pr-3">
+          <LeanText c={r.s.call} />
+          <div className="text-muted">signals: {r.s.bull} up, {r.s.bear} down</div>
+        </td>
         <td className="py-1.5 pr-3">{r.s.nextCatalyst ? <span>{r.s.nextCatalyst.what}<div className="text-muted">{r.s.nextCatalyst.date} · {r.s.nextCatalyst.days} days</div></span> : <span className="text-muted">{dash}</span>}</td>
         <td className="py-1.5 pr-3 tabular-nums">{r.s.squeezeScore != null ? r.s.squeezeScore.toFixed(1) : dash}<div className="text-muted">{r.s.squeezeStage != null ? `${r.s.squeezeStage}/5 stages` : dash}</div></td>
         {under10 && (
@@ -624,11 +614,10 @@ function RowView({ r, under10, open, onToggle, onOpen, macro, ranks }: { r: Row;
         )}
         <td className="py-1.5 pr-3 tabular-nums">{money(r.d.dollarVol?.v)}{under10 && <div className="text-muted" title="Bid-ask spread is paid data only">spread {dash}</div>}</td>
         <td className={`py-1.5 pr-3 tabular-nums ${(r.d.ret20?.v ?? 0) >= 0 ? "text-up" : "text-down"}`}>{signed(r.d.ret20?.v)}</td>
-        <td className="py-1.5 pr-3"><OutlookText s={r.s} /></td>
       </tr>
       {open && (
         <tr className="border-t border-border bg-bg">
-          <td colSpan={under10 ? 12 : 11} className="p-3">
+          <td colSpan={under10 ? 9 : 8} className="p-3">
             <DriverDetail d={r.d} macro={macro} ranks={ranks} />
           </td>
         </tr>
@@ -660,6 +649,9 @@ function Method({ tally }: { tally: DriversLoad["tally"] }) {
           </li>
         ))}
       </ul>
+      <p>
+        <b>The weighted lean.</b> {W.headline} Each reading counts by its own record on earlier dates only (a reading that pointed the other way counts the other way). {W.horizons.map((h) => `${h.h} sessions: ${h.why}`).join(" ")} Register {WEIGHTED_ID}.
+      </p>
       <p className="text-xs text-muted">
         Already tested and quoted, not re-tested: {TESTED.learnedScore.note} {TESTED.momentum.note} {TESTED.callsTopFifth.note} {TESTED.squeezeSetup.note}
       </p>
