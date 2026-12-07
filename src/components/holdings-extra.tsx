@@ -1,4 +1,5 @@
 import { Fold } from "@/components/ui/fold";
+import { WideTable } from "@/components/ui/wide-table";
 import { useEffect, useMemo, useState } from "react";
 import { PriceAt } from "@/components/ui/price-at";
 import { priceAge } from "@/lib/feed-freshness";
@@ -151,7 +152,7 @@ function HoldingsExample() {
       <h2 className="text-lg font-semibold">What this section shows</h2>
       <p className="mt-2 text-sm">Add a holding above and this section lists, for each one, its price now against the price you paid, its share of your list, the site's stored facts on the stock (trading halts, short selling, analysts and insiders, options), its next earnings date and the site's beat chance, and any of the site's own lists that name it.</p>
       <p className="mt-1 text-sm text-muted">Holdings stay in this browser only. Below is an example layout; every figure in it is made up.</p>
-      <div className="mt-3 overflow-x-auto opacity-70" aria-label="Example layout with made-up figures">
+      <WideTable className="mt-3 overflow-x-auto opacity-70" ariaLabel="Example layout with made-up figures">
         <table className="w-full min-w-[560px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
@@ -179,7 +180,7 @@ function HoldingsExample() {
             ))}
           </tbody>
         </table>
-      </div>
+      </WideTable>
     </section>
   );
 }

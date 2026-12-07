@@ -264,7 +264,8 @@ export function BigCallsToday() {
   const stamp = read.map((e) => e.readAt).sort().pop() ?? null;
   const intraday = read.some((e) => e.kind === "intraday");
   const byPremium = [...read].sort((a, b) => b.callPremium - a.callPremium).slice(0, 8);
-  const sel = "rounded-md border border-border bg-bg px-2 py-1 text-sm";
+  // A long option label must not push the page sideways on a phone: a select never grows past its row.
+  const sel = "min-h-11 max-w-full rounded-md border border-border bg-bg px-2 py-1 text-sm";
   return (
     <section className="mb-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Big and unusual calls today</h2>

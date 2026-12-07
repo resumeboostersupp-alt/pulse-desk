@@ -1,6 +1,7 @@
 import { accuracy, type AccuracyBand, type AccuracyVenue } from "@/lib/accuracy-results";
 import { archiveAtlas } from "@/lib/archive-atlas-results";
 import { archiveDiscover } from "@/lib/archive-discover-results";
+import { WideTable } from "@/components/ui/wide-table";
 import { favouriteRows, favouriteTotals } from "@/components/ui/wrong-record";
 
 const NAME: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -11,15 +12,15 @@ export { auditedBand, auditedChance } from "@/lib/predict";
 
 function Table({ bands }: { bands: AccuracyBand[] }) {
   return (
-    <div className="overflow-x-auto">
+    <WideTable className="overflow-x-auto">
     <table className="w-full text-left text-sm">
       <thead className="text-xs uppercase tracking-wider text-muted">
         <tr>
-          <th className="px-3 py-1.5 font-medium">Priced at</th>
-          <th className="px-2 py-1.5 text-right font-medium">Bets</th>
-          <th className="px-2 py-1.5 text-right font-medium">Price said</th>
-          <th className="px-2 py-1.5 text-right font-medium">Came true</th>
-          <th className="px-3 py-1.5 font-medium">Gap</th>
+          <th className="px-3 py-1.5 font-medium" title="The band of prices (chance, in cents on the dollar) the bets were bought at">Priced at</th>
+          <th className="px-2 py-1.5 text-right font-medium" title="How many settled bets fell in this band">Bets</th>
+          <th className="px-2 py-1.5 text-right font-medium" title="The average chance the price gave">Price said</th>
+          <th className="px-2 py-1.5 text-right font-medium" title="How often those bets actually came true">Came true</th>
+          <th className="px-3 py-1.5 text-right font-medium" title="Came true less price said, in points; more than chance when it is two standard errors or more on 30 bets or more">Gap</th>
         </tr>
       </thead>
       <tbody className="font-mono text-xs">
@@ -32,7 +33,7 @@ function Table({ bands }: { bands: AccuracyBand[] }) {
               <td className="px-2 py-1 text-right">{b.n.toLocaleString()}</td>
               <td className="px-2 py-1 text-right">{one(b.said)}%</td>
               <td className="px-2 py-1 text-right">{one(b.came)}%</td>
-              <td className={`px-3 py-1 ${firm ? "text-fg" : "text-muted"}`}>
+              <td className={`px-3 py-1 text-right ${firm ? "text-fg" : "text-muted"}`}>
                 {gap >= 0 ? "+" : "−"}{one(Math.abs(gap))}{firm ? " (more than chance)" : ""}
               </td>
             </tr>
@@ -40,7 +41,7 @@ function Table({ bands }: { bands: AccuracyBand[] }) {
         })}
       </tbody>
     </table>
-    </div>
+    </WideTable>
   );
 }
 

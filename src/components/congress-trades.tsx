@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
+import { AnswerLine } from "@/components/ui/answer-line";
 import {
   loadCongressActivity,
   loadCongressForward,
@@ -64,26 +65,34 @@ function shortLabel(): string {
   return r.verdict === "did not pass" ? "untested as a signal: the House test found no edge" : congressTested().line;
 }
 
-/** The plain first block: what the data shows and how far to trust it. */
-function LeadBlock({ compact = false }: { compact?: boolean }) {
+/** The plain first block: what the data shows and how far to trust it, in the shared answer line. */
+function LeadBlock({ compact = false, asOf = null }: { compact?: boolean; asOf?: string | null }) {
+  const trust = anyPassed ? "passed" : TESTS.some((t) => t.r.status === "scored") ? "no edge" : "untested";
   return (
-    <div className="rounded-lg border border-border bg-bg p-3">
-      <p className="text-sm font-medium text-fg">{LEAD_LINE}</p>
+    <div>
+      <AnswerLine
+        trust={trust}
+        sentence={LEAD_LINE}
+        source="House Clerk, Periodic Transaction Reports"
+        asOf={asOf}
+        extra={
+          compact
+            ? undefined
+            : anyPassed
+              ? "Only a test that passed may be read as an indicator; see the Tests tab. Nothing here feeds picks, buying windows or scores."
+              : "None of these tests passed, so nothing on this tab is an indicator: it is the public record, shown as context. Nothing here feeds picks, buying windows or scores. Not advice."
+        }
+      />
       {!compact && (
-        <>
-          <ul className="mt-2 space-y-0.5 text-xs text-muted">
+        <Fold summary="How each test came out" hint={`${TESTS.length} registered tests`} className="mt-2" inset>
+          <ul className="space-y-1 text-xs text-muted">
             {TESTS.map((t) => (
               <li key={t.id} title={`${t.r.headline ?? ""} (register ${t.id})`}>
                 <span className={verdictWord(t.r) === "passed" ? "text-up" : "text-fg"}>{t.name}:</span> {verdictWord(t.r)}
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted">
-            {anyPassed
-              ? "Only a test that passed may be read as an indicator; see the Tests tab. Nothing here feeds picks, buying windows or scores."
-              : "None of these tests passed, so nothing on this tab is an indicator: it is the public record, shown as context. Nothing here feeds picks, buying windows or scores. Not advice."}
-          </p>
-        </>
+        </Fold>
       )}
     </div>
   );
@@ -386,7 +395,7 @@ const AMOUNTS: Array<[string, number | null]> = [["any amount", null], ["$15,001
 type View = "latest" | "stocks" | "members" | "committees" | "sectors" | "month";
 const VIEWS: Array<[View, string]> = [["latest", "Latest disclosures"], ["month", "Most bought and sold this month"], ["stocks", "By stock"], ["members", "By member"], ["committees", "By committee"], ["sectors", "By sector"]];
 
-const sel = "rounded border border-border bg-bg px-2 py-1 text-sm text-fg";
+const sel = "min-h-11 rounded border border-border bg-bg px-2 py-1 text-sm text-fg";
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col text-xs text-muted">
@@ -691,7 +700,11 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
   const showTicker = (t: string) => {
     set({ ticker: t });
     setView("latest");
+    setFiltersOpen(true);
   };
+  // The filter list is long (every committee, every member), so it starts folded and opens when one is set.
+  const activeFilters = [f.tx, f.buysOnly, f.assetType, f.party, f.committee, f.member, f.ticker, f.amountMin, f.from, f.to, f.fastOnly, f.overlapOnly, f.q].filter((x) => x != null && x !== false && x !== "").length;
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const c = page?.meta.counts;
   const results = congressTradesResults as { status?: string };
   return (
@@ -701,15 +714,15 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
         <Pill tone={anyPassed ? "accent" : "muted"}>{anyPassed ? "A test passed in part: see the Tests tab" : "Tested: no edge found so far"}</Pill>
       </div>
       <div className="mt-2">
-        <LeadBlock />
+        <LeadBlock asOf={page?.meta.indexRead ? `index read ${day(page.meta.indexRead)}` : null} />
       </div>
-      <p className="mt-2 text-sm text-muted">
+      <p className="mt-2 max-w-[70ch] text-sm text-muted">
         Every trade members of the House disclosed in their Periodic Transaction Reports (buys, sales, options, funds and bonds, with the amount ranges the law asks for), the committees each member sat on at the trade date, how late it was disclosed, and how the stock moved since the trade and since it was made public. House only: the Senate waits for the owner's decision.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-1" role="tablist" aria-label="Views">
         {VIEWS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} className={`rounded-full border px-3 py-1 text-xs ${view === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted"}`} onClick={() => setView(k)}>
+          <button key={k} type="button" role="tab" aria-selected={view === k} className={`min-h-11 rounded-full border px-3 text-sm ${view === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted"}`} onClick={() => setView(k)}>
             {label}
           </button>
         ))}
@@ -721,7 +734,15 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
 
       {view === "latest" && (
         <>
-          <div className="mt-3 flex flex-wrap items-end gap-2 text-sm">
+          <Fold
+            summary="Filter the trades"
+            hint={activeFilters ? `${activeFilters} set` : "trade, kind, party, committee, member, ticker, amount, dates"}
+            open={filtersOpen}
+            onToggle={setFiltersOpen}
+            className="mt-3"
+            inset
+          >
+          <div className="flex flex-wrap items-end gap-2 text-sm">
             <Field label="Trade">
               <select className={sel} value={f.tx ?? (f.buysOnly ? "buy" : "")} onChange={(e) => set({ tx: e.target.value || null, buysOnly: false })}>
                 <option value="">buys and sales</option>
@@ -803,11 +824,17 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
               <Field label="Search">
                 <input className={`${sel} w-40`} value={qText} onChange={(e) => setQText(e.target.value)} placeholder="name, company…" />
               </Field>
-              <button type="submit" className="rounded border border-border px-2 py-1 text-xs">
+              <button type="submit" className="min-h-11 rounded border border-border px-3 text-sm">
                 Go
               </button>
             </form>
           </div>
+          {activeFilters > 0 && (
+            <button type="button" className="mt-2 min-h-11 rounded border border-border px-3 text-sm text-muted hover:text-fg" onClick={() => { setQText(""); setF({ limit: f.limit ?? 60, offset: 0 }); }}>
+              Clear the filters
+            </button>
+          )}
+          </Fold>
 
           {!load && <p className="mt-3 text-sm text-muted">Loading the disclosures…</p>}
           {load?.unavailable && <p className="mt-3 text-sm text-muted">The disclosures did not load ({load.unavailable}).</p>}
@@ -822,10 +849,10 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
               </div>
               <TradeList rows={page.rows} onMember={setMember} onOpen={onOpen} />
               <div className="mt-2 flex gap-2 text-xs">
-                <button type="button" className="rounded border border-border px-2 py-1 disabled:opacity-40" disabled={(f.offset ?? 0) === 0} onClick={() => setF((cur) => ({ ...cur, offset: Math.max(0, (cur.offset ?? 0) - (cur.limit ?? 60)) }))}>
+                <button type="button" className="min-h-11 rounded border border-border px-3 text-sm disabled:opacity-40" disabled={(f.offset ?? 0) === 0} onClick={() => setF((cur) => ({ ...cur, offset: Math.max(0, (cur.offset ?? 0) - (cur.limit ?? 60)) }))}>
                   Newer
                 </button>
-                <button type="button" className="rounded border border-border px-2 py-1 disabled:opacity-40" disabled={(f.offset ?? 0) + page.rows.length >= page.total} onClick={() => setF((cur) => ({ ...cur, offset: (cur.offset ?? 0) + (cur.limit ?? 60) }))}>
+                <button type="button" className="min-h-11 rounded border border-border px-3 text-sm disabled:opacity-40" disabled={(f.offset ?? 0) + page.rows.length >= page.total} onClick={() => setF((cur) => ({ ...cur, offset: (cur.offset ?? 0) + (cur.limit ?? 60) }))}>
                   Older
                 </button>
               </div>

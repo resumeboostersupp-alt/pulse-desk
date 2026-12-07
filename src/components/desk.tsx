@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { arrowOf } from "@/components/ui/answer-line-text";
 import { PatternMatchLine, PatternThumbs } from "@/components/patterns-extra";
 import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
@@ -945,6 +946,13 @@ export function Desk() {
     return () => window.removeEventListener("keydown", shut);
   }, [moreOpen]);
   const here = NAV.find((group) => group.items.some((item) => item.id === tab));
+  // The open page's entry stays in view: in the side column on a computer, and in the section strip on a phone.
+  useEffect(() => {
+    for (const sel of ['nav[aria-label="Sections"] [aria-current="page"]', 'header nav [aria-current="page"]']) {
+      const el = document.querySelector(sel);
+      if (el && el.getBoundingClientRect().width > 0) el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+  }, [tab]);
   // Whether US stocks trade now, by the exchange calendar: before the first tick arrives the header says it is waiting,
   // never "closed" during the session (it said "Closed" for the first seconds after every load at 9:54 AM on 12-07).
   const stocksOpen = isMarketOpen(Date.now());
@@ -1001,13 +1009,14 @@ export function Desk() {
         <nav aria-label="Sections" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3">
           {NAV.map((group) => (
             <Fragment key={group.label || "home"}>
-              {group.label && <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-muted">{group.label}</p>}
+              {group.label && <p className="px-3 pb-1 pt-4 text-xs font-semibold uppercase tracking-wider text-primary">{group.label}</p>}
               {group.items.map((item) => (
                 <TabButton
                   key={item.id}
                   active={tab === item.id}
                   onClick={() => go(item.id)}
                   label={item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                  hint={item.hint}
                 />
               ))}
             </Fragment>
@@ -1629,9 +1638,9 @@ export function Desk() {
         <div className="fixed inset-0 z-20 lg:hidden">
           <button type="button" aria-label="Close the list of pages" onClick={() => setMoreOpen(false)} className="absolute inset-0 bg-bg/70 backdrop-blur-sm" />
           <div id="more-sheet" role="dialog" aria-label="Every page" className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface px-4 pb-4 pt-3">
-            {NAV.filter((group) => group.label).map((group) => (
+            {NAV.map((group) => ({ ...group, label: group.label || "Start" })).map((group) => (
               <section key={group.label} className="py-2">
-                <h2 className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wider text-muted">{group.label}</h2>
+                <h2 className="px-1 pb-1.5 text-xs font-semibold uppercase tracking-wider text-primary">{group.label}</h2>
                 <div className="grid grid-cols-2 gap-1.5">
                   {group.items.map((item) => (
                     <button
@@ -1639,9 +1648,13 @@ export function Desk() {
                       type="button"
                       onClick={() => go(item.id)}
                       aria-current={tab === item.id ? "page" : undefined}
-                      className={`min-h-11 rounded-xl border px-3 py-2 text-left text-sm ${tab === item.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-border bg-bg hover:bg-surface-2"}`}
+                      className={`min-h-14 rounded-xl border px-3 py-2 text-left ${tab === item.id ? "border-2 border-primary bg-primary/10" : "border-border bg-bg hover:bg-surface-2"}`}
                     >
-                      {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                      <span className={`block text-sm ${tab === item.id ? "font-semibold text-primary" : "font-medium"}`}>
+                        {tab === item.id ? <span className="sr-only">Current page: </span> : null}
+                        {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                      </span>
+                      <span className="block text-xs leading-snug text-muted">{item.hint}</span>
                     </button>
                   ))}
                 </div>
@@ -1667,14 +1680,82 @@ function loadWatch(): WatchItem[] {
   }
 }
 
-const NAV: Array<{ label: string; /** A shorter name where space is tight. */ short?: string; items: Array<{ id: Tab; label: string }> }> = [
-  { label: "", items: [{ id: "today", label: "Today" }, { id: "board", label: "Today's board" }] },
-  { label: "Prediction markets", short: "Bets", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }] },
-  { label: "Markets", items: [{ id: "windows", label: "Buying windows" }, { id: "live", label: "Live" }, { id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "commodities", label: "Commodities" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }, { id: "congress", label: "Politicians' trades" }] },
-  { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "picks", label: "Picks" }, { id: "spikes", label: "Volume spikes" }, { id: "cheap", label: "Under $10" }, { id: "exploder", label: "Explosive stocks & assets" }, { id: "options", label: "Options" }] },
-  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "sports", label: "Other sports" }, { id: "events", label: "News" }] },
-  { label: "Tested, nothing held", short: "Tested", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
-  { label: "Proof", items: [{ id: "model", label: "Model" }, { id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
+/**
+ * The sections, in plain groups (UI/UX pass 2026-12-07), each page with a short line on what it is for. The ids are
+ * the pages' addresses (?tab=), so a link from before the regrouping still opens the same page.
+ */
+const NAV: Array<{ label: string; /** A shorter name where space is tight. */ short?: string; items: Array<{ id: Tab; label: string; /** What the page is for, in a few words. */ hint: string }> }> = [
+  { label: "", items: [{ id: "today", label: "Today", hint: "Start here: what the tested rule holds and what moved" }, { id: "board", label: "Today's board", hint: "Every market's day on one page" }] },
+  {
+    label: "Stocks",
+    items: [
+      { id: "equity", label: "Stocks", hint: "Live prices for every listed name" },
+      { id: "windows", label: "Buying windows", hint: "Only signals that passed a test" },
+      { id: "live", label: "Live", hint: "What is moving right now" },
+      { id: "markets", label: "Chart", hint: "One market's chart and facts" },
+      { id: "screener", label: "Screener", hint: "Filter every instrument; tested, nothing held" },
+      { id: "setups", label: "Patterns", hint: "Chart patterns; tested, nothing held" },
+      { id: "cheap", label: "Under $10", hint: "Cheap stocks and what moves them" },
+      { id: "exploder", label: "Explosive stocks & assets", hint: "Likely big moves, either way" },
+      { id: "spikes", label: "Volume spikes", hint: "Unusually heavy trading" },
+      { id: "options", label: "Options", hint: "Big and unusual option trades" },
+      { id: "congress", label: "Politicians' trades", hint: "What House members disclosed" },
+      { id: "plays", label: "Strongest tenth", hint: "The month's top-ranked stocks" },
+      { id: "picks", label: "Picks", hint: "One learned score, re-fitted monthly" },
+    ],
+  },
+  {
+    label: "Crypto & assets",
+    short: "Assets",
+    items: [
+      { id: "crypto", label: "Crypto", hint: "Coins, live" },
+      { id: "futures", label: "Futures", hint: "Indexes, rates, energy, metals, crops" },
+      { id: "commodities", label: "Commodities", hint: "Oil, metals and crops in plain words" },
+      { id: "fx", label: "Currencies", hint: "Currency pairs, live" },
+    ],
+  },
+  {
+    label: "Bets & sports",
+    short: "Bets",
+    items: [
+      { id: "kalshi", label: "Kalshi", hint: "Event bets and their prices" },
+      { id: "polymarket", label: "Polymarket", hint: "Event bets and their prices" },
+      { id: "bets", label: "Both exchanges", hint: "The same bet priced twice" },
+      { id: "weather", label: "Weather", hint: "Temperature bets against forecasts" },
+      { id: "politics", label: "Politics", hint: "Election and policy bets" },
+      { id: "nfl", label: "NFL", hint: "Games, lines and the model" },
+      { id: "props", label: "NFL props", hint: "Player bets and usage" },
+      { id: "sports", label: "Other sports", hint: "Every other game the exchanges price" },
+    ],
+  },
+  {
+    label: "Economy",
+    items: [
+      { id: "econ", label: "Economy", hint: "Releases and the calendar" },
+      { id: "macro", label: "Macro tests", hint: "Rates and inflation; tested, nothing held" },
+      { id: "events", label: "News", hint: "Headlines as they land" },
+    ],
+  },
+  {
+    label: "Your stuff",
+    short: "Yours",
+    items: [
+      { id: "holdings", label: "Holdings", hint: "What you own, kept in this browser" },
+      { id: "works", label: "What works", hint: "What has passed a test, and today's reading" },
+      { id: "portfolio", label: "Portfolio", hint: "What the model stock rule holds" },
+      { id: "challenge", label: "$1K challenge", hint: "$1,000 run only on scored rules" },
+    ],
+  },
+  {
+    label: "Proof",
+    items: [
+      { id: "model", label: "Model", hint: "How the model is built" },
+      { id: "record", label: "Record", hint: "Every call and how it came out" },
+      { id: "report", label: "Tests", hint: "Every registered test and its verdict" },
+      { id: "sources", label: "Sources", hint: "Where each figure comes from" },
+      { id: "changelog", label: "Changelog", hint: "What changed, by day" },
+    ],
+  },
 ];
 /** The phone's bottom bar. Everything else is under More. */
 const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
@@ -1746,7 +1827,7 @@ function QuoteRow({ symbol, name, price, change, onClick, asOf, now }: { symbol:
         </span>
         <span className="shrink-0 text-right font-mono text-xs">
           {price ? fmt(price, price < 20 ? 4 : 2) : ""}
-          {change != null && price ? <span className={`ml-2 ${change >= 0 ? "text-up" : "text-down"}`}>{pct(change)}</span> : null}
+          {change != null && price ? <span className={`ml-2 ${change >= 0 ? "text-up" : "text-down"}`}><span aria-hidden="true" className="text-[0.75em]">{arrowOf(change)} </span>{pct(change)}</span> : null}
           {!price && "–"}
           {now != null && price ? <span className="block text-[11px] text-muted" suppressHydrationWarning>{printAge(asOf, now, asOf != null && now - asOf < 90_000)}</span> : null}
         </span>
@@ -1859,7 +1940,7 @@ function Today({
               <span className="block text-[11px] uppercase tracking-wider text-muted">{item.label}</span>
               <span className="block font-mono text-sm">
                 {item.quote && item.quote.price > 0 ? fmt(item.quote.price, item.quote.price < 20 ? 4 : 2) : "–"}
-                <span className={`ml-1.5 text-xs ${!item.quote || !(item.quote.price > 0) ? "text-muted" : item.quote.change >= 0 ? "text-up" : "text-down"}`}>{item.quote && item.quote.price > 0 ? pct(item.quote.change) : "–"}</span>
+                <span className={`ml-1.5 text-xs ${!item.quote || !(item.quote.price > 0) ? "text-muted" : item.quote.change >= 0 ? "text-up" : "text-down"}`}>{item.quote && item.quote.price > 0 ? <><span aria-hidden="true" className="text-[0.75em]">{arrowOf(item.quote.change)} </span>{pct(item.quote.change)}</> : "–"}</span>
               </span>
               <DaySpark symbol={item.id === "DXY" ? "DX-Y.NYB" : item.id} w={72} h={16} />
               <span className="block truncate text-[11px] text-muted" suppressHydrationWarning>
@@ -2028,15 +2109,16 @@ function Metric({ label, value, detail, note }: { label: string; value: string; 
   );
 }
 
-function TabButton({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
+function TabButton({ active, onClick, label, hint }: { active: boolean; onClick: () => void; label: string; hint?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`w-full whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm ${active ? "bg-primary font-medium text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
+      className={`relative w-full rounded-lg px-3 py-1.5 text-left ${active ? "bg-primary/15 text-fg before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:rounded-full before:bg-primary" : "text-fg/85 hover:bg-surface-2 hover:text-fg"}`}
     >
-      {label}
+      <span className={`block text-sm ${active ? "font-semibold" : "font-medium"}`}>{label}</span>
+      {hint && <span className="block text-xs leading-snug text-muted">{hint}</span>}
     </button>
   );
 }

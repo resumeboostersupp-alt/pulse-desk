@@ -98,7 +98,8 @@
  */
 .text-\[9px\],
 .text-\[10px\] {
-  font-size: 11px;
+  /* 11px on 12-07 morning; 12px after the UI/UX pass, so no word on the site is drawn under 12px. */
+  font-size: 12px;
   line-height: 1.4;
 }
 .text-\[11px\] {
@@ -108,4 +109,89 @@
 /* Faded text stays readable: nothing that carries words fades below 70%. */
 p.opacity-40, span.opacity-40, p.opacity-50, span.opacity-50, div.opacity-50 {
   opacity: 0.7;
+}
+
+/*
+ * Up and down never rest on colour alone (UI/UX pass 2026-12-07): a figure cell coloured up or down carries a shape
+ * too. The shape is decoration for sight; screen readers already hear the sign. Cells that write their own shape
+ * opt out with .no-arrow.
+ */
+td.font-mono.text-up:not(.no-arrow)::before {
+  content: "▲ " / "";
+  font-size: 0.75em;
+}
+td.font-mono.text-down:not(.no-arrow)::before {
+  content: "▼ " / "";
+  font-size: 0.75em;
+}
+
+/*
+ * Wide tables (components/ui/wide-table.tsx). A computer shows at most six columns until "More columns" is pressed;
+ * a phone shows each row as a card: the first cell as its title, then up to three figures, each under its column name.
+ */
+.wt-capped:not(.wt-full) table tr > :nth-child(n + 7) {
+  display: none;
+}
+@media (max-width: 639px) {
+  .wt-cards table,
+  .wt-cards tbody {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  .wt-cards thead {
+    display: none;
+  }
+  .wt-cards tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+    gap: 0.375rem 0.75rem;
+    margin: 0 0 0.5rem;
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.75rem;
+    background: var(--color-surface);
+  }
+  .wt-cards tbody > tr > td {
+    padding: 0 !important;
+    text-align: left !important;
+    min-width: 0;
+  }
+  .wt-cards tbody > tr > td:first-child,
+  .wt-cards tbody > tr > td[colspan],
+  .wt-cards tbody > tr > td[data-card="wide"] {
+    grid-column: 1 / -1;
+  }
+  .wt-cards tbody > tr > td[data-label]:not(:first-child) {
+    position: relative;
+    padding-top: 1.25rem !important;
+  }
+  .wt-cards tbody > tr > td[data-label]:not(:first-child)::after {
+    content: attr(data-label);
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: var(--text-xs--line-height);
+    font-weight: 400;
+    color: var(--color-muted);
+  }
+  .wt-cards.wt-capped.wt-many tbody > tr > :nth-child(n + 5) {
+    display: none;
+  }
+}
+
+/* Prose reads best under about 70 characters a line. */
+.prose-width {
+  max-width: 70ch;
+}
+
+/* Chart axis labels drawn at 9–10px read as specks on a phone; 11px is the floor for chart ticks. */
+.recharts-cartesian-axis-tick-value {
+  font-size: 11px;
 }

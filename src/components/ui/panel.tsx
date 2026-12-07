@@ -16,10 +16,11 @@ export function Panel({ tone = "plain", className = "", id, label, children }: {
 export function PanelHeader({ eyebrow, title, aside, children, tone = "plain", as: Tag = "h2" }: { eyebrow?: ReactNode; title: ReactNode; aside?: ReactNode; children?: ReactNode; tone?: "plain" | "accent"; as?: "h1" | "h2" | "h3" }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3 sm:px-5">
-      <div className="min-w-0 flex-1">
+      {/* A 16rem basis lets a badge on the right drop under the title on a phone instead of squeezing the words. */}
+      <div className="min-w-0 flex-1 basis-64">
         {eyebrow && <p className={`text-xs font-semibold uppercase tracking-wider ${tone === "accent" ? "text-primary" : "text-muted"}`}>{eyebrow}</p>}
         <Tag className={`mt-0.5 font-semibold tracking-tight ${Tag === "h1" ? "text-2xl" : "text-lg"} leading-snug`}>{title}</Tag>
-        {children && <div className="mt-1 text-sm text-muted">{children}</div>}
+        {children && <div className="mt-1 max-w-[70ch] text-sm text-muted">{children}</div>}
       </div>
       {aside && <div className="shrink-0">{aside}</div>}
     </header>

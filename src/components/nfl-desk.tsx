@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnswerLine } from "@/components/ui/answer-line";
 import { DfsSalaries } from "@/components/dfs-salaries";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
@@ -527,7 +528,13 @@ export function NflDesk() {
       <section className="rounded-xl border border-border bg-surface px-4 py-4">
         <p className="text-xs uppercase tracking-wider text-muted">NFL matchups · {core ? `${core.season} week ${core.week}` : "–"}</p>
         <h1 className="mt-1 text-xl font-semibold">Who is likely to win each game, and how far to trust it</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">Each card leads with the betting market's favourite and its chance, because nothing this site has built beats the market yet. {MODEL_PASSED ? nflGameResults.headline : "Our own models are shown underneath as \"being tested\" or \"lost to the market\", never as picks."}</p>
+        <AnswerLine
+          className="mt-2"
+          trust={MODEL_PASSED ? "passed" : "no edge"}
+          sentence={<>Each card leads with the betting market's favourite and its chance, because nothing this site has built beats the market yet. {MODEL_PASSED ? nflGameResults.headline : "Our own models are shown underneath as \"being tested\" or \"lost to the market\", never as picks."}</>}
+          source="the exchanges' prices and the site's game model"
+          asOf={core ? `${core.season} week ${core.week}` : null}
+        />
         {[view.core.note, view.weather.note, view.exchanges.note].filter(Boolean).map((n) => (
           <p key={n!} className="mt-1 text-xs text-down">{n}</p>
         ))}

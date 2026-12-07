@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { WideTable } from "@/components/ui/wide-table";
+import { AnswerLine } from "@/components/ui/answer-line";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useLivePrices } from "@/lib/use-live-prices";
 import { useStreamPrice } from "@/lib/use-stream-price";
@@ -226,7 +228,7 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
       </div>
       {h && !history.void && (
         <Fold summary="The history test in full" hint="each half, the chance check and the pass rule" className="mt-3" inset>
-          <div className="overflow-x-auto">
+          <WideTable className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-xs">
               <thead>
                 <tr className="text-left text-muted">
@@ -257,7 +259,7 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
                 ))}
               </tbody>
             </table>
-          </div>
+          </WideTable>
           <p className="mt-2 text-xs text-muted">
             Any cheap stock, by half: {pc(history.base.first.jumpRate)} rose 30% and {pc(history.base.first.dropRate)} fell 30% in the earlier half ({history.base.first.n.toLocaleString()} stock-days, average return {pc(history.base.first.avg)}, median {pc(history.base.first.median)}); {pc(history.base.second.jumpRate)} rose and {pc(history.base.second.dropRate)} fell in the later half ({history.base.second.n.toLocaleString()} stock-days, average {pc(history.base.second.avg)}, median {pc(history.base.second.median)}).
             The flags by half: {pc(h.summary.first.jumpRate)} rose and {pc(h.summary.first.dropRate)} fell in the earlier half, {pc(h.summary.second.jumpRate)} rose and {pc(h.summary.second.dropRate)} fell in the later half.
@@ -303,6 +305,17 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
  * Stocks under $10 that two fixed rules flag each session, each shown with its record against any cheap stock.
  * A list with a record, not a recommendation. Pass `live` to show live prices in the tables.
  */
+/** The page's honest headline: which test, if any, a rule has passed. */
+function underTenHeadline(forwardPassed: boolean, passed: boolean, scored: boolean): string {
+  return forwardPassed
+    ? "A rule has passed its forward test."
+    : passed
+      ? "A rule passed its test on history, but history is not the final word here. No rule has passed the forward test yet."
+      : scored
+        ? "Neither rule has passed its test. These are lists with a record, nothing more."
+        : "Neither rule has passed any test yet.";
+}
+
 export function CheapStocks({ live }: { live?: LivePrices }) {
   const fetchBoard = useServerFn(loadCheapBoard);
   const [load, setLoad] = useState<CheapLoad | null | undefined>(undefined);
@@ -356,19 +369,22 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
         <h2 className="text-lg font-semibold">Stocks under $10: which ones tend to jump</h2>
         <p className="mt-1 text-sm text-muted">Today's flagged US stocks from $1 to under $10. A few jump, most drift down.</p>
         {load?.savedAt && <p className="mt-2 text-xs text-muted">{savedLabel(load.savedAt)}: the database is not answering, so these are the last saved lists.</p>}
+        {/* The honest headline stays in view (it used to sit inside the fold below); a jump list shows no direction. */}
+        <AnswerLine
+          className="mt-3"
+          trust={forwardPassed || passed ? "passed" : history && !history.void ? "no edge" : "untested"}
+          sentence={underTenHeadline(forwardPassed, passed, !!history && !history.void)}
+          extra="This is a list with a record, not a recommendation."
+          source="the daily scan of US stocks from $1 to under $10"
+          asOf={board?.day ? `the ${board.day} close` : null}
+        />
         <Fold summary="How these lists work" hint="rules, tests and limits" className="mt-3" inset>
         <p className="text-sm text-muted">
           Each session after the close, two fixed rules flag US stocks priced from $1 to under $10 that trade at least $1 million a day and are worth $100 million or more. Each list is shown with how often such flags rose 30% within 20 sessions, and how often they fell 30%, against any cheap stock.
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
           <li>
-            {forwardPassed
-              ? "A rule has passed its forward test."
-              : passed
-                ? "A rule passed its test on history, but history is not the final word here. No rule has passed the forward test yet."
-                : history && !history.void
-                  ? "Neither rule has passed its test. These are lists with a record, nothing more."
-                  : "Neither rule has passed any test yet."}
+            {underTenHeadline(forwardPassed, passed, !!history && !history.void)}
           </li>
           <li>History flatters every number here, flagged and base alike: companies that died or were delisted are missing, and the stocks were picked by their size today, so ones that shrank below $100 million are missing too. Prices are adjusted for splits, so a reverse split makes an old price look higher than it traded.</li>
           <li>

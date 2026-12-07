@@ -1,4 +1,5 @@
 import { explosiveV3Results as R } from "@/lib/explosive-v3-results";
+import { AnswerLine } from "@/components/ui/answer-line";
 import { D_WORDS, R_WORDS, REGIME_WORDS, type Regime } from "@/lib/explosive-v3";
 import { TRUST_WORDS, stockAnswer, stockReadingTrust, type Trust } from "@/lib/explosive-v3-plain";
 import { Panel, PanelHeader } from "@/components/ui/panel";
@@ -50,13 +51,19 @@ export function ExplosiveV3() {
   return (
     <Panel id="explosive-v3" label="Explosive round 3">
       <PanelHeader eyebrow="Stocks only · research round 3 (coins and futures are in the section above)" title="Stocks: going up or down?">
-        <div className="mt-2 rounded-lg border border-border bg-surface-2 p-3 text-sm">
-          <p>
-            <strong>{a.lead}</strong> <Chip trust={a.trust} />
-          </p>
-          <p className="mt-1 text-xs text-muted">{a.detail}</p>
-          {regime ? <p className="mt-1 text-xs text-muted">{regime}</p> : null}
-        </div>
+        <AnswerLine
+          className="mt-2"
+          trust={a.trust}
+          sentence={<strong>{a.lead}</strong>}
+          extra={
+            <>
+              <span className="block">{a.detail}</span>
+              {regime ? <span className="mt-1 block">{regime}</span> : null}
+            </>
+          }
+          source="registered held-out test (research round 3)"
+          asOf={R.generatedAt ? String(R.generatedAt).slice(0, 10) : null}
+        />
       </PanelHeader>
       <div className="space-y-3 px-4 py-3 text-xs sm:px-5">
         <ul className="space-y-1">

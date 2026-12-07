@@ -1,4 +1,5 @@
 import { archiveAtlas } from "@/lib/archive-atlas-results";
+import { WideTable } from "@/components/ui/wide-table";
 import { archiveDiscover } from "@/lib/archive-discover-results";
 import { archiveSameQuestion } from "@/lib/archive-same-question-results";
 
@@ -34,7 +35,7 @@ export function ArchiveTests() {
                 <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-1 px-3 py-2 text-xs">
                   {category} <span className="text-muted">· {HORIZON[horizon] ?? horizon} · {cells.reduce((n, c) => n + c.markets, 0).toLocaleString()} bets</span>
                 </summary>
-                <div className="overflow-x-auto border-t border-border">
+                <WideTable className="overflow-x-auto border-t border-border px-2 pt-2 sm:p-0">
                   <table className="w-full text-left text-sm">
                     <thead className="text-xs uppercase tracking-wider text-muted">
                       <tr>
@@ -61,7 +62,7 @@ export function ArchiveTests() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </WideTable>
               </details>
             );
           })}

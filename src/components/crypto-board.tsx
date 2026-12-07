@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { WideTable } from "@/components/ui/wide-table";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExchangeBoard, type BoardRow, type ExchangeBoard } from "@/lib/exchange-board.functions";
 import { nyTime } from "@/lib/feed-freshness";
@@ -94,7 +95,7 @@ export function CryptoBoard() {
               ))}
             </div>
           </Fold>
-          <div className="mt-3 overflow-x-auto">
+          <WideTable className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[1040px] text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
@@ -138,7 +139,7 @@ export function CryptoBoard() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </WideTable>
           {rows.length > shown && (
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" className={chip(false)} onClick={() => setShown((n) => n + STEP)}>Show {Math.min(STEP, rows.length - shown)} more</button>

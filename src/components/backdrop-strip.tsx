@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBackdropStripView, type BackdropItem, type StripView } from "@/lib/backdrop.functions";
 import { BACKDROP_NOTE } from "@/lib/backdrop";
+import { Fold } from "@/components/ui/fold";
 
 /** An as-of for a line: a month ("2026-10") or a day as a date; a full time with the hour. "–" when missing. */
 export function asOfText(asOf: string | null | undefined): string {
@@ -38,10 +39,10 @@ export function BackdropList({ items, className = "" }: { items: BackdropItem[];
 }
 
 /** The strip's cells, from a loaded view (undefined while loading, null when it failed). Exported for tests and the strip. */
-export function BackdropStripView({ view }: { view: StripView | null | undefined }) {
+export function BackdropStripView({ view, folded = false }: { view: StripView | null | undefined; /** Inside a fold: the fold's summary is the heading. */ folded?: boolean }) {
   return (
-    <section className="rounded-xl border border-border bg-surface p-3" aria-label="Backdrop today">
-      <h2 className="text-sm font-semibold">Backdrop today</h2>
+    <section className={folded ? "" : "rounded-xl border border-border bg-surface p-3"} aria-label="Backdrop today">
+      {!folded && <h2 className="text-sm font-semibold">Backdrop today</h2>}
       {view === undefined && <p className="mt-1 text-xs text-muted">Reading the kept outside figures…</p>}
       {view === null && <p className="mt-1 text-xs text-muted">The backdrop did not load. Every figure here reads "–" until it does.</p>}
       {view && (
@@ -82,9 +83,18 @@ export function BackdropStrip({ className = "mb-4" }: { className?: string }) {
       alive = false;
     };
   }, [fetchStrip]);
+  // Folded by default (UI/UX pass 2026-12-07): on a phone the twelve cells filled the first screen above each page's
+  // own answer. The summary still says what it is and that it is untested context.
+  const shown = view ? view.items.filter((b) => b.value && b.value !== "–").length : 0;
   return (
     <div className={className}>
-      <BackdropStripView view={view} />
+      <Fold
+        summary="Backdrop today"
+        hint={view === undefined ? "reading…" : view === null ? "did not load" : `${shown} of ${view.items.length} figures · rates, oil, market factors · context, untested`}
+        className="rounded-xl border border-border bg-surface"
+      >
+        <BackdropStripView view={view} folded />
+      </Fold>
     </div>
   );
 }

@@ -10,6 +10,9 @@ import { useBoardItems } from "@/components/market-extra";
 import { Fold } from "@/components/ui/fold";
 import { CLASS_ONE, CLASS_WORDS, assetSentence, futuresClass, fromCoins, fromExtra, hasTestedSignal, isUnusual, sortAssets, withReadings, type AssetClass, type AssetRow, type StripLike } from "@/lib/explosive-assets";
 import { A_WORDS, type AId, type AssetGroup } from "@/lib/explosive-v3";
+import { AnswerLine } from "@/components/ui/answer-line";
+import { WideTable } from "@/components/ui/wide-table";
+import { explosiveV3Results } from "@/lib/explosive-v3-results";
 import { TRUST_WORDS, assetRowAnswer, coinAnswer, futuresAnswer, readingTrust, type Answer, type Trust } from "@/lib/explosive-v3-plain";
 
 // The Explosive tab's coins, commodities, currencies, stock-index and rate futures (owner 2026-12-07: "I can't see
@@ -27,7 +30,7 @@ const SHOW = 12;
 const TRUST_TONE: Record<Trust, string> = { passed: "border-up/50 text-up", "no edge": "border-border text-muted", untested: "border-border text-muted" };
 
 function TrustChip({ trust }: { trust: Trust }) {
-  return <span className={`whitespace-nowrap rounded border px-1 text-[10px] ${TRUST_TONE[trust]}`}>{TRUST_WORDS[trust]}</span>;
+  return <span className={`whitespace-nowrap rounded border px-1.5 text-xs ${TRUST_TONE[trust]}`}>{TRUST_WORDS[trust]}</span>;
 }
 
 function useOnce<T>(key: string, ask: () => Promise<T | null>): T | null | undefined {
@@ -47,15 +50,21 @@ function useOnce<T>(key: string, ask: () => Promise<T | null>): T | null | undef
 /** The row's class in the round-3 test's words (coins vs the four futures classes). */
 const groupOf = (r: AssetRow): AssetGroup => (r.cls === "coin" ? "coin" : r.cls);
 
-function AnswerBox({ title, a }: { title: string; a: Answer }) {
+/** A coin direction test (rises against falls) that passed is the only thing here that may show "Up". */
+const COIN_DIRECTION_PASSED = explosiveV3Results.assets.tests.some((x) => x.group === "coins" && x.side === "DIRECTION" && x.verdict === "PASSED");
+
+/** The tab's plain answer in the shared answer line; the sentence and detail are the tab's own words. */
+function AnswerBox({ title, a, lean = "none", asOf }: { title: string; a: Answer; lean?: "up" | "none"; asOf: string | null }) {
   return (
-    <div className="rounded-lg border border-border bg-surface-2 p-3 text-sm">
-      <p className="text-[11px] uppercase tracking-wide text-muted">{title}</p>
-      <p className="mt-0.5">
-        <strong>{a.lead}</strong> <TrustChip trust={a.trust} />
-      </p>
-      {a.detail ? <p className="mt-1 text-xs text-muted">{a.detail}</p> : null}
-    </div>
+    <AnswerLine
+      label={title}
+      lean={lean}
+      trust={a.trust}
+      sentence={a.lead}
+      extra={a.detail || undefined}
+      source="registered held-out test, daily charts"
+      asOf={asOf ? `the ${asOf} close` : null}
+    />
   );
 }
 
@@ -123,20 +132,21 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
   return (
     <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
-        <p className="text-[11px] uppercase tracking-wide text-muted">Coins · commodities · currencies · index and rate futures</p>
+        <p className="text-xs uppercase tracking-wide text-muted">Coins · commodities · currencies · index and rate futures</p>
         <h2 className="text-sm font-medium">Coins and other assets: going up or down?</h2>
         <div className="mt-2 grid gap-2 lg:grid-cols-2">
-          <AnswerBox title="Coins" a={coinA} />
-          <AnswerBox title="Futures and currencies" a={futA} />
+          <AnswerBox title="Coins" a={coinA} lean={COIN_DIRECTION_PASSED ? "up" : "none"} asOf={live?.day ?? null} />
+          <AnswerBox title="Futures and currencies" a={futA} asOf={live?.day ?? null} />
         </div>
-        <p className="mt-1 text-[11px] text-muted">
+        <p className="mt-1 text-xs text-muted">
           {live?.day ? `Readings from each coin's and future's daily chart after the ${live.day} close.` : "Readings are taken from each coin's and future's daily chart after each close; the first set is written after the next close."}
           {radarDay ? ` Trend template checked after the ${radarDay} close.` : ""} Register 2026-12-07-explosive-assets-history; held-out months {"2024-07"} to {"2026-11"}.
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Kind of asset">
-          <button type="button" aria-pressed={cls === "all"} onClick={() => setCls("all")} className={`min-h-9 rounded-full border px-3 ${cls === "all" ? "border-primary text-primary" : "border-border text-muted"}`}>All ({rows.length})</button>
-          {CLASSES.map((c) => (
-            <button key={c} type="button" aria-pressed={cls === c} onClick={() => setCls(c)} className={`min-h-9 rounded-full border px-3 ${cls === c ? "border-primary text-primary" : "border-border text-muted"}`}>
+          <button type="button" aria-pressed={cls === "all"} onClick={() => setCls("all")} className={`min-h-11 rounded-full border px-3 ${cls === "all" ? "border-primary text-primary" : "border-border text-muted"}`}>All ({rows.length})</button>
+          {/* A kind with nothing on the board (interest-rate futures read (0) on 12-07) is hidden rather than offered empty. */}
+          {CLASSES.filter((c) => (counts[c] ?? 0) > 0 || cls === c).map((c) => (
+            <button key={c} type="button" aria-pressed={cls === c} onClick={() => setCls(c)} className={`min-h-11 rounded-full border px-3 ${cls === c ? "border-primary text-primary" : "border-border text-muted"}`}>
               {CLASS_WORDS[c]} ({counts[c] ?? 0})
             </button>
           ))}
@@ -151,16 +161,16 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
         </p>
       )}
       {shown.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-xs">
+        <WideTable className="overflow-x-auto px-2 sm:px-0">
+          <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted">
                 <th scope="col" className="px-3 py-2 font-medium" title="The plain answer for this asset, and how far to trust it. 'Can't tell' means nothing tested says which way.">Up or down?</th>
                 <th scope="col" className="px-2 py-2 font-medium">Asset and what happened</th>
-                <th scope="col" className="px-2 py-2 font-medium">Price</th>
-                <th scope="col" className="px-2 py-2 font-medium" title="Coins: last 24 hours. Futures and currencies: close to close.">Today</th>
-                {hasWeek && <th scope="col" className="px-2 py-2 font-medium" title="Change over the last 5 sessions">Past week</th>}
-                {hasMonth && <th scope="col" className="px-2 py-2 font-medium" title="Change over the last 21 sessions">Past month</th>}
+                <th scope="col" className="px-2 py-2 text-right font-medium" title="The last price on the site's board or the coin exchange list">Price</th>
+                <th scope="col" className="px-2 py-2 text-right font-medium" title="Coins: last 24 hours. Futures and currencies: close to close.">Today</th>
+                {hasWeek && <th scope="col" className="px-2 py-2 text-right font-medium" title="Change over the last 5 sessions">Past week</th>}
+                {hasMonth && <th scope="col" className="px-2 py-2 text-right font-medium" title="Change over the last 21 sessions">Past month</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -172,28 +182,28 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
                       <span className={`font-medium ${a.tone === "up" ? "text-up" : "text-muted"}`}>{a.word}</span>
                       <span className="mt-0.5 block"><TrustChip trust={a.trust} /></span>
                     </td>
-                    <td className="px-2 py-1.5">
-                      <button type="button" className="text-left" onClick={() => open(r)} title="Open the chart">
+                    <td className="px-2 py-1.5" data-card="wide">
+                      <button type="button" className="min-h-11 text-left" onClick={() => open(r)} title="Open the chart">
                         <span className="font-mono font-semibold">{r.symbol}</span>{r.name !== r.symbol && <span className="text-muted"> {r.name.slice(0, 30)}</span>}
-                        <span className="ml-1 rounded border border-border px-1 text-[10px] text-muted">{CLASS_ONE[r.cls]}</span>
+                        <span className="ml-1 rounded border border-border px-1 text-xs text-muted">{CLASS_ONE[r.cls]}</span>
                       </button>
-                      <span className="block text-[11px]">{assetSentence(r)}</span>
+                      <span className="block text-xs">{assetSentence(r)}</span>
                       {r.lean ? (
-                        <span className="block text-[11px] text-muted" title={`${r.leanWhy ?? ""}. The coin driver strip has not passed a test; context only.`}>
+                        <span className="block text-xs text-muted" title={`${r.leanWhy ?? ""}. The coin driver strip has not passed a test; context only.`}>
                           Driver strip: {r.lean === "mixed" ? "mixed" : `leans ${r.lean}`} (untested)
                         </span>
                       ) : null}
                     </td>
-                    <td className="px-2 py-1.5 font-mono">{money(r.price)}</td>
-                    <td className={`px-2 py-1.5 font-mono ${tone(r.d1)}`}>{signed(r.d1)}</td>
-                    {hasWeek && <td className={`px-2 py-1.5 font-mono ${tone(r.w1)}`}>{signed(r.w1)}</td>}
-                    {hasMonth && <td className={`px-2 py-1.5 font-mono ${tone(r.m1)}`}>{signed(r.m1, 0)}</td>}
+                    <td className="px-2 py-1.5 text-right font-mono">{money(r.price)}</td>
+                    <td className={`px-2 py-1.5 text-right font-mono ${tone(r.d1)}`}>{signed(r.d1)}</td>
+                    {hasWeek && <td className={`px-2 py-1.5 text-right font-mono ${tone(r.w1)}`}>{signed(r.w1)}</td>}
+                    {hasMonth && <td className={`px-2 py-1.5 text-right font-mono ${tone(r.m1)}`}>{signed(r.m1, 0)}</td>}
                   </tr>
                 );
               })}
             </tbody>
           </table>
-        </div>
+        </WideTable>
       )}
       {ordered.length > SHOW && (
         <p className="px-4 py-2 text-xs">
@@ -213,7 +223,7 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
             ))}
             <li><b className="text-foreground">Trend template</b> (futures): {breakoutResults.classes.futures?.rules.find((x) => x.id === "trendTemplate")?.verdict === "PASS" ? "passed a registered test" : "tested"} (2026-12-05-breakout-rules-history).</li>
           </ul>
-          <p className="text-[11px] text-muted">
+          <p className="text-xs text-muted">
             Unusual means a day&apos;s move at least twice the asset&apos;s typical daily move (its last 20 sessions), a coin trading at least twice its 30-day average volume, or a price at the edge of its year. Coins: Coinbase 24-hour stats (Binance where Coinbase has none), traded $1M or more{coins?.at ? `, read ${new Date(coins.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Futures and currencies: a year of Yahoo daily closes{futData?.pricesAt ? `, read ${new Date(futData.pricesAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Round-3 readings: two years of Yahoo daily bars per coin and future, read once after each close by the breakout collector. Not advice.
           </p>
         </div>

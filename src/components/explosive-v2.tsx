@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { WideTable } from "@/components/ui/wide-table";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExplosiveV2View, type ExplosiveV2Load, type V2Card, type V2StripRow } from "@/lib/explosive-v2.functions";
 import { explosiveV2Results as R } from "@/lib/explosive-v2-results";
@@ -179,9 +180,9 @@ function IngredientTable({ rows }: { rows: IngredientRow[] }) {
   return (
     <div className="text-xs">
       <p className="text-muted">Every ingredient tested so far: {counts.carried} carried on data their test did not fit, {counts.failed} failed, {counts.open} open (inconclusive or too few). v2 may use only ones that carried; registered ids are on the Tests tab.</p>
-      <div className="mt-1 overflow-x-auto">
+      <WideTable className="mt-1 overflow-x-auto">
         <table className="w-full min-w-[640px]">{head}<tbody>{rows.filter((r) => r.state === "carried").map((r, k) => <Row key={k} r={r} />)}</tbody></table>
-      </div>
+      </WideTable>
       <Fold summary={`What failed or is open (${counts.failed + counts.open})`}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px]">{head}<tbody>{rows.filter((r) => r.state !== "carried").map((r, k) => <Row key={k} r={r} />)}</tbody></table>
@@ -194,10 +195,11 @@ function IngredientTable({ rows }: { rows: IngredientRow[] }) {
 function StageTable() {
   const L = LR.lead;
   return (
-    <div className="space-y-2 overflow-x-auto text-xs">
-      <p>
+    <div className="space-y-2 text-xs">
+      <p className="max-w-[70ch]">
         <b>Lead time:</b> of {L.starts.toLocaleString("en-US")} starts of a +25% move (10 sessions), {pct(L.ledShare)} were preceded by Accumulation or Pre-breakout (median lead {L.medianLead ?? dash} sessions, 75th percentile {L.p75Lead ?? dash}), while {pct(L.stage23Share)} of all stock-sessions sit in those stages. A session in them was followed by a move start within 10 sessions {pct(L.stage23FollowedShare)} of the time, against {pct(L.anyFollowedShare)} for any session. On this history the early stages came before moves less often than chance, not more.
       </p>
+      <WideTable className="overflow-x-auto">
       <table className="w-full min-w-[620px]">
         <thead className="text-left text-muted"><tr><th>Stage</th><th>Size</th><th>n</th>{[3, 7, 14, 30].map((h) => <th key={h}>{h} sessions up / down</th>)}<th>Median worst fall (30)</th></tr></thead>
         <tbody>
@@ -212,6 +214,7 @@ function StageTable() {
           ))}
         </tbody>
       </table>
+      </WideTable>
       <p className="text-muted">Register 2026-12-07-explosive-lifecycle-history, a descriptive record: 2023-01 to 2026-11, today's listings only, closes only, size class as of 2026-12-02. No stage enters any score.</p>
     </div>
   );

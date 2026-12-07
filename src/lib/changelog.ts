@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Easier to read: plain page groups, one answer line at the top, tables that fit a phone",
+    changes: [
+      { kind: "feature", text: "The pages are grouped in plain sections (Stocks, Crypto & assets, Bets & sports, Economy, Your stuff, Proof), each page with a short line under its name saying what it is for. The open page is marked in the side column and in the phone's list, and stays in view. Old links still open the same page." },
+      { kind: "feature", text: "One answer line leads the pages that give a reading (Explosive stocks & assets, Politicians' trades, Buying windows, Screener, Under $10, NFL, Kalshi and Polymarket): which way (Up, Down or No clear lean), how far to trust it (Passed a test, Tested, no edge, or Untested), one plain sentence in the page's own words, and the source with its date (\"–\" when missing). It shows Up or Down only when the test behind it passed; nothing it says is new, and no figure changed." },
+      { kind: "feature", text: "On a phone, wide tables turn into cards (the name, then each figure under its column name) instead of scrolling sideways; on a computer they show six columns, with the rest behind \"More columns\". Figures coloured up or down in tables now carry a ▲ or ▼ as well, so colour is never the only sign." },
+      { kind: "fix", text: "Small print is never drawn under 12 pixels and chart axis labels under 11; filter and page buttons are at least 44 pixels tall on a phone; the Options page no longer scrolls sideways on a phone; a badge beside a panel title drops under the title on a phone instead of squeezing the words." },
+      { kind: "fix", text: "Politicians' trades: the long filter list (every committee and member) is folded under \"Filter the trades\", which says how many filters are set and opens when you pick a stock; the five test results sit in a fold under the answer, which stays in view. Explosive stocks & assets: a kind with nothing on the board (Interest rates read (0)) is hidden. \"Backdrop today\" is folded at the top of the picker pages, its summary saying it is untested context." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Stock and asset pages: a clearer header that answers up or down first, YTD and Max charts, compare with another ticker, key figures and related tickers",
     changes: [
       { kind: "model", text: "Can the figures in a stock's header tell you whether it goes up or down? Written down first (2026-12-07-ticker-header-readings-history) and checked on 580,526 stock-days, 2022-2026, of today's listed US stocks: closing near the day's high or low, trading twice or half the usual volume, a 5% day up or down, sitting near the 52-week high or low, and being among the best or worst fifth this year. None of the 20 readings and horizons passed, so the header says plainly: these readings cannot tell you, and shows how often stocks in the same spot were higher 20 sessions later against any stock (for example, after a 5% day up: 47 in 100, any stock 52 in 100). Stocks that later delisted are missing from this data." },

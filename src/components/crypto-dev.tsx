@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { WideTable } from "@/components/ui/wide-table";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadCoinDevView, loadCryptoDevView, loadCryptoGlanceView, type CoinDevRow, type CoinDevView, type CryptoDevView, type CryptoGlance } from "@/lib/crypto-dev.functions";
@@ -172,7 +173,7 @@ export function CryptoDevTable() {
               </label>
             </div>
           </Fold>
-          <div className="mt-3 overflow-x-auto">
+          <WideTable full className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[1200px] text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
@@ -208,7 +209,7 @@ export function CryptoDevTable() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </WideTable>
           {waiting.length > 0 && (
             <p className="mt-2 text-sm text-muted">
               Still being read from GitHub ({waiting.length} {waiting.length === 1 ? "coin" : "coins"}): {waiting.map((r) => r.coin).join(", ")}. GitHub lets a reader without a key ask about 60 times an hour, so the site reads a few coins each run and fills these in over the next few hours; nothing is guessed meanwhile.

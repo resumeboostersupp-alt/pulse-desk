@@ -5,6 +5,7 @@ import { CongressChip } from "@/components/congress-trades";
 // dates; a record per group and kind from the forward rows; closed windows with raw outcomes; the tests shown only as
 // context. Everything comes from the collector's "buying windows" row (src/lib/buying-windows.server.ts);
 // the live price comes from the tab's shared stream and is never stored. Not advice: no orders, no sizes.
+import { AnswerLine } from "@/components/ui/answer-line";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBuyingWindowsView, type WindowsLoad, type WindowsStore } from "@/lib/buying-windows.functions";
@@ -586,22 +587,34 @@ function Headline({ all, store }: { all: readonly Card[]; store: WindowsStore })
   const up = all.filter((c) => answerOf(store.evidence[c.legs[0].signalId]).lean === "up").length;
   const swings = all.filter((c) => answerOf(store.evidence[c.legs[0].signalId]).lean === "swings").length;
   const ended = (store.record?.tiers ?? []).reduce((a, c) => a + c.graded, 0);
+  // The shared answer line: "Up" only when an open window's test found a higher average return after costs (answerOf
+  // says "up" only for a passed tier-1 test); the sentences are this page's own.
   return (
-    <div className="space-y-1.5">
-      <p className="text-base font-medium">
-        {up > 0
-          ? `${up} open window${up === 1 ? "" : "s"} lean${up === 1 ? "s" : ""} up: in the past, what these signals picked beat the average stock after costs, though any single pick often did not.`
-          : "No open window leans up right now: none of the signals naming something today has a test that found a higher average return after costs."}
-      </p>
-      {swings > 0 && (
-        <p className="text-sm">
-          {swings} {swings === 1 ? "is" : "are"} <span className="font-medium">bigger swings, not a direction</span>: their tests found more sharp rises than usual, but more sharp falls too, and on average they did no better than any comparable {swings === 1 ? "instrument" : "instruments"}. These flags cannot tell you whether the price goes up or down.
-        </p>
-      )}
-      <p className="text-sm text-muted">
-        How far to trust it: every window comes from a test that passed on past data. The page's own forward record has {ended ? `${ended} ended window${ended === 1 ? "" : "s"}` : "no ended windows yet"} and decides nothing until 200, so past data is all there is. Not advice: no orders, no sizes. As of the close on {shortDate(store.day)}.
-      </p>
-    </div>
+    <AnswerLine
+      lean={up > 0 ? "up" : "none"}
+      trust={all.length ? "passed" : "untested"}
+      sentence={
+        <span className="font-medium">
+          {up > 0
+            ? `${up} open window${up === 1 ? "" : "s"} lean${up === 1 ? "s" : ""} up: in the past, what these signals picked beat the average stock after costs, though any single pick often did not.`
+            : "No open window leans up right now: none of the signals naming something today has a test that found a higher average return after costs."}
+        </span>
+      }
+      extra={
+        <>
+          {swings > 0 && (
+            <span className="mb-1 block text-sm text-fg">
+              {swings} {swings === 1 ? "is" : "are"} <span className="font-medium">bigger swings, not a direction</span>: their tests found more sharp rises than usual, but more sharp falls too, and on average they did no better than any comparable {swings === 1 ? "instrument" : "instruments"}. These flags cannot tell you whether the price goes up or down.
+            </span>
+          )}
+          <span className="block text-sm">
+            How far to trust it: every window comes from a test that passed on past data. The page's own forward record has {ended ? `${ended} ended window${ended === 1 ? "" : "s"}` : "no ended windows yet"} and decides nothing until 200, so past data is all there is. Not advice: no orders, no sizes. As of the close on {shortDate(store.day)}.
+          </span>
+        </>
+      }
+      source="registered tests, re-worked after each close"
+      asOf={store.day ? `the ${shortDate(store.day)} close` : null}
+    />
   );
 }
 

@@ -1,4 +1,5 @@
 import { calibration, type CalibrationBand } from "@/lib/calibration-results";
+import { WideTable } from "@/components/ui/wide-table";
 import { calibrationDiagnostic } from "@/lib/calibration-diagnostic";
 import { shrinkResults } from "@/lib/shrink-results";
 import { cheapYes } from "@/lib/cheap-yes-results";
@@ -14,7 +15,7 @@ const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
 function Bands({ bands, caption }: { bands: CalibrationBand[]; caption: string }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border">
+    <WideTable className="overflow-x-auto rounded-lg border border-border px-2 sm:px-0">
       <table className="w-full text-left text-sm">
         <caption className="px-3 py-2 text-left text-xs text-muted">{caption}</caption>
         <thead className="text-xs uppercase tracking-wider text-muted">
@@ -43,7 +44,7 @@ function Bands({ bands, caption }: { bands: CalibrationBand[]; caption: string }
           })}
         </tbody>
       </table>
-    </div>
+    </WideTable>
   );
 }
 

@@ -4,6 +4,7 @@
 // market opening in place with its quote, spread after fees, depth, open interest, rules, a week's chart with the
 // outside view, how often markets at its price came true and the same bet on the other exchange. Method is folded.
 // Display only: nothing here places an order, sizes a stake or advises anyone. Missing figures show "–".
+import { AnswerLine } from "@/components/ui/answer-line";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBigTrades, loadEventView, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
@@ -455,6 +456,15 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
       {!board && !failed && <Status kind="loading">Loading the stored {name} list…</Status>}
       {board && (
         <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
+          {venue !== "both" && (
+            // The shared answer line: a bet has no up or down, and the badge follows the picking tests listed below.
+            <AnswerLine
+              trust={board.picks.tests.some((t) => t.verdict === "passed") ? "passed" : board.picks.tests.some((t) => t.verdict !== "running") ? "no edge" : "untested"}
+              sentence={board.picks.rows.length ? `The site's tested picks for ${name} are listed under "The site's tested picks" below.` : `No test of picking ${name} markets has passed, so the site picks nothing here. The price is the best estimate available.`}
+              source={`${name}'s own list`}
+              asOf={et(board.asOf)}
+            />
+          )}
           <div className="grid gap-3 lg:grid-cols-2">
             <LeadList title="Biggest movers" hint="24h move, with volume" rows={board.lead.movers} openId={openId} setOpen={setOpenId} empty="– No market moved two points or more on $500 or more of trading." extra={(r) => <span>24h <span className={`font-mono ${(r.changeDay ?? 0) > 0 ? "text-up" : "text-down"}`}>{pts(r.changeDay)}</span> · 1h <span className="font-mono">{pts(r.changeHour)}</span></span>} />
             <LeadList title="Newly listed" hint="opened in the last 3 days" rows={board.lead.fresh} openId={openId} setOpen={setOpenId} empty="– No market opened in the last 3 days, or the list has not yet stored opening times (filled from the next refresh)." extra={(r) => <span>listed {et(r.listedAt)}</span>} />

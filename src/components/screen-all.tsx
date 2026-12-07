@@ -1,3 +1,4 @@
+import { AnswerLine } from "@/components/ui/answer-line";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
@@ -259,7 +260,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
     ...(screen.q ? [{ key: "q", text: `Name or symbol: ${screen.q}`, drop: () => setScreen((s) => ({ ...s, q: "" })) }] : []),
   ];
   const sel = "min-h-9 rounded-md border border-border bg-surface px-2 text-xs";
-  const pill = (on: boolean) => `min-h-9 shrink-0 rounded-full border px-3 text-xs ${on ? "border-primary text-primary" : "border-border text-muted"}`;
+  const pill = (on: boolean) => `min-h-11 shrink-0 rounded-full border px-3 text-xs ${on ? "border-primary text-primary" : "border-border text-muted"}`;
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : DASH);
 
   return (
@@ -269,9 +270,16 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
           <h2 className="text-sm font-medium">Screen everything: will the price go up or down?</h2>
           <span className="font-mono text-xs text-muted">showing {shown.length.toLocaleString()} of {rows.length.toLocaleString()} · scan close {snap.day ?? DASH}</span>
         </div>
-        <div className="mt-2 rounded-lg border border-border bg-surface-2 p-3 text-sm" role="status">
-          <p className={`font-medium ${toneClass(lead.tone)}`}>{lead.headline}</p>
-          <p className="mt-1 text-xs text-muted">{lead.detail}</p>
+        <div className="mt-2" role="status">
+          {/* The shared answer line: no direction is shown (no screen has passed a test for up or down), the badge
+              follows the screens in use, and the headline and detail are leadAnswer's own words. */}
+          <AnswerLine
+            trust={active.some((x) => x.trust === "passed" || x.trust === "part" || x.trust === "size-only") ? "passed" : active.some((x) => x.trust === "failed") ? "no edge" : "untested"}
+            sentence={<span className={`font-medium ${toneClass(lead.tone)}`}>{lead.headline}</span>}
+            extra={lead.detail}
+            source="the daily scan"
+            asOf={snap.day ? `the ${snap.day} close` : null}
+          />
         </div>
 
         <div className="mt-2 flex gap-1.5 overflow-x-auto" role="group" aria-label="Kinds of instrument">
@@ -288,7 +296,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
             {trusted.map((t) => {
               const on = active.some((a) => a.preset.id === t.preset.id);
               return (
-                <button key={t.preset.id} type="button" aria-pressed={on} onClick={() => applyPreset(t.preset)} className={`min-h-9 rounded-lg border px-2.5 py-1 text-left text-xs ${on ? "border-primary" : "border-border"}`} title={`${t.preset.note}${t.preset.registerId ? ` Register ${t.preset.registerId}.` : ""}`}>
+                <button key={t.preset.id} type="button" aria-pressed={on} onClick={() => applyPreset(t.preset)} className={`min-h-11 rounded-lg border px-2.5 py-1 text-left text-xs ${on ? "border-primary" : "border-border"}`} title={`${t.preset.note}${t.preset.registerId ? ` Register ${t.preset.registerId}.` : ""}`}>
                   <span className="font-medium">{t.preset.label}</span>
                   <span className={`block text-[11px] ${toneClass(TRUST_TONE[t.trust])}`}>{t.label}</span>
                 </button>

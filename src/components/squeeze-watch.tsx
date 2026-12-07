@@ -1,4 +1,5 @@
 import { pctPlace } from "@/lib/ordinal";
+import { WideTable } from "@/components/ui/wide-table";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSqueezeForStock, loadSqueezeWatchView, type SqueezeLoad, type SqueezeStockLoad, type SqueezeViewRow } from "@/lib/squeeze.functions";
@@ -485,7 +486,7 @@ function HistoryFindings() {
     <div className="space-y-2">
       <p>{h.headline}</p>
       <p className="text-muted">{h.answer}</p>
-      <div className="overflow-x-auto">
+      <WideTable className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-xs">
           <thead className="text-muted">
             <tr>
@@ -512,9 +513,9 @@ function HistoryFindings() {
             ))}
           </tbody>
         </table>
-      </div>
+      </WideTable>
       <p className="text-xs text-muted">Bands of the setup score, all {h.coverage.stockDates.toLocaleString("en-US")} stock-dates ({h.coverage.from} to {h.coverage.to}), description only:</p>
-      <div className="overflow-x-auto">
+      <WideTable className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-xs">
           <thead className="text-muted">
             <tr>
@@ -543,7 +544,7 @@ function HistoryFindings() {
             ))}
           </tbody>
         </table>
-      </div>
+      </WideTable>
       <ul className="list-disc pl-5 text-xs text-muted">
         {h.caveats.map((c) => (
           <li key={c}>{c}</li>
