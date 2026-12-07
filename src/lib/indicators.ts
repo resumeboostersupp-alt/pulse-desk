@@ -447,22 +447,23 @@ export type Regime = {
 
 /**
  * A description of where a series stands now: trend (close vs its 200-day average, and whether ADX says a trend is
- * present), volatility (20-day realised against its own past year), and drawdown from the 252-bar high. Untested as a
+ * present), volatility (20-day realised against its own past year), and drawdown from the year's high. `yearBars` is the bars in a year: 252 sessions for stocks, 365 days for coins (which trade
+ * every day), so the yearly swing is annualised by sqrt(yearBars) and the year windows cover 52 weeks. Untested as a
  * forecast; a label for the chart only.
  */
-export function regime(highs: readonly Num[], lows: readonly Num[], closes: readonly Num[]): Regime {
+export function regime(highs: readonly Num[], lows: readonly Num[], closes: readonly Num[], yearBars = 252): Regime {
   const n = closes.length;
   const c = closes[n - 1];
   const s200 = sma(closes, 200)[n - 1] ?? null;
   const vs200 = okPrice(c) && s200 != null ? c / s200 - 1 : null;
   const a = n ? (adx(highs, lows, closes, 14).adx[n - 1] ?? null) : null;
   const trend = vs200 == null ? null : a != null && a < 20 ? "sideways" : vs200 >= 0 ? "up" : "down";
-  const rv = realisedVol(closes, 20);
+  const rv = realisedVol(closes, 20, yearBars);
   const vol20 = rv[n - 1] ?? null;
-  const volPct = percentileOfLast(rv, 252, 60);
+  const volPct = percentileOfLast(rv, yearBars, 60);
   const volLabel = volPct == null ? null : volPct < 1 / 3 ? "calm" : volPct < 2 / 3 ? "normal" : "wild";
   let peak = -Infinity;
-  for (let i = Math.max(0, n - 252); i < n; i++) {
+  for (let i = Math.max(0, n - yearBars); i < n; i++) {
     const v = closes[i];
     if (okPrice(v) && v > peak) peak = v;
   }

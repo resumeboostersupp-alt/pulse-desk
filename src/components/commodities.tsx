@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Table, UNTESTED, day, tone, useFeed, when } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
+import { signedPct } from "@/lib/desk-figures";
 import { CropProgress } from "@/components/keyed-sources";
 import { loadCommoditiesView, type CommoditiesView } from "@/lib/commodities.functions";
 import { COMMODITIES, COMMODITY_GROUPS, FULL_MONTH, CFTC_PAGE, YAHOO_PAGE, type CommodityDef, type CommodityGroup, type SpreadStat } from "@/lib/outside/commodities";
@@ -167,7 +168,7 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
               <span className={`font-mono ${tone(k.mmNet)}`}>{signedWhole(k.mmNet)}</span>
             </p>
             <p className="text-right text-xs text-muted">
-              {ok(k.mmNetShare) ? `${(k.mmNetShare * 100).toFixed(1)}% of open interest` : DASH}
+              {ok(k.mmNetShare) ? `net ${signedPct(k.mmNetShare)} of open interest` : DASH}
             </p>
             <p className="text-xs text-muted">
               week <span className={`font-mono ${tone(k.mmChange)}`}>{signedWhole(k.mmChange)}</span>
@@ -327,9 +328,9 @@ function Details({ v }: { v: CommoditiesView }) {
       <Fold summary="Who holds the contracts, every market" hint="CFTC Disaggregated report" className="rounded-xl border border-border bg-surface">
         {v.cot.data ? (
           <Table
-            head={["Market", "Week of", "Hedge funds net", "Week change", "Share of open interest", "Place in 3 years", "Producers net", "Swap dealers net"]}
+            head={["Market", "Week of", "Hedge funds net", "Week change", "Net, % of open interest", "Place in 3 years", "Producers net", "Swap dealers net"]}
             min={760}
-            rows={v.cot.data.map((k) => [nameOf(k.code), day(k.date), signedWhole(k.mmNet), signedWhole(k.mmChange), ok(k.mmNetShare) ? `${(k.mmNetShare * 100).toFixed(1)}%` : DASH, ok(k.mmPercentile) ? `${Math.round(k.mmPercentile * 100)}%` : DASH, signedWhole(k.prodNet), signedWhole(k.swapNet)])}
+            rows={v.cot.data.map((k) => [nameOf(k.code), day(k.date), signedWhole(k.mmNet), signedWhole(k.mmChange), ok(k.mmNetShare) ? signedPct(k.mmNetShare) : DASH, ok(k.mmPercentile) ? `${Math.round(k.mmPercentile * 100)}%` : DASH, signedWhole(k.prodNet), signedWhole(k.swapNet)])}
           />
         ) : (
           <p className="text-muted">{DASH} {v.cot.note ?? ""}</p>

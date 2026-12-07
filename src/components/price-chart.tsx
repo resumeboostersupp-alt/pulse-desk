@@ -4,7 +4,8 @@ import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceLine, Respon
 import { Fold } from "@/components/ui/fold";
 import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
-import { relativeLine } from "@/lib/desk-figures";
+import { relativeLine, yearBarsOf, yearWindowLabel } from "@/lib/desk-figures";
+import { pctPlace } from "@/lib/ordinal";
 import { loadPriceTargetView, type PriceTargetView } from "@/lib/price-target.functions";
 import { priceTargetResults as PT } from "@/lib/price-target-results";
 import { indicatorDirection as ID } from "@/lib/indicator-direction-results";
@@ -209,8 +210,11 @@ export function PriceChart({
   const vol = useMemo(() => hasVolume(bars.slice(-span)), [bars, span]);
   const rows = useMemo(() => chartRows(bars, span), [bars, span]);
   const rel = useMemo(() => (benchBars && showRel ? relativeLine(bars as ChartBar[], benchBars as ChartBar[], span) : null), [bars, benchBars, span, showRel]);
-  const reg = useMemo(() => regime(bars.map((b) => b.h ?? b.c), bars.map((b) => b.l ?? b.c), bars.map((b) => b.c)), [bars]);
-  const hl52 = useMemo(() => windowHighLow(bars, 252), [bars]);
+  const yearBars = yearBarsOf(kind);
+  const reg = useMemo(() => regime(bars.map((b) => b.h ?? b.c), bars.map((b) => b.l ?? b.c), bars.map((b) => b.c), yearBars), [bars, yearBars]);
+  const hl52 = useMemo(() => windowHighLow(bars, yearBars), [bars, yearBars]);
+  // "52w" only when a full year of bars is loaded; a shorter history says how many bars it covers.
+  const yearTag = yearWindowLabel(Math.min(bars.length, yearBars), yearBars, isCoin ? "day" : "session").replace("52-week", "52w");
   const winHL = useMemo(() => windowHighLow(bars, span), [bars, span]);
   const last = rows.at(-1) ?? null;
   const prevBar = bars.length > 1 ? bars[bars.length - 2] : null;
@@ -494,10 +498,10 @@ export function PriceChart({
         </span>
         <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
           Swing: <span className="text-fg">{reg.volLabel ?? DASH}</span>
-          {reg.vol20 != null && ` (${(reg.vol20 * 100).toFixed(0)}% a year${reg.volPct != null ? `, ${Math.round(reg.volPct * 100)}th percentile of its year` : ""})`}
+          {reg.vol20 != null && ` (${(reg.vol20 * 100).toFixed(0)}% a year${reg.volPct != null ? `, ${pctPlace(reg.volPct)} percentile of its year` : ""})`}
         </span>
         <span className="rounded-full border border-border px-2 py-0.5 text-muted" title={UNTESTED}>
-          From 1-year high: <span className="text-fg">{pctTxt(reg.drawdown)}</span>
+          From {yearTag === "52w" ? "1-year" : yearTag} high: <span className="text-fg">{pctTxt(reg.drawdown)}</span>
         </span>
         <span className="text-[11px] text-muted">{UNTESTED}</span>
       </div>
@@ -566,8 +570,8 @@ export function PriceChart({
             {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles ? <Customized component={Candles} /> :<Line dataKey="c" stroke="var(--color-fg)" dot={false} strokeWidth={1.75} isAnimationActive={false} />}
-            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `52w high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
-            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `52w low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
+            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
+            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {marks.length > 0 && <Customized component={Marks} />}

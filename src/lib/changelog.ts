@@ -9,6 +9,26 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Accuracy check of the figures on every tab: units, labels, signs and rounding corrected",
+    changes: [
+      { kind: "fix", text: "Coin pages, institutional card: the US spot ETF flows were treated as millions when the tracker gives dollars, so a $1.2 billion week read \"$-1234000000M\" and \"lost $1234000.00B\". They now read \"$-1.23B\" and \"lost $1.23B\"." },
+      { kind: "fix", text: "Charts for coins: the yearly swing was scaled with the stock market's 252 trading days; coins trade every day, so it is now scaled with 365 (about 17% higher than before). The \"52w\" high and low lines, \"From 1-year high\" and the year percentile now cover 365 daily bars for coins and 260 for currencies. A chart with less than a year loaded says how many sessions or days it covers instead of \"52w\"." },
+      { kind: "fix", text: "Stocks, Crypto and Chart pages: the 52-week high and low cards cover 365 days for a coin (they covered 252 bars, about 36 weeks). With less history than a year they are labelled with the number of sessions or days covered." },
+      { kind: "fix", text: "Futures, Currencies and Commodities, CFTC tables (leveraged funds, hedge funds, managed money): the column headed \"Share of open interest\" is a net figure, long minus short, which can be negative (leveraged funds in 10-year notes were −39.5% on 2026-12-01). It is now headed \"Net, % of open interest\" and always shows + or −." },
+      { kind: "fix", text: "Crypto tab, stablecoins in circulation: the one-day change was rounded to 0.1 and then shown to two decimals (+0.13% read +0.10%). It is now kept to 0.01." },
+      { kind: "fix", text: "NFL game cards: the day's move beside each exchange's home-team chance was the stored side's move, which is sometimes the away team's, so its sign could be reversed. It is now the home team's move, and reads \"pts in a day\" (it is a one-day change, not since midnight)." },
+      { kind: "fix", text: "NFL: the market-anchored figure's cap is now said as \"5 percentage points of win chance\", since \"points\" elsewhere on the page means points of margin." },
+      { kind: "fix", text: "NFL props gap column: the gap was worked out from unrounded prices beside rounded ones (48¢ against 52% read \"+3\"). It is now the gap between the figures shown (\"+4\"). The Fed decision table's gap now carries its sign too." },
+      { kind: "fix", text: "Chart swing, sentiment and squeeze percentiles read as ordinals (\"91st percentile\", not \"91th\")." },
+      { kind: "fix", text: "Short squeeze watch, short-seller pain scenarios: the gain for a short opened at the average price was worked out against the close instead of the entry price. A fall from 5 to 4 now reads up 20% (was 25%), a rise from 50 to 100 down 100% (was 50%)." },
+      { kind: "fix", text: "Explosive tab: the distance below the 52-week high read \"-12.0% below\"; it now reads \"12.0% below\", or \"at its 52-wk high\"." },
+      { kind: "fix", text: "Stock pages, drivers panel: the squeeze setup score was said \"of 5\"; the score has six parts and runs 0 to 6." },
+      { kind: "fix", text: "Picks: a stored close under the stop read \"−3.0% above the stop\"; it now reads \"3.0% below the stop\"." },
+      { kind: "fix", text: "Under $10, growing revenue: when the year-ago quarter is published rounded (\"$3(m)\"), the change is now said as a range (\"up 3972% to 5329%\") instead of its most generous end (\"about 5329%\"). The Under $10 lists, the stock card and the portfolio's stale-figures check now count days from the New York date, not the UTC date that turns over at 7 or 8 p.m." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Streaming prices on every chart and holding, one shared connection per feed, and a full option chain with greeks",
     changes: [
       { kind: "feature", text: "Prices on the board, every market page and Holdings now follow one shared stream per browser tab: one Yahoo connection for stocks, funds, futures and currencies, and one Coinbase connection for coins, instead of a connection per panel. A price asks for ticks only while it is on screen and stops when it scrolls away. While trades keep arriving it shows \"Live\" with a pulse; otherwise it shows how old the last trade is. Ticks before the open, after the close or overnight are labelled Pre-market, After hours or Overnight." },

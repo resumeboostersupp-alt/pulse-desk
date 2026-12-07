@@ -1,5 +1,6 @@
 import { useServerFn } from "@tanstack/react-start";
 import { FeedBlock, Panel, Table, day, num, tone, usd, useFeed, when } from "@/components/feed-panel";
+import { signedPct } from "@/lib/desk-figures";
 import {
   loadCheapSweepView,
   loadCryptoSweepView,
@@ -177,8 +178,8 @@ export function FuturesSweepCard() {
         {(d) => (
           <div className="space-y-1">
             <Table
-              head={["Market", "Net (contracts)", "Share of open interest", "Change on week", "Place in year's range", "Producers' net"]}
-              rows={d.rows.map((r) => [r.plain, <span key="n" className={tone(r.net)}>{num(r.net)}</span>, ok(r.netShare) ? `${(r.netShare * 100).toFixed(1)}%` : "–", <span key="c" className={tone(r.change)}>{ok(r.change) ? `${r.change > 0 ? "+" : ""}${num(r.change)}` : "–"}</span>, ok(r.inRange) ? `${Math.round(r.inRange * 100)}%` : "–", num(r.producerNet)])}
+              head={["Market", "Net (contracts)", "Net, % of open interest", "Change on week", "Place in year's range", "Producers' net"]}
+              rows={d.rows.map((r) => [r.plain, <span key="n" className={tone(r.net)}>{num(r.net)}</span>, signedPct(r.netShare), <span key="c" className={tone(r.change)}>{ok(r.change) ? `${r.change > 0 ? "+" : ""}${num(r.change)}` : "–"}</span>, ok(r.inRange) ? `${Math.round(r.inRange * 100)}%` : "–", num(r.producerNet)])}
             />
             <p className="text-xs text-muted">Report of {day(d.date)}. 0% is the most bearish week of the last year, 100% the most bullish. Funds at an extreme have often been late, not early; that has not been tested here.</p>
           </div>

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { analyze, finishedBars as finishedDailyBars, type Bar, type Pattern } from "@/lib/signals";
 import { lastClosedSession } from "@/lib/nyse-calendar";
+import { ordinal } from "@/lib/ordinal";
 import { stampReaderLater } from "@/lib/reader-stamp";
 import { fitBtc, type Bar5, type BtcModel } from "@/lib/btc-estimate";
 import { crowdResults } from "@/lib/crowd-results";
@@ -876,7 +877,7 @@ export const loadContext = createServerFn({ method: "GET" }).handler(async (): P
       cards.push({
         label: "VIX sentiment",
         value: level.toFixed(1),
-        detail: `${when}. ${pctile}th percentile of the past year. The Tests tab scores what the S&P did after a reading of 25 or more. A level is not an entry.`,
+        detail: `${when}. ${ordinal(pctile)} percentile of the past year. The Tests tab scores what the S&P did after a reading of 25 or more. A level is not an entry.`,
       });
     }
   } catch { /* skip */ }

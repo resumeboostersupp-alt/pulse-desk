@@ -478,7 +478,7 @@ export function parseWeather(body: unknown, targets: Matchup[]): Record<string, 
 // ---------------------------------------------------------------- Kalshi and Polymarket (stored by the site)
 
 export type BetRow = { venue: string; id: string; event: string; outcome: string; other: string; price: number | null; bid: number | null; ask: number | null; change_day: number | null; closes_at: string | null; seen_at: string | null; url: string };
-export type ExchangePrice = { home: number; price: number; side: string; bid: number | null; ask: number | null; changeDay: number | null; seenAt: string | null; url: string };
+export type ExchangePrice = { home: number; price: number; side: string; bid: number | null; ask: number | null; changeDay: number | null; homeChangeDay: number | null; seenAt: string | null; url: string };
 
 /** Kalshi's codes where they differ from nflverse's. */
 const KALSHI_ALIAS: Record<string, string> = { JAC: "JAX", WSH: "WAS", LAR: "LA", LVR: "LV", KCC: "KC", GBP: "GB", NOS: "NO", NEP: "NE", SFO: "SF", TBB: "TB" };
@@ -512,7 +512,7 @@ export function exchangePrices(rows: BetRow[], matchups: Matchup[]): Record<stri
         if (team !== H && team !== A) continue;
         const pair = k.pair.replace(/JAC/g, "JAX").replace(/WSH/g, "WAS");
         if (!(pair.includes(H) && pair.includes(A))) continue;
-        const cand: ExchangePrice = { home: team === H ? r.price : 1 - r.price, price: r.price, side: team, bid: r.bid, ask: r.ask, changeDay: r.change_day, seenAt: r.seen_at, url: r.url };
+        const cand: ExchangePrice = { home: team === H ? r.price : 1 - r.price, price: r.price, side: team, bid: r.bid, ask: r.ask, changeDay: r.change_day, homeChangeDay: r.change_day == null ? null : team === H ? r.change_day : -r.change_day, seenAt: r.seen_at, url: r.url };
         // Prefer the home side's own market when both are stored.
         if (!kalshi || team === H) kalshi = cand;
       } else if (r.venue === "polymarket") {
@@ -523,7 +523,7 @@ export function exchangePrices(rows: BetRow[], matchups: Matchup[]): Record<stri
         if (!sides.has(hn) || !sides.has(an)) continue;
         const closes = r.closes_at ? Date.parse(r.closes_at) : NaN;
         if (m.kickoff != null && Number.isFinite(closes) && (closes < m.kickoff - 86400_000 || closes > m.kickoff + 4 * 86400_000)) continue;
-        polymarket = { home: r.outcome === hn ? r.price : 1 - r.price, price: r.price, side: r.outcome === hn ? H : A, bid: r.bid, ask: r.ask, changeDay: r.change_day, seenAt: r.seen_at, url: r.url };
+        polymarket = { home: r.outcome === hn ? r.price : 1 - r.price, price: r.price, side: r.outcome === hn ? H : A, bid: r.bid, ask: r.ask, changeDay: r.change_day, homeChangeDay: r.change_day == null ? null : r.outcome === hn ? r.change_day : -r.change_day, seenAt: r.seen_at, url: r.url };
       }
     }
     out[m.id] = { kalshi, polymarket };

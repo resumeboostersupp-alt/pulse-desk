@@ -23,7 +23,8 @@ export const LLAMA_PAGE = "https://defillama.com/stablecoins";
 export const LLAMA_CREDIT = "Data: DefiLlama.";
 
 const usdOf = (x: unknown) => num((x as { peggedUSD?: unknown } | null)?.peggedUSD);
-const pctCh = (now: number, then: number | null) => (then != null && then > 0 ? Math.round((now / then - 1) * 1000) / 10 : null);
+// Percent points to two decimals: the day change is shown to 0.01 (a one-decimal round showed +0.13% as "+0.10%").
+export const pctCh = (now: number, then: number | null) => (then != null && then > 0 ? Math.round((now / then - 1) * 10000) / 100 : null);
 
 export type StablesView = {
   total: number;

@@ -125,7 +125,7 @@ test("facts and arm G from real fixtures", () => {
   assert.equal(armE(f), "no");
   assert.equal(
     growthSummary(f, { count: 5, net: 2, positive: 3, negative: 1, lean: "positive" }),
-    "Revenue up about 49% on a year ago, rising in 3 of the last 4 quarters; cash covers about 6 quarters at the current burn; 5 recent headlines, leaning positive.",
+    "Revenue up 45% to 49% on a year ago, rising in 3 of the last 4 quarters; cash covers about 6 quarters at the current burn; 5 recent headlines, leaning positive.",
   );
   assert.equal(ageNote(f), "Figures for the quarter to 2026-09-30, 63 days old.");
 

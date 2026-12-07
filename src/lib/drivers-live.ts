@@ -167,7 +167,7 @@ function squeezeReadings(d: DriverInput): Reading[] {
   if (n(s.dtc)) out.push({ key: "dtc", label: "Days to cover", value: s.dtc.toFixed(1), src, at: s.siDate, lean: 0, tag: TESTED.daysToCover, feature: "dtcRank" });
   if (n(s.siChange)) out.push({ key: "siChange", label: "Short interest change since the report before", value: pct(s.siChange), src, at: s.siDate, lean: 0, tag: untested(), feature: "siRising" });
   if (n(s.siPctOut)) out.push({ key: "siPct", label: "Shares short / shares outstanding", value: `${(s.siPctOut * 100).toFixed(1)}%`, src, at: s.siDate, lean: 0, tag: untested(), feature: null });
-  if (n(s.score)) out.push({ key: "squeezeScore", label: "Squeeze setup score (fuel, both ways)", value: `${s.score.toFixed(1)} of 5${s.watch ? " · on the watch" : ""}`, src: "squeeze watch (squeeze.ts)", at: s.siDate, lean: 0, tag: TESTED.squeezeSetup, feature: null });
+  if (n(s.score)) out.push({ key: "squeezeScore", label: "Squeeze setup score (fuel, both ways)", value: `${s.score.toFixed(1)} of 6${s.watch ? " · on the watch" : ""}`, src: "squeeze watch (squeeze.ts)", at: s.siDate, lean: 0, tag: TESTED.squeezeSetup, feature: null });
   if (s.regSho != null) out.push({ key: "regSho", label: "Reg SHO threshold list", value: s.regSho ? "on the list" : "not on it", src: "Nasdaq Reg SHO list", at: s.siDate, lean: 0, tag: untested(), feature: null });
   return out;
 }

@@ -581,8 +581,17 @@ export function growthSummary(f: Facts | null, lean: Lean | null): string {
     if (f.revenue <= 0 && !f.firstRevenue) rev = "No revenue reported in the latest quarter";
     else if (f.firstRevenue) rev = "First revenue reported in the last four quarters";
     else if (f.yoy != null && f.yearAgo != null) {
-      const about = f.exact ? "" : "about ";
-      rev = Math.abs(f.yoy) < 0.005 ? "Revenue flat on a year ago" : `Revenue ${f.yoy > 0 ? "up" : "down"} ${about}${pct(f.yoy)} on a year ago`;
+      // A rounded ("$3(m)") figure is a range, and so is the change: say both ends. f.yoy alone is the low-over-low
+      // figure, the most generous end when the year-ago quarter is rounded down (ALEC showed "about 5329%" for 3972-5329%).
+      const lo = f.yoyLo, hi = f.yoyHi;
+      const ranged = !f.exact && lo != null && hi != null && Number.isFinite(lo) && Number.isFinite(hi) && pct(lo) !== pct(hi);
+      if (ranged && lo >= 0.005) rev = `Revenue up ${pct(lo)} to ${pct(hi)} on a year ago`;
+      else if (ranged && hi <= -0.005) rev = `Revenue down ${pct(hi)} to ${pct(lo)} on a year ago`;
+      else if (ranged) rev = `Revenue between down ${pct(lo)} and up ${pct(hi)} on a year ago`;
+      else {
+        const about = f.exact ? "" : "about ";
+        rev = Math.abs(f.yoy) < 0.005 ? "Revenue flat on a year ago" : `Revenue ${f.yoy > 0 ? "up" : "down"} ${about}${pct(f.yoy)} on a year ago`;
+      }
     } else if (f.yearAgo === 0) rev = "Revenue up from nil a year ago";
     else rev = "No year-ago quarter to compare";
     if (f.rises != null && f.steps > 0) rev += `, rising in ${f.rises} of the last ${f.steps} quarter${f.steps === 1 ? "" : "s"}`;

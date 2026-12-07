@@ -159,3 +159,9 @@ test("market-wide macro and regime readings never count as a stock's own agreein
   assert.equal(a.bull, 1);
   assert.equal(a.direction, "bullish");
 });
+
+test("the squeeze setup score is out of 6, as the squeeze watch adds six parts (accuracy audit 2026-12-07)", () => {
+  const cards = engineCards(stock(), macro);
+  const r = cards.flatMap((c) => c.readings).find((x) => x.key === "squeezeScore")!;
+  assert.equal(r.value, "3.2 of 6 · on the watch");
+});

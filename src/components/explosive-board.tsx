@@ -236,7 +236,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                   {r.tested.includes("highTightFlag") && <Pill tone="accent" title={HTF_TESTED}>high tight flag · tested</Pill>}
                   {!r.charted && <span className="text-muted" title="Not on this session's chart shortlist: gap, 52-week high and chart setups are not read.">no chart</span>}
                 </div>
-                {r.fromHigh != null && <div className="text-muted">{pct(r.fromHigh)} below 52-wk high</div>}
+                {r.fromHigh != null && <div className="text-muted">{r.fromHigh >= 0 ? "at its 52-wk high" : `${pct(-r.fromHigh)} below 52-wk high`}</div>}
               </td>
               <td className="py-1.5 pr-3">
                 <div>{num(r.dtc) ? `${r.dtc!.toFixed(1)} days to cover` : dash}{r.siDate ? <span className="text-muted"> ({r.siDate})</span> : null}</div>

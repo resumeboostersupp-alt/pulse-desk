@@ -1,3 +1,4 @@
+import { newYorkNow } from "@/lib/nyse-calendar";
 // The "Under $10" page's breakout checklist: each listed stock's fuel, spark and confirmation gates and the chart rules
 // it trips, each with its own test status, under the owner's base-rate warnings. Display only: none of it feeds any
 // list, rule, grade or verdict.
@@ -157,7 +158,7 @@ function RuleLines({ fired, setups, rules }: { fired: Record<string, string>; se
 /** The checklist section. */
 export function CheapBreakoutChecklist({ view, kit, load }: { view: CheapContextView; kit: ContextKit; load: BreakoutLoad | null | undefined }) {
   const bv = load?.view ?? null;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
   const list = useMemo(() => entries(view), [view]);
   const rules = bv?.rules ?? [];
   const rule = (id: string) => rules.find((r) => r.id === id);

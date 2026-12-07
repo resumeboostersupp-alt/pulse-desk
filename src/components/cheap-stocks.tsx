@@ -14,7 +14,7 @@ import { StockFactsFor } from "@/components/stock-facts";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { DriversStrip, useDriversMap } from "@/components/drivers-panel";
-import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
+import { lastClosedSession, newYorkNow, sessionsBetween } from "@/lib/nyse-calendar";
 import { passes, pct, share, sortRows, usd as usdShort, type Filterable } from "@/lib/cheap-context";
 import { CheapBreakoutChecklist, DtcCell, explodeFor, useCheapBreakout } from "@/components/cheap-breakout";
 import { AgeBadge, ContextControls, ContextFigures, ContextLines, ContextSources, Hidden, LeanCell, OPTIONS_LEAN_LABEL, SentimentCellFor, SENTIMENT_LABEL, RankCell, RunningFlags, UnusualOptionsMark, useCheapContext, useContextKit, type ContextKit } from "@/components/cheap-context";
@@ -49,7 +49,7 @@ const FORWARD_WORDS: Record<ArmTally["status"], string> = {
 
 function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]; live?: LivePrices; day: string | null; kit?: ContextKit }) {
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock was flagged{day ? ` on ${day}` : ""}.</p>;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
   const view = kit?.view ?? null;
   const priceOf = (r: CheapRow) => {
     const now = live?.[r.symbol];

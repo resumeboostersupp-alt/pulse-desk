@@ -208,7 +208,7 @@ test("pain scenarios are VWAPs against the close", () => {
   const days = Array.from({ length: 100 }, () => ({ close: 5, volume: 100 }));
   const p = painScenarios(days, 4);
   assert.equal(p[0].vwap, 5);
-  assert.equal(p[2].shortsPnL, 0.25);
+  assert.ok(Math.abs(p[2].shortsPnL! - 0.2) < 1e-12, "a short opened at 5 with the stock at 4 is up 20% (1 − 4/5), not 25%");
   assert.equal(painScenarios(days.slice(0, 30), 4)[1].vwap, null);
 });
 

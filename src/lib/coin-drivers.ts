@@ -219,9 +219,9 @@ export function driverCards(i: DriverInputs, res: CryptoDriversResults | null): 
   // 4 institutional
   {
     const b: string[] = [], s: string[] = [];
-    if (i.etf?.sum5 != null) (i.etf.sum5 > 0 ? b : s).push(`Spot ETFs ${i.etf.sum5 > 0 ? "took in" : "lost"} ${usdShort(Math.abs(i.etf.sum5 * 1e6))} over 5 days`);
+    if (i.etf?.sum5 != null) (i.etf.sum5 > 0 ? b : s).push(`Spot ETFs ${i.etf.sum5 > 0 ? "took in" : "lost"} ${usdShort(Math.abs(i.etf.sum5))} over 5 days`);
     add("institutional", 4, "Institutional buying (ETFs, treasuries, funds)", [
-      r("US spot ETF flows, 5 and 20 days", i.etf ? `${i.etf.sum5 == null ? DASH : `$${i.etf.sum5.toFixed(0)}M`} · ${i.etf.sum20 == null ? DASH : `$${i.etf.sum20.toFixed(0)}M`}${i.etf.through ? ` (through ${i.etf.through})` : ""}` : DASH, "TFTC ETF tracker", i.etfAt, i.coin === "BTC" ? "not read yet" : "read for Bitcoin only"),
+      r("US spot ETF flows, 5 and 20 days", i.etf ? `${usdShort(i.etf.sum5)} · ${usdShort(i.etf.sum20)}${i.etf.through ? ` (through ${i.etf.through})` : ""}` : DASH, "TFTC ETF tracker", i.etfAt, i.coin === "BTC" ? "not read yet" : "read for Bitcoin only"),
       r("Company treasuries and fund holdings", DASH, "–", null, PAID),
     ], b, s, [UNTESTED]);
   }

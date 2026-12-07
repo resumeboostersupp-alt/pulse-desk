@@ -153,7 +153,7 @@ test("the forward record: from week 14 only, rewritable until an hour before kic
   assert.equal(wk14.week, 14);
   const WED = Date.parse("2026-12-09T12:00:00Z");
   assert.equal(forwardWrite({}, wk14.matchups, {}, NOW), 1, "on Saturday only Thursday's game is within 7 days");
-  const n = forwardWrite(rows, wk14.matchups, { "2026_14_MIN_NE": { kalshi: { home: 0.3, price: 0.3, side: "NE", bid: null, ask: null, changeDay: null, seenAt: null, url: "" }, polymarket: null } }, WED);
+  const n = forwardWrite(rows, wk14.matchups, { "2026_14_MIN_NE": { kalshi: { home: 0.3, price: 0.3, side: "NE", bid: null, ask: null, changeDay: null, homeChangeDay: null, seenAt: null, url: "" }, polymarket: null } }, WED);
   assert.equal(n, wk14.matchups.length, "every week-14 game is within 7 days");
   assert.equal(rows["2026_14_MIN_NE"].kalshi, 0.3);
   const kick = rows["2026_14_MIN_NE"].kickoff;
@@ -192,4 +192,24 @@ test("props context: usage leaders beside the opponent's defense, ESPN codes tur
   assert.equal(det.away.players[0].targetsPerGame, 7);
   assert.ok(!ctx.games.some((g) => g.id === "2026_13_KC_LA"), "played games are left out");
   assert.equal(buildPropsContext(c, null, null).games[0].home.players.length, 0);
+});
+
+test("the day's move beside the home chance is the home side's move, flipped when the stored market is the away side's", () => {
+  const c = core();
+  const row = (over: Partial<BetRow>): BetRow => ({ venue: "kalshi", id: "", event: "", outcome: "", other: "", price: null, bid: null, ask: null, change_day: null, closes_at: null, seen_at: "2026-12-05T20:00:00Z", url: "", ...over });
+  const prices = exchangePrices(
+    [
+      // Only the away side's (Detroit's) Kalshi market is stored: Detroit up 3 points means Atlanta (home) down 3.
+      row({ id: "KXNFLGAME-26DEC06DETATL-DET", price: 0.74, change_day: 0.03 }),
+      // Polymarket's outcome is the Lions (away): up 5 points for them is down 5 for the Falcons.
+      row({ venue: "polymarket", id: "p1", event: "Lions vs. Falcons", outcome: "Lions", other: "Falcons", price: 0.72, change_day: 0.05, closes_at: "2026-12-06T18:00:00Z" }),
+    ],
+    c.matchups,
+  );
+  const det = prices["2026_13_DET_ATL"];
+  assert.equal(det.kalshi?.side, "DET");
+  assert.ok(Math.abs(det.kalshi!.home - 0.26) < 1e-9);
+  assert.equal(det.kalshi?.homeChangeDay, -0.03);
+  assert.equal(det.polymarket?.homeChangeDay, -0.05);
+  assert.equal(det.kalshi?.changeDay, 0.03, "the stored side's own move is kept for lists that name the side");
 });

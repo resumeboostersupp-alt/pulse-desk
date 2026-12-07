@@ -133,7 +133,7 @@ function PickCard({ p, asOf, hit, ranked, now }: { p: BuyPick; asOf: string; hit
         <dt className="text-muted">Latest stored close</dt>
         <dd className="text-right font-mono">
           {now ? price(now.last) : "–"}
-          <span className="block font-sans text-xs text-muted">{now ? `${now.day}: ${now.vsEntry == null ? "–" : `${now.vsEntry >= 0 ? "+" : ""}${signedPct(now.vsEntry)}`} vs entry, ${now.toStop == null ? "no stop" : `${signedPct(now.toStop)} above the stop`}` : "not stored yet"}</span>
+          <span className="block font-sans text-xs text-muted">{now ? `${now.day}: ${now.vsEntry == null ? "–" : `${now.vsEntry >= 0 ? "+" : ""}${signedPct(now.vsEntry)}`} vs entry, ${now.toStop == null ? "no stop" : `${pct(now.toStop, 1)} ${now.toStop >= 0 ? "above" : "below"} the stop`}` : "not stored yet"}</span>
         </dd>
         <dt className="text-muted">Usual 20-session move at entry</dt>
         <dd className="text-right font-mono">{p.move == null || !Number.isFinite(p.move) ? "–" : pct(p.move, 1)}</dd>

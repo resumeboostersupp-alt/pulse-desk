@@ -4,6 +4,7 @@ import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
 import { ReadAt } from "@/components/ui/read-at";
 import { PROP_INFO } from "@/lib/props";
+import { shownGapPts } from "@/lib/desk-figures";
 import type { PropBoard } from "@/lib/props.functions";
 import { propsResults } from "@/lib/props-results";
 import { propsGate } from "@/lib/props-gate-results";
@@ -335,7 +336,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                         <td className="px-2 py-2 text-right">{r.threshold}+</td>
                         <td className="px-2 py-2 text-right text-primary">{cents(r.crowd)}</td>
                         <td className="px-2 py-2 text-right text-muted" title={label.long}>{r.ours == null ? "–" : pct(r.ours)}<span className="block font-sans text-[10px]">{label.short}</span></td>
-                        <td className="px-2 py-2 text-right text-muted">{r.ours == null ? "–" : `${r.ours - r.crowd >= 0 ? "+" : "−"}${Math.abs(Math.round((r.ours - r.crowd) * 100))}`}</td>
+                        <td className="px-2 py-2 text-right text-muted">{r.ours == null ? "–" : shownGapPts(r.ours, r.crowd)}</td>
                         <td className="px-2 py-2 text-right text-muted" title={r.ctx.book ? `Line ${r.ctx.book.line ?? "–"}, over ${r.ctx.book.over ?? "–"}, under ${r.ctx.book.under ?? "–"}` : "No stored sportsbook line at this number"}>{r.ctx.book ? pct(r.ctx.book.book) : "–"}</td>
                         <td className="px-2 py-2 text-right">
                           {m ? (

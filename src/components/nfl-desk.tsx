@@ -48,7 +48,8 @@ function exchangeSub(p: ExchangePrice | null | undefined) {
   if (!p) return null;
   return (
     <>
-      {ok(p.changeDay) && Math.round(p.changeDay * 100) !== 0 ? `${p.changeDay > 0 ? "+" : "−"}${Math.abs(Math.round(p.changeDay * 100))} pts today · ` : ""}
+      {/* The move of the HOME chance shown beside it (a stored away-side market's move is flipped), over the last day. */}
+      {ok(p.homeChangeDay) && Math.round(p.homeChangeDay * 100) !== 0 ? `${p.homeChangeDay > 0 ? "+" : "−"}${Math.abs(Math.round(p.homeChangeDay * 100))} pts in a day · ` : ""}
       <ReadAt at={p.seenAt} every="1 hour" />
     </>
   );
@@ -163,7 +164,7 @@ export function MatchupCard({ m, weather, prices, anchored, onTeam }: { m: Match
             <p className="mt-1 text-xs text-muted">Dashed chips: {UNTESTED}</p>
           </div>
         )}
-        {anchored?.capped && <p className="text-xs text-muted">The rules would have moved it further; it is held to {Math.round(ANCHOR.cap * 100)} points from the market.</p>}
+        {anchored?.capped && <p className="text-xs text-muted">The rules would have moved it further; it is held to {Math.round(ANCHOR.cap * 100)} percentage points of win chance from the market.</p>}
       </div>
       <Fold summary="Other prices and ratings" hint="exchanges, the frozen model, Elo, spread, total">
         <div>
@@ -225,7 +226,7 @@ function Moved({ view }: { view: NflDeskView }) {
     .slice(0, 6)
     .map((x) => {
       const m = view.core.data?.matchups.find((g) => g.id === x.id);
-      return { text: `${m ? `${m.away.team} at ${m.home.team}` : x.id}: ${x.venue === "kalshi" ? "Kalshi" : "Polymarket"} ${x.p!.side} ${x.p!.changeDay! > 0 ? "up" : "down"} ${Math.abs(Math.round(x.p!.changeDay! * 100))} pts today` };
+      return { text: `${m ? `${m.away.team} at ${m.home.team}` : x.id}: ${x.venue === "kalshi" ? "Kalshi" : "Polymarket"} ${x.p!.side} ${x.p!.changeDay! > 0 ? "up" : "down"} ${Math.abs(Math.round(x.p!.changeDay! * 100))} pts in a day` };
     });
   return (
     <section className="rounded-xl border border-border bg-surface px-4 py-3">
@@ -379,7 +380,7 @@ function Record({ view }: { view: NflDeskView }) {
       </Fold>
       <Fold summary="How the market-anchored figure is made" className="border-t border-border">
         <div className="space-y-1 text-xs text-muted">
-          <p>Register entry {ANCHORED_ID}, written down before any game was graded. It starts from the betting market's own chance (the two moneylines with the bookmaker's margin removed), turns it into a point margin (spread of outcomes {ANCHOR.sd} points), and adds small fixed amounts: a new starting quarterback {ANCHOR.qbChange} points against that side; each starting RB, top-two WR or top TE listed Out or Doubtful {ANCHOR.skillOut} (at most {ANCHOR.skillCap} a side); a short week (5 days or fewer against 6 or more) {ANCHOR.shortWeek}; a bye (13 days or more against 9 or fewer) {ANCHOR.bye}; an away side crossing two or more time zones east to a kickoff before 2 p.m. local {ANCHOR.eastEarly}. Wind of {ANCHOR.windMph} mph or more, or a {ANCHOR.precipChance}% chance of rain or snow, at an outdoor kickoff shrinks the margin by {Math.round((1 - ANCHOR.weatherShrink) * 100)}% toward even. The result is never more than {Math.round(ANCHOR.cap * 100)} points from the market.</p>
+          <p>Register entry {ANCHORED_ID}, written down before any game was graded. It starts from the betting market's own chance (the two moneylines with the bookmaker's margin removed), turns it into a point margin (spread of outcomes {ANCHOR.sd} points), and adds small fixed amounts: a new starting quarterback {ANCHOR.qbChange} points against that side; each starting RB, top-two WR or top TE listed Out or Doubtful {ANCHOR.skillOut} (at most {ANCHOR.skillCap} a side); a short week (5 days or fewer against 6 or more) {ANCHOR.shortWeek}; a bye (13 days or more against 9 or fewer) {ANCHOR.bye}; an away side crossing two or more time zones east to a kickoff before 2 p.m. local {ANCHOR.eastEarly}. Wind of {ANCHOR.windMph} mph or more, or a {ANCHOR.precipChance}% chance of rain or snow, at an outdoor kickoff shrinks the margin by {Math.round((1 - ANCHOR.weatherShrink) * 100)}% toward even. The result is never more than {Math.round(ANCHOR.cap * 100)} percentage points of win chance from the market.</p>
           <p>None of these amounts was fitted to results; they are fixed and will not be re-tuned. The closing line is very hard to beat and the market has priced most of this news already, so the expected outcome is that this figure loses to the market or ties it. It is judged forward on log loss and Brier against the market, and shown beside it only as "being tested". Nothing here is advice and no stake size is suggested.</p>
           <p>Missing inputs count as zero and show "–". EPA per play, Elo and the line move are shown for context only. Success rate is not shown: it needs nflverse's play-by-play files, too large to read within the desk's time budget.</p>
         </div>

@@ -145,7 +145,7 @@ import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, Fx
 import { Sweep3EconomyCard } from "@/components/sweep3";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
-import { changeSince, groupAverages, printAge, rangeStats, relativeChange, signedPct, sortQuotes, type SortKey } from "@/lib/desk-figures";
+import { changeSince, groupAverages, printAge, rangeStats, relativeChange, signedPct, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
 import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
@@ -728,7 +728,9 @@ export function Desk() {
   // The market against its benchmark (the S&P 500 fund for stocks, Bitcoin for coins), drawn on the chart when asked.
   const benchBars = series?.kind === "crypto" ? (series.id === "BTC-USD" ? null : btcBars) : series?.kind === "equity" ? (series.id === "SPY" ? null : spyBars) : null;
   const benchName = series?.kind === "crypto" ? "Bitcoin" : "the S&P 500 (SPY)";
-  const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice) : null), [series, selected, livePrice]);
+  const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice, yearBarsOf(series.kind)) : null), [series, selected, livePrice]);
+  const statYear = yearBarsOf(series?.kind);
+  const statUnit = series?.kind === "crypto" ? "day" : "session";
   const relWindow = useMemo(() => (series && benchBars ? relativeChange(series.bars, benchBars, span) : null), [series, benchBars, span]);
 
   const needle = quoteQuery.trim().toLowerCase();
@@ -1199,8 +1201,8 @@ export function Desk() {
                   {/* Where the price sits in its own year and against its averages: arithmetic on the loaded daily closes, not a signal. */}
                   <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs sm:grid-cols-3 lg:grid-cols-6">
                     {([
-                      ["52-week high", stats ? fmt(stats.high, stats.high < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromHigh)} from it${stats.highDay !== "now" ? ` · ${stats.highDay}` : " · today"}` : ""],
-                      ["52-week low", stats ? fmt(stats.low, stats.low < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromLow)} above it${stats.lowDay !== "now" ? ` · ${stats.lowDay}` : " · today"}` : ""],
+                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} high`, stats ? fmt(stats.high, stats.high < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromHigh)} from it${stats.highDay !== "now" ? ` · ${stats.highDay}` : " · today"}` : ""],
+                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} low`, stats ? fmt(stats.low, stats.low < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromLow)} above it${stats.lowDay !== "now" ? ` · ${stats.lowDay}` : " · today"}` : ""],
                       ["vs 20-day", signedPct(stats?.vs20), "average close"],
                       ["vs 50-day", signedPct(stats?.vs50), "average close"],
                       ["vs 200-day", signedPct(stats?.vs200), "average close"],
@@ -1215,7 +1217,7 @@ export function Desk() {
                   </dl>
                   {stats && (
                     <p className="-mt-2 mb-4 text-[11px] text-muted">
-                      From {stats.sessions < 252 ? `${stats.sessions} sessions (a young listing)` : "the last 252 daily closes"} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. Descriptions only; none of these is a tested signal.
+                      From {stats.sessions < statYear ? `${stats.sessions} ${statUnit}s (less than a year of history)` : `the last ${statYear} daily closes`} to {stats.day}{livePrice != null ? ", measured from the live price" : ""}. Descriptions only; none of these is a tested signal.
                     </p>
                   )}
 

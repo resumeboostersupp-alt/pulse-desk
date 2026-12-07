@@ -1,3 +1,4 @@
+import { newYorkNow } from "@/lib/nyse-calendar";
 import { useEffect, useState } from "react";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { StockFactsFor } from "@/components/stock-facts";
@@ -101,7 +102,7 @@ function RecordLine({ t, base }: { t: GrowthTally; base: BaseTally }) {
 
 function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePrices; day: string | null; kit?: ContextKit }) {
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock met this rule{day ? ` on ${day}` : ""}.</p>;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
   const view = kit?.view ?? null;
   const priceOf = (r: GrowthRow) => {
     const now = live?.[r.symbol];

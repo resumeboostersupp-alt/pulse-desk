@@ -8,6 +8,7 @@ import { UNTESTED, dash, useFeed, when } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
 import { VerdictLines } from "@/components/verdict-line";
+import { shownGapPts } from "@/lib/desk-figures";
 
 const pctTxt = (p: number) => `${Math.round(p * 100)}%`;
 const fmtNum = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
@@ -184,7 +185,7 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
                             <td className="py-0.5 pr-2 font-sans">{s.label}</td>
                             <td className="py-0.5 pr-2 text-right">{pctTxt(s.p)}</td>
                             <td className="py-0.5 pr-2 text-right">{k == null ? dash : pctTxt(k)}</td>
-                            <td className="py-0.5 text-right text-muted">{k == null ? dash : `${Math.round(s.p * 100) - Math.round(k * 100)} pts`}</td>
+                            <td className="py-0.5 text-right text-muted">{k == null ? dash : `${shownGapPts(s.p, k)} pts`}</td>
                           </tr>
                         );
                       })}

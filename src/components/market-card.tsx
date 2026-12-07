@@ -1,3 +1,4 @@
+import { newYorkNow } from "@/lib/nyse-calendar";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadRanges, type RangesNow } from "@/lib/ranges.functions";
@@ -198,7 +199,7 @@ export function MarketCard({ market, variant, frame = "framed", as = "h2", held 
   const needsFund = stockFundRange.site.classes.some((c) => c.showRange && c.funds.includes(key));
   const ranges = useShared<RangesNow>(needsRanges, "ranges", () => fetchRanges());
   const fundRanges = useShared<FundRangesNow>(needsFund, "fund", () => fetchFund());
-  const today = new Date().toISOString().slice(0, 10);
+  const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
   const lines = cardLines({ market, today, held, portfolio, ranges: needsRanges ? ranges : null, fundRanges: needsFund ? fundRanges : null });
   const rows = useMemo(() => testedAbout(market, { held, holdingNote }), [market, held, holdingNote]);
   const shownAsOf = [asOf, (NINE as readonly string[]).includes(key) ? portfolio?.asOf ?? null : null].filter((x): x is string => !!x).sort().pop() ?? null;

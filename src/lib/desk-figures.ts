@@ -28,7 +28,8 @@ export type RangeStats = {
   vs200: number | null;
   /** The 14-day average true range, as a fraction of price; close-to-close when highs and lows are missing. */
   atr: number | null;
-  /** How many sessions the 52-week figures cover (fewer than 252 for a young listing). */
+  /** How many daily bars the 52-week figures cover: 252 sessions for markets that close on weekends, 365 days for coins
+   *  (yearBars), fewer for a young listing. */
   sessions: number;
 };
 
@@ -41,15 +42,28 @@ function mean(xs: readonly number[]): number {
 }
 
 /**
+ * Daily bars in a year for a market kind: coins trade every day (365), currencies every weekday (about 260), stocks and
+ * futures about 252 sessions. Used for 52-week windows and for annualising daily volatility (sqrt of this).
+ */
+export function yearBarsOf(kind: string | null | undefined): number {
+  return kind === "crypto" ? 365 : kind === "fx" ? 260 : 252;
+}
+
+/** The label for a "52-week" window that may not have a full year of bars behind it. */
+export function yearWindowLabel(bars: number, yearBars: number, unit = "session"): string {
+  return bars >= yearBars ? "52-week" : `${bars}-${unit}`;
+}
+
+/**
  * The 52-week high and low, distance to the 20/50/200-day averages and the 14-day ATR, from daily bars.
  * `price` (the live print) is used for the distances when given; the averages and range come from closes only.
  */
-export function rangeStats(bars: readonly DayBar[], price: number | null = null): RangeStats | null {
+export function rangeStats(bars: readonly DayBar[], price: number | null = null, yearBars = 252): RangeStats | null {
   const rows = clean(bars);
   if (rows.length < 20) return null;
   const closes = rows.map((bar) => bar.c);
   const last = price != null && ok(price) && price > 0 ? price : closes[closes.length - 1];
-  const year = rows.slice(-252);
+  const year = rows.slice(-yearBars);
   let hi = year[0];
   let lo = year[0];
   for (const bar of year) {
@@ -302,6 +316,15 @@ export function weightsOf<T extends { value: number }>(rows: readonly T[], cash 
 export function signedPct(x: number | null | undefined, digits = 1): string {
   if (!ok(x)) return "–";
   return `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(digits)}%`;
+}
+
+/**
+ * The gap in whole percentage points between two chances shown beside it as rounded whole percents: the difference of
+ * the ROUNDED figures, so 67% and 64% read "+3", never the raw gap's "+4" (0.674 − 0.635). Signed "+3" / "−3" / "0".
+ */
+export function shownGapPts(a: number, b: number): string {
+  const d = Math.round(a * 100) - Math.round(b * 100);
+  return d > 0 ? `+${d}` : d < 0 ? `−${Math.abs(d)}` : "0";
 }
 
 // ---- US stock session ----

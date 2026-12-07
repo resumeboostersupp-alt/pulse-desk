@@ -465,7 +465,7 @@ function Pain({ r }: { r: SqueezeViewRow }) {
       <ul className="text-muted">
         {ws.map((w, k) => {
           const v = r.vwap[k];
-          const pnl = v != null && close != null && close > 0 ? v / close - 1 : null;
+          const pnl = v != null && v > 0 && close != null && close > 0 ? 1 - close / v : null;
           return (
             <li key={w}>
               {w}-session VWAP {priceTxt(v)}: shorts {pnl == null ? dash : pnl >= 0 ? `up ${pct(pnl)}` : `down ${pct(-pnl)}`}

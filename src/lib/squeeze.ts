@@ -11,6 +11,8 @@
 // falling (H1, 2026-12-06-explosive-h1-days-to-cover, failed as a return signal but raised big moves both ways).
 // Nothing here is a forecast unless the history test passed for that target; nothing here is advice, sizing or orders.
 
+import { pctPlace } from "./ordinal.ts";
+
 export const HISTORY_ID = "2026-12-07-squeeze-setup-history";
 export const FORWARD_ID = "2026-12-07-squeeze-watch-forward";
 export const VERSION = "squeeze-v1";
@@ -414,7 +416,7 @@ export function stagesOf(f: LiveFacts): Stage[] {
   const x = f.inputs;
   const acc: Stage = x.siRising == null ? { id: "accumulation", on: null, why: "no FINRA change on file" } : { id: "accumulation", on: x.siRising, why: x.siRising ? `shares short up ${f.si?.change != null ? pctTxt(f.si.change) : ""} vs the report before`.trim() : "shares short not rising" };
   const dtcHigh = x.dtcRank != null ? x.dtcRank >= 0.8 : null;
-  const sup: Stage = dtcHigh == null ? { id: "supply", on: null, why: "days to cover not on file" } : { id: "supply", on: dtcHigh, why: `days to cover ${f.si?.daysToCover != null ? f.si.daysToCover.toFixed(1) : dash} (${Math.round((x.dtcRank ?? 0) * 100)}th percentile)${dtcHigh ? "" : ", below the top fifth"}; borrow and utilization not readable` };
+  const sup: Stage = dtcHigh == null ? { id: "supply", on: null, why: "days to cover not on file" } : { id: "supply", on: dtcHigh, why: `days to cover ${f.si?.daysToCover != null ? f.si.daysToCover.toFixed(1) : dash} (${pctPlace(x.dtcRank ?? 0)} percentile)${dtcHigh ? "" : ", below the top fifth"}; borrow and utilization not readable` };
   const cat: Stage = x.catalyst == null ? { id: "catalyst", on: null, why: "no catalyst dates read" } : { id: "catalyst", on: x.catalyst, why: x.catalyst && f.nextCatalyst ? `${f.nextCatalyst.what} ${f.nextCatalyst.date}` : "no dated catalyst in the next 10 sessions" };
   const ini: Stage = x.above20 == null && x.rvol2 == null ? { id: "initiation", on: null, why: "no daily chart read" } : { id: "initiation", on: x.above20 === true && x.rvol2 === true, why: `${x.above20 ? "above" : x.above20 === false ? "below" : "?"} its 20-session average; ${x.rvol2 ? "volume 2x+ in the last 5 sessions" : x.rvol2 === false ? "no 2x volume day in the last 5 sessions" : "volume not read"}` };
   const acl: Stage = x.up5 == null && x.optionsHot == null ? { id: "acceleration", on: null, why: "no chart or options read" } : { id: "acceleration", on: x.up5 === true || x.optionsHot === true, why: [x.up5 ? "up 10%+ in 5 sessions" : x.up5 === false ? "not up 10% in 5 sessions" : null, x.optionsHot ? "options calls-heavy" : null].filter(Boolean).join("; ") || "–" };
@@ -460,7 +462,8 @@ export function painScenarios(days: ReadonlyArray<{ close: number; volume: numbe
       v += d.volume;
     }
     const vwap = v > 0 ? pv / v : null;
-    return { window: w, vwap, shortsPnL: vwap != null && vwap > 0 ? vwap / close - 1 : null };
+    // A short opened at the VWAP gains (vwap − close) / vwap: the return on the price it was opened at.
+    return { window: w, vwap, shortsPnL: vwap != null && vwap > 0 && close > 0 ? 1 - close / vwap : null };
   };
   return [one(20), one(50), one(100)];
 }

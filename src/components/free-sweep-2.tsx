@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Table, UNTESTED, day, num, tone, usd, useFeed, when } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
+import { signedPct } from "@/lib/desk-figures";
 import type { FeedView } from "@/lib/feed-cache.server";
 import {
   loadCryptoSweep2View,
@@ -222,12 +223,12 @@ export function WeatherSweep2Card() {
 
 // ---------------------------------------------------------------- Futures, Currencies, Options (CFTC TFF)
 
-const tffHead = ["Market", "Leveraged funds net", "Week", "Share of open interest", "Place in year's range", "Asset managers net", "Week", "Place in year's range"];
+const tffHead = ["Market", "Leveraged funds net", "Week", "Net, % of open interest", "Place in year's range", "Asset managers net", "Week", "Place in year's range"];
 const tffRow = (r: TffRow) => [
   r.plain,
   <span key="l" className={tone(r.levNet)}>{num(r.levNet)}</span>,
   ok(r.levChange) ? `${r.levChange > 0 ? "+" : ""}${num(r.levChange)}` : "–",
-  ok(r.levShare) ? `${(r.levShare * 100).toFixed(1)}%` : "–",
+  signedPct(r.levShare),
   ok(r.levInRange) ? `${Math.round(r.levInRange * 100)}%` : "–",
   <span key="a" className={tone(r.assetMgrNet)}>{num(r.assetMgrNet)}</span>,
   ok(r.assetMgrChange) ? `${r.assetMgrChange > 0 ? "+" : ""}${num(r.assetMgrChange)}` : "–",
