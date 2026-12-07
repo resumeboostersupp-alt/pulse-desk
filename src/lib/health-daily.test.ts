@@ -169,6 +169,14 @@ test("forward records: cadence, backlog, and a jump in voided rows (the C2 fault
   assert.ok(!ids(judgeDaily(f), "red").includes("kind-nfl-top"), "out of season, no cadence");
 });
 
+test("forward records: a record-only kind (props-book-tally, never graded by design) is not a backlog (debug 2026-12-07)", () => {
+  const f = healthy();
+  f.forward = [{ kind: "props-book-tally", newestAgeHours: 1, overdue: 294, voided7: 0, graded7: 0 }];
+  const h = judgeDaily(f);
+  assert.ok(!ids(h, "amber").includes("kind-props-book-tally") && !ids(h, "red").includes("kind-props-book-tally"));
+  assert.doesNotMatch(h.items.find((i) => i.id === "kind-props-book-tally")!.text, /past due/);
+});
+
 test("sources: an alarm, a manual pause past a day, and a key that was lost", () => {
   const f = healthy();
   f.sources.watch = { ...f.sources.watch!, ok: false, alarms: [{ id: "x", name: "X", text: "X has not answered for 30 hours." }] };

@@ -2,6 +2,7 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-r
 import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { FamilyBadge } from "@/components/family-badge";
+import { StaleBuildReload } from "@/components/stale-build-reload";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Pulse Desk";
@@ -35,6 +36,7 @@ export const Route = createRootRoute({
       </head>
       <body>
         <PreviewHostBridge />
+        <StaleBuildReload />
         <AuthProvider>
           <Outlet />
         </AuthProvider>

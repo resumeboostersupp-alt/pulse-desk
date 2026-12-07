@@ -182,7 +182,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The list could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !result.day && <p className="px-4 py-6 text-sm text-muted">Nothing stored yet. The list is built on the collector's next run after a session is scanned.</p>}
         {result?.day && !allRows.length && <p className="px-4 py-6 text-sm text-muted">No stock met both tests in that session.</p>}
-        <ul className="grid lg:grid-cols-2">
+        <ul className="grid grid-cols-1 lg:grid-cols-2">
           {rows.slice(0, more ? 200 : 10).map((item) => (
             <SpikeCard key={item.symbol} item={item} onOpen={onOpen} studyFloor={result?.studyFloor ?? null} follow={follow} />
           ))}

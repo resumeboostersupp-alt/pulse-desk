@@ -92,6 +92,8 @@ test("a database the collector has been filling reads green where it should, and
   const coins = ["BTC", "ETH", "SOL", "XRP"].map((c) => ({ id: `${c}-USD`, symbol: c, name: c, kind: "crypto", price: 1, change: 0, asOf: readAt - 60_000 }));
   await sql`insert into kv (key, value) values ('board-quotes:v1:crypto', ${JSON.stringify({ at: readAt, rows: coins })}::jsonb)`;
   await sql`insert into kv (key, value) values ('feed:deribit-vol', ${JSON.stringify({ at: Date.now() - 3600_000, data: {} })}::jsonb)`;
+  // The listed-stock directory keeps its read time as an ISO "builtAt", not a number "at" (debug 2026-12-07: read as never read).
+  await sql`insert into kv (key, value) values ('feed:listed-directory', ${JSON.stringify({ builtAt: new Date(Date.now() - 5 * 3600_000).toISOString(), total: 1, byKind: {}, byExchange: {}, rows: [] })}::jsonb)`;
   const h = await runDailyHealth(sql, deps({ tabs: [] }));
   const level = (id: string) => h.items.find((i) => i.id === id)?.level;
   assert.equal(level("collector-last"), "green");

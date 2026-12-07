@@ -162,8 +162,11 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
   const [options] = await safe(() => sql<{ at: number | null }>`select extract(epoch from at) * 1000 as at from kv where key = 'options-chains'`, [{ at: null }]);
   const storeRows = await safe(() => sql<{ key: string; value: unknown }>`select key, value from kv where key like 'feed:%'`, []);
   const stores = storeRows.map((r) => {
-    const v = asJson<{ at?: unknown; pausedAt?: unknown }>(r.value);
-    const atMs = typeof v?.at === "number" && Number.isFinite(v.at) ? v.at : null;
+    const v = asJson<{ at?: unknown; pausedAt?: unknown; builtAt?: unknown }>(r.value);
+    // Most kept copies (feed-cache.server.ts) carry a number "at"; the listed-stock directory (symbol-master.server.ts)
+    // carries its read time as an ISO "builtAt" instead, and used to read as never read (debug 2026-12-07).
+    const built = typeof v?.builtAt === "string" ? Date.parse(v.builtAt) : NaN;
+    const atMs = typeof v?.at === "number" && Number.isFinite(v.at) ? v.at : Number.isFinite(built) ? built : null;
     const pausedAt = typeof v?.pausedAt === "number" && Number.isFinite(v.pausedAt) ? v.pausedAt : null;
     const limitHours = FEED_MAX_AGE_HOURS[r.key];
     return { key: r.key, at: atMs, paused: pausedAt != null && at - pausedAt < 86400_000, ...(limitHours ? { limitHours } : {}) };

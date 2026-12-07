@@ -11,7 +11,7 @@ import * as LIMITS from "@/lib/function-limits";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, creditDistributions, mark, openAccount, rebalance, type Account, type DayMove, type Distribution } from "@/lib/challenge";
 import { isMarketOpen, isSession, lastClosedSession } from "@/lib/nyse-calendar";
-import { afterClose as afterCloseAt, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
+import { afterClose as afterCloseAt, coinsToWrite, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
 import { collectorDeadline, planStep, quarterHour, runState, stepOrder, timedNote } from "@/lib/collector-budget";
 import { claimRun, finishRun, holderName } from "@/lib/run-lock";
 import { windowStart } from "@/lib/retention";
@@ -228,14 +228,18 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const equitiesOpen = force ? !isMarketOpen(now.getTime()) : afterClose(now);
   const day = sessionDay(now);
   const coinDay = finishedUtcDay(now.getTime());
-  const [seen] = await sql<{ coins: number; others: number }>`
-    select count(*) filter (where detail->>'kind' = 'crypto' and slot like ${`${coinDay}|%`})::int as coins,
-      count(*) filter (where detail->>'kind' <> 'crypto' and slot like ${`${day}|%`})::int as others
-    from estimates where kind = 'exit' and (slot like ${`${coinDay}|%`} or slot like ${`${day}|%`})`;
+  const [seen] = await sql<{ others: number }>`
+    select count(*)::int as others from estimates where kind = 'exit' and detail->>'kind' <> 'crypto' and slot like ${`${day}|%`}`;
+  // Coins are judged one by one (coinsToWrite): one coin written used to close the day for the rest.
+  const prevCoinDay = finishedUtcDay(now.getTime() - 86_400_000);
+  const coinRows = await sql<{ subject: string; d: string }>`
+    select distinct subject, split_part(slot, '|', 1) as d from estimates
+    where kind = 'exit' and detail->>'kind' = 'crypto' and (slot like ${`${coinDay}|%`} or slot like ${`${prevCoinDay}|%`})`;
+  const coins = coinsToWrite(coinRows.filter((r) => r.d === coinDay).map((r) => r.subject), coinRows.filter((r) => r.d === prevCoinDay).map((r) => r.subject));
   const wantOthers = equitiesOpen && isSession(day) && !Number(seen?.others);
-  const wantCoins = !Number(seen?.coins);
+  const wantCoins = coins.want;
   if (!wantOthers && !wantCoins) return equitiesOpen ? "entries done for this session" : "entries wait for the close";
-  const quotes = (await scoredBoardQuotes()).filter((q) => q.feed && (q.kind === "crypto" ? wantCoins : wantOthers));
+  const quotes = (await scoredBoardQuotes()).filter((q) => q.feed && (q.kind === "crypto" ? wantCoins && (!coins.only || coins.only.has(q.feed)) : wantOthers));
   const history = await recentRanges(quotes.map((q) => q.feed!));
   // Five sessions can span a weekend and a holiday.
   const due = new Date(now.getTime() + 8 * 86400000).toISOString();
@@ -271,6 +275,8 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   }
   await writeEstimates(sql, rows);
   const gap = noCloseCoins ? `; ${noCloseCoins} coin${noCloseCoins === 1 ? "" : "s"} skipped, the price source has no close for ${coinDay}` : "";
+  // A retry of a few coins that finds nothing usable yet is waiting, not a failed load ("entries 0" alone reads as one).
+  if (!rows.length && !gap && !wantOthers && coins.only) return `entries 0; ${coins.only.size} coin${coins.only.size === 1 ? "" : "s"} still wait for a usable ${coinDay} close`;
   return `entries ${rows.length}${gap}`;
 }
 
@@ -1094,6 +1100,17 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "after hours": async (until) => (await import("@/lib/after-hours.server")).collectAfterHours(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 12_000)) }),
     "grade after hours": async (until) => (await import("@/lib/after-hours.server")).gradeAfterHours(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     halts: async () => (await import("@/lib/halts.server")).collectHalts(sql),
+    // The kept-copy feeds below ask their hosts only when stale, so most runs pass them in no time. They used to run
+    // last and were squeezed out of time at the end of long runs (debug 2026-12-07); the steps that read as much as
+    // the time left allows and carry the rest over (growth any, analyst-insider, options flow) now come after them.
+    // The Economy tab's "Fed and money markets" (fed-money.server.ts): New York Fed rates, repo and SOMA every 6 hours,
+    // the Board's H.4.1 and H.8 every 12, into kv only; each host's existing pause record is honoured and shared.
+    "fed money": async (until) => (await import("@/lib/fed-money.server")).collectFedMoney({ sql, budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 5_000)) }),
+    // The What works tab's factor returns: the Ken French library's four factor files, at most once a day.
+    "french factors": async (until) => (await import("@/lib/fed-money.server")).collectFrenchFactors({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 5_000)) }),
+    // Global macro (global-macro.server.ts, 2026-12-07): OECD leading indicators, IMF PortWatch chokepoints and JODI oil;
+    // each asks its host only when its kept copy is stale (OECD and JODI daily at most, PortWatch every 12 hours).
+    "global macro": async (until) => (await import("@/lib/global-macro.server")).collectGlobalMacro({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 2_000)) }),
     cheap: async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }),
     "grade cheap": async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql),
     "exploder forward": async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql),
@@ -1158,18 +1175,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // 12:00 UTC over as many passes as the budget needs (register 2026-12-07-crypto-drivers-forward), plus the strip.
     "coin drivers day": async (until) => (await import("@/lib/crypto-drivers.server")).collectCoinDriversDay(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
     "grade coin drivers": async (until) => (await import("@/lib/crypto-drivers.server")).gradeCoinDrivers(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
-    // The Economy tab's "Fed and money markets" (fed-money.server.ts): New York Fed rates, repo and SOMA every 6 hours,
-    // the Board's H.4.1 and H.8 every 12, into kv only; each host's existing pause record is honoured and shared.
-    "fed money": async (until) => (await import("@/lib/fed-money.server")).collectFedMoney({ sql, budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 5_000)) }),
-    // The What works tab's factor returns: the Ken French library's four factor files, at most once a day.
-    "french factors": async (until) => (await import("@/lib/fed-money.server")).collectFrenchFactors({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 5_000)) }),
     // The picker rows' factor-tilt chips (backdrop.server.ts, 2026-12-07): each stock's two years of daily closes from
     // Yahoo's spark feed regressed on the kept factor files, one cycle a day spread over as many runs as it needs.
     "factor tilts": async (until) => (await import("@/lib/backdrop.server")).collectFactorTilts({ sql, budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 3_000)) }),
     "store stats": () => storeStats(sql),
-    // Global macro (global-macro.server.ts, 2026-12-07): OECD leading indicators, IMF PortWatch chokepoints and JODI oil;
-    // each asks its host only when its kept copy is stale (OECD and JODI daily at most, PortWatch every 12 hours).
-    "global macro": async (until) => (await import("@/lib/global-macro.server")).collectGlobalMacro({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 2_000)) }),
     // The shown-price audit (price-audit.server.ts): once a US session day, Yahoo's spark against Coinbase, Pyth Pro,
     // the ECB fix and the stored Treasury curve; the daily health check lists it.
     "price audit": async () => (await import("@/lib/price-audit.server")).collectPriceAudit(sql),

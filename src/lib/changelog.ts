@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Fixes from a check of every tab, the daily health check and the collector",
+    changes: [
+      { kind: "fix", text: "A page left open while the site was updated could fail on the next tab that needed new code (\"Something went wrong: Failed to fetch dynamically imported module\", seen on Exploder). It now reloads itself once onto the same tab with the new version; a second failure within a minute shows the error instead of reloading again." },
+      { kind: "fix", text: "The sidebar's feed list said \"Loading feeds… 16 of 17\" for good, because the S&P 500 and Bitcoin charts never reported in. Both now report (and say \"failed\" when they fail), and the count is taken from the feeds the page actually loads." },
+      { kind: "fix", text: "Phones: the Plays and Spikes lists and the Options tab's \"Sentiment today\" tables were wider than the screen and pushed the whole page sideways (503, 388 and 396 pixels on a 375-pixel screen). They now fit; the sentiment tables scroll inside their own box." },
+      { kind: "fix", text: "Entry levels for coins: when the price source had a close for some coins but not yet for others, writing the first ones closed the day for the rest, which waited a whole day. Each coin that had levels the day before is now tried again until its close appears." },
+      { kind: "fix", text: "The collector's Fed and money-market, factor-return and global-macro (OECD, PortWatch, JODI) refreshes ran last and were cut short when a long run used up the time. They now run early; the steps that read as much as the time allows and carry the rest over come after them." },
+      { kind: "fix", text: "Daily health check: the props sportsbook-line tallies, which are a record and are never graded, no longer show as a grading backlog (294 rows), and the listed-stock directory, which is refreshed daily, no longer shows as never read (it keeps its read time under a different name)." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "A backdrop on every asset page and picker, and a factor-tilt chip on every stock row",
     changes: [
       { kind: "data", text: "Every asset's own page, \"What outside sources say\": a new \"Backdrop\" section. A stock or fund shows its factor tilt: how its daily moves over its last 252 trading days lined up with the Fama-French factors (market, size, value, momentum, profitability and investment), worked out from the chart's own daily closes, with R² (how much of its daily moves the factors line up with), the window's dates and plain words such as \"moves 1.3x the market; leans small-company and high-momentum\"; then each factor's last month and last 12 months. A currency pair shows each side's OECD leading indicator with its 3-month direction, consumer prices on the year, and the policy rate where the site keeps one (US fed funds from the New York Fed; Swiss, Norwegian, Swedish and Australian rates from their central banks). Crude and fuel futures show JODI crude stocks and production and the ships a day through Hormuz, Bab el-Mandeb, Suez and Malacca; gold and silver futures the 10-year real yield and the future against Pyth's live spot price (the basis); rate futures SOFR, fed funds and the Fed's reverse repo; US index futures the OECD US leading indicator and the market factor; coins the reverse repo, the Fed's holdings and bank reserves, each with its change on the week, and Pyth's price against Coinbase's. Wherever Pyth carries the symbol, its live price and time are shown." },

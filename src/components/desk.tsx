@@ -304,6 +304,8 @@ export function Desk() {
 
   /** Starts the named start-up feeds now if they have not started (set by refresh()). */
   const startFeeds = useRef<(keys: readonly FeedKey[]) => void>(() => {});
+  /** How many lines the start-up feeds write to the sidebar list in all (set by refresh()). */
+  const [feedTotal, setFeedTotal] = useState(18);
   useEffect(() => {
     startFeeds.current(TAB_FEEDS[tab] ?? []);
   }, [tab]);
@@ -338,12 +340,20 @@ export function Desk() {
         .then((spy) => {
           setSpyBars(spy.bars);
           setSpyFailed(false);
+          note("S&P 500 chart");
         })
         .catch(() => {
           setSpyBars(null);
           setSpyFailed(true);
+          note("S&P 500 chart failed");
         }),
-      btc: () => fetchSeries({ data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" } }).then((btc) => setBtcBars(btc.bars)).catch(() => setBtcBars(null)),
+      btc: () => fetchSeries({ data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" } }).then((btc) => {
+        setBtcBars(btc.bars);
+        note("Bitcoin chart");
+      }).catch(() => {
+        setBtcBars(null);
+        note("Bitcoin chart failed");
+      }),
       record: () => fetchRecord().then((result) => {
         setRecord(result);
         note(result.record ? "Record" : "Record: no database");
@@ -449,6 +459,9 @@ export function Desk() {
         }
       })(),
     };
+    // Every feed above reports one line, as does the price board, so the sidebar's count knows when all are in (it
+    // used to say "Loading feeds… 16 of 17" for good: two feeds never reported; debug 2026-12-07).
+    setFeedTotal(1 + Object.keys(tasks).length);
     // The open tab, from the address bar (it always carries the open tab; on first load the tab state is still the
     // default when this runs).
     const linkedTab = new URLSearchParams(window.location.search).get("tab");
@@ -887,7 +900,7 @@ export function Desk() {
   const feeds = (
     <>
       <button type="button" onClick={() => setShowFeeds((open) => !open)} aria-expanded={showFeeds} className="flex min-h-9 w-full items-center justify-between text-xs text-muted hover:text-fg">
-        <span>{failed.length ? <span className="text-down">{failed.length} feeds failed</span> : health.length >= 17 ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of 17`}</span>
+        <span>{failed.length ? <span className="text-down">{failed.length} feeds failed</span> : health.length >= feedTotal ? `${health.length} feeds loaded` : `Loading feeds… ${health.length} of ${feedTotal}`}</span>
         <span className="font-mono">{showFeeds ? "hide" : "show"}</span>
       </button>
       {showFeeds && (
@@ -3496,7 +3509,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
         {result?.unavailable && <p className="px-4 py-6 text-sm text-down">The stored rankings could not be read: {result.unavailable}</p>}
         {result && !result.unavailable && !all.length && <p className="px-4 py-6 text-sm text-muted">No ranking stored yet. The first arrives with the next run after the US close.</p>}
         {all.length > 0 && !list.length && <p className="px-4 py-6 text-sm text-muted">No candidate matches those filters.</p>}
-        <ul className="grid lg:grid-cols-2">
+        <ul className="grid grid-cols-1 lg:grid-cols-2">
           {list.slice(0, more ? 400 : 30).map((pick) => (
             <li key={pick.symbol} className="border-b border-border lg:border-r">
               <button type="button" onClick={() => onOpen(pick)} className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left hover:bg-surface-2">

@@ -3,7 +3,7 @@
 //   node --experimental-strip-types --test src/lib/collector-rules.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { afterClose, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay, spanIndexes, spikesDone } from "./collector-rules.ts";
+import { afterClose, coinsToWrite, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay, spanIndexes, spikesDone } from "./collector-rules.ts";
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -57,4 +57,13 @@ test("M15: spikes are retried until every big mover was read, at most three time
   assert.equal(spikesDone({ checked: 12, moved: 40, tries: 1 }), false);
   assert.equal(spikesDone({ checked: 12, moved: 40, tries: 3 }), true);
   assert.equal(spikesDone({ checked: 12, moved: null, tries: 1 }), true, "a list stored before the count was kept");
+});
+
+test("coinsToWrite: a coin skipped for a missing close is tried again once others are written (debug 2026-12-07)", () => {
+  assert.deepEqual(coinsToWrite([], ["BTC-USD", "ETH-USD"]), { want: true, only: null }, "nothing written yet: every coin");
+  const later = coinsToWrite(["BTC-USD"], ["BTC-USD", "ETH-USD"]);
+  assert.equal(later.want, true);
+  assert.deepEqual([...(later.only ?? [])], ["ETH-USD"], "only the coin that had levels the day before and has none today");
+  assert.deepEqual(coinsToWrite(["BTC-USD", "ETH-USD"], ["BTC-USD", "ETH-USD"]), { want: false, only: null }, "all written");
+  assert.deepEqual(coinsToWrite(["BTC-USD", "SOL-USD"], ["BTC-USD"]), { want: false, only: null }, "a coin new today is no gap");
 });

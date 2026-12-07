@@ -24,6 +24,19 @@ export const sessionDay = (ms: number): string => lastClosedSession(ms, SETTLE_M
 /** The UTC day before this moment's: a coin's newest finished daily bar. */
 export const finishedUtcDay = (ms: number): string => new Date(ms - 86_400_000).toISOString().slice(0, 10);
 
+/**
+ * Which coins the entries step still owes levels for the finished UTC day. `today` holds the coins already written
+ * for it, `before` those written for the day before. Nothing written yet: every coin (`only` null). Some written: only
+ * the coins that had levels the day before and have none today, so a coin the price source left without a close on
+ * the first pass is written once its close appears (it used to wait a whole day: one written coin closed the day).
+ */
+export function coinsToWrite(today: readonly string[], before: readonly string[]): { want: boolean; only: Set<string> | null } {
+  if (!today.length) return { want: true, only: null };
+  const have = new Set(today);
+  const only = new Set(before.filter((s) => !have.has(s)));
+  return only.size ? { want: true, only } : { want: false, only: null };
+}
+
 /** Whether a stored scan of `stored` rows for the wanted session covers enough of a universe of `universe` (audit H1, H4). */
 export const scanDone = (stored: number, universe: number): boolean => universe > 0 && stored >= Math.floor(universe * SCAN_DONE_SHARE);
 

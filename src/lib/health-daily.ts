@@ -122,6 +122,11 @@ export const CADENCE_HOURS: Record<string, number> = {
 /** Kinds written only in the NFL season (September to the Super Bowl in February). */
 export const NFL_KINDS = new Set(["nfl-top", "game"]);
 export const NFL_CADENCE_HOURS = 10 * 24;
+/**
+ * Kinds written as a record and never graded by design (props-book-line.server.ts writes one "props-book-tally" row
+ * per game, stat and slot saying what could not be paired; nothing grades it). Their past-due rows are not a backlog.
+ */
+export const RECORD_ONLY_KINDS = new Set(["props-book-tally"]);
 /** Rows past due by more than three days and still ungraded: amber above the first figure, red above the second. */
 export const OVERDUE_AMBER = 50;
 export const OVERDUE_RED = 500;
@@ -319,7 +324,7 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
   for (const k of Array.isArray(f.forward) ? f.forward : []) {
     const age = num(k.newestAgeHours);
     const limit = NFL_KINDS.has(k.kind) ? (nflInSeason(f.now) ? NFL_CADENCE_HOURS : null) : CADENCE_HOURS[k.kind] ?? null;
-    const overdue = num(k.overdue) ?? 0;
+    const overdue = RECORD_ONLY_KINDS.has(k.kind) ? 0 : num(k.overdue) ?? 0;
     const graded = num(k.graded7) ?? 0;
     const voided = num(k.voided7) ?? 0;
     const voidShare = graded >= VOID_MIN ? voided / graded : null;

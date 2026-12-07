@@ -193,7 +193,8 @@ export function SentimentToday() {
   }, [fetchView]);
   const t = view?.today ?? null;
   const List = ({ title, rows, empty }: { title: string; rows: NonNullable<typeof t>["bullish"]; empty: string }) => (
-    <div>
+    // min-w-0 and its own scroller: a grid item is as wide as its table otherwise, and pushed a phone's page sideways.
+    <div className="min-w-0 overflow-x-auto">
       <p className="text-sm font-medium">{title}</p>
       {rows.length === 0 ? (
         <p className="mt-1 text-xs text-muted">{empty}</p>
