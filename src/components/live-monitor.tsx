@@ -251,7 +251,7 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
             <p>
               Stock feed: {stockUp} of {stockSockets.length || live.totals.socketsPlanned - (coinIds.length ? 1 : 0)} connections open
               {stockGaveUp ? `; ${stockGaveUp} kept being refused, so we stopped asking until you reload` : ""}. Coin feed:{" "}
-              {live.sockets.coins === "up" ? "open" : live.sockets.coins === "gave up" ? "kept being refused, so we stopped asking until you reload" : live.sockets.coins ?? "not started"}
+              {live.sockets.coins === "up" ? "open" : live.sockets.coins === "gave up" ? "kept being refused, so we stopped asking until you reload or come back to this tab" : live.sockets.coins ?? "not started"}
               {coins?.error ? ` (${coins.error} Watching the board's own coins instead.)` : ""}.
             </p>
             {t.overflow > 0 && <p>{n(t.overflow)} stocks are past what the stream connections carry here; their prices come from a slower poll instead, and show as delayed when that price is over a minute old.</p>}

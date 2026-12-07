@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Real-time prices on more tabs, through one shared stream per browser tab",
+    changes: [
+      { kind: "feature", text: "The Live page, the top price strip, Under $10 and the model portfolio now take their streamed prices from the same shared stream as the rest of the site, instead of opening their own connections. Two pages or rows showing the same symbol share one subscription. Their behaviour is unchanged: pre-market, after-hours and overnight trades are labelled, and any price without a recent streamed trade is still filled by the 15-second poll and shows its age." },
+      { kind: "feature", text: "Stocks, funds, futures and currencies stream from Yahoo at up to 200 symbols a connection; a second connection opens only when the first is full (at most six). Symbols past that are priced by the poll, and the header says how many. All coins on screen share one Coinbase connection." },
+      { kind: "feature", text: "Streamed prices, marked Live while the trade is under a minute old, now also show on: the Explosive tab's stock rows and asset cards, the Under $10 flagged rows, the Screener (price under each symbol), the Commodities cards, Today's readings table, Holdings futures and currencies, and Kalshi and Polymarket questions that name a market plainly (Bitcoin, Ether, the S&P 500, the Nasdaq-100, the Dow, gold, WTI crude, EUR/USD, USD/JPY). On the prediction-market rows the price is context only and is not used in any pick or score." },
+      { kind: "feature", text: "The price list beside the chart and the Stocks, Futures, Crypto and Currencies tables ask the stream only for the rows on screen (plus the open chart, SPY and Bitcoin), so a long list no longer subscribes to every symbol at once. Rows off screen keep the 15-second poll." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Accuracy check of the figures on every tab: units, labels, signs and rounding corrected",
     changes: [
       { kind: "fix", text: "Coin pages, institutional card: the US spot ETF flows were treated as millions when the tracker gives dollars, so a $1.2 billion week read \"$-1234000000M\" and \"lost $1234000.00B\". They now read \"$-1.23B\" and \"lost $1.23B\"." },

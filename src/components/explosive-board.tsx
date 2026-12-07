@@ -20,6 +20,7 @@ import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { WatchStar } from "@/components/watch-star";
+import { LiveQuote } from "@/components/ui/live-quote";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { DriversStrip, useDriversMap } from "@/components/drivers-panel";
@@ -225,7 +226,10 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <div className="text-muted">{BAND_WORDS[r.band]} · {money(r.cap)}</div>
                 <div className="mt-0.5 flex flex-wrap gap-1"><CatalystChip symbol={r.s} /><EarningsWindowChip symbol={r.s} sessions={20} /></div>
               </td>
-              <td className="py-1.5 pr-3 tabular-nums">{price(r.price)}</td>
+              <td className="py-1.5 pr-3 tabular-nums">
+                {/* The session close, replaced by the shared stream's price (marked Live) while the row is on screen. */}
+                <LiveQuote id={r.s} kind="equity" fallback={{ price: r.price, asOf: null }} prefix="$" digits={num(r.price) && r.price! < 1 ? 4 : 2} staleAge={false} />
+              </td>
               <td className={`py-1.5 pr-3 tabular-nums ${num(r.chg) ? (r.chg! >= 0 ? "text-up" : "text-down") : ""}`}>{signed(r.chg)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{signed(r.gap)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{times(r.rvol)}{r.rvolBasis === "stored" ? <span className="text-muted" title="From the stored listing volumes, not a chart"> s</span> : null}</td>
@@ -322,6 +326,8 @@ function Assets({ assets, builtAt, onOpen }: { assets: AssetRead[]; builtAt: str
                       <WatchStar symbol={a.chart} name={a.name} kind={a.cls === "coin" ? "crypto" : "futures"} />
                       <button type="button" className="font-semibold hover:underline" onClick={() => onOpen?.({ id: a.chart, name: a.name, kind: a.cls === "coin" ? "crypto" : "futures" })}>{a.name}</button>
                       <span className="text-xs text-muted">{a.chart}</span>
+                      {/* The streamed price, shown only once the stream has one (Coinbase for coins, Yahoo for futures). */}
+                      <LiveQuote id={a.chart} kind={a.cls === "coin" ? "crypto" : "futures"} className="ml-auto text-xs" />
                       {a.tight && <Pill tone="accent" title={`Tilt ${a.tilt}: ${ASSET_LINES.tightTilt} or more readings lean the same way. ${UNTESTED}`}>tight · untested</Pill>}
                     </div>
                     <p className="mt-1 text-xs text-muted">{tiltWords(a)}</p>

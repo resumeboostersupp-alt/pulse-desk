@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { LiveQuote } from "@/components/ui/live-quote";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { useAfterHoursMap } from "@/components/after-hours";
@@ -197,6 +198,8 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
                     <span className="font-mono">{l.symbol}</span> <span className="text-muted">{l.name.slice(0, 28)}</span>
                     <span className="block text-[10px] text-muted">{l.flags.map((f) => FLAG_WORDS[f]).join(" · ")}</span>
                   </button>
+                  {/* The price now, from the shared stream, once it has a tick for a row on screen (the scan's figures stay as of its close). */}
+                  <LiveQuote id={l.symbol} kind="equity" prefix="$" className="mt-0.5 text-[10px]" />
                 </td>
                 <td className={`px-2 ${tone(l.ret1)}`}>{signed(l.ret1)}</td>
                 <td className="px-2">{num(l.z) ? `${Math.abs(l.z).toFixed(1)}×` : DASH}</td>

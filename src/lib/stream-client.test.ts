@@ -34,7 +34,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-function harness() {
+function harness(limits?: ConstructorParameters<typeof StreamClient>[0]["limits"]) {
   let now = 1_000_000;
   const timers: Array<{ at: number; fn: () => void; id: number }> = [];
   let next = 1;
@@ -55,6 +55,7 @@ function harness() {
       if (i >= 0) timers.splice(i, 1);
     },
     now: () => now,
+    limits,
   });
   const advance = (ms: number) => {
     const until = now + ms;
@@ -183,4 +184,93 @@ test("ticks for symbols nobody watches are held but not counted; an older tick d
   assert.deepEqual(seen, [102], "the older tick and the tick with no time are not passed on");
   assert.equal(h.client.latest("coinbase", "BTC-USD")?.price, 102);
   assert.equal(h.client.stats().coins, 1);
+});
+
+test("many components watching overlapping symbols: one subscription each, dropped only when the last one leaves", () => {
+  const h = harness();
+  const ids = Array.from({ length: 40 }, (_, i) => `S${i}`);
+  // Twenty "rows" each watching a window of five symbols, overlapping their neighbours.
+  const stops = Array.from({ length: 20 }, (_, r) => ids.slice(r, r + 5).map((id) => h.client.watch("yahoo", id, () => {})));
+  h.advance(FLUSH_MS);
+  assert.equal(h.sockets.length, 1, "one Yahoo socket for every row");
+  h.sockets[0].open();
+  assert.equal(h.client.sent("yahoo").length, 24);
+  assert.equal(h.client.watchers("yahoo", "S4"), 5);
+  assert.equal(h.client.stats().wantedStocks, 24);
+  // Rows 0-9 unmount: S0-S9 lose their last watcher, S10-S13 are still watched by rows 10-13.
+  for (const row of stops.slice(0, 10)) for (const stop of row) stop();
+  // A stop called twice is a no-op.
+  stops[0][0]();
+  h.advance(FLUSH_MS);
+  assert.deepEqual(h.client.sent("yahoo"), ids.slice(10, 24).sort());
+  assert.equal(h.client.watchers("yahoo", "S10"), 1);
+  assert.equal(h.client.watchers("yahoo", "S0"), 0);
+  for (const row of stops.slice(10)) for (const stop of row) stop();
+  h.advance(FLUSH_MS);
+  assert.deepEqual(h.client.sent("yahoo"), []);
+  assert.equal(h.client.stats().wantedStocks, 0);
+});
+
+test("a second Yahoo socket opens only when the first is full; past the cap is overflow, promoted when room frees", () => {
+  const h = harness({ yahoo: { perSocket: 3, maxSockets: 2 } });
+  const stops = new Map<string, () => void>();
+  const watch = (id: string) => stops.set(id, h.client.watch("yahoo", id, () => {}));
+  for (const id of ["A", "B", "C"]) watch(id);
+  h.advance(FLUSH_MS);
+  assert.equal(h.sockets.length, 1, "three fit on one socket");
+  h.sockets[0].open();
+  for (const id of ["D", "E", "F", "G", "H"]) watch(id);
+  h.advance(FLUSH_MS);
+  assert.equal(h.sockets.length, 2, "a second socket for the next three");
+  h.sockets[1].open();
+  assert.deepEqual(h.client.sentBySocket("yahoo"), [["A", "B", "C"], ["D", "E", "F"]]);
+  assert.deepEqual(h.client.overflow("yahoo"), ["G", "H"]);
+  assert.equal(h.client.stats().overflow?.yahoo, 2);
+  assert.equal(h.client.streams("yahoo", "G"), false);
+  // B leaves: G (first asked of the overflow) takes its place on the first socket; nothing else moves.
+  stops.get("B")!();
+  h.advance(FLUSH_MS);
+  assert.deepEqual(h.client.sentBySocket("yahoo"), [["A", "C", "G"], ["D", "E", "F"]]);
+  assert.deepEqual(h.client.overflow("yahoo"), ["H"]);
+  assert.deepEqual(h.sockets[0].sent.slice(-2), ['{"unsubscribe":["B"]}', '{"subscribe":["G"]}']);
+  // Everything on the second socket leaves (and H with it): that socket closes, the first stays.
+  for (const id of ["D", "E", "F", "H"]) stops.get(id)!();
+  h.advance(FLUSH_MS);
+  assert.equal(h.sockets[1].closed, true);
+  assert.equal(h.sockets[0].closed, false);
+  assert.deepEqual(h.client.socketStates("yahoo"), ["up"]);
+  assert.deepEqual(h.client.overflow("yahoo"), []);
+});
+
+test("one socket of two dropping is reported as down and resubscribes only its own symbols", () => {
+  const h = harness({ yahoo: { perSocket: 2, maxSockets: 3 } });
+  for (const id of ["A", "B", "C"]) h.client.watch("yahoo", id, () => {});
+  h.advance(FLUSH_MS);
+  h.sockets[0].open();
+  h.sockets[1].open();
+  assert.equal(h.client.feedState("yahoo"), "up");
+  h.sockets[1].drop();
+  assert.equal(h.client.feedState("yahoo"), "down");
+  assert.deepEqual(h.client.socketStates("yahoo"), ["up", "down"]);
+  assert.equal(h.client.stats().feeds.yahoo, "down");
+  h.advance(BACKOFF.maxMs);
+  assert.equal(h.sockets.length, 3);
+  h.sockets[2].open();
+  assert.deepEqual(h.sockets[2].sent, ['{"subscribe":["C"]}']);
+  assert.equal(h.client.feedState("yahoo"), "up");
+});
+
+test("Coinbase carries every on-screen coin on one socket", () => {
+  const h = harness();
+  const coins = Array.from({ length: 450 }, (_, i) => `C${i}-USD`);
+  const stop = h.client.watchMany("coinbase", coins, () => {});
+  h.advance(FLUSH_MS);
+  assert.equal(h.sockets.length, 1);
+  h.sockets[0].open();
+  assert.equal(h.sockets[0].sent.length, 5, "subscribed in messages of at most 100");
+  assert.equal(h.client.sent("coinbase").length, 450);
+  assert.deepEqual(h.client.overflow("coinbase"), []);
+  stop();
+  h.advance(FLUSH_MS);
+  assert.deepEqual(h.client.sent("coinbase"), []);
 });

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFrame } from "./live-feed.ts";
 import { readCoinbaseFrame } from "./live-hub.ts";
-import { countLive, diffSubscriptions, isLive, newerQuote, pickPrice, sessionLabel, streamStatusText, subscriptionFrames, SubscriptionBook, type StreamQuote, type StreamStats } from "./stream-hub.ts";
+import { countLive, feedStateOf, planLanes, diffSubscriptions, isLive, newerQuote, pickPrice, sessionLabel, streamStatusText, subscriptionFrames, SubscriptionBook, type StreamQuote, type StreamStats } from "./stream-hub.ts";
 
 // Real frames read 2026-12-06 19:10 UTC (a Sunday: coins and currencies trading, stocks shut).
 const YAHOO_BTC = '{"type":"pricing","message":"CgdCVEMtVVNEFbP5M0cY0NehzMloIgNVU0QqA0NDQzApOAFF42vZQEiAwIfGtgJVOhY4R11VtydHZXA0N0V9rAsoR7ABgMCHxrYC2AEE4AGAwIfGtgLoAYDAh8a2AvIBA0JUQ4ECAAAAQBcwc0GJAgAAUEIF/WpC9QJwNDdF/QLja9lA"}';
@@ -98,4 +98,43 @@ test("status line merges the board's sockets without double counting and names a
   assert.deepEqual(line.problems, ["Yahoo stock stream down, reconnecting — stock prices fall back to a 15-second poll"]);
   assert.match(streamStatusText(stats({ wantedCoins: 1, feeds: { yahoo: "idle", coinbase: "gave up" } }), 0).problems[0], /Coinbase coin stream stopped answering/);
   assert.deepEqual(streamStatusText(stats({ feeds: { yahoo: "down", coinbase: "down" } }), 0).problems, [], "a feed nobody asked for is not reported");
+});
+
+test("planLanes keeps symbols in place, fills emptied room first, opens another socket only when full", () => {
+  assert.deepEqual(planLanes([], ["A", "B", "C", "D", "E"], 2, 2), { lanes: [["A", "B"], ["C", "D"]], overflow: ["E"] });
+  // B leaves and F arrives: F takes B's place; C and D do not move.
+  assert.deepEqual(planLanes([["A", "B"], ["C", "D"]], ["A", "C", "D", "E", "F"], 2, 2), { lanes: [["A", "E"], ["C", "D"]], overflow: ["F"] });
+  // The first socket empties: it stays as an empty slot so the second keeps its symbols.
+  assert.deepEqual(planLanes([["A", "B"], ["C", "D"]], ["C", "D"], 2, 2), { lanes: [[], ["C", "D"]], overflow: [] });
+  // Trailing empty sockets are dropped; repeats and blanks ignored.
+  assert.deepEqual(planLanes([["A"], ["B"]], ["A", "A", " ", ""], 1, 3), { lanes: [["A"]], overflow: [] });
+  // A lowered cap trims an over-full socket; the trimmed symbols are placed like new ones.
+  assert.deepEqual(planLanes([["A", "B", "C"]], ["A", "B", "C"], 2, 2), { lanes: [["A", "B"], ["C"]], overflow: [] });
+  assert.deepEqual(planLanes([], ["A"], Number.POSITIVE_INFINITY, 1), { lanes: [["A"]], overflow: [] });
+  assert.deepEqual(planLanes([], ["A"], 5, 0), { lanes: [], overflow: ["A"] });
+});
+
+test("SubscriptionBook.wantedInOrder keeps first-asked order", () => {
+  const b = new SubscriptionBook();
+  b.add("yahoo", "Z");
+  b.add("yahoo", "A");
+  b.add("yahoo", "Z");
+  b.remove("yahoo", "Z");
+  assert.deepEqual(b.wantedInOrder("yahoo"), ["Z", "A"]);
+  b.remove("yahoo", "Z");
+  b.add("yahoo", "Z");
+  assert.deepEqual(b.wantedInOrder("yahoo"), ["A", "Z"]);
+});
+
+test("a feed's state reports a socket that is down before the ones that are up", () => {
+  assert.equal(feedStateOf([]), "idle");
+  assert.equal(feedStateOf(["idle", "up"]), "up");
+  assert.equal(feedStateOf(["up", "down"]), "down");
+  assert.equal(feedStateOf(["up", "gave up"]), "gave up");
+  assert.equal(feedStateOf(["connecting", "up"]), "connecting");
+});
+
+test("the status line names symbols past the sockets' room", () => {
+  const line = streamStatusText(stats({ wantedStocks: 1300, overflow: { yahoo: 100, coinbase: 0 }, feeds: { yahoo: "up", coinbase: "idle" } }), 0);
+  assert.deepEqual(line.problems, ["100 stocks are past what the Yahoo stock stream carries — their prices fall back to a 15-second poll"]);
 });

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { fmt } from "@/lib/signals";
+import { LiveQuote } from "@/components/ui/live-quote";
+import { streamIdOf } from "@/lib/use-stream-price";
 import { Fold } from "@/components/ui/fold";
 import type { Holding } from "@/lib/holdings";
 import { loadLines, type TrendLine } from "@/lib/lines.functions";
@@ -206,7 +208,14 @@ export function TodayReadings({
                       {row.item.held && <span className="rounded-full border border-border px-1.5 py-0.5 text-xs text-muted">Held</span>}
                     </button>
                   </td>
-                  <td className="px-2 py-2 font-mono">{row.price != null ? fmt(row.price, row.price < 20 ? 4 : 2) : "—"}</td>
+                  <td className="px-2 py-2 font-mono">
+                    {(() => {
+                      // The board's price, followed by the shared stream while the row is on screen.
+                      const q = board?.find((quote) => quote.id === row.item.id);
+                      if (!q || row.price == null) return row.price != null ? fmt(row.price, row.price < 20 ? 4 : 2) : "—";
+                      return <LiveQuote id={streamIdOf(q)} kind={q.kind} fallback={{ price: row.price, asOf: q.asOf ?? null }} digits={row.price < 20 ? 4 : 2} staleAge={false} />;
+                    })()}
+                  </td>
                   <td className="px-2 py-2">
                     <span className="flex items-center gap-2">
                       <span className={`inline-block h-2 w-2 rounded-full ${row.room == null ? "bg-border" : row.room >= 0 ? "bg-up" : "bg-down"}`} aria-hidden="true" />

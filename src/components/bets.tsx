@@ -23,6 +23,8 @@ import { Status } from "@/components/ui/status";
 import { Fold } from "@/components/ui/fold";
 import { chancePct, closesText, moveBesideLive, storedWhen } from "@/components/ui/bet-format";
 import { WrongRecord } from "@/components/bet-accuracy";
+import { LiveQuote } from "@/components/ui/live-quote";
+import { betUnderlying } from "@/lib/bet-underlying";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const FLOORS: Array<[string, string]> = [["any", "Any trading"], ["some", "Some: 100 contracts or $1K"], ["solid", "Solid: 500 contracts or $5K"], ["heavy", "Heavy: 5K contracts or $50K"]];
@@ -52,6 +54,7 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
   const moved = line?.moved ?? null;
   const next = line?.next ?? [];
   const pick = line?.pick ?? null;
+  const under = betUnderlying(row.title);
   return (
     <li ref={self} className={`scroll-mt-20 ${open ? "bg-surface-2/40" : ""}`}>
       <div className="flex items-stretch">
@@ -65,6 +68,13 @@ function Question({ row, rank, open, onToggle, watched, onWatch, showVenue = tru
               <span className="text-fg/80" suppressHydrationWarning>{closesText(row.closesAt)}</span> · {amount(row.venue, row.volumeDay)} traded in the last day{typeof row.volume === "number" && Number.isFinite(row.volume) && row.volume > 0 ? ` · ${amount(row.venue, row.volume)} since it opened` : ""}{showVenue ? ` · ${VENUE[row.venue] ?? row.venue}` : ""}
               {stored ? <span className="ml-1.5 rounded bg-surface-2 px-1 text-xs text-muted" title="The exchange did not give a live price for this question just now">stored price, {stored}</span> : null}
             </span>
+            {under && (
+              // The market the question names, from the shared stream while the row is on screen. Context only.
+              <span className="mt-0.5 flex items-baseline gap-1 text-[13px] text-muted" title={`${under.label} from the shared price stream (${under.kind === "crypto" ? "Coinbase" : "Yahoo"}). Context only: not used in any pick or score.`}>
+                <span>{under.label} now</span>
+                <LiveQuote id={under.id} kind={under.kind} fallback={null} staleAge={false} />
+              </span>
+            )}
             {next.length > 0 && <span className="mt-0.5 block truncate text-[13px] text-muted">then {next.map((o) => `${o.outcome} ${chancePct(o.price)}`).join(", ")}</span>}
           </span>
           {lead ? (

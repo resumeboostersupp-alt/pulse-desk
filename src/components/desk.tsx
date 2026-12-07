@@ -111,10 +111,11 @@ import { CryptoMood } from "@/components/crypto-mood";
 import { CryptoBoard } from "@/components/crypto-board";
 import { ListedDirectory } from "@/components/listed-directory";
 import { WideScanSection } from "@/components/coverage";
-import { BOARD_COIN_IDS, futuresPageNote } from "@/lib/market-lists";
+import { futuresPageNote } from "@/lib/market-lists";
 import { NflDesk } from "@/components/nfl-desk";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
+import { boardWatchList, useVisibleIds } from "@/lib/use-visible-ids";
 import { sharedStreamClient } from "@/lib/stream-client";
 import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
@@ -555,9 +556,10 @@ export function Desk() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Board prices ride the tab's shared stream (stream-client.ts): one Coinbase socket for the coins and one Yahoo
-  // socket for stocks, funds, futures and currencies, shared with every LiveQuote on the page. A stream that drops
-  // is retried with a growing wait; meanwhile the 15-second poll above keeps the board priced.
+  // Board prices ride the tab's shared stream (stream-client.ts), shared with every LiveQuote on the page. Only rows
+  // on screen (the sidebar and the Stocks/Futures/Crypto/Currencies tables, tracked by useVisibleIds) are asked for,
+  // plus the open chart's market and SPY and Bitcoin for the header's Live light. A stream that drops is retried
+  // with a growing wait; meanwhile the 15-second poll above keeps the board priced.
   const paintTicks = useRef<() => void>(() => {});
   paintTicks.current = () => {
     setBoard((cur) => (cur ? cur.map((row) => {
@@ -579,9 +581,12 @@ export function Desk() {
     state();
     return client.onStats(state);
   }, []);
+  const { visible: visibleRows, track: trackRow } = useVisibleIds();
+  const watchList = boardWatchList(board ?? [], visibleRows, new Set(["SPY", "BTC-USD", ...(selected ? [selected.id] : [])]));
+  const coinKey = watchList.coins.join(",");
   useEffect(() => {
     const client = sharedStreamClient();
-    if (!client) return;
+    if (!client || !coinKey) return;
     let flush = 0;
     const later = () => {
       if (!flush) flush = window.setTimeout(() => {
@@ -589,7 +594,7 @@ export function Desk() {
         paintTicks.current();
       }, 1000);
     };
-    const stops = COIN_IDS.map((id) => client.watch("coinbase", id, (q) => {
+    const stops = coinKey.split(",").map((id) => client.watch("coinbase", id, (q) => {
       liveTicks.current.set(id, { price: q.price, asOf: q.asOf });
       later();
     }));
@@ -597,10 +602,10 @@ export function Desk() {
       window.clearTimeout(flush);
       for (const stop of stops) stop();
     };
-  }, []);
+  }, [coinKey]);
 
-  // Stocks, funds, futures and currencies: every row on the board.
-  const feedKey = (board ?? []).filter((quote) => quote.kind !== "crypto" && quote.feed).map((quote) => `${quote.feed}>${quote.id}`).join(",");
+  // Stocks, funds, futures and currencies: the rows on screen.
+  const feedKey = watchList.feeds.map(([feed, id]) => `${feed}>${id}`).join(",");
   useEffect(() => {
     const client = sharedStreamClient();
     if (!feedKey || !client) return;
@@ -902,6 +907,7 @@ export function Desk() {
               liveIds={liveIds}
               socket={socket}
               tape={tape}
+              track={trackRow}
               kind={tab}
               stockAsOf={sessionDate(board, tab === "crypto" ? "crypto" : tab === "fx" ? "fx" : tab === "futures" ? "futures" : "equity")}
               onOpen={(quote) => {
@@ -1123,7 +1129,7 @@ export function Desk() {
                       <p className="px-4 pt-3 text-xs uppercase tracking-wider text-muted">{label}</p>
                       <ul>
                         {rows.map((q) => (
-                          <li key={q.id}>
+                          <li key={q.id} ref={trackRow(q.id)}>
                             <button
                               type="button"
                               onClick={() => setSelected(q)}
@@ -2054,8 +2060,6 @@ function Conviction() {
   );
 }
 
-const COIN_IDS = BOARD_COIN_IDS;
-
 function priorCloseOf(row: Quote): number | null {
   if (!Number.isFinite(row.price) || !Number.isFinite(row.change) || row.change <= -0.999) return null;
   const prev = row.price / (1 + row.change);
@@ -2201,6 +2205,7 @@ function PriceBook({
   kind,
   stockAsOf,
   onOpen,
+  track,
 }: {
   title: string;
   blurb: string;
@@ -2219,6 +2224,8 @@ function PriceBook({
   kind: Quote["kind"];
   stockAsOf: string | null;
   onOpen: (quote: Quote) => void;
+  /** Marks a row for useVisibleIds, so only rows on screen stream. */
+  track?: (id: string) => (el: Element | null) => void;
 }) {
   const now = useNow();
   // Sortable columns (audit upgrade): symbol, age of the print, change, and for stocks the stored 5- and 20-day change.
@@ -2330,7 +2337,7 @@ function PriceBook({
                   const live = !!quote.asOf && liveIds.includes(quote.id);
                   const t = extra[quote.symbol];
                   return (
-                    <tr key={quote.id} className="border-b border-border last:border-0">
+                    <tr key={quote.id} ref={track?.(quote.id)} className="border-b border-border last:border-0">
                       <td className="px-4 py-2">
                         <button type="button" onClick={() => onOpen(quote)} className="-my-2 flex min-h-11 min-w-11 flex-col items-start justify-center text-left hover:underline">
                           <span className="font-mono font-medium text-primary">{quote.symbol}</span>

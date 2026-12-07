@@ -1,51 +1,44 @@
 // useLivePrices: live prices for many markets at once, with no key.
 //
-// Stocks, funds, futures and currencies come from Yahoo's streaming quote socket (decoded by live-feed.ts), split
-// across as few sockets as the list needs: YAHOO_PER_SOCKET symbols each, at most YAHOO_MAX_SOCKETS sockets. Coins
-// come from Coinbase's public ticker socket. Symbols with no streamed price (past the sockets' reach, or simply quiet)
-// are filled by a server poll (loadLiveSnapshot), which also supplies each market's trading windows; coins without a
-// tick are filled from Coinbase's 24-hour summary, which carries no trade time and so is never counted as live.
+// Stocks, funds, futures and currencies stream from Yahoo and coins from Coinbase, both through the tab's one shared
+// stream (stream-client.ts, bridged by live-bridge.ts): every page and every row asking for a symbol shares one
+// subscription, Yahoo opens a second socket only when the first carries 200 symbols (at most six), and Coinbase
+// carries every coin on one socket. Symbols with no streamed price (past the sockets' reach, or simply quiet) are
+// filled by a server poll (loadLiveSnapshot), which also supplies each market's trading windows; coins without a tick
+// are filled from Coinbase's 24-hour summary, which carries no trade time and so is never counted as live.
 //
-// The page repaints at most once a second. When the tab has been hidden for 15 seconds every socket is closed and
-// polling stops; both resume when it is shown again. A socket that keeps closing without delivering anything is retried with a growing
-// wait and then left alone (see afterClose in live-hub.ts).
+// The page repaints at most once a second. When the tab has been hidden for 15 seconds this list stops watching and
+// polling (the shared client closes its sockets on its own); both resume when it is shown again. A socket that keeps
+// closing without delivering anything is retried with a growing wait and then left alone (afterClose in live-hub.ts).
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LIVE_FEED_URL, previousClose, readFrame } from "@/lib/live-feed";
+import { bridgeLivePrices, socketSummary, type SocketState } from "@/lib/live-bridge";
 import {
-  COIN_PER_MESSAGE,
   LIVE_MS,
-  YAHOO_MAX_SOCKETS,
-  YAHOO_PER_SOCKET,
-  afterClose,
   changeOf,
-  chunk,
   coverage,
-  groupSymbols,
   kindOfFeedSymbol,
   kindOfInstrumentType,
   marketOpen,
   mergePrice,
   pollTargets,
   priceStatus,
-  readCoinbaseFrame,
   type LiveKind,
   type LiveStatus,
   type PriceState,
-  type SocketHealth,
   type Window,
 } from "@/lib/live-hub";
 import { loadCoinSnapshot, loadLiveSnapshot } from "@/lib/live-monitor.functions";
+import { sharedStreamClient } from "@/lib/stream-client";
 
-export const COINBASE_FEED_URL = "wss://ws-feed.exchange.coinbase.com";
+export type { SocketState };
+
 /** How often the fallback poll looks for symbols that need a price. */
 export const POLL_EVERY_MS = 15_000;
 /** Symbols in one poll call. The server splits them into Yahoo requests of 20. */
 export const POLL_BATCH = 200;
 /** How often coins with no recent tick are refilled from Coinbase's 24-hour summary. */
 export const COIN_POLL_MS = 60_000;
-/** A socket that stayed open this long before closing was not refused, even if its markets were quiet. */
-const SERVED_AFTER_MS = 30_000;
 
 export type LivePrice = {
   price: number;
@@ -61,8 +54,6 @@ export type LivePrice = {
   instrumentType: string | null;
   name: string | null;
 };
-
-export type SocketState = "connecting" | "up" | "down" | "gave up";
 
 export type LiveTotals = {
   /** Markets asked for. */
@@ -91,75 +82,6 @@ export type LiveTotals = {
 export type LiveResult = { prices: ReadonlyMap<string, LivePrice>; totals: LiveTotals; overflow: readonly string[]; visible: boolean; sockets: { stocks: readonly SocketState[]; coins: SocketState | null } };
 
 const EMPTY_TOTALS: LiveTotals = { asked: 0, streaming: 0, live: 0, delayed: 0, closed: 0, waiting: 0, socketsUp: 0, socketsPlanned: 0, socketsGaveUp: 0, overflow: 0, newestTickAt: null, pollRefused: false, pollViaAlpaca: 0 };
-
-type Managed = {
-  url: string;
-  health: { get: () => SocketHealth; set: (h: SocketHealth) => void };
-  onState: (state: SocketState) => void;
-  onOpen: (ws: WebSocket) => void;
-  /** Returns true when the message carried a usable price. */
-  onMessage: (data: string) => boolean;
-};
-
-/** One socket with retries by afterClose. Returns a stop function; a stop is our own close and never counts against the host. */
-function managedSocket(opts: Managed): () => void {
-  let ws: WebSocket | null = null;
-  let stopped = false;
-  let timer = 0;
-  let gotData = false;
-  let openedAt = 0;
-  const closed = () => {
-    ws = null;
-    if (stopped) return;
-    const served = gotData || (openedAt > 0 && Date.now() - openedAt >= SERVED_AFTER_MS);
-    const next = afterClose(opts.health.get(), { byUs: false, gotData: served });
-    opts.health.set(next.health);
-    if (next.retryInMs == null) {
-      opts.onState("gave up");
-      return;
-    }
-    opts.onState("down");
-    timer = window.setTimeout(connect, next.retryInMs);
-  };
-  const connect = () => {
-    if (stopped) return;
-    if (opts.health.get().gaveUp) {
-      opts.onState("gave up");
-      return;
-    }
-    gotData = false;
-    openedAt = 0;
-    let socket: WebSocket;
-    try {
-      socket = new WebSocket(opts.url);
-    } catch {
-      closed();
-      return;
-    }
-    ws = socket;
-    opts.onState("connecting");
-    socket.onopen = () => {
-      openedAt = Date.now();
-      opts.onState("up");
-      opts.onOpen(socket);
-    };
-    socket.onmessage = (event) => {
-      if (opts.onMessage(String(event.data))) gotData = true;
-    };
-    socket.onclose = closed;
-  };
-  connect();
-  return () => {
-    stopped = true;
-    window.clearTimeout(timer);
-    if (ws) {
-      ws.onclose = null;
-      ws.onmessage = null;
-      ws.close();
-      ws = null;
-    }
-  };
-}
 
 /** How long the tab must stay hidden before sockets close, so a quick switch away and back does not reconnect everything. */
 const HIDDEN_GRACE_MS = 15_000;
@@ -190,16 +112,13 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
   const visible = usePageVisible();
   const symKey = symbols.join(",");
   const coinKey = coinIds.join(",");
-  const plan = useMemo(() => groupSymbols(symKey ? symKey.split(",") : [], YAHOO_PER_SOCKET, YAHOO_MAX_SOCKETS), [symKey]);
+  const symbolList = useMemo(() => [...new Set(symKey ? symKey.split(",") : [])], [symKey]);
   const coins = useMemo(() => [...new Set(coinKey ? coinKey.split(",") : [])], [coinKey]);
 
   const states = useRef(new Map<string, PriceState>());
   const windows = useRef(new Map<string, { list: Window[]; fetchedAt: number }>());
   const meta = useRef(new Map<string, { type: string | null; name: string | null }>());
   const lastPolled = useRef(new Map<string, number>());
-  const health = useRef(new Map<string, SocketHealth>());
-  const stockSockets = useRef<SocketState[]>([]);
-  const coinSocket = useRef<SocketState | null>(null);
   const refused = useRef(false);
   const viaAlpaca = useRef(0);
   const dirty = useRef(true);
@@ -213,86 +132,23 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
 
   const [result, setResult] = useState<LiveResult>({ prices: new Map(), totals: EMPTY_TOTALS, overflow: [], visible, sockets: { stocks: [], coins: null } });
 
-  // Stock-side sockets.
+  // Streamed prices: every symbol of the list rides the tab's shared stream while the tab is shown.
   useEffect(() => {
-    if (!visible || !plan.groups.length) {
-      stockSockets.current = [];
-      return;
-    }
-    stockSockets.current = plan.groups.map(() => "connecting");
-    const stops = plan.groups.map((group, index) => {
-      const wanted = new Set(group);
-      const key = `y:${group[0]}:${group.length}`;
-      return managedSocket({
-        url: LIVE_FEED_URL,
-        health: { get: () => health.current.get(key) ?? { failures: 0, gaveUp: false }, set: (h) => health.current.set(key, h) },
-        onState: (state) => {
-          stockSockets.current[index] = state;
-          dirty.current = true;
-        },
-        onOpen: (ws) => ws.send(JSON.stringify({ subscribe: group })),
-        onMessage: (data) => {
-          const tick = readFrame(data);
-          if (!tick) return false;
-          if (wanted.has(tick.id)) {
-            const next: PriceState = { price: tick.price, asOf: tick.time, base: previousClose(tick), session: tick.session, source: "stream", receivedAt: Date.now() };
-            states.current.set(tick.id, mergePrice(states.current.get(tick.id), next));
-            dirty.current = true;
-          }
-          return true;
-        },
-      });
-    });
-    return () => {
-      for (const stop of stops) stop();
-      stockSockets.current = [];
+    const client = sharedStreamClient();
+    if (!visible || !client || (!symbolList.length && !coins.length)) return;
+    const list = { symbols: symbolList, coins };
+    const stop = bridgeLivePrices(client, list, states.current, mergePrice, () => {
       dirty.current = true;
-    };
-  }, [plan, visible]);
-
-  // Coin socket.
-  useEffect(() => {
-    if (!visible || !coins.length) {
-      coinSocket.current = null;
-      return;
-    }
-    const wanted = new Set(coins);
-    const timers: number[] = [];
-    coinSocket.current = "connecting";
-    const stop = managedSocket({
-      url: COINBASE_FEED_URL,
-      health: { get: () => health.current.get("coinbase") ?? { failures: 0, gaveUp: false }, set: (h) => health.current.set("coinbase", h) },
-      onState: (state) => {
-        coinSocket.current = state;
-        dirty.current = true;
-      },
-      onOpen: (ws) => {
-        // Subscribe in parts, a quarter second apart, rather than in one very large message.
-        chunk(coins, COIN_PER_MESSAGE).forEach((part, i) => {
-          timers.push(window.setTimeout(() => {
-            if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "subscribe", product_ids: part, channels: ["ticker"] }));
-          }, i * 250));
-        });
-      },
-      onMessage: (data) => {
-        const tick = readCoinbaseFrame(data);
-        if (!tick) return false;
-        if (wanted.has(tick.id)) {
-          // A tick with no trade time is never stamped with the time it arrived: it only fills a gap and is never live.
-          const next: PriceState = { price: tick.price, asOf: tick.time, base: tick.open24h, session: null, source: "stream", receivedAt: Date.now() };
-          states.current.set(tick.id, mergePrice(states.current.get(tick.id), next));
-          dirty.current = true;
-        }
-        return true;
-      },
+    });
+    const off = client.onStats(() => {
+      dirty.current = true;
     });
     return () => {
-      for (const t of timers) window.clearTimeout(t);
+      off();
       stop();
-      coinSocket.current = null;
       dirty.current = true;
     };
-  }, [coins, visible]);
+  }, [symbolList, coins, visible]);
 
   // Fallback poll for stocks, funds, futures and currencies: everything at first paint, then whatever has no fresh price.
   useEffect(() => {
@@ -415,12 +271,14 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
         prices.set(id, { price: s.price, asOf: s.asOf, change: changeOf(s), changeBasis: kind === "coin" ? "24 hours" : "previous close", status: statuses.get(id) ?? "waiting", source: s.source, kind, instrumentType: m?.type ?? null, name: m?.name ?? null });
       }
       const cov = coverage(entries, states.current, (id) => statuses.get(id) ?? "waiting");
-      const socketList = [...stockSockets.current, ...(coinSocket.current ? [coinSocket.current] : [])];
+      const client = sharedStreamClient();
+      const sockets = client ? socketSummary(client, { symbols: symbolList, coins }) : { stocks: [], coins: null, overflow: [], planned: 0 };
+      const socketList = [...sockets.stocks, ...(sockets.coins ? [sockets.coins] : [])];
       setResult({
         prices,
-        overflow: plan.overflow,
+        overflow: sockets.overflow,
         visible: true,
-        sockets: { stocks: stockSockets.current.slice(), coins: coinSocket.current },
+        sockets: { stocks: sockets.stocks, coins: sockets.coins },
         totals: {
           asked: cov.asked,
           streaming: cov.streamedLive,
@@ -429,9 +287,9 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
           closed: cov.closed,
           waiting: cov.waiting,
           socketsUp: socketList.filter((s) => s === "up").length,
-          socketsPlanned: plan.groups.length + (coins.length ? 1 : 0),
+          socketsPlanned: sockets.planned,
           socketsGaveUp: socketList.filter((s) => s === "gave up").length,
-          overflow: plan.overflow.length,
+          overflow: sockets.overflow.length,
           newestTickAt: cov.newestTickAt,
           pollRefused: refused.current,
           pollViaAlpaca: viaAlpaca.current,
@@ -442,7 +300,7 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
     const id = window.setInterval(paint, 1_000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [symKey, coins, plan, visible]);
+  }, [symKey, coins, symbolList, visible]);
 
   return result;
 }

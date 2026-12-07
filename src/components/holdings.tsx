@@ -57,7 +57,7 @@ function HoldingCard({
   series: Series | undefined;
   failed: boolean;
   /** The board's latest price for it and when that price is from (ms), if the board carries it. */
-  live: { price: number; asOf: number | null; change: number | null } | null;
+  live: { price: number; asOf: number | null; change: number | null; feed?: string | null } | null;
   plays: PlaysResult | null;
   /** The nine funds' readings: undefined while loading, null when they failed. */
   portfolio: PortfolioNow | null | undefined;
@@ -150,7 +150,7 @@ function HoldingCard({
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Now</p>
-          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums sm:text-lg">{read ? (holding.kind === "equity" || holding.kind === "crypto" ? <LiveQuote id={holding.id} kind={holding.kind} fallback={{ price: read.last, asOf: read.at }} digits={digits(read.last)} /> : fmt(read.last, digits(read.last))) : failed ? "No data" : "–"}</p>
+          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums sm:text-lg">{read ? (holding.kind === "equity" || holding.kind === "crypto" ? <LiveQuote id={holding.id} kind={holding.kind} fallback={{ price: read.last, asOf: read.at }} digits={digits(read.last)} /> : live?.feed && (holding.kind === "futures" || holding.kind === "fx") ? <LiveQuote id={live.feed} kind={holding.kind} fallback={{ price: read.last, asOf: read.at }} digits={digits(read.last)} /> : fmt(read.last, digits(read.last))) : failed ? "No data" : "–"}</p>
           {read && <p className="truncate text-[11px] text-muted" suppressHydrationWarning>{read.source}{read.at != null && Number.isFinite(read.at) ? `, ${priceWhen(read.at)}` : ""}</p>}
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
@@ -303,7 +303,7 @@ export function HoldingsPage({
   }, [fetchFunds]);
   const liveQuote = (id: string) => {
     const row = board.find((quote) => quote.id === id);
-    return row && Number.isFinite(row.price) && row.price > 0 ? { price: row.price, asOf: row.asOf != null && Number.isFinite(row.asOf) ? row.asOf : null, change: Number.isFinite(row.change) ? row.change : null } : null;
+    return row && Number.isFinite(row.price) && row.price > 0 ? { price: row.price, asOf: row.asOf != null && Number.isFinite(row.asOf) ? row.asOf : null, change: Number.isFinite(row.change) ? row.change : null, feed: row.feed ?? null } : null;
   };
   // The S&P 500 fund's bars, read once for the "same days" yardstick on every card.
   const [spy, setSpy] = useState<Series | null>(null);

@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useLivePrices } from "@/lib/use-live-prices";
+import { useStreamPrice } from "@/lib/use-stream-price";
+import { isLive } from "@/lib/stream-hub";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCheapBoard, type CheapLoad, type CheapRow } from "@/lib/cheap.functions";
 import { CHEAP_RULE, ARMS, type ArmId } from "@/lib/cheap-screen";
@@ -85,7 +87,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                 <span className="font-mono text-muted">#{Number.isFinite(r.rank) ? r.rank : "–"}</span> <span className="font-mono font-medium">{r.symbol}</span>
                 <UnusualOptionsMark flag={flagOf(r.symbol)} />
               </span>
-              <span className="shrink-0 font-mono">{priceCell(r)}</span>
+              <span className="shrink-0 font-mono"><CheapLivePrice symbol={r.symbol} close={r.close} day={day}>{priceCell(r)}</CheapLivePrice></span>
             </div>
             <RankCell move={move(r.symbol)} />
             {!compact && <p className="truncate text-xs text-muted" title={r.name}>{r.name}</p>}
@@ -148,7 +150,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                     </span>
                   )}
                 </td>
-                <td className="py-1.5 pr-3 text-right font-mono">{priceCell(r)}</td>
+                <td className="py-1.5 pr-3 text-right font-mono"><CheapLivePrice symbol={r.symbol} close={r.close} day={day}>{priceCell(r)}</CheapLivePrice></td>
                 <td className={`py-1.5 pr-3 text-right font-mono ${r.ret20 >= 0 ? "text-up" : "text-down"}`}>{signed(r.ret20)}</td>
                 <td className="py-1.5 pr-3 text-right font-mono">{Number.isFinite(r.volumeMultiple) ? `${r.volumeMultiple.toFixed(1)}x` : "–"}</td>
                 {kit && <td className="py-1.5 pr-3 text-right font-mono" title={ctx?.shortDay ? `FINRA file for ${ctx.shortDay}` : "Not read"}>{share(ctx?.shortShare)}</td>}
@@ -401,5 +403,32 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * A flagged row's price while it is on screen: the shared stream's tick with a Live mark and the move from the flagged
+ * close when the tick is under a minute old; otherwise the row's own price cell (children) unchanged.
+ */
+function CheapLivePrice({ symbol, close, day, children }: { symbol: string; close: number; day: string | null; children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const q = useStreamPrice(symbol, "yahoo", ref);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5_000);
+    return () => clearInterval(t);
+  }, []);
+  const live = q != null && isLive(q, Math.max(now, q.receivedAt));
+  return (
+    <span ref={ref}>
+      {live ? (
+        <span title={`Live (Yahoo stream), trade at ${time(q.asOf)}. Flagged at the ${day} close of ${money(close)}.`}>
+          <span className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up align-middle motion-reduce:animate-none" aria-label="Live" />
+          {money(q.price)} {close > 0 && <span className={`text-xs ${q.price >= close ? "text-up" : "text-down"}`}>{signed(q.price / close - 1)}</span>}
+        </span>
+      ) : (
+        children
+      )}
+    </span>
   );
 }

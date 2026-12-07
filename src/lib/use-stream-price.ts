@@ -25,6 +25,11 @@ export function streamSourceOf(id: string, kind?: string | null): StreamSource {
   return "yahoo";
 }
 
+/** The id a board row streams under: a coin's Coinbase product id, else its Yahoo feed symbol (the row's id when it has none). */
+export function streamIdOf(row: { id: string; kind: string; feed?: string | null }): string {
+  return row.kind === "crypto" ? row.id : (row.feed ?? row.id);
+}
+
 export function useStreamPrice(id: string | null | undefined, source: StreamSource, ref?: RefObject<Element | null>): StreamQuote | null {
   const onScreen = useOnScreen(ref);
   const [quote, setQuote] = useState<StreamQuote | null>(null);
@@ -51,7 +56,7 @@ export function useStreamPrice(id: string | null | undefined, source: StreamSour
   return id ? quote : null;
 }
 
-const EMPTY: StreamStats = { stocks: 0, coins: 0, wantedStocks: 0, wantedCoins: 0, newestTickAt: null, feeds: { yahoo: "idle", coinbase: "idle" }, liveIds: { yahoo: [], coinbase: [] } };
+const EMPTY: StreamStats = { stocks: 0, coins: 0, wantedStocks: 0, wantedCoins: 0, newestTickAt: null, feeds: { yahoo: "idle", coinbase: "idle" }, liveIds: { yahoo: [], coinbase: [] }, sockets: { yahoo: [], coinbase: [] }, overflow: { yahoo: 0, coinbase: 0 } };
 
 export function useStreamStats(): { stats: StreamStats; now: number } {
   const [state, setState] = useState<{ stats: StreamStats; now: number }>({ stats: EMPTY, now: 0 });

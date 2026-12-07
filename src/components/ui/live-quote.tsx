@@ -11,8 +11,11 @@ const SOURCE_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stream", coinb
  * trade times are under a minute old; otherwise the page's price with its age (PriceAt). Pre-market, after-hours and
  * overnight ticks are labelled. `fallback` is the price the page already has (a poll or a stored read).
  *   <LiveQuote id="AAPL" kind="equity" fallback={{ price: q.price, asOf: q.asOf }} />
+ * `staleAge={false}` shows the Live mark while streaming and nothing otherwise (for rows that already say what
+ * session their price is from). `prefix` goes before the number (e.g. "$"). With no fallback and no tick yet the
+ * element renders empty, so a card can carry a price only once the stream has one.
  */
-export function LiveQuote({ id, kind, fallback, digits, className = "", showAge = true }: { id: string | null | undefined; kind: PriceKind; fallback?: { price: number | null | undefined; asOf: number | null | undefined } | null; digits?: number; className?: string; showAge?: boolean }) {
+export function LiveQuote({ id, kind, fallback, digits, className = "", showAge = true, staleAge = true, prefix = "" }: { id: string | null | undefined; kind: PriceKind; fallback?: { price: number | null | undefined; asOf: number | null | undefined } | null; digits?: number; className?: string; showAge?: boolean; staleAge?: boolean; prefix?: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const source = streamSourceOf(id ?? "", kind);
   const quote = useStreamPrice(id, source, ref);
@@ -25,10 +28,11 @@ export function LiveQuote({ id, kind, fallback, digits, className = "", showAge 
   const live = shown.from === "stream" && isLive(quote, Math.max(now, quote?.receivedAt ?? 0));
   const session = shown.from === "stream" && kind !== "crypto" ? sessionLabel(quote?.session) : null;
   const d = digits ?? (shown.price != null && shown.price < 10 ? 4 : 2);
+  if (shown.price == null && fallback === undefined) return <span ref={ref} className={className} />;
   return (
     <span ref={ref} className={`inline-flex items-baseline gap-1.5 ${className}`}>
-      <span className="font-mono tabular-nums">{shown.price != null ? shown.price.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–"}</span>
-      {showAge &&
+      <span className="font-mono tabular-nums">{shown.price != null ? prefix + shown.price.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–"}</span>
+      {showAge && (live || staleAge) &&
         (live ? (
           <span className="inline-flex items-center gap-1 text-xs text-primary" title={`${SOURCE_NAME[source]}: trade at ${new Date(shown.asOf ?? 0).toLocaleTimeString()}`}>
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up motion-reduce:animate-none" aria-hidden="true" />

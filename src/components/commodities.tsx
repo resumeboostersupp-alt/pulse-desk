@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Table, UNTESTED, day, tone, useFeed, when } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
+import { LiveQuote } from "@/components/ui/live-quote";
 import { signedPct } from "@/lib/desk-figures";
 import { CropProgress } from "@/components/keyed-sources";
 import { loadCommoditiesView, type CommoditiesView } from "@/lib/commodities.functions";
@@ -105,7 +106,8 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
           </p>
         </div>
         <div className="text-right">
-          <p className="font-mono text-xl">{c && ok(c.price) ? fix(c.price, def.dp) : DASH}</p>
+          {/* The daily close, replaced by the shared stream's price (marked Live) while the contract trades and the card is on screen. */}
+          <p className="font-mono text-xl"><LiveQuote id={def.yahoo} kind="futures" fallback={{ price: c && ok(c.price) ? c.price : null, asOf: c?.lastAt ?? null }} digits={def.dp} staleAge={false} /></p>
           <p className="text-[11px] text-muted">{c?.lastAt ? `close ${day(new Date(c.lastAt).toISOString())}` : DASH}</p>
         </div>
       </header>

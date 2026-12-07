@@ -49,6 +49,15 @@ export class SubscriptionBook {
     return this.counts.get(this.key(source, id)) ?? 0;
   }
 
+  /**
+   * Every symbol at least one watcher wants from this feed, in the order they were first asked for (a symbol that was
+   * dropped and asked for again goes to the back). The first ones get a socket when there are more than sockets carry.
+   */
+  wantedInOrder(source: StreamSource): string[] {
+    const prefix = `${source}|`;
+    return [...this.counts.keys()].filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
+  }
+
   /** Every symbol at least one watcher wants from this feed, sorted. */
   wanted(source: StreamSource): string[] {
     const prefix = `${source}|`;
@@ -64,6 +73,64 @@ export function diffSubscriptions(sent: Iterable<string>, wanted: Iterable<strin
   const have = new Set([...sent].filter(Boolean));
   const want = new Set([...wanted].map((s) => s.trim()).filter(Boolean));
   return { add: [...want].filter((s) => !have.has(s)).sort(), drop: [...have].filter((s) => !want.has(s)).sort() };
+}
+
+/** How many sockets each feed may open and how many symbols each carries. Yahoo: 200 a socket (a starting guess, not a
+ * published limit), a second socket only when the first is full, at most six. Coinbase: one socket for every coin. */
+export const FEED_LIMITS: Record<StreamSource, { perSocket: number; maxSockets: number }> = {
+  yahoo: { perSocket: 200, maxSockets: 6 },
+  coinbase: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
+};
+
+/**
+ * Which socket carries which symbol. A symbol keeps the socket it already rides; a new symbol goes to the first socket
+ * with room (an emptied socket is refilled first), and another socket is opened only when every one is full. Symbols
+ * past maxSockets x perSocket come back as overflow (the page's own poll prices them). Empty sockets at the end are
+ * dropped; an empty one in the middle stays as an empty slot so the others keep their places.
+ */
+export function planLanes(prev: ReadonlyArray<readonly string[]>, wanted: readonly string[], perSocket: number, maxSockets: number): { lanes: string[][]; overflow: string[] } {
+  const per = Math.max(1, perSocket);
+  const most = Math.max(0, Math.floor(maxSockets));
+  const want = new Set<string>();
+  const order: string[] = [];
+  for (const raw of wanted) {
+    const id = raw.trim();
+    if (!id || want.has(id)) continue;
+    want.add(id);
+    order.push(id);
+  }
+  const placed = new Set<string>();
+  const lanes: string[][] = prev.slice(0, most).map((lane) =>
+    lane.filter((id) => {
+      if (!want.has(id) || placed.has(id)) return false;
+      placed.add(id);
+      return true;
+    }).slice(0, per),
+  );
+  // Symbols trimmed off an over-full lane (perSocket lowered) are placed again like new ones.
+  const placedNow = new Set(lanes.flat());
+  const overflow: string[] = [];
+  for (const id of order) {
+    if (placedNow.has(id)) continue;
+    let lane = lanes.find((l) => l.length < per);
+    if (!lane && lanes.length < most) lanes.push((lane = []));
+    if (!lane) {
+      overflow.push(id);
+      continue;
+    }
+    lane.push(id);
+    placedNow.add(id);
+  }
+  while (lanes.length && !lanes[lanes.length - 1].length) lanes.pop();
+  return { lanes, overflow };
+}
+
+/** One feed's state from its sockets' states: a socket that is down or given up on is reported first. */
+export function feedStateOf(states: readonly FeedState[]): FeedState {
+  const active = states.filter((s) => s !== "idle");
+  if (!active.length) return "idle";
+  for (const s of ["down", "gave up", "connecting"] as const) if (active.includes(s)) return s;
+  return "up";
 }
 
 /** Most symbols in one subscribe message. */
@@ -140,6 +207,10 @@ export type StreamStats = {
   feeds: Record<StreamSource, FeedState>;
   /** The live symbols themselves, so the header can merge them with the board's own sockets without counting twice. */
   liveIds: { yahoo: string[]; coinbase: string[] };
+  /** Each feed's sockets and their states (a feed opens another socket only when the first is full). */
+  sockets?: Record<StreamSource, FeedState[]>;
+  /** Symbols asked for past what the sockets carry; the page's own poll prices them. */
+  overflow?: Record<StreamSource, number>;
 };
 
 /** Counts the live symbols per feed from the held quotes. */
@@ -185,6 +256,8 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
     if (!asked) continue;
     if (state === "down") problems.push(`${FEED_NAME[source]} down, reconnecting — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
     if (state === "gave up") problems.push(`${FEED_NAME[source]} stopped answering — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
+    const over = stats.overflow?.[source] ?? 0;
+    if (over > 0) problems.push(`${over} ${source === "yahoo" ? (over === 1 ? "stock is" : "stocks are") : over === 1 ? "coin is" : "coins are"} past what the ${FEED_NAME[source]} carries — ${over === 1 ? "its price falls" : "their prices fall"} back to a 15-second poll`);
   }
   const parts: string[] = [];
   if (stocks) parts.push(`${stocks} ${stocks === 1 ? "stock" : "stocks"}`);
