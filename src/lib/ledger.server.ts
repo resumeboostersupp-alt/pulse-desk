@@ -1145,6 +1145,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // one read; rebuilt when older than twenty minutes, from the store only.
     "drivers views": async () => (await import("@/lib/drivers.server")).collectDriversViews(sql),
     "grade drivers record": async (until) => (await import("@/lib/drivers.server")).gradeDriversRecord(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
+    // Every leaning Drivers reading, written after each close and graded 20 sessions later (register
+    // 2026-12-07-drivers-readings-forward); from the store only, closes through the Explosive board's spark reader.
+    "drivers readings record": async () => (await import("@/lib/drivers-readings.server")).collectReadingsRecord(sql),
+    "grade drivers readings": async (until) => (await import("@/lib/drivers-readings.server")).gradeReadingsRecord(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
     "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),

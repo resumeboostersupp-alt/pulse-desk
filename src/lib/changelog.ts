@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Drivers card: every reading now says what testing stands behind it",
+    changes: [
+      { kind: "model", text: "Seven price readings on the Drivers card were each tested on their own over 2022-2026 (2026-12-07-drivers-readings-history, written down before the script existed): near or far from the 52-week high, up 10% in 5 sessions, under $1 million a day traded, sector fund ahead of or behind SPY, and a reverse split within a year. None beat the same-day average after a 0.5% cost at 5 or 20 sessions. Six show \"Tested: no edge\"; thin trading shows \"Tested: other way\" (thin stocks did slightly better, which the missing delisted companies may explain). Hover a label for its numbers. The card's leans and counts are unchanged." },
+      { kind: "model", text: "Readings with no free history here (revenue, cash burn, runway, analyst forecasts, insider trades, dilution, headline tone and others) now say \"Being tested\": from the 2026-12-08 session every leaning reading on the Explosive and Under $10 rows is written down after the close and graded 5 and 20 sessions later (2026-12-07-drivers-readings-forward), each judged at 60 counted sessions. Readings that never lean the count say \"context\"." },
+      { kind: "feature", text: "The Drivers line now says how many of its signals passed a test, e.g. \"6 independent bullish (1 passed a test)\". In the (i) card each side opens with a summary (\"1 passed a test · 3 tested, no edge · 2 being tested\"), signals are ordered strongest-tested first, labels have their own colours, and a key at the bottom explains each label." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Options: unusual trades singled out, a full options card for every stock, and wider chain coverage",
     changes: [
       { kind: "feature", text: "The Options tab now leads with \"Unusual options\": option prints from the free Nasdaq chains, ranked. A print is the volume a contract added between two snapshots of its chain (the busiest names about every 75 minutes in market hours), and each shows its time window, the stock's live price, the contract, the estimated premium, volume against open interest, volume against the contract's own average, days to expiry, how far out of the money, a side hint and a rank score whose seven parts show on hover. The score is a ranking, not a probability, and the side is a hint from the last trade only (at or above the ask: bought; at or below the bid: sold) because there is no free trade tape." },

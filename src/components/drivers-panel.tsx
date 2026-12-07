@@ -95,17 +95,55 @@ const signed = (x: number | null | undefined, d = 1) => (x == null || !Number.is
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(0)}K` : `$${x.toFixed(0)}`);
 const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : `$${x >= 1 ? x.toFixed(2) : x.toFixed(4)}`);
 
-function tagTone(r: Reading): "accent" | "muted" {
-  return r.tag.word === "Tested: passed" || r.tag.word === "Tested: passed in part" ? "accent" : "muted";
-}
+const TAG_STYLE: Record<Reading["tag"]["word"], string> = {
+  "Tested: passed": "border-up/60 text-up",
+  "Tested: passed in part": "border-primary/50 text-primary",
+  "Tested: no edge": "border-border text-muted",
+  "Tested: points the other way": "border-down/50 text-down",
+  "Being tested": "border-dashed border-primary/40 text-primary/80",
+  Context: "border-transparent text-muted/80",
+  Untested: "border-border text-muted",
+};
+
+/** Shorter words for the pill; the full verdict, its numbers and the register id are in the pill's hover note. */
+const TAG_SHORT: Partial<Record<Reading["tag"]["word"], string>> = { "Tested: points the other way": "Tested: other way", Context: "context" };
 
 function TagPill({ r }: { r: Reading }) {
-  const word = r.tag.word === "Untested" ? "Untested" : r.tag.word;
   return (
-    <span title={`${r.tag.note}${r.tag.registerId ? ` Register ${r.tag.registerId}.` : ""}`} className={`whitespace-nowrap rounded border px-1 text-[10px] ${tagTone(r) === "accent" ? "border-primary/50 text-primary" : "border-border text-muted"}`}>
-      {word}
+    <span title={`${r.tag.note}${r.tag.registerId ? ` Register ${r.tag.registerId}.` : ""}`} className={`whitespace-nowrap rounded border px-1 text-[10px] ${TAG_STYLE[r.tag.word]}`}>
+      {TAG_SHORT[r.tag.word] ?? r.tag.word}
     </span>
   );
+}
+
+/** A signal (one independent group) is as strong as its best-tested reading. */
+const RANK: Record<Reading["tag"]["word"], number> = { "Tested: passed": 5, "Tested: passed in part": 4, "Being tested": 3, "Tested: no edge": 2, "Tested: points the other way": 1, Untested: 1, Context: 0 };
+const groupRank = (g: readonly Reading[]) => g.reduce((m, r) => Math.max(m, RANK[r.tag.word]), 0);
+export type GroupStatus = "passed" | "part" | "testing" | "noEdge" | "other";
+export function groupStatus(g: readonly Reading[]): GroupStatus {
+  const best = groupRank(g);
+  return best === 5 ? "passed" : best === 4 ? "part" : best === 3 ? "testing" : best === 2 ? "noEdge" : "other";
+}
+
+/** "1 passed a test · 3 tested, no edge · 2 being tested" for one side's groups; empty parts are left out. */
+export function statusWords(groups: readonly Reading[][]): string {
+  const c: Record<GroupStatus, number> = { passed: 0, part: 0, testing: 0, noEdge: 0, other: 0 };
+  for (const g of groups) c[groupStatus(g)]++;
+  return [
+    c.passed ? `${c.passed} passed a test` : "",
+    c.part ? `${c.part} passed in part` : "",
+    c.noEdge ? `${c.noEdge} tested, no edge` : "",
+    c.testing ? `${c.testing} being tested` : "",
+    c.other ? `${c.other} not tested` : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** How many of the leading side's signals passed (in full) a test, for the one-line strip. */
+function passedCount(s: Strip): number {
+  const groups = s.direction === "bearish" ? s.detail.bear : s.detail.bull;
+  return groups.filter((g) => groupStatus(g) === "passed").length;
 }
 
 function AgreeText({ s }: { s: Strip }) {
@@ -113,8 +151,9 @@ function AgreeText({ s }: { s: Strip }) {
   const n = Math.max(s.bull, s.bear);
   const dir = s.direction === "mixed" ? "mixed" : s.direction;
   return (
-    <span className={s.direction === "bullish" ? "text-up" : s.direction === "bearish" ? "text-down" : ""} title="Independent signals: readings that move together across stocks (|rho| 0.5 or more on history) count once. A description; untested.">
+    <span className={s.direction === "bullish" ? "text-up" : s.direction === "bearish" ? "text-down" : ""} title="Independent signals: readings that move together across stocks (|rho| 0.5 or more on history) count once. The count itself is a description, not a forecast; the bracket says how many of those signals passed a test of their own.">
       {s.direction === "mixed" ? `${s.bull} bullish · ${s.bear} bearish` : `${n} independent ${dir}`}
+      {s.direction !== "mixed" && s.detail ? <span className={passedCount(s) ? "" : "text-muted"}> ({passedCount(s)} passed a test)</span> : null}
       {s.direction !== "mixed" && (s.direction === "bullish" ? s.bear : s.bull) > 0 ? <span className="text-muted"> · {s.direction === "bullish" ? s.bear : s.bull} against</span> : null}
     </span>
   );
@@ -152,8 +191,9 @@ function GroupList({ title, groups, tone }: { title: string; groups: Reading[][]
       <div className={`font-semibold ${tone}`}>
         {title} ({groups.length})
       </div>
+      <div className="text-muted">{statusWords(groups)}</div>
       <ol className="mt-0.5 list-decimal space-y-1 pl-4">
-        {groups.map((g, i) => (
+        {[...groups].sort((x, y) => groupRank(y) - groupRank(x)).map((g, i) => (
           <li key={i}>
             <ul className="space-y-0.5">
               {g.map((r) => (
@@ -260,7 +300,9 @@ function DriversInfo({ s }: { s: Strip }) {
               {s.outlook5 ? s.outlook5.words : dash}
             </div>
           </div>
-          <div className="mt-1.5 text-muted">Counting the forces is a description, not a forecast. {UNTESTED}</div>
+          <div className="mt-1.5 text-muted">
+            Labels: <span className="text-up">passed</span> = beat the same-day average after a 0.5% cost on history; <span className="text-primary">in part</span> = real but too small to trade, or only part of the claim; <span>no edge</span> = tested and failed; <span className="text-primary/80">being tested</span> = no free history here, so it is written down every session from 2026-12-08 and judged later. Hover a label for its numbers. Counting the forces is a description, not a forecast.
+          </div>
         </div>
       ) : null}
     </span>

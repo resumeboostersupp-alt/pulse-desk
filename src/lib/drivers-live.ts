@@ -24,6 +24,7 @@ import {
   type FeatureRow,
   type Horizon,
 } from "./drivers.ts";
+import { readingsHistory } from "./drivers-readings-results.ts";
 
 // ------------------------------------------------------------------ inputs
 
@@ -75,7 +76,26 @@ export type MacroInput = Array<{ id: string; name: string; value: number; date: 
 
 // ------------------------------------------------------------------ tags from the register
 
-export type Tag = { word: "Tested: passed" | "Tested: passed in part" | "Tested: no edge" | "Untested"; registerId: string | null; note: string };
+/** The per-reading history test's output (scripts/backtest-drivers-readings.mjs, 2026-12-07-drivers-readings-history). */
+export type ReadingVerdict = "passed" | "passed in part" | "no edge" | "points the other way" | "too few to tell";
+export type ReadingsHistory = {
+  registerId: string;
+  status: "scored";
+  generatedAt: string;
+  entrySha256: string;
+  coverage: { from: string; to: string; datesUsed: number; stocks: number; splitFiles: number };
+  cost: number;
+  rules: Array<{
+    key: string;
+    reading: string;
+    lean: 1 | -1;
+    label: string;
+    verdict: ReadingVerdict;
+    horizons: Array<{ h: number; dates: number; flagged: number; gross: number | null; tGross: number | null; net: number | null; tNet: number | null; early: { from: string | null; gross: number | null; net: number | null }; late: { from: string | null; gross: number | null; net: number | null } }>;
+  }>;
+};
+
+export type Tag = { word: "Tested: passed" | "Tested: passed in part" | "Tested: no edge" | "Tested: points the other way" | "Being tested" | "Context" | "Untested"; registerId: string | null; note: string };
 
 /**
  * Readings that a register entry tested, with the verdict word that entry's results file gives (checked against the
@@ -96,6 +116,65 @@ export const TESTED: Readonly<Record<string, Tag>> = {
 };
 
 const untested = (note = UNTESTED): Tag => ({ word: "Untested", registerId: null, note });
+
+// ------------------------------------------------------------------ settling each reading's label (2026-12-07)
+// The owner asked for fewer "Untested" labels. Nothing is relabelled without a test behind it: a price-based reading
+// takes its own verdict from 2026-12-07-drivers-readings-history; a stock reading that leans the count but has no free
+// history here is written down every session by 2026-12-07-drivers-readings-forward and says "Being tested"; a reading
+// that never leans the count is "Context".
+
+export const READINGS_FORWARD_ID = "2026-12-07-drivers-readings-forward";
+const pctOf = (x: number | null) => (x == null ? dash : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)}%`);
+const VERDICT_WORD: Record<ReadingVerdict, Tag["word"] | null> = {
+  passed: "Tested: passed",
+  "passed in part": "Tested: passed in part",
+  "no edge": "Tested: no edge",
+  "points the other way": "Tested: points the other way",
+  "too few to tell": null,
+};
+
+/** The history test's tag for one of its rules, with its own numbers (5 and 20 sessions, before and after cost). */
+export function historyTag(ruleKey: string): Tag | null {
+  const r = readingsHistory.rules.find((x) => x.key === ruleKey);
+  const word = r ? VERDICT_WORD[r.verdict] : null;
+  if (!r || !word) return null;
+  const hz = r.horizons
+    .map((h) => `${h.h} sessions: ${pctOf(h.gross)} against the same-day average before cost (t ${h.tGross ?? dash}), ${pctOf(h.net)} after a 0.5% round trip`)
+    .join("; ");
+  const flagged = r.horizons[0]?.flagged ?? 0;
+  const other = r.verdict === "points the other way" ? " The result went against the card's lean; the lean is unchanged (a flipped rule would need its own test)." : "";
+  const surv = r.key === "illiquid" || r.key === "reverseSplit" ? " Today's listings only: companies that failed or were delisted are missing, which flatters thin and split stocks." : " Today's listings only (survivorship).";
+  return { word, registerId: readingsHistory.registerId, note: `${r.label}, signed by the card's lean, ${readingsHistory.coverage.from} to ${readingsHistory.coverage.to}, ${flagged.toLocaleString("en-US")} flagged stock-dates. ${hz}.${other}${surv}` };
+}
+
+const BEING_TESTED: Tag = {
+  word: "Being tested",
+  registerId: READINGS_FORWARD_ID,
+  note: "No free history of this reading here, so it could not be tested on the past. From the 2026-12-08 session it is written down after each close and graded 5 and 20 sessions later against the same-session average; it is judged at 60 counted sessions or on 2027-12-31. Nothing judged yet.",
+};
+const CONTEXT: Tag = { word: "Context", registerId: null, note: "Does not lean the count either way; shown for context only." };
+const MARKET_WIDE_NOTE = "Market-wide: the same for every stock, so it is shown but never counted. Macro states were scored once for the economy page; none is used here.";
+
+function historyRuleFor(r: Reading): string | null {
+  if (r.key === "fromHigh") return r.lean > 0 ? "nearHigh" : r.lean < 0 ? "farFromHigh" : null;
+  if (r.key === "up5") return "up5";
+  if (r.key === "dollarVol") return r.lean < 0 ? "illiquid" : null;
+  if (r.key === "sectorRel") return r.lean > 0 ? "sectorLead" : r.lean < 0 ? "sectorLag" : null;
+  if (r.key === "rsplit") return r.lean < 0 ? "reverseSplit" : null;
+  return null;
+}
+
+/** Replaces an "Untested" label by the reading's own verdict, "Being tested" or "Context"; tested labels are kept. */
+export function settleTag(r: Reading, engine: EngineId, kind: DriverInput["kind"]): Reading {
+  if (r.tag.word !== "Untested") return r;
+  if (engine === "macro" || engine === "regime") return { ...r, tag: { word: "Context", registerId: null, note: MARKET_WIDE_NOTE } };
+  const rule = historyRuleFor(r);
+  const h = rule ? historyTag(rule) : null;
+  if (h) return { ...r, tag: h };
+  if (r.lean === 0) return { ...r, tag: CONTEXT };
+  if (kind === "equity") return { ...r, tag: BEING_TESTED };
+  return r;
+}
 
 // ------------------------------------------------------------------ readings and cards
 
@@ -341,7 +420,7 @@ export function engineCards(d: DriverInput, macro: MacroInput | null): EngineCar
   }
   return ENGINES.map((e) => {
     const applies = d.kind === "equity" || e.coin || (d.kind !== "coin" && e.id === "institutional");
-    const readings = applies ? by[e.id] : [];
+    const readings = applies ? by[e.id].map((r) => settleTag(r, e.id, d.kind)) : [];
     const note = !applies ? "n/a" : d.kind === "coin" && ["technical", "options", "news"].includes(e.id) && !readings.length ? "see crypto readings" : null;
     return {
       id: e.id,

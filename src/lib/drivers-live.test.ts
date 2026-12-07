@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { NO_EDGE_WORDS, UNTESTED, type DriversHistory } from "./drivers.ts";
 import { driversHistory } from "./drivers-results.ts";
-import { NO_FILTERS, TESTED, agreement, engineCards, outlook, passesFilters, revalueList, sortDrivers, stripOf, type DriverInput, type MacroInput } from "./drivers-live.ts";
+import { NO_FILTERS, READINGS_FORWARD_ID, TESTED, agreement, historyTag, settleTag, engineCards, outlook, passesFilters, revalueList, sortDrivers, stripOf, type DriverInput, type MacroInput } from "./drivers-live.ts";
 import { verdictFor, type RegisterEntry } from "./test-ledger.ts";
 
 const S = (v: number, src = "daily chart (Yahoo)") => ({ v, src, at: "2026-12-04" });
@@ -60,8 +60,11 @@ test("a stock gets twelve applicable cards with sources, dates and tags", () => 
   assert.ok(cards.every((c) => c.applies && c.note == null));
   for (const c of cards) for (const r of c.readings) {
     assert.ok(r.src, `${c.id}/${r.key} has a source`);
-    assert.ok(["Tested: passed", "Tested: passed in part", "Tested: no edge", "Untested"].includes(r.tag.word));
-    if (r.tag.word === "Untested") assert.ok(r.tag.note.startsWith(UNTESTED.slice(0, 8)));
+    assert.ok(["Tested: passed", "Tested: passed in part", "Tested: no edge", "Tested: points the other way", "Being tested", "Context"].includes(r.tag.word), `${r.key}: ${r.tag.word}`);
+    // On a stock no reading is left bare "Untested": a leaning one is tested or being tested, a flat one is context.
+    // Market-wide readings (macro, regime) lean but are never counted, so they stay context.
+    if (r.lean !== 0 && c.id !== "macro" && c.id !== "regime") assert.notEqual(r.tag.word, "Context", `${r.key} leans but is labelled context`);
+    if (r.tag.word === "Being tested") assert.equal(r.tag.registerId, READINGS_FORWARD_ID);
   }
   const opt = cards.find((c) => c.id === "options")!;
   assert.equal(opt.readings[0].tag, TESTED.callsTopFifth);
@@ -164,4 +167,28 @@ test("the squeeze setup score is out of 6, as the squeeze watch adds six parts (
   const cards = engineCards(stock(), macro);
   const r = cards.flatMap((c) => c.readings).find((x) => x.key === "squeezeScore")!;
   assert.equal(r.value, "3.2 of 6 · on the watch");
+});
+
+test("price readings take their own verdict from the per-reading history test, with its numbers", () => {
+  for (const k of ["nearHigh", "farFromHigh", "up5", "illiquid", "sectorLead", "sectorLag", "reverseSplit"]) {
+    const t = historyTag(k);
+    assert.ok(t, k);
+    assert.equal(t!.registerId, "2026-12-07-drivers-readings-history");
+    assert.ok(t!.word.startsWith("Tested: "), `${k}: ${t!.word}`);
+    assert.match(t!.note, /after a 0\.5% round trip/);
+    assert.match(t!.note, /survivorship|delisted/);
+  }
+  assert.equal(historyTag("no-such-rule"), null);
+  const base = { label: "From the 52-week high", value: "-2%", src: "x", at: "2026-12-04", feature: null, key: "fromHigh", tag: { word: "Untested" as const, registerId: null, note: UNTESTED } };
+  assert.equal(settleTag({ ...base, lean: 1 }, "technical", "equity").tag.note, historyTag("nearHigh")!.note);
+  assert.equal(settleTag({ ...base, lean: -1 }, "technical", "equity").tag.note, historyTag("farFromHigh")!.note);
+  assert.equal(settleTag({ ...base, lean: 0 }, "technical", "equity").tag.word, "Context");
+  // No history and leaning: being tested on stocks; left as it was on coins (no forward record for them).
+  const rev = { ...base, key: "yoy", label: "Revenue", lean: 1 as const };
+  assert.equal(settleTag(rev, "fundamentals", "equity").tag.word, "Being tested");
+  assert.equal(settleTag(rev, "fundamentals", "coin").tag.word, "Untested");
+  // Market-wide readings are context, never "being tested".
+  assert.equal(settleTag({ ...rev, key: "macro:vix-high" }, "macro", "equity").tag.word, "Context");
+  // A label a test already gave is never replaced.
+  assert.equal(settleTag({ ...rev, tag: TESTED.momentum }, "technical", "equity").tag, TESTED.momentum);
 });
