@@ -28,6 +28,7 @@ export function pythKeySet(): boolean {
 export function resetPythTokenCache(): void {
   cached = null;
   inflight = null;
+  entitledCache = null;
 }
 
 /** Reads the token service's answer; null when it is not a token. */
@@ -106,5 +107,28 @@ export async function pythEntitled(opts: { fetch?: Fetch } = {}): Promise<{ stat
     return { status: res.status, byType, error: null };
   } catch (e) {
     return { status: null, byType: {}, error: e instanceof Error ? e.message : "request failed" };
+  }
+}
+
+let entitledCache: { ids: number[]; at: number } | null = null;
+/** How long the entitled feed list is kept: an upgraded plan shows within the hour. */
+export const ENTITLED_KEEP_MS = 60 * 60_000;
+
+/** The Pyth feed ids this key may read (stable ones), kept an hour; null when the list could not be read. */
+export async function entitledFeedIds(opts: { now?: number; fetch?: Fetch } = {}): Promise<number[] | null> {
+  const now = opts.now ?? Date.now();
+  if (entitledCache && now - entitledCache.at < ENTITLED_KEEP_MS) return entitledCache.ids;
+  const k = key();
+  if (!k) return null;
+  const f = opts.fetch ?? fetch;
+  try {
+    const res = await f("https://pyth.dourolabs.app/v1/symbols?entitled_only=true", { headers: { Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return entitledCache?.ids ?? null;
+    const list = (await res.json()) as Array<{ pyth_lazer_id?: unknown; state?: unknown }>;
+    const ids = (Array.isArray(list) ? list : []).filter((x) => x?.state === "stable" && typeof x.pyth_lazer_id === "number").map((x) => x.pyth_lazer_id as number);
+    entitledCache = { ids, at: now };
+    return ids;
+  } catch {
+    return entitledCache?.ids ?? null;
   }
 }

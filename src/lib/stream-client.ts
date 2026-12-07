@@ -37,7 +37,7 @@ export type ClientDeps = {
    * The socket protocols that carry a feed's sign-in, or null when the feed cannot sign in (no key on the site). Only
    * Pyth asks: its short-lived token comes from the site's server, never the key itself. Without this, Pyth stays off.
    */
-  auth?: (source: StreamSource) => Promise<string[] | null>;
+  auth?: (source: StreamSource) => Promise<{ protocols: string[]; feeds: readonly number[] | null } | null>;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
   now: () => number;
@@ -96,6 +96,13 @@ export class StreamClient {
 
   /** The previous-close base last sent by Yahoo for a symbol, so a Pyth tick can carry a day change too. */
   private bases = new Map<string, number>();
+  /** The Pyth feeds the site's plan may read, once the first sign-in told us; null until then (or when not known). */
+  private pythAllowed: ReadonlySet<number> | null = null;
+
+  private pythFeed(id: string): number | null {
+    const f = pythIdFor(id);
+    return f != null && (this.pythAllowed == null || this.pythAllowed.has(f)) ? f : null;
+  }
 
   private limits(source: StreamSource) {
     return this.deps.limits?.[source] ?? FEED_LIMITS[source];
@@ -284,6 +291,8 @@ export class StreamClient {
       }
       if (!lane.ws) {
         if (lane.health.gaveUp || lane.retry != null) return;
+        // Pyth: once the plan is known, no socket unless a wanted symbol is covered by it.
+        if (feed.source === "pyth" && this.pythAllowed && !lane.ids.some((id) => this.pythFeed(id) != null)) return;
         this.connect(feed, lane);
         return;
       }
@@ -293,15 +302,18 @@ export class StreamClient {
   }
 
   private sendDiff(feed: Feed, lane: Lane, wanted: string[]) {
-    const change = diffSubscriptions(lane.sent, wanted);
-    if (!change.add.length && !change.drop.length) return;
     if (feed.source === "pyth") {
-      // Pyth takes the whole list in one subscription, replaced when the list changes.
-      const ids = wanted.map((id) => pythIdFor(id)).filter((n): n is number => n != null);
+      // Pyth takes the whole list in one subscription, replaced when the list of covered symbols changes.
+      const covered = wanted.filter((id) => this.pythFeed(id) != null);
+      const change = diffSubscriptions(lane.sent, covered);
+      if (!change.add.length && !change.drop.length) return;
+      const ids = covered.map((id) => this.pythFeed(id)!);
       for (const frame of pythSubscriptionFrames(ids, lane.sent.size > 0)) lane.ws!.send(frame);
-      lane.sent = new Set(wanted);
+      lane.sent = new Set(covered);
       return;
     }
+    const change = diffSubscriptions(lane.sent, wanted);
+    if (!change.add.length && !change.drop.length) return;
     for (const frame of subscriptionFrames(feed.source, change)) lane.ws!.send(frame);
     for (const id of change.drop) lane.sent.delete(id);
     for (const id of change.add) lane.sent.add(id);
@@ -347,12 +359,14 @@ export class StreamClient {
     const pending = {};
     lane.retry = pending;
     auth("pyth").then(
-      (protocols) => {
+      (signIn) => {
         if (lane.retry !== pending) return;
         lane.retry = null;
-        if (this.paused || !feed.lanes.includes(lane) || !lane.ids.length) return this.setState(lane, "idle");
-        if (!protocols) return this.setState(lane, "gave up");
-        this.openLane(feed, lane, protocols);
+        if (!signIn) return this.setState(lane, "gave up");
+        if (signIn.feeds) this.pythAllowed = new Set(signIn.feeds);
+        // Nothing wanted that the plan covers: no socket at all.
+        if (this.paused || !feed.lanes.includes(lane) || !lane.ids.some((id) => this.pythFeed(id) != null)) return this.setState(lane, "idle");
+        this.openLane(feed, lane, signIn.protocols);
       },
       () => {
         if (lane.retry !== pending) return;
@@ -438,7 +452,7 @@ export class StreamClient {
     if (!ticks.length) return false;
     const byFeed = new Map<number, string[]>();
     for (const id of this.book.wanted("pyth")) {
-      const f = pythIdFor(id);
+      const f = this.pythFeed(id);
       if (f != null) byFeed.set(f, [...(byFeed.get(f) ?? []), id]);
     }
     let used = false;
@@ -467,8 +481,10 @@ export function sharedStreamClient(): StreamClient | null {
       try {
         const res = await fetch("/api/pyth-token", { cache: "no-store", credentials: "same-origin" });
         if (res.status !== 200) return null;
-        const body = (await res.json()) as { token?: unknown };
-        return typeof body.token === "string" && body.token ? ["pyth-lazer-auth", body.token] : null;
+        const body = (await res.json()) as { token?: unknown; feeds?: unknown };
+        if (typeof body.token !== "string" || !body.token) return null;
+        const feeds = Array.isArray(body.feeds) ? body.feeds.filter((n): n is number => typeof n === "number") : null;
+        return { protocols: ["pyth-lazer-auth", body.token], feeds };
       } catch {
         return null;
       }

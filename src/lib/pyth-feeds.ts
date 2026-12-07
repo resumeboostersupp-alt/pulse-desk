@@ -27,10 +27,17 @@ export const PYTH_SUBSCRIPTION_ID = 1;
  */
 export const PYTH_CHECKED_OTHER: Readonly<Record<string, string>> = {};
 
+/**
+ * Spot gold and silver, priced only by Pyth (Yahoo has no spot symbol for them; GC=F and SI=F are the futures). The
+ * ids are the site's own: XAUUSD=X and XAGUSD=X. Metal.XAU/USD is 346 and Metal.XAG/USD 345 in Pyth's list.
+ */
+export const PYTH_METAL: Readonly<Record<string, number>> = { "XAUUSD=X": 346, "XAGUSD=X": 345 };
+
 /** The Pyth Pro feed id for a symbol as the site streams it from Yahoo; null when Pyth has no same instrument. */
 export function pythIdFor(yahooId: string): number | null {
   const id = yahooId.trim().toUpperCase();
   if (!id) return null;
+  if (PYTH_METAL[id] != null) return PYTH_METAL[id];
   const other = PYTH_CHECKED_OTHER[id];
   if (other) return PYTH_OTHER[other] ?? null;
   if (id.endsWith("=X") || /^[A-Z]{6}$/.test(id)) {

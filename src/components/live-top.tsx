@@ -78,7 +78,7 @@ function ClockLine({ now }: { now: number }) {
   );
 }
 
-const KIND_OF: Record<string, LiveKind> = Object.fromEntries([...PULSE.map((p) => [p.id, p.kind === "coin" ? "coin" : p.kind === "future" ? "future" : p.id === "DX-Y.NYB" ? "fx" : "fund"]), ...SECTORS.map((s) => [s.id, "fund"])]);
+const KIND_OF: Record<string, LiveKind> = Object.fromEntries([...PULSE.map((p) => [p.id, p.kind === "coin" ? "coin" : p.kind === "future" ? "future" : p.id === "DX-Y.NYB" || p.kind === "fx" ? "fx" : "fund"]), ...SECTORS.map((s) => [s.id, "fund"])]);
 
 function Tile({ label, p, trail, now }: { label: string; p: LivePrice | undefined; trail: number[] | undefined; now: number }) {
   return (
@@ -210,7 +210,7 @@ export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
           The clock, the big markets, today's dated events and the names you follow, first. The full monitor of every market is below.
         </PanelHeader>
         <ClockLine now={now} />
-        <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-4 lg:grid-cols-7">
+        <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
           {PULSE.map((p) => (
             <Tile key={p.id} label={p.label} p={live.prices.get(p.id)} trail={trail.get(p.id)} now={now} />
           ))}

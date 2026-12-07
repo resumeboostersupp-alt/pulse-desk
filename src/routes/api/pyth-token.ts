@@ -4,7 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // server (src/lib/pyth.server.ts). Only the site's own pages may ask (same-origin), and one token per server instance
 // is reused until shortly before it expires. With no key set it answers 204 and the page stays on Yahoo alone.
 // ?check=1 with the collector's bearer: whether a token could be minted and a few latest prices, for the owner's check
-// of units against Yahoo. Neither answer ever holds the key.
+// of units against Yahoo, and the feeds the key is entitled to. Neither answer ever holds the key.
 const CHECK_SYMBOLS = ["FX.EUR/USD", "FX.USD/JPY", "Equity.US.SPY/USD", "Equity.US.AAPL/USD", "FX.USDXY", "InterestRate.US2Y", "InterestRate.US5Y", "InterestRate.US10Y", "InterestRate.US30Y"];
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/api/pyth-token")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { browserToken, pythEntitled, pythLatest, pythKeySet } = await import("@/lib/pyth.server");
+        const { browserToken, entitledFeedIds, pythEntitled, pythLatest, pythKeySet } = await import("@/lib/pyth.server");
         const url = new URL(request.url);
         if (url.searchParams.get("check") === "1") {
           const secret = process.env.CRON_SECRET;
@@ -35,9 +35,10 @@ export const Route = createFileRoute("/api/pyth-token")({
           }
         })());
         if (!sameOrigin) return new Response("Not allowed", { status: 403 });
-        const token = await browserToken();
+        const [token, feeds] = await Promise.all([browserToken(), entitledFeedIds()]);
         if (!token) return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
-        return json(token);
+        // The feeds this plan may read, so the page asks for nothing it would be refused (null: not known, ask all).
+        return json({ ...token, feeds });
       },
     },
   },

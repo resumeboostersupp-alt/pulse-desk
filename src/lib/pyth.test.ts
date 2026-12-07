@@ -12,6 +12,7 @@ test("feed map: same instruments only, in Yahoo's spelling", () => {
   assert.equal(pythIdFor("EURUSD=X"), PYTH_FX.EURUSD);
   assert.equal(pythIdFor("JPY=X"), PYTH_FX.USDJPY, "JPY=X is dollars in yen");
   assert.equal(pythIdFor("USDMXN"), PYTH_FX.USDMXN);
+  assert.equal(pythIdFor("XAUUSD=X"), 346, "spot gold, the site's own id");
   // Not the same instrument, or not carried: futures, indexes, coins, thin pairs.
   for (const id of ["GC=F", "CL=F", "ES=F", "^VIX", "BTC-USD", "USDAFN=X", "AFN=X", ""]) assert.equal(pythIdFor(id), null, id);
   // The dollar index and yields stay off until their units are checked against Yahoo's.
@@ -89,7 +90,7 @@ class FakeSocket implements SocketLike {
   }
 }
 
-function harness(token: string | null) {
+function harness(token: string | null, feeds: number[] | null = null) {
   let now = 1_765_119_000_000;
   const timers: Array<{ at: number; fn: () => void; id: number }> = [];
   let next = 1;
@@ -100,7 +101,7 @@ function harness(token: string | null) {
       sockets.push(s);
       return s;
     },
-    auth: async () => (token ? ["pyth-lazer-auth", token] : null),
+    auth: async () => (token ? { protocols: ["pyth-lazer-auth", token], feeds } : null),
     setTimer: (fn, ms) => {
       const id = next++;
       timers.push({ at: now + ms, fn, id });
@@ -204,4 +205,26 @@ test("server token: read, cached until two minutes before expiry, never minted w
     else process.env.PYTH_DATA_KEY = prior;
     resetPythTokenCache();
   }
+});
+
+test("client: only the feeds the plan covers are asked for; nothing covered, no socket", async () => {
+  const h = harness("tok", [922]);
+  h.client.watch("yahoo", "AAPL", () => {});
+  h.client.watch("yahoo", "MSFT", () => {});
+  await h.advance(250);
+  const pyth = h.sockets.find((s) => s.url === STREAM_URLS.pyth)!;
+  pyth.open();
+  assert.deepEqual(JSON.parse(pyth.sent.at(-1)!).priceFeedIds, [922], "MSFT is not in the plan");
+  // A second uncovered symbol sends nothing new.
+  const n = pyth.sent.length;
+  h.client.watch("yahoo", "NVDA", () => {});
+  await h.advance(250);
+  assert.equal(pyth.sent.length, n);
+
+  const h2 = harness("tok", [1]);
+  h2.client.watch("yahoo", "AAPL", () => {});
+  await h2.advance(250);
+  await h2.advance(0);
+  assert.equal(h2.sockets.filter((s) => s.url === STREAM_URLS.pyth).length, 0, "plan covers none of the page's symbols");
+  assert.equal(h2.client.feedState("pyth"), "idle");
 });
