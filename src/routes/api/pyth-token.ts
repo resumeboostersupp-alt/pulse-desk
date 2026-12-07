@@ -13,14 +13,17 @@ export const Route = createFileRoute("/api/pyth-token")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { browserToken, pythLatest, pythKeySet } = await import("@/lib/pyth.server");
+        const { browserToken, pythEntitled, pythLatest, pythKeySet } = await import("@/lib/pyth.server");
         const url = new URL(request.url);
         if (url.searchParams.get("check") === "1") {
           const secret = process.env.CRON_SECRET;
           if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Not allowed", { status: 401 });
           const token = await browserToken();
-          const latest = await pythLatest(CHECK_SYMBOLS);
-          return json({ keySet: pythKeySet(), tokenMinted: token != null, tokenExpiresAt: token ? new Date(token.expiresAt).toISOString() : null, latest: { status: latest.status, error: latest.error, ticks: latest.ticks }, symbols: CHECK_SYMBOLS, at: new Date().toISOString() });
+          const entitled = await pythEntitled();
+          const allowed = new Set(Object.values(entitled.byType).flatMap((t) => t.symbols));
+          const ask = url.searchParams.get("symbols")?.split(",").filter(Boolean).slice(0, 20) ?? CHECK_SYMBOLS.filter((s) => !Object.keys(entitled.byType).length || allowed.has(s));
+          const latest = ask.length ? await pythLatest(ask) : { status: null, ticks: [], error: "none of the check symbols is entitled" };
+          return json({ keySet: pythKeySet(), tokenMinted: token != null, tokenExpiresAt: token ? new Date(token.expiresAt).toISOString() : null, entitled, latest: { status: latest.status, error: latest.error, ticks: latest.ticks }, symbols: ask, at: new Date().toISOString() });
         }
         const site = request.headers.get("sec-fetch-site");
         const origin = request.headers.get("origin") ?? request.headers.get("referer");

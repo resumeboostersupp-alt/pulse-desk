@@ -86,3 +86,25 @@ export async function pythLatest(symbols: readonly string[], opts: { fetch?: Fet
     return { status: null, ticks: [], error: e instanceof Error ? e.message : "request failed" };
   }
 }
+
+/** The feeds this key may read (Pyth's own list, entitled_only), counted by asset type, with up to 40 symbols each. */
+export async function pythEntitled(opts: { fetch?: Fetch } = {}): Promise<{ status: number | null; byType: Record<string, { count: number; symbols: string[] }>; error: string | null }> {
+  const k = key();
+  if (!k) return { status: null, byType: {}, error: `${PYTH_KEY_ENV} is not set` };
+  const f = opts.fetch ?? fetch;
+  try {
+    const res = await f("https://pyth.dourolabs.app/v1/symbols?entitled_only=true", { headers: { Authorization: `Bearer ${k}` }, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) return { status: res.status, byType: {}, error: (await res.text()).slice(0, 300) };
+    const list = (await res.json()) as Array<{ symbol?: string; asset_type?: string; state?: string }>;
+    const byType: Record<string, { count: number; symbols: string[] }> = {};
+    for (const x of Array.isArray(list) ? list : []) {
+      if (x?.state !== "stable" || typeof x.symbol !== "string") continue;
+      const t = (byType[x.asset_type ?? "?"] ??= { count: 0, symbols: [] });
+      t.count++;
+      if (t.symbols.length < 40) t.symbols.push(x.symbol);
+    }
+    return { status: res.status, byType, error: null };
+  } catch (e) {
+    return { status: null, byType: {}, error: e instanceof Error ? e.message : "request failed" };
+  }
+}
