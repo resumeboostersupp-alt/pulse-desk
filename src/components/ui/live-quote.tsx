@@ -4,7 +4,7 @@ import { isLive, pickPrice, sessionLabel, streamStatusText, type ExtraLive, type
 import { streamSourceOf, useStreamPrice, useStreamStats } from "@/lib/use-stream-price";
 import { PriceAt } from "@/components/ui/price-at";
 
-const SOURCE_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stream", coinbase: "Coinbase stream" };
+const SOURCE_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stream", coinbase: "Coinbase stream", pyth: "Pyth Pro stream" };
 
 /**
  * A price that follows the shared stream while it is on screen. It shows "Live" with a pulse while the feed's own
@@ -34,7 +34,7 @@ export function LiveQuote({ id, kind, fallback, digits, className = "", showAge 
       <span className="font-mono tabular-nums">{shown.price != null ? prefix + shown.price.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–"}</span>
       {showAge && (live || staleAge) &&
         (live ? (
-          <span className="inline-flex items-center gap-1 text-xs text-primary" title={`${SOURCE_NAME[source]}: trade at ${new Date(shown.asOf ?? 0).toLocaleTimeString()}`}>
+          <span className="inline-flex items-center gap-1 text-xs text-primary" title={`${SOURCE_NAME[quote?.source ?? source]}: trade at ${new Date(shown.asOf ?? 0).toLocaleTimeString()}`}>
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up motion-reduce:animate-none" aria-hidden="true" />
             Live
           </span>

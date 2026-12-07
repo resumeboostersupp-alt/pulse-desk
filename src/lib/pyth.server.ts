@@ -1,0 +1,88 @@
+// Pyth Pro on the server: the owner's key (PYTH_DATA_KEY, set in Vercel) never leaves this file. Browsers get a token
+// that lasts at most fifteen minutes (POST /auth/token, docs.pyth.network/pro/frontend-auth); one token is minted per
+// server instance and handed out until two minutes before it expires, so visitors cannot make the site mint a token
+// per request. The latest-price read is for the check route (prices side by side with Yahoo's, to confirm units).
+// Nothing here logs or returns the key.
+
+import { PYTH_CHANNEL, PYTH_LATEST_URL, PYTH_TOKEN_URL, readPythMessage, type PythTick } from "./pyth-feeds.ts";
+
+export const PYTH_KEY_ENV = "PYTH_DATA_KEY";
+/** Token lifetime asked for (the service caps it at fifteen minutes). */
+export const TOKEN_TTL_S = 900;
+/** A cached token is replaced this long before it expires, so a socket opened with it has time to sign in. */
+export const TOKEN_MARGIN_MS = 2 * 60_000;
+
+type Fetch = typeof fetch;
+export type BrowserToken = { token: string; expiresAt: number };
+
+let cached: BrowserToken | null = null;
+let inflight: Promise<BrowserToken | null> | null = null;
+
+const key = (): string | null => process.env[PYTH_KEY_ENV]?.trim() || null;
+
+export function pythKeySet(): boolean {
+  return key() != null;
+}
+
+/** For tests: forget the cached token. */
+export function resetPythTokenCache(): void {
+  cached = null;
+  inflight = null;
+}
+
+/** Reads the token service's answer; null when it is not a token. */
+export function readTokenAnswer(body: unknown, now: number): BrowserToken | null {
+  const b = body as { access_token?: unknown; expires_at?: unknown } | null;
+  if (typeof b?.access_token !== "string" || !b.access_token) return null;
+  const at = typeof b.expires_at === "string" ? Date.parse(b.expires_at) : NaN;
+  return { token: b.access_token, expiresAt: Number.isFinite(at) ? at : now + TOKEN_TTL_S * 1000 };
+}
+
+/** The token handed to browsers: the cached one while it has over two minutes left, else a new one. Null with no key. */
+export async function browserToken(opts: { now?: number; fetch?: Fetch } = {}): Promise<BrowserToken | null> {
+  const now = opts.now ?? Date.now();
+  if (cached && cached.expiresAt - now > TOKEN_MARGIN_MS) return cached;
+  const k = key();
+  if (!k) return null;
+  if (inflight) return inflight;
+  const f = opts.fetch ?? fetch;
+  inflight = (async () => {
+    try {
+      const res = await f(PYTH_TOKEN_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${k}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ttl_seconds: TOKEN_TTL_S }),
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      const t = readTokenAnswer(await res.json(), now);
+      if (t) cached = t;
+      return t;
+    } catch {
+      return null;
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
+}
+
+/** The latest prices of these Pyth symbols (e.g. "FX.EUR/USD"), read with the key. Status and ticks; never the key. */
+export async function pythLatest(symbols: readonly string[], opts: { fetch?: Fetch } = {}): Promise<{ status: number | null; ticks: PythTick[]; error: string | null }> {
+  const k = key();
+  if (!k) return { status: null, ticks: [], error: `${PYTH_KEY_ENV} is not set` };
+  const f = opts.fetch ?? fetch;
+  try {
+    const res = await f(PYTH_LATEST_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${k}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: PYTH_CHANNEL, formats: [], parsed: true, jsonBinaryEncoding: "hex", symbols, properties: ["price", "exponent", "marketSession", "feedUpdateTimestamp"] }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    const text = await res.text();
+    if (!res.ok) return { status: res.status, ticks: [], error: text.slice(0, 300) };
+    return { status: res.status, ticks: readPythMessage(text), error: null };
+  } catch (e) {
+    return { status: null, ticks: [], error: e instanceof Error ? e.message : "request failed" };
+  }
+}

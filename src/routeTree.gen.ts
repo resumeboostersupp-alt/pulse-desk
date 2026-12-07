@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
+import { Route as ApiPythTokenRouteImport } from './routes/api/pyth-token'
 import { Route as ApiSnapshotRouteImport } from './routes/api/snapshot'
 import { Route as ApiSourcesRouteImport } from './routes/api/sources'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
@@ -36,6 +37,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
 const ApiMcpRoute = ApiMcpRouteImport.update({
   id: '/api/mcp',
   path: '/api/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPythTokenRoute = ApiPythTokenRouteImport.update({
+  id: '/api/pyth-token',
+  path: '/api/pyth-token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiSnapshotRoute = ApiSnapshotRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
+  '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
+  '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
   '/api/mcp': typeof ApiMcpRoute
+  '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/snapshot': typeof ApiSnapshotRoute
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/api/health'
     | '/api/mcp'
+    | '/api/pyth-token'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/api/health'
     | '/api/mcp'
+    | '/api/pyth-token'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/api/collect'
     | '/api/health'
     | '/api/mcp'
+    | '/api/pyth-token'
     | '/api/snapshot'
     | '/api/sources'
     | '/api/tick'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   ApiCollectRoute: typeof ApiCollectRoute
   ApiHealthRoute: typeof ApiHealthRouteWithChildren
   ApiMcpRoute: typeof ApiMcpRoute
+  ApiPythTokenRoute: typeof ApiPythTokenRoute
   ApiSnapshotRoute: typeof ApiSnapshotRoute
   ApiSourcesRoute: typeof ApiSourcesRoute
   ApiTickRoute: typeof ApiTickRoute
@@ -161,6 +174,13 @@ declare module '@tanstack/react-router' {
       path: '/api/mcp'
       fullPath: '/api/mcp'
       preLoaderRoute: typeof ApiMcpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pyth-token': {
+      id: '/api/pyth-token'
+      path: '/api/pyth-token'
+      fullPath: '/api/pyth-token'
+      preLoaderRoute: typeof ApiPythTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/snapshot': {
@@ -211,6 +231,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCollectRoute: ApiCollectRoute,
   ApiHealthRoute: ApiHealthRouteWithChildren,
   ApiMcpRoute: ApiMcpRoute,
+  ApiPythTokenRoute: ApiPythTokenRoute,
   ApiSnapshotRoute: ApiSnapshotRoute,
   ApiSourcesRoute: ApiSourcesRoute,
   ApiTickRoute: ApiTickRoute,

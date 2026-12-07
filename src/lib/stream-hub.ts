@@ -8,7 +8,8 @@
 //             decoded by live-feed.ts. Each tick carries the trade time and a session field (pre, regular, after hours).
 //   coinbase  wss://ws-feed.exchange.coinbase.com, ticker channel (coins). Each tick carries the trade time.
 
-export type StreamSource = "yahoo" | "coinbase";
+/** "pyth" is the second source behind Yahoo symbols (pyth-feeds.ts); its ticks are delivered under the Yahoo id. */
+export type StreamSource = "yahoo" | "coinbase" | "pyth";
 
 /** A price is shown as "Live" only while its own trade time is this recent. */
 export const STREAM_LIVE_MS = 60_000;
@@ -80,6 +81,8 @@ export function diffSubscriptions(sent: Iterable<string>, wanted: Iterable<strin
 export const FEED_LIMITS: Record<StreamSource, { perSocket: number; maxSockets: number }> = {
   yahoo: { perSocket: 200, maxSockets: 6 },
   coinbase: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
+  // One Pyth socket per tab carries every mapped symbol in one subscription.
+  pyth: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
 };
 
 /**
@@ -219,15 +222,17 @@ export function countLive(quotes: Iterable<StreamQuote>, wanted: { yahoo: Readon
   const coinbase: string[] = [];
   let newest: number | null = null;
   for (const q of quotes) {
-    if (!wanted[q.source].has(q.id)) continue;
+    // A Pyth tick stands for the Yahoo symbol it backs.
+    const side = q.source === "coinbase" ? "coinbase" : "yahoo";
+    if (!wanted[side].has(q.id)) continue;
     if (newest == null || q.receivedAt > newest) newest = q.receivedAt;
     if (!isLive(q, now)) continue;
-    (q.source === "yahoo" ? yahoo : coinbase).push(q.id);
+    (side === "yahoo" ? yahoo : coinbase).push(q.id);
   }
   return { stocks: yahoo.length, coins: coinbase.length, newestTickAt: newest, liveIds: { yahoo: yahoo.sort(), coinbase: coinbase.sort() } };
 }
 
-const FEED_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stock stream", coinbase: "Coinbase coin stream" };
+const FEED_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stock stream", coinbase: "Coinbase coin stream", pyth: "Pyth stream" };
 
 function agoText(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -262,7 +267,8 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
   const parts: string[] = [];
   if (stocks) parts.push(`${stocks} ${stocks === 1 ? "stock" : "stocks"}`);
   if (coins) parts.push(`${coins} ${coins === 1 ? "coin" : "coins"}`);
-  const head = parts.length ? `Live: ${parts.join(", ")} streaming` : "Live: nothing streaming";
+  const viaPyth = stats.feeds.pyth === "up" && stocks > 0 ? " (Yahoo and Pyth)" : "";
+  const head = parts.length ? `Live: ${parts.join(", ")} streaming${viaPyth}` : "Live: nothing streaming";
   const tail = newest != null ? ` · last tick ${agoText(now - newest)}` : "";
   return { text: head + tail, problems };
 }

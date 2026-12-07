@@ -56,7 +56,7 @@ export function useStreamPrice(id: string | null | undefined, source: StreamSour
   return id ? quote : null;
 }
 
-const EMPTY: StreamStats = { stocks: 0, coins: 0, wantedStocks: 0, wantedCoins: 0, newestTickAt: null, feeds: { yahoo: "idle", coinbase: "idle" }, liveIds: { yahoo: [], coinbase: [] }, sockets: { yahoo: [], coinbase: [] }, overflow: { yahoo: 0, coinbase: 0 } };
+const EMPTY: StreamStats = { stocks: 0, coins: 0, wantedStocks: 0, wantedCoins: 0, newestTickAt: null, feeds: { yahoo: "idle", coinbase: "idle", pyth: "idle" }, liveIds: { yahoo: [], coinbase: [] }, sockets: { yahoo: [], coinbase: [], pyth: [] }, overflow: { yahoo: 0, coinbase: 0, pyth: 0 } };
 
 export function useStreamStats(): { stats: StreamStats; now: number } {
   const [state, setState] = useState<{ stats: StreamStats; now: number }>({ stats: EMPTY, now: 0 });

@@ -765,7 +765,10 @@ export function Desk() {
     return () => window.removeEventListener("keydown", shut);
   }, [moreOpen]);
   const here = NAV.find((group) => group.items.some((item) => item.id === tab));
-  const tapeLine = liveIds.length ? `${liveIds.length} markets streaming` : tape === "live" ? "Connected · markets closed" : "No live tape";
+  // Whether US stocks trade now, by the exchange calendar: before the first tick arrives the header says it is waiting,
+  // never "closed" during the session (it said "Closed" for the first seconds after every load at 9:54 AM on 12-07).
+  const stocksOpen = isMarketOpen(Date.now());
+  const tapeLine = liveIds.length ? `${liveIds.length} markets streaming` : tape === "live" ? (stocksOpen ? "Connected · waiting for the first trade" : "Connected · markets closed") : "No live tape";
   // The header's stream line counts the board's own sockets and the shared stream (stream-client.ts) once each.
   const boardLive = (() => {
     const live = new Set(liveIds);
@@ -812,7 +815,7 @@ export function Desk() {
             <span className="block text-base font-semibold tracking-tight">Pulse Desk</span>
             <StreamStatusLine extra={boardLive} />
             {(tape === "down" || socket === "down") && <span className="block text-xs text-down">{tape === "down" ? "Board stock stream" : "Board coin stream"} down, reconnecting — board prices fall back to a 15-second poll</span>}
-            {!liveIds.length && tape === "live" && <span className="block font-mono text-xs text-muted">{tapeLine}</span>}
+            {!liveIds.length && tape === "live" && <span className="block font-mono text-xs text-muted" suppressHydrationWarning>{tapeLine}</span>}
           </span>
         </button>
         <nav aria-label="Sections" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3">
@@ -842,9 +845,9 @@ export function Desk() {
               <MarketSearch board={board ?? []} onPick={openMarket} />
             </div>
             <HealthDot onOpen={() => go("report")} />
-            <span className="hidden items-center gap-2 font-mono text-xs text-muted sm:flex">
+            <span className="hidden items-center gap-2 font-mono text-xs text-muted sm:flex" suppressHydrationWarning>
               <span className={`h-2 w-2 rounded-full ${liveIds.length ? "bg-up" : "bg-muted"}`} />
-              {liveIds.length ? "Live" : "Closed"}
+              {liveIds.length ? "Live" : stocksOpen ? "Connecting…" : "Closed"}
             </span>
             <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border text-muted hover:text-fg">
               <RefreshCw size={16} className={busy ? "animate-spin" : ""} />

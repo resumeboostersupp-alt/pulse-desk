@@ -30,7 +30,7 @@ export type Connection = {
   /** The environment variable holding this source's key, or null when it needs none. */
   needsKey: string | null;
   /** How a key travels on the probe: as this query parameter, or in this header. Only with needsKey. */
-  keyIn?: { query: string } | { header: string };
+  keyIn?: { query: string } | { header: string; prefix?: string };
   /** The file that reads this source (the first, when several do). */
   file: string;
   /** Asked only through the site's paced queue (bets-guard hostTurn) and never while it is cooling off. */
@@ -92,6 +92,7 @@ export const CONNECTIONS: Connection[] = [
   { id: "bybit", name: "Bybit (open interest and account ratio)", host: "api.bybit.com", probe: "https://api.bybit.com/v5/market/open-interest?category=linear&symbol=BTCUSDT&intervalTime=1d&limit=1", needsKey: null, file: "src/lib/outside/bybit-positioning.ts", noProbe: "Bybit refuses this server's country; switched off unless PULSE_BYBIT_ON=1" },
 
   // ------------------------------------------------------------ sources that need a free key
+  { id: "pyth-pro", name: "Pyth Pro (real-time stocks, currencies, yields)", host: "pyth-lazer-0.dourolabs.app", probe: "https://pyth-lazer-0.dourolabs.app/v1/latest_price", method: "POST", body: '{"channel":"fixed_rate@200ms","formats":[],"parsed":true,"jsonBinaryEncoding":"hex","symbols":["FX.EUR/USD"],"properties":["price","exponent"]}', contentType: "application/json", needsKey: "PYTH_DATA_KEY", keyIn: { header: "Authorization", prefix: "Bearer " }, file: "src/lib/pyth.server.ts" },
   { id: "the-odds-api", name: "The Odds API", host: "api.the-odds-api.com", probe: "https://api.the-odds-api.com/v4/sports", needsKey: "THE_ODDS_API_KEY", keyIn: { header: "x-api-key" }, file: "src/lib/outside/the-odds-api.ts", everyHours: 12 },
   { id: "eia", name: "US Energy Information Administration", host: "api.eia.gov", probe: "https://api.eia.gov/v2/", needsKey: "EIA_API_KEY", keyIn: { query: "api_key" }, file: "src/lib/outside/eia-energy.ts", everyHours: 12 },
   { id: "bea-api", name: "Bureau of Economic Analysis API", host: "apps.bea.gov", probe: "https://apps.bea.gov/api/data/?method=GETDATASETLIST&ResultFormat=JSON", needsKey: "BEA_API_KEY", keyIn: { query: "UserID" }, file: "src/lib/outside/bea-releases.ts", everyHours: 12 },
@@ -260,6 +261,7 @@ export const KEYED: KeyedSource[] = [
   { env: "ALPHA_VANTAGE_API_KEY", name: "Alpha Vantage", signup: "https://www.alphavantage.co/support/#api-key", freeTier: "Free for personal, non-commercial use: 25 requests a day. The site uses at most 20.", unlocks: "A company's whole record of beating or missing earnings estimates, on earnings questions." },
   { env: "COINGECKO_DEMO_API_KEY", name: "CoinGecko (Demo key)", signup: "https://www.coingecko.com/en/developers/dashboard", freeTier: "Free Demo plan: 10,000 calls a month, attribution required. The site uses at most 300 a day.", unlocks: "Bitcoin dominance, market caps and coin rankings on the questions that settle on them." },
   { env: "NYT_API_KEY", name: "New York Times Article Search", signup: "https://developer.nytimes.com/get-started", freeTier: "Free; about 500 requests a day. The site uses at most 400.", unlocks: "New York Times headlines in the media box under each bet." },
+  { env: "PYTH_DATA_KEY", name: "Pyth Pro", signup: "https://www.pyth.network/pricing", freeTier: "The owner's Pyth Pro key; the browser gets a token of at most fifteen minutes from the site, never the key.", unlocks: "A second real-time stream behind Yahoo's: US stocks and funds (including overnight trading) and the main currency pairs." },
   { env: "GNEWS_API_KEY", name: "GNews", signup: "https://gnews.io/register", freeTier: "Free for personal, non-commercial projects: 100 requests a day, articles 12 hours behind.", unlocks: "Headlines from many more outlets in the media box under each bet." },
   { env: "TIINGO_API_TOKEN", name: "Tiingo (research only)", signup: "https://www.tiingo.com/", freeTier: "Free for your own internal use only: 50 requests an hour, 500 different symbols a month. Its data may not be shown on the site.", unlocks: "Daily prices for companies that no longer trade, for testing stock rules without survivor bias. Used by research scripts on this computer only, never on a page." },
   { env: "SEC_CONTACT", name: "SEC EDGAR (a contact address, not a key)", signup: "https://www.sec.gov/os/accessing-edgar-data", freeTier: "No sign-up. The SEC asks automated readers to name a contact email in each request.", unlocks: "Company filings and filed figures are requested the way the SEC asks, instead of with a placeholder address." },

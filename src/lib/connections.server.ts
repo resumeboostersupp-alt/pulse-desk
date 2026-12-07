@@ -73,7 +73,7 @@ async function probe(c: Connection, prev: ConnResult | undefined): Promise<ConnR
   const headers: Record<string, string> = { "User-Agent": c.ua ?? "PulseDesk/1.0", Accept: "*/*" };
   if (c.contentType) headers["Content-Type"] = c.contentType;
   if (key && c.keyIn) {
-    if ("header" in c.keyIn) headers[c.keyIn.header] = key;
+    if ("header" in c.keyIn) headers[c.keyIn.header] = (c.keyIn.prefix ?? "") + key;
     else target = `${url}${url.includes("?") ? "&" : "?"}${encodeURIComponent(c.keyIn.query)}=${encodeURIComponent(key)}`;
   }
   const started = Date.now();

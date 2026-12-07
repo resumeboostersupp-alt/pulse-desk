@@ -80,7 +80,7 @@ test("pickPrice keeps the page's price when it is newer than the last tick", () 
   assert.deepEqual(pickPrice(q({ asOf: 1, price: 10 }), null), { price: 10, asOf: 1, from: "stream" });
 });
 
-const stats = (over: Partial<StreamStats>): StreamStats => ({ stocks: 0, coins: 0, wantedStocks: 0, wantedCoins: 0, newestTickAt: null, feeds: { yahoo: "idle", coinbase: "idle" }, liveIds: { yahoo: [], coinbase: [] }, ...over });
+const stats = (over: Partial<StreamStats>): StreamStats => ({ stocks: 0, coins: 0, wantedStocks: 0, wantedCoins: 0, newestTickAt: null, feeds: { yahoo: "idle", coinbase: "idle", pyth: "idle" }, liveIds: { yahoo: [], coinbase: [] }, ...over });
 
 test("countLive counts only wanted symbols with fresh trades", () => {
   const now = 100_000;
@@ -90,14 +90,14 @@ test("countLive counts only wanted symbols with fresh trades", () => {
 });
 
 test("status line merges the board's sockets without double counting and names a failed feed", () => {
-  const s = stats({ liveIds: { yahoo: ["AAPL", "SPY"], coinbase: ["BTC-USD"] }, newestTickAt: 9_000, wantedStocks: 2, wantedCoins: 1, feeds: { yahoo: "up", coinbase: "up" } });
+  const s = stats({ liveIds: { yahoo: ["AAPL", "SPY"], coinbase: ["BTC-USD"] }, newestTickAt: 9_000, wantedStocks: 2, wantedCoins: 1, feeds: { yahoo: "up", coinbase: "up", pyth: "idle" } });
   assert.deepEqual(streamStatusText(s, 10_000, { stocks: ["SPY", "QQQ"], coins: [], newestTickAt: 8_000 }), { text: "Live: 3 stocks, 1 coin streaming · last tick 1 s ago", problems: [] });
-  const down = stats({ wantedStocks: 3, feeds: { yahoo: "down", coinbase: "idle" } });
+  const down = stats({ wantedStocks: 3, feeds: { yahoo: "down", coinbase: "idle", pyth: "idle" } });
   const line = streamStatusText(down, 0);
   assert.equal(line.text, "Live: nothing streaming");
   assert.deepEqual(line.problems, ["Yahoo stock stream down, reconnecting — stock prices fall back to a 15-second poll"]);
-  assert.match(streamStatusText(stats({ wantedCoins: 1, feeds: { yahoo: "idle", coinbase: "gave up" } }), 0).problems[0], /Coinbase coin stream stopped answering/);
-  assert.deepEqual(streamStatusText(stats({ feeds: { yahoo: "down", coinbase: "down" } }), 0).problems, [], "a feed nobody asked for is not reported");
+  assert.match(streamStatusText(stats({ wantedCoins: 1, feeds: { yahoo: "idle", coinbase: "gave up", pyth: "idle" } }), 0).problems[0], /Coinbase coin stream stopped answering/);
+  assert.deepEqual(streamStatusText(stats({ feeds: { yahoo: "down", coinbase: "down", pyth: "idle" } }), 0).problems, [], "a feed nobody asked for is not reported");
 });
 
 test("planLanes keeps symbols in place, fills emptied room first, opens another socket only when full", () => {
@@ -135,6 +135,6 @@ test("a feed's state reports a socket that is down before the ones that are up",
 });
 
 test("the status line names symbols past the sockets' room", () => {
-  const line = streamStatusText(stats({ wantedStocks: 1300, overflow: { yahoo: 100, coinbase: 0 }, feeds: { yahoo: "up", coinbase: "idle" } }), 0);
+  const line = streamStatusText(stats({ wantedStocks: 1300, overflow: { yahoo: 100, coinbase: 0, pyth: 0 }, feeds: { yahoo: "up", coinbase: "idle", pyth: "idle" } }), 0);
   assert.deepEqual(line.problems, ["100 stocks are past what the Yahoo stock stream carries — their prices fall back to a 15-second poll"]);
 });

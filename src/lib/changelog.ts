@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Pyth Pro joins the live prices, and live pages fill faster",
+    changes: [
+      { kind: "data", text: "Pyth Pro (the site's own key) now streams alongside Yahoo. Whenever a page shows a US stock or fund Pyth carries (1,056 of them) or one of its 39 main currency pairs, the browser also asks Pyth, through one connection per tab, and shows whichever trade is newer. Pyth also covers overnight trading (8 PM to 4 AM ET), which Yahoo's stream does not; those trades are labelled. The key stays on the site's server: the browser gets a sign-in token that lasts at most fifteen minutes. A Pyth price that was only carried forward keeps the time it last changed, so it is never shown as a fresh trade. Futures, gold, oil and indexes stay on their own sources, because Pyth's gold is spot gold, not the future, and its oil feeds are inactive." },
+      { kind: "fix", text: "Header: in the first seconds after a page loads during market hours it said \"Closed\" until the first trade arrived. It now says \"Connecting…\" while US stocks are trading, and \"Closed\" only when they are not." },
+      { kind: "fix", text: "Live tab, top strip: when the first batch of prices got no answer, the futures, VIX, 10-year yield, oil and gold tiles said \"no price yet\" for about 30 seconds after every load. Symbols with no answer are now asked again three seconds later." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Real-time prices on more tabs, through one shared stream per browser tab",
     changes: [
       { kind: "feature", text: "The Live page, the top price strip, Under $10 and the model portfolio now take their streamed prices from the same shared stream as the rest of the site, instead of opening their own connections. Two pages or rows showing the same symbol share one subscription. Their behaviour is unchanged: pre-market, after-hours and overnight trades are labelled, and any price without a recent streamed trade is still filled by the 15-second poll and shows its age." },

@@ -35,6 +35,8 @@ export type { SocketState };
 
 /** How often the fallback poll looks for symbols that need a price. */
 export const POLL_EVERY_MS = 15_000;
+/** After first paint, symbols with no answer are asked again this soon. */
+export const FIRST_RETRY_MS = 3_000;
 /** Symbols in one poll call. The server splits them into Yahoo requests of 20. */
 export const POLL_BATCH = 200;
 /** How often coins with no recent tick are refilled from Coinbase's 24-hour summary. */
@@ -172,6 +174,10 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
         // A symbol the feed answered for but does not know is not asked for again for ten minutes. A symbol whose
         // request failed (timeout, server error, refusal) is not in missing and is simply asked again next round.
         for (const id of snap.missing) if (!snap.refused) lastPolled.current.set(id, at + 10 * 60_000);
+        // A batch that got no answer (a cold server, a slow upstream) is asked again on the next round, a few seconds
+        // later, not after the 30-second wait: on 12-07 the Live tab's futures, VIX, yield, oil and gold tiles sat on
+        // "no price yet" for 30 s after every load.
+        if (!snap.refused) for (const id of snap.failed ?? []) lastPolled.current.delete(id);
         for (const q of snap.quotes) {
           meta.current.set(q.id, { type: q.type, name: q.name });
           if (q.windows.length) windows.current.set(q.id, { list: q.windows, fetchedAt: snap.fetchedAt });
@@ -195,9 +201,12 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
       }
     };
     void tick(true);
+    // One quick follow-up after first paint picks up anything whose batch failed.
+    const retry = window.setTimeout(() => void tick(false), FIRST_RETRY_MS);
     const id = window.setInterval(() => void tick(false), POLL_EVERY_MS);
     return () => {
       cancelled = true;
+      window.clearTimeout(retry);
       window.clearInterval(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

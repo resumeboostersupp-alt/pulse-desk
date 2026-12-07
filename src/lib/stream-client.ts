@@ -11,11 +11,13 @@
 
 import { readFrame } from "./live-feed.ts";
 import { afterClose, readCoinbaseFrame, type SocketHealth } from "./live-hub.ts";
+import { PYTH_STREAM_URL, pythIdFor, pythSubscriptionFrames, readPythMessage } from "./pyth-feeds.ts";
 import { countLive, diffSubscriptions, FEED_LIMITS, feedStateOf, newerQuote, planLanes, subscriptionFrames, SubscriptionBook, type FeedState, type StreamQuote, type StreamSource, type StreamStats } from "./stream-hub.ts";
 
 export const STREAM_URLS: Record<StreamSource, string> = {
   yahoo: "wss://streamer.finance.yahoo.com/?version=2",
   coinbase: "wss://ws-feed.exchange.coinbase.com",
+  pyth: PYTH_STREAM_URL,
 };
 
 /** The part of a WebSocket the client uses. */
@@ -30,7 +32,12 @@ export type SocketLike = {
 };
 
 export type ClientDeps = {
-  open: (url: string) => SocketLike;
+  open: (url: string, protocols?: string[]) => SocketLike;
+  /**
+   * The socket protocols that carry a feed's sign-in, or null when the feed cannot sign in (no key on the site). Only
+   * Pyth asks: its short-lived token comes from the site's server, never the key itself. Without this, Pyth stays off.
+   */
+  auth?: (source: StreamSource) => Promise<string[] | null>;
   setTimer: (fn: () => void, ms: number) => unknown;
   clearTimer: (handle: unknown) => void;
   now: () => number;
@@ -84,8 +91,11 @@ export class StreamClient {
   constructor(deps: ClientDeps) {
     this.deps = deps;
     const feed = (source: StreamSource): Feed => ({ source, lanes: [], overflow: [], flush: null, idle: null });
-    this.feeds = { yahoo: feed("yahoo"), coinbase: feed("coinbase") };
+    this.feeds = { yahoo: feed("yahoo"), coinbase: feed("coinbase"), pyth: feed("pyth") };
   }
+
+  /** The previous-close base last sent by Yahoo for a symbol, so a Pyth tick can carry a day change too. */
+  private bases = new Map<string, number>();
 
   private limits(source: StreamSource) {
     return this.deps.limits?.[source] ?? FEED_LIMITS[source];
@@ -103,6 +113,12 @@ export class StreamClient {
     set.add(listener);
     this.book.add(source, id);
     this.schedule(source);
+    // A Yahoo symbol Pyth carries (the same instrument) is asked of Pyth too, when Pyth can sign in.
+    const backed = source === "yahoo" && this.deps.auth != null && pythIdFor(id) != null;
+    if (backed) {
+      this.book.add("pyth", id);
+      this.schedule("pyth");
+    }
     let done = false;
     return () => {
       if (done) return;
@@ -111,6 +127,10 @@ export class StreamClient {
       if (!set!.size && this.listeners.get(k) === set) this.listeners.delete(k);
       this.book.remove(source, id);
       this.schedule(source);
+      if (backed) {
+        this.book.remove("pyth", id);
+        this.schedule("pyth");
+      }
     };
   }
 
@@ -171,9 +191,9 @@ export class StreamClient {
       ...live,
       wantedStocks: wanted.yahoo.size,
       wantedCoins: wanted.coinbase.size,
-      feeds: { yahoo: this.feedState("yahoo"), coinbase: this.feedState("coinbase") },
-      sockets: { yahoo: this.socketStates("yahoo"), coinbase: this.socketStates("coinbase") },
-      overflow: { yahoo: this.feeds.yahoo.overflow.length, coinbase: this.feeds.coinbase.overflow.length },
+      feeds: { yahoo: this.feedState("yahoo"), coinbase: this.feedState("coinbase"), pyth: this.feedState("pyth") },
+      sockets: { yahoo: this.socketStates("yahoo"), coinbase: this.socketStates("coinbase"), pyth: this.socketStates("pyth") },
+      overflow: { yahoo: this.feeds.yahoo.overflow.length, coinbase: this.feeds.coinbase.overflow.length, pyth: 0 },
     };
   }
 
@@ -204,7 +224,7 @@ export class StreamClient {
     if (!this.paused) return;
     this.paused = false;
     // Sockets given up on get a fresh start when the tab comes back (pause dropped them).
-    for (const source of ["yahoo", "coinbase"] as const) this.schedule(source);
+    for (const source of ["yahoo", "coinbase", "pyth"] as const) this.schedule(source);
   }
 
   private schedule(source: StreamSource) {
@@ -275,6 +295,13 @@ export class StreamClient {
   private sendDiff(feed: Feed, lane: Lane, wanted: string[]) {
     const change = diffSubscriptions(lane.sent, wanted);
     if (!change.add.length && !change.drop.length) return;
+    if (feed.source === "pyth") {
+      // Pyth takes the whole list in one subscription, replaced when the list changes.
+      const ids = wanted.map((id) => pythIdFor(id)).filter((n): n is number => n != null);
+      for (const frame of pythSubscriptionFrames(ids, lane.sent.size > 0)) lane.ws!.send(frame);
+      lane.sent = new Set(wanted);
+      return;
+    }
     for (const frame of subscriptionFrames(feed.source, change)) lane.ws!.send(frame);
     for (const id of change.drop) lane.sent.delete(id);
     for (const id of change.add) lane.sent.add(id);
@@ -306,12 +333,39 @@ export class StreamClient {
   }
 
   private connect(feed: Feed, lane: Lane) {
-    let ws: SocketLike;
     lane.sent.clear();
     lane.gotData = false;
     lane.openedAt = 0;
+    if (feed.source !== "pyth") {
+      this.openLane(feed, lane);
+      return;
+    }
+    // Pyth signs in with a token from the site's server first. No token (no key, or the server refused): left off.
+    const auth = this.deps.auth;
+    if (!auth) return;
+    this.setState(lane, "connecting");
+    const pending = {};
+    lane.retry = pending;
+    auth("pyth").then(
+      (protocols) => {
+        if (lane.retry !== pending) return;
+        lane.retry = null;
+        if (this.paused || !feed.lanes.includes(lane) || !lane.ids.length) return this.setState(lane, "idle");
+        if (!protocols) return this.setState(lane, "gave up");
+        this.openLane(feed, lane, protocols);
+      },
+      () => {
+        if (lane.retry !== pending) return;
+        lane.retry = null;
+        this.closed(feed, lane);
+      },
+    );
+  }
+
+  private openLane(feed: Feed, lane: Lane, protocols?: string[]) {
+    let ws: SocketLike;
     try {
-      ws = this.deps.open(STREAM_URLS[feed.source]);
+      ws = protocols ? this.deps.open(STREAM_URLS[feed.source], protocols) : this.deps.open(STREAM_URLS[feed.source]);
     } catch {
       this.closed(feed, lane);
       return;
@@ -353,6 +407,7 @@ export class StreamClient {
   /** Reads one frame; returns true when it carried a usable price. */
   take(source: StreamSource, data: string): boolean {
     const now = this.deps.now();
+    if (source === "pyth") return this.takePyth(data, now);
     let quote: StreamQuote | null = null;
     if (source === "yahoo") {
       const t = readFrame(data);
@@ -363,11 +418,39 @@ export class StreamClient {
       if (t && t.time != null) quote = { id: t.id, source, price: t.price, asOf: t.time, receivedAt: now, session: null, change: t.open24h ? t.price / t.open24h - 1 : null };
     }
     if (!quote) return false;
-    const k = this.qkey(source, quote.id);
+    if (source === "yahoo" && quote.change != null && quote.change > -0.999) {
+      const base = quote.price / (1 + quote.change);
+      if (Number.isFinite(base) && base > 0) this.bases.set(quote.id, base);
+    }
+    this.deliver(this.qkey(source, quote.id), quote);
+    return true;
+  }
+
+  private deliver(k: string, quote: StreamQuote) {
     const kept = newerQuote(this.quotes.get(k), quote);
     this.quotes.set(k, kept);
     if (kept === quote) for (const fn of [...(this.listeners.get(k) ?? [])]) fn(quote);
-    return true;
+  }
+
+  /** A Pyth message: each feed's tick goes to the Yahoo symbols it backs, under their Yahoo key, marked as from Pyth. */
+  private takePyth(data: string, now: number): boolean {
+    const ticks = readPythMessage(data);
+    if (!ticks.length) return false;
+    const byFeed = new Map<number, string[]>();
+    for (const id of this.book.wanted("pyth")) {
+      const f = pythIdFor(id);
+      if (f != null) byFeed.set(f, [...(byFeed.get(f) ?? []), id]);
+    }
+    let used = false;
+    for (const t of ticks) {
+      for (const id of byFeed.get(t.feedId) ?? []) {
+        const base = this.bases.get(id);
+        const quote: StreamQuote = { id, source: "pyth", price: t.price, asOf: t.asOf, receivedAt: now, session: t.session, change: base ? t.price / base - 1 : null };
+        this.deliver(this.qkey("yahoo", id), quote);
+        used = true;
+      }
+    }
+    return used;
   }
 }
 
@@ -378,7 +461,18 @@ export function sharedStreamClient(): StreamClient | null {
   if (typeof window === "undefined" || typeof WebSocket === "undefined") return null;
   if (shared) return shared;
   const client = new StreamClient({
-    open: (url) => new WebSocket(url) as unknown as SocketLike,
+    open: (url, protocols) => (protocols ? new WebSocket(url, protocols) : new WebSocket(url)) as unknown as SocketLike,
+    // Pyth signs in with ["pyth-lazer-auth", token]; the token comes from the site's server (api/pyth-token).
+    auth: async () => {
+      try {
+        const res = await fetch("/api/pyth-token", { cache: "no-store", credentials: "same-origin" });
+        if (res.status !== 200) return null;
+        const body = (await res.json()) as { token?: unknown };
+        return typeof body.token === "string" && body.token ? ["pyth-lazer-auth", body.token] : null;
+      } catch {
+        return null;
+      }
+    },
     setTimer: (fn, ms) => window.setTimeout(fn, ms),
     clearTimer: (h) => window.clearTimeout(h as number),
     now: () => Date.now(),
