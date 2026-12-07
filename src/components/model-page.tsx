@@ -12,6 +12,7 @@ import { archiveAtlas } from "@/lib/archive-atlas-results";
 import { SOURCES_MISSING, SOURCES_USED, type SourceGap } from "@/lib/sources";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
+import { RegisterLead } from "@/components/proof-tabs";
 import { Status } from "@/components/ui/status";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { KIND_MEANING, kindOf, type SourceKind } from "@/components/ui/source-kind";
@@ -185,6 +186,7 @@ export function ModelPage() {
         </nav>
       </Panel>
 
+      {register !== undefined && <RegisterLead forModel given={register} />}
       <HowSection />
       <ModelCards tests={tests} />
       <AccuracySection tests={tests} />

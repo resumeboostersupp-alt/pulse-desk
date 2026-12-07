@@ -6,6 +6,8 @@ import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type Mode
 import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
 import { PAPER_START, paperNow, type PaperAccount } from "@/lib/paper-account";
 import { Pill } from "@/components/ui/pill";
+import { AnswerLine } from "@/components/ui/answer-line";
+import { moversSince } from "@/lib/proof-tabs";
 import { wordIs } from "@/lib/verdict-words";
 import { StockFactsFor } from "@/components/stock-facts";
 
@@ -156,7 +158,10 @@ function HoldingsTable({ rows, live, topTenth, topFifth, asOf, paper }: { rows: 
                 <td className="py-1.5 pr-3">
                   <span className="font-mono">{r.symbol}</span>
                   <span className="block max-w-[14rem] truncate text-xs text-muted" title={r.name}>{r.name}</span>
-                  <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[16rem]" />
+                  <details className="mt-1 max-w-[16rem] text-xs">
+                    <summary className="cursor-pointer text-muted">Stored facts</summary>
+                    <StockFactsFor symbol={r.symbol} className="mt-1" />
+                  </details>
                 </td>
                 <td className="py-1.5 pr-3 text-xs">{r.sector}</td>
                 <td className="py-1.5 pr-3 font-mono text-xs">{monthName(r.bought)}</td>
@@ -453,14 +458,24 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">The model stock portfolio: what the rule holds now</h2>
-          <div className="flex flex-wrap gap-2">
-            {words && <Pill tone={words.tone} dot>{words.text}</Pill>}
-            {forward && <Pill tone={forward.status === "PASS" ? "up" : "muted"} dot>{FORWARD_WORDS[forward.status]}</Pill>}
-          </div>
-        </div>
+        <h2 className="text-lg font-semibold">The model stock portfolio: what the rule holds now</h2>
         <p className="mt-1 text-sm text-muted">The {MODEL_RULE.slots} stocks one fixed rule holds now, reviewed each month-end.</p>
+        {history && (() => {
+          // Since the month-end the rule last set its holdings: the biggest movers at the latest prices (a description).
+          const m = liveBoard ? moversSince(rows, (sym) => liveMap?.[sym]?.price ?? null, 3) : null;
+          const list = (xs: Array<{ symbol: string; move: number }>) => xs.map((x) => `${x.symbol} ${signed(x.move)}`).join(", ");
+          const moved = m && m.priced ? ` Since the ${monthName(liveBoard!.asOf!)} month-end: ${m.best.length ? `best ${list(m.best)}` : "none up"}; ${m.worst.length ? `worst ${list(m.worst)}` : "none down"} (${m.priced} of ${rows.length} priced).` : "";
+          const latest = m && m.priced ? Math.max(...rows.map((r) => liveMap?.[r.symbol]?.asOf ?? 0)) : 0;
+          return (
+            <AnswerLine
+              className="mt-3"
+              trust={wordIs(history.verdict, "passNoEdgeVoid", "PASS") ? "passed" : wordIs(history.verdict, "passNoEdgeVoid", "VOID") ? "untested" : "no edge"}
+              sentence={`${words?.text ?? "–"}, so this is only what the rule holds, not a pick.${forward ? ` ${FORWARD_WORDS[forward.status]}.` : ""}${moved}`}
+              source={m && m.priced ? "the site's price feed (live in market hours, else the last print)" : "the rule's stored month-end holdings"}
+              asOf={latest > 0 ? time(latest) : liveBoard?.updatedAt ? liveBoard.updatedAt.slice(0, 10) : null}
+            />
+          );
+        })()}
         <Fold summary="How this works" hint="the rule, how long holdings stay, limits" className="mt-3" inset>
         <p className="text-sm text-muted">
           One fixed rule, written down before it was run. At each month-end it ranks every stock in the site's list (US stocks worth $1 billion or more) by its gain over the twelve months ending a month earlier, and holds {MODEL_RULE.slots} of them in equal amounts, at most {MODEL_RULE.maxPerSector} from one sector.

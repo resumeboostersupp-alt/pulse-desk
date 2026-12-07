@@ -54,6 +54,25 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Economy, Macro, News, Holdings, What works, Portfolio, $1K challenge, Model, Record, Tests, Sources and Changelog: a plain lead on each and the fixes found",
+    changes: [
+      { kind: "fix", text: "Economy: the World economy panel showed the OECD's leading indicators but a dash for unemployment and for consumer prices, because those two tables failed on one read and the page then waited a day. A table that fails is now asked once more; if it still fails, its last good rows stay (each with its month), and the feed is read again after two hours instead of a day." },
+      { kind: "feature", text: "Economy: an answer line leads the page (the next release, when, the crowd's pick and whether a named outside source agrees, marked Untested because neither has a scored record on releases yet), and a short table lists the next eight releases soonest first with their countdown, the crowd's pick, any outside source's own pick and contracts traded." },
+      { kind: "feature", text: "Macro tests: an answer line says which written-down states are on now and that none of them moved markets the same way in both halves of history, so none is a call (Tested, no edge), with the date of the newest reading." },
+      { kind: "feature", text: "News: a \"Most named in the last 24 hours\" row ranks the companies (named by exchange and ticker) and coins in the most stories over the last day; tap one to see its stories. It counts stories and is not a signal." },
+      { kind: "fix", text: "News: the source picker no longer pushes the page sideways on a phone; the filters sit two to a row there." },
+      { kind: "feature", text: "Holdings: an Add a holding box on the page itself. Type a symbol or name, pick the market, and add it at the price paid (filled in with the board's latest price and its time, which you can change). Before, the only way was to find the market at the top of the page and press I hold this, and the page did not say so outside a folded note." },
+      { kind: "feature", text: "What works: an answer line says what the tested uptrend rule holds (2 of 9 funds at the Dec 7 close), the share in cash, and which funds would change if the month ended at the last close (SPY is held but now below its line). It is marked Passed a test, with the reminder that what passed is smaller falls, not higher returns. The funds table turns into cards on a phone, and each room-to-the-line figure carries ▲ or ▼ and says when the reading would change at the next check." },
+      { kind: "feature", text: "Portfolio: an answer line replaces the two badges (which pushed the page sideways on a phone): did not beat owning every stock on its registered test, so the list is only what the rule holds; the forward record's state; and the best and worst holdings since the month-end at the latest prices, with their time. Each stock's stored facts (halts, short selling, analysts and insiders) fold under \"Stored facts\" instead of filling the table." },
+      { kind: "fix", text: "$1K challenge: the page now checks the pretend account against the fund rule's reading. It holds IWM, EFA and DBC, which the rule put in cash at the November month-end check, so a note says plainly that the account is out of step with the rule until its next re-set. An answer line leads the page: what it is worth, since when, against the yardstick, and that a handful of sessions is far too few to mean anything." },
+      { kind: "feature", text: "Model and Tests: a short lead counts the register (how many tests passed, passed in part, did not pass, were too few to tell or are still collecting) and names the newest ones that passed outright, read from each test's results file." },
+      { kind: "feature", text: "Record: a plain line says what the page is and which kinds of estimate have the most graded; the by-kind table fits a phone and says that \"Happened\" is not a score on its own." },
+      { kind: "feature", text: "Sources: one plain sentence leads, the method note is folded, and each group of sources opens with a tap (with its count and how many have a limit); a filter opens every group with a match. Long notes no longer push the page sideways on a phone." },
+      { kind: "feature", text: "Changelog: a find box, the updates grouped by day with their counts, and only the newest twelve updates shown until you ask for older ones (the page had grown past a quarter of a million characters)." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crypto: a ranking of who is building the most",
     changes: [
       { kind: "feature", text: "The Crypto tab's developer section now ranks the coins by how much work goes into their public code: overall (the coding activity score), commits, people coding, work done (pull requests merged and issues closed), or fastest growing. Each line shows the coin's rank, a bar and the figures behind it, and every row of the table carries its overall rank. It ranks the code, not the price: the registered test found coding activity does not reliably call the price." },

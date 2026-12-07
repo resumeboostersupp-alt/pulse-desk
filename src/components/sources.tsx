@@ -104,9 +104,12 @@ export function SourcesPage() {
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Sources</p>
         <h1 className="mt-1 text-2xl font-semibold">{used} sources in use, {SOURCES_MISSING.length} free ones not used yet</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
-          Everything on this site comes from free, public data. The count is every outside address the site reads, the same list the source watch below checks. After the watch, the sources are grouped by what they feed, with where each falls short. Below that are the free sources the site does not read yet, with what each would let it test. More data does not by itself make a prediction better: a new source earns a place only when a rule built on it clears the same bar as everything else.
-        </p>
+        <p className="mt-2 max-w-3xl text-sm text-muted">Where every figure on this site comes from, whether each source is answering now, and the free sources not read yet.</p>
+        <Fold summary="How this page is laid out" hint="the count, the watch, the groups" className="mt-3" inset>
+          <p className="text-sm text-muted">
+            Everything on this site comes from free, public data. The count is every outside address the site reads, the same list the source watch below checks. After the watch, the sources are grouped by what they feed, with where each falls short; each group opens with a tap, and the filter opens every group with a match. Below that are the free sources the site does not read yet, with what each would let it test. More data does not by itself make a prediction better: a new source earns a place only when a rule built on it clears the same bar as everything else.
+          </p>
+        </Fold>
       </section>
 
       <CoverageCard />
@@ -128,13 +131,10 @@ export function SourcesPage() {
       </div>
 
       {groups.map((group) => (
-        <section key={group.area} className="rounded-xl border border-border bg-surface">
-          <div className="border-b border-border px-4 py-3">
-            <h2 className="text-sm font-medium">{group.area}</h2>
-          </div>
-          <ul className="divide-y divide-border">
+        <Fold key={`${group.area}-${words.length > 0}`} open={words.length > 0 ? true : undefined} summary={group.area} hint={`${group.sources.length} source${group.sources.length === 1 ? "" : "s"}${group.sources.some((x) => x.limit) ? `, ${group.sources.filter((x) => x.limit).length} with a limit` : ""}`} className="rounded-xl border border-border bg-surface">
+          <ul className="-mx-4 -my-3 divide-y divide-border">
             {group.sources.map((source) => (
-              <li key={source.name} className="px-4 py-3 text-sm">
+              <li key={source.name} className="min-w-0 break-words px-4 py-3 text-sm">
                 <p className="font-medium">{source.name}</p>
                 <p className="mt-0.5 text-muted">{source.gives}.</p>
                 <p className="mt-0.5 text-xs text-muted">Feeds: {source.feeds}.</p>
@@ -142,7 +142,7 @@ export function SourcesPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </Fold>
       ))}
 
       <section className="rounded-xl border border-primary/40 bg-surface">
@@ -155,7 +155,7 @@ export function SourcesPage() {
           {missing.map((source) => (
             <li key={source.name} className="flex gap-3 px-4 py-3 text-sm">
               <span className={`mt-0.5 h-fit shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${STATUS[source.status].style}`}>{STATUS[source.status].label}</span>
-              <span>
+              <span className="min-w-0 break-words">
                 <span className="font-medium">{source.name}.</span> <span className="text-muted">{source.gives}.</span>
                 <span className="mt-0.5 block text-xs">Would add: {source.adds}</span>
                 {source.note && <span className="mt-0.5 block text-xs text-muted">{source.note}</span>}

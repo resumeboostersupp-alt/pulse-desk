@@ -15,6 +15,7 @@
 import { FEED_UA, FeedRefused, REFUSED_STATUS, loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import { OECD_SOURCE, cliRows, latestRows, oecdCliUrl, oecdCpiUrl, oecdUnemploymentUrl, parseSdmxCsv, type OecdMacro } from "./outside/oecd.ts";
 import { PORTWATCH_SOURCE, parsePortwatch, portwatchUrl, type PortWatchView } from "./outside/portwatch.ts";
+import { mergeOecd } from "./proof-tabs.ts";
 import { JODI_SOURCE, jodiCollector, jodiUrl, jodiView, mergeTables, tablesFromJson, tablesToJson, type JodiOil, type JodiTables } from "./outside/jodi.ts";
 
 const HOUR = 3600_000;
@@ -34,21 +35,45 @@ export function monthsBack(now: number, n: number): string {
 
 // ------------------------------------------------------------------ OECD
 
-export function loadOecdMacro(deps: FeedDeps = {}): Promise<FeedView<OecdMacro>> {
+export async function loadOecdMacro(deps: FeedDeps = {}): Promise<FeedView<OecdMacro>> {
   const now = deps.now ?? Date.now();
-  // Monthly tables; a day between reads. The three requests go one after the other (one reader for the host).
+  // The last figures kept, so a table the OECD did not answer for this time keeps its last good rows (each row carries
+  // its own month) instead of going blank for a day (tabs upgrade 2026-12-07: the live page showed the leading
+  // indicators but "–" for unemployment and prices). While any table is still empty the feed is read again after two
+  // hours, not a day.
+  const sql = deps.sql ?? (await (await import("@/lib/db")).getSql().catch(() => null));
+  let prev: OecdMacro | null = null;
+  if (sql) {
+    try {
+      const [got] = await sql<{ value: unknown }>`select value from kv where key = ${OECD_KEY}`;
+      const v = got ? (typeof got.value === "string" ? JSON.parse(got.value) : got.value) : null;
+      prev = (v as { data?: OecdMacro | null } | null)?.data ?? null;
+    } catch {
+      prev = null;
+    }
+  }
+  const kept = mergeOecd(prev, null);
+  // Monthly tables; a day between reads. The three requests go one after the other (one reader for the host), and a
+  // table that comes back empty is asked once more, still one request at a time.
   return loadFeed<OecdMacro>(
     {
       key: OECD_KEY,
       source: OECD_SOURCE,
-      refreshMs: DAY,
-      budgetMs: 20_000,
+      refreshMs: kept?.incomplete ? 2 * HOUR : DAY,
+      budgetMs: 25_000,
       timeoutMs: 9000,
       read: async (get) => {
-        const cli = cliRows(parseSdmxCsv(await get(oecdCliUrl(monthsBack(now, 14)), { as: "text" })));
-        const unemployment = latestRows(parseSdmxCsv(await get(oecdUnemploymentUrl(monthsBack(now, 16)), { as: "text" })), 1);
-        const cpi = latestRows(parseSdmxCsv(await get(oecdCpiUrl(monthsBack(now, 16)), { as: "text" })), 1);
-        return cli.length || unemployment.length || cpi.length ? { cli, unemployment, cpi } : null;
+        const table = async <T,>(url: string, rows: (byArea: ReturnType<typeof parseSdmxCsv>) => T[]): Promise<T[]> => {
+          const first = rows(parseSdmxCsv(await get(url, { as: "text" })));
+          return first.length ? first : rows(parseSdmxCsv(await get(url, { as: "text" })));
+        };
+        const cli = await table(oecdCliUrl(monthsBack(now, 14)), cliRows);
+        const unemployment = await table(oecdUnemploymentUrl(monthsBack(now, 16)), (m) => latestRows(m, 1));
+        const cpi = await table(oecdCpiUrl(monthsBack(now, 16)), (m) => latestRows(m, 1));
+        // Nothing new at all is a failed read: the kept figures stay with their old time and a note says so.
+        if (!cli.length && !unemployment.length && !cpi.length) return null;
+        const merged = mergeOecd(prev, { cli, unemployment, cpi });
+        return merged ? { cli: merged.cli, unemployment: merged.unemployment, cpi: merged.cpi } : null;
       },
     },
     deps,

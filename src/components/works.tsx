@@ -12,6 +12,8 @@ import { fundTiming } from "@/lib/fund-timing-results";
 import { pullbackRepeat } from "@/lib/pullback-repeat-results";
 import { useState } from "react";
 import { Fold } from "@/components/ui/fold";
+import { WideTable } from "@/components/ui/wide-table";
+import { WorksLead } from "@/components/proof-tabs";
 import { FactorReturnsCard } from "@/components/fed-money";
 import { ModelSourcesSection } from "@/components/model-sources";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
@@ -62,6 +64,8 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         </Fold>
       </section>
 
+      <WorksLead now={now} />
+
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What that rule holds now{now ? `, as of the ${now.asOf} close` : ""}</h2>
@@ -80,7 +84,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
           </div>
         )}
         {now && (
-          <div className="overflow-x-auto">
+          <WideTable className="overflow-x-auto" ariaLabel="The nine funds and the uptrend rule's reading">
             <table className="w-full text-left text-sm">
               <thead className="text-[11px] uppercase tracking-wider text-muted">
                 <tr className="border-b border-border">
@@ -111,7 +115,10 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                       <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up === false ? "Out: in cash" : fund.up ? "Held" : "Held, too new to read"}</td>
                       <td className="px-2 py-2">{money(fund.price)}</td>
                       <td className="px-2 py-2">{level ? money(level) : "–"}</td>
-                      <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>{room == null || !Number.isFinite(room) ? "–" : signed(room)}</td>
+                      <td className={`px-2 py-2 ${room == null ? "text-muted" : room >= 0 ? "text-up" : "text-down"}`}>
+                        {room == null || !Number.isFinite(room) ? "–" : `${room >= 0 ? "▲" : "▼"} ${signed(room)}`}
+                        {room != null && fund.up != null && (fund.up ? room < 0 : room >= 0) ? <span className="block font-sans text-[11px] text-muted">{fund.up ? "would go out" : "would come in"} if the month ended now</span> : null}
+                      </td>
                       <td className="whitespace-nowrap px-2 py-2">{fund.checkOn || "–"}</td>
                       <td className="whitespace-nowrap px-2 py-2 font-sans">{fund.switched ? <><span className={fund.switched.to === "in" ? "text-up" : "text-down"}>{fund.switched.to === "in" ? "In" : "Out"}</span> <span className="font-mono text-muted">{fund.switched.day}</span></> : "–"}</td>
                       <td className="px-2 py-2 font-sans text-muted">{!fund.dip ? "–" : fund.dip.above && fund.dip.low ? "Yes" : `No: ${fund.dip.above ? "above" : "below"} its 200-session average, ${fund.dip.low ? "at" : "not at"} a ten-session low`}</td>
@@ -120,20 +127,14 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
                     </tr>
                   );
                 })}
-                <tr className="border-t border-border text-muted">
-                  <td className="px-4 py-2 font-sans">Cash</td>
-                  <td className="px-2 py-2" colSpan={7}></td>
-                  <td className="px-2 py-2">{trendNow ? pct(trendNow.cash) : "—"}</td>
-                  <td className="px-4 py-2">{parityNow ? pct(parityNow.cash) : "—"}</td>
-                </tr>
               </tbody>
             </table>
-          </div>
+          </WideTable>
         )}
         {now && (
           <div className="border-t border-border px-4 py-3 text-xs">
             <p>
-              {held.length} of {now.funds.length} funds are held{out.length ? `; ${out.map((fund) => fund.symbol).join(", ")} ${out.length === 1 ? "is" : "are"} below ${out.length === 1 ? "its" : "their"} line and held as cash` : ""}.
+              {held.length} of {now.funds.length} funds are held{out.length ? `; ${out.map((fund) => fund.symbol).join(", ")} ${out.length === 1 ? "is" : "are"} below ${out.length === 1 ? "its" : "their"} line and held as cash` : ""}. Cash: {trendNow ? pct(trendNow.cash) : "–"} with equal amounts, {parityNow ? pct(parityNow.cash) : "–"} with equal risk.
             </p>
             <Fold summary="How this works" hint="entry, exit and the columns" className="mt-3" inset>
           <ul className="space-y-1.5 text-xs text-muted">

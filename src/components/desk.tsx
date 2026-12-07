@@ -159,6 +159,8 @@ import { WeatherPickTables } from "@/components/weather-pick-tables";
 import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
 import { EconomyExtras } from "@/components/economy-extras";
+import { EconLead, MacroLead, RegisterLead } from "@/components/proof-tabs";
+import { WideTable } from "@/components/ui/wide-table";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
 import { PoliticsLead, WeatherLead } from "@/components/bet-tab-leads";
 import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, LiveSweep2Card, MacroSweep2Card, NflSweep2Card, OptionsSweep2Card, PoliticsSweep2Card, StocksSweep2Card, TodaySweep2Card, TrialsSweep2Card, WeatherSweep2Card } from "@/components/free-sweep-2";
@@ -3102,6 +3104,7 @@ function Report({ record, screener, nfl, checkedAt }: { record: RecordResult | n
           Every table here is written by a script in this project and can be run again. Nothing on this page was typed in by hand. The Record tab shows what the same methods have done since they went live.
         </p>
       </section>
+      <RegisterLead />
       <HealthPanel />
       <DataChecks record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
       <ForwardScoreboard />
@@ -4820,6 +4823,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           <EconModelVsMarket />
         </Fold>
       </section>
+      <EconLead events={events} />
       {events && events.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span>
@@ -5426,12 +5430,13 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Record</p>
         <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString()} estimates graded, {waiting.toLocaleString()} waiting on their outcome</h1>
+        <p className="mt-2 max-w-3xl text-sm">What the site said before each outcome existed, and how it came out. {kinds[0] ? `Most graded: ${kinds.filter((k) => k.graded > 0).slice(0, 3).map((k) => `${k.kind} (${k.graded.toLocaleString()})`).join(", ")}.` : ""}</p>
         {kinds.length > 0 && (
           <details className="mt-2 text-sm">
-            <summary className="cursor-pointer text-muted">
+            <summary className="flex min-h-11 cursor-pointer items-center text-muted">
               By kind: {kinds.length} kinds{voided ? `, and ${voided.toLocaleString()} closed with no yes or no` : ""}
             </summary>
-            <div className="mt-2 overflow-x-auto">
+            <WideTable className="mt-2 overflow-x-auto" ariaLabel="Estimates by kind">
               <table className="w-full text-left text-xs">
                 <thead className="uppercase tracking-wider text-muted">
                   <tr>
@@ -5454,7 +5459,8 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </WideTable>
+            <p className="mt-1 text-xs text-muted">"Happened" is the share of graded estimates whose event came true. It is not a score by itself: a fair estimate of 30% should come true about 30% of the time, which the tests below and on the Tests tab check.</p>
           </details>
         )}
         <p className="mt-2 max-w-3xl text-sm text-muted">
@@ -5880,6 +5886,8 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
           </p>
         </Fold>
       </section>
+
+      <MacroLead readings={readings} kept={kept.length} keptStates={[...new Set(kept.map((row) => row.state))]} states={MACRO_STATES.length} />
 
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">

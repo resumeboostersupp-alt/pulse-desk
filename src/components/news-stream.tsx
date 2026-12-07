@@ -10,6 +10,7 @@ import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
 import { readWatch } from "@/components/watch-star";
 import { parseHoldings } from "@/lib/holdings";
+import { mostNamed } from "@/lib/proof-tabs";
 
 const PRIMARY: NewsLane[] = ["press", "regulator"];
 const SHOWN = 25;
@@ -145,11 +146,13 @@ export function NewsStream() {
       return true;
     });
   }, [items, lane, source, kind, sector, coin, ticker, mine, mineSet]);
+  // The most-named companies and coins over the last day (tabs upgrade 2026-12-07): a count of stories, not a signal.
+  const named = useMemo(() => mostNamed(items, now, 24, 10), [items, now]);
   const groups: Array<{ id: string; title: string; note: string; items: StreamItem[] }> = [
     { id: "primary", title: "Press releases and filings", note: "Companies' own releases and regulators' notices: primary sources.", items: shown.filter((i) => PRIMARY.includes(i.lane)) },
     { id: "commentary", title: "News and commentary", note: "Markets and crypto outlets writing about companies and coins.", items: shown.filter((i) => !PRIMARY.includes(i.lane)) },
   ];
-  const select = "min-h-9 rounded-md border border-border bg-bg px-2 text-xs";
+  const select = "min-h-9 w-full min-w-0 max-w-full rounded-md border border-border bg-bg px-2 text-xs sm:w-auto sm:max-w-[16rem]";
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -159,6 +162,21 @@ export function NewsStream() {
       <p className="mt-1 text-sm text-muted">{data?.note ?? "Headlines from free public feeds, read by the collector and stored."}</p>
       {data === undefined && <p className="mt-2 text-sm text-muted">Reading the stored news…</p>}
       {data === null && <p className="mt-2 text-sm text-muted">The news store could not be read just now.</p>}
+      {data && named.rows.length > 0 && (
+        <div className="mt-3 rounded-lg border border-border bg-bg px-3 py-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Most named in the last 24 hours</p>
+          <p className="mt-0.5 text-xs text-muted">
+            Companies (named by exchange and ticker) and coins in the most of the {named.items.toLocaleString()} stories stored over the last day, read {since(data.at, now)}. A count of stories, not a signal: the forward test of these labels has judged nothing yet. Tap one to see its stories.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {named.rows.map((r) => (
+              <button key={r.symbol} type="button" onClick={() => setTicker((cur) => (cur === r.symbol ? "" : r.symbol))} aria-pressed={ticker === r.symbol} className={chip(ticker === r.symbol)}>
+                <span className="font-mono">{r.symbol}</span> {r.count}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {data && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -172,8 +190,8 @@ export function NewsStream() {
               My holdings and watchlist
             </button>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <input value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder="Ticker or coin, e.g. NVDA" aria-label="Ticker or coin" className="w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />
+          <div className="mt-2 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+            <input value={ticker} onChange={(e) => setTicker(e.target.value)} placeholder="Ticker or coin, e.g. NVDA" aria-label="Ticker or coin" className="col-span-2 min-h-9 w-full rounded-md border border-border bg-bg px-2 py-1 text-sm sm:w-44" />
             <select aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)} className={select}>
               <option value="all">Every source</option>
               {options.sources.map(([n, c]) => <option key={n} value={n}>{n} ({c})</option>)}

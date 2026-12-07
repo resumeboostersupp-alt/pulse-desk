@@ -7,6 +7,8 @@ import { loadChallenge, type ChallengeResult } from "@/lib/challenge.functions";
 import { challengeResults } from "@/lib/challenge-results";
 import { outsideCheck } from "@/lib/outside-check";
 import { Fold } from "@/components/ui/fold";
+import { AnswerLine } from "@/components/ui/answer-line";
+import { ChallengeAgainstRule } from "@/components/proof-tabs";
 import { StockFactsFor } from "@/components/stock-facts";
 import { dateFractions, drawdowns, monthlyReturns, signedPct } from "@/lib/desk-figures";
 
@@ -122,6 +124,20 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             : "It holds the strongest half of this month's strongest-tenth stock list in equal shares and re-sets when a new month's ranking arrives. That rule held only in this site's survivor-only history."}
         </p>
         </Fold>
+        {account && value != null && gain != null && (() => {
+          const bench = history.at(-1)?.bench ?? null;
+          const gap = bench != null && bench > 0 ? value / bench - 1 : null;
+          return (
+            <AnswerLine
+              className="mt-4"
+              trust="untested"
+              sentence={`Worth ${money(value)} at the ${marked?.day ?? account.opened} close, ${signed(gain, 2)} since it opened on ${account.opened}${gap != null ? `, ${(Math.abs(gap) * 100).toFixed(2)}% ${gap >= 0 ? "ahead of" : "behind"} the yardstick` : ""}. ${history.length} session${history.length === 1 ? "" : "s"} marked: far too few for its own record to mean anything.`}
+              extra={(account.rule ?? "winners") === "funds" ? "It follows the fund uptrend rule, whose tested promise is smaller falls than always holding, not a higher return." : undefined}
+              source="the collector's pretend account (closes stored by the site)"
+              asOf={marked ? `the ${marked.day} close` : null}
+            />
+          );
+        })()}
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-border bg-bg px-4 py-3">
             <p className="text-[11px] uppercase tracking-wider text-muted">Worth now</p>
@@ -173,6 +189,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             </p>
           );
         })()}
+        {account && (account.rule ?? "winners") === "funds" && <ChallengeAgainstRule held={(result?.holdings ?? []).map((h) => h.symbol)} />}
         <div className="mt-4 h-2 overflow-hidden rounded-full bg-bg" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((done / doublings) * 100)} aria-label="Progress to a million, by doublings">
           <div className="h-full bg-primary" style={{ width: `${Math.min(100, (done / doublings) * 100)}%` }} />
         </div>

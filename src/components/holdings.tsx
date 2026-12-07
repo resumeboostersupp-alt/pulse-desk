@@ -16,6 +16,7 @@ import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { Fold } from "@/components/ui/fold";
 import { HoldingsTogether } from "@/components/holdings-together";
+import { HoldingAdd } from "@/components/proof-tabs";
 import { HoldingsGlance } from "@/components/holdings-glance";
 import { MarketCard, type CardMarket } from "@/components/market-card";
 import { SortChips, useSavedView } from "@/components/tabs-upgrade";
@@ -387,9 +388,10 @@ export function HoldingsPage({
             <p className="text-xs">
               {outsideCheck().confirmed ? "" : "The strongest-tenth list is a lead, not a proven edge: it held in this site's own history but not on complete data that includes failed companies. "}Your list is kept in this browser only and is never sent anywhere. The cards apply the same rules to everyone; they know nothing about your taxes, your other holdings or what you can afford to lose.
             </p>
-            <p className="text-fg">To add a position, search for any market at the top of the page, open it, and press <span className="font-medium">I hold this</span>.</p>
+            <p className="text-fg">To add a position, use the box below, or search for any market at the top of the page, open it, and press <span className="font-medium">I hold this</span>.</p>
           </div>
         </Fold>
+        <HoldingAdd board={board} held={holdings.map((h) => h.id)} onAdd={(market, paid) => onAdd({ id: market.id, symbol: market.symbol, name: market.name, kind: market.kind }, paid)} />
         {offered.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-2 sm:px-5">
             <span className="text-xs text-muted">From your watchlist:</span>
@@ -440,7 +442,7 @@ export function HoldingsPage({
 
       {holdings.length === 0 && (
         <section className="rounded-xl border border-dashed border-border px-5 py-8 text-center text-sm text-muted">
-          Nothing here yet. Add what you hold and each position gets the four tested readings: hold or not, how far it may move, price levels and whether waiting made a difference, each saying when nothing passed.
+          Nothing here yet. Add what you hold with the box above and each position gets the four tested readings: hold or not, how far it may move, price levels and whether waiting made a difference, each saying when nothing passed.
         </section>
       )}
 

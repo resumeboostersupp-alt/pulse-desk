@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CHANGELOG, type ChangeKind } from "@/lib/changelog";
+import { changelogDays } from "@/lib/proof-tabs";
 
 const KIND: Record<ChangeKind, { label: string; style: string }> = {
   model: { label: "Model", style: "border-primary/50 text-primary" },
@@ -8,44 +9,91 @@ const KIND: Record<ChangeKind, { label: string; style: string }> = {
   data: { label: "Data", style: "border-border text-muted" },
 };
 
+/** How many updates show before "Show older" (tabs upgrade 2026-12-07: the page had grown past 250,000 characters). */
+const SHOWN = 12;
+const MORE = 20;
+
 export function ChangelogPage() {
   const [only, setOnly] = useState<ChangeKind | "all">("all");
+  const [find, setFind] = useState("");
+  const [limit, setLimit] = useState(SHOWN);
   const kinds = Object.keys(KIND) as ChangeKind[];
+  const all = useMemo(() => changelogDays(CHANGELOG, find, only), [find, only]);
+  const changes = all.reduce((n, d) => n + d.changes, 0);
+  const updates = all.reduce((n, d) => n + d.releases.length, 0);
+  // The newest `limit` updates, still grouped by their day.
+  const shown: typeof all = [];
+  let left = limit;
+  for (const d of all) {
+    if (left <= 0) break;
+    shown.push({ ...d, releases: d.releases.slice(0, left) });
+    left -= d.releases.length;
+  }
+  const newest = CHANGELOG.map((r) => r.date).sort().at(-1) ?? "–";
+  const newestCount = CHANGELOG.filter((r) => r.date === newest).reduce((n, r) => n + r.changes.length, 0);
+  const pill = (on: boolean) => `min-h-9 rounded-full border px-3 py-1 text-xs ${on ? "border-primary text-primary" : "border-border text-muted hover:bg-surface-2"}`;
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Changelog</p>
         <h1 className="mt-1 text-2xl font-semibold">What changed, newest first</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">Every update a visitor could notice is written here: a changed model, a new page, a fixed bug, a new source of data. A model change says what was measured before and after.</p>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => setOnly("all")} aria-pressed={only === "all"} className={`rounded-full border px-3 py-1 text-xs ${only === "all" ? "border-primary text-primary" : "border-border text-muted hover:bg-surface-2"}`}>All</button>
+        <p className="mt-2 max-w-3xl text-sm text-muted">
+          Latest: {newestCount} change{newestCount === 1 ? "" : "s"} on {newest}. Every update a visitor could notice is written here: a changed model, a new page, a fixed bug, a new source of data. A model change says what was measured before and after.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <input
+            type="search"
+            value={find}
+            onChange={(e) => {
+              setFind(e.target.value);
+              setLimit(SHOWN);
+            }}
+            placeholder="Find a change, e.g. Holdings, OECD"
+            aria-label="Find a change by its words"
+            className="min-h-9 w-full rounded-full border border-border bg-bg px-3 text-xs sm:mr-2 sm:w-64"
+          />
+          <button type="button" onClick={() => setOnly("all")} aria-pressed={only === "all"} className={pill(only === "all")}>All</button>
           {kinds.map((kind) => (
-            <button key={kind} type="button" onClick={() => setOnly(kind)} aria-pressed={only === kind} className={`rounded-full border px-3 py-1 text-xs ${only === kind ? "border-primary text-primary" : "border-border text-muted hover:bg-surface-2"}`}>
+            <button key={kind} type="button" onClick={() => setOnly(kind)} aria-pressed={only === kind} className={pill(only === kind)}>
               {KIND[kind].label}
             </button>
           ))}
         </div>
+        <p className="mt-2 text-xs text-muted">
+          {changes.toLocaleString()} change{changes === 1 ? "" : "s"} in {updates.toLocaleString()} update{updates === 1 ? "" : "s"} over {all.length} day{all.length === 1 ? "" : "s"}{find.trim() || only !== "all" ? " match" : ""}; showing the newest {Math.min(limit, updates)}.
+        </p>
       </section>
-      {CHANGELOG.map((release) => {
-        const changes = release.changes.filter((change) => only === "all" || change.kind === only);
-        if (!changes.length) return null;
-        return (
-          <section key={`${release.date}-${release.title}`} className="rounded-xl border border-border bg-surface">
-            <div className="border-b border-border px-4 py-3">
-              <p className="font-mono text-xs text-muted">{release.date}</p>
-              <h2 className="text-sm font-medium">{release.title}</h2>
-            </div>
-            <ul className="divide-y divide-border">
-              {changes.map((change) => (
-                <li key={change.text} className="flex gap-3 px-4 py-3 text-sm">
-                  <span className={`mt-0.5 h-fit shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wider ${KIND[change.kind].style}`}>{KIND[change.kind].label}</span>
-                  <span>{change.text}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
+      {!all.length && (
+        <p className="text-sm text-muted">
+          No change matches.{" "}
+          <button type="button" className="text-primary hover:underline" onClick={() => { setFind(""); setOnly("all"); }}>Clear</button>
+        </p>
+      )}
+      {shown.map((day) => (
+        <div key={day.date} className="space-y-2">
+          <h2 className="px-1 font-mono text-xs text-muted">{day.date} · {all.find((d) => d.date === day.date)?.releases.length ?? day.releases.length} update{(all.find((d) => d.date === day.date)?.releases.length ?? 0) === 1 ? "" : "s"}, {day.changes} change{day.changes === 1 ? "" : "s"}</h2>
+          {day.releases.map((release) => (
+            <section key={`${release.date}-${release.title}`} className="rounded-xl border border-border bg-surface">
+              <div className="border-b border-border px-4 py-3">
+                <h3 className="text-sm font-medium">{release.title}</h3>
+              </div>
+              <ul className="divide-y divide-border">
+                {release.changes.map((change) => (
+                  <li key={change.text} className="flex gap-3 px-4 py-3 text-sm">
+                    <span className={`mt-0.5 h-fit shrink-0 rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-wider ${KIND[change.kind as ChangeKind]?.style ?? ""}`}>{KIND[change.kind as ChangeKind]?.label ?? change.kind}</span>
+                    <span className="min-w-0 break-words">{change.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ))}
+      {updates > limit && (
+        <button type="button" onClick={() => setLimit((n) => n + MORE)} className="min-h-11 w-full rounded-xl border border-border bg-surface px-4 text-sm text-muted hover:text-fg">
+          Show {Math.min(MORE, updates - limit)} older updates ({updates - limit} more)
+        </button>
+      )}
     </div>
   );
 }
