@@ -5,7 +5,7 @@ import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
 import { useAfterHours } from "@/components/after-hours";
 import { useSqueezeMap } from "@/components/squeeze-watch";
-import { useCatalystIndex } from "@/components/catalysts";
+import { SIZE_LABEL, useBigCatalysts, useCatalystIndex } from "@/components/catalysts";
 import { CoinDriverStrip } from "@/components/coin-drivers";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
 import { loadMarketBoard } from "@/lib/bets-board.functions";
@@ -64,6 +64,7 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
   const { load: ah, loading: ahLoading } = useAfterHours();
   const squeeze = useSqueezeMap();
   const catalysts = useCatalystIndex();
+  const big = useBigCatalysts(3, 6);
 
   const fetchBoard = useServerFn(loadExplosiveBoardView);
   const [explosive, setExplosive] = useState<ExplosiveBoardLoad | null>(null);
@@ -230,7 +231,7 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
           ))}
         </Block>
 
-        <Block title="Catalysts in the next two sessions" status="Scheduled dates are facts from their sources; whether a date moves a price is not scored here." source={idx ? `Catalyst index for ${idx.day}${idx.at ? `, company dates stored ${at(idx.at)}` : ", market-wide dates only"}${idx.refused ? "; Nasdaq refused this site" : ""}` : catalysts?.unavailable ? `Not readable: ${catalysts.unavailable}` : "Loading…"} onGo={onGo} go={{ tab: "econ", label: "Economy calendar" }}>
+        <Block title="Catalysts in the next two sessions" status={`Scheduled dates are facts from their sources. Sizes are the expected move either way on the report, never a direction (${SIZE_LABEL}).`} source={idx ? `Catalyst index for ${idx.day}${idx.at ? `, company dates stored ${at(idx.at)}` : ", market-wide dates only"}${idx.refused ? "; Nasdaq refused this site" : ""}` : catalysts?.unavailable ? `Not readable: ${catalysts.unavailable}` : "Loading…"} onGo={onGo} go={{ tab: "econ", label: "Economy calendar" }}>
           {!upcoming ? <Empty>{catalysts?.unavailable ?? "Loading…"}</Empty> : (
             <>
               {upcoming.market.length ? (
@@ -238,6 +239,19 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
                   {upcoming.market.slice(0, 8).map((c, i) => <li key={i} className="py-0.5">{chipText(c, idx!.day)} <span className="text-xs text-muted">· {c.title}</span></li>)}
                 </ul>
               ) : <Empty>No market-wide event in the next two sessions.</Empty>}
+              {big.list.length ? (
+                <div className="mt-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">Next big catalysts (largest expected earnings moves, 3 days)</p>
+                  <ul>
+                    {big.list.map((e) => (
+                      <li key={`${e.symbol}-${e.date}`} className="py-0.5" title={`${SIZE_LABEL}.`}>
+                        <span className="font-mono font-medium">{e.symbol}</span> {chipText(e.catalyst, idx!.day)}
+                        {e.catalyst.confidence === "estimated" ? <span className="text-xs text-muted"> · date estimated</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <p className="mt-2 text-xs text-muted">{upcoming.earnings.toLocaleString("en-US")} company earnings reports stored for the next two sessions{upcoming.mine.length ? `; on your watchlist: ${upcoming.mine.map((c) => c.title).join("; ")}` : "; none on your watchlist"}.</p>
             </>
           )}

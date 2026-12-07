@@ -603,6 +603,19 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-drivers-ensemble-forward": { file: null, exportName: null, fields: [], name: "Whether the drivers model's frozen 5-session chances beat the base rate and momentum on the Explosive board, going forward", read: async () => ({ registerId: "2026-12-07-drivers-ensemble-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the Explosive board's charted stocks are written down after the close with the frozen model's 5-session chance, and graded 5 sessions later by Brier score against the frozen base rate and momentum fit; judged at 60 counted sessions and 3,000 stock-sessions or on 2027-12-31, and nothing has been judged yet." }) },
+  "2026-12-07-catalyst-size-history": {
+    file: "src/lib/catalyst-size-results.ts",
+    exportName: "catalystSizeResults",
+    name: "Whether a catalyst size score ranks the size of earnings moves better than 20-day volatility or the stock's past earnings moves alone",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.ok", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./catalyst-size-results.ts")).catalystSizeResults;
+      const v: string = r.verdict;
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`catalyst size verdict "${v}" is not one of the script's words`);
+      return fromUnits(r.registerId, v !== "did not pass", r.parts.map((p) => ({ label: p.label, ok: p.ok as boolean, verdict: p.verdict as string })), r.headline);
+    },
+  },
+  "2026-12-07-catalyst-size-forward": { file: null, exportName: null, fields: [], name: "Whether the live catalyst size score, written before each report, ranks the size of the report move better than its parts", read: async () => ({ registerId: "2026-12-07-catalyst-size-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session every stock with an earnings report the next session is written down after the close with its size score, 20-day volatility, past report moves and any options-implied move, and graded on the close after the report. Judged once at 1,500 graded reports or on 2027-12-31; nothing has been judged yet." }) },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */

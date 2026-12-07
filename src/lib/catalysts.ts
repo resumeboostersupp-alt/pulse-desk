@@ -9,15 +9,23 @@
 //             (api.nasdaq.com splits calendar), IPO lock-up expiry (IPO date + 180 days, api.nasdaq.com IPO calendar).
 //             Shareholder meetings are in none of these feeds and show as "–".
 //   market    monthly options expiry (third Friday), quad witching and the S&P quarterly rebalance (third Friday of
-//             March, June, September, December), the Russell reconstitution (last Friday of June), NYSE holidays and
-//             half days. Computed; no read.
+//             March, June, September, December), the Russell reconstitution (last Friday of June), the Nasdaq-100
+//             annual reconstitution (announced the second Friday of December, effective the Monday after the third
+//             Friday), NYSE holidays and half days. Computed; no read. S&P 500 additions and deletions are not covered:
+//             S&P Dow Jones Indices' announcements page refused this site (403, 2026-12-07).
 //   macro     FOMC decisions (the Fed's table in outside/release-calendar.ts), CPI / jobs / PPI (hand table below,
 //             BLS's published schedule as reproduced by secondary calendars: www.bls.gov refuses this site),
 //             weekly jobless claims (Thursday 8:30 ET), GDP / PCE (BEA's release-dates file), retail sales and other
 //             Census indicators (Census calendar), Treasury auctions (fiscaldata.treasury.gov). Shown on every stock
 //             as "market-wide".
 //   sector    EIA weekly petroleum status (Wednesday 10:30 ET) and natural-gas storage (Thursday 10:30 ET) for energy
-//             names; WASDE (USDA, noon ET) for farm names. The FDA advisory-committee calendar is not read.
+//             names; WASDE (USDA, noon ET) for farm names; FDA advisory committee meetings (www.fda.gov's own calendar
+//             JSON, once a day) for drug and biotech names (drug and biologics committees), medical-device names (device
+//             panels) and tobacco names (tobacco committee). The meeting page names the product; the site does not match
+//             a meeting to one company, so it is a sector date. Company PDUFA (approval decision) dates are in no free
+//             source this site reads: not covered. Investor days and conferences: no free source, not covered.
+//
+// SIZE: each company earnings date carries its expected size (catalyst-size.ts) when the "catalyst size" step has one.
 //
 // Honesty: catalysts are context only. Register 2026-12-07-catalyst-range-coverage found that earnings weeks break
 // the weekly stock range far more often (passed in part: the registered widening did not repair it), so no range,
@@ -25,6 +33,7 @@
 // is judged.
 import { FOMC_MEETINGS } from "./outside/release-calendar.ts";
 import { addDays, isHalfDay, isSession, nextSession, nyseHolidays, previousSession } from "./nyse-calendar.ts";
+import { chipSize, pctMove, sizeOfRow, sizeWords, type SizeInfo, type SizeRow } from "./catalyst-size.ts";
 
 export const WINDOW_DAYS = 30;
 export const UNTESTED = "Untested — shown as context, not used in any score.";
@@ -40,6 +49,7 @@ export type CatalystKind =
   | "options-expiry"
   | "quad-witching"
   | "index-rebalance"
+  | "index-reconstitution"
   | "market-holiday"
   | "half-day"
   | "fomc"
@@ -53,7 +63,8 @@ export type CatalystKind =
   | "auction"
   | "eia-petroleum"
   | "eia-gas"
-  | "wasde";
+  | "wasde"
+  | "fda-adcomm";
 export type CatalystScope = "company" | "market" | "macro" | "sector";
 /** confirmed: the company or two sources agree; estimated: one vendor's date; scheduled: an agency's or exchange's published calendar; computed: a fixed rule. */
 export type Confidence = "confirmed" | "estimated" | "scheduled" | "computed";
@@ -70,6 +81,8 @@ export type Catalyst = {
   source: string;
   url: string | null;
   detail?: string | null;
+  /** Expected size (company earnings only), from the "catalyst size" step. */
+  size?: SizeInfo | null;
 };
 
 export const CONFIDENCE_WORD: Record<Confidence, string> = {
@@ -88,6 +101,7 @@ export const KIND_WORD: Record<CatalystKind, string> = {
   "options-expiry": "Options expiry",
   "quad-witching": "Quad witching",
   "index-rebalance": "Index rebalance",
+  "index-reconstitution": "Nasdaq-100 reconstitution",
   "market-holiday": "Market closed",
   "half-day": "Half day",
   fomc: "Fed decision",
@@ -102,6 +116,7 @@ export const KIND_WORD: Record<CatalystKind, string> = {
   "eia-petroleum": "EIA oil inventories",
   "eia-gas": "EIA gas storage",
   wasde: "WASDE crop report",
+  "fda-adcomm": "FDA advisory committee",
 };
 
 // ------------------------------------------------------------------ hand tables
@@ -145,6 +160,10 @@ export function thirdFriday(y: number, m0: number): string {
   const first = `${ym(y, m0)}-01`;
   const off = (5 - dow(first) + 7) % 7;
   return addDays(first, off + 14);
+}
+/** The second Friday of a month. */
+export function secondFriday(y: number, m0: number): string {
+  return addDays(thirdFriday(y, m0), -7);
 }
 /** The last Friday of a month. */
 export function lastFriday(y: number, m0: number): string {
@@ -195,6 +214,12 @@ export function marketCatalysts(from: string, days = WINDOW_DAYS): Catalyst[] {
       });
       if (quarter) out.push({ kind: "index-rebalance", scope: "market", title: "S&P 500 quarterly rebalance takes effect after the close", date: tf, time: "after the close", confidence: "computed", source: "S&P Dow Jones Indices rule: third Friday of March, June, September, December", url: null });
     }
+    // Nasdaq-100 annual reconstitution: announced after the close on the second Friday of December, effective before
+    // the open on the Monday after the third Friday (index funds trade at that Friday's close).
+    const ndxAnnounce = onSession(secondFriday(y, 11));
+    if (inWindow(ndxAnnounce, from, to)) out.push({ kind: "index-reconstitution", scope: "market", title: "Nasdaq-100 annual reconstitution announced after the close", date: ndxAnnounce, time: "after the close", confidence: "computed", source: "Nasdaq-100 methodology: announced the second Friday of December", url: "https://indexes.nasdaqomx.com/docs/Methodology_NDX.pdf" });
+    const ndxEffective = nextSession(thirdFriday(y, 11));
+    if (inWindow(ndxEffective, from, to)) out.push({ kind: "index-reconstitution", scope: "market", title: "Nasdaq-100 annual reconstitution takes effect before the open (index funds trade at Friday's close)", date: ndxEffective, time: "before the open", confidence: "computed", source: "Nasdaq-100 methodology: effective the Monday after the third Friday of December", url: "https://indexes.nasdaqomx.com/docs/Methodology_NDX.pdf" });
     const russell = onSession(lastFriday(y, 5));
     if (inWindow(russell, from, to)) out.push({ kind: "index-rebalance", scope: "market", title: "Russell reconstitution takes effect after the close", date: russell, time: "after the close", confidence: "computed", source: "FTSE Russell rule: last Friday of June", url: null });
     for (const h of nyseHolidays(y)) if (inWindow(h, from, to) && dow(h) !== 0 && dow(h) !== 6) out.push({ kind: "market-holiday", scope: "market", title: "US stock market closed", date: h, time: null, confidence: "scheduled", source: "NYSE holiday calendar", url: "https://www.nyse.com/markets/hours-calendars" });
@@ -240,19 +265,49 @@ export function macroCatalysts(from: string, days = WINDOW_DAYS, stored: readonl
   return out;
 }
 
-export type SectorTag = "energy" | "farm" | "biotech" | null;
+export type SectorTag = "energy" | "farm" | "biotech" | "devices" | "tobacco" | null;
 
 /** The sector catalysts a stock gets, from its sector and industry words. */
 export function sectorTag(sec: string | null | undefined, ind: string | null | undefined): SectorTag {
   const s = `${sec ?? ""} ${ind ?? ""}`;
   if (/\benergy\b|oil|gas|petroleum|refin|drilling|coal|uranium/i.test(s)) return "energy";
   if (/agricultur|farm|fertili|grain|food products|packaged foods/i.test(s)) return "farm";
-  if (/biotech|drug manufacturers/i.test(s)) return "biotech";
+  if (/tobacco/i.test(s)) return "tobacco";
+  if (/medical\/dental instruments|medical electronics|electromedical|in vitro|medical specialities|medical devices|medical instruments|diagnostics/i.test(s)) return "devices";
+  if (/biotech|drug manufacturers|pharmaceutical/i.test(s)) return "biotech";
   return null;
 }
 
-/** EIA weekly reports (energy) and WASDE (farm). EIA moves a day later in a week with a Monday holiday. */
-export function sectorCatalysts(tag: SectorTag, from: string, days = WINDOW_DAYS): Catalyst[] {
+/** One FDA advisory committee meeting from www.fda.gov's calendar JSON. center: "drugs" (CDER, CBER), "devices" (CDRH), "tobacco" (CTP), else "other". */
+export type FdaMeeting = { date: string; title: string; center: "drugs" | "devices" | "tobacco" | "other"; url: string | null };
+
+const FDA_ROOT = "https://www.fda.gov";
+/** www.fda.gov/datatables-json/advisory-committee-calendar-json: meetings on or after `from`, by start date. */
+export function parseFdaAdcomm(json: unknown, from: string): FdaMeeting[] {
+  if (!Array.isArray(json)) return [];
+  const out: FdaMeeting[] = [];
+  for (const r of json as Array<Record<string, unknown>>) {
+    const date = typeof r.field_start_date === "string" ? mdY(r.field_start_date.slice(0, 10)) : null;
+    if (!date || date < from) continue;
+    const raw = typeof r.title === "string" ? r.title : "";
+    const href = raw.match(/href="([^"]+)"/)?.[1] ?? null;
+    const title = raw.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/\s+/g, " ").replace(/\s*-\s*\d{2}\/\d{2}\/\d{4}\s*$/, "").trim();
+    if (!title) continue;
+    const c = typeof r.field_center === "string" ? r.field_center : "";
+    const center = /Drug Evaluation|Biologics/i.test(c) ? "drugs" : /Devices/i.test(c) ? "devices" : /Tobacco/i.test(c) ? "tobacco" : "other";
+    out.push({ date, title, center, url: href ? (href.startsWith("http") ? href : `${FDA_ROOT}${href}`) : null });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const FDA_FOR: Record<string, FdaMeeting["center"]> = { biotech: "drugs", devices: "devices", tobacco: "tobacco" };
+
+/** EIA weekly reports (energy), WASDE (farm) and FDA advisory committees (drug, device and tobacco names). EIA moves a day later in a week with a Monday holiday. */
+export function sectorCatalysts(tag: SectorTag, from: string, days = WINDOW_DAYS, fda: readonly FdaMeeting[] = []): Catalyst[] {
+  if (tag && FDA_FOR[tag]) {
+    const to = addDays(from, days);
+    return fda.filter((m) => m.center === FDA_FOR[tag] && inWindow(m.date, from, to)).map((m) => ({ kind: "fda-adcomm" as const, scope: "sector" as const, title: `FDA: ${m.title}`, date: m.date, time: null, confidence: "scheduled" as const, source: "FDA advisory committee calendar (fda.gov); the meeting page names the product, not matched to a company here", url: m.url ?? "https://www.fda.gov/advisory-committees/advisory-committee-calendar" }));
+  }
   if (tag !== "energy" && tag !== "farm") return [];
   const to = addDays(from, days);
   const out: Catalyst[] = [];
@@ -413,7 +468,7 @@ export function recordOfLite(symbol: string, l: Lite | null | undefined): Compan
 
 // ------------------------------------------------------------------ merge, order, words
 
-const KIND_ORDER: CatalystKind[] = ["earnings", "split", "lockup", "ex-dividend", "dividend-pay", "fomc", "cpi", "jobs", "ppi", "gdp", "pce", "quad-witching", "index-rebalance", "options-expiry", "market-holiday", "half-day", "eia-petroleum", "eia-gas", "wasde", "census", "auction", "claims"];
+const KIND_ORDER: CatalystKind[] = ["earnings", "split", "lockup", "ex-dividend", "dividend-pay", "fda-adcomm", "fomc", "cpi", "jobs", "ppi", "gdp", "pce", "quad-witching", "index-rebalance", "index-reconstitution", "options-expiry", "market-holiday", "half-day", "eia-petroleum", "eia-gas", "wasde", "census", "auction", "claims"];
 const SCOPE_ORDER: CatalystScope[] = ["company", "sector", "macro", "market"];
 
 export function sortCatalysts(list: readonly Catalyst[]): Catalyst[] {
@@ -421,17 +476,27 @@ export function sortCatalysts(list: readonly Catalyst[]): Catalyst[] {
 }
 
 /** Every catalyst for one stock in the next `days` days, in date order. */
-export function catalystsFor(args: { from: string; rec: CompanyRecord | null; tag?: SectorTag; macro?: readonly StoredRelease[]; days?: number; includeMarket?: boolean }): Catalyst[] {
+export function catalystsFor(args: { from: string; rec: CompanyRecord | null; tag?: SectorTag; macro?: readonly StoredRelease[]; days?: number; includeMarket?: boolean; fda?: readonly FdaMeeting[]; size?: SizeRow | null }): Catalyst[] {
   const days = args.days ?? WINDOW_DAYS;
   return sortCatalysts([
-    ...companyCatalysts(args.rec, args.from, days),
-    ...sectorCatalysts(args.tag ?? null, args.from, days),
+    ...withSize(companyCatalysts(args.rec, args.from, days), args.size ?? null),
+    ...sectorCatalysts(args.tag ?? null, args.from, days, args.fda ?? []),
     ...(args.includeMarket === false ? [] : [...macroCatalysts(args.from, days, args.macro ?? []), ...marketCatalysts(args.from, days)]),
   ]);
 }
 
 /** Catalysts that matter enough to lead a chip: anything company-level, then the big macro days. Claims and auctions never lead. */
-const LEADS = new Set<CatalystKind>(["earnings", "split", "lockup", "ex-dividend", "fomc", "cpi", "jobs", "quad-witching", "index-rebalance", "market-holiday"]);
+const LEADS = new Set<CatalystKind>(["earnings", "split", "lockup", "ex-dividend", "fomc", "cpi", "jobs", "quad-witching", "index-rebalance", "index-reconstitution", "market-holiday"]);
+
+/**
+ * The stock's earnings catalyst with its size attached, the size sentence added to its detail and "· ±4% typical" to
+ * its title (so the chart's tooltip, which shows titles, carries it too). Other catalysts are unchanged.
+ */
+export function withSize(list: readonly Catalyst[], row: SizeRow | null): Catalyst[] {
+  const size = sizeOfRow(row);
+  if (!size || (size.score == null && size.typical == null)) return [...list];
+  return list.map((c) => (c.kind !== "earnings" ? c : { ...c, size, title: `${c.title} · ${chipSize(size) ?? pctMove(size.score)}`, detail: [c.detail, `Size: ${sizeWords(size)}.`].filter(Boolean).join(" · ") }));
+}
 
 /** The one catalyst a row's chip shows: the stock's own next company event, else the next big market-wide one. */
 export function nextCatalyst(list: readonly Catalyst[]): Catalyst | null {
@@ -446,7 +511,13 @@ const timingShort = (t: string | null) => (t === "before the open" ? " before op
 export function chipText(c: Catalyst, today: string): string {
   const n = daysAway(today, c.date);
   const when = n <= 0 ? "today" : n === 1 ? "tomorrow" : `${n} days`;
-  return `${KIND_WORD[c.kind]} ${WEEKDAY[dow(c.date)]}${timingShort(c.time)} · ${when}`;
+  const sz = c.kind === "earnings" ? chipSize(c.size) : null;
+  return `${KIND_WORD[c.kind]} ${WEEKDAY[dow(c.date)]}${timingShort(c.time)} · ${when}${sz ? ` · ${sz}` : ""}`;
+}
+
+/** "AAPL earnings Thu after close (confirmed): typically moves ±4.1% (last 8), options imply ±5.0% to Dec 18". */
+export function sizeSentence(symbol: string, c: Catalyst): string {
+  return `${symbol} earnings ${WEEKDAY[dow(c.date)]}${timingShort(c.time)} (${CONFIDENCE_WORD[c.confidence]}): ${sizeWords(c.size)}`;
 }
 
 /** Whether an earnings date falls inside a holding window: from the session after `day` through `sessions` sessions. */

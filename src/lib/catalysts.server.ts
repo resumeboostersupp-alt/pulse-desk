@@ -4,6 +4,7 @@
 //   once a day (kv "catalysts-macro" older than 20 hours): BEA's release-dates file (apps.bea.gov), the Census
 //     economic-indicator calendar (www.census.gov), Treasury's announced auctions (api.fiscaldata.treasury.gov) - the
 //     hosts and requests outside/release-calendar.ts and outside/treasury-auctions.ts already make, one request each;
+//     www.fda.gov's advisory committee calendar JSON (one request; the FDA's own page reads it);
 //     and on api.nasdaq.com the splits calendar (1 request) and the IPO calendar for the current month plus any of the
 //     last six months not yet read (a closed month is read once, ever).
 //   per stock, at most 2 requests a day on api.nasdaq.com: the earnings date (again after 24 hours when the date is
@@ -26,7 +27,9 @@ import {
   parseNasdaqDividends,
   parseNasdaqIpos,
   parseNasdaqSplits,
+  parseFdaAdcomm,
   catalystsFor,
+  type FdaMeeting,
   sectorTag,
   WINDOW_DAYS,
   type Catalyst,
@@ -40,6 +43,8 @@ import {
 } from "./catalysts.ts";
 export type { Lite } from "./catalysts.ts";
 import { parseEarningsDate } from "./outside/earnings-calendar.ts";
+import type { SizeRow } from "./catalyst-size.ts";
+import type { SectorTag } from "./catalysts.ts";
 import { noteReported, type ReportedMap } from "./financials-fresh.ts";
 import { REPORTED_KEY } from "./financials-fresh.server.ts";
 import { parseBeaDates, parseCensusCalendar } from "./outside/release-calendar.ts";
@@ -54,6 +59,8 @@ const OTHER_NASDAQ_REFUSALS = ["analyst-insider-refusal"];
 export const MACRO_KEY = "catalysts-macro";
 export const NEXT_KEY = "catalysts-next";
 export const RECORD_PREFIX = "catalysts:";
+export const FDA_ADCOMM_URL = "https://www.fda.gov/datatables-json/advisory-committee-calendar-json";
+const SIZE_KEY = "catalyst-size";
 
 const HEADERS = { "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)", Accept: "application/json" };
 const API = "https://api.nasdaq.com/api";
@@ -78,6 +85,8 @@ export type MacroStore = {
   splits: Record<string, { date: string; ratio: string }>;
   ipos: Record<string, string>;
   ipoMonths: Record<string, string>;
+  /** FDA advisory committee meetings from today on (www.fda.gov); absent on older stores. */
+  fda?: FdaMeeting[];
   /** Hosts that refused today: host -> day. */
   paused: Record<string, string>;
   notes: string[];
@@ -256,7 +265,7 @@ async function readMacro(sql: Sql, f: Fetcher, now: number, nasdaqOk: boolean, g
   const old = await kvGet<MacroStore>(sql, MACRO_KEY);
   const today = newYorkNow(now).day;
   if (old && now - Date.parse(old.at) < MACRO_EVERY_MS) return { macro: old, refused: null };
-  const macro: MacroStore = { at: new Date(now).toISOString(), releases: [], splits: old?.splits ?? {}, ipos: old?.ipos ?? {}, ipoMonths: old?.ipoMonths ?? {}, paused: Object.fromEntries(Object.entries(old?.paused ?? {}).filter(([, d]) => d === today)), notes: [] };
+  const macro: MacroStore = { at: new Date(now).toISOString(), releases: [], splits: old?.splits ?? {}, ipos: old?.ipos ?? {}, ipoMonths: old?.ipoMonths ?? {}, fda: (old?.fda ?? []).filter((m) => m.date >= today), paused: Object.fromEntries(Object.entries(old?.paused ?? {}).filter(([, d]) => d === today)), notes: [] };
   const paused = (host: string) => macro.paused[host] === today;
   const tryHost = async (url: string, want: "json" | "html"): Promise<string | null> => {
     const host = new URL(url).host;
@@ -283,6 +292,12 @@ async function readMacro(sql: Sql, f: Fetcher, now: number, nasdaqOk: boolean, g
   for (const r of census ? parseCensusCalendar(census) : []) {
     if (!/retail|durable|housing|new residential|construction|trade/i.test(r.name)) continue;
     if (r.at >= macro.at && r.at <= new Date(now + 60 * 86400_000).toISOString()) macro.releases.push({ kind: "census", title: `${r.name} for ${r.period}`, at: r.at, source: "US Census Bureau economic indicator calendar", url: "https://www.census.gov/economic-indicators/calendar-listview.html" });
+  }
+  // FDA advisory committee meetings (the calendar page's own JSON). A failed read keeps yesterday's list.
+  const fdaText = await tryHost(FDA_ADCOMM_URL, "json");
+  if (fdaText != null) {
+    const meetings = parseFdaAdcomm(json(fdaText), today);
+    if (Array.isArray(json(fdaText))) macro.fda = meetings;
   }
   // Treasury: announced auctions still to come (notes and bonds; bills are weekly and left out).
   const { AUCTIONS_URL } = await import("./outside/treasury-auctions.ts");
@@ -412,16 +427,55 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
 
 // ------------------------------------------------------------------ loaders
 
-export type CatalystIndex = { day: string; at: string | null; recs: Record<string, Lite>; read: string[]; releases: StoredRelease[]; refused: boolean; readCount: number; listedCount: number };
+export type CatalystIndex = {
+  day: string;
+  at: string | null;
+  recs: Record<string, Lite>;
+  read: string[];
+  releases: StoredRelease[];
+  refused: boolean;
+  readCount: number;
+  listedCount: number;
+  /** FDA advisory committee meetings ahead. */
+  fda: FdaMeeting[];
+  /** Expected size per stock with a report ahead (catalyst-size.server.ts), the session it was built after, and c. */
+  sizes: Record<string, SizeRow>;
+  sizeDay: string | null;
+  sizeAsOf: string | null;
+  /** Sector tags of the stocks with a sector date (drug, device, tobacco, energy, farm), for the calendar. */
+  tags: Record<string, SectorTag>;
+};
 
-/** The list pages' one read (two kv rows). */
+/** The list pages' one read (three kv rows). */
 export async function loadCatalystIndex(sql: Sql, now = Date.now()): Promise<CatalystIndex> {
-  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${NEXT_KEY}, ${MACRO_KEY})`;
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${NEXT_KEY}, ${MACRO_KEY}, ${SIZE_KEY})`;
   const by = new Map(rows.map((r) => [r.key, r.value]));
   const next = by.has(NEXT_KEY) ? asJson<NextStore>(by.get(NEXT_KEY)) : null;
   const macro = by.has(MACRO_KEY) ? asJson<MacroStore>(by.get(MACRO_KEY)) : null;
-  const listedCount = (await listedStocks()).order.length;
-  return { day: newYorkNow(now).day, at: next?.at ?? null, recs: next?.recs ?? {}, read: next?.read ?? [], releases: macro?.releases ?? [], refused: next?.refused ?? false, readCount: next?.read.length ?? 0, listedCount };
+  const size = by.has(SIZE_KEY) ? asJson<{ day: string; asOf: string; rows: Record<string, SizeRow> }>(by.get(SIZE_KEY)) : null;
+  const { order, sectors } = await listedStocks();
+  const day = newYorkNow(now).day;
+  const tags: Record<string, SectorTag> = {};
+  for (const s of Object.keys(next?.recs ?? {})) {
+    const sec = sectors.get(s);
+    const tag = sec ? sectorTag(sec.sec, sec.ind) : null;
+    if (tag) tags[s] = tag;
+  }
+  return {
+    day,
+    at: next?.at ?? null,
+    recs: next?.recs ?? {},
+    read: next?.read ?? [],
+    releases: macro?.releases ?? [],
+    refused: next?.refused ?? false,
+    readCount: next?.read.length ?? 0,
+    listedCount: order.length,
+    fda: (macro?.fda ?? []).filter((m) => m.date >= day),
+    sizes: size?.rows ?? {},
+    sizeDay: size?.day ?? null,
+    sizeAsOf: size?.asOf ?? null,
+    tags,
+  };
 }
 
 export type StockCatalysts = { symbol: string; day: string; list: Catalyst[]; readAt: string | null; refused: boolean; note: string | null; sector: string | null };
@@ -458,6 +512,7 @@ export async function loadStockCatalysts(sql: Sql, symbolIn: string, now = Date.
     }
   }
   const full: CompanyRecord | null = rec ? { ...rec, split: rec.split ?? macro?.splits[symbol] ?? null, ipoDate: rec.ipoDate ?? macro?.ipos[symbol] ?? null } : macro?.splits[symbol] || macro?.ipos[symbol] ? { ...emptyRecord(symbol), split: macro?.splits[symbol] ?? null, ipoDate: macro?.ipos[symbol] ?? null } : null;
-  const list = catalystsFor({ from: day, rec: full, tag: sec ? sectorTag(sec.sec, sec.ind) : null, macro: macro?.releases ?? [] });
+  const size = (await kvGet<{ rows?: Record<string, SizeRow> }>(sql, SIZE_KEY))?.rows?.[symbol] ?? null;
+  const list = catalystsFor({ from: day, rec: full, tag: sec ? sectorTag(sec.sec, sec.ind) : null, macro: macro?.releases ?? [], fda: macro?.fda ?? [], size });
   return { symbol, day, list, readAt: rec?.earningsAt ?? null, refused, note, sector: sec ? `${sec.sec}${sec.ind ? ` · ${sec.ind}` : ""}` : null };
 }

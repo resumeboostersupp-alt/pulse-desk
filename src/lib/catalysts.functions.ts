@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { CatalystIndex, StockCatalysts } from "@/lib/catalysts.server";
 import type { WindowTally } from "@/lib/catalyst-window";
+import type { ForwardTally } from "@/lib/catalyst-size";
 
 export type { CatalystIndex, StockCatalysts, Lite } from "@/lib/catalysts.server";
 
@@ -36,6 +37,16 @@ export const loadCatalystWindowFn = createServerFn({ method: "GET" }).handler(as
   try {
     const [{ getSql }, { loadCatalystWindowTally }] = await Promise.all([import("@/lib/db"), import("@/lib/catalyst-window.server")]);
     return { tally: await loadCatalystWindowTally(await getSql()), unavailable: null };
+  } catch (error) {
+    return { tally: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+  }
+});
+
+/** The forward record of register 2026-12-07-catalyst-size-forward, tallied (kv "catalyst-size-forward"). */
+export const loadCatalystSizeTallyFn = createServerFn({ method: "GET" }).handler(async (): Promise<{ tally: ForwardTally | null; unavailable: string | null }> => {
+  try {
+    const [{ getSql }, { loadSizeTally }] = await Promise.all([import("@/lib/db"), import("@/lib/catalyst-size.server")]);
+    return { tally: await loadSizeTally(await getSql()), unavailable: null };
   } catch (error) {
     return { tally: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
   }

@@ -1143,6 +1143,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "sweep 3": async () => (await import("@/lib/sweep3.server")).collectSweep3({ sql }),
     "catalyst forward": async () => (await import("@/lib/catalyst-window.server")).collectCatalystWindow(sql),
     "grade catalyst forward": async () => (await import("@/lib/catalyst-window.server")).gradeCatalystWindow(sql),
+    // Catalyst size (catalyst-size.server.ts): each upcoming report's expected size from the store only, once per closed
+    // session, and the forward record 2026-12-07-catalyst-size-forward (written before each report, graded after it).
+    "catalyst size": async () => (await import("@/lib/catalyst-size.server")).collectCatalystSize(sql),
+    "grade catalyst size": async () => (await import("@/lib/catalyst-size.server")).gradeCatalystSize(sql),
     options: async () => (await import("@/lib/options-activity.server")).collectOptions(sql),
     "grade options": async () => (await import("@/lib/options-activity.server")).gradeOptions(sql),
     // Contract-level chains and the big and unusual calls (options-flow.server.ts): api.nasdaq.com, paced 1.1 s, at most
