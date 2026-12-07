@@ -1193,6 +1193,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // Yahoo's spark feed regressed on the kept factor files, one cycle a day spread over as many runs as it needs.
     "factor tilts": async (until) => (await import("@/lib/backdrop.server")).collectFactorTilts({ sql, budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 3_000)) }),
     "store stats": () => storeStats(sql),
+    // Database upkeep (database health round 2026-12-07, db-health.server.ts): at most hourly, removes page-lock rows
+    // past their own expiry and re-analyses tables whose statistics are stale. Deletes nothing else.
+    "db upkeep": async (until) => (await import("@/lib/db-health.server")).dbUpkeep(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now() - 2_000)) }),
     // The shown-price audit (price-audit.server.ts): once a US session day, Yahoo's spark against Coinbase, Pyth Pro,
     // the ECB fix and the stored Treasury curve; the daily health check lists it.
     "price audit": async () => (await import("@/lib/price-audit.server")).collectPriceAudit(sql),

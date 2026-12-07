@@ -10,9 +10,10 @@ import type { Pause, SourceWatch } from "./source-watch.ts";
 import { priceAge, thinFxPair, type PriceKind } from "./feed-freshness.ts";
 import { judgeLatency, type LatencyRow } from "./latency.ts";
 import { judgeAudit, type PriceAudit } from "./price-audit.ts";
+import { judgeDb, type DbFacts } from "./db-health.ts";
 
 export type Level = "green" | "amber" | "red";
-export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs" | "speed" | "audit";
+export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs" | "speed" | "audit" | "database";
 export type DailyItem = { id: string; group: ItemGroup; level: Level; text: string };
 export type DailyHealth = { at: string; level: Level; ok: boolean; counts: Record<Level, number>; items: DailyItem[] };
 /** One day's summary in the 90-day log: enough to see when an item first went red. */
@@ -28,6 +29,7 @@ export const GROUP_TITLE: Record<ItemGroup, string> = {
   tabs: "Tabs",
   speed: "Server times",
   audit: "Shown prices against a second source",
+  database: "Database",
 };
 
 export type CollectorRun = { at: string; ms: number | null; ok: boolean; note: string };
@@ -84,6 +86,8 @@ export type DailyFacts = {
   latency?: LatencyRow[];
   /** The stored shown-price audit (price-audit.ts); null when none is stored. Absent: the section is left out. */
   audit?: PriceAudit | null;
+  /** The database's own statistics (db-health.ts). Absent: the section is left out. */
+  database?: DbFacts;
 };
 
 /** One quote as the board stored it: the source's own trade time (ms), null when it gave none. */
@@ -411,6 +415,10 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
 
   // 10. What the pages show against a second source (price-audit.ts). Amber at worst.
   if (f.audit !== undefined) for (const a of judgeAudit(f.audit, f.now)) add("audit", a.id, a.level, a.text);
+
+  // 11. The database (database health round 2026-12-07): size and growth, dead rows, indexes, statements, connections,
+  // kv families and upkeep. Red only for what needs the owner now (db-health.ts says which).
+  if (f.database !== undefined) for (const d of judgeDb(f.database)) add("database", d.id, d.level, d.text);
 
   const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
   for (const i of items) counts[i.level]++;

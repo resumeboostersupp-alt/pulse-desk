@@ -7,6 +7,7 @@
 // list (bets-guard.ts). A 403, 418, 429 or 451 from a host pauses this step's reads of that host for a whole day;
 // it never switches to another host.
 import type { Sql } from "./db.ts";
+import { strictPairsSql } from "./bet-gap-sql.ts";
 import { getJson as guardedGet, type Got } from "./bets-guard.ts";
 import {
   adverseFlags,
@@ -157,17 +158,7 @@ async function trackedFor(sql: Sql, day: string): Promise<Tracked> {
 
 /** The gap scanner's strict pairs (bets.server.ts betGaps), most traded on Polymarket first. */
 async function strictPairs(sql: Sql): Promise<Array<{ k: string; p: string; key: string }>> {
-  const rows = (await sql.query(
-    `with poly as (
-       select * from bets where venue = 'polymarket' and match_key <> '' and bid is not null and ask is not null and ask >= bid and ask - bid <= 0.1
-         and closes_at > now() + interval '1 day' and seen_at > now() - interval '12 hours'
-     ), p as (select * from poly where match_key in (select match_key from poly group by match_key having count(*) = 1))
-     select k.id as k, p.id as p, p.match_key as key from p
-     join bets k on k.match_key = p.match_key and k.venue = 'kalshi'
-     where k.bid is not null and k.ask is not null and k.ask >= k.bid and k.ask - k.bid <= 0.1 and k.closes_at > now() + interval '1 day'
-       and not exists (select 1 from bets k2 where k2.venue = 'kalshi' and k2.match_key = k.match_key and k2.id <> k.id)
-     order by p.volume_day desc, p.id limit ${PAIRS_PER_RUN}`,
-  )) as unknown as Array<{ k: string; p: string; key: string }>;
+  const rows = (await sql.query(strictPairsSql(PAIRS_PER_RUN))) as unknown as Array<{ k: string; p: string; key: string }>;
   return rows.map((r) => ({ k: String(r.k), p: String(r.p), key: String(r.key) }));
 }
 

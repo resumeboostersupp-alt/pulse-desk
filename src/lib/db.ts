@@ -85,6 +85,14 @@ function toSql(run: Run): Sql {
   return sql;
 }
 
+/**
+ * The one pool's options (database health round 2026-12-07). Client-side only, so a pooled endpoint never sees an
+ * unknown startup option: a connection that cannot be opened in 15 s fails (the page then says its data could not be
+ * read, instead of waiting until the host kills the function), and idle connections close after 10 s. The statement
+ * ceiling is set on the database role (migrations/0028_statement_timeout.sql), which every session inherits.
+ */
+export const POOL_OPTIONS = { connectionTimeoutMillis: 15_000, idleTimeoutMillis: 10_000 } as const;
+
 function createNeonSql(): Promise<Sql> {
   globalRef.__pgSqlPromise__ ??= (async () => {
     // Regular Postgres driver: node-postgres (`pg`) — works directly with Neon's
@@ -93,7 +101,7 @@ function createNeonSql(): Promise<Sql> {
     types.setTypeParser(OID_INT8, Number);
     types.setTypeParser(OID_DATE, identity);
     types.setTypeParser(OID_INTERVAL, identity);
-    const pool = new Pool({ connectionString: databaseUrl });
+    const pool = new Pool({ connectionString: databaseUrl, ...POOL_OPTIONS });
     // An idle connection the server drops raises "error" on the pool; with no listener that would end the process mid-run.
     pool.on("error", (error) => console.error("[db] idle client error", error.message));
     return toSql(async <T>(text: string, params: unknown[]) => {

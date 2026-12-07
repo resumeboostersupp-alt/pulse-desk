@@ -3,7 +3,8 @@
 //
 // NO OUTSIDE REQUEST. Every fact is read from the database or from files in the build. The tabs' loaders are called
 // inside withoutOutside (no-outside.ts), so a loader that would read live data is refused before anything is sent and
-// is reported as such. Nothing is collected, graded or deleted here; the only writes are the two kv rows above.
+// is reported as such. Nothing is collected, graded or deleted here; the only writes are the two kv rows above and the
+// Database section's daily size snapshot (kv "db-health-sizes", db-health.server.ts).
 //
 // Imports of the app's own modules are lazy and can be replaced (Deps), so health-daily.server.test.ts can run the
 // whole check under plain Node against PGlite with fakes for everything built by the bundler.
@@ -221,6 +222,14 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
       return latencyRows(await readLatency(sql, [latencyDay(at), latencyDay(at - 86400_000)]));
     }, []),
     audit: await safe(async () => (await import("./price-audit.server.ts")).loadPriceAudit(sql), null),
+    database: await (async () => {
+      try {
+        return await (await import("./db-health.server.ts")).readDbFacts(sql, at);
+      } catch (error) {
+        const { emptyDbFacts } = await import("./db-health.ts");
+        return emptyDbFacts(at, error instanceof Error ? error.message : "the read failed");
+      }
+    })(),
     keysSet,
   };
 }
@@ -234,6 +243,11 @@ export async function runDailyHealth(sql: Sql, deps: Deps, now: Date = new Date(
   const kept = await safe(() => kvGet<DailyLogEntry[]>(sql, DAILY_LOG_KEY), null);
   const log = appendLog(kept?.value ?? [], health);
   const stored: StoredDaily = { ...health, keysSet: facts.keysSet, redSince: redSince(log, health) };
+  // Today's table sizes, so tomorrow's check can say how fast each grows (one snapshot a UTC day, 14 kept).
+  if (facts.database && !facts.database.error) {
+    const [{ keepSizes }, { snapshotOf }] = await Promise.all([import("./db-health.server.ts"), import("./db-health.ts")]);
+    await safe(() => keepSizes(sql, snapshotOf(facts.database!)), undefined);
+  }
   await kvPut(sql, DAILY_KEY, stored);
   await kvPut(sql, DAILY_LOG_KEY, log);
   return stored;

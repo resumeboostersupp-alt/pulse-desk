@@ -31,6 +31,14 @@ export const Route = createFileRoute("/api/collect")({
           if (params.get("only") === "props-book-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-book-line.server")).exportPropsBookLine(await getSql())); }
           if (params.get("only") === "props-gate-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-gate.server")).exportPropsGate(await getSql())); }
           // Read-only database audit for the owner: catalog and statistics reads, changes nothing.
+          // The daily check's Database section, read live (catalog reads only; it stores nothing), and the plans of the
+          // hot queries (EXPLAIN without ANALYZE: nothing is executed).
+          if (params.get("only") === "db-health") {
+            const { getSql } = await import("@/lib/db");
+            const facts = await (await import("@/lib/db-health.server")).readDbFacts(await getSql());
+            return Response.json({ items: (await import("@/lib/db-health")).judgeDb(facts), facts });
+          }
+          if (params.get("only") === "db-explain") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-health.server")).explainHot(await getSql())); }
           if (params.get("only") === "db-audit") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/db-audit.server")).auditDatabase(await getSql())); }
           // The owner's single retry of OCC after a refusal (see retryOccOnce): one read, a new refusal is recorded again.
           if (params.get("only") === "occ-retry") {

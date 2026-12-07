@@ -5,7 +5,22 @@ import { createFileRoute } from "@tanstack/react-router";
 // it on a schedule and raises an alarm on anything but 200.
 // The "bets" block judges Kalshi and Polymarket each on its own (src/lib/bets-health.ts), so one exchange cannot
 // stay dead behind the other's fresh list; ?detail=1 adds the whole picture behind the findings. The "quality" block
-// (cross-source agreement, split adjustment, stale financials) is amber at worst and never changes "ok".
+// (cross-source agreement, split adjustment, stale financials) is amber at worst and never changes "ok". With ?detail=1
+// the "database" block repeats the last stored daily check's Database items; it never changes "ok" either.
+/** The Database items of the last stored daily check (kv "daily-health"), with when it ran; null when none is stored. */
+async function storedDatabase(sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>): Promise<{ at: string | null; level: string; items: Array<{ id: string; level: string; text: string }> } | null> {
+  try {
+    const [row] = await sql<{ items: unknown; at: string | null }>`select value->'items' as items, value->>'at' as at from kv where key = 'daily-health'`;
+    const raw = typeof row?.items === "string" ? JSON.parse(row.items) : row?.items;
+    if (!Array.isArray(raw)) return null;
+    const items = raw.filter((i) => i && i.group === "database").map((i) => ({ id: String(i.id), level: String(i.level), text: String(i.text) }));
+    const level = items.some((i) => i.level === "red") ? "red" : items.some((i) => i.level === "amber") ? "amber" : "green";
+    return { at: row?.at ?? null, level, items };
+  } catch {
+    return null;
+  }
+}
+
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
@@ -60,7 +75,9 @@ export const Route = createFileRoute("/api/health")({
           const report = await loadQualityReport(sql);
           const qualityFindings = judgeQuality(report, now.getTime());
           const quality = { level: qualityFindings.some((q) => q.level === "amber") ? "amber" : "green", findings: qualityFindings, ...(detail ? { report } : {}) };
-          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality };
+          // The daily check's Database section as last stored (one kv read, detail only): no catalog read on a public route.
+          const database = detail ? await storedDatabase(sql) : undefined;
+          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}) };
           return Response.json(body, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {
           return Response.json({ ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, headers: { "cache-control": "no-store" } });

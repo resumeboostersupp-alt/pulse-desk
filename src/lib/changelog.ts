@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "The database checks itself every day, tidies up after itself, and one slow query is fixed",
+    changes: [
+      { kind: "feature", text: "The daily health check (Tests tab) has a new \"Database\" section: the database's size and how fast it grows a day (236 MB on 7 December; the plan's storage cap is not visible to the site, so size only), the biggest tables with their estimated rows, dead rows and when each was last cleaned, indexes that are never used, big tables that are read end to end, the slowest statements, open connections against the limit, the stored keys grouped by family with their count and size, and how far back each kept store reaches. Each line is green, amber or red with its reason; red is kept for what needs a person now (connections nearly used up, a connection stuck in a transaction, a table more than half dead rows, storage nearly full where the cap is known)." },
+      { kind: "fix", text: "The check that pairs the same bet on Kalshi and Polymarket took 17 seconds on average and read the whole Kalshi list again for every pair, because the index it needed could only be used when the query said so for each side. It now says so, and uses the index on both sides; the pairs it finds are the same." },
+      { kind: "data", text: "A new collector step, \"db upkeep\", runs at most once an hour: it removes page-refresh lock rows ten minutes after their own expiry and refreshes the statistics of tables that changed a lot since they were last measured, and records what it did. It deletes nothing else: every store is still kept (the owner's rule), and the few caches that expire are trimmed by their own writers, as listed in the retention rules." },
+      { kind: "fix", text: "A database statement now stops after 120 seconds instead of running until the host stops the whole function, and a database connection that cannot be opened in 15 seconds gives up, so a page shows that its data could not be read instead of hanging." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Buying windows: the clearest view of the buying opportunities the site's tested signals point to",
     changes: [
       { kind: "feature", text: "New \"Buying windows\" tab, first under Markets, and an \"Open buying windows\" block on Today. A window is a stretch of time, not a moment: it opens when a signal that passed a registered test names a stock, fund or future, and stays open for as long as that test held its cases (about 4 weeks for heavy call buying and the Under $10 signals, about 3 months for the breakout rules, to the end of next month for the monthly rules), unless it closes first. Each card shows the live price, a coloured bar of where it sits in the window's price zone (inside, near the top, or past it), \"window open since Dec 3 · about 2–3 weeks left\", the evidence in plain words with its test's result (for example \"in 477 past sessions, the top fifth beat the same-day average stock over the next 20 sessions by +0.66% on average\"), what would close it, and a small chart with the zone shaded. Tapping a card opens the full chart with the zone drawn on it." },

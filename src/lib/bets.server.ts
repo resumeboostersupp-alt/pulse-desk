@@ -3,6 +3,7 @@
 // nothing here can place an order.
 import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
+import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
 import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, pastCeiling, readKalshiMarkets, readPolymarketMarkets, refusalsNow, timeLeft } from "@/lib/bets-guard";
@@ -941,25 +942,7 @@ const SAME_BET_LIMIT = 0.1;
  */
 export async function betGaps(sql: Sql, deadline = Date.now() + 40000): Promise<BetGaps> {
   await loadRefusals(sql);
-  const rows = await sql<Record<string, unknown>>`
-    with poly as (
-      select * from bets
-      where venue = 'polymarket' and match_key <> '' and bid is not null and ask is not null and ask >= bid and ask - bid <= 0.1
-        and closes_at > now() + interval '1 day' and seen_at > now() - interval '12 hours'
-    ), p as (
-      -- A key held by two Polymarket bets cannot say which is meant, so it is not used.
-      select * from poly where match_key in (select match_key from poly group by match_key having count(*) = 1)
-    )
-    select k.id as k_id, p.id as p_id, k.event as k_event, k.outcome, k.bid as k_bid, k.ask as k_ask, k.volume_day as k_vol, k.url as k_url,
-      to_char(k.closes_at at time zone 'UTC', 'YYYY-MM-DD') as k_closes,
-      p.event as p_event, p.bid as p_bid, p.ask as p_ask, p.volume_day as p_vol, p.url as p_url,
-      to_char(p.closes_at at time zone 'UTC', 'YYYY-MM-DD') as p_closes,
-      extract(epoch from (greatest(k.closes_at, p.closes_at) - now())) / 31557600 as years
-    from p
-    join bets k on k.match_key = p.match_key and k.venue = 'kalshi'
-    where k.bid is not null and k.ask is not null and k.ask >= k.bid and k.ask - k.bid <= 0.1
-      and k.closes_at > now() + interval '1 day' and abs(extract(epoch from (k.seen_at - p.seen_at))) < 7200
-      and not exists (select 1 from bets k2 where k2.venue = 'kalshi' and k2.match_key = k.match_key and k2.id <> k.id)`;
+  const rows = (await sql.query(GAP_PAIRS_SQL)) as Array<Record<string, unknown>>;
   const cross: CrossGap[] = [];
   let tooWide = 0;
   for (const row of rows) {

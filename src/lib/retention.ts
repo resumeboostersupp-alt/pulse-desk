@@ -44,6 +44,61 @@ export function windowStart(store: string, now: number): string | null {
   return new Date(now - rule.windowDays * 86400_000).toISOString();
 }
 
+/**
+ * Rows that end by their own terms, with the code that removes them (database health round 2026-12-07). These are not
+ * data the owner keeps: a lock whose own "until" has passed, or a cache key its writer already trims. Each rule names
+ * the ONE place that deletes it, so no family is pruned twice and nothing outside this list is ever deleted by upkeep.
+ * The db upkeep step (db-health.server.ts) deletes only the rules marked `by: "db upkeep"`; the others are listed so the
+ * Database section can show them as bounded.
+ */
+export type ExpiryRule = { prefix: string; why: string; by: string };
+export const EXPIRY_RULES: ExpiryRule[] = [
+  { prefix: "page-lock:", why: "A page answer's refresh lock (stored-answer.server.ts). Its value says when it expires ({until}); a refresh that fails leaves the row behind, expired. Removed 10 minutes after its own expiry.", by: "db upkeep" },
+  { prefix: "latency:", why: "Per-day server-time counts for the daily check, which reads two days. Older than 8 days.", by: "pruneLatency (stored-answer.server.ts), run by the page answers step" },
+  { prefix: "options-live:", why: "A delayed option chain read for a page. Older than 2 days.", by: "options-chain.server.ts" },
+  { prefix: "options-oi:", why: "Open interest kept beside a delayed chain. Older than 2 days.", by: "options-chain.server.ts" },
+  { prefix: "options-flow-day:", why: "One day's options flow. Older than 7 days.", by: "options-flow.server.ts" },
+  { prefix: "short-interest:", why: "One settlement date's short interest; the newest dates are kept.", by: "short-interest.server.ts" },
+  { prefix: "picks-monthly:", why: "Slices of a monthly picks run, removed when the run finishes.", by: "picks.server.ts" },
+  { prefix: "exploder-forward-readings:", why: "Working readings of one forward pass, removed when it finishes.", by: "exploder-forward.server.ts" },
+];
+
+/** How long after its own expiry a lock row is removed: a refresh that is about to take it is never raced. */
+export const LOCK_GRACE_MS = 10 * 60_000;
+
+/**
+ * kv families that only accumulate, one key per stock, day or market, found by the 2026-12-07 database read (keys,
+ * bytes): they are KEPT (owner's rule) and bounded by what feeds them, not by age, so they carry a keep rule and the
+ * Database section shows their key count each day. A family that grows with no rule at all turns that section amber.
+ */
+export const KEEP_FAMILIES: Array<{ prefix: string; bound: string }> = [
+  { prefix: "feed:", bound: "One key per outside feed (about 150); each is overwritten in place." },
+  { prefix: "page:", bound: "One key per page answer; overwritten in place." },
+  { prefix: "growth-any-figs:", bound: "One key per listed stock (about 800); overwritten in place." },
+  { prefix: "sentiment-news:", bound: "One key per stock with news; overwritten in place." },
+  { prefix: "explosive-news:", bound: "One key per stock on the Explosive board; overwritten in place." },
+  { prefix: "sec-fundamentals:", bound: "One key per stock read; overwritten in place." },
+  { prefix: "sec-form4:", bound: "One key per stock read; overwritten in place." },
+  { prefix: "board-quotes:", bound: "One key per board version; overwritten in place." },
+  { prefix: "options-flow:", bound: "One key per stock in the options flow list; overwritten in place." },
+  // media: grows with every question opened on a bet page (a 6-hour headline count per question), so it is the one
+  // family here with no natural ceiling. Kept by the owner's rule; its key count is shown in the Database section, and
+  // whether copies older than 30 days may go is an owner question (database health round 2026-12-07).
+  { prefix: "media:", bound: "One key per bet question opened (a 6-hour headline count); grows with the questions opened. Kept." },
+  { prefix: "implied-move:", bound: "One key per stock whose implied move was opened (an hourly copy); overwritten in place." },
+];
+
+/** The rule that covers a kv family (a prefix ending in ":"), or null when none does. */
+export function ruleForFamily(family: string): { kind: "keep" | "expires"; text: string } | null {
+  const keep = STORE_RULES.find((r) => r.kind === "kv-prefix" && (r.store === family || family.startsWith(r.store)));
+  if (keep) return { kind: "keep", text: keep.read };
+  const fam = KEEP_FAMILIES.find((r) => r.prefix === family);
+  if (fam) return { kind: "keep", text: fam.bound };
+  const exp = EXPIRY_RULES.find((r) => r.prefix === family);
+  if (exp) return { kind: "expires", text: `${exp.why} Removed by ${exp.by}.` };
+  return null;
+}
+
 export type PrunePlan = {
   /** Always 0: nothing is deleted. */
   deletes: 0;
