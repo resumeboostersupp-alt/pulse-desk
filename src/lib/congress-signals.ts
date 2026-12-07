@@ -57,7 +57,9 @@ export function monthly<E extends { entryDay: string }>(events: E[], value: (e: 
     const v = value(e);
     if (v == null || !Number.isFinite(v)) continue;
     const m = e.entryDay.slice(0, 7);
-    by.set(m, [...(by.get(m) ?? []), v]);
+    const list = by.get(m);
+    if (list) list.push(v);
+    else by.set(m, [v]);
   }
   return [...by].sort(([a], [b]) => (a < b ? -1 : 1)).map(([month, xs]) => ({ month, mean: xs.reduce((a, b) => a + b, 0) / xs.length, n: xs.length }));
 }
@@ -104,7 +106,11 @@ export type Cluster = { ticker: string; day: string; members: Array<{ member: st
  */
 export function clusterEvents(buys: ClusterBuy[], windowDays = 30, minMembers = 3): Cluster[] {
   const byTicker = new Map<string, ClusterBuy[]>();
-  for (const b of buys) byTicker.set(b.ticker, [...(byTicker.get(b.ticker) ?? []), b]);
+  for (const b of buys) {
+    const list = byTicker.get(b.ticker);
+    if (list) list.push(b);
+    else byTicker.set(b.ticker, [b]);
+  }
   const out: Cluster[] = [];
   for (const [ticker, list] of byTicker) {
     const sorted = list.slice().sort((a, b) => (a.filingDate < b.filingDate ? -1 : a.filingDate > b.filingDate ? 1 : 0));
@@ -146,6 +152,8 @@ export type Trade = {
   disclosed: string;
   lagDays: number | null;
   amountLo: number | null;
+  /** The amount range's high end (null for "Over ..."; then the low end is counted as both). */
+  amountHi?: number | null;
   overlap: boolean;
   sector: string | null;
   seats: Array<{ code: string; name: string }>;
@@ -169,6 +177,11 @@ export type StockSum = {
   /** Low ends of the amount ranges, summed (amounts are ranges: a floor, not a total). */
   buyFloor: number;
   sellFloor: number;
+  /** High ends of the amount ranges, summed ("Over ..." ranges add their low end: the ceiling is then open). */
+  buyCeil: number;
+  sellCeil: number;
+  /** Some range had no high end ("Over $50,000,000"), so the ceiling is open. */
+  openCeil: boolean;
   last: string;
   overlap: number;
   cluster: Cluster | null;
@@ -180,17 +193,21 @@ export function stockSums(trades: Trade[], since: string | null = null): StockSu
   for (const t of trades) {
     if (!t.ticker || (since && t.disclosed < since)) continue;
     if (!isBuy(t) && !isSell(t)) continue;
-    const cur = by.get(t.ticker) ?? { ticker: t.ticker, asset: t.asset, sector: t.sector, buys: 0, sells: 0, buyers: [], sellers: [], net: 0, buyFloor: 0, sellFloor: 0, last: t.disclosed, overlap: 0, cluster: null, b: new Set(), s: new Set(), names: new Map() };
+    const cur = by.get(t.ticker) ?? { ticker: t.ticker, asset: t.asset, sector: t.sector, buys: 0, sells: 0, buyers: [], sellers: [], net: 0, buyFloor: 0, sellFloor: 0, buyCeil: 0, sellCeil: 0, openCeil: false, last: t.disclosed, overlap: 0, cluster: null, b: new Set(), s: new Set(), names: new Map() };
+    const hi = t.amountHi ?? t.amountLo ?? 0;
+    if (t.amountHi == null && t.amountLo != null && t.amountLo > 1_000_000) cur.openCeil = true;
     const k = memberKey(t);
     cur.names.set(k, `${t.member} (${t.party})`);
     if (isBuy(t)) {
       cur.buys++;
       cur.b.add(k);
       cur.buyFloor += t.amountLo ?? 0;
+      cur.buyCeil += hi;
     } else {
       cur.sells++;
       cur.s.add(k);
       cur.sellFloor += t.amountLo ?? 0;
+      cur.sellCeil += hi;
     }
     if (t.overlap) cur.overlap++;
     if (t.disclosed > cur.last) cur.last = t.disclosed;
@@ -219,7 +236,11 @@ export type MemberSum = { key: string; bioguide: string | null; name: string; pa
 
 export function memberSums(trades: Trade[]): MemberSum[] {
   const by = new Map<string, { t: Trade[] }>();
-  for (const t of trades) by.set(memberKey(t), { t: [...(by.get(memberKey(t))?.t ?? []), t] });
+  for (const t of trades) {
+    const cur = by.get(memberKey(t));
+    if (cur) cur.t.push(t);
+    else by.set(memberKey(t), { t: [t] });
+  }
   return [...by].map(([key, { t }]) => {
     const lags = t.map((x) => x.lagDays).filter((x): x is number => x != null && x >= 0);
     const seats = new Map<string, string>();
@@ -249,7 +270,11 @@ export function groupSums(trades: Trade[], by: "committee" | "sector"): GroupSum
   const out = new Map<string, { name: string; t: Trade[] }>();
   for (const t of trades) {
     const keys: Array<[string, string]> = by === "sector" ? [[t.sector ?? "–", t.sector ?? "No sector on file"]] : t.seats.filter((s) => s.code.length === 4).map((s) => [s.code, s.name]);
-    for (const [k, name] of keys) out.set(k, { name, t: [...(out.get(k)?.t ?? []), t] });
+    for (const [k, name] of keys) {
+      const cur = out.get(k);
+      if (cur) cur.t.push(t);
+      else out.set(k, { name, t: [t] });
+    }
   }
   return [...out]
     .map(([key, { name, t }]) => {

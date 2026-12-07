@@ -848,6 +848,22 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
     },
   },
+  "2026-12-07-congress-self-directed-history": {
+    file: "src/lib/congress-self-directed-results.ts",
+    exportName: "congressSelfDirectedResults",
+    name: "Whether House stock buys the members chose themselves (not managed accounts), bought after the disclosure, beat SPY over 60 sessions (and with committee overlap)",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.ok", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./congress-self-directed-results.ts")).congressSelfDirectedResults;
+      const words = ["PASSED", "NO EDGE", "TOO FEW TO TELL", "NOT CONFIRMED"];
+      for (const p of r.parts) if (!words.includes(p.verdict)) throw new Error(`congressSelfDirectedResults part verdict "${String(p.verdict)}" is not one of the script's words`);
+      const v: string = r.verdict;
+      if (v === "void") return { registerId: r.registerId, verdict: "void", said: r.headline };
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`congressSelfDirectedResults verdict "${v}" is not one of the script's words`);
+      const units = r.parts.map((p) => ({ label: p.label as string, ok: p.ok as boolean, verdict: (p.verdict as string).toLowerCase() }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
   "2026-12-07-congress-trades-forward": { file: null, exportName: null, fields: [], name: "Whether House members' disclosed stock buys, entered at the first close after this site stored the report, beat SPY over 60 sessions", read: async () => ({ registerId: "2026-12-07-congress-trades-forward", verdict: "running", said: "A forward record that fills over time in the database: every disclosed House stock buy in a report the collector first reads from 2026-12-08 is written down with the first close after the read and SPY's, and graded 60 sessions later; judged at 300 graded events or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-pm-price-ladder-history": {
     file: "src/lib/pm-fair-value-results.ts",

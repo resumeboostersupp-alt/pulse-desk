@@ -1,8 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { CongressBuy, CongressFilters, CongressPage, CongressSummary } from "@/lib/congress-trades.server";
+import type { CongressBuy, CongressFilters, CongressMember, CongressPage, CongressStock, CongressSummary } from "@/lib/congress-trades.server";
 import type { StockActivity } from "@/lib/congress-signals";
 
-export type { CongressBuy, CongressFilters, CongressPage, CongressSummary, TradeView, SeatView, ScannedView, CongressMeta } from "@/lib/congress-trades.server";
+export type { CongressBuy, CongressFilters, CongressPage, CongressSummary, TradeView, SeatView, ScannedView, CongressMeta, CongressStock, CongressMember, MostTraded, MemberRow, LateRow, StockMemberRow } from "@/lib/congress-trades.server";
 export type { StockActivity, StockSum, MemberSum, GroupSum, Cluster } from "@/lib/congress-signals";
 
 /**
@@ -22,6 +22,9 @@ export const loadCongressTrades = createServerFn({ method: "GET" })
     buysOnly: input?.buysOnly === true,
     tx: input?.tx === "buy" || input?.tx === "sell" || input?.tx === "other" ? input.tx : null,
     assetType: typeof input?.assetType === "string" && /^(stock|option|fund|bond|crypto|other)$/.test(input.assetType) ? input.assetType : null,
+    allAssets: input?.allAssets === true,
+    who: typeof input?.who === "string" && /^(own|spouse|joint|child|managed)$/.test(input.who) ? input.who : null,
+    lateOnly: input?.lateOnly === true,
     fastOnly: input?.fastOnly === true,
     overlapOnly: input?.overlapOnly === true,
     ticker: str(input?.ticker, 12),
@@ -70,7 +73,7 @@ export type CongressSummaryLoad = { summary: CongressSummary; unavailable: null 
 
 /** By stock, by member, by committee and sector, most bought and sold this month, recent clusters. */
 export const loadCongressSummary = createServerFn({ method: "GET" })
-  .validator((input: { days?: number } | undefined) => ({ days: typeof input?.days === "number" && Number.isFinite(input.days) ? Math.min(730, Math.max(7, Math.trunc(input.days))) : 90 }))
+  .validator((input: { days?: number } | undefined) => ({ days: typeof input?.days === "number" && Number.isFinite(input.days) ? Math.min(3650, Math.max(7, Math.trunc(input.days))) : 90 }))
   .handler(async ({ data }): Promise<CongressSummaryLoad> => {
     try {
       const { getSql } = await import("@/lib/db");
@@ -91,5 +94,35 @@ export const loadCongressActivity = createServerFn({ method: "GET" })
       return await congressActivityFrom(await getSql(), data.symbols);
     } catch {
       return Object.fromEntries(data.symbols.map((s) => [s.toUpperCase(), null]));
+    }
+  });
+
+export type CongressStockLoad = { stock: CongressStock; unavailable: null } | { stock: null; unavailable: string };
+
+/** One stock: every member who traded it, net buys and sales, first and last disclosure, the chart's marks, its rows. */
+export const loadCongressStock = createServerFn({ method: "GET" })
+  .validator((input: { ticker: string }) => ({ ticker: typeof input?.ticker === "string" && /^[A-Za-z0-9.-]{1,12}$/.test(input.ticker.trim()) ? input.ticker.trim().toUpperCase() : "" }))
+  .handler(async ({ data }): Promise<CongressStockLoad> => {
+    if (!data.ticker) return { stock: null, unavailable: "No ticker given." };
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { loadCongressStockFrom } = await import("@/lib/congress-trades.server");
+      return { stock: await loadCongressStockFrom(await getSql(), data.ticker), unavailable: null };
+    } catch (error) {
+      return { stock: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    }
+  });
+
+/** One member's profile card (party, state, committees, trades, lateness, managed share). Null when none stored. */
+export const loadCongressMember = createServerFn({ method: "GET" })
+  .validator((input: { bioguide: string }) => ({ bioguide: typeof input?.bioguide === "string" && /^[A-Z]\d{6}$/.test(input.bioguide.trim()) ? input.bioguide.trim() : "" }))
+  .handler(async ({ data }): Promise<CongressMember | null> => {
+    if (!data.bioguide) return null;
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { loadCongressMemberFrom } = await import("@/lib/congress-trades.server");
+      return await loadCongressMemberFrom(await getSql(), data.bioguide);
+    } catch {
+      return null;
     }
   });

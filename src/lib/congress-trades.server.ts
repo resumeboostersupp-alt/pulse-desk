@@ -16,6 +16,11 @@
 // by this step for a day (kv "congress-refusal"), and no other host or client is tried in its place.
 // The Senate is NOT read (see SENATE_LINE in congress-trades.ts); senateReader below is the seam for it.
 //
+// THE WHOLE RECORD (round 3, 2026-12-07). The page also reads the 2022-2026 record shipped with the site
+// (congress-history-data.ts, built from the same House reports by scripts/congress-history-build.mjs): every stored
+// row, buys AND sales, every asset. A report the database holds wins over the shipped copy; a report the shipped copy
+// already holds is never asked of the House again (its filing is marked "history" instead of being read).
+//
 // STORED. Tables congress_filings and congress_trades (migrations/0029; spy_trade from 0044). kv: "feed:congress-house-index" (the last
 // index read: counts and time), "feed:congress-legislators" (House members, compact), "congress-committees" (names),
 // "congress-seats:<day>" snapshots and "congress-seats-days" (their list), "congress-refusal".
@@ -53,7 +58,26 @@ import {
 import { PdfLocked, extractPdfText, toLines } from "./pdf-text.ts";
 import { unzipEntry } from "./zip-entry.ts";
 import { nextSession } from "./nyse-calendar.ts";
-import { FAST_DAYS, groupSums, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
+import { FAST_DAYS, groupSums, median, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
+import { historyRecords, historySeats, type HistoryData, type HistoryRecord } from "./congress-history.ts";
+import { LEGAL_DAYS, WHO_ORDER, committeeShort, daysLate, emptySplit, whoChose, type Who, type WhoSplit } from "./congress-who.ts";
+
+// ------------------------------------------------------------------ the shipped record
+
+let historyOverride: HistoryData | null | undefined;
+/** Tests: null = no shipped record, a value = this record; undefined = the generated file. */
+export function useHistory(d: HistoryData | null | undefined): void {
+  historyOverride = d;
+  built = null;
+}
+async function loadHistory(): Promise<HistoryData | null> {
+  if (historyOverride !== undefined) return historyOverride;
+  try {
+    return (await import("./congress-history-data.ts")).congressHistory;
+  } catch {
+    return null;
+  }
+}
 
 export const RAW_HOST = "raw.githubusercontent.com";
 const RAW = `https://${RAW_HOST}/unitedstates/congress-legislators/gh-pages/`;
@@ -233,8 +257,14 @@ export async function collectCongressTrades(sql: Sql, opts: CollectOptions = {})
     }
   }
 
-  // 3. New PDFs, newest first.
+  // 3. New PDFs, newest first. A report the shipped record already holds is not asked for: it is marked "history".
   let read = 0;
+  const shipped = await loadHistory();
+  if (shipped) {
+    const ids = shipped.filings.map((x) => x[0]);
+    const marked = await sql`update congress_filings set status = 'history' where status = 'pending' and doc_id = any(${ids}::text[]) returning doc_id`;
+    if (marked.length) notes.push(`${marked.length} listed reports already in the shipped 2022-2026 record (not asked for)`);
+  }
   if (!paused[HOUSE_HOST]) {
     const legs = (await readKv<StoredLegislators>(sql, LEGISLATORS_FEED))?.value.members ?? [];
     const pending = await sql<{ doc_id: string; year: number; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown }>`
@@ -309,12 +339,13 @@ export async function collectCongressTrades(sql: Sql, opts: CollectOptions = {})
 async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => number): Promise<string> {
   const rows = await sql<{ y: unknown }>`select key as y from kv where key = any(${YAHOO_REFUSAL_KEYS}::text[]) and at > now() - interval '1 day'`.catch(() => [] as Array<{ y: unknown }>);
   if (rows.length) return `prices paused (a Yahoo refusal is on record within the day: ${rows.map((r) => String(r.y)).join(", ")})`;
+  const spyNote = await fillSpyTrade(sql, sparkImpl, now);
   const todo = await sql<{ ticker: string }>`
     select ticker from congress_trades
     where ticker is not null and asset_type in ('stock', 'option', 'fund') and (px_trade is null or px_disclosed is null or (spy_trade is null and tx_date is not null))
       and (priced_at is null or priced_at < now() - interval '1 day') and filing_date > now() - interval '700 days'
     group by ticker order by max(filing_date) desc limit ${PRICE_SYMBOLS}`;
-  if (!todo.length) return "prices: none due";
+  if (!todo.length) return `${spyNote}prices: none due`;
   const spark: Spark = sparkImpl ?? (async (s, r) => (await import("./cheap-forward.server.ts")).sparkSeries(s, r));
   const yahoo = (t: string) => t.replace(/\./g, "-");
   const symbols = todo.map((t) => yahoo(t.ticker));
@@ -353,7 +384,45 @@ async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => nu
       if (pt || pd) priced++;
     }
   }
-  return `prices: ${priced} trades priced over ${todo.length} tickers`;
+  return `${spyNote}prices: ${priced} trades priced over ${todo.length} tickers`;
+}
+
+/**
+ * SPY's close at the trade date for rows that have the stock's trade-date close but not SPY's. Rows priced before
+ * migration 0044 added the column (and rows whose stock was re-asked within the day) waited behind the per-ticker
+ * daily limit, so "since the trade, vs SPY" showed "–" on most rows. One request for SPY alone fills them all, with
+ * the collector's own rule: SPY's last close on or before the trade date (the stock's trade-date close is taken the
+ * same way, on the same exchange calendar). Written once, never changed.
+ */
+export async function fillSpyTrade(sql: Sql, sparkImpl: Spark | undefined, now: () => number): Promise<string> {
+  const due = await sql<{ doc_id: string; n: number; tx_date: unknown }>`select doc_id, n, tx_date from congress_trades where spy_trade is null and px_trade is not null and tx_date is not null limit 5000`;
+  if (!due.length) return "";
+  const spark: Spark = sparkImpl ?? (async (s, r) => (await import("./cheap-forward.server.ts")).sparkSeries(s, r));
+  let spy: { days: string[]; closes: number[] } | null = null;
+  try {
+    spy = (await spark(["SPY"], "2y")).get("SPY") ?? null;
+  } catch (e) {
+    const status = (e as { status?: number })?.status;
+    if (typeof status === "number") await writeKv(sql, "congress-yahoo-refusal", { host: YAHOO_HOST, status, at: new Date(now()).toISOString() });
+    throw e;
+  }
+  if (!spy) return "SPY not read; ";
+  let filled = 0;
+  for (const r of due) {
+    const day = dayOf(r.tx_date);
+    if (!day) continue;
+    let hit: number | null = null;
+    let hitDay: string | null = null;
+    for (let i = 0; i < spy.days.length && spy.days[i] <= day; i++) {
+      hit = spy.closes[i];
+      hitDay = spy.days[i];
+    }
+    if (hit == null || hitDay == null || (daysBetween(hitDay, day) ?? 99) > 7) continue;
+    await sql`update congress_trades set spy_trade = ${hit} where doc_id = ${r.doc_id} and n = ${r.n} and spy_trade is null`;
+    filled++;
+  }
+  if (filled) forgetViews();
+  return `SPY at the trade date filled on ${filled} of ${due.length} rows; `;
 }
 
 /** Reports first read on or after this day count for the forward record (the deploy of this code). */
@@ -453,6 +522,10 @@ export type TradeView = {
   state: string;
   district: string;
   owner: string;
+  /** Who chose the trade (congress-who.ts): the owner code, or "managed" when the filing says someone else did. */
+  who: Who;
+  /** The filing's words that made it "managed"; null otherwise. */
+  whyManaged: string | null;
   asset: string;
   ticker: string | null;
   tickerFrom: string | null;
@@ -461,17 +534,27 @@ export type TradeView = {
   txDate: string | null;
   disclosed: string;
   lagDays: number | null;
+  /** Days past the 45-day limit (null when on time or unknown). */
+  late: number | null;
   amount: string;
   amountLo: number | null;
+  amountHi: number | null;
   capGains: boolean | null;
   description: string | null;
   comments: string | null;
   subholdingOf: string | null;
   seats: SeatView[];
-  /** The seat snapshot used: its day, and whether it stood on the trade date (false: the earliest kept copy). */
+  /** The seat list used: its day, and whether it stood on the trade date (false: the earliest kept copy, or a mid-Congress list). */
   seatsAsOf: string | null;
   seatsExact: boolean;
+  /** "stored": a dated copy the collector kept; "mid-Congress": the shipped record's list for that Congress. */
+  seatsKind: "stored" | "mid-Congress" | null;
+  /** Full committees, short names joined ("Financial Services, Ways and Means"); full names for hover. */
+  committees: string;
+  committeesFull: string;
   overlap: boolean;
+  /** The overlap in words: "sits on Financial Services; the site's map puts banks under it". Null when none. */
+  overlapWords: string | null;
   leadership: string | null;
   sector: string | null;
   industry: string | null;
@@ -482,6 +565,8 @@ export type TradeView = {
   pxDisclosed: number | null;
   pxDisclosedDay: string | null;
   spyDisclosed: number | null;
+  /** "store": the database (the collector); "record": the shipped 2022-2026 record. */
+  source: "store" | "record";
   pdf: string;
 };
 
@@ -492,6 +577,10 @@ export type CongressMeta = {
   indexRead: string | null;
   membersRead: string | null;
   counts: { reports: number; read: number; text: number; scanned: number; unreadable: number; pending: number; missing: number; rows: number; matchedReports: number; tickers: number; stockRows: number; stockWithTicker: number };
+  /** The shipped 2022-2026 record: its reports and rows, the disclosure span and the newest close its prices could use. */
+  record: { reports: number; text: number; scanned: number; rows: number; from: string; to: string; pricesTo: string; builtAt: string } | null;
+  /** Every row the page reads (database and shipped record together, a report counted once). */
+  total: { rows: number; buys: number; sales: number; withTicker: number; from: string | null; to: string | null };
   seatDays: string[];
   refusal: RefusalRecord;
 };
@@ -505,6 +594,12 @@ export type CongressFilters = {
   tx?: string | null;
   /** "stock", "option", "fund", "bond", "crypto" or "other"; null = all. */
   assetType?: string | null;
+  /** Off (the default): only rows with a ticker ("Stocks only"). On: bonds, funds and other assets too. */
+  allAssets?: boolean;
+  /** Who chose the trade: "own", "spouse", "joint", "child" or "managed"; null = all. */
+  who?: string | null;
+  /** Disclosed past the 45-day limit. */
+  lateOnly?: boolean;
   /** Disclosed within FAST_DAYS of the trade. */
   fastOnly?: boolean;
   overlapOnly?: boolean;
@@ -521,8 +616,14 @@ export type CongressPage = {
   meta: CongressMeta;
   rows: TradeView[];
   total: number;
+  /** Rows the "Stocks only" switch hides (no ticker: bonds, funds, private holdings...) that match the other filters. */
+  hidden: number;
+  /** Who chose the matching trades. */
+  split: WhoSplit;
+  /** The New York year at the time of the read, so dates in this year are written without it. */
+  thisYear: number;
   members: Array<{ bioguide: string; name: string; party: string; state: string; trades: number }>;
-  committees: Array<{ code: string; name: string }>;
+  committees: Array<{ code: string; name: string; short: string }>;
   scanned: ScannedView[];
 };
 
@@ -530,18 +631,29 @@ type Built = { at: number; meta: CongressMeta; views: TradeView[]; scanned: Scan
 let built: Built | null = null;
 const BUILD_MS = 5 * 60_000;
 
-/** Every stored trade as page rows (cached five minutes per server instance). */
+/** "sits on Financial Services; the site's map puts banks under it" from the overlapping seats and the stock's tags. */
+function overlapPhrase(seats: Seat[], over: Set<string>, tags: Tag[]): string | null {
+  const hit = seats.filter((s) => over.has(s.code));
+  if (!hit.length) return null;
+  const covered = new Set<string>();
+  for (const s of hit) for (const row of [jurisdictionOf(s.code), jurisdictionOf(s.committee)]) for (const t of row?.tags ?? []) if (tags.includes(t)) covered.add(t);
+  const names = [...new Set(hit.map((s) => (s.code === s.committee ? committeeShort(s.code, s.name) : s.name)))];
+  return `sits on ${names.join(", ")}; the site's map puts ${[...covered].join(", ") || "this stock's sector"} under ${names.length === 1 ? "it" : "them"}`;
+}
+
+/** Every stored trade as page rows: the database's and the shipped record's (cached five minutes per server instance). */
 export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
   if (built && now - built.at < BUILD_MS) return built;
-  const [legsKv, comKv, daysKv, indexKv, refusal] = await Promise.all([
+  const [legsKv, comKv, daysKv, indexKv, refusal, shipped] = await Promise.all([
     readKv<StoredLegislators>(sql, LEGISLATORS_FEED),
     readKv<StoredCommittees>(sql, COMMITTEES_KEY),
     readKv<string[]>(sql, SEAT_DAYS_KEY),
     readKv<{ read: string }>(sql, INDEX_FEED),
     pausedHosts(sql, now),
+    loadHistory(),
   ]);
   const legs = new Map((legsKv?.value.members ?? []).map((l) => [l.bioguide, l]));
-  const names = new Map<string, string>();
+  const names = new Map<string, string>(Object.entries(shipped?.committeeNames ?? {}));
   for (const c of comKv?.value.committees ?? []) {
     const full = c.name.replace(/^(House|Joint)\s+(Permanent\s+)?(Select\s+)?(Committee|Subcommittee)\s+on\s+(the\s+)?/i, "").trim();
     names.set(c.thomas_id, full);
@@ -559,15 +671,29 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
   const filings = await sql<{ doc_id: string; year: number; status: string; rows: number; bioguide: string | null; filer_last: string; filer_first: string; state_dst: string; filing_date: unknown }>`
     select doc_id, year, status, rows, bioguide, filer_last, filer_first, state_dst, filing_date from congress_filings`;
   const yearOf = new Map(filings.map((f) => [f.doc_id, f.year]));
-  const views: TradeView[] = trades.map((t) => {
+  const dbDocs = new Set(trades.map((t) => String(t.doc_id)));
+  // The shipped record's rows for reports the database has not read (a report the database read wins).
+  const record: HistoryRecord[] = shipped ? historyRecords(shipped).filter((h) => !dbDocs.has(h.doc_id)) : [];
+  type Raw = Record<string, unknown> & { who?: Who; why?: string | null; year?: number };
+  const all: Array<{ t: Raw; source: "store" | "record" }> = [...trades.map((t) => ({ t: t as Raw, source: "store" as const })), ...record.map((h) => ({ t: h as unknown as Raw, source: "record" as const }))];
+
+  const seatsOf = (bioguide: string, at: string): { list: Array<[string, string | null]>; day: string; exact: boolean; kind: "stored" | "mid-Congress" } | null => {
+    const snap = snapshotAt(snaps, at, congressOf);
+    if (snap) return { list: snap.snap.seats[bioguide] ?? [], day: snap.snap.day, exact: snap.exact, kind: "stored" };
+    const h = shipped ? historySeats(shipped, bioguide, congressOf(at)) : null;
+    return h ? { list: h.seats, day: h.day, exact: false, kind: "mid-Congress" } : null;
+  };
+
+  const views: TradeView[] = all.map(({ t, source }) => {
     const docId = String(t.doc_id);
     const bioguide = (t.bioguide as string | null) ?? null;
     const leg = bioguide ? legs.get(bioguide) ?? null : null;
+    const past = bioguide && shipped ? shipped.members[bioguide] ?? null : null;
     const txDate = dayOf(t.tx_date);
     const disclosed = dayOf(t.filing_date)!;
     const at = txDate ?? disclosed;
-    const snap = bioguide ? snapshotAt(snaps, at, congressOf) : null;
-    const rawSeats: Seat[] = bioguide && snap ? (snap.snap.seats[bioguide] ?? []).map(([code, title]) => ({ code, committee: code.slice(0, 4), name: names.get(code) ?? jurisdictionOf(code)?.name ?? code, title })) : [];
+    const snap = bioguide ? seatsOf(bioguide, at) : null;
+    const rawSeats: Seat[] = snap ? snap.list.map(([code, title]) => ({ code, committee: code.slice(0, 4), name: names.get(code) ?? jurisdictionOf(code)?.name ?? committeeShort(code, code), title })) : [];
     const ticker = (t.ticker as string | null) ?? null;
     const sec = ticker ? sectorOf.get(ticker.toUpperCase()) ?? null : null;
     const tags = tagsFor(ticker, sec?.sec ?? null, sec?.ind ?? null);
@@ -575,16 +701,25 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
     const seats: SeatView[] = rawSeats.map((s) => ({ code: s.code, name: s.name, title: s.title, overlap: over.has(s.code), broad: !!jurisdictionOf(s.code)?.broad || !!(s.code === s.committee && jurisdictionOf(s.committee)?.broad), lead: isLeadSeat(s) }));
     const sd = stateDistrict(String(t.state_dst));
     const leadSeat = seats.find((s) => s.lead);
+    const full = seats.filter((s) => s.code.length === 4);
+    const description = (t.description as string | null) ?? null;
+    const comments = (t.comments as string | null) ?? null;
+    const subholdingOf = (t.subholding_of as string | null) ?? null;
+    const chose = source === "record" ? { who: t.who as Who, why: (t.why as string | null) ?? null } : whoChose({ owner: String(t.owner), description, comments, subholdingOf });
+    const lagDays = daysBetween(txDate, disclosed);
+    const year = source === "record" ? Number(t.year) : yearOf.get(docId) ?? Number(disclosed.slice(0, 4));
     return {
       key: `${docId}:${t.n}`,
       docId,
       chamber: "house",
       bioguide,
-      member: leg?.full ?? String(t.filer).replace(/^Hon\.\s*/, ""),
-      party: leg ? partyLetter(partyOn(leg, at)) : "–",
+      member: leg?.full ?? past?.[0] ?? String(t.filer).replace(/^Hon\.\s*/, ""),
+      party: leg ? partyLetter(partyOn(leg, at)) : past?.[1] ?? "–",
       state: sd?.state ?? String(t.state_dst).slice(0, 2),
       district: String(t.state_dst),
       owner: String(t.owner),
+      who: chose.who,
+      whyManaged: chose.why,
       asset: String(t.asset),
       ticker,
       tickerFrom: (t.ticker_from as string | null) ?? null,
@@ -592,18 +727,24 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
       tx: String(t.tx),
       txDate,
       disclosed,
-      lagDays: daysBetween(txDate, disclosed),
+      lagDays,
+      late: daysLate(lagDays),
       amount: String(t.amount),
       amountLo: t.amount_lo == null ? null : Number(t.amount_lo),
+      amountHi: t.amount_hi == null ? null : Number(t.amount_hi),
       capGains: (t.cap_gains as boolean | null) ?? null,
-      description: (t.description as string | null) ?? null,
-      comments: (t.comments as string | null) ?? null,
-      subholdingOf: (t.subholding_of as string | null) ?? null,
+      description,
+      comments,
+      subholdingOf,
       seats,
-      seatsAsOf: snap?.snap.day ?? null,
+      seatsAsOf: snap?.day ?? null,
       seatsExact: snap?.exact ?? false,
+      seatsKind: snap?.kind ?? null,
+      committees: full.map((s) => committeeShort(s.code, s.name)).join(", "),
+      committeesFull: full.map((s) => `${s.name}${s.title ? ` (${s.title})` : ""}`).join("; "),
       overlap: over.size > 0,
-      leadership: (leg ? leadershipOn(leg, at) : null) ?? (leadSeat ? `${leadSeat.title} of ${leadSeat.name}` : null),
+      overlapWords: overlapPhrase(rawSeats, over, tags),
+      leadership: (leg ? leadershipOn(leg, at) : null) ?? (leadSeat ? `${leadSeat.title} of ${committeeShort(leadSeat.code, leadSeat.name)}` : null),
       sector: sec?.sec ?? null,
       industry: sec?.ind ?? null,
       tags,
@@ -612,39 +753,55 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
       pxDisclosed: t.px_disclosed == null ? null : Number(t.px_disclosed),
       pxDisclosedDay: dayOf(t.px_disclosed_day),
       spyDisclosed: t.spy_disclosed == null ? null : Number(t.spy_disclosed),
-      pdf: ptrUrl(yearOf.get(docId) ?? Number(disclosed.slice(0, 4)), docId),
+      source,
+      pdf: ptrUrl(year, docId),
     };
   });
+  views.sort((a, b) => (a.disclosed !== b.disclosed ? (a.disclosed < b.disclosed ? 1 : -1) : a.docId !== b.docId ? (a.docId < b.docId ? 1 : -1) : Number(a.key.split(":")[1]) - Number(b.key.split(":")[1])));
   const count = (s: string) => filings.filter((f) => f.status === s).length;
-  const stockRows = views.filter((v) => v.assetType === "stock");
+  const stored = views.filter((v) => v.source === "store");
+  const stockRows = stored.filter((v) => v.assetType === "stock");
   const meta: CongressMeta = {
     at: new Date(now).toISOString(),
     indexRead: indexKv?.value.read ?? null,
     membersRead: legsKv?.value.read ?? null,
     counts: {
       reports: filings.length,
-      read: filings.filter((f) => f.status !== "pending").length,
+      read: filings.filter((f) => f.status !== "pending" && f.status !== "history").length,
       text: count("text"),
       scanned: count("scanned"),
       unreadable: count("unreadable") + count("locked"),
       pending: count("pending"),
       missing: count("missing"),
-      rows: views.length,
-      matchedReports: filings.filter((f) => f.status !== "pending" && f.bioguide).length,
-      tickers: new Set(views.map((v) => v.ticker).filter(Boolean)).size,
+      rows: stored.length,
+      matchedReports: filings.filter((f) => f.status !== "pending" && f.status !== "history" && f.bioguide).length,
+      tickers: new Set(stored.map((v) => v.ticker).filter(Boolean)).size,
       stockRows: stockRows.length,
       stockWithTicker: stockRows.filter((v) => v.ticker).length,
+    },
+    record: shipped ? { reports: shipped.counts.reports, text: shipped.counts.text, scanned: shipped.counts.scanned, rows: shipped.counts.rows, from: shipped.from, to: shipped.to, pricesTo: shipped.pricesTo, builtAt: shipped.builtAt } : null,
+    total: {
+      rows: views.length,
+      buys: views.filter((v) => v.tx === "buy").length,
+      sales: views.filter((v) => v.tx === "sell" || v.tx === "partial sale").length,
+      withTicker: views.filter((v) => v.ticker).length,
+      from: views.length ? views[views.length - 1].disclosed : null,
+      to: views.length ? views[0].disclosed : null,
     },
     seatDays: days,
     refusal,
   };
-  const scanned: ScannedView[] = filings
+  const scannedDb: ScannedView[] = filings
     .filter((f) => f.status === "scanned" || f.status === "unreadable" || f.status === "locked")
     .map((f) => {
       const leg = f.bioguide ? legs.get(f.bioguide) : null;
       return { docId: f.doc_id, member: leg?.full ?? `${f.filer_first} ${f.filer_last}`, state: f.state_dst, disclosed: dayOf(f.filing_date)!, status: f.status, pdf: ptrUrl(f.year, f.doc_id) };
-    })
-    .sort((a, b) => (a.disclosed < b.disclosed ? 1 : -1));
+    });
+  const seenScan = new Set(scannedDb.map((s) => s.docId));
+  const scannedRecord: ScannedView[] = (shipped?.filings ?? [])
+    .filter((f) => f[6] !== "t" && !seenScan.has(f[0]) && !dbDocs.has(f[0]))
+    .map((f) => ({ docId: f[0], member: (f[5] && (legs.get(f[5])?.full ?? shipped?.members[f[5]]?.[0])) || f[2], state: f[3], disclosed: f[4], status: f[6] === "s" ? "scanned" : "unreadable", pdf: ptrUrl(f[1], f[0]) }));
+  const scanned = [...scannedDb, ...scannedRecord].sort((a, b) => (a.disclosed < b.disclosed ? 1 : -1));
   built = { at: now, meta, views, scanned };
   return built;
 }
@@ -652,20 +809,26 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
 /** Drops the cached rows (tests, and after a collector run). */
 export function forgetViews(): void {
   built = null;
+  summaryKept.clear();
 }
+
+const isSale = (tx: string) => tx === "sell" || tx === "partial sale";
 
 export function filterViews(views: TradeView[], f: CongressFilters): TradeView[] {
   const q = (f.q ?? "").trim().toLowerCase();
   const ticker = (f.ticker ?? "").trim().toUpperCase();
   return views.filter((v) => {
+    if (!f.allAssets && !v.ticker) return false;
     if (f.party && v.party !== f.party) return false;
     if (f.member && v.bioguide !== f.member) return false;
     if (f.committee && !v.seats.some((s) => s.code === f.committee || s.code.slice(0, 4) === f.committee)) return false;
     if (f.buysOnly && v.tx !== "buy") return false;
     if (f.tx === "buy" && v.tx !== "buy") return false;
-    if (f.tx === "sell" && v.tx !== "sell" && v.tx !== "partial sale") return false;
-    if (f.tx === "other" && (v.tx === "buy" || v.tx === "sell" || v.tx === "partial sale")) return false;
+    if (f.tx === "sell" && !isSale(v.tx)) return false;
+    if (f.tx === "other" && (v.tx === "buy" || isSale(v.tx))) return false;
     if (f.assetType && v.assetType !== f.assetType) return false;
+    if (f.who && v.who !== f.who) return false;
+    if (f.lateOnly && v.late == null) return false;
     if (f.fastOnly && !(v.lagDays != null && v.lagDays >= 0 && v.lagDays <= FAST_DAYS)) return false;
     if (f.overlapOnly && !v.overlap) return false;
     if (ticker && v.ticker !== ticker) return false;
@@ -677,11 +840,22 @@ export function filterViews(views: TradeView[], f: CongressFilters): TradeView[]
   });
 }
 
-export async function loadCongressPageFrom(sql: Sql, f: CongressFilters): Promise<CongressPage> {
-  const b = await buildViews(sql);
+/** Who chose each of these trades. */
+export function whoSplit(views: ReadonlyArray<{ who: Who }>): WhoSplit {
+  const s = emptySplit();
+  for (const v of views) s[v.who]++;
+  return s;
+}
+
+/** New York calendar year of a time. */
+const nyYear = (ms: number) => Number(nyDay(ms).slice(0, 4));
+
+export async function loadCongressPageFrom(sql: Sql, f: CongressFilters, now = Date.now()): Promise<CongressPage> {
+  const b = await buildViews(sql, now);
   const hits = filterViews(b.views, f);
   const offset = Math.max(0, Math.trunc(f.offset ?? 0));
   const limit = Math.min(200, Math.max(1, Math.trunc(f.limit ?? 60)));
+  const hidden = f.allAssets ? 0 : filterViews(b.views, { ...f, allAssets: true }).length - hits.length;
   const byMember = new Map<string, { bioguide: string; name: string; party: string; state: string; trades: number }>();
   for (const v of b.views) {
     if (!v.bioguide) continue;
@@ -695,9 +869,132 @@ export async function loadCongressPageFrom(sql: Sql, f: CongressFilters): Promis
     meta: b.meta,
     rows: hits.slice(offset, offset + limit),
     total: hits.length,
+    hidden,
+    split: whoSplit(hits),
+    thisYear: nyYear(now),
     members: [...byMember.values()].sort((a, c) => a.name.localeCompare(c.name)),
-    committees: [...committees].map(([code, name]) => ({ code, name })).sort((a, c) => a.name.localeCompare(c.name)),
+    committees: [...committees].map(([code, name]) => ({ code, name, short: committeeShort(code, name) })).sort((a, c) => a.short.localeCompare(c.short)),
     scanned: b.scanned.slice(0, 40),
+  };
+}
+
+// ------------------------------------------------------------------ one stock, one member
+
+export type StockMemberRow = { key: string; bioguide: string | null; name: string; party: string; state: string; buys: number; sells: number; net: number; first: string; last: string; split: WhoSplit };
+
+export type CongressStock = {
+  ticker: string;
+  asset: string;
+  sector: string | null;
+  industry: string | null;
+  total: number;
+  buys: number;
+  sells: number;
+  first: string | null;
+  last: string | null;
+  split: WhoSplit;
+  members: StockMemberRow[];
+  /** Disclosure days with how many buys and sales were made public that day (for the chart's marks). */
+  marks: Array<{ day: string; buys: number; sells: number }>;
+  rows: TradeView[];
+  thisYear: number;
+};
+
+/** Every member who traded one stock: net buys and sales, first and last disclosure, and the marks for its chart. */
+export async function loadCongressStockFrom(sql: Sql, ticker: string, now = Date.now()): Promise<CongressStock> {
+  const b = await buildViews(sql, now);
+  const t = ticker.trim().toUpperCase();
+  const rows = b.views.filter((v) => v.ticker === t);
+  const by = new Map<string, StockMemberRow>();
+  const marks = new Map<string, { day: string; buys: number; sells: number }>();
+  for (const v of rows) {
+    const k = v.bioguide ?? `${v.member}|${v.district}`;
+    const m = by.get(k) ?? { key: k, bioguide: v.bioguide, name: v.member, party: v.party, state: v.state, buys: 0, sells: 0, net: 0, first: v.disclosed, last: v.disclosed, split: emptySplit() };
+    if (v.tx === "buy") m.buys++;
+    if (isSale(v.tx)) m.sells++;
+    m.net = m.buys - m.sells;
+    if (v.disclosed < m.first) m.first = v.disclosed;
+    if (v.disclosed > m.last) m.last = v.disclosed;
+    m.split[v.who]++;
+    by.set(k, m);
+    if (v.tx === "buy" || isSale(v.tx)) {
+      const mk = marks.get(v.disclosed) ?? { day: v.disclosed, buys: 0, sells: 0 };
+      if (v.tx === "buy") mk.buys++;
+      else mk.sells++;
+      marks.set(v.disclosed, mk);
+    }
+  }
+  const first = rows.length ? rows[rows.length - 1].disclosed : null;
+  return {
+    ticker: t,
+    asset: rows[0]?.asset ?? t,
+    sector: rows[0]?.sector ?? null,
+    industry: rows[0]?.industry ?? null,
+    total: rows.length,
+    buys: rows.filter((v) => v.tx === "buy").length,
+    sells: rows.filter((v) => isSale(v.tx)).length,
+    first,
+    last: rows[0]?.disclosed ?? null,
+    split: whoSplit(rows),
+    members: [...by.values()].sort((a, c) => c.buys + c.sells - (a.buys + a.sells) || (a.last < c.last ? 1 : -1)),
+    marks: [...marks.values()].sort((a, c) => (a.day < c.day ? -1 : 1)),
+    rows: rows.slice(0, 300),
+    thisYear: nyYear(now),
+  };
+}
+
+export type CongressMember = {
+  bioguide: string;
+  name: string;
+  party: string;
+  state: string;
+  district: string;
+  /** Full committees at the newest trade, short and full names. */
+  committees: Array<{ code: string; short: string; name: string; title: string | null }>;
+  seatsAsOf: string | null;
+  trades: number;
+  buys: number;
+  sells: number;
+  /** Trades disclosed past the 45-day limit, and their share of trades with a trade date. */
+  late: number;
+  lateShare: number | null;
+  /** Median days from trade to disclosure. */
+  medianLag: number | null;
+  managedShare: number | null;
+  split: WhoSplit;
+  first: string | null;
+  last: string | null;
+  tickers: number;
+};
+
+/** One member's profile card from every stored trade. Null when the member has none. */
+export async function loadCongressMemberFrom(sql: Sql, bioguide: string, now = Date.now()): Promise<CongressMember | null> {
+  const b = await buildViews(sql, now);
+  const rows = b.views.filter((v) => v.bioguide === bioguide);
+  if (!rows.length) return null;
+  const top = rows[0];
+  const dated = rows.filter((v) => v.lagDays != null && v.lagDays >= 0);
+  const late = rows.filter((v) => v.late != null).length;
+  const split = whoSplit(rows);
+  return {
+    bioguide,
+    name: top.member,
+    party: top.party,
+    state: top.state,
+    district: top.district,
+    committees: top.seats.filter((s) => s.code.length === 4).map((s) => ({ code: s.code, short: committeeShort(s.code, s.name), name: s.name, title: s.title })),
+    seatsAsOf: top.seatsAsOf,
+    trades: rows.length,
+    buys: rows.filter((v) => v.tx === "buy").length,
+    sells: rows.filter((v) => isSale(v.tx)).length,
+    late,
+    lateShare: dated.length ? late / dated.length : null,
+    medianLag: median(dated.map((v) => v.lagDays!)),
+    managedShare: rows.length ? split.managed / rows.length : null,
+    split,
+    first: rows[rows.length - 1].disclosed,
+    last: top.disclosed,
+    tickers: new Set(rows.map((v) => v.ticker).filter(Boolean)).size,
   };
 }
 
@@ -728,45 +1025,124 @@ export function filingsFromZip(zip: Uint8Array, year: number): IndexFiling[] {
 
 // ------------------------------------------------------------------ the views beyond the list (congress-signals.ts)
 
+/** Most bought and sold in a window: by how many members, and by the amount ranges added up (low and high ends). */
+export type MostTraded = {
+  days: number;
+  from: string;
+  trades: number;
+  split: WhoSplit;
+  byMembers: { bought: StockSum[]; sold: StockSum[] };
+  byAmount: { bought: StockSum[]; sold: StockSum[] };
+};
+
+export type MemberRow = MemberSum & { state: string; late: number; maxLate: number | null; lateShare: number | null; managed: number; split: WhoSplit };
+
+export type LateRow = { key: string; bioguide: string | null; name: string; party: string; district: string; late: number; trades: number; medianLate: number | null; maxLate: number; newest: string };
+
 export type CongressSummary = {
   meta: CongressMeta;
-  /** The day the windows end on (today in New York, or the newest disclosure when the rows are older). */
+  /** The day the windows end on (today in New York). */
   asOf: string;
+  thisYear: number;
+  /** Who chose every stored trade. */
+  split: WhoSplit;
+  /** Kept for older callers: the 30-day window's lists by members. */
   month: { from: string; bought: StockSum[]; sold: StockSum[] };
-  stocks: { from: string; rows: StockSum[]; total: number };
-  members: MemberSum[];
+  windows: MostTraded[];
+  stocks: { from: string; rows: StockSum[]; total: number; split: WhoSplit };
+  members: MemberRow[];
   committees: GroupSum[];
   sectors: GroupSum[];
   clusters: Cluster[];
+  late: { rows: LateRow[]; trades: number; dated: number; members: number };
 };
 
 const minusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * DAY_MS).toISOString().slice(0, 10);
+const summaryKept = new Map<string, { at: number; built: number; s: CongressSummary }>();
 
-/** By stock (last `days`), by member, by committee and sector, most bought and sold this month, and recent clusters. */
+/** Sums over trades disclosed from `since` (clusters need the 60 days before it too, as their pool). */
+function sumsFrom(views: TradeView[], since: string): StockSum[] {
+  const pool = minusDays(since, 60);
+  return stockSums(views.filter((v) => v.disclosed >= pool), since);
+}
+
+/** By stock (last `days`), by member, by committee and sector, most bought and sold over 30 and 90 days, late filers and clusters. */
 export async function loadCongressSummaryFrom(sql: Sql, opts: { days?: number; now?: number } = {}): Promise<CongressSummary> {
   const now = opts.now ?? Date.now();
   const b = await buildViews(sql, now);
+  const days = Math.min(3650, Math.max(7, Math.trunc(opts.days ?? 90)));
+  const cacheKey = `${days}|${nyDay(now)}`;
+  const kept = summaryKept.get(cacheKey);
+  if (kept && kept.built === b.at && now - kept.at < BUILD_MS) return kept.s;
   const asOf = nyDay(now);
-  const days = Math.min(730, Math.max(7, Math.trunc(opts.days ?? 90)));
   const from = minusDays(asOf, days);
-  const monthFrom = minusDays(asOf, 30);
-  const stocks = stockSums(b.views, from).sort((a, c) => c.buys + c.sells - (a.buys + a.sells) || (a.last < c.last ? 1 : -1));
-  const month = mostTraded(stockSums(b.views, monthFrom), 10);
-  const clusters = stockSums(b.views, minusDays(asOf, 365))
+  const stocks = sumsFrom(b.views, from).sort((a, c) => c.buys + c.sells - (a.buys + a.sells) || (a.last < c.last ? 1 : -1));
+  const windows: MostTraded[] = [30, 90].map((w) => {
+    const since = minusDays(asOf, w);
+    const sums = sumsFrom(b.views, since);
+    const inWindow = b.views.filter((v) => v.disclosed >= since && v.ticker);
+    const amt = (s: StockSum, side: "buy" | "sell") => (side === "buy" ? s.buyFloor + s.buyCeil : s.sellFloor + s.sellCeil);
+    return {
+      days: w,
+      from: since,
+      trades: inWindow.length,
+      split: whoSplit(inWindow),
+      byMembers: mostTraded(sums, 10),
+      byAmount: {
+        bought: sums.filter((s) => s.buys > 0).sort((a, c) => amt(c, "buy") - amt(a, "buy") || c.buys - a.buys).slice(0, 10),
+        sold: sums.filter((s) => s.sells > 0).sort((a, c) => amt(c, "sell") - amt(a, "sell") || c.sells - a.sells).slice(0, 10),
+      },
+    };
+  });
+  const clusters = sumsFrom(b.views, minusDays(asOf, 365))
     .map((s) => s.cluster)
     .filter((c): c is Cluster => !!c)
     .sort((a, c) => (a.day < c.day ? 1 : -1));
-  return {
+  // Per member: lateness and who chose.
+  const extra = new Map<string, { late: number[]; dated: number; split: WhoSplit; state: string }>();
+  for (const v of b.views) {
+    const k = v.bioguide ?? `${v.member}|${v.district}`;
+    const e = extra.get(k) ?? { late: [], dated: 0, split: emptySplit(), state: v.state };
+    if (v.late != null) e.late.push(v.late);
+    if (v.lagDays != null && v.lagDays >= 0) e.dated++;
+    e.split[v.who]++;
+    extra.set(k, e);
+  }
+  const members: MemberRow[] = memberSums(b.views)
+    .map((m) => {
+      const e = extra.get(m.key)!;
+      return { ...m, state: e.state, late: e.late.length, maxLate: e.late.length ? Math.max(...e.late) : null, lateShare: e.dated ? e.late.length / e.dated : null, managed: e.split.managed, split: e.split };
+    })
+    .sort((a, c) => c.trades - a.trades || a.name.localeCompare(c.name));
+  const late: LateRow[] = members
+    .filter((m) => m.late > 0)
+    .map((m) => {
+      const mine = b.views.filter((v) => (v.bioguide ?? `${v.member}|${v.district}`) === m.key && v.late != null);
+      return { key: m.key, bioguide: m.bioguide, name: m.name, party: m.party, district: m.district, late: m.late, trades: m.trades, medianLate: median(mine.map((v) => v.late!)), maxLate: m.maxLate ?? 0, newest: mine.reduce((a, v) => (v.disclosed > a ? v.disclosed : a), "") };
+    })
+    .sort((a, c) => c.late - a.late || c.maxLate - a.maxLate);
+  const s: CongressSummary = {
     meta: b.meta,
     asOf,
-    month: { from: monthFrom, bought: month.bought, sold: month.sold },
-    stocks: { from, rows: stocks.slice(0, 80), total: stocks.length },
-    members: memberSums(b.views).sort((a, c) => c.trades - a.trades || a.name.localeCompare(c.name)),
+    thisYear: nyYear(now),
+    split: whoSplit(b.views),
+    month: { from: windows[0].from, bought: windows[0].byMembers.bought, sold: windows[0].byMembers.sold },
+    windows,
+    stocks: { from, rows: stocks.slice(0, 80), total: stocks.length, split: whoSplit(b.views.filter((v) => v.ticker && v.disclosed >= from)) },
+    members,
     committees: groupSums(b.views, "committee"),
     sectors: groupSums(b.views, "sector"),
     clusters: clusters.slice(0, 30),
+    late: { rows: late, trades: b.views.filter((v) => v.late != null).length, dated: b.views.filter((v) => v.lagDays != null && v.lagDays >= 0).length, members: late.length },
   };
+  summaryKept.set(cacheKey, { at: now, built: b.at, s });
+  return s;
 }
+
+/** The legal limit the late list uses, for the page's words. */
+export const LATE_LIMIT_DAYS = LEGAL_DAYS;
+/** The order the page shows who-chose groups in. */
+export const WHO_GROUPS = WHO_ORDER;
 
 /** Per stock: distinct members buying and selling in the last `days` (default 90); null when nobody traded it. */
 export async function congressActivityFrom(sql: Sql, symbols: string[], days = 90, now = Date.now()): Promise<Record<string, StockActivity | null>> {

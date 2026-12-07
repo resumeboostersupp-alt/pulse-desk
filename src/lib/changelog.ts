@@ -20,6 +20,19 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Politicians' trades: the whole House record since 2022, who chose each trade, and trades written as sentences",
+    changes: [
+      { kind: "feature", text: "The Politicians' trades tab now holds every House trade report from January 2022 to now: about 2,500 reports and 22,000 trades, buys and sales, paged 60 at a time, not only the reports read since the tab started. It opens on stocks only, with a switch to include bonds, funds and other assets that says how many rows it is hiding." },
+      { kind: "feature", text: "Each trade says who chose it: the member's own account, the spouse, a joint account, a dependent child, or a managed account (only when the report itself says an adviser or manager makes the choices, with those words on hover). You can filter by it, and every view shows the split." },
+      { kind: "feature", text: "Trades now read as sentences, for example \"Nancy Pelosi (D, CA) bought $1M–$5M of NVDA call options on Nov 2; made public Dec 1 (29 days later).\" Committees use short names with the full names on hover, and a trade in an industry the member's committee oversees says so in words." },
+      { kind: "feature", text: "The views were rebuilt, each opening with a plain sentence: Latest; Most bought and sold over 30 and 90 days, by number of members and by the amount ranges added up; By stock, with a price chart marking the days buys and sales were made public; By member, a profile with trades, lateness and who chose (\"too few to tell\" under 30 buys, and no skill ranking); Committee and sector; and a new Late filers list of trades made public after the 45-day limit." },
+      { kind: "feature", text: "Filters are folded behind one \"Filter\" button with searchable pickers for member, committee and stock, and the active filters shown as chips you can remove." },
+      { kind: "model", text: "A new test, written down before any result (2026-12-07-congress-self-directed-history): do House members' own buys, leaving out managed accounts, beat the market when copied at the first close after they are made public? No. 5,160 such buys, 2022-2026, averaged -1.05% against SPY over 60 trading days after costs (t -2.31), positive in only 1 of 4 years. Buys in industries the member's committee oversees (495) averaged -1.57% (t -1.1). Neither part passed, so neither is called an indicator." },
+      { kind: "fix", text: "The move since a trade is now shown against the S&P 500 on more rows: SPY's close on the trade date is filled for every priced row, not only the newest. Prices are written with thousands separators ($1,428.54), and dates the same way on every computer." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Stock and asset pages: a clearer header that answers up or down first, YTD and Max charts, compare with another ticker, key figures and related tickers",
     changes: [
       { kind: "model", text: "Can the figures in a stock's header tell you whether it goes up or down? Written down first (2026-12-07-ticker-header-readings-history) and checked on 580,526 stock-days, 2022-2026, of today's listed US stocks: closing near the day's high or low, trading twice or half the usual volume, a 5% day up or down, sitting near the 52-week high or low, and being among the best or worst fifth this year. None of the 20 readings and horizons passed, so the header says plainly: these readings cannot tell you, and shows how often stocks in the same spot were higher 20 sessions later against any stock (for example, after a 5% day up: 47 in 100, any stock 52 in 100). Stocks that later delisted are missing from this data." },

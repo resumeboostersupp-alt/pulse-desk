@@ -142,7 +142,8 @@ export function TodayDigest({ onGo, onOpenSymbol }: { onGo: (tab: string) => voi
     <section className="space-y-4" aria-label="Since yesterday's close">
       <Panel tone="accent">
         <PanelHeader eyebrow={head.state === "open" ? "Market open" : head.state === "pre-market" ? "Pre-market" : head.state === "after hours" ? "After hours" : head.state === "weekend" ? "Weekend" : head.state === "holiday" ? "Market holiday" : "Closed overnight"} title={`Since the ${new Date(`${head.since}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long", month: "short", day: "numeric" })} close`} tone="accent" as="h2">
-          {head.words} Page time {at(now)}.
+          {/* The server writes this at its own minute and the browser at its own: React must not treat that as a mismatch (#418). */}
+          <span suppressHydrationWarning>{head.words} Page time {at(now)}.</span>
         </PanelHeader>
         <Fold summary="How this digest works" hint="sources, times, tested status" className="px-4 py-2 sm:px-5" inset>
           <p className="text-xs text-muted">Each block below is copied from the tab it links to, with that tab's own source and the time it was read. "Tested" marks a block whose figures passed a registered test; "Context" means the figures are descriptions. {UNTESTED} Nothing here reliably predicts the next move, and nothing is a buy, a sell or a size.</p>

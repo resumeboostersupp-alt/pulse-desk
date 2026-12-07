@@ -18,8 +18,12 @@ import {
   loadCongressPageFrom,
   loadCongressSummaryFrom,
   senateReader,
+  useHistory,
   type CollectOptions,
 } from "./congress-trades.server.ts";
+
+// These tests read only what the collector stores; the shipped 2022-2026 record is tested in congress-history.test.ts.
+useHistory(null);
 
 const fixture = (name: string) => readFileSync(new URL(`../../data/fixtures/congress/${name}`, import.meta.url));
 const NOW = Date.parse("2026-12-07T15:00:00Z");

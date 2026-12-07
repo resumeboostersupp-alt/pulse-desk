@@ -1,43 +1,57 @@
 // Politicians' trades (House): the Markets tab, the Today card, the stock page's Politicians panel and the chip on
 // stock rows. Every row is a disclosed fact. Nothing here is a signal: the registered history test did not pass, and
-// the four later tests (clusters, fast filers, sells, members' records) did not either; only a PASSED part could be
-// called an indicator, and even then buying windows, picks and scores do not read these rows. Non-commercial
-// (5 U.S.C. 13107(c)): the CSV is for the reader's own use and carries the law line.
+// the five later tests (clusters, fast filers, sells, members' records, self-directed buys) did not either; only a
+// PASSED part could be called an indicator, and even then buying windows, picks and scores do not read these rows.
+// Non-commercial (5 U.S.C. 13107(c)): the CSV is for the reader's own use and carries the law line.
+// Round 3 (owner 2026-12-07 "Upgrade the politicians tab"): the whole 2022-2026 record (buys and sales), "Stocks only"
+// by default, who chose each trade, rows that read as sentences, short committee names, the views each led by a
+// plain sentence, a Late filers list, and the filters folded behind one "Filter" button with searchable pickers.
+// Dates and numbers are written by hand (congress-who.ts), never by the browser's locale.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
-import { AnswerLine } from "@/components/ui/answer-line";
 import {
   loadCongressActivity,
   loadCongressForward,
+  loadCongressMember,
+  loadCongressStock,
   loadCongressSummary,
   loadCongressTrades,
   type CongressFilters,
   type CongressLoad,
+  type CongressMember,
+  type CongressStockLoad,
   type CongressSummaryLoad,
   type StockActivity,
   type StockSum,
   type TradeView,
 } from "@/lib/congress-trades.functions";
+import { loadSeries } from "@/lib/market.functions";
 import { LAW_LINE, SENATE_LINE, UNTESTED_LINE, changeSince } from "@/lib/congress-trades";
-import { FAST_DAYS, LEAD_LINE, MIN_RECORD, activityLine, quantile, recordLine, median, toCsv } from "@/lib/congress-signals";
+import { FAST_DAYS, LEAD_LINE, MIN_RECORD, activityLine, toCsv } from "@/lib/congress-signals";
 import { JURISDICTION } from "@/lib/congress-committees";
+import { LEGAL_DAYS, WHO_LABEL, WHO_ORDER, amountShort, committeeShort, fmtDay, fmtInt, fmtPct, fmtPrice, sentenceParts, sinceLine, splitLine, type Who, type WhoSplit } from "@/lib/congress-who";
 import { congressTradesResults } from "@/lib/congress-trades-results";
 import { congressClustersResults, congressFastFilersResults, congressMemberRecord, congressPersistenceResults, congressSellsResults } from "@/lib/congress-signals-results";
+import { congressSelfDirectedResults } from "@/lib/congress-self-directed-results";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 
 const DASH = "–";
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
-const pct = (x: number | null | undefined) => (ok(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%` : DASH);
 const tone = (x: number | null | undefined) => (ok(x) ? (x > 0 ? "text-up" : x < 0 ? "text-down" : "") : "text-muted");
-const day = (iso: string | null | undefined) => (iso && /^\d{4}-\d{2}-\d{2}/.test(iso) ? new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : DASH);
-const clock = (ms: number | null | undefined) => (ok(ms) ? new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : DASH);
-const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `$${Math.round(n / 1_000)}k` : `$${n}`);
+/** A time of day in New York, written by hand ("4:59 PM ET"). */
+const clock = (ms: number | null | undefined) => {
+  if (!ok(ms)) return DASH;
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", hour12: true }).formatToParts(new Date(ms));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${get("hour")}:${get("minute")} ${get("dayPeriod")} ET`;
+};
+const money = (n: number) => (n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(1)}M` : n >= 1_000 ? `$${fmtInt(Math.round(n / 1_000))}K` : `$${fmtInt(n)}`);
 const TX_WORD: Record<string, string> = { buy: "Buy", sell: "Sale", "partial sale": "Partial sale", exchange: "Exchange" };
-const OWNER_WORD: Record<string, string> = { self: "", spouse: "spouse", joint: "joint", dependent: "child" };
 const isSell = (tx: string) => tx === "sell" || tx === "partial sale";
-const isFast = (v: TradeView) => ok(v.lagDays) && v.lagDays >= 0 && v.lagDays <= FAST_DAYS;
+const plural = (n: number, one: string, many: string) => `${fmtInt(n)} ${n === 1 ? one : many}`;
 
 type Scored = { status?: string; verdict?: string; headline?: string };
 const TESTS: Array<{ id: string; name: string; r: Scored }> = [
@@ -46,9 +60,10 @@ const TESTS: Array<{ id: string; name: string; r: Scored }> = [
   { id: congressFastFilersResults.registerId, name: `Buys disclosed within ${FAST_DAYS} days of the trade`, r: congressFastFilersResults as Scored },
   { id: congressSellsResults.registerId, name: "Disclosed sales as a warning", r: congressSellsResults as Scored },
   { id: congressPersistenceResults.registerId, name: "Members who did well before doing well again", r: congressPersistenceResults as Scored },
+  { id: congressSelfDirectedResults.registerId, name: "Buys the members chose themselves (not managed accounts)", r: congressSelfDirectedResults as Scored },
 ];
-const verdictWord = (r: Scored) => (r.status !== "scored" ? "not yet scored" : /^too few/i.test(r.headline ?? "") ? "too few to tell" : r.verdict === "did not pass" ? "no edge" : r.verdict === "passed" ? "passed" : "passed in part");
-const anyPassed = TESTS.some((t) => t.r.status === "scored" && t.r.verdict !== "did not pass");
+const verdictWord = (r: Scored) => (r.status !== "scored" ? "not yet scored" : r.verdict === "void" ? "void" : /^too few/i.test(r.headline ?? "") ? "too few to tell" : r.verdict === "did not pass" ? "no edge" : r.verdict === "passed" ? "passed" : "passed in part");
+const anyPassed = TESTS.some((t) => t.r.status === "scored" && (t.r.verdict === "passed" || t.r.verdict === "passed in part"));
 
 /** Whether the history test passed any part; the page's label follows it. */
 export function congressTested(): { passed: boolean; line: string } {
@@ -65,57 +80,47 @@ function shortLabel(): string {
   return r.verdict === "did not pass" ? "untested as a signal: the House test found no edge" : congressTested().line;
 }
 
-/** The plain first block: what the data shows and how far to trust it, in the shared answer line. */
-function LeadBlock({ compact = false, asOf = null }: { compact?: boolean; asOf?: string | null }) {
-  const trust = anyPassed ? "passed" : TESTS.some((t) => t.r.status === "scored") ? "no edge" : "untested";
+/** The plain first block: what the data shows and how far to trust it. */
+function LeadBlock({ compact = false }: { compact?: boolean }) {
   return (
-    <div>
-      <AnswerLine
-        trust={trust}
-        sentence={LEAD_LINE}
-        source="House Clerk, Periodic Transaction Reports"
-        asOf={asOf}
-        extra={
-          compact
-            ? undefined
-            : anyPassed
-              ? "Only a test that passed may be read as an indicator; see the Tests tab. Nothing here feeds picks, buying windows or scores."
-              : "None of these tests passed, so nothing on this tab is an indicator: it is the public record, shown as context. Nothing here feeds picks, buying windows or scores. Not advice."
-        }
-      />
+    <div className="rounded-lg border border-border bg-bg p-3">
+      <p className="text-sm font-medium text-fg">{LEAD_LINE}</p>
       {!compact && (
-        <Fold summary="How each test came out" hint={`${TESTS.length} registered tests`} className="mt-2" inset>
-          <ul className="space-y-1 text-xs text-muted">
+        <>
+          <ul className="mt-2 space-y-0.5 text-xs text-muted">
             {TESTS.map((t) => (
               <li key={t.id} title={`${t.r.headline ?? ""} (register ${t.id})`}>
                 <span className={verdictWord(t.r) === "passed" ? "text-up" : "text-fg"}>{t.name}:</span> {verdictWord(t.r)}
               </li>
             ))}
           </ul>
-        </Fold>
+          <p className="mt-2 text-xs text-muted">
+            {anyPassed
+              ? "Only a test that passed may be read as an indicator; see the Tests tab. Nothing here feeds picks, buying windows or scores."
+              : "None of these tests passed, so nothing on this tab is an indicator: it is the public record, shown as context. Nothing here feeds picks, buying windows or scores. Not advice."}
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            Newest test, buys the members chose themselves: {congressSelfDirectedResults.headline}
+          </p>
+        </>
       )}
     </div>
   );
 }
 
-function SeatChips({ v }: { v: TradeView }) {
-  const shown = v.seats.filter((s) => s.code.length === 4 || s.overlap);
-  if (!v.bioguide) return <span className="text-xs text-muted">member not matched: committees not shown</span>;
-  if (!v.seatsAsOf) return <span className="text-xs text-muted">no stored committee list for this date</span>;
+/** "Who chose: member's own 120 · spouse 80 · managed account 12" with the meaning on hover. */
+function SplitLine({ split, lead = "Who chose these trades" }: { split: WhoSplit; lead?: string }) {
   return (
-    <span className="flex flex-wrap gap-1">
-      {shown.map((s) => (
-        <span
-          key={s.code}
-          className={`rounded border px-1.5 py-0.5 text-[11px] ${s.overlap ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted"}`}
-          title={`${s.name}${s.title ? ` (${s.title})` : ""}${s.overlap ? ": the site's map puts this stock's sector under this committee" : s.broad ? ": broad jurisdiction, never flagged" : ""}. Seats as of ${v.seatsAsOf}${v.seatsExact ? "" : " (the earliest stored list; earlier changes are not tracked)"}.`}
-        >
-          {s.overlap ? "overlap: " : ""}
-          {s.name.replace(/^(House|Joint)\s+/, "")}
-          {s.lead ? ` · ${s.title}` : ""}
-        </span>
-      ))}
-      {!shown.length && <span className="text-xs text-muted">no committee seats</span>}
+    <p className="text-xs text-muted" title={`From the filing's owner field and its own words: ${WHO_ORDER.map((k) => WHO_LABEL[k]).join("; ")}. A managed account is one the filing says someone else runs.`}>
+      {lead}: {splitLine(split)}
+    </p>
+  );
+}
+
+function WhoTag({ v }: { v: TradeView }) {
+  return (
+    <span className={v.who === "managed" ? "text-fg" : ""} title={v.whyManaged ? `${v.whyManaged}${v.who === "managed" && v.owner !== "self" ? ` (the owner field says ${v.owner})` : ""}.` : "From the report's owner field."}>
+      {WHO_LABEL[v.who]}
     </span>
   );
 }
@@ -137,172 +142,100 @@ function moves(v: TradeView, live: LivePrice | null, spy: LivePrice | null) {
   };
 }
 
-function MoveCell({ label, change, vs, title }: { label: string; change: number | null; vs: number | null; title: string }) {
-  return (
-    <span className="block" title={title}>
-      <span className="text-muted">{label} </span>
-      <span className={tone(change)}>{pct(change)}</span>
-      <span className="text-muted"> · vs SPY </span>
-      <span className={tone(vs)}>{pct(vs)}</span>
-    </span>
-  );
-}
+const PUBLIC_TITLE = (v: TradeView) => `From the first close after the disclosure${v.pxDisclosedDay ? ` (${fmtDay(v.pxDisclosedDay)})` : ""} to the live price: what a reader could have caught. The S&P 500 is SPY over the same span. No cost taken off.`;
 
-function priceNote(live: LivePrice | null) {
-  return live ? `$${live.price.toFixed(2)} as of ${clock(live.asOf)} (${live.source === "stream" ? "live stream" : "price feed"})` : "no live price";
-}
-
-function MemberName({ v, onMember }: { v: TradeView; onMember: (b: string) => void }) {
-  return v.bioguide ? (
-    <button type="button" className="text-left font-medium underline decoration-dotted" onClick={() => onMember(v.bioguide!)}>
-      {v.member}
-    </button>
-  ) : (
-    <span className="font-medium">{v.member}</span>
-  );
-}
-
-function TickerName({ v, onOpen }: { v: TradeView; onOpen?: (symbol: string) => void }) {
-  return v.ticker ? (
-    <button type="button" className="font-mono font-medium underline decoration-dotted" onClick={() => onOpen?.(v.ticker!)}>
-      {v.ticker}
-    </button>
-  ) : (
-    <span className="font-mono text-muted">{DASH}</span>
-  );
-}
-
-const TRADE_TITLE = "From the close on the trade date. The trade was not public then, so no reader could have caught this move.";
-const PUBLIC_TITLE = (v: TradeView) => `From the first close after the disclosure${v.pxDisclosedDay ? ` (${v.pxDisclosedDay})` : ""}: what a reader could have caught. No cost taken off.`;
-
-function Row({ v, live, spy, onMember, onOpen, showPrices }: { v: TradeView; live: LivePrice | null; spy: LivePrice | null; onMember: (b: string) => void; onOpen?: (symbol: string) => void; showPrices: boolean }) {
+/** One trade as a sentence, then its moves, then who chose it, the committees and the report. Phones and desktops alike. */
+function TradeItem({ v, live, spy, thisYear, onMember, onTicker, onOpen }: { v: TradeView; live: LivePrice | null; spy: LivePrice | null; thisYear: number; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
+  const p = sentenceParts(v, thisYear);
   const m = moves(v, live, spy);
+  const txTone = v.tx === "buy" ? "text-up" : isSell(v.tx) ? "text-down" : "";
   return (
-    <tr className="border-t border-border align-top">
-      <td className="py-1.5 pr-2">
-        <MemberName v={v} onMember={onMember} />
-        <span className="block text-xs text-muted">
-          {v.party} · {v.district} · House{v.owner !== "self" ? ` · ${OWNER_WORD[v.owner] ?? v.owner}` : ""}
-          {v.leadership ? ` · ${v.leadership}` : ""}
-        </span>
-        <span className="mt-1 block">
-          <SeatChips v={v} />
-        </span>
-      </td>
-      <td className="py-1.5 pr-2">
-        <TickerName v={v} onOpen={onOpen} />
-        <span className="block max-w-[16rem] text-xs text-muted">
-          {v.asset}
-          {v.assetType !== "stock" ? ` (${v.assetType})` : ""}
-          {v.tickerFrom === "name" ? " · ticker matched by exact name" : ""}
-        </span>
-        {v.description && <span className="block max-w-[16rem] text-xs text-muted">“{v.description}”</span>}
-      </td>
-      <td className="py-1.5 pr-2">
-        <span className={v.tx === "buy" ? "font-medium text-up" : v.tx === "exchange" ? "" : "font-medium text-down"}>{TX_WORD[v.tx] ?? v.tx}</span>
-        <span className="block whitespace-nowrap text-xs text-muted">{v.amount}</span>
-      </td>
-      <td className="whitespace-nowrap py-1.5 pr-2 text-xs">
-        traded {day(v.txDate)}
-        <span className="block">disclosed {day(v.disclosed)}</span>
-        <span className="block text-muted">
-          {ok(v.lagDays) ? `${v.lagDays} days late` : DASH}
-          {isFast(v) ? " · fast" : ""}
-        </span>
-      </td>
-      {showPrices && (
-        <td className="whitespace-nowrap py-1.5 pr-2 font-mono text-xs" title={priceNote(live)}>
-          <span className="block">{ok(m.now) ? `$${m.now.toFixed(2)}` : DASH}</span>
-          <MoveCell label="since the trade, which you could not have known" change={m.sinceTrade} vs={m.vsTrade} title={TRADE_TITLE} />
-          <MoveCell label="since it was made public" change={m.sinceDisclosed} vs={m.vsDisclosed} title={PUBLIC_TITLE(v)} />
-        </td>
+    <li className="border-t border-border py-2 first:border-t-0">
+      <p className="text-sm">
+        {v.bioguide && onMember ? (
+          <button type="button" className="text-left font-medium underline decoration-dotted" onClick={() => onMember(v.bioguide!)}>
+            {p.who}
+          </button>
+        ) : (
+          <span className="font-medium">{p.who}</span>
+        )}{" "}
+        <span className={`font-medium ${txTone}`}>{p.verb}</span> {p.amount} of{" "}
+        {v.ticker && onTicker ? (
+          <button type="button" className="underline decoration-dotted" onClick={() => onTicker(v.ticker!)} title={`${v.asset}: every member who traded it`}>
+            {p.what}
+          </button>
+        ) : (
+          <span title={v.asset}>{p.what}</span>
+        )}
+        {p.rest}
+      </p>
+      {v.ticker && (
+        <p className="text-xs" title={PUBLIC_TITLE(v)}>
+          <span className={tone(m.vsDisclosed)}>{sinceLine(m.sinceDisclosed, m.vsDisclosed)}</span>
+          {ok(m.now) && (
+            <span className="text-muted">
+              {" "}
+              {v.ticker} {fmtPrice(m.now)} now ({live?.source === "stream" ? "live stream" : "price feed"}, {clock(live?.asOf ?? null)}).
+            </span>
+          )}
+          {ok(m.sinceTrade) && (
+            <span className="text-muted" title="From the close on the trade date. The trade was not public then, so no reader could have caught this move.">
+              {" "}
+              From the trade date: {fmtPct(m.sinceTrade)}
+              {ok(m.vsTrade) ? `, ${Math.abs(m.vsTrade * 100).toFixed(1)} points ${m.vsTrade >= 0 ? "better" : "worse"} than the S&P 500` : ""} (not knowable then).
+            </span>
+          )}
+        </p>
       )}
-      <td className="py-1.5 text-xs">
+      <p className="mt-0.5 text-xs text-muted">
+        <WhoTag v={v} />
+        {v.committees ? (
+          <span title={`${v.committeesFull}. Seats ${v.seatsKind === "mid-Congress" ? `from the mid-Congress list of ${fmtDay(v.seatsAsOf)}` : `as stored ${fmtDay(v.seatsAsOf)}${v.seatsExact ? "" : " (the earliest stored list)"}`}.`}> · Committees: {v.committees}</span>
+        ) : v.bioguide ? (
+          v.seatsAsOf ? " · no committee seats" : " · committees not known for this date"
+        ) : (
+          " · member not matched, committees not shown"
+        )}
+        {v.leadership ? ` · ${v.leadership}` : ""}
+        {v.overlapWords && <span className="text-primary" title="The site's own committee-to-sector map, not an official list. Committee overlap was tested: no edge."> · Committee overlap: {v.overlapWords}</span>}
+        {v.late != null && <span className="text-fg"> · {v.late} {v.late === 1 ? "day" : "days"} past the {LEGAL_DAYS}-day limit</span>}
+        {v.description && v.who !== "managed" && <span title={v.description}> · “{v.description.length > 80 ? `${v.description.slice(0, 78)}…` : v.description}”</span>}
+        {" · "}
         <a className="underline" href={v.pdf} target="_blank" rel="noreferrer noopener">
           report
         </a>
-      </td>
-    </tr>
-  );
-}
-
-/** The phone layout: one card per trade. */
-function Card({ v, live, spy, onMember, onOpen, showPrices }: { v: TradeView; live: LivePrice | null; spy: LivePrice | null; onMember: (b: string) => void; onOpen?: (symbol: string) => void; showPrices: boolean }) {
-  const m = moves(v, live, spy);
-  return (
-    <li className="rounded-lg border border-border bg-bg p-3 text-sm">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span>
-          <span className={v.tx === "buy" ? "font-medium text-up" : v.tx === "exchange" ? "font-medium" : "font-medium text-down"}>{TX_WORD[v.tx] ?? v.tx}</span> <TickerName v={v} onOpen={onOpen} />
-        </span>
-        <span className="text-xs text-muted">{v.amount}</span>
-      </div>
-      <p className="text-xs text-muted">
-        {v.asset}
-        {v.assetType !== "stock" ? ` (${v.assetType})` : ""}
+        {v.ticker && onOpen && (
+          <>
+            {" · "}
+            <button type="button" className="underline" onClick={() => onOpen(v.ticker!)}>
+              chart
+            </button>
+          </>
+        )}
       </p>
-      <p className="mt-1">
-        <MemberName v={v} onMember={onMember} />{" "}
-        <span className="text-xs text-muted">
-          {v.party} · {v.district}
-          {v.owner !== "self" ? ` · ${OWNER_WORD[v.owner] ?? v.owner}` : ""}
-          {v.leadership ? ` · ${v.leadership}` : ""}
-        </span>
-      </p>
-      <p className="text-xs">
-        traded {day(v.txDate)} · disclosed {day(v.disclosed)} · {ok(v.lagDays) ? `${v.lagDays} days late` : DASH}
-        {isFast(v) ? " · fast" : ""}
-      </p>
-      {showPrices && (
-        <div className="mt-1 font-mono text-xs" title={priceNote(live)}>
-          <MoveCell label="since the trade (not knowable then)" change={m.sinceTrade} vs={m.vsTrade} title={TRADE_TITLE} />
-          <MoveCell label="since made public" change={m.sinceDisclosed} vs={m.vsDisclosed} title={PUBLIC_TITLE(v)} />
-        </div>
-      )}
-      <div className="mt-1">
-        <SeatChips v={v} />
-      </div>
-      <a className="mt-1 inline-block text-xs underline" href={v.pdf} target="_blank" rel="noreferrer noopener">
-        the report (PDF)
-      </a>
     </li>
   );
 }
 
-/** Rows as a table on wide screens and as cards on a phone; price columns hidden when no row has a price. */
-function TradeList({ rows, onMember, onOpen }: { rows: TradeView[]; onMember: (b: string) => void; onOpen?: (symbol: string) => void }) {
+/** Rows as sentences; the live prices for their tickers and SPY. */
+function TradeList({ rows, thisYear, onMember, onTicker, onOpen }: { rows: TradeView[]; thisYear: number; onMember?: (b: string) => void; onTicker?: (t: string) => void; onOpen?: (symbol: string) => void }) {
   const tickers = useMemo(() => [...new Set(rows.map((r) => r.ticker).filter((t): t is string => !!t)), "SPY"], [rows]);
   const live = useLivePrices(tickers, []);
   const get = (t: string | null) => (t ? live.prices.get(t) ?? null : null);
   const spy = get("SPY");
-  const showPrices = rows.some((r) => r.ticker && (ok(r.pxTrade) || ok(r.pxDisclosed)));
+  const anyTicker = rows.some((r) => r.ticker);
   return (
     <>
-      <div className="mt-2 hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[860px] text-left text-sm">
-          <thead className="text-xs text-muted">
-            <tr>
-              <th className="py-1 pr-2 font-normal">Member and committees at the trade</th>
-              <th className="py-1 pr-2 font-normal">Stock</th>
-              <th className="py-1 pr-2 font-normal">Trade</th>
-              <th className="py-1 pr-2 font-normal">Dates</th>
-              {showPrices && <th className="py-1 pr-2 font-normal">Price now, and the change</th>}
-              <th className="py-1 font-normal">PDF</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((v) => (
-              <Row key={v.key} v={v} live={get(v.ticker)} spy={spy} onMember={onMember} onOpen={onOpen} showPrices={showPrices} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <ul className="mt-2 space-y-2 md:hidden">
+      <ul className="mt-2">
         {rows.map((v) => (
-          <Card key={v.key} v={v} live={get(v.ticker)} spy={spy} onMember={onMember} onOpen={onOpen} showPrices={showPrices} />
+          <TradeItem key={v.key} v={v} live={get(v.ticker)} spy={spy} thisYear={thisYear} onMember={onMember} onTicker={onTicker} onOpen={onOpen} />
         ))}
       </ul>
-      {showPrices && <p className="mt-1 text-xs text-muted">Prices: the site's live price feed, as of {clock(spy?.asOf ?? null)} for SPY (hover a price for its own time). {DASH} = no price stored or streaming. No cost is taken off these changes.</p>}
+      {anyTicker && (
+        <p className="mt-1 text-xs text-muted">
+          Prices now: the site's live price feed (SPY {spy ? `${fmtPrice(spy.price)} at ${clock(spy.asOf)}` : "not streaming yet"}). Prices at the trade date and after the disclosure are stored closes. {DASH} = no price. No cost is taken off these changes.
+        </p>
+      )}
     </>
   );
 }
@@ -312,8 +245,8 @@ function CsvButton({ rows }: { rows: TradeView[] }) {
   if (!rows.length) return null;
   const save = () => {
     const csv = toCsv(
-      rows.map((r) => ({ ...r, seats: r.seats.filter((s) => s.code.length === 4).map((s) => s.name).join("; ") })),
-      [["member", "Member"], ["party", "Party"], ["district", "District"], ["owner", "Owner"], ["ticker", "Ticker"], ["asset", "Asset"], ["assetType", "Kind"], ["tx", "Trade"], ["amount", "Amount range"], ["txDate", "Traded"], ["disclosed", "Disclosed"], ["lagDays", "Days late"], ["seats", "Committees at the trade"], ["overlap", "Committee overlap"], ["leadership", "Leadership"], ["pdf", "Report"]],
+      rows.map((r) => ({ ...r, whoLabel: WHO_LABEL[r.who], seats: r.committeesFull })),
+      [["member", "Member"], ["party", "Party"], ["district", "District"], ["owner", "Owner"], ["whoLabel", "Who chose"], ["ticker", "Ticker"], ["asset", "Asset"], ["assetType", "Kind"], ["tx", "Trade"], ["amount", "Amount range"], ["txDate", "Traded"], ["disclosed", "Disclosed"], ["lagDays", "Days to disclose"], ["late", "Days past the 45-day limit"], ["seats", "Committees at the trade"], ["overlap", "Committee overlap"], ["leadership", "Leadership"], ["pdf", "Report"]],
       LAW_LINE,
     );
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -330,72 +263,11 @@ function CsvButton({ rows }: { rows: TradeView[] }) {
   );
 }
 
-function MemberFold({ bioguide, onOpen, onClose }: { bioguide: string; onOpen?: (symbol: string) => void; onClose: () => void }) {
-  const fetchTrades = useServerFn(loadCongressTrades);
-  const [load, setLoad] = useState<CongressLoad | null>(null);
-  useEffect(() => {
-    let alive = true;
-    fetchTrades({ data: { member: bioguide, limit: 200 } })
-      .then((l) => alive && setLoad(l))
-      .catch(() => alive && setLoad({ page: null, unavailable: "did not load" }));
-    return () => {
-      alive = false;
-    };
-  }, [fetchTrades, bioguide]);
-  const rows = useMemo(() => load?.page?.rows ?? [], [load]);
-  const buys = useMemo(() => rows.filter((r) => r.tx === "buy" && r.ticker), [rows]);
-  const tickers = useMemo(() => [...new Set(buys.map((r) => r.ticker!)), "SPY"], [buys]);
-  const live = useLivePrices(tickers, []);
-  const spy = live.prices.get("SPY") ?? null;
-  const ex = buys.map((r) => moves(r, live.prices.get(r.ticker!) ?? null, spy).vsDisclosed).filter(ok);
-  const first = rows[0];
-  const record = congressMemberRecord.members[bioguide] ?? null;
-  const persist = congressPersistenceResults as Scored;
-  return (
-    <section className="mt-3 rounded-xl border border-primary/40 bg-bg p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-base font-semibold">{first ? `${first.member} (${first.party}, ${first.district})` : record ? `${record.name} (${record.party})` : "Member"}</h3>
-        <button type="button" className="text-xs underline" onClick={onClose}>
-          close
-        </button>
-      </div>
-      <p className="mt-2 text-sm">
-        <span className="font-medium">2022-2026 record: </span>
-        {recordLine(record)}
-      </p>
-      <p className="text-xs text-muted">
-        A record, not a skill: whether members who did well earlier keep doing well was tested ({congressPersistenceResults.registerId}) and the answer was {verdictWord(persist)}. {persist.headline}
-      </p>
-      {!load && <p className="mt-2 text-sm text-muted">Loading the member's trades…</p>}
-      {load?.unavailable && <p className="mt-2 text-sm text-muted">The member's trades did not load ({load.unavailable}).</p>}
-      {first && (
-        <>
-          <p className="mt-3 text-xs text-muted">Committees{first.seatsAsOf ? ` (as of ${first.seatsAsOf})` : ""}:</p>
-          <div className="mt-1">
-            <SeatChips v={first} />
-          </div>
-          <p className="mt-3 text-sm">
-            Stored here: {rows.length} trades ({buys.length} stock buys with a ticker, {rows.filter((r) => isSell(r.tx)).length} sales). Since each buy was made public, against SPY to now: {ex.length ? `${ex.filter((x) => x > 0).length} of ${ex.length} ahead, median ` : "no prices yet"}
-            {ex.length > 0 && (
-              <>
-                <span className={tone(median(ex))}>{pct(median(ex))}</span>, middle half {pct(quantile(ex, 0.25))} to {pct(quantile(ex, 0.75))}
-              </>
-            )}
-            {ex.length > 0 && ex.length < MIN_RECORD ? `. Too few to tell (under ${MIN_RECORD}).` : "."}
-          </p>
-          <p className="text-xs text-muted">Spans differ by trade; no costs taken off; amounts are ranges, so this counts trades, not dollars.</p>
-          <TradeList rows={rows} onMember={() => undefined} onOpen={onOpen} />
-        </>
-      )}
-    </section>
-  );
-}
+// ------------------------------------------------------------------ filters, folded
 
-const AMOUNTS: Array<[string, number | null]> = [["any amount", null], ["$15,001 and up", 15001], ["$50,001 and up", 50001], ["$100,001 and up", 100001], ["$250,001 and up", 250001], ["$1,000,001 and up", 1000001]];
-type View = "latest" | "stocks" | "members" | "committees" | "sectors" | "month";
-const VIEWS: Array<[View, string]> = [["latest", "Latest disclosures"], ["month", "Most bought and sold this month"], ["stocks", "By stock"], ["members", "By member"], ["committees", "By committee"], ["sectors", "By sector"]];
+const AMOUNTS: Array<[string, number | null]> = [["any amount", null], ["$15K and up", 15001], ["$50K and up", 50001], ["$100K and up", 100001], ["$250K and up", 250001], ["$1M and up", 1000001]];
+const sel = "rounded border border-border bg-bg px-2 py-1 text-sm text-fg";
 
-const sel = "min-h-11 rounded border border-border bg-bg px-2 py-1 text-sm text-fg";
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="flex flex-col text-xs text-muted">
@@ -404,6 +276,453 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     </label>
   );
 }
+
+/** A text box that lists the matching choices under it (never a 50-line dropdown). */
+function Picker<T extends { id: string; label: string; hint?: string }>({ label, placeholder, items, value, onPick }: { label: string; placeholder: string; items: T[]; value: string | null; onPick: (id: string | null) => void }) {
+  const [q, setQ] = useState("");
+  const chosen = value ? items.find((i) => i.id === value) ?? null : null;
+  const hits = q.trim() ? items.filter((i) => `${i.label} ${i.hint ?? ""}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8) : [];
+  return (
+    <div className="flex flex-col text-xs text-muted">
+      {label}
+      {chosen ? (
+        <span className="flex items-center gap-1 text-sm text-fg">
+          {chosen.label}
+          <button type="button" className="text-xs underline" onClick={() => onPick(null)}>
+            change
+          </button>
+        </span>
+      ) : (
+        <>
+          <input className={`${sel} w-56`} value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} aria-label={label} />
+          {hits.length > 0 && (
+            <ul className="mt-1 w-56 rounded border border-border bg-bg">
+              {hits.map((i) => (
+                <li key={i.id}>
+                  <button
+                    type="button"
+                    className="w-full px-2 py-1 text-left text-sm text-fg hover:bg-primary/10"
+                    onClick={() => {
+                      onPick(i.id);
+                      setQ("");
+                    }}
+                  >
+                    {i.label}
+                    {i.hint ? <span className="text-xs text-muted"> · {i.hint}</span> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+type Opts = { members: Array<{ bioguide: string; name: string; party: string; state: string; trades: number }>; committees: Array<{ code: string; name: string; short: string }> };
+
+/** The active filters as chips, each removable. */
+function chipsOf(f: CongressFilters, opts: Opts): Array<{ label: string; clear: Partial<CongressFilters> }> {
+  const out: Array<{ label: string; clear: Partial<CongressFilters> }> = [];
+  if (f.tx) out.push({ label: f.tx === "buy" ? "buys" : f.tx === "sell" ? "sales" : "exchanges", clear: { tx: null } });
+  if (f.who) out.push({ label: WHO_LABEL[f.who as Who] ?? f.who, clear: { who: null } });
+  if (f.party) out.push({ label: f.party === "D" ? "Democrats" : f.party === "R" ? "Republicans" : "Independents", clear: { party: null } });
+  if (f.assetType) out.push({ label: `${f.assetType}s`, clear: { assetType: null } });
+  if (f.member) out.push({ label: opts.members.find((m) => m.bioguide === f.member)?.name ?? f.member, clear: { member: null } });
+  if (f.committee) out.push({ label: opts.committees.find((c) => c.code === f.committee)?.short ?? f.committee, clear: { committee: null } });
+  if (f.ticker) out.push({ label: f.ticker, clear: { ticker: null } });
+  if (f.amountMin != null) out.push({ label: AMOUNTS.find(([, v]) => v === f.amountMin)?.[0] ?? `$${fmtInt(f.amountMin)} and up`, clear: { amountMin: null } });
+  if (f.from) out.push({ label: `from ${fmtDay(f.from)}`, clear: { from: null } });
+  if (f.to) out.push({ label: `to ${fmtDay(f.to)}`, clear: { to: null } });
+  if (f.fastOnly) out.push({ label: `disclosed within ${FAST_DAYS} days`, clear: { fastOnly: false } });
+  if (f.lateOnly) out.push({ label: `past the ${LEGAL_DAYS}-day limit`, clear: { lateOnly: false } });
+  if (f.overlapOnly) out.push({ label: "committee overlap", clear: { overlapOnly: false } });
+  if (f.q) out.push({ label: `"${f.q}"`, clear: { q: null } });
+  return out;
+}
+
+function FilterFold({ f, set, opts }: { f: CongressFilters; set: (p: Partial<CongressFilters>) => void; opts: Opts }) {
+  const [open, setOpen] = useState(false);
+  const [qText, setQText] = useState(f.q ?? "");
+  const chips = chipsOf(f, opts);
+  const memberItems = useMemo(() => opts.members.map((m) => ({ id: m.bioguide, label: `${m.name} (${m.party}, ${m.state.slice(0, 2)})`, hint: plural(m.trades, "trade", "trades") })), [opts.members]);
+  const committeeItems = useMemo(() => opts.committees.map((c) => ({ id: c.code, label: c.short, hint: c.short !== c.name ? c.name : undefined })), [opts.committees]);
+  return (
+    <div className="mt-3">
+      <div className="flex flex-wrap items-center gap-1">
+        <button type="button" className={`rounded border px-2 py-1 text-xs ${open ? "border-primary text-primary" : "border-border"}`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          Filter{chips.length ? ` (${chips.length})` : ""}
+        </button>
+        {chips.map((c) => (
+          <button key={c.label} type="button" className="rounded-full border border-primary/50 bg-primary/10 px-2 py-0.5 text-xs text-primary" onClick={() => set(c.clear)} title="Remove this filter">
+            {c.label} ×
+          </button>
+        ))}
+        {chips.length > 1 && (
+          <button type="button" className="text-xs underline" onClick={() => set(Object.assign({}, ...chips.map((c) => c.clear)))}>
+            clear all
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="mt-2 flex flex-wrap items-start gap-3 rounded-lg border border-border bg-bg p-3 text-sm">
+          <Field label="Trade">
+            <select className={sel} value={f.tx ?? ""} onChange={(e) => set({ tx: e.target.value || null, buysOnly: false })}>
+              <option value="">buys and sales</option>
+              <option value="buy">buys</option>
+              <option value="sell">sales (full and partial)</option>
+              <option value="other">exchanges</option>
+            </select>
+          </Field>
+          <Field label="Who chose it">
+            <select className={sel} value={f.who ?? ""} onChange={(e) => set({ who: e.target.value || null })}>
+              <option value="">anyone</option>
+              {WHO_ORDER.map((k) => (
+                <option key={k} value={k}>
+                  {WHO_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Party">
+            <select className={sel} value={f.party ?? ""} onChange={(e) => set({ party: e.target.value || null })}>
+              <option value="">any</option>
+              <option value="D">Democrat</option>
+              <option value="R">Republican</option>
+              <option value="I">Independent</option>
+            </select>
+          </Field>
+          <Field label="Kind">
+            <select className={sel} value={f.assetType ?? ""} onChange={(e) => set({ assetType: e.target.value || null, ...(e.target.value && !["stock", "option"].includes(e.target.value) ? { allAssets: true } : {}) })}>
+              <option value="">any</option>
+              <option value="stock">stocks</option>
+              <option value="option">options</option>
+              <option value="fund">funds</option>
+              <option value="bond">bonds</option>
+              <option value="crypto">crypto</option>
+              <option value="other">other</option>
+            </select>
+          </Field>
+          <Picker label="Member" placeholder="type a name or state" items={memberItems} value={f.member ?? null} onPick={(id) => set({ member: id })} />
+          <Picker label="Committee at the trade" placeholder="type a committee" items={committeeItems} value={f.committee ?? null} onPick={(id) => set({ committee: id })} />
+          <Field label="Ticker">
+            <input className={`${sel} w-24 font-mono`} value={f.ticker ?? ""} onChange={(e) => set({ ticker: e.target.value.toUpperCase() || null })} placeholder="NVDA" />
+          </Field>
+          <Field label="Amount">
+            <select className={sel} value={String(f.amountMin ?? "")} onChange={(e) => set({ amountMin: e.target.value ? Number(e.target.value) : null })}>
+              {AMOUNTS.map(([label, v]) => (
+                <option key={label} value={v == null ? "" : String(v)}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Made public from">
+            <input type="date" className={sel} value={f.from ?? ""} onChange={(e) => set({ from: e.target.value || null })} />
+          </Field>
+          <Field label="to">
+            <input type="date" className={sel} value={f.to ?? ""} onChange={(e) => set({ to: e.target.value || null })} />
+          </Field>
+          <div className="flex flex-col gap-1 text-xs">
+            <label className="flex items-center gap-1">
+              <input type="checkbox" checked={!!f.fastOnly} onChange={(e) => set({ fastOnly: e.target.checked })} /> made public within {FAST_DAYS} days
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" checked={!!f.lateOnly} onChange={(e) => set({ lateOnly: e.target.checked })} /> past the {LEGAL_DAYS}-day limit
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" checked={!!f.overlapOnly} onChange={(e) => set({ overlapOnly: e.target.checked })} /> committee overlap only
+            </label>
+          </div>
+          <form
+            className="flex items-end gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              set({ q: qText.trim() || null });
+            }}
+          >
+            <Field label="Search">
+              <input className={`${sel} w-40`} value={qText} onChange={(e) => setQText(e.target.value)} placeholder="name, company…" />
+            </Field>
+            <button type="submit" className="rounded border border-border px-2 py-1 text-xs">
+              Go
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** "Stocks only" (the default) or every asset; says how many rows the switch hides. */
+function AssetSwitch({ f, set, hidden }: { f: CongressFilters; set: (p: Partial<CongressFilters>) => void; hidden: number }) {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1 text-xs">
+      <span className="inline-flex overflow-hidden rounded border border-border" role="group" aria-label="Which assets">
+        <button type="button" className={`px-2 py-0.5 ${!f.allAssets ? "bg-primary/10 text-primary" : "text-muted"}`} aria-pressed={!f.allAssets} onClick={() => set({ allAssets: false, assetType: f.assetType && !["stock", "option"].includes(f.assetType) ? null : f.assetType })}>
+          Stocks only
+        </button>
+        <button type="button" className={`px-2 py-0.5 ${f.allAssets ? "bg-primary/10 text-primary" : "text-muted"}`} aria-pressed={!!f.allAssets} onClick={() => set({ allAssets: true })}>
+          Include bonds, funds and other assets
+        </button>
+      </span>
+      {!f.allAssets && hidden > 0 && <span className="text-muted">{plural(hidden, "row", "rows")} with no ticker (bonds, T-bills, private funds…) hidden</span>}
+    </span>
+  );
+}
+
+// ------------------------------------------------------------------ one stock
+
+/** Daily closes for the stock from the site's price feed, with the disclosure days marked (buys up, sales down). */
+function StockChart({ ticker, marks }: { ticker: string; marks: Array<{ day: string; buys: number; sells: number }> }) {
+  const fetchSeries = useServerFn(loadSeries);
+  const [bars, setBars] = useState<{ ticker: string; bars: Array<{ t: number; c: number }> | null; err: string | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchSeries({ data: { id: ticker, kind: "equity", symbol: ticker, name: ticker } })
+      .then((s) => alive && setBars({ ticker, bars: s.bars.map((b) => ({ t: b.t, c: b.c })), err: null }))
+      .catch((e) => alive && setBars({ ticker, bars: null, err: e instanceof Error ? e.message : "no price history" }));
+    return () => {
+      alive = false;
+    };
+  }, [fetchSeries, ticker]);
+  const data = useMemo(() => {
+    if (!bars?.bars?.length || bars.ticker !== ticker) return null;
+    const first = marks[0]?.day ?? null;
+    const start = first ? Date.parse(`${first}T00:00:00Z`) - 30 * 86_400_000 : 0;
+    return bars.bars.filter((b) => b.t >= start).map((b) => ({ t: b.t, c: b.c, day: new Date(b.t).toISOString().slice(0, 10) }));
+  }, [bars, marks, ticker]);
+  const dots = useMemo(() => {
+    if (!data?.length) return [];
+    return marks
+      .map((m) => {
+        const bar = data.find((b) => b.day >= m.day);
+        return bar ? { ...m, t: bar.t, c: bar.c } : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x);
+  }, [data, marks]);
+  if (!bars || bars.ticker !== ticker) return <p className="mt-2 text-xs text-muted">Loading the price history…</p>;
+  if (!data?.length) return <p className="mt-2 text-xs text-muted">No price history for {ticker} ({bars.err ?? "none returned"}).</p>;
+  const last = data[data.length - 1];
+  return (
+    <div className="mt-2">
+      <div className="h-48 w-full">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <XAxis dataKey="t" type="number" domain={["dataMin", "dataMax"]} tickFormatter={(t: number) => fmtDay(new Date(t).toISOString().slice(0, 10))} tick={{ fontSize: 10 }} minTickGap={40} />
+            <YAxis dataKey="c" domain={["auto", "auto"]} tick={{ fontSize: 10 }} width={52} tickFormatter={(c: number) => fmtPrice(c)} />
+            <Tooltip labelFormatter={(t) => fmtDay(new Date(Number(t)).toISOString().slice(0, 10))} formatter={(c) => [fmtPrice(Number(c)), "close"]} />
+            <Line type="monotone" dataKey="c" stroke="var(--color-primary)" dot={false} strokeWidth={1.5} isAnimationActive={false} />
+            {dots.map((d) => (
+              <ReferenceDot key={d.day} x={d.t} y={d.c} r={4} fill={d.buys >= d.sells ? "var(--color-up)" : "var(--color-down)"} stroke="none" />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <p className="text-xs text-muted">
+        Daily closes from the site's price feed, newest {fmtDay(last.day)} ({fmtPrice(last.c)}). Dots: days trades were made public (green more buys, red more sales). A mark is when the public could know, not when the member traded.
+      </p>
+    </div>
+  );
+}
+
+function StockDetail({ ticker, onMember, onOpen, onClose }: { ticker: string; onMember: (b: string) => void; onOpen?: (symbol: string) => void; onClose: () => void }) {
+  const fetchStock = useServerFn(loadCongressStock);
+  const [load, setLoad] = useState<CongressStockLoad | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    setLoad(null);
+    fetchStock({ data: { ticker } })
+      .then((l) => alive && setLoad(l))
+      .catch(() => alive && setLoad({ stock: null, unavailable: "did not load" }));
+    return () => {
+      alive = false;
+    };
+  }, [fetchStock, ticker]);
+  const s = load?.stock ?? null;
+  return (
+    <section className="mt-3 rounded-xl border border-primary/40 bg-bg p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-semibold">
+          <span className="font-mono">{ticker}</span> {s && s.asset !== ticker ? <span className="text-sm font-normal text-muted">{s.asset}</span> : null}
+        </h3>
+        <span className="flex gap-2 text-xs">
+          {onOpen && (
+            <button type="button" className="underline" onClick={() => onOpen(ticker)}>
+              full chart
+            </button>
+          )}
+          <button type="button" className="underline" onClick={onClose}>
+            close
+          </button>
+        </span>
+      </div>
+      {!load && <p className="mt-2 text-sm text-muted">Loading…</p>}
+      {load?.unavailable && <p className="mt-2 text-sm text-muted">This stock did not load ({load.unavailable}).</p>}
+      {s && s.total === 0 && <p className="mt-2 text-sm">No House member disclosed a trade in {ticker} in the stored record (2022 to now).</p>}
+      {s && s.total > 0 && (
+        <>
+          <p className="mt-2 text-sm">
+            {plural(s.members.length, "member", "members")} disclosed {plural(s.total, "trade", "trades")} in {ticker} from {fmtDay(s.first)} to {fmtDay(s.last)}: {plural(s.buys, "buy", "buys")} and {plural(s.sells, "sale", "sales")}. {shortLabel()}.
+          </p>
+          <SplitLine split={s.split} />
+          <StockChart ticker={ticker} marks={s.marks} />
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-left text-sm">
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="py-1 pr-2 font-normal">Member</th>
+                  <th className="py-1 pr-2 text-right font-normal">Buys</th>
+                  <th className="py-1 pr-2 text-right font-normal">Sales</th>
+                  <th className="py-1 pr-2 text-right font-normal" title="Buys minus sales">Net</th>
+                  <th className="py-1 pr-2 font-normal">First and last made public</th>
+                  <th className="py-1 font-normal">Who chose</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.members.map((m) => (
+                  <tr key={m.key} className="border-t border-border align-top">
+                    <td className="py-1.5 pr-2">
+                      {m.bioguide ? (
+                        <button type="button" className="text-left underline decoration-dotted" onClick={() => onMember(m.bioguide!)}>
+                          {m.name}
+                        </button>
+                      ) : (
+                        m.name
+                      )}{" "}
+                      <span className="text-xs text-muted">
+                        ({m.party}, {m.state})
+                      </span>
+                    </td>
+                    <td className="py-1.5 pr-2 text-right font-mono">{m.buys}</td>
+                    <td className="py-1.5 pr-2 text-right font-mono">{m.sells}</td>
+                    <td className={`py-1.5 pr-2 text-right font-mono ${tone(m.net)}`}>{m.net > 0 ? `+${m.net}` : m.net}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-2 text-xs">
+                      {fmtDay(m.first, s.thisYear)}
+                      {m.last !== m.first ? ` – ${fmtDay(m.last, s.thisYear)}` : ""}
+                    </td>
+                    <td className="py-1.5 text-xs text-muted">{splitLine(m.split)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <h4 className="mt-3 text-sm font-medium">Every disclosed trade, newest first</h4>
+          <TradeList rows={all ? s.rows : s.rows.slice(0, 10)} thisYear={s.thisYear} onMember={onMember} onOpen={onOpen} />
+          {s.rows.length > 10 && (
+            <button type="button" className="mt-1 text-xs underline" onClick={() => setAll((x) => !x)}>
+              {all ? "Show fewer" : `Show all ${s.rows.length}${s.total > s.rows.length ? ` newest of ${fmtInt(s.total)}` : ""}`}
+            </button>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ one member
+
+function MemberDetail({ bioguide, onTicker, onOpen, onClose }: { bioguide: string; onTicker: (t: string) => void; onOpen?: (symbol: string) => void; onClose: () => void }) {
+  const fetchMember = useServerFn(loadCongressMember);
+  const fetchTrades = useServerFn(loadCongressTrades);
+  const [card, setCard] = useState<CongressMember | null | undefined>(undefined);
+  const [f, setF] = useState<CongressFilters>({ member: bioguide, allAssets: true, limit: 40, offset: 0 });
+  const [load, setLoad] = useState<CongressLoad | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setCard(undefined);
+    setF({ member: bioguide, allAssets: true, limit: 40, offset: 0 });
+    fetchMember({ data: { bioguide } })
+      .then((c) => alive && setCard(c))
+      .catch(() => alive && setCard(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchMember, bioguide]);
+  useEffect(() => {
+    let alive = true;
+    fetchTrades({ data: f })
+      .then((l) => alive && setLoad(l))
+      .catch(() => alive && setLoad({ page: null, unavailable: "did not load" }));
+    return () => {
+      alive = false;
+    };
+  }, [fetchTrades, f]);
+  const record = congressMemberRecord.members[bioguide] ?? null;
+  const persist = congressPersistenceResults as Scored;
+  const page = load?.page ?? null;
+  return (
+    <section className="mt-3 rounded-xl border border-primary/40 bg-bg p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-base font-semibold">{card ? `${card.name} (${card.party}, ${card.district})` : record ? `${record.name} (${record.party})` : "Member"}</h3>
+        <button type="button" className="text-xs underline" onClick={onClose}>
+          close
+        </button>
+      </div>
+      {card === undefined && <p className="mt-2 text-sm text-muted">Loading…</p>}
+      {card === null && <p className="mt-2 text-sm text-muted">No stored trade for this member.</p>}
+      {card && (
+        <>
+          <p className="mt-2 text-sm">
+            {plural(card.trades, "disclosed trade", "disclosed trades")} from {fmtDay(card.first)} to {fmtDay(card.last)} ({plural(card.buys, "buy", "buys")}, {plural(card.sells, "sale", "sales")}, {plural(card.tickers, "ticker", "tickers")}). Typically made public {ok(card.medianLag) ? `${Math.round(card.medianLag)} days` : DASH} after the trade;{" "}
+            {card.late ? `${plural(card.late, "trade was", "trades were")} disclosed past the ${LEGAL_DAYS}-day limit (${fmtPct(card.lateShare, 0).replace("+", "")} of dated trades)` : `none past the ${LEGAL_DAYS}-day limit`}. {card.managedShare ? `${fmtPct(card.managedShare, 0).replace("+", "")} came from managed accounts the member says someone else runs.` : "None from a managed account the filing names."}
+          </p>
+          <SplitLine split={card.split} />
+          <p className="mt-1 text-xs text-muted" title={card.committees.map((c) => `${c.name}${c.title ? ` (${c.title})` : ""}`).join("; ")}>
+            Committees{card.seatsAsOf ? ` (list of ${fmtDay(card.seatsAsOf)})` : ""}: {card.committees.length ? card.committees.map((c) => `${c.short}${c.title && c.title !== "Member" ? ` (${c.title})` : ""}`).join(", ") : "none on file"}.
+          </p>
+        </>
+      )}
+      <p className="mt-2 text-sm">
+        <span className="font-medium">Record after disclosure, 2022-2026: </span>
+        {record && record.n ? (
+          <>
+            {plural(record.n, "priced stock buy", "priced stock buys")}; 60 sessions after each was made public (after a 0.2% cost) the middle one was <span className={tone(record.median)}>{fmtPct(record.median)}</span> against SPY, the middle half ran {fmtPct(record.q1)} to {fmtPct(record.q3)}, and {ok(record.beat) ? `${Math.round(record.beat * 100)}%` : DASH} beat SPY.
+            {record.n < MIN_RECORD ? ` Too few to tell (under ${MIN_RECORD} priced trades).` : ""}
+          </>
+        ) : (
+          "no priced stock buys in the 2022-2026 record."
+        )}
+      </p>
+      <p className="text-xs text-muted">
+        A record, not a skill: whether members who did well earlier keep doing well was tested ({congressPersistenceResults.registerId}) and the answer was {verdictWord(persist)}. So members are never ranked by this here. {persist.headline}
+      </p>
+      {page && page.total > 0 && (
+        <>
+          <h4 className="mt-3 text-sm font-medium">Full history, newest first ({fmtInt(page.total)} trades, every asset)</h4>
+          <TradeList rows={page.rows} thisYear={page.thisYear} onTicker={onTicker} onOpen={onOpen} />
+          <Pager f={f} setF={setF} total={page.total} shown={page.rows.length} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function Pager({ f, setF, total, shown }: { f: CongressFilters; setF: (u: (c: CongressFilters) => CongressFilters) => void; total: number; shown: number }) {
+  const off = f.offset ?? 0;
+  const lim = f.limit ?? 60;
+  if (total <= lim) return null;
+  return (
+    <div className="mt-2 flex items-center gap-2 text-xs">
+      <button type="button" className="rounded border border-border px-2 py-1 disabled:opacity-40" disabled={off === 0} onClick={() => setF((c) => ({ ...c, offset: Math.max(0, off - lim) }))}>
+        Newer
+      </button>
+      <span className="text-muted">
+        {fmtInt(off + 1)}–{fmtInt(Math.min(total, off + shown))} of {fmtInt(total)}
+      </span>
+      <button type="button" className="rounded border border-border px-2 py-1 disabled:opacity-40" disabled={off + shown >= total} onClick={() => setF((c) => ({ ...c, offset: off + lim }))}>
+        Older
+      </button>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ the summary views
+
+type View = "latest" | "most" | "stocks" | "members" | "committees" | "sectors" | "late";
+const VIEWS: Array<[View, string]> = [["latest", "Latest disclosures"], ["most", "Most bought and sold"], ["stocks", "By stock"], ["members", "By member"], ["committees", "By committee"], ["sectors", "By sector"], ["late", "Late filers"]];
 
 function Names({ list, max = 4 }: { list: string[]; max?: number }) {
   if (!list.length) return <span className="text-muted">{DASH}</span>;
@@ -414,6 +733,8 @@ function Names({ list, max = 4 }: { list: string[]; max?: number }) {
     </span>
   );
 }
+
+const rangeOf = (lo: number, hi: number, open: boolean) => (lo === hi ? money(lo) : `${money(lo)}–${money(hi)}${open ? "+" : ""}`);
 
 function StockTable({ rows, onTicker }: { rows: StockSum[]; onTicker: (t: string) => void }) {
   if (!rows.length) return <p className="mt-2 text-sm text-muted">No disclosed stock trade in this window.</p>;
@@ -427,7 +748,7 @@ function StockTable({ rows, onTicker }: { rows: StockSum[]; onTicker: (t: string
             <th className="py-1 pr-2 font-normal">Bought by</th>
             <th className="py-1 pr-2 font-normal">Sold by</th>
             <th className="py-1 pr-2 text-right font-normal" title="Members buying minus members selling">Net members</th>
-            <th className="py-1 pr-2 text-right font-normal" title="Low ends of the amount ranges added up: a floor, not a total">At least</th>
+            <th className="py-1 pr-2 text-right font-normal" title="The amount ranges added up, low ends to high ends">Amount ranges</th>
             <th className="py-1 pr-2 font-normal">Newest</th>
           </tr>
         </thead>
@@ -447,19 +768,18 @@ function StockTable({ rows, onTicker }: { rows: StockSum[]; onTicker: (t: string
               </td>
               <td className="py-1.5 pr-2 text-xs">
                 <Names list={s.buyers} />
-                <span className="block text-muted">{s.buys} {s.buys === 1 ? "buy" : "buys"}</span>
+                <span className="block text-muted">{plural(s.buys, "buy", "buys")}</span>
               </td>
               <td className="py-1.5 pr-2 text-xs">
                 <Names list={s.sellers} />
-                <span className="block text-muted">{s.sells} {s.sells === 1 ? "sale" : "sales"}</span>
+                <span className="block text-muted">{plural(s.sells, "sale", "sales")}</span>
               </td>
               <td className={`py-1.5 pr-2 text-right font-mono ${tone(s.net)}`}>{s.net > 0 ? `+${s.net}` : s.net}</td>
               <td className="whitespace-nowrap py-1.5 pr-2 text-right font-mono text-xs">
-                {s.buyFloor ? <span className="block text-up">{money(s.buyFloor)} bought</span> : null}
-                {s.sellFloor ? <span className="block text-down">{money(s.sellFloor)} sold</span> : null}
-                {!s.buyFloor && !s.sellFloor ? DASH : null}
+                {s.buys ? <span className="block text-up">{rangeOf(s.buyFloor, s.buyCeil, s.openCeil)} bought</span> : null}
+                {s.sells ? <span className="block text-down">{rangeOf(s.sellFloor, s.sellCeil, s.openCeil)} sold</span> : null}
               </td>
-              <td className="whitespace-nowrap py-1.5 pr-2 text-xs">{day(s.last)}</td>
+              <td className="whitespace-nowrap py-1.5 pr-2 text-xs">{fmtDay(s.last)}</td>
             </tr>
           ))}
         </tbody>
@@ -469,11 +789,73 @@ function StockTable({ rows, onTicker }: { rows: StockSum[]; onTicker: (t: string
   );
 }
 
-function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "latest">; onTicker: (t: string) => void; onMember: (b: string) => void }) {
+function MostView({ s, onTicker }: { s: NonNullable<CongressSummaryLoad["summary"]>; onTicker: (t: string) => void }) {
+  const [w, setW] = useState(30);
+  const [by, setBy] = useState<"members" | "amount">("members");
+  const win = s.windows.find((x) => x.days === w) ?? s.windows[0];
+  const lists = by === "members" ? win.byMembers : win.byAmount;
+  const top = lists.bought[0];
+  return (
+    <div className="mt-3">
+      <p className="text-sm">
+        In the last {w} days House members made public {plural(win.trades, "stock trade", "stock trades")}.{" "}
+        {top ? (by === "members" ? `The stock most members bought was ${top.ticker} (${plural(top.buyers.length, "member", "members")}).` : `The largest buying by amount range was in ${top.ticker} (${rangeOf(top.buyFloor, top.buyCeil, top.openCeil)}).`) : "None was a buy."} Context, not a signal: {verdictWord(congressTradesResults as Scored)} for buys, {verdictWord(congressSellsResults as Scored)} for sales.
+      </p>
+      <SplitLine split={win.split} />
+      <div className="mt-2 flex flex-wrap gap-2 text-xs">
+        {[30, 90].map((d) => (
+          <button key={d} type="button" className={`rounded-full border px-2 py-0.5 ${w === d ? "border-primary bg-primary/10 text-primary" : "border-border text-muted"}`} onClick={() => setW(d)}>
+            last {d} days
+          </button>
+        ))}
+        <span className="text-muted">ranked by</span>
+        {(["members", "amount"] as const).map((k) => (
+          <button key={k} type="button" className={`rounded-full border px-2 py-0.5 ${by === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted"}`} onClick={() => setBy(k)}>
+            {k === "members" ? "number of members" : "amount ranges added up"}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 grid gap-4 md:grid-cols-2">
+        {(["bought", "sold"] as const).map((k) => (
+          <div key={k}>
+            <h3 className="text-sm font-medium">
+              Most {k}, made public {fmtDay(win.from, s.thisYear)} to {fmtDay(s.asOf, s.thisYear)}
+            </h3>
+            {lists[k].length === 0 ? (
+              <p className="mt-1 text-sm text-muted">None in this window.</p>
+            ) : (
+              <ol className="mt-1 space-y-1 text-sm">
+                {lists[k].map((r, i) => {
+                  const people = k === "bought" ? r.buyers : r.sellers;
+                  return (
+                    <li key={r.ticker}>
+                      {i + 1}.{" "}
+                      <button type="button" className="font-mono underline decoration-dotted" onClick={() => onTicker(r.ticker)}>
+                        {r.ticker}
+                      </button>{" "}
+                      <span className="text-xs text-muted">{r.asset}</span> · {plural(people.length, "member", "members")} · {k === "bought" ? rangeOf(r.buyFloor, r.buyCeil, r.openCeil) : rangeOf(r.sellFloor, r.sellCeil, r.openCeil)}
+                      <span className="block text-xs text-muted">
+                        <Names list={people} max={3} />
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-xs text-muted">Amounts are the ranges the law asks for, added up from their low ends to their high ends ("+" when a range was open, such as "over $50M").</p>
+    </div>
+  );
+}
+
+function SummaryViews({ view, ticker, member, onTicker, onMember, onOpen, onCloseTicker, onCloseMember }: { view: Exclude<View, "latest">; ticker: string | null; member: string | null; onTicker: (t: string) => void; onMember: (b: string) => void; onOpen?: (symbol: string) => void; onCloseTicker: () => void; onCloseMember: () => void }) {
   const fetchSummary = useServerFn(loadCongressSummary);
   const [days, setDays] = useState(90);
   const [load, setLoad] = useState<CongressSummaryLoad | null>(null);
   const [memberQ, setMemberQ] = useState("");
+  const [tickerQ, setTickerQ] = useState("");
   useEffect(() => {
     let alive = true;
     setLoad(null);
@@ -484,55 +866,44 @@ function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "lates
       alive = false;
     };
   }, [fetchSummary, days]);
+  if (view === "stocks" && ticker) return <StockDetail ticker={ticker} onMember={onMember} onOpen={onOpen} onClose={onCloseTicker} />;
+  if (view === "members" && member) return <MemberDetail bioguide={member} onTicker={onTicker} onOpen={onOpen} onClose={onCloseMember} />;
   if (!load) return <p className="mt-3 text-sm text-muted">Loading…</p>;
   if (!load.summary) return <p className="mt-3 text-sm text-muted">This view did not load ({load.unavailable}).</p>;
   const s = load.summary;
-  const asOf = `as of ${day(s.asOf)}, from the reports read so far`;
-  if (view === "month")
-    return (
-      <div className="mt-3 grid gap-4 md:grid-cols-2">
-        {(["bought", "sold"] as const).map((k) => (
-          <div key={k}>
-            <h3 className="text-sm font-medium">Most {k} by members, disclosed {day(s.month.from)} to {day(s.asOf)}</h3>
-            {s.month[k].length === 0 ? (
-              <p className="mt-1 text-sm text-muted">None disclosed in the last 30 days.</p>
-            ) : (
-              <ol className="mt-1 space-y-1 text-sm">
-                {s.month[k].map((r, i) => (
-                  <li key={r.ticker}>
-                    {i + 1}.{" "}
-                    <button type="button" className="font-mono underline decoration-dotted" onClick={() => onTicker(r.ticker)}>
-                      {r.ticker}
-                    </button>{" "}
-                    <span className="text-xs text-muted">{r.asset}</span> · {k === "bought" ? r.buyers.length : r.sellers.length} {(k === "bought" ? r.buyers.length : r.sellers.length) === 1 ? "member" : "members"} ·{" "}
-                    <span className="text-xs">
-                      <Names list={k === "bought" ? r.buyers : r.sellers} max={3} />
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-        ))}
-        <p className="text-xs text-muted md:col-span-2">Ranked by how many different members, then by trades. {shortLabel()}; disclosed sales: {verdictWord(congressSellsResults as Scored)} as a warning.</p>
-      </div>
-    );
+  const asOf = `as of ${fmtDay(s.asOf)}`;
+  if (view === "most") return <MostView s={s} onTicker={onTicker} />;
   if (view === "stocks")
     return (
       <div className="mt-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <Field label="Disclosed in the last">
+        <p className="text-sm">
+          {plural(s.stocks.total, "stock was", "stocks were")} traded by House members and made public in the last {days} days ({asOf}); the busiest {Math.min(80, s.stocks.total)} are below. Pick one to see every member who traded it and its price with the disclosures marked.
+        </p>
+        <SplitLine split={s.stocks.split} />
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <form
+            className="flex items-end gap-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (tickerQ.trim()) onTicker(tickerQ.trim().toUpperCase());
+            }}
+          >
+            <Field label="Any stock">
+              <input className={`${sel} w-28 font-mono`} value={tickerQ} onChange={(e) => setTickerQ(e.target.value.toUpperCase())} placeholder="NVDA" />
+            </Field>
+            <button type="submit" className="rounded border border-border px-2 py-1 text-xs">
+              Show
+            </button>
+          </form>
+          <Field label="Made public in the last">
             <select className={sel} value={days} onChange={(e) => setDays(Number(e.target.value))}>
-              {[30, 90, 180, 365, 730].map((d) => (
+              {[30, 90, 180, 365, 730, 1825].map((d) => (
                 <option key={d} value={d}>
                   {d} days
                 </option>
               ))}
             </select>
           </Field>
-          <span className="text-xs text-muted">
-            {s.stocks.total} stocks, {asOf}; the busiest {Math.min(80, s.stocks.total)} shown.
-          </span>
         </div>
         <StockTable rows={s.stocks.rows} onTicker={onTicker} />
         {s.clusters.length > 0 && (
@@ -543,7 +914,7 @@ function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "lates
                   <button type="button" className="font-mono underline decoration-dotted" onClick={() => onTicker(c.ticker)}>
                     {c.ticker}
                   </button>
-                  , completed {day(c.day)}: {c.members.map((m) => `${m.name} (${m.party})`).join(", ")}
+                  , completed {fmtDay(c.day)}: {c.members.map((m) => `${m.name} (${m.party})`).join(", ")}
                 </li>
               ))}
             </ul>
@@ -557,27 +928,29 @@ function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "lates
     const list = s.members.filter((m) => !q || `${m.name} ${m.district} ${m.committees.join(" ")}`.toLowerCase().includes(q));
     return (
       <div className="mt-3">
-        <div className="flex flex-wrap items-end gap-2">
+        <p className="text-sm">
+          {plural(s.members.length, "House filer", "House filers")} disclosed trades in the stored record (2022 to now), listed by how many trades they filed, not by how they did: whether a member's good record carries on was tested and it did not ({verdictWord(congressPersistenceResults as Scored)}). Pick a member for their profile and full history.
+        </p>
+        <SplitLine split={s.split} />
+        <div className="mt-2 flex flex-wrap items-end gap-2">
           <Field label="Find a member">
-            <input className={`${sel} w-48`} value={memberQ} onChange={(e) => setMemberQ(e.target.value)} placeholder="name, state, committee" />
+            <input className={`${sel} w-56`} value={memberQ} onChange={(e) => setMemberQ(e.target.value)} placeholder="name, state, committee" />
           </Field>
-          <span className="text-xs text-muted">
-            {s.members.length} filers, {asOf}. Record = 2022-2026 disclosed stock buys, 60 sessions after the disclosure, against SPY after a 0.2% cost.
-          </span>
         </div>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="text-xs text-muted">
               <tr>
                 <th className="py-1 pr-2 font-normal">Member</th>
-                <th className="py-1 pr-2 text-right font-normal">Trades stored</th>
+                <th className="py-1 pr-2 text-right font-normal">Trades</th>
                 <th className="py-1 pr-2 text-right font-normal">Buys / sales</th>
-                <th className="py-1 pr-2 text-right font-normal" title={`Median days from trade to disclosure; fast = within ${FAST_DAYS} days`}>Days late</th>
-                <th className="py-1 pr-2 font-normal">2022-2026 record (n, average vs SPY, middle half)</th>
+                <th className="py-1 pr-2 text-right font-normal" title={`Median days from trade to disclosure; and how many were past the ${LEGAL_DAYS}-day limit`}>Days to disclose</th>
+                <th className="py-1 pr-2 text-right font-normal" title="Trades from accounts the filing says someone else runs">Managed</th>
+                <th className="py-1 pr-2 font-normal">Record after disclosure (n, middle one vs SPY)</th>
               </tr>
             </thead>
             <tbody>
-              {list.slice(0, 200).map((m) => {
+              {list.slice(0, 250).map((m) => {
                 const r = m.bioguide ? congressMemberRecord.members[m.bioguide] ?? null : null;
                 return (
                   <tr key={m.key} className="border-t border-border align-top">
@@ -589,23 +962,24 @@ function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "lates
                       ) : (
                         <span className="font-medium">{m.name}</span>
                       )}
-                      <span className="block text-xs text-muted">
+                      <span className="block text-xs text-muted" title={m.committees.join("; ")}>
                         {m.party} · {m.district}
-                        {m.committees.length ? ` · ${m.committees.slice(0, 3).join(", ")}${m.committees.length > 3 ? "…" : ""}` : ""}
+                        {m.committees.length ? ` · ${m.committees.slice(0, 2).join(", ")}${m.committees.length > 2 ? "…" : ""}` : ""}
                       </span>
                     </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">{m.trades}</td>
+                    <td className="py-1.5 pr-2 text-right font-mono">{fmtInt(m.trades)}</td>
                     <td className="py-1.5 pr-2 text-right font-mono">
-                      {m.buys} / {m.sells}
+                      {fmtInt(m.buys)} / {fmtInt(m.sells)}
                     </td>
                     <td className="py-1.5 pr-2 text-right font-mono text-xs">
                       {ok(m.medianLag) ? Math.round(m.medianLag) : DASH}
-                      {m.fast ? <span className="block text-muted">{m.fast} fast</span> : null}
+                      {m.late ? <span className="block text-muted">{fmtInt(m.late)} late</span> : null}
                     </td>
+                    <td className="py-1.5 pr-2 text-right font-mono text-xs">{m.managed ? `${Math.round((m.managed / m.trades) * 100)}%` : DASH}</td>
                     <td className="py-1.5 pr-2 text-xs">
-                      {r ? (
+                      {r && r.n ? (
                         <>
-                          n {r.n} · <span className={tone(r.mean)}>{pct(r.mean)}</span> · {pct(r.q1)} to {pct(r.q3)}
+                          n {r.n} · <span className={tone(r.median)}>{fmtPct(r.median)}</span> · {fmtPct(r.q1)} to {fmtPct(r.q3)}
                           {r.n < MIN_RECORD ? <span className="block text-muted">too few to tell</span> : null}
                         </>
                       ) : (
@@ -618,15 +992,66 @@ function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "lates
             </tbody>
           </table>
         </div>
-        <p className="mt-1 text-xs text-muted">A record is not skill: {congressPersistenceResults.headline}</p>
+        <p className="mt-1 text-xs text-muted">Record = 2022-2026 disclosed stock buys, from the first close after each was made public to 60 sessions later, against SPY, after a 0.2% cost. A record is not skill: {congressPersistenceResults.headline}</p>
+      </div>
+    );
+  }
+  if (view === "late") {
+    return (
+      <div className="mt-3">
+        <p className="text-sm">
+          {plural(s.late.trades, "trade was", "trades were")} made public more than {LEGAL_DAYS} days after the trade ({s.late.dated ? fmtPct(s.late.trades / s.late.dated, 1).replace("+", "") : DASH} of trades with a trade date), by {plural(s.late.members, "filer", "filers")}. The STOCK Act's outer limit is {LEGAL_DAYS} days from the trade. Public record; no comment.
+        </p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="py-1 pr-2 font-normal">Member</th>
+                <th className="py-1 pr-2 text-right font-normal">Late trades</th>
+                <th className="py-1 pr-2 text-right font-normal">Of all trades</th>
+                <th className="py-1 pr-2 text-right font-normal">Days past the limit (middle, most)</th>
+                <th className="py-1 pr-2 font-normal">Newest late one made public</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.late.rows.map((r) => (
+                <tr key={r.key} className="border-t border-border align-top">
+                  <td className="py-1.5 pr-2">
+                    {r.bioguide ? (
+                      <button type="button" className="text-left underline decoration-dotted" onClick={() => onMember(r.bioguide!)}>
+                        {r.name}
+                      </button>
+                    ) : (
+                      r.name
+                    )}{" "}
+                    <span className="text-xs text-muted">
+                      ({r.party}, {r.district})
+                    </span>
+                  </td>
+                  <td className="py-1.5 pr-2 text-right font-mono">{fmtInt(r.late)}</td>
+                  <td className="py-1.5 pr-2 text-right font-mono">{fmtInt(r.trades)}</td>
+                  <td className="py-1.5 pr-2 text-right font-mono text-xs">
+                    {ok(r.medianLate) ? Math.round(r.medianLate) : DASH}, {fmtInt(r.maxLate)}
+                  </td>
+                  <td className="py-1.5 pr-2 text-xs">{fmtDay(r.newest, s.thisYear)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-1 text-xs text-muted">Days late = the disclosure date minus the trade date, less {LEGAL_DAYS}. The law's other clock (30 days from when the member learned of a trade) is not checked here, so a spouse's trade reported on time from notice can show as late.</p>
       </div>
     );
   }
   const groups = view === "committees" ? s.committees : s.sectors;
+  const overlapTotal = s.committees.reduce((a, g) => a + g.overlap, 0);
   return (
     <div className="mt-3">
-      <p className="text-xs text-muted">
-        {view === "committees" ? "Every stored trade under each full committee the member sat on at the trade date (a trade counts once per committee)." : "Every stored trade by the stock's sector (the site's listing file; – when it has none)."} {asOf}.
+      <p className="text-sm">
+        {view === "committees"
+          ? `Trades by the full committees members sat on at the trade date (a trade counts once per committee). "In its industries" counts the trades in stocks the site's own map puts under that committee: ${fmtInt(overlapTotal)} in all. Such overlap was tested and showed no edge.`
+          : "Trades by the stock's sector (the site's listing file; rows with no ticker sit under “No sector on file”)."}{" "}
+        <span className="text-xs text-muted">{asOf}.</span>
       </p>
       <div className="mt-2 overflow-x-auto">
         <table className="w-full min-w-[600px] text-left text-sm">
@@ -636,20 +1061,26 @@ function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "lates
               <th className="py-1 pr-2 text-right font-normal">Trades</th>
               <th className="py-1 pr-2 text-right font-normal">Buys / sales</th>
               <th className="py-1 pr-2 text-right font-normal">Members</th>
-              {view === "committees" && <th className="py-1 pr-2 text-right font-normal" title="The site's map puts the stock's sector under this committee">Overlap</th>}
+              {view === "committees" && (
+                <th className="py-1 pr-2 text-right font-normal" title="Trades in stocks the site's map puts under this committee (committee overlap)">
+                  In its industries
+                </th>
+              )}
               <th className="py-1 pr-2 font-normal">Most traded</th>
             </tr>
           </thead>
           <tbody>
             {groups.map((g) => (
               <tr key={g.key} className="border-t border-border align-top">
-                <td className="py-1.5 pr-2">{g.name}</td>
-                <td className="py-1.5 pr-2 text-right font-mono">{g.trades}</td>
+                <td className="py-1.5 pr-2" title={g.name}>
+                  {view === "committees" ? committeeShort(g.key, g.name) : g.name}
+                </td>
+                <td className="py-1.5 pr-2 text-right font-mono">{fmtInt(g.trades)}</td>
                 <td className="py-1.5 pr-2 text-right font-mono">
-                  {g.buys} / {g.sells}
+                  {fmtInt(g.buys)} / {fmtInt(g.sells)}
                 </td>
                 <td className="py-1.5 pr-2 text-right font-mono">{g.members}</td>
-                {view === "committees" && <td className="py-1.5 pr-2 text-right font-mono">{g.overlap}</td>}
+                {view === "committees" && <td className="py-1.5 pr-2 text-right font-mono">{g.overlap ? fmtInt(g.overlap) : DASH}</td>}
                 <td className="py-1.5 pr-2 text-xs">
                   {g.top.map((t, i) => (
                     <span key={t.ticker}>
@@ -666,20 +1097,21 @@ function SummaryViews({ view, onTicker, onMember }: { view: Exclude<View, "lates
           </tbody>
         </table>
       </div>
-      {view === "committees" && <p className="mt-1 text-xs text-muted">Committee overlap was tested on 2022-2026: overlapping buys did no better than the rest.</p>}
     </div>
   );
 }
 
-/** The Markets tab: the plain answer first, then the views, filters, the member fold, the method and the law. */
+// ------------------------------------------------------------------ the tab
+
+/** The Markets tab: the plain answer first, then the views, the folded filters, the method and the law. */
 export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => void }) {
   const fetchTrades = useServerFn(loadCongressTrades);
   const fetchForward = useServerFn(loadCongressForward);
   const [view, setView] = useState<View>("latest");
-  const [f, setF] = useState<CongressFilters>({ limit: 60, offset: 0 });
-  const [qText, setQText] = useState("");
+  const [f, setF] = useState<CongressFilters>({ limit: 40, offset: 0 });
   const [load, setLoad] = useState<CongressLoad | null>(null);
   const [member, setMember] = useState<string | null>(null);
+  const [ticker, setTicker] = useState<string | null>(null);
   const [fwd, setFwd] = useState<Awaited<ReturnType<typeof fetchForward>> | undefined>(undefined);
   useEffect(() => {
     let alive = true;
@@ -698,15 +1130,17 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
   const page = load?.page ?? null;
   const set = (patch: Partial<CongressFilters>) => setF((cur) => ({ ...cur, ...patch, offset: 0 }));
   const showTicker = (t: string) => {
-    set({ ticker: t });
-    setView("latest");
-    setFiltersOpen(true);
+    setTicker(t.toUpperCase());
+    setView("stocks");
   };
-  // The filter list is long (every committee, every member), so it starts folded and opens when one is set.
-  const activeFilters = [f.tx, f.buysOnly, f.assetType, f.party, f.committee, f.member, f.ticker, f.amountMin, f.from, f.to, f.fastOnly, f.overlapOnly, f.q].filter((x) => x != null && x !== false && x !== "").length;
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const showMember = (b: string) => {
+    setMember(b);
+    setView("members");
+  };
   const c = page?.meta.counts;
-  const results = congressTradesResults as { status?: string };
+  const rec = page?.meta.record ?? null;
+  const tot = page?.meta.total ?? null;
+  const opts: Opts = { members: page?.members ?? [], committees: page?.committees ?? [] };
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -714,147 +1148,60 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
         <Pill tone={anyPassed ? "accent" : "muted"}>{anyPassed ? "A test passed in part: see the Tests tab" : "Tested: no edge found so far"}</Pill>
       </div>
       <div className="mt-2">
-        <LeadBlock asOf={page?.meta.indexRead ? `index read ${day(page.meta.indexRead)}` : null} />
+        <LeadBlock />
       </div>
-      <p className="mt-2 max-w-[70ch] text-sm text-muted">
-        Every trade members of the House disclosed in their Periodic Transaction Reports (buys, sales, options, funds and bonds, with the amount ranges the law asks for), the committees each member sat on at the trade date, how late it was disclosed, and how the stock moved since the trade and since it was made public. House only: the Senate waits for the owner's decision.
+      <p className="mt-2 text-sm text-muted">
+        {tot && tot.rows
+          ? `Every trade House members disclosed from ${fmtDay(tot.from)} to ${fmtDay(tot.to)}: ${fmtInt(tot.rows)} rows (${fmtInt(tot.buys)} buys, ${fmtInt(tot.sales)} sales), with who chose each trade, the committees the member sat on at the trade date, how long it took to be made public, and how the stock moved since. `
+          : "Every trade House members disclosed in their Periodic Transaction Reports, with who chose it, the committees at the trade date, how long it took to be made public, and how the stock moved since. "}
+        House only: the Senate waits for the owner's decision.
       </p>
 
       <div className="mt-3 flex flex-wrap gap-1" role="tablist" aria-label="Views">
         {VIEWS.map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={view === k} className={`min-h-11 rounded-full border px-3 text-sm ${view === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted"}`} onClick={() => setView(k)}>
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={view === k}
+            className={`rounded-full border px-3 py-1 text-xs ${view === k ? "border-primary bg-primary/10 text-primary" : "border-border text-muted"}`}
+            onClick={() => {
+              setView(k);
+              if (k === "stocks") setTicker(null);
+              if (k === "members") setMember(null);
+            }}
+          >
             {label}
           </button>
         ))}
       </div>
 
-      {member && <MemberFold bioguide={member} onOpen={onOpen} onClose={() => setMember(null)} />}
-
-      {view !== "latest" && <SummaryViews view={view} onTicker={showTicker} onMember={setMember} />}
+      {view !== "latest" && <SummaryViews view={view} ticker={ticker} member={member} onTicker={showTicker} onMember={showMember} onOpen={onOpen} onCloseTicker={() => setTicker(null)} onCloseMember={() => setMember(null)} />}
 
       {view === "latest" && (
         <>
-          <Fold
-            summary="Filter the trades"
-            hint={activeFilters ? `${activeFilters} set` : "trade, kind, party, committee, member, ticker, amount, dates"}
-            open={filtersOpen}
-            onToggle={setFiltersOpen}
-            className="mt-3"
-            inset
-          >
-          <div className="flex flex-wrap items-end gap-2 text-sm">
-            <Field label="Trade">
-              <select className={sel} value={f.tx ?? (f.buysOnly ? "buy" : "")} onChange={(e) => set({ tx: e.target.value || null, buysOnly: false })}>
-                <option value="">buys and sales</option>
-                <option value="buy">buys</option>
-                <option value="sell">sales (full and partial)</option>
-                <option value="other">exchanges</option>
-              </select>
-            </Field>
-            <Field label="Kind">
-              <select className={sel} value={f.assetType ?? ""} onChange={(e) => set({ assetType: e.target.value || null })}>
-                <option value="">any</option>
-                <option value="stock">stocks</option>
-                <option value="option">options</option>
-                <option value="fund">funds</option>
-                <option value="bond">bonds</option>
-                <option value="crypto">crypto</option>
-                <option value="other">other</option>
-              </select>
-            </Field>
-            <Field label="Party">
-              <select className={sel} value={f.party ?? ""} onChange={(e) => set({ party: e.target.value || null })}>
-                <option value="">any</option>
-                <option value="D">Democrat</option>
-                <option value="R">Republican</option>
-                <option value="I">Independent</option>
-              </select>
-            </Field>
-            <Field label="Committee">
-              <select className={`${sel} max-w-[14rem]`} value={f.committee ?? ""} onChange={(e) => set({ committee: e.target.value || null })}>
-                <option value="">any</option>
-                {(page?.committees ?? []).map((k) => (
-                  <option key={k.code} value={k.code}>
-                    {k.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Member">
-              <select className={`${sel} max-w-[14rem]`} value={f.member ?? ""} onChange={(e) => set({ member: e.target.value || null })}>
-                <option value="">any</option>
-                {(page?.members ?? []).map((m) => (
-                  <option key={m.bioguide} value={m.bioguide}>
-                    {m.name} ({m.party}, {m.state})
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Ticker">
-              <input className={`${sel} w-24 font-mono`} value={f.ticker ?? ""} onChange={(e) => set({ ticker: e.target.value.toUpperCase() || null })} placeholder="NVDA" />
-            </Field>
-            <Field label="Amount">
-              <select className={sel} value={String(f.amountMin ?? "")} onChange={(e) => set({ amountMin: e.target.value ? Number(e.target.value) : null })}>
-                {AMOUNTS.map(([label, v]) => (
-                  <option key={label} value={v == null ? "" : String(v)}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Disclosed from">
-              <input type="date" className={sel} value={f.from ?? ""} onChange={(e) => set({ from: e.target.value || null })} />
-            </Field>
-            <Field label="to">
-              <input type="date" className={sel} value={f.to ?? ""} onChange={(e) => set({ to: e.target.value || null })} />
-            </Field>
-            <label className="flex items-center gap-1 text-xs">
-              <input type="checkbox" checked={!!f.fastOnly} onChange={(e) => set({ fastOnly: e.target.checked })} /> disclosed within {FAST_DAYS} days
-            </label>
-            <label className="flex items-center gap-1 text-xs">
-              <input type="checkbox" checked={!!f.overlapOnly} onChange={(e) => set({ overlapOnly: e.target.checked })} /> committee overlap only
-            </label>
-            <form
-              className="flex items-end gap-1"
-              onSubmit={(e) => {
-                e.preventDefault();
-                set({ q: qText.trim() || null });
-              }}
-            >
-              <Field label="Search">
-                <input className={`${sel} w-40`} value={qText} onChange={(e) => setQText(e.target.value)} placeholder="name, company…" />
-              </Field>
-              <button type="submit" className="min-h-11 rounded border border-border px-3 text-sm">
-                Go
-              </button>
-            </form>
-          </div>
-          {activeFilters > 0 && (
-            <button type="button" className="mt-2 min-h-11 rounded border border-border px-3 text-sm text-muted hover:text-fg" onClick={() => { setQText(""); setF({ limit: f.limit ?? 60, offset: 0 }); }}>
-              Clear the filters
-            </button>
-          )}
-          </Fold>
-
+          <FilterFold f={f} set={set} opts={opts} />
           {!load && <p className="mt-3 text-sm text-muted">Loading the disclosures…</p>}
           {load?.unavailable && <p className="mt-3 text-sm text-muted">The disclosures did not load ({load.unavailable}).</p>}
-          {page && page.total === 0 && <p className="mt-3 text-sm text-muted">{c && c.rows === 0 ? "No report has been read yet: the collector reads the House index once a day and at most six new reports a run, newest first." : "No disclosed trade matches these filters."}</p>}
+          {page && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm">
+                {page.total === 0
+                  ? c && c.rows === 0 && !rec
+                    ? "No report has been read yet: the collector reads the House index once a day and at most six new reports a run, newest first."
+                    : "No disclosed trade matches these filters."
+                  : `${plural(page.total, "trade matches", "trades match")}, newest disclosure first.`}
+              </p>
+              <AssetSwitch f={f} set={set} hidden={page.hidden} />
+            </div>
+          )}
           {page && page.total > 0 && (
             <>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-muted">
-                  {page.total.toLocaleString("en-US")} {page.total === 1 ? "trade matches" : "trades match"}; showing {(f.offset ?? 0) + 1}–{Math.min(page.total, (f.offset ?? 0) + page.rows.length)}, newest disclosure first. Index last read {page.meta.indexRead ? day(page.meta.indexRead) : DASH}.
-                </p>
+              <SplitLine split={page.split} />
+              <TradeList rows={page.rows} thisYear={page.thisYear} onMember={showMember} onTicker={showTicker} onOpen={onOpen} />
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <Pager f={f} setF={setF} total={page.total} shown={page.rows.length} />
                 <CsvButton rows={page.rows} />
-              </div>
-              <TradeList rows={page.rows} onMember={setMember} onOpen={onOpen} />
-              <div className="mt-2 flex gap-2 text-xs">
-                <button type="button" className="min-h-11 rounded border border-border px-3 text-sm disabled:opacity-40" disabled={(f.offset ?? 0) === 0} onClick={() => setF((cur) => ({ ...cur, offset: Math.max(0, (cur.offset ?? 0) - (cur.limit ?? 60)) }))}>
-                  Newer
-                </button>
-                <button type="button" className="min-h-11 rounded border border-border px-3 text-sm disabled:opacity-40" disabled={(f.offset ?? 0) + page.rows.length >= page.total} onClick={() => setF((cur) => ({ ...cur, offset: (cur.offset ?? 0) + (cur.limit ?? 60) }))}>
-                  Older
-                </button>
               </div>
             </>
           )}
@@ -862,11 +1209,11 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
       )}
 
       {page && page.scanned.length > 0 && (
-        <Fold summary={`Scanned paper filings, not read (${c?.scanned ?? page.scanned.length})`} hint="a scan has no text; open the PDF to read it" className="mt-3" inset>
+        <Fold summary={`Scanned paper filings, not read (${fmtInt((c?.scanned ?? 0) + (rec?.scanned ?? 0)) || page.scanned.length})`} hint="a scan has no text; open the PDF to read it" className="mt-3" inset>
           <ul className="space-y-1 text-xs">
             {page.scanned.map((s) => (
               <li key={s.docId}>
-                {s.member} ({s.state}), disclosed {day(s.disclosed)}:{" "}
+                {s.member} ({s.state}), made public {fmtDay(s.disclosed)}:{" "}
                 <a className="underline" href={s.pdf} target="_blank" rel="noreferrer noopener">
                   report {s.docId}
                 </a>
@@ -874,6 +1221,7 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
               </li>
             ))}
           </ul>
+          <p className="mt-1 text-xs text-muted">The newest 40 shown.</p>
         </Fold>
       )}
 
@@ -886,30 +1234,37 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
             </p>
           ))}
           <p>
+            The self-directed test kept the buys whose owner is the member, the spouse or both and whose filing does not say someone else runs the account; it also checked the buys with committee overlap, and used the managed-account buys as a placebo. Neither part passed, so who chose a trade is shown as a fact, not as an indicator.
+          </p>
+          <p>
             Forward record (register 2026-12-07-congress-trades-forward): every disclosed stock buy in a report first read from 2026-12-08, entered at the first close after the site stored it, graded against SPY 60 sessions later.{" "}
-            {fwd ? `${fwd.events} events so far, ${fwd.entered} entered, ${fwd.graded} graded${ok(fwd.meanExcess) ? `, mean ${pct(fwd.meanExcess)} against SPY` : ""}.` : fwd === null ? "Not available here." : "Loading…"}
+            {fwd ? `${fmtInt(fwd.events)} events so far, ${fmtInt(fwd.entered)} entered, ${fmtInt(fwd.graded)} graded${ok(fwd.meanExcess) ? `, mean ${fmtPct(fwd.meanExcess)} against SPY` : ""}.` : fwd === null ? "Not available here." : "Loading…"}
           </p>
         </div>
       </Fold>
 
-      <Fold summary="How this is built, and the law" hint="sources, map, counts" className="mt-3" inset>
+      <Fold summary="How this is built, and the law" hint="sources, who chose, counts" className="mt-3" inset>
         <div className="space-y-2 text-xs text-muted">
           <p className="text-fg">{LAW_LINE} The CSV button is for your own use only.</p>
           <p>{SENATE_LINE}</p>
           <p>
-            Source: the House Clerk's financial-disclosure index (disclosures-clerk.house.gov), read once a day, and each Periodic Transaction Report PDF, read once and kept. E-filed reports are text and are parsed here; paper filings are scans and are listed above with their links, unread. Members, parties and committee seats: the
-            public-domain congress-legislators project, read once a day; seats are kept as a dated copy whenever they change, so a trade is shown with the seats stored on or before its trade date (before the first stored copy, the earliest one in the same Congress, marked as such). Prices at the trade date and at the
-            first close after the disclosure, for the stock and for SPY, are stored once from the site's price feed; the price now is live.
+            Source: the House Clerk's financial-disclosure index (disclosures-clerk.house.gov) and each Periodic Transaction Report PDF, read once and kept. The 2022-2026 record the tests were scored on ships with the site{rec ? ` (${fmtInt(rec.reports)} reports, ${fmtInt(rec.rows)} rows, made public ${fmtDay(rec.from)} to ${fmtDay(rec.to)}; its stored prices use closes up to ${fmtDay(rec.pricesTo)})` : ""}; newer reports are read by the
+            collector once a day, at most six a run, and a report already in the record is never asked for again. E-filed reports are text and are parsed here; paper filings are scans and are listed above with their links, unread. Members, parties and committee seats: the public-domain congress-legislators project; a trade is shown with the seats stored on or before its
+            trade date, and for 2022-2024 with that Congress's mid-term list (marked on hover). Prices at the trade date and at the first close after the disclosure, for the stock and SPY, are stored closes; the price now is live.
+          </p>
+          <p>
+            Who chose the trade: the report's owner field (blank = the member, SP = spouse, JT = joint, DC = dependent child), and "managed account (member did not choose)" when the filing's own words say someone else runs the account ("independent professionally managed account", "Advisor Discretion Account", "Select UMA",
+            "all investment decisions ... are delegated", "our broker purchased ..."). An account named after an asset manager with no such words keeps its owner label. Hover a row's label for the words that decided it.
           </p>
           {c && (
             <p>
-              Reports listed {c.reports.toLocaleString("en-US")}; read {c.read.toLocaleString("en-US")} (text {c.text}, scanned {c.scanned}, unreadable {c.unreadable}, missing {c.missing}); waiting {c.pending}. Rows {c.rows.toLocaleString("en-US")}. Reports matched to a member {c.matchedReports} of {c.read - c.missing}; stock rows with a ticker {c.stockWithTicker} of {c.stockRows}. Index last read {page?.meta.indexRead ? day(page.meta.indexRead) : DASH}; members last read {page?.meta.membersRead ? day(page.meta.membersRead) : DASH}.
+              Collector: reports listed {fmtInt(c.reports)}; read {fmtInt(c.read)} (text {fmtInt(c.text)}, scanned {fmtInt(c.scanned)}, unreadable {fmtInt(c.unreadable)}, missing {fmtInt(c.missing)}); waiting {fmtInt(c.pending)}. Rows it stored {fmtInt(c.rows)}. Index last read {page?.meta.indexRead ? fmtDay(page.meta.indexRead) : DASH}; members last read {page?.meta.membersRead ? fmtDay(page.meta.membersRead) : DASH}.
               {Object.keys(page?.meta.refusal ?? {}).length ? ` Paused today after a refusal: ${Object.keys(page!.meta.refusal).join(", ")}.` : ""}
             </p>
           )}
           <p>
-            A member is matched by name, state and district against the legislators file; an unmatched filer is shown by the name on the report, never guessed. A ticker comes from the report's own "(TICKER)"; an asset without one is matched to the site's listing file only on its exact name, else shown as {DASH}. Amounts are the
-            ranges the law asks for, not exact sums ("at least" adds up their low ends). "Spouse", "joint" and "child" are the report's owner codes. "Fast" = disclosed within {FAST_DAYS} days of the trade.
+            A member is matched by name, state and district against the legislators file; an unmatched filer is shown by the name on the report, never guessed. A ticker comes from the report's own "(TICKER)"; an asset without one is matched to the site's listing file only on its exact name, else shown with no ticker (hidden under "Stocks only"). Amounts are the
+            ranges the law asks for, not exact sums. Committee names are shortened (hover for the full name). "Past the {LEGAL_DAYS}-day limit" = made public more than {LEGAL_DAYS} days after the trade.
           </p>
           <p className="text-fg">The committee-to-sector map (the site's own, not an official list):</p>
           <ul className="list-disc space-y-0.5 pl-4">
@@ -919,7 +1274,7 @@ export function CongressTradesTab({ onOpen }: { onOpen?: (symbol: string) => voi
               </li>
             ))}
           </ul>
-          <p>Published research is mixed: early studies found excess returns, later ones on STOCK Act-era disclosures mostly did not. {results.status === "scored" ? "" : "The history test is not yet scored."}</p>
+          <p>Published research is mixed: early studies found excess returns, later ones on STOCK Act-era disclosures mostly did not.</p>
           <p>Not advice. Nothing here is used by buying windows, picks or any score.</p>
         </div>
       </Fold>
@@ -942,6 +1297,7 @@ export function CongressToday({ onGo }: { onGo: () => void }) {
   }, [fetchTrades]);
   const rows = load?.page?.rows ?? [];
   if (!rows.length) return null;
+  const year = load?.page?.thisYear ?? null;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -954,8 +1310,8 @@ export function CongressToday({ onGo }: { onGo: () => void }) {
       <ul className="mt-2 space-y-1 text-sm">
         {rows.map((v) => (
           <li key={v.key}>
-            <span className="font-mono">{v.ticker ?? DASH}</span> · {v.member} ({v.party}, {v.district}) · {v.amount} · disclosed {day(v.disclosed)}
-            {ok(v.lagDays) ? `, ${v.lagDays} days after the trade` : ""}
+            <span className="font-mono">{v.ticker ?? DASH}</span> · {v.member} ({v.party}, {v.state}) · {amountShort(v.amount)} · made public {fmtDay(v.disclosed, year)}
+            {ok(v.lagDays) ? `, ${v.lagDays} days after the trade` : ""} · <span className="text-xs text-muted">{WHO_LABEL[v.who]}</span>
             {v.overlap ? <span className="ml-1 rounded border border-primary px-1 text-[11px] text-primary">committee overlap</span> : null}
           </li>
         ))}
@@ -987,7 +1343,7 @@ export function CongressLine({ symbol }: { symbol: string }) {
     <section className="rounded-xl border border-border bg-surface p-4">
       <h2 className="text-sm font-medium">Politicians</h2>
       {page.total === 0 ? (
-        <p className="mt-1 text-sm text-muted">No House member has disclosed a trade in {symbol} in the reports read so far.</p>
+        <p className="mt-1 text-sm text-muted">No House member disclosed a trade in {symbol} in the stored record (2022 to now).</p>
       ) : (
         <>
           <p className="mt-1 text-sm">
@@ -995,15 +1351,16 @@ export function CongressLine({ symbol }: { symbol: string }) {
             {a?.cluster ? <span className="ml-1 text-xs text-muted">Three or more members bought it within 30 days: tested on 2022-2026, groups like this had no edge.</span> : null}
           </p>
           <p className="text-xs text-muted">
-            {page.total} disclosed {page.total === 1 ? "trade" : "trades"} in {symbol} since the site started reading reports ({page.rows.filter((r) => r.tx === "buy").length} buys and {page.rows.filter((r) => isSell(r.tx)).length} sales among the newest {page.rows.length}).
+            {plural(page.total, "disclosed trade", "disclosed trades")} in {symbol} since 2022 ({page.rows.filter((r) => r.tx === "buy").length} buys and {page.rows.filter((r) => isSell(r.tx)).length} sales among the newest {page.rows.length}).
           </p>
-          <TradeList rows={shown} onMember={() => undefined} />
+          <SplitLine split={page.split} />
+          <TradeList rows={shown} thisYear={page.thisYear} />
           {page.rows.length > 6 && (
             <button type="button" className="mt-1 text-xs underline" onClick={() => setAll((x) => !x)}>
               {all ? "Show fewer" : `Show all ${page.rows.length}`}
             </button>
           )}
-          {page.total > page.rows.length && <p className="text-xs text-muted">and {page.total - page.rows.length} older on the Politicians' trades tab.</p>}
+          {page.total > page.rows.length && <p className="text-xs text-muted">and {fmtInt(page.total - page.rows.length)} older on the Politicians' trades tab.</p>}
         </>
       )}
       <p className="mt-1 text-xs text-muted">{LEAD_LINE} House only.</p>
