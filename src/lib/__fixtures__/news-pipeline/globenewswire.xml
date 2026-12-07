@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss 
+  version="2.0">
+  <channel xmlns:dc="http://dublincore.org/documents/dcmi-namespace/" xmlns:media="http://search.yahoo.com/mrss/">
+    <title>GlobeNewswire - News about Public Companies</title>
+    <link>https://www.globenewswire.com/RssFeed/orgclass/1/feedTitle/GlobeNewswire%20-%20News%20about%20Public%20Companies</link>
+    <description>Contains the last 20 releases</description>
+    <managingEditor>newsdesk@globenewswire.com (NewsDesk)</managingEditor>
+    <lastBuildDate>Mon, 07 Dec 2026 17:33:48 GMT</lastBuildDate>
+    <webMaster>webmaster@globenewswire.com (Webmaster)</webMaster>
+    <item>
+      <guid
+        isPermaLink="true">https://www.globenewswire.com/news-release/2026/12/07/3416760/0/en/matador-technologies-retires-us-10-5-million-senior-secured-convertible-note-and-becomes-debt-free.html</guid>
+      <link>https://www.globenewswire.com/news-release/2026/12/07/3416760/0/en/matador-technologies-retires-us-10-5-million-senior-secured-convertible-note-and-becomes-debt-free.html</link>
+      <category
+        domain="https://www.globenewswire.com/rss/stock">TSX-V:MATA</category>
+      <category
+        domain="https://www.globenewswire.com/rss/stock">Frankfurt:IU3</category>
+      <category
+        domain="https://www.globenewswire.com/rss/stock">Other OTC:MATAF</category>
+      <category
+        domain="https://www.globenewswire.com/rss/ISIN">CA5764871029</category>
+      <title>Matador Technologies Retires US$10.5 Million Senior Secured Convertible Note and Becomes Debt Free</title>
+      <description><![CDATA[Matador settles US$10.5M convertible note for pledged collateral BTC with no cash or shares issued and is now debt free.]]></description>
+      <pubDate>Mon, 07 Dec 2026 17:33 GMT</pubDate>
+      <dc:identifier>3416760</dc:identifier>
+      <dc:language>en</dc:language>
+      <dc:publisher>GlobeNewswire Inc.</dc:publisher>
+      <dc:contributor>Matador Technologies Inc.</dc:contributor>
+      <dc:modified>Mon, 07 Dec 2026 17:34 GMT</dc:modified>
+      <dc:subject>Product / Services Announcement</dc:subject>
+      <dc:keyword>Bitcoin</dc:keyword>
+      <dc:keyword>convertible notes</dc:keyword>
+    </item>
+<item>
+      <guid
+        isPermaLink="true">https://www.globenewswire.com/news-release/2026/12/07/3416758/0/en/umicore-transparency-notifications-by-dws-investment-gmbh.html</guid>
+      <link>https://www.globenewswire.com/news-release/2026/12/07/3416758/0/en/umicore-transparency-notifications-by-dws-investment-gmbh.html</link>
+      <category
+        domain="https://www.globenewswire.com/rss/stock">Brussels:UMI</category>
+      <category
+        domain="https://www.globenewswire.com/rss/ISIN">BE0003884047</category>
+      <title>Umicore - Transparency notifications by DWS Investment GmbH</title>
+      <description><![CDATA[<p align="center" style="text-align:center;"><b>Transparency notifications by</b><br><b>DWS Investment GmbH</b></p>]]></description>
+      <pubDate>Mon, 07 Dec 2026 17:30 GMT</pubDate>
+      <dc:identifier>3416758</dc:identifier>
+      <dc:language>en</dc:language>
+      <dc:publisher>GlobeNewswire Inc.</dc:publisher>
+      <dc:contributor>Umicore</dc:contributor>
+      <dc:modified>Mon, 07 Dec 2026 17:30 GMT</dc:modified>
+      <dc:subject>Other News</dc:subject>
+      <dc:subject>Major shareholder announcements</dc:subject>
+      <dc:subject>Regulatory information</dc:subject>
+      <dc:subject>European Regulatory News</dc:subject>
+      <dc:keyword>Transparency declaration</dc:keyword>
+      <dc:keyword>Déclaration de transparance</dc:keyword>
+      <dc:keyword>Transparantieverklaring</dc:keyword>
+    </item>
+<item>
+      <guid
+        isPermaLink="true">https://www.globenewswire.com/news-release/2026/12/07/3416758/0/fr/umicore-d%C3%A9clarations-de-transparence-par-dws-investment-gmbh.html</guid>
+      <link>https://www.globenewswire.com/news-release/2026/12/07/3416758/0/fr/umicore-d%C3%A9clarations-de-transparence-par-dws-investment-gmbh.html</link>
+      <category
+        domain="https://www.globenewswire.com/rss/stock">Brussels:UMI</category>
+      <category
+        domain="https://www.globenewswire.com/rss/ISIN">BE0003884047</category>
+      <title>Umicore - Déclarations de transparence par DWS Investment GmbH</title>
+      <description><![CDATA[<p align="center" style="text-align:center;"><b>Déclarations de transparence par</b><br><b>DWS Investment GmbH</b></p>]]></description>
+      <pubDate>Mon, 07 Dec 2026 17:30 GMT</pubDate>
+      <dc:identifier>3416758</dc:identifier>
+      <dc:language>fr</dc:language>
+      <dc:publisher>GlobeNewswire Inc.</dc:publisher>
+      <dc:contributor>Umicore</dc:contributor>
+      <dc:modified>Mon, 07 Dec 2026 17:30 GMT</dc:modified>
+      <dc:subject>Other News</dc:subject>
+      <dc:subject>Major shareholder announcements</dc:subject>
+      <dc:subject>Regulatory information</dc:subject>
+      <dc:subject>European Regulatory News</dc:subject>
+      <dc:keyword>Transparency declaration</dc:keyword>
+      <dc:keyword>Déclaration de transparance</dc:keyword>
+      <dc:keyword>Transparantieverklaring</dc:keyword>
+    </item>
+</channel></rss>

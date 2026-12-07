@@ -156,6 +156,7 @@ export function PriceChart({
   error,
   market,
   windowZone,
+  newsFlags,
 }: {
   bars: readonly ChartBar[];
   symbol: string;
@@ -172,6 +173,8 @@ export function PriceChart({
   market?: { id: string; feed?: string | null } | null;
   /** A buying window's zone (buying-windows.ts), shaded on the daily spans. A description, not a tested level. */
   windowZone?: { low: number; past: number; anchor: number; label: string } | null;
+  /** Days with stored news of an event kind (news-pipeline.ts chartFlags): small triangles along the top. Labels, not signals. */
+  newsFlags?: ReadonlyArray<{ t: number; text: string }> | null;
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50", "catalysts"]));
   const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
@@ -341,6 +344,13 @@ export function PriceChart({
       ...events.dividends.filter((d) => d.t >= a && d.t <= b).map((d) => ({ t: d.t, kind: "dividend" as const, text: `Ex-dividend ${num(d.amount, d.amount < 1 ? 3 : 2)}` })),
     ];
   }, [events, rows, showEvents, intra]);
+  // News flags on the daily spans only, inside the drawn window.
+  const newsMarks = useMemo(() => {
+    if (!showEvents || !newsFlags?.length || !rows.length || intra) return [] as Array<{ t: number; text: string }>;
+    const a = rows[0].t;
+    const b = rows[rows.length - 1].t + 86400_000;
+    return newsFlags.filter((f) => f.t >= a && f.t <= b);
+  }, [newsFlags, rows, showEvents, intra]);
   const barMs = spec?.barMs ?? null;
   const bands = useMemo(() => (ibars && barMs && intraday.series?.sessions ? sessionBands(ibars, barMs) : []), [ibars, barMs, intraday.series?.sessions]);
   const separators = useMemo(() => (ibars && intra === "5D" ? dayStarts(ibars, zone.tz) : []), [ibars, intra, zone.tz]);
@@ -496,6 +506,23 @@ export function PriceChart({
           <g key={`${m.kind}${m.t}`}>
             <title>{`${m.text} · ${dayLabel(m.t)}`}</title>
             {m.kind === "split" ? <rect x={s.x(m.t) - 4} y={y - 4} width={8} height={8} fill="var(--color-primary)" /> : <circle cx={s.x(m.t)} cy={y} r={3.5} fill="#b07cc6" />}
+          </g>
+        ))}
+      </g>
+    );
+  };
+
+  /** Days with stored news of an event kind: a small triangle along the top edge, the kinds in its tooltip. */
+  const NewsMarks = (props: unknown) => {
+    const s = scalesOf(props);
+    if (!s || !newsMarks.length) return null;
+    const y = s.top + 4;
+    return (
+      <g>
+        {newsMarks.map((m) => (
+          <g key={`news${m.t}`}>
+            <title>{`${m.text} · ${dayLabel(m.t)}`}</title>
+            <path d={`M ${s.x(m.t) - 4} ${y - 3} L ${s.x(m.t) + 4} ${y - 3} L ${s.x(m.t)} ${y + 4} Z`} fill="var(--color-accent)" opacity={0.85} />
           </g>
         ))}
       </g>
@@ -671,6 +698,7 @@ export function PriceChart({
             {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {marks.length > 0 && <Customized component={Marks} />}
+            {newsMarks.length > 0 && <Customized component={NewsMarks} />}
             {ahead.length > 0 && <Customized component={CatalystFlags} />}
             {liqMark && <Customized component={LiqMark} />}
           </ComposedChart>
@@ -763,6 +791,7 @@ export function PriceChart({
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {marks.some((m) => m.kind === "split") ? " · square: split" : ""}
         {marks.some((m) => m.kind === "dividend") ? " · dot: ex-dividend" : ""}
+        {newsMarks.length ? " · triangle at the top: a day with stored news of an event kind (hover for the kinds; labels from word rules, not signals)" : ""}
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
         {candles && ohlc && rows.length > 400 ? (intra ? " · candles when the window has 400 bars or fewer" : " · candles from 1Y and shorter windows") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
         {intra

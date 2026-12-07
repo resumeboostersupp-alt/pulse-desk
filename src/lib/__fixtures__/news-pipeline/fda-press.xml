@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0" xml:base="http://www.fda.gov/">
+  <channel>
+    <title>FDA Press Releases RSS Feed</title>
+    <link>http://www.fda.gov/</link>
+    <description/>
+    <language>en</language>
+    
+    <item>
+  <title>FDA Approval Delivers a New Treatment Option for Adults with Rare Brain Cancer  </title>
+  <link>http://www.fda.gov/news-events/press-announcements/fda-approval-delivers-new-treatment-option-adults-rare-brain-cancer</link>
+  <description>FDA today granted accelerated approval to Velexbru (tirabrutinib) for adults with primary central nervous system lymphoma, making it the first FDA-approved treatment specifically indicated for this rare cancer. </description>
+  <pubDate>Thu, 03 Dec 2026 11:11:03 EST</pubDate>
+    <dc:creator>FDA</dc:creator>
+    <guid isPermaLink="true">http://www.fda.gov/news-events/press-announcements/fda-approval-delivers-new-treatment-option-adults-rare-brain-cancer</guid>
+    </item>
+<item>
+  <title>FDA Approves First Treatment for Limb-Girdle Muscular Dystrophy Type 2I/R9</title>
+  <link>http://www.fda.gov/news-events/press-announcements/fda-approves-first-treatment-limb-girdle-muscular-dystrophy-type-2ir9</link>
+  <description>The U.S. Food and Drug Administration today approved the first medicine for treating limb-girdle muscular dystrophy type 2I/R9 (LGMD2I/R9), a rare inherited muscle disease, for adults and pediatric patients weighing at least 30 kg.</description>
+  <pubDate>Mon, 23 Nov 2026 13:25:08 EST</pubDate>
+    <dc:creator>FDA</dc:creator>
+    <guid isPermaLink="true">http://www.fda.gov/news-events/press-announcements/fda-approves-first-treatment-limb-girdle-muscular-dystrophy-type-2ir9</guid>
+    </item>
+</channel></rss>

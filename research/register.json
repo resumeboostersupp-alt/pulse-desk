@@ -2292,6 +2292,20 @@
       "kill": "As 2026-12-07-headline-tone-v2-forward. A change to any line is a new entry.",
       "display": "Stock page Sentiment card: 'Attention: accelerating / about usual / fading' with Z and the 5-day trend, labelled 'Untested' until judged.",
       "barNote": "Registered before the step that writes the records existed and before any record was written."
+    },
+    {
+      "id": "2026-12-07-news-press-events-forward",
+      "registered": "2026-12-07",
+      "planItem": "owner 2026-12-07 media brief ('upgrade our media data to include as many free sources as possible'), Test item 1: press-release event kinds against the stock's base rate",
+      "claim": "A press-release or regulator item of event kind contract/award, FDA, or offering, tagged to a US stock with HIGH confidence, is followed over 1, 5 and 20 sessions by a return different from the stock's own usual return over the same number of sessions. Prior: no difference once the news is public (the session of the news is not counted); offerings may lean negative.",
+      "why": "The news pipeline now stores primary-source releases with event kinds; whether any kind says something about what follows is unknown, so the chips are shown as labels only until this is judged. Registered before the collector steps that write it existed and before any row was written.",
+      "data": "FORWARD from the 2026-12-08 session. ROWS: collector step 'news events record' (src/lib/news-pipeline.server.ts), after the close of session S (lastClosedSession, 15-minute settle), once per session, into kv 'news-events-forward': every (symbol, kind) for items in news_items with lane press or regulator, kinds containing contract, fda or offering (fixed rules EVENT_RULES in src/lib/news-pipeline.ts as built 2026-12-07; the Department of War list is always contract, FDA feeds always fda), a HIGH-confidence ticker tag of 1 to 5 letters, and item time (published when believable, else first seen) falling in session S (the first session whose 16:00 ET close is after the item time). One row per (S, symbol, kind). OUTCOME: R_h = close(S+h)/close(S) - 1 for h = 1, 5, 20 sessions, closes from screen_days only (no new read). BASE: B_h = the mean of the stock's overlapping h-session returns over its stored screen_days closes up to and including S (at most 251 closes; at least 60 returns, else the row has no base for h and is not counted). EXCESS = R_h - B_h.",
+      "test": "Per kind and horizon: average EXCESS within each session S first (a busy day counts once), then the mean over sessions, its t (mean / (sd / sqrt(n sessions))), and the means of the first and second halves of the sessions in date order (split at the middle session).",
+      "passRule": "Judged once per kind, at the first collector read where that kind has 100 rows with a 20-session excess, or on 2027-12-31, whichever comes first; all three horizons of that kind are judged then. A cell with fewer than 30 sessions is TOO FEW TO TELL. A cell PASSES when |t| >= 2 and both halves have the same sign as the overall mean; otherwise it DID NOT PASS. A kind passes in part when some but not all of its horizons pass. Until judged: running.",
+      "mustAlsoReport": "Rows written per kind, rows with no stored close (noPrice), rows without a base, sessions written, and the share of rows from each source.",
+      "kill": "No change to the event rules, the tagging rules, the kinds or the horizons on forward rows; any change is a new entry. A PASS here is shown only as a tested association, never as a forecast; a DID NOT PASS keeps the chips as labels.",
+      "display": "A tally under the News tab's stream and on the Tests tab.",
+      "barNote": "Registered 2026-12-07 before the steps that write and grade it ran; no outcome has been seen. News-count acceleration (brief Test item 2) is NOT a second test: it is 2026-12-07-attention-accel-forward, registered by the sentiment builder; this pipeline only supplies per-day counts it may read (dailyNewsCounts in src/lib/news-pipeline.server.ts), and that entry's own rule decides what it counts."
     }
   ]
 }

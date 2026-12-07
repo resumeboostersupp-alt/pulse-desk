@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0" xml:base="http://www.fda.gov/">
+  <channel>
+    <title>MedWatch Safety Alerts RSS Feed</title>
+    <link>http://www.fda.gov/</link>
+    <description/>
+    <language>en</language>
+    
+    <item>
+  <title>Bag-Valve-Mask Resuscitator Recall: Compact Medical Removes and Updates Use Instructions for ButterflyBVM Bag-Valve-Mask Resuscitators</title>
+  <link>http://www.fda.gov/medical-devices/medical-device-recalls-and-early-alerts/bag-valve-mask-resuscitator-recall-compact-medical-removes-and-updates-use-instructions-butterflybvm</link>
+  <description>Compact Medical removes and updates use instructions for certain ButterflyBVM devices due to development of holes in bellows. &lt;br&gt;
+</description>
+  <pubDate>Thu, 03 Dec 2026 00:00:00 EST</pubDate>
+    <dc:creator>FDA</dc:creator>
+    <guid isPermaLink="true">http://www.fda.gov/medical-devices/medical-device-recalls-and-early-alerts/bag-valve-mask-resuscitator-recall-compact-medical-removes-and-updates-use-instructions-butterflybvm</guid>
+    </item>
+<item>
+  <title>Early Alert: Outset Medical Issues Correction for Tablo Hemodialysis System Console</title>
+  <link>http://www.fda.gov/medical-devices/medical-device-recalls-and-early-alerts/early-alert-outset-medical-issues-correction-tablo-hemodialysis-system-console</link>
+  <description>Outset Medical is making three corrections to the Tablo Hemodialysis System due to risk of infection, delayed/missed treatment, and slip hazard.</description>
+  <pubDate>Thu, 03 Dec 2026 00:00:00 EST</pubDate>
+    <dc:creator>FDA</dc:creator>
+    <guid isPermaLink="true">http://www.fda.gov/medical-devices/medical-device-recalls-and-early-alerts/early-alert-outset-medical-issues-correction-tablo-hemodialysis-system-console</guid>
+    </item>
+</channel></rss>

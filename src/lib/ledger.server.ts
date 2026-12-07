@@ -1100,6 +1100,12 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "after hours": async (until) => (await import("@/lib/after-hours.server")).collectAfterHours(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 12_000)) }),
     "grade after hours": async (until) => (await import("@/lib/after-hours.server")).gradeAfterHours(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     halts: async () => (await import("@/lib/halts.server")).collectHalts(sql),
+    // The news pipeline (news-pipeline.server.ts, media round 2, 2026-12-07): 17 free press-release, regulator, markets and
+    // crypto feeds, each at its own interval, one read per host a run, a refused host paused until a person clears it.
+    "news sources": async (until) => (await import("@/lib/news-pipeline.server")).collectNewsSources(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 3_000)) }),
+    // Forward record 2026-12-07-news-press-events-forward: written after each close from the store, graded from screen_days.
+    "news events record": async () => (await import("@/lib/news-pipeline.server")).collectNewsEventsRecord(sql),
+    "grade news events": async () => (await import("@/lib/news-pipeline.server")).gradeNewsEventsRecord(sql),
     // The kept-copy feeds below ask their hosts only when stale, so most runs pass them in no time. They used to run
     // last and were squeezed out of time at the end of long runs (debug 2026-12-07); the steps that read as much as
     // the time left allows and carry the rest over (growth any, analyst-insider, options flow) now come after them.

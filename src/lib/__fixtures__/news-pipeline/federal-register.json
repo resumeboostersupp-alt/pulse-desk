@@ -1,0 +1,84 @@
+{
+ "description": "All Documents",
+ "count": 10000,
+ "total_pages": 2000,
+ "next_page_url": "https://www.federalregister.gov/api/v1/documents?format=json&order=newest&page=2&per_page=5&search_after_cursor=WzE3OTY2MDE2MDAwMDAsIjIwMjYtMjQ3ODkiXQ",
+ "results": [
+  {
+   "title": "Technical Amendment to List of User Fee Airports: Adding Waterbury-Oxford Airport and Removing Two Airports",
+   "type": "Rule",
+   "abstract": "This document amends U.S. Customs and Border Protection (CBP) regulations by revising the list of user fee airports. This document amends CBP's regulations to reflect the designation of user fee status for the Waterbury-Oxford Airport in Oxford, Connecticut, and the termination of user fee status for the Greater Binghamton Airport in Johnson City, New York, and Ithaca Tompkins Regional Airport in Ithaca, New York.",
+   "document_number": "2026-24804",
+   "html_url": "https://www.federalregister.gov/documents/2026/12/07/2026-24804/technical-amendment-to-list-of-user-fee-airports-adding-waterbury-oxford-airport-and-removing-two",
+   "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24804.pdf",
+   "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2026-24804.pdf?1796391934",
+   "publication_date": "2026-12-07",
+   "agencies": [
+    {
+     "raw_name": "DEPARTMENT OF HOMELAND SECURITY",
+     "name": "Homeland Security Department",
+     "id": 227,
+     "url": "https://www.federalregister.gov/agencies/homeland-security-department",
+     "json_url": "https://www.federalregister.gov/api/v1/agencies/227",
+     "parent_id": null,
+     "slug": "homeland-security-department"
+    },
+    {
+     "raw_name": "U.S. Customs and Border Protection",
+     "name": "U.S. Customs and Border Protection",
+     "id": 501,
+     "url": "https://www.federalregister.gov/agencies/u-s-customs-and-border-protection",
+     "json_url": "https://www.federalregister.gov/api/v1/agencies/501",
+     "parent_id": 227,
+     "slug": "u-s-customs-and-border-protection"
+    }
+   ],
+   "excerpts": "This document amends U.S. Customs and Border Protection (CBP) regulations by revising the list of user fee airports. This document amends CBP's regulations to reflect the designation of user fee status for the Waterbury-Oxford Airport in Oxford,..."
+  },
+  {
+   "title": "Cost of Living Adjustment to Royalty Rates for Webcaster Statutory License",
+   "type": "Rule",
+   "abstract": "The Copyright Royalty Judges (\"Judges\") announce cost of living adjustments (\"COLAs\") in the royalty rates that commercial and noncommercial noninteractive webcasters pay for eligible transmissions pursuant to the statutory licenses for the public performance of and for the making of ephemeral reproductions of sound recordings.",
+   "document_number": "2026-24792",
+   "html_url": "https://www.federalregister.gov/documents/2026/12/07/2026-24792/cost-of-living-adjustment-to-royalty-rates-for-webcaster-statutory-license",
+   "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2026-12-07/pdf/2026-24792.pdf",
+   "public_inspection_pdf_url": "https://public-inspection.federalregister.gov/2026-24792.pdf?1796391934",
+   "publication_date": "2026-12-07",
+   "agencies": [
+    {
+     "raw_name": "LIBRARY OF CONGRESS",
+     "name": "Library of Congress",
+     "id": 277,
+     "url": "https://www.federalregister.gov/agencies/library-of-congress",
+     "json_url": "https://www.federalregister.gov/api/v1/agencies/277",
+     "parent_id": null,
+     "slug": "library-of-congress"
+    },
+    {
+     "raw_name": "Copyright Royalty Board",
+     "name": "Copyright Royalty Board",
+     "id": 88,
+     "url": "https://www.federalregister.gov/agencies/copyright-royalty-board",
+     "json_url": "https://www.federalregister.gov/api/v1/agencies/88",
+     "parent_id": 277,
+     "slug": "copyright-royalty-board"
+    }
+   ],
+   "excerpts": "The Copyright Royalty Judges (\"Judges\") announce cost of living adjustments (\"COLAs\") in the royalty rates that commercial and noncommercial noninteractive webcasters pay for eligible transmissions pursuant to the statutory licenses for the public..."
+  },
+  {
+   "title": "Airworthiness Directives; The Boeing Company Airplanes",
+   "type": "Proposed Rule",
+   "abstract": "We propose to adopt a new airworthiness directive (AD) for certain The Boeing Company Model 737 airplanes.",
+   "html_url": "https://www.federalregister.gov/documents/2026/12/07/2026-99999/airworthiness-directives-the-boeing-company-airplanes",
+   "publication_date": "2026-12-07",
+   "agencies": [
+    {
+     "name": "Federal Aviation Administration",
+     "raw_name": "FEDERAL AVIATION ADMINISTRATION"
+    }
+   ],
+   "document_number": "2026-99999"
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:foaf="http://xmlns.com/foaf/0.1/" xmlns:og="http://ogp.me/ns#"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:schema="http://schema.org/"
+  xmlns:sioc="http://rdfs.org/sioc/ns#" xmlns:sioct="http://rdfs.org/sioc/types#"
+  xmlns:skos="http://www.w3.org/2004/02/skos/core#" xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+  xmlns:nasdaq="http://nasdaq.com/reference/feeds/1.0" version="2.0" xml:base="https://www.nasdaq.com/feed/rssoutbound">
+ <channel>
+  <title>AAPL Feed</title>
+  <link>https://www.nasdaq.com/feed/rssoutbound</link>
+  <description>This feed is responsible for generating the rss feed related to the topic AAPL</description>
+  <language>en</language>
+  <item>
+   <title>Stocks End Sharply Lower on Tech Worries and Weak US Payrolls</title>
+   <link>https://www.nasdaq.com/articles/stocks-end-sharply-lower-tech-worries-and-weak-us-payrolls</link>
+   <description>
+        The S&amp;P 500 Index ($SPX ) (SPY ) closed down -1.47% on Friday, the Dow Jones Industrial Average ($DOWI ) (DIA ) closed down -0.77%, and the Nasdaq 100 Index ($IUXX ) (QQQ ) closed down -2.59%.  December E-mini S&amp;P futures (ESZ26 ) fell -1.56%, and December E-mini Nasdaq futures...
+    </description>
+   <pubDate>Mon, 07 Dec 2026 17:14:32 +0000</pubDate>
+   <guid isPermaLink="true">https://www.nasdaq.com/articles/stocks-end-sharply-lower-tech-worries-and-weak-us-payrolls?time=1796663672</guid>
+   <dc:creator>Barchart</dc:creator>
+   <category>Stocks</category>
+   <nasdaq:tickers>MSTR,PATH,GOOGL,ANET,AAPL,GWRE,ADI,GLXY,LITE,AMGN,COIN,PFE,CRWV,TSLA,STX,WDC,AMD,SPY,DOCU,META,MU,ORCL,QQQ,IREN,FTNT,MCHP,ARM,HOOD,MRVL,AMAT,AVGO,MRK,TXN,ASML,BMNR,MSFT,S,VSXY,LRCX,LLY,DIA,KLAC,MARA,NVDA,ULTA,NXPI,VRTX,INTC,APLD,SOXX,NBIS,RIOT,GILD,REGN,AMZN</nasdaq:tickers>
+  </item>
+<item>
+   <title>Can MP Materials' Magnetics Push Drive Its Next Growth Phase?</title>
+   <link>https://www.nasdaq.com/articles/can-mp-materials-magnetics-push-drive-its-next-growth-phase</link>
+   <description>
+        MP's magnet expansion, GM and Apple deals, and 10X Facility could shape its next growth phase.
+    </description>
+   <pubDate>Mon, 07 Dec 2026 13:18:00 +0000</pubDate>
+   <guid isPermaLink="true">https://www.nasdaq.com/articles/can-mp-materials-magnetics-push-drive-its-next-growth-phase?time=1796649480</guid>
+   <dc:creator>Zacks</dc:creator>
+   <category>Stocks</category>
+   <nasdaq:tickers>MP,AAPL,GM</nasdaq:tickers>
+  </item>
+<item>
+   <title>Zacks Industry Outlook Highlights Dell and Apple </title>
+   <link>https://www.nasdaq.com/articles/zacks-industry-outlook-highlights-dell-and-apple</link>
+   <description>
+         Dell and Apple have been highlighted in this Industry Outlook article.
+    </description>
+   <pubDate>Mon, 07 Dec 2026 07:20:00 +0000</pubDate>
+   <guid isPermaLink="true">https://www.nasdaq.com/articles/zacks-industry-outlook-highlights-dell-and-apple?time=1796628000</guid>
+   <dc:creator>Zacks</dc:creator>
+   <category>Technology</category>
+   <nasdaq:tickers>AAPL,DELL</nasdaq:tickers>
+  </item>
+</channel></rss>

@@ -254,6 +254,23 @@ export const CONNECTIONS: Connection[] = [
   // Sentiment gauges (2026-12-07, sentiment-gauges.server.ts). The Cboe indexes come through the Yahoo chart reader above.
   { id: "nyfed-sce", name: "New York Fed Survey of Consumer Expectations (households expecting stocks to rise)", host: "www.newyorkfed.org", probe: "https://www.newyorkfed.org/medialibrary/interactives/sce/sce/downloads/data/frbny-sce-data.xlsx", needsKey: null, file: "src/lib/sentiment-gauges.server.ts", noProbe: "Not probed: a 1.3 MB workbook read once a day at most; the same host is probed by the Staff Nowcast entry, and the reader pauses itself for a day after any refusal." },
   { id: "mastodon-tags", name: "Mastodon (mastodon.social public tag counts)", host: "mastodon.social", probe: "https://mastodon.social/api/v1/timelines/tag/StockMarket?limit=1", needsKey: null, file: "src/lib/sentiment-gauges.server.ts", everyHours: 6 },
+  // ------------------------------------------------------------ news pipeline, 2026-12-07 (media round 2: press releases,
+  // regulators, markets and crypto feeds; robots.txt read for each; the pipeline is each host's only reader and pauses a
+  // refused host until a person clears it; probed at most every six hours so the check adds little to the feed's own reads)
+  { id: "globenewswire", name: "GlobeNewswire press releases (RSS)", host: "www.globenewswire.com", probe: "https://www.globenewswire.com/RssFeed/orgclass/1/feedTitle/GlobeNewswire%20-%20News%20about%20Public%20Companies", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "prnewswire", name: "PR Newswire press releases (RSS)", host: "www.prnewswire.com", probe: "https://www.prnewswire.com/rss/news-releases-list.rss", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "fda-rss", name: "FDA press announcements and MedWatch alerts (RSS)", host: "www.fda.gov", probe: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "ftc-rss", name: "FTC press releases (RSS)", host: "www.ftc.gov", probe: "https://www.ftc.gov/feeds/press-release.xml", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "doj-rss", name: "Justice Department press releases (RSS)", host: "www.justice.gov", probe: "https://www.justice.gov/news/rss?type=press_release&m=1", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "war-contracts", name: "Department of War daily contracts (RSS)", host: "www.war.gov", probe: "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=400&Site=945&max=10", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "nasa-rss", name: "NASA news releases (RSS)", host: "www.nasa.gov", probe: "https://www.nasa.gov/news-release/feed/", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "federal-register", name: "Federal Register API (documents)", host: "www.federalregister.gov", probe: "https://www.federalregister.gov/api/v1/documents.json?per_page=1&order=newest", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "ecb-press", name: "European Central Bank press (RSS)", host: "www.ecb.europa.eu", probe: "https://www.ecb.europa.eu/rss/press.html", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "nasdaq-rss", name: "Nasdaq.com news by ticker (RSS)", host: "www.nasdaq.com", probe: "https://www.nasdaq.com/feed/rssoutbound?symbol=AAPL", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "benzinga", name: "Benzinga news (RSS)", host: "www.benzinga.com", probe: "https://www.benzinga.com/feed", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "coindesk", name: "CoinDesk (RSS)", host: "www.coindesk.com", probe: "https://www.coindesk.com/arc/outboundfeeds/rss/", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "theblock", name: "The Block (RSS)", host: "www.theblock.co", probe: "https://www.theblock.co/rss.xml", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
+  { id: "decrypt", name: "Decrypt (RSS)", host: "decrypt.co", probe: "https://decrypt.co/feed", needsKey: null, file: "src/lib/news-pipeline.server.ts", everyHours: 6 },
 ];
 
 /** A free source that needs a sign-up, and what setting its key gives the site. */

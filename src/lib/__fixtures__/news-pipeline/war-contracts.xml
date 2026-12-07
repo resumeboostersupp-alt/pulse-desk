@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cf="http://www.microsoft.com/schemas/rss/core/2005">
+  <channel>
+    <title>
+Contracts - U.S. Dept. of War
+</title>
+    <link>
+https://www.war.gov/News/Contracts/
+</link>
+    <description>
+Contract announcements from around the Department of War.
+</description>
+    <language>en-us</language>
+    <pubDate>Fri, 04 Dec 2026 22:00:16 GMT</pubDate>
+    <lastBuildDate>Mon, 07 Dec 2026 16:30:11 GMT</lastBuildDate>
+    <atom:link href="http://www.war.gov/desktopmodules/articlecs/rss.ashx?contenttype=400&amp;site=945&amp;isdashboardselected=0&amp;max=10" rel="self" type="application/rss+xml" />
+    <item>
+      <title>
+Contracts for Dec. 4, 2026
+</title>
+      <link>https://www.war.gov/News/Contracts/Contract/Article/4669283/contracts-for-dec-4-2026/</link>
+      <description>
+Today's Department of War contracts valued at $7.5 million or more are now live on War.gov.</description>
+      <pubDate>Fri, 04 Dec 2026 22:00:16 GMT</pubDate>
+      <dc:creator>Press Operations</dc:creator>
+      <guid isPermaLink="false">https://www.war.gov/News/Contracts/Contract/Article/4669283/contracts-for-dec-4-2026/</guid>
+    </item>
+<item>
+      <title>
+Contracts for Dec. 3, 2026
+</title>
+      <link>https://www.war.gov/News/Contracts/Contract/Article/4668394/contracts-for-dec-3-2026/</link>
+      <description>
+Today's Department of War contracts valued at $7.5 million or more are now live on War.gov.</description>
+      <pubDate>Thu, 03 Dec 2026 22:00:34 GMT</pubDate>
+      <dc:creator>Press Operations</dc:creator>
+      <guid isPermaLink="false">https://www.war.gov/News/Contracts/Contract/Article/4668394/contracts-for-dec-3-2026/</guid>
+    </item>
+</channel></rss>

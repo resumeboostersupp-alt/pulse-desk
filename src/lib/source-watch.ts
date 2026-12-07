@@ -130,6 +130,8 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
   "halts-state": { source: "Trading halts reader and the daily symbol files (Nasdaq Trader)", rule: "manual", connections: ["nasdaqtrader-halts"], field: "paused" },
   "squeeze-nyse-refusal": { source: "NYSE Reg SHO threshold lists (squeeze evidence)", rule: "day", connections: ["nyse-regsho"] },
+  // The news pipeline (news-pipeline.server.ts): host-keyed; a refused host is never asked again until a person clears it.
+  "news-sources-refusals": { source: "News pipeline feeds (press releases, regulators, markets and crypto news)", rule: "manual", connections: ["globenewswire", "prnewswire", "fda-rss", "ftc-rss", "doj-rss", "war-contracts", "nasa-rss", "federal-register", "ecb-press", "nasdaq-rss", "benzinga", "cnbc", "coindesk", "theblock", "decrypt"] },
 };
 
 /** The newest time found anywhere in a stored record (ISO strings, or epoch milliseconds under a time-like name). */
@@ -391,6 +393,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // sentiment gauges (2026-12-07): Yahoo's Cboe indexes every 6 hours, the NY Fed SCE workbook daily (monthly data),
   // Mastodon tag counts every 12 hours a tag
   "feed:sentiment-vix": H72, "feed:sentiment-sce": D40, "feed:sentiment-mastodon": H72,
+  // the news pipeline's four groups (2026-12-07): a group's row moves when any of its feeds read something
+  "feed:news-press": H72, "feed:news-markets": H72, "feed:news-crypto": H48, "feed:news-regulator": D4,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

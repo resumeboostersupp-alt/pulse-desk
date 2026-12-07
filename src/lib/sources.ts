@@ -231,7 +231,13 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
   },
   {
     area: "News",
-    sources: [{ name: "BBC and other public news feeds", gives: "Headlines", feeds: "The News tab and company headlines", limit: "Shown as reading, never scored as a signal." }],
+    sources: [
+      { name: "BBC and other public news feeds", gives: "Headlines", feeds: "The News tab and company headlines", limit: "Shown as reading, never scored as a signal." },
+      { name: "Press releases: GlobeNewswire and PR Newswire RSS", gives: "Company releases with their own exchange and ticker", feeds: "News tab stream (press-release lane), asset panels, chart flags, the press-events forward record", limit: "Headline, link and a 300-character summary only. GlobeNewswire's terms page refused this machine, so its terms are unverified." },
+      { name: "Regulators: FDA press and MedWatch, FTC, Justice Department, Department of War contracts, NASA, Federal Register API, ECB press", gives: "Approvals, recalls, enforcement, daily contract lists, rules naming companies", feeds: "News tab stream (regulator lane), event chips", limit: "US government work; the War contracts article pages refused this machine, so winners are not named." },
+      { name: "Markets news: Nasdaq.com by ticker, Benzinga, CNBC earnings RSS", gives: "Company headlines with ticker lists", feeds: "News tab stream, asset panels", limit: "Benzinga's terms page refused this machine (unverified). Read for headlines only; never scored." },
+      { name: "Crypto news: CoinDesk, The Block, Decrypt RSS", gives: "Crypto headlines tagged by coin", feeds: "News tab stream, coin panels", limit: "Headlines and links only; never scored." },
+    ],
   },
 ];
 

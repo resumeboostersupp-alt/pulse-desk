@@ -141,6 +141,7 @@ import { WeatherToday } from "@/components/weather-today";
 import { EconCalendar } from "@/components/econ-calendar";
 import { PoliticsGroups } from "@/components/politics-groups";
 import { NewsBoard } from "@/components/news-board";
+import { AssetNews, NewsStream } from "@/components/news-stream";
 import { RevenueLag } from "@/components/revenue-lag";
 import { WeatherPickTables } from "@/components/weather-pick-tables";
 import { weatherPick } from "@/lib/weather-pick-results";
@@ -264,6 +265,8 @@ export function Desk() {
   const [series, setSeries] = useState<Series | null>(null);
   const [seriesError, setSeriesError] = useState<string | null>(null);
   const [news, setNews] = useState<CompanyNews | null>(null);
+  // The news pipeline's event flags for the open asset's chart (news-stream.tsx AssetNews hands them up).
+  const [newsFlags, setNewsFlags] = useState<Array<{ t: number; text: string }>>([]);
   const [pulse, setPulse] = useState<BtcPulse | null>(null);
   const [loadingSeries, setLoadingSeries] = useState(false);
   const [events, setEvents] = useState<Headline[] | null>(null);
@@ -1090,6 +1093,7 @@ export function Desk() {
           <Commodities />
         ) : tab === "events" ? (
           <div className="space-y-4">
+            <NewsStream />
             <NewsByTicker />
             <NewsBoard />
             <AiAttention />
@@ -1386,6 +1390,7 @@ export function Desk() {
                       error={seriesError}
                       market={{ id: selected.id, feed: selected.feed }}
                       windowZone={windowZone && windowZone.id === selected.id ? windowZone.zone : null}
+                      newsFlags={newsFlags}
                     />
                     {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} symbol={selected.id} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}{series.unconfirmed?.length ? <span className="text-primary" title="A move of more than 40% in a day with no split or dividend on record is held as unconfirmed until a second read of the source gives the same close."> · unconfirmed: {series.unconfirmed.map((u) => `${new Date(u.t).toISOString().slice(0, 10)} ${u.move > 0 ? "+" : ""}${Math.round(u.move * 100)}%`).join(", ")} (waiting for a second read to agree)</span> : null}</p>}
                     {relWindow && (
@@ -1481,6 +1486,7 @@ export function Desk() {
                     </Fold>
                   )}
                   {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
+                  <AssetNews symbol={selected.symbol} kind={selected.kind} onFlags={setNewsFlags} />
                   {selected.kind === "fx" && (
                     <p className="mt-3 text-xs text-muted">FX quotes are spot levels. Change may be session-only.</p>
                   )}
