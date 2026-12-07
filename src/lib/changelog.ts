@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Every row on the market tables streams from the moment the page opens",
+    changes: [
+      { kind: "fix", text: "Stocks, Futures, Crypto and Currencies: rows used to start streaming only when they scrolled onto the screen, so every row you scrolled to said \"Last print\" for a few seconds before turning Live, and the header counted only the rows in view. Every row on the board (about 630 stocks, funds, futures, indexes and currencies, and 62 coins) is now asked for as soon as the page loads, so a row is already streaming when you reach it and the header counts all of them. A row still says \"Last print\" with its time when its market has not traded in the last minute (a closed market, or a thin currency pair or coin between trades): that is the honest age of its price, not a delay on our side." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Coins now stream from Pyth Pro too",
     changes: [
       { kind: "data", text: "The 14 coins on the site's Pyth Pro plan (Bitcoin, Ether, Solana, XRP, Dogecoin, BNB, Sui, Hyperliquid, Pyth, wrapped Bitcoin, staked Ether, JitoSOL, USDC and USDT) now stream from Pyth as well as Coinbase, wherever a coin price shows live. The newer trade of the two is shown and marked with its source. Pyth's price carries the same 24-hour change as Coinbase's, measured from Coinbase's price 24 hours earlier. Coins outside the plan stay on Coinbase alone. This uses every feed the current key allows: two funds and one stock (QQQ, VOO, TSLA), 3 currency pairs, spot gold and silver, and these 14 coins." },

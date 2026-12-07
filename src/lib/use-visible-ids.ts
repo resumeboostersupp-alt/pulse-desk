@@ -1,5 +1,5 @@
-// Which rows of a long price list are on screen, so the list streams only those (the board's sidebar and its
-// Stocks/Futures/Crypto/Currencies tables ask the shared stream for visible rows only; stream-client.ts).
+// Which rows of a long price list are on screen (useVisibleIds), and what the board streams (boardWatchList: every
+// row since 2026-12-07, not only the visible ones).
 //   const { visible, track } = useVisibleIds();
 //   <li ref={track(q.id)}>…</li>
 // One IntersectionObserver serves every tracked row; the visible set repaints at most every 250 ms. Without
@@ -92,19 +92,20 @@ function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 }
 
 /**
- * What the board asks the shared stream for: rows on screen, plus `keep` (the open chart's market and the two anchors
- * the header's Live/Closed light reads). Coins by Coinbase product id; everything else by its Yahoo feed symbol.
+ * What the board asks the shared stream for: every row on the board, on screen or not (owner 2026-12-07: a row that
+ * scrolled into view used to show "Last print" until its subscription caught up). The whole board is about 630 stream
+ * symbols and 62 coins, inside the stream's 1,200-symbol ceiling and one Coinbase connection; anything past the ceiling
+ * is priced by the 15-second poll.
+ * Coins by Coinbase product id; everything else by its Yahoo feed symbol. Sorted, so scrolling never changes the list.
  */
 export function boardWatchList(
   rows: ReadonlyArray<{ id: string; kind: string; feed?: string | null }>,
-  visible: ReadonlySet<string>,
-  keep: ReadonlySet<string>,
 ): { coins: string[]; feeds: Array<[feed: string, id: string]> } {
   const coins: string[] = [];
   const feeds: Array<[string, string]> = [];
   const seen = new Set<string>();
   for (const row of rows) {
-    if (seen.has(row.id) || !(visible.has(row.id) || keep.has(row.id))) continue;
+    if (seen.has(row.id)) continue;
     seen.add(row.id);
     if (row.kind === "crypto") coins.push(row.id);
     else if (row.feed) feeds.push([row.feed, row.id]);

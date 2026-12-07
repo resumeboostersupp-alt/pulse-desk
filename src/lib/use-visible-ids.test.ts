@@ -12,14 +12,13 @@ const rows = [
   { id: "EURUSD", kind: "fx", feed: "EURUSD=X" },
 ];
 
-test("the board asks only for rows on screen plus the kept ones", () => {
-  const got = boardWatchList(rows, new Set(["ES", "ETH-USD", "NOFEED"]), new Set(["SPY", "BTC-USD"]));
+test("the board streams every row, on screen or not; rows with no feed symbol are left to the poll", () => {
+  const got = boardWatchList(rows);
   assert.deepEqual(got.coins, ["BTC-USD", "ETH-USD"]);
-  assert.deepEqual(got.feeds, [["ES=F", "ES"], ["SPY", "SPY"]], "a row with no feed symbol is not streamed");
+  assert.deepEqual(got.feeds, [["AAPL", "AAPL"], ["ES=F", "ES"], ["EURUSD=X", "EURUSD"], ["SPY", "SPY"]]);
+  assert.deepEqual(boardWatchList([]), { coins: [], feeds: [] });
 });
 
-test("nothing on screen: only the kept rows stream", () => {
-  const got = boardWatchList(rows, new Set(), new Set(["SPY", "BTC-USD", "EURUSD"]));
-  assert.deepEqual(got, { coins: ["BTC-USD"], feeds: [["EURUSD=X", "EURUSD"], ["SPY", "SPY"]] });
-  assert.deepEqual(boardWatchList([], new Set(["X"]), new Set(["Y"])), { coins: [], feeds: [] });
+test("the list does not depend on row order, so re-sorting the table never resubscribes", () => {
+  assert.deepEqual(boardWatchList([...rows].reverse()), boardWatchList(rows));
 });

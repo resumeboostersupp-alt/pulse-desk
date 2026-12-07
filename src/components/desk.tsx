@@ -115,7 +115,7 @@ import { futuresPageNote } from "@/lib/market-lists";
 import { NflDesk } from "@/components/nfl-desk";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
-import { boardWatchList, useVisibleIds } from "@/lib/use-visible-ids";
+import { boardWatchList } from "@/lib/use-visible-ids";
 import { sharedStreamClient } from "@/lib/stream-client";
 import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
@@ -171,7 +171,6 @@ const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "
 type Tab = "picks" | "today" | "board" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities";
 
 /** The Today market strip's yardsticks: always streamed, so they move pre-market even when their rows are off screen. */
-const TODAY_STRIP_IDS = ["SPY", "QQQ", "BTC-USD", "ZN=F", "DXY"] as const;
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -559,9 +558,8 @@ export function Desk() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Board prices ride the tab's shared stream (stream-client.ts), shared with every LiveQuote on the page. Only rows
-  // on screen (the sidebar and the Stocks/Futures/Crypto/Currencies tables, tracked by useVisibleIds) are asked for,
-  // plus the open chart's market and SPY and Bitcoin for the header's Live light. A stream that drops is retried
+  // Board prices ride the tab's shared stream (stream-client.ts), shared with every LiveQuote on the page. Every row
+  // on the board is asked for from the moment it loads, so a row scrolled into view is already streaming. A stream that drops is retried
   // with a growing wait; meanwhile the 15-second poll above keeps the board priced.
   const paintTicks = useRef<() => void>(() => {});
   paintTicks.current = () => {
@@ -584,8 +582,7 @@ export function Desk() {
     state();
     return client.onStats(state);
   }, []);
-  const { visible: visibleRows, track: trackRow } = useVisibleIds();
-  const watchList = boardWatchList(board ?? [], visibleRows, new Set([...TODAY_STRIP_IDS, ...(selected ? [selected.id] : [])]));
+  const watchList = boardWatchList(board ?? []);
   const coinKey = watchList.coins.join(",");
   useEffect(() => {
     const client = sharedStreamClient();
@@ -913,7 +910,6 @@ export function Desk() {
               liveIds={liveIds}
               socket={socket}
               tape={tape}
-              track={trackRow}
               kind={tab}
               stockAsOf={sessionDate(board, tab === "crypto" ? "crypto" : tab === "fx" ? "fx" : tab === "futures" ? "futures" : "equity")}
               onOpen={(quote) => {
@@ -1135,7 +1131,7 @@ export function Desk() {
                       <p className="px-4 pt-3 text-xs uppercase tracking-wider text-muted">{label}</p>
                       <ul>
                         {rows.map((q) => (
-                          <li key={q.id} ref={trackRow(q.id)}>
+                          <li key={q.id}>
                             <button
                               type="button"
                               onClick={() => setSelected(q)}
