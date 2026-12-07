@@ -120,6 +120,14 @@ const RANK_BY: Array<{ id: RankBy; label: string; what: string; get: (r: CoinDev
   { id: "growth", label: "Fastest growing", what: "the change in commits, last 12 weeks against the 12 before (coins with at least 12 commits before)", get: (r) => ((r.commitsPrior12 ?? 0) >= 12 && ok(r.trend) ? r.trend : null), show: (r) => `${signedPct(r.trend)} (${int(r.commitsPrior12)} → ${int(r.commits12)})` },
 ];
 
+/** When the GitHub figures were read: the oldest and newest across the coins, so "as of" never overstates freshness. */
+function ReadSpan({ rows }: { rows: CoinDevRow[] }) {
+  const ats = rows.map((r) => r.githubAt).filter((x): x is string => !!x).sort();
+  if (!ats.length) return <span className="text-xs text-muted">GitHub figures not read yet</span>;
+  const first = ats[0], last = ats[ats.length - 1];
+  return <span className="text-xs text-muted" title="Commits are read again daily; stars, pull requests, issues and releases every 2 days">GitHub figures read {first.slice(0, 13) === last.slice(0, 13) ? when(last) : `${when(first)} to ${when(last)}`}</span>;
+}
+
 /** The ranking (owner 2026-12-07: "let's do a ranking in regards to who has the most dev activity"): facts about code, not price. */
 function DevRanking({ rows }: { rows: CoinDevRow[] }) {
   const [by, setBy] = useState<RankBy>("score");
@@ -210,7 +218,7 @@ export function CryptoDevTable() {
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">Developers and community, per coin</h2>
-        {view && <span className="text-xs text-muted">GitHub figures read {when(view.githubAt)}</span>}
+        {view && <ReadSpan rows={view.rows} />}
       </div>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the stored developer figures…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The developer figures did not load.</p>}
@@ -298,7 +306,7 @@ export function CryptoDevTable() {
               <p>
                 The forward record (2026-12-07-crypto-dev-forward) writes the same flag each week before the outcome, from the week of {dayOnly(view.forward.first)}: {view.forward.rows} coin-weeks written, {view.forward.graded30} graded at 30 days and {view.forward.graded90} at 90, {view.forward.missed} missed. {view.forward.judged ? `Judged: ${view.forward.judged}.` : "Nothing judged yet; it decides at 26 weeks with 90-day outcomes or on 31 Dec 2027."}
               </p>
-              <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time without a key: commit counts and weeks every 3 days, the rest weekly; every repository was read in full once on 7 Dec 2026 to fill the table, and the rotation refreshes it from there). Commits and people are counted from GitHub's commit list, because GitHub's weekly counter read 0 for some large repositories (Solana's Agave: 0 against 1,151 that day, npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
+              <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time without a key: commit counts daily, stars, pull requests, issues and releases every 2 days; every repository was read in full on 7 Dec 2026 to fill the table, and the rotation refreshes it from there). Commits and people are counted from GitHub's commit list, because GitHub's weekly counter read 0 for some large repositories (Solana's Agave: 0 against 1,151 that day, npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
             </div>
           </Fold>
         </>

@@ -26,7 +26,13 @@ const authed = async (url, init = {}) => {
 };
 const PARTS = ["meta", "weeks", "commits", "contributors", "search", "releases"];
 
-const store = { repos: {}, npm: {} };
+// Start from the last file, so a part that fails this time keeps the last figures (each part carries its own read time).
+let store = { repos: {}, npm: {} };
+try {
+  const prev = (await import("../src/lib/crypto-dev-seed.ts")).cryptoDevSeed;
+  if (prev && typeof prev === "object") store = { repos: prev.repos ?? {}, npm: prev.npm ?? {} };
+} catch {}
+for (const repo of Object.keys(store.repos)) if (!ALL_REPOS.includes(repo)) delete store.repos[repo];
 const problems = [];
 let refusedOnce = false;
 for (const repo of ALL_REPOS) {
@@ -52,12 +58,16 @@ for (const repo of ALL_REPOS) {
   delete r.pending;
   console.log(repo, r.commits?.v.c84 ?? "-", "commits,", r.commits?.v.people.length ?? "-", "people", r.missing ? "MISSING" : "");
 }
+let npmRefused = false;
 for (const pkg of ALL_NPM) {
+  if (npmRefused) { problems.push(`npm ${pkg} (not asked after a refusal)`); continue; }
+  await wait(1500); // npm's download counts answer 429 to quick bursts
   const now = Date.now();
   const res = await fetch(V.npmRangeUrl(pkg, now));
   const v = res.status === 200 ? V.parseNpmRange(await res.json()) : null;
   if (v) store.npm[pkg] = { at: new Date(now).toISOString(), v };
   else problems.push(`npm ${pkg} (${res.status})`);
+  if (res.status === 429 || res.status === 403) npmRefused = true;
 }
 const out = `// Written by scripts/crypto-dev-seed.mjs on ${new Date().toISOString()}: GitHub's and npm's answers for every repository and
 // package in crypto-repos.ts, read once with the collector's own reader. Used only where the store has nothing newer.

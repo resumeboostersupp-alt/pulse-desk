@@ -189,8 +189,8 @@ export type NpmRead = Stamped<{ last28: number; prior28: number; end: string }> 
 export type DevStore = { repos: Record<string, RepoRead>; npm: Record<string, NpmRead>; hour?: { start: string; core: number; search: number } };
 
 export type Part = "meta" | "weeks" | "commits" | "contributors" | "search" | "releases";
-/** How often each part is read again: the commit weeks every 3 days (the forward record needs each week soon after it ends), the rest weekly. */
-export const REFRESH_DAYS: Record<Part, number> = { weeks: 3, commits: 3, meta: 7, contributors: 7, search: 7, releases: 7 };
+/** How often each part is read again (owner 2026-12-07: "make sure all of the dev activity data is up to date"): commits daily, stars, pull requests, issues and releases every 2 days, GitHub's top-100 list (a fallback only) weekly. About 310 of the 960 requests a day GitHub allows a reader without a key. */
+export const REFRESH_DAYS: Record<Part, number> = { weeks: 1, commits: 1, meta: 2, contributors: 7, search: 2, releases: 2 };
 /** A part GitHub was still counting (202) is asked again after this long. */
 export const PENDING_RETRY_MS = 30 * 60_000;
 export const PART_COST: Record<Part, { core: number; search: number }> = { meta: { core: 1, search: 0 }, weeks: { core: 1, search: 0 }, commits: { core: 3, search: 0 }, contributors: { core: 1, search: 0 }, search: { core: 0, search: 4 }, releases: { core: 1, search: 0 } };

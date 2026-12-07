@@ -6,7 +6,7 @@
 //   feed:coin-network:<COIN>   DefiLlama chain TVL and fees, or protocol fees, by the register's maps; 12 hours.
 //   (commit sums)              GitHub stats/commit_activity of the coin's main repository, read from the crypto
 //                              developer collector's store (crypto-dev.server.ts, the one GitHub reader for crypto,
-//                              every 3 days per repository); no GitHub request from a page view.
+//                              daily per repository); no GitHub request from a page view.
 //   feed:coin-drivers-fng      alternative.me Fear and Greed, 400 days, 6 hours.
 //   feed:coin-drivers-stables  DefiLlama total dollar stablecoin supply, last 400 days, 12 hours.
 //   feed:coin-drivers-macro    Yahoo daily DX-Y.NYB, ^TNX and ^IXIC for a year, 6 hours.

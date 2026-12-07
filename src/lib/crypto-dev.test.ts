@@ -86,7 +86,7 @@ test("the rotation: oldest first, mains first, never past the run's or the hour'
   assert.deepEqual(V.takeWithinCaps([{ repo: "s/agave", part: "commits" }], { core: 0, search: 0 }, { core: 30, search: 0 }, big), []);
   assert.deepEqual(V.takeWithinCaps(plan, { core: 0, search: 0 }, { core: V.HOUR_CAP.core, search: V.HOUR_CAP.search }), []);
   // Fresh parts are not due; a missing repository waits a week; a part GitHub was still counting comes back after the retry wait.
-  const at = new Date(now - DAY).toISOString();
+  const at = new Date(now - DAY / 2).toISOString();
   const fresh = { meta: { at, v: null as never }, weeks: { at, v: [] }, commits: { at, v: { c84: 0, p84: 0, people: [], capped: false } }, contributors: { at, v: { active: [], listed: 0 } }, search: { at, v: { prsOpened30: 0, prsMerged30: 0, issuesOpened30: 0, issuesClosed30: 0 } }, releases: { at, v: { latest: null, last90: 0 } } };
   assert.deepEqual(V.duePlan(["x/y"], { repos: { "x/y": fresh }, npm: {} }, now), []);
   assert.deepEqual(V.duePlan(["x/y"], { repos: { "x/y": { missing: at } }, npm: {} }, now), []);

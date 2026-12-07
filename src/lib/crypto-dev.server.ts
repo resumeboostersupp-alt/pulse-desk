@@ -2,9 +2,10 @@
 // 2, 2026-12-07). Pure parts in crypto-dev.ts; the coin-to-repository table in crypto-repos.ts.
 //
 // THE ONE GITHUB READER for crypto. Collector step "crypto dev" reads api.github.com (unauthenticated: 60 core requests
-// an hour and 10 search requests a minute per address) in a rotation: each repository's commit weeks every 3 days, its
-// stars and forks, active contributors, releases and 30-day pull request and issue counts weekly. At most 6 core and 8
-// search requests a run and 24 core and 40 search a clock hour, oldest first, main repositories first. The coin page's
+// an hour and 10 search requests a minute per address) in a rotation: each repository's commit count and weeks daily,
+// its stars and forks, releases and 30-day pull request and issue counts every 2 days, GitHub's top-100 contributor list
+// weekly (crypto-dev.ts REFRESH_DAYS). At most RUN_CAP requests a run and HOUR_CAP a clock hour, oldest first, main
+// repositories first. The coin page's
 // "code commits" reading (crypto-drivers.server.ts loadDev) reads this store and asks GitHub nothing of its own.
 // npm (api.npmjs.org, no key): each package's last 84 days of downloads, weekly, at most 4 a run.
 // A 403, 418, 429 or 451 writes the host into kv "crypto-dev-refusals" and that host is not asked again for a day (no
