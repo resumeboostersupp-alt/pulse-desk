@@ -60,6 +60,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Commodities: a supply-shock watch from the news",
+    changes: [
+      { kind: "feature", text: "The Commodities tab opens with a Supply-shock watch: for each commodity, how many headlines this week talk about a strike, outage, fire, export ban, sanctions, output cut, drought, frost, flood, storm, an attack on shipping, a mine accident or a disease, and how many say supply is coming back. Each row shows the leading headlines with their outlet, time and link, where in the world they point, and beside them the physical figures the site already keeps (ships through Hormuz, Suez and the Red Sea, US oil stocks, gas in storage, drought), so you can see whether the physical side agrees." },
+      { kind: "feature", text: "It starts with the plain answer: these headlines cannot yet tell you whether a price will go up or down. Whether a burst of them comes before a move in the futures price is a test written down today, before any result, starting with the December 8 news day. Until it is judged the watch says \"Headline counts, not a forecast.\"" },
+      { kind: "data", text: "Headlines come from Google News search (sixteen fixed searches, each at most every six hours) and the site's own news feeds. The word rules were checked by hand on real headlines: 117 of 134 that the final rules flagged really were about a supply problem (87%). Each commodity's count is compared with its own usual once 30 days have been collected." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Drivers, short-squeeze and style labels in plain words",
     changes: [
       { kind: "fix", text: "The Drivers line on stock rows was green when most signals pointed up, which read like a buy call. Counting signals has not passed a test, so the line is now neutral: \"▲ 6 up · ▼ 1 down (signals point up; 1 passed a test of its own; the count itself does not predict)\"." },

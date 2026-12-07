@@ -16,6 +16,15 @@ function cleanKept(value: unknown): MediaRead | null {
   return { ...(kept as MediaRead), headlines, named };
 }
 
+/**
+ * The site's one Google News reader: a news search feed for `query` over the last `days`. Also used by the
+ * Commodities tab's supply-shock watch (supply-shock.server.ts), which keeps its own pause record for this host.
+ * Resolves to null when the request did not complete.
+ */
+export function googleNewsSearch(query: string, days: number, f: typeof fetch = fetch): Promise<Response | null> {
+  return f(`https://news.google.com/rss/search?q=${encodeURIComponent(`${query} when:${days}d`)}&hl=en-US&gl=US&ceid=US:en`, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/rss+xml, application/xml" }, signal: AbortSignal.timeout(9000) }).catch(() => null);
+}
+
 /** Recent headlines about one question, from a public news search feed, kept for six hours. null when the feed did not answer. */
 export function betMedia(sql: Sql, venue: string, key: string, title: string, labels: string[]): Promise<MediaRead | null> {
   const id = `media:${venue}:${key}`.slice(0, 200);
@@ -34,7 +43,7 @@ async function fillMedia(sql: Sql, id: string, title: string, labels: string[]):
     // Two more public feeds are asked alongside, at the same time; either may come back empty without holding up the first.
     let timer: ReturnType<typeof setTimeout> | undefined;
     const morePromise = Promise.race([Promise.all([moreHeadlines(q), keyedHeadlines(q)]).then((r) => r.flat()).catch(() => []), new Promise<[]>((resolve) => { timer = setTimeout(() => resolve([]), 9000); })]).finally(() => clearTimeout(timer));
-    const res = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(`${q} when:14d`)}&hl=en-US&gl=US&ceid=US:en`, { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/rss+xml, application/xml" }, signal: AbortSignal.timeout(9000) }).catch(() => null);
+    const res = await googleNewsSearch(q, 14);
     const more = await morePromise;
     const text = res?.ok ? await res.text().catch(() => "") : "";
     if (res && !res.ok) await res.body?.cancel().catch(() => undefined);

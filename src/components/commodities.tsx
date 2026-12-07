@@ -15,6 +15,7 @@ import { SeasonChart } from "@/components/macro-markets";
 import { ChokepointsCard, JodiOilBlock } from "@/components/global-macro";
 import { CommodityOverview, GasWeather, ReleaseStrip, SpotBasis, WeatherAndCrops, WorldPrices } from "@/components/commodities-round2";
 import { FAO_PAGE, PINK_PAGE } from "@/lib/outside/world-prices";
+import { SupplyShockWatch } from "@/components/supply-shock-watch";
 
 // The Commodities tab (2026-12-06): one card per commodity, grouped Energy / Metals / Grains & oilseeds / Softs /
 // Livestock. Each card leads with the price and its changes, then the supply-and-demand figures with their dates and
@@ -435,6 +436,7 @@ export function Commodities() {
   else
     body = (
       <>
+        <SupplyShockWatch />
         <ReleaseStrip now={Date.parse(v.at) || Date.now()} />
         <CommodityOverview
           v={v}
@@ -443,7 +445,9 @@ export function Commodities() {
             window.setTimeout(() => document.getElementById(`commod-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
           }}
         />
-        <WeatherAndCrops v={v} />
+        <div id="weather-crops" className="scroll-mt-20">
+          <WeatherAndCrops v={v} />
+        </div>
         {v.prices.data?.spreads.length ? (
           <section>
             <h3 className="text-sm font-medium">Spreads and ratios</h3>
@@ -466,7 +470,9 @@ export function Commodities() {
           </section>
         ))}
         <WorldPrices v={v} />
-        <ChokepointsCard />
+        <div id="chokepoints" className="scroll-mt-20">
+          <ChokepointsCard />
+        </div>
         <Details v={v} />
       </>
     );

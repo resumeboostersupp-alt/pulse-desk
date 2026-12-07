@@ -1,0 +1,2738 @@
+{
+ "about": "Hand check of the supply-shock word rules (src/lib/supply-shock.ts) on real headlines read from Google News search on 2026-12-07 (the same reader and kind of targeted query the collector uses). Each headline the rules flagged was read by hand: true when it reports a disruption, or a threat of one, to the supply of a commodity it names (or of that commodity's inputs or transport); false otherwise (a company named Strike, drilling 'strike length', insurance payouts, a local spill, relief read as a shock, a price-only story). Headlines only; links omitted.",
+ "checked": "2026-12-07",
+ "rounds": [
+  {
+   "set": "development",
+   "rules": "first draft",
+   "flagged": 140,
+   "true": 107,
+   "precision": 0.764,
+   "note": "Read first; the misses led to three rule classes being added: relief for flows coming back or curbs waived, mineral-exploration 'strike', and the place name Cocoa Beach."
+  },
+  {
+   "set": "held-out 1",
+   "rules": "after the development round",
+   "flagged": 134,
+   "true": 93,
+   "precision": 0.694,
+   "note": "Read after the first revision; its misses led to the aftermath veto (insurance, fines, gallons spilled, motels, arrests, extinguished fires), drilling 'strikes' and fuel-on-the-fire idioms. After those changes the same set reads 93 of 118 (78.8%), but that figure was seen while changing the rules."
+  },
+  {
+   "set": "held-out 2",
+   "rules": "final (frozen with the register entry)",
+   "flagged": 134,
+   "true": 117,
+   "precision": 0.873,
+   "note": "Fourteen different searches over 14 days, every headline not already in the sets above; read once with the final rules, no change made after."
+  },
+  {
+   "set": "relief, final rules",
+   "rules": "final, before 'strike over' was removed from the relief rule",
+   "flagged": 76,
+   "true": 62,
+   "precision": 0.816,
+   "note": "Relief headlines from both corpora. One miss ('plan three-day strike over soaring prices') came from 'strike over' read as 'strike is over'; the word 'over' was taken out of that phrase. Others are stockpiling read as supply, and expectations of a glut fading."
+  }
+ ],
+ "heldOut2": [
+  {
+   "title": "Emirates Global Aluminium restores 75% of smelter operations after Iranian attack",
+   "outlet": "Arab News",
+   "date": "2026-12-01",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Saudi Arabia's PIF takes 25% stake in Red Sea Aluminium project, targeting production in 2027",
+   "outlet": "AL Circle",
+   "date": "2026-12-03",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Hindalco expects global aluminium deficit to widen to 0.8Mt in calendar year 2026 amid supply disruptions",
+   "outlet": "AL Circle",
+   "date": "2026-12-02",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "outage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Don Close Sees Smaller Placements in Cattle on Feed the Reality of Tight Supplies",
+   "outlet": "Oklahoma Farm Report",
+   "date": "2026-11-30",
+   "ids": [
+    "LE",
+    "GF"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Is food from near the Iowa lead blast safe to eat? What officials say about meat, milk and gardens",
+   "outlet": "Nacionale",
+   "date": "2026-11-25",
+   "ids": [
+    "DC"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Irish beef market update: Tight supplies continue to influence trade and prices",
+   "outlet": "AHDB",
+   "date": "2026-12-03",
+   "ids": [
+    "LE",
+    "GF"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Cocoa Prices Jump on Ivory Coast Crop and Supply Concerns",
+   "outlet": "Barchart.com",
+   "date": "2026-12-02",
+   "ids": [
+    "CC"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Cocoa Prices Rebound on Dry Conditions in the Ivory Coast",
+   "outlet": "Yahoo Finance",
+   "date": "2026-12-01",
+   "ids": [
+    "CC"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Cocoa Prices Climb on Ivory Coast Weather and Supply Concerns",
+   "outlet": "Barchart.com",
+   "date": "2026-12-07",
+   "ids": [
+    "CC"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "El Niño: quarter of UK food imports – including rice, coffee and cocoa – from parts of world most exposed",
+   "outlet": "Energy & Climate Intelligence Unit | ECIU",
+   "date": "2026-11-30",
+   "ids": [
+    "KC",
+    "CC"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Strongest El Niño on Record Fuels Global Inflation Through Cocoa, Onions and Fertilizer",
+   "outlet": "BigGo Finance",
+   "date": "2026-12-04",
+   "ids": [
+    "CC",
+    "FERT"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Brazil's 2027 Coffee Outlook: Production Declines, Profitability Risks, and Cost Increases for Growers",
+   "outlet": "CoffeeTalk Magazine",
+   "date": "2026-11-24",
+   "ids": [
+    "KC"
+   ],
+   "rules": [
+    "output-cut"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Katakwi coffee farmers battle drought, call for expanded irrigation",
+   "outlet": "Independent magazine Uganda",
+   "date": "2026-12-06",
+   "ids": [
+    "KC"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Responsible Copper Sourcing and the Supply Gap",
+   "outlet": "Nexans",
+   "date": "2026-11-25",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Silver miners struggle to close persistent supply gap",
+   "outlet": "Mining.com",
+   "date": "2026-11-24",
+   "ids": [
+    "SI"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Copper Supply Crunch: Why Mine Constraints and Electrification Keep the Metal in Focus",
+   "outlet": "kalkine.ca",
+   "date": "2026-12-03",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Copper hits record $14,533/tonne as mine supply falls 1.1% in H1",
+   "outlet": "scanx.trade",
+   "date": "2026-12-04",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "output-cut"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Copper is flashing an AI warning sign, but China’s supply crunch may be telling a different story",
+   "outlet": "AOL.com",
+   "date": "2026-11-28",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Copper Holds Above $12,000 a Tonne as Supply Tightness and China Demand Drive the LME Story",
+   "outlet": "kalkine.ca",
+   "date": "2026-11-30",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "New corn disease leaves more questions than answers",
+   "outlet": "Farm Progress",
+   "date": "2026-12-01",
+   "ids": [
+    "ZC"
+   ],
+   "rules": [
+    "disease"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Heavy Rains, High Fertilizer Prices? Pivot Bio's PROVEN® G3 Offers Corn Growers a Smarter Nitrogen Strategy",
+   "outlet": "Hoosier Ag Today",
+   "date": "2026-11-26",
+   "ids": [
+    "ZC",
+    "FERT"
+   ],
+   "rules": [
+    "flood"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Bt Corn Traits Show Strong Protection Against Key Pests",
+   "outlet": "Farms.com",
+   "date": "2026-12-03",
+   "ids": [
+    "ZC"
+   ],
+   "rules": [
+    "disease"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Oil Prices Pare Gains as Traders Weigh Renewed Middle East Supply Concerns",
+   "outlet": "WSJ",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Crude Oil Tumbles As U.S. Inventory Data Overshadows Concerns Of Gulf Supply Disruptions",
+   "outlet": "Nasdaq",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "outage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil prices rise after Houthis say they attacked Saudi refinery",
+   "outlet": "CNBC",
+   "date": "2026-11-25",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Crude Oil Slumps As Investors Weigh Excess Output Concerns Against Gulf Supply Disruption Worries",
+   "outlet": "Nasdaq",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "outage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Why oil prices have plunged 20% while the Strait of Hormuz is still blocked",
+   "outlet": "Business Insider",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Prices Rise 1.8% as Middle East Supply Concerns and Tanker Attacks Remain in Focus",
+   "outlet": "Yahoo Finance",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint",
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil prices edge lower as rising US supply offsets Strait of Hormuz disruption",
+   "outlet": "The National",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "outage",
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Prices Extend Losses as Rising US Inventories Offset Middle East Supply Concerns",
+   "outlet": "Yahoo Finance",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Crude Oil Prices Soar on Global Supply Concerns",
+   "outlet": "TradingView",
+   "date": "2026-12-01",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Markets Have Become Dangerously Comfortable With Tanker Attacks",
+   "outlet": "Crude Oil Prices Today | OilPrice.com",
+   "date": "2026-12-01",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Prices Edge Lower Despite Mounting Middle East Supply Risks",
+   "outlet": "Crude Oil Prices Today | OilPrice.com",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Brent crude set for nearly 5% weekly loss as supply concerns ease",
+   "outlet": "Anadolu Ajansı",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Oil rises over $1 a barrel on supply concerns, tanker attacks",
+   "outlet": "Arab News",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint",
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Prices Decline as Rising US Inventories Offset Middle East Supply Concerns",
+   "outlet": "Yahoo Finance",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil prices post first monthly loss since June despite Iran war supply risks",
+   "outlet": "Iran International",
+   "date": "2026-11-30",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "WTI Crude Oil Holds Steady Amid Middle East Supply Concerns and Fed Meeting",
+   "outlet": "FXEmpire",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Crude Prices Underpinned by Global Supply Disruptions",
+   "outlet": "TradingView",
+   "date": "2026-12-02",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "outage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Saudi Arabia, Iraq and Russia joins Africa's largest country to defend global oil supplies as maritime disruptions threaten energy markets",
+   "outlet": "Business Insider Africa",
+   "date": "2026-12-02",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "outage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "S&P 500 energy index reaches record high as Brent crude surpasses $117 per barrel amid US-Iran supply fears",
+   "outlet": "Energies Media",
+   "date": "2026-12-06",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Crude oil takes a breather from rally as Persian Gulf attacks slow, U.S. inventories increase",
+   "outlet": "Seeking Alpha",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Oil prices fall as ample supply outweighs Hormuz risks",
+   "outlet": "Yahoo Finance",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Oil prices fall for third session amid supply concerns, US economic worries",
+   "outlet": "Crypto Briefing",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Prices Rebound as Fresh Attacks Renew Middle East Supply Concerns",
+   "outlet": "Moomoo",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint",
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Strait of Hormuz Attacks Push Crude Oil Higher, Revive Supply Concerns",
+   "outlet": "APAC Media",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint",
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Prices Edge Higher as Fresh Tanker Attacks Rattle Markets",
+   "outlet": "Crude Oil Prices Today | OilPrice.com",
+   "date": "2026-12-07",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Strait of Hormuz Crisis Threatens Fertilizer and Fuel Costs for Farmers",
+   "outlet": "AgroLatam",
+   "date": "2026-12-01",
+   "ids": [
+    "FERT"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Sulfur Shortages and Global Shocks Drive Phosphate Fertilizer Prices Higher Ahead of Fall Application",
+   "outlet": "Oklahoma Farm Report",
+   "date": "2026-11-26",
+   "ids": [
+    "FERT"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "EXCLUSIVE | Hormuz Disruptions Raise Fertilizer, Energy Costs for North African Farmers: FAO",
+   "outlet": "DNE Africa",
+   "date": "2026-12-04",
+   "ids": [
+    "FERT"
+   ],
+   "rules": [
+    "outage",
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Huge car bomb was used in Pakistan gold mine attack, regional minister says",
+   "outlet": "Reuters",
+   "date": "2026-12-07",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Gold Price Boom Is Fueling Deadly Disease Outbreaks",
+   "outlet": "The New York Times",
+   "date": "2026-11-29",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "disease"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Deadly attack on Canadian-operated gold mine in Pakistan leaves dozens held hostage",
+   "outlet": "Fox News",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Lawyers Suing Nvidia Seize ‘Gold Mine’ in Huang Senate Testimony",
+   "outlet": "Bloomberg.com",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "At least 13 dead in Indonesia gold mine flood as rescue efforts intensify",
+   "outlet": "Al Jazeera",
+   "date": "2026-11-26",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "flood",
+    "mine"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "3 dead after flood hits an unauthorized gold mine in Indonesia; 23 miners still trapped",
+   "outlet": "ABC News - Breaking News, Latest News and Videos",
+   "date": "2026-11-24",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "flood"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Australian, South African nationals among eight killed in Pakistan's Barrick's gold mine attack",
+   "outlet": "Reuters",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Rescuers search for dozens trapped in flooded Indonesia gold mine",
+   "outlet": "Al Jazeera",
+   "date": "2026-11-25",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "flood"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "At Least 13 Dead After 300-Foot-Deep Illegal Gold Mine Floods as Rescuers Search Tunnels for Trapped Miners",
+   "outlet": "People.com",
+   "date": "2026-11-26",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "flood"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Dozens taken hostage in Pakistan after gunmen attack Canadian gold mine",
+   "outlet": "France 24",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Australian, South African nationals among dead in Pakistan gold mine attack",
+   "outlet": "The Japan Times",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Eight hostages among 16 killed after Pakistan gold mine attack",
+   "outlet": "Sky News",
+   "date": "2026-12-06",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Pakistan accuses India's spy agency of masterminding copper mine attack",
+   "outlet": "BBC",
+   "date": "2026-12-07",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Militants kill 8 in attack at Canadian company Barrick's Pakistan gold mine: officials",
+   "outlet": "CBC",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Australian, South African nationals among eight killed in attack at Barrick gold mine in Pakistan",
+   "outlet": "Elko Daily Free Press",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Gunmen attack copper and gold mine in Pakistan and take foreign hostages, including 2 Australians",
+   "outlet": "The Hill",
+   "date": "2026-12-05",
+   "ids": [
+    "GC",
+    "HG"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Who are the militants behind the attack on Barrick's copper mine in Pakistan?",
+   "outlet": "Reuters",
+   "date": "2026-12-07",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "In Pakistan, militants attacked a huge copper and gold mine; foreigners are among the dead",
+   "outlet": "Українські Національні Новини (УНН)",
+   "date": "2026-12-05",
+   "ids": [
+    "GC",
+    "HG"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Video appears to show hostages taken in attack on Pakistan gold mine",
+   "outlet": "Reuters",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Huge car bomb was used in Pakistan gold mine attack, regional minister says By Reuters",
+   "outlet": "Investing.com",
+   "date": "2026-12-06",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Eight workers killed in gun attack on Pakistan's largest gold mine",
+   "outlet": "Yahoo",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Five killed, 1,000 rescued after attack on gold mine in Pakistan",
+   "outlet": "Yahoo",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Pakistan conveys ‘deepest condolences’ over deaths of 3 foreigners in gold mine attack",
+   "outlet": "Asia News Network",
+   "date": "2026-12-07",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Militants kill eight people and seize hostages in Pakistan gold mine attack",
+   "outlet": "AOL.com",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Militants attack Barrick gold mine in southwest Pakistan, take foreign hostages",
+   "outlet": "Arab News",
+   "date": "2026-12-05",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Congo’s Latest Gold Project | Mongbwalu is at the heart of the Ebola outbreak",
+   "outlet": "Mining.com",
+   "date": "2026-12-03",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "disease"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "YPF, Eni, XRG sanction 12-million tpy Argentina LNG project",
+   "outlet": "Oil & Gas Journal",
+   "date": "2026-11-30",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "sanctions"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "European Gas Falls to Two-Month Low as LNG Supply Floods In and Storage Dwindles",
+   "outlet": "BigGo Finance",
+   "date": "2026-12-04",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "flood"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Edison Yet to Receive LNG Force Majeure Extension From Qatar",
+   "outlet": "Energy Intelligence",
+   "date": "2026-12-04",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "force-majeure"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Qatar Delays North Field West LNG Expansion as Hormuz Crisis Deepens",
+   "outlet": "ChemAnalyst",
+   "date": "2026-12-07",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "3 LNG Shipping Stocks Retail Investors Are Watching After Supply Route Disruptions",
+   "outlet": "Simply Wall St",
+   "date": "2026-12-02",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "outage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Palm Oil Prices Malaysia, 4 Dec 2026: Record Stocks, El Niño Risk",
+   "outlet": "CMB News",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ",
+    "ZL"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Commodity markets: Exchange rate volatility and supply shortage concerns support palm oil and copper prices.",
+   "outlet": "Vietnam.vn",
+   "date": "2026-12-03",
+   "ids": [
+    "HG",
+    "ZL"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Malaysian palm oil mills temporarily halt operations as stocks surge, MPOB says",
+   "outlet": "Traders Union",
+   "date": "2026-12-05",
+   "ids": [
+    "ZL"
+   ],
+   "rules": [
+    "outage"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Ukraine tells Putin to ‘stop complaining’ over oil refinery attacks as Russia promises retaliation",
+   "outlet": "CNBC",
+   "date": "2026-11-25",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine tells Putin to ‘stop complaining’ about oil refinery attacks",
+   "outlet": "The Hill",
+   "date": "2026-11-25",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Nine injured, three critically, after Bangkok oil refinery explosion",
+   "outlet": "BBC",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Yemen’s Houthi rebels attack Saudi Arabia’s largest oil refinery",
+   "outlet": "NBC News",
+   "date": "2026-11-25",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Russia’s Oil Refining Hits Over 20-Year Low After Ukrainian Strikes on at Least 18 Plants",
+   "outlet": "UNITED24 Media",
+   "date": "2026-11-25",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine strikes major Russian oil refinery in Tatarstan, General Staff says",
+   "outlet": "The Kyiv Independent",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Bangkok oil refinery explosion injures at least 9, Thailand company monitoring air quality",
+   "outlet": "Fox News",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine strikes oil refinery in Rostov Oblast, key pipeline hub over 1,300 km from front lines, Defense Ministry says",
+   "outlet": "The Kyiv Independent",
+   "date": "2026-11-28",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Yemen's Houthis claim attack on Saudi Arabia's largest refinery",
+   "outlet": "Reuters",
+   "date": "2026-11-26",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Thailand's Bangchak shuts all units at Bangkok refinery after fire, says 9 workers injured",
+   "outlet": "Reuters",
+   "date": "2026-11-26",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine strikes 2 Russian oil refineries in massive attack on Samara Oblast, General Staff confirms",
+   "outlet": "The Kyiv Independent",
+   "date": "2026-11-25",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike",
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Russian oil refinery in Novoshakhtinsk and Samara oil pumping station come under attack – videos",
+   "outlet": "Українська правда",
+   "date": "2026-11-28",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "One Killed in Samara Region as Ukraine Strikes Oil Refinery",
+   "outlet": "The Moscow Times",
+   "date": "2026-11-25",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "7 wounded by fire at Bangkok oil refinery after explosion",
+   "outlet": "Anadolu Ajansı",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukrainian drones hit oil refinery in Russia's Nizhnekamsk",
+   "outlet": "Ukrinform",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Houthi attack targets oil refinery in southwestern Saudi Arabia: Coalition",
+   "outlet": "Anadolu Ajansı",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine attacks one of Russia’s largest oil refineries with support from Russian resistance movement",
+   "outlet": "Gwara Media",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukrainian Strikes Cut Russia’s Oil Refining to Lowest Level in Over 20 Years",
+   "outlet": "Мілітарний",
+   "date": "2026-11-26",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine and Russian Resistance Strike One of Russia’s Largest Oil Refineries Over 1,000 Km From Front Line",
+   "outlet": "UNITED24 Media",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Spill Reported Near Phillips 66 Refinery in New Jersey",
+   "outlet": "Tasnim",
+   "date": "2026-12-04",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "leak"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "EXCLUSIVE: Russian gasoline output falls 24% in November as drone attacks hit refineries, sources say",
+   "outlet": "Reuters",
+   "date": "2026-12-02",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "output-cut",
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Explosion rocks Bangkok as thick black smoke rises from oil refinery",
+   "outlet": "The Independent",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine’s Drone Strikes Leave Oil-Rich Russia Importing Gasoline From Egypt as Refineries Falter",
+   "outlet": "UNITED24 Media",
+   "date": "2026-11-30",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike",
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Novoshakhtinsk oil refinery's tank farm almost completely destroyed by Ukrainian strikes – media",
+   "outlet": "Ukrinform",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil Spill Reported During Tanker Operations Near Phillips 66 Refinery In Linden",
+   "outlet": "News12 | New Jersey",
+   "date": "2026-12-01",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "leak"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Explosion at Bangkok oil refinery sends giant black smoke plumes into Thai sky",
+   "outlet": "Fox News",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Oil up as tanker attacks and Saudi refinery strike fuel supply concerns",
+   "outlet": "Anadolu Ajansı",
+   "date": "2026-11-27",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike",
+    "chokepoint",
+    "shortage"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "MASSIVE fire, smoke clouds ENGULF oil refinery in Thailand",
+   "outlet": "Fox News",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Ukraine’s Refinery Strikes Leave Russia Facing Record Fuel Bill",
+   "outlet": "Bloomberg",
+   "date": "2026-12-03",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Drones Strike Russia’s Nizhnekamsk Industrial Zone Housing Two Oil Refineries and Petrochemical Facility",
+   "outlet": "Мілітарний",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike",
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Drones hit Novoshakhtinsk oil refinery in Russia’s Rostov region",
+   "outlet": "Around Prague",
+   "date": "2026-11-28",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Strike on Saudi Jazan Refinery Halts Some Operations, Kills One",
+   "outlet": "Bloomberg",
+   "date": "2026-11-26",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "At least nine injured after explosion at major Bangkok oil refinery",
+   "outlet": "The Independent",
+   "date": "2026-11-26",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "An oil refinery in Russia's Tatarstan was hit, sparking a large-scale fire",
+   "outlet": "Українські Національні Новини (УНН)",
+   "date": "2026-11-29",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "fire"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Strikes on oil refineries cut Russian diesel sales threefold",
+   "outlet": "Українська правда",
+   "date": "2026-11-28",
+   "ids": [
+    "CL",
+    "BZ",
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "strike"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Easing Supply Concerns Weigh on Sugar Prices",
+   "outlet": "Nasdaq",
+   "date": "2026-12-07",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "shortage"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Sugar industry warns of falling output as high costs, pests squeeze farmers",
+   "outlet": "Digicast Negros",
+   "date": "2026-11-24",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "disease"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "El Niño tightens the global sugar balance, but soft demand and better crops in Thailand and Mexico cap the upside, says Hedgepoint",
+   "outlet": "ChiniMandi",
+   "date": "2026-12-05",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Sugar output falls short",
+   "outlet": "The Fiji Times",
+   "date": "2026-12-03",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "output-cut"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Higher sugar prices cushion mill profitability despite El Nino threat to cane yields",
+   "outlet": "ChiniMandi",
+   "date": "2026-12-04",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Prolonged El Nino may keep milk, pulses, eggs and meat inflation elevated in India: Report",
+   "outlet": "The Economic Times",
+   "date": "2026-12-03",
+   "ids": [
+    "DC"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Negros sugar millers face modernization squeeze as cane output declines",
+   "outlet": "Traders Union",
+   "date": "2026-11-24",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "output-cut"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Sugar output holds despite record-low cane harvest, drought threatens 2027 season",
+   "outlet": "The Fiji Times",
+   "date": "2026-11-30",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Philippines sugar exports to U.S. remain frozen as output decline tightens supply",
+   "outlet": "Traders Union",
+   "date": "2026-12-03",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "output-cut"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Sugar prices likely to stay high as output falls short of demand, says Shree Renuka",
+   "outlet": "CNBC TV18",
+   "date": "2026-12-02",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "output-cut"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "India’s sugar closing stock may shrink to 2 million tonnes as production falls; El Niño clouding next season outlook too | India News",
+   "outlet": "Hindustan Times",
+   "date": "2026-11-27",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "output-cut",
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Strong El Niño may boost wheat, cut global food supply",
+   "outlet": "Farm Progress",
+   "date": "2026-12-07",
+   "ids": [
+    "ZW",
+    "KE"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Evaluating Wheat Varieties and Disease Pressure at Chickasha Field Day",
+   "outlet": "Oklahoma Farm Report",
+   "date": "2026-12-05",
+   "ids": [
+    "ZW",
+    "KE"
+   ],
+   "rules": [
+    "disease"
+   ],
+   "supplyShock": false
+  },
+  {
+   "title": "Dry Conditions Put Oklahoma Wheat Planting in Wait-and-See Mode",
+   "outlet": "Oklahoma Farm Report",
+   "date": "2026-11-29",
+   "ids": [
+    "ZW",
+    "KE"
+   ],
+   "rules": [
+    "drought"
+   ],
+   "supplyShock": true
+  },
+  {
+   "title": "Black Sea Attacks Threaten Ukraine Grain Exports and 2027 Crops",
+   "outlet": "DTN Progressive Farmer",
+   "date": "2026-11-24",
+   "ids": [
+    "ZC",
+    "ZW",
+    "KE"
+   ],
+   "rules": [
+    "chokepoint"
+   ],
+   "supplyShock": true
+  }
+ ],
+ "relief": [
+  {
+   "title": "Sponsored London Symposium video: FireFly eyes 2029 copper restart at Green Bay",
+   "outlet": "The Northern Miner",
+   "date": "2026-12-04",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Copper Price Rebound May Be Only a Technical Recovery, Weighed Down by Three Pressures; 2027 Surplus Seen at Up to 368,000 Tons",
+   "outlet": "BigGo Finance",
+   "date": "2026-12-01",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "EGA restarts all 404 cells of potline 1 as Al Taweelah smelter restoration reaches 75%",
+   "outlet": "AL Circle",
+   "date": "2026-12-01",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "When Could Capricorn Copper Restart After 29Metals (ASX:29M) Won Final TSF 3 Approval?",
+   "outlet": "Kalkine",
+   "date": "2026-12-01",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "29Metals (ASX:29M) Advances Capricorn Copper Restart With Preliminary Tailings Approval",
+   "outlet": "Kalkine",
+   "date": "2026-12-01",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "First Quantum Readies Panama Copper Mine Restart Amid Environmental Opposition - News and Statistics",
+   "outlet": "IndexBox",
+   "date": "2026-12-07",
+   "ids": [
+    "HG"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Rio Tinto (ASX:RIO): Why the Tiwai Point Restart Puts Aluminium Capacity in Focus",
+   "outlet": "Kalkine",
+   "date": "2026-12-02",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "EGA fully restarts first potline at Al Taweelah aluminium smelter",
+   "outlet": "Utilities Middle East",
+   "date": "2026-12-07",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Wishbone Gold Raises £1.315m at 15p to Advance Red Setter Gold-Copper Project as Trading Resumes",
+   "outlet": "Share Talk",
+   "date": "2026-12-03",
+   "ids": [
+    "GC",
+    "HG"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Coffee Prices Slip on Brazilian Real Weakness and Ample Supplies",
+   "outlet": "TradingView",
+   "date": "2026-12-04",
+   "ids": [
+    "KC"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Fall rains boost LaBelle citrus but hurt tomato crops",
+   "outlet": "Gulfshore Business",
+   "date": "2026-12-03",
+   "ids": [
+    "OJ"
+   ],
+   "rules": [
+    "rain-relief"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "SIMA seeks extension of cotton duty waiver beyond December",
+   "outlet": "The Times of India",
+   "date": "2026-12-06",
+   "ids": [
+    "CT"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "COMMENTARY: China resumes storing crude oil, giving it fuel export options",
+   "outlet": "Reuters",
+   "date": "2026-11-17",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Federal Iraqi pipeline ready to restart Turkey oil exports",
+   "outlet": "Iraq Oil Report",
+   "date": "2026-11-17",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Iraq Resumes Oil Exports via Turkish Pipeline",
+   "outlet": "Egypt Oil & Gas",
+   "date": "2026-11-17",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "China resumes crude stockpiling, leaving room for fuel exports at 3 times prewar margins",
+   "outlet": "investingLive",
+   "date": "2026-11-16",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Iraq Resumes Oil Exports to Mediterranean via Syria Overland Route",
+   "outlet": "Egypt Oil & Gas",
+   "date": "2026-11-15",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Iraq resumes oil exports through rehabilitated Turkish pipeline",
+   "outlet": "Rudaw",
+   "date": "2026-11-17",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "U.S. crude oil jumps on big inventory draw, potential shadow fleet sanctions relief (USO:NYSEARCA)",
+   "outlet": "Seeking Alpha",
+   "date": "2026-10-15",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Oil Drops on Report Saudi Arabia Resumes Crude Exports Through Pipeline",
+   "outlet": "Barron's",
+   "date": "2026-09-28",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Crude Oil Prices Decline As Trump Pauses Iran Attack",
+   "outlet": "MarketForces Africa",
+   "date": "2026-10-09",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Saudi Arabia Set to Restart Ras Tanura Oil Exports as Gulf Flows Rise",
+   "outlet": "Bloomberg",
+   "date": "2026-06-25",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Russian traders restart ship-to-ship crude transfers for Asia",
+   "outlet": "Baird Maritime",
+   "date": "2026-08-28",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Saudi Arabia Is Ramping Up Oil Exports as Gulf Ports Restart",
+   "outlet": "Bloomberg.com",
+   "date": "2026-06-26",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Fiona Dobbins cuts feed waste and raises milk production by 10–15%",
+   "outlet": "Dairy News Today",
+   "date": "2026-12-05",
+   "ids": [
+    "DC"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Aussie milk production rebound revealed",
+   "outlet": "The Weekly Times",
+   "date": "2026-12-03",
+   "ids": [
+    "DC"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Wheat Prices Argentina & Australia, 4 Dec 2026: Bearish on Bigger Crops",
+   "outlet": "CMB News",
+   "date": "2026-12-04",
+   "ids": [
+    "ZW",
+    "KE"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Tyson takes steps to boost beef supply as production reset shows promise",
+   "outlet": "Supply Chain Dive",
+   "date": "2026-12-01",
+   "ids": [
+    "LE",
+    "GF"
+   ],
+   "rules": [
+    "bumper",
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Russia Ramps Up Arctic LNG Shipments to Asia Ahead of EU Ban",
+   "outlet": "Crude Oil Prices Today | OilPrice.com",
+   "date": "2026-12-04",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Russia Raises Arctic LNG Shipments to Asia Ahead of EU Ban",
+   "outlet": "www.tokenpost.com",
+   "date": "2026-12-04",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Jakarta’s Tofu and Tempeh Producers Plan Three-Day Strike Over Soaring Soybean Prices",
+   "outlet": "Jakarta Globe",
+   "date": "2026-12-07",
+   "ids": [
+    "ZS"
+   ],
+   "rules": [
+    "deal"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Soybean quotes in Chicago supported by increased sales to China, but in physical markets, prices are pressured by increased supply",
+   "outlet": "електронна зернова біржа України",
+   "date": "2026-12-04",
+   "ids": [
+    "ZS"
+   ],
+   "rules": [
+    "bumper",
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Last tanker carrying Russian diesel to the U.S. changes destination, resumes voyage after drifting east of New York for over three weeks",
+   "outlet": "https://theins.press/en",
+   "date": "2026-12-02",
+   "ids": [
+    "HO"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Will the Guaracara refinery ever restart?",
+   "outlet": "Trinidad Guardian",
+   "date": "2026-12-03",
+   "ids": [
+    "RB",
+    "HO"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "EGA's Al Taweelah alumina refinery resumes full production",
+   "outlet": "Dubai Eye 103.8",
+   "date": "2026-12-07",
+   "ids": [
+    "RB",
+    "HO",
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Dar reviews wheat import plan; directs smooth export of surplus sugar",
+   "outlet": "Daily Times",
+   "date": "2026-12-06",
+   "ids": [
+    "ZW",
+    "KE",
+    "SB"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Pakistan Committee Reviews Sugarcane Crushing, Surplus Sugar Exports",
+   "outlet": "UrduPoint",
+   "date": "2026-12-06",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "LME alumina price crosses $400/t amidst China's supply glut and overseas tightness. What awaits in 2027?",
+   "outlet": "AL Circle",
+   "date": "2026-12-03",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "WEEKLY: China alumina prices hold softer as output recovers, exports offer limited relief",
+   "outlet": "AL Circle",
+   "date": "2026-12-01",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "EGA restarts first Al Taweelah potline as smelter restoration reaches 75%",
+   "outlet": "The National",
+   "date": "2026-12-01",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "EGA's Al Taweelah Smelter Restoration Reaches 75 Per Cent, With Potline 1 First To Be Fully Restarted",
+   "outlet": "Mena FN",
+   "date": "2026-12-01",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "EGA restarts potline at Al-Taweelah smelter",
+   "outlet": "MEED",
+   "date": "2026-12-01",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Emirates Global Aluminium completes 75% of Al Taweelah smelter restoration, fully restarts first potline",
+   "outlet": "www.wam.ae",
+   "date": "2026-12-01",
+   "ids": [
+    "ALI"
+   ],
+   "rules": [
+    "resume"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Global cocoa surplus jumps to 550,000 tonnes as production rebounds in Côte d’Ivoire and Ghana",
+   "outlet": "Comunicaffe International",
+   "date": "2026-12-01",
+   "ids": [
+    "CC"
+   ],
+   "rules": [
+    "flows-back",
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Coffee prices surged today, December 7th, marking the start of the week, with the market fluctuating and prices holding steady; EU discusses mechanism for lifting sanctions on Russia.",
+   "outlet": "Vietnam.vn",
+   "date": "2026-12-07",
+   "ids": [
+    "KC"
+   ],
+   "rules": [
+    "ban-lifted"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Corn Price US, 3 Dec 2026: Near-Record Crop Pressures Market",
+   "outlet": "CMB News",
+   "date": "2026-12-03",
+   "ids": [
+    "ZC"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Iran war could shatter rising expectations of surplus oil supply in coming months",
+   "outlet": "CNBC",
+   "date": "2026-11-28",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Crude oil outlook: Supply glut may keep prices low despite rising Middle East tensions",
+   "outlet": "The Times of India",
+   "date": "2026-12-06",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Risk-Off Sentiment and Global Glut Fears Pressure Crude Oil Prices",
+   "outlet": "Yahoo Finance",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Crude Prices Decline on Risk-Off Sentiment and Possible Global Surplus",
+   "outlet": "Nasdaq",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Middle East crude oil exports halved again last week, easing expectations of a global crude supply glut",
+   "outlet": "Moomoo",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Iran Boosts Gas Supply with New Projects",
+   "outlet": "Crude Oil Prices Today | OilPrice.com",
+   "date": "2026-12-01",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "bumper",
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Oil prices slip as supply surplus expectations outweigh Middle East tensions",
+   "outlet": "Anadolu Ajansı",
+   "date": "2026-12-03",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Oil prices tick up, but Middle East export surge keeps supply glut concerns alive",
+   "outlet": "The Times of India",
+   "date": "2026-12-01",
+   "ids": [
+    "CL",
+    "BZ"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Ministry of Agriculture Secretary of Administration Rashid Khatori says the Government has rolled out 40 million packs of subsidised seeds, each weighing two kilogrammes and retailing at KSh150, down from KSh300, to support farmers amid climate change challenges.\n\nHe said the initiative, alongside subsidised fertiliser, aims to boost agricultural production, improve farmers' incomes and enhance food security.",
+   "outlet": "Facebook",
+   "date": "2026-12-03",
+   "ids": [
+    "FERT"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "Polish billionaire pours $450 million into Namibia’s oldest operating gold mine as it targets a 33% production increase",
+   "outlet": "Business Insider Africa",
+   "date": "2026-12-07",
+   "ids": [
+    "GC"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Asia spot LNG prices slip to $27 as supply rises; EU storage at decade low",
+   "outlet": "Pipeline and Gas Journal",
+   "date": "2026-12-05",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Cheniere, Enel Extend LNG Deal by 10 Years, Boost Supply to 3.75 MTPA",
+   "outlet": "ChemAnalyst",
+   "date": "2026-12-02",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "bumper",
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "COMMENTARY: LNG glut offers a bargain war-scarred buyers can’t ignore",
+   "outlet": "Reuters",
+   "date": "2026-11-30",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "LNG Glut Is Coming, But Not For A Few Years",
+   "outlet": "Yahoo Finance",
+   "date": "2026-12-02",
+   "ids": [
+    "NG"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Palm Oil Prices Bangladesh, 4 Dec 2026: Imports Boost Supply",
+   "outlet": "CMB News",
+   "date": "2026-12-04",
+   "ids": [
+    "CL",
+    "BZ",
+    "ZL"
+   ],
+   "rules": [
+    "bumper",
+    "flows-back"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Malaysia’s palm oil glut degrades supply, halts mill processing",
+   "outlet": "The Star",
+   "date": "2026-12-02",
+   "ids": [
+    "ZL"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Palm oil drops amid plentiful supply outlook, sluggish demand",
+   "outlet": "Business Recorder",
+   "date": "2026-11-30",
+   "ids": [
+    "ZL"
+   ],
+   "rules": [
+    "glut"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "India's Sugar Output Jumps 41% in Oct-Nov 2026-27 Season",
+   "outlet": "Rediff MoneyWiz",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "India's sugar output rises nearly 40% in first two months of 2026-27 season",
+   "outlet": "Business Standard",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Egypt keen to boost sugar production, achieve self-sufficiency",
+   "outlet": "Egyptian Gazette",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "India's sugar output rises 41% in first two months of 2026/27 season",
+   "outlet": "TradingView",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "India's sugar output jumps 41%, so why is it allowing duty-free imports?",
+   "outlet": "India Today",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "India increases sugar production by 41% since the start of the season",
+   "outlet": "УкрАгроКонсалт",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "India's Sugar Output Jumps 41% in First Two Months of 2026–27 Season",
+   "outlet": "Industry Odisha",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Sugar Price India, 1 Dec 2026: Outlook After Early Output Surge",
+   "outlet": "CMB News",
+   "date": "2026-12-01",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Sugar prices dip 4-5% as Maharashtra, UP supplies rise",
+   "outlet": "The Economic Times",
+   "date": "2026-11-24",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "India needs 3 mn tonnes more sugar imports, says AISTA; seeks duty waiver",
+   "outlet": "Business Standard",
+   "date": "2026-12-04",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "flows-back"
+   ],
+   "supplyRelief": false
+  },
+  {
+   "title": "India’s Sugar Production Rises 41% in Two Months of Season",
+   "outlet": "Indian Cooperative",
+   "date": "2026-12-02",
+   "ids": [
+    "SB"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Syria’s Wheat Production Rises 292% in 2026 - Enab Baladi",
+   "outlet": "Enab Baladi",
+   "date": "2026-12-07",
+   "ids": [
+    "ZW",
+    "KE"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  },
+  {
+   "title": "Wheat Falls Near Two-Week Low on Bigger Crop Expectations",
+   "outlet": "TradingView",
+   "date": "2026-12-07",
+   "ids": [
+    "ZW",
+    "KE"
+   ],
+   "rules": [
+    "bumper"
+   ],
+   "supplyRelief": true
+  }
+ ]
+}

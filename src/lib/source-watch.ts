@@ -134,6 +134,8 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "news-sources-refusals": { source: "News pipeline feeds (press releases, regulators, markets and crypto news)", rule: "manual", connections: ["globenewswire", "prnewswire", "fda-rss", "ftc-rss", "doj-rss", "war-contracts", "nasa-rss", "federal-register", "ecb-press", "nasdaq-rss", "benzinga", "cnbc", "coindesk", "theblock", "decrypt"] },
   // Crypto developer activity (crypto-dev.server.ts): host-keyed; a refused host is not asked again for a day.
   "crypto-dev-refusals": { source: "Crypto developer activity (GitHub and npm)", rule: "day", connections: ["github-api", "npm-downloads"] },
+  // The Commodities supply-shock watch (supply-shock.server.ts): host-keyed; a refusal stops its Google News searches.
+  "supply-shock-refusals": { source: "Google News search (Commodities supply-shock watch)", rule: "manual", connections: ["google-news"] },
 };
 
 /** The newest time found anywhere in a stored record (ISO strings, or epoch milliseconds under a time-like name). */
@@ -397,6 +399,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:sentiment-vix": H72, "feed:sentiment-sce": D40, "feed:sentiment-mastodon": H72,
   // the news pipeline's four groups (2026-12-07): a group's row moves when any of its feeds read something
   "feed:news-press": H72, "feed:news-markets": H72, "feed:news-crypto": H48, "feed:news-regulator": D4,
+  // the Commodities supply-shock watch (2026-12-07): moves on any run that read headlines (searches every 6 hours a topic)
+  "feed:commod-shock-news": H48,
   // politicians' trades (2026-12-07): the House index is read daily but reports arrive in bursts, so three days; the
   // members and seats file daily, ten days before it is called stale
   "feed:congress-house-index": H72, "feed:congress-legislators": D10,

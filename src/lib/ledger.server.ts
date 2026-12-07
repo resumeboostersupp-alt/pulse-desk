@@ -1117,6 +1117,11 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // Forward record 2026-12-07-news-press-events-forward: written after each close from the store, graded from screen_days.
     "news events record": async () => (await import("@/lib/news-pipeline.server")).collectNewsEventsRecord(sql),
     "grade news events": async () => (await import("@/lib/news-pipeline.server")).gradeNewsEventsRecord(sql),
+    // Commodities supply-shock watch (supply-shock.server.ts, 2026-12-07): the news pipeline's stored items and at most
+    // three Google News searches a run through bet-media's reader (each topic every 6 hours, paused for good on a
+    // refusal), plus the forward record 2026-12-07-commodity-shock-headlines-forward; graded from the kept closes only.
+    "supply shock": async (until) => (await import("@/lib/supply-shock.server")).collectSupplyShock(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 3_000)) }),
+    "grade supply shock": async () => (await import("@/lib/supply-shock.server")).gradeSupplyShock(sql),
     // The kept-copy feeds below ask their hosts only when stale, so most runs pass them in no time. They used to run
     // last and were squeezed out of time at the end of long runs (debug 2026-12-07); the steps that read as much as
     // the time left allows and carry the rest over (growth any, analyst-insider, options flow) now come after them.
