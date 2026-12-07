@@ -23,6 +23,7 @@ function fakeGitHub(calls: string[], opts: { refuse?: RegExp; pending?: RegExp }
     calls.push(url);
     if (opts.refuse?.test(url)) return new Response("rate limited", { status: 403 });
     if (opts.pending?.test(url)) return new Response("", { status: 202 });
+    if (/\/commits\?/.test(url)) return /until=/.test(url) ? new Response(JSON.stringify([{}]), { status: 200, headers: { link: '<https://api.github.com/x?page=2>; rel="next", <https://api.github.com/x?page=40>; rel="last"' } }) : json([{ author: { login: "a" } }, { author: { login: "b" } }]);
     if (/stats\/commit_activity/.test(url)) return json(weeks("2026-12-13", (k) => (k >= 38 ? 20 : 10)));
     if (/stats\/contributors/.test(url)) return json([{ author: { login: "a" }, weeks: [{ w: (NOW - 14 * DAY) / 1000, c: 2 }] }]);
     if (/\/releases/.test(url)) return json([{ tag_name: "v1", published_at: "2026-12-01T00:00:00Z" }]);
@@ -36,7 +37,7 @@ function fakeGitHub(calls: string[], opts: { refuse?: RegExp; pending?: RegExp }
 test("collector: keeps to the run's caps, stores what it read, and asks nothing of other hosts", async () => {
   const db: Sql = await migratedDb();
   const calls: string[] = [];
-  const note = await S.collectCryptoDev(db, { now: NOW, fetch: fakeGitHub(calls), budgetMs: 30_000 });
+  const note = await S.collectCryptoDev(db, { now: NOW, fetch: fakeGitHub(calls), budgetMs: 30_000, seed: false });
   assert.match(note, /^crypto dev: GitHub \d+ of \d+ parts read; npm 4 of 4 read/);
   const gh = calls.filter((u) => /api\.github\.com/.test(u));
   const search = gh.filter((u) => /search\/issues/.test(u)).length;
@@ -48,7 +49,7 @@ test("collector: keeps to the run's caps, stores what it read, and asks nothing 
   assert.ok(Object.keys(store.data.repos).length >= 1);
   assert.equal(store.data.repos["bitcoin/bitcoin"].weeks.v.length, 52, "the first main repository's commit weeks are read first");
   // A second run in the same hour carries on with what is due, never past the hour's cap.
-  for (let i = 0; i < 8; i++) await S.collectCryptoDev(db, { now: NOW + i * 60_000, fetch: fakeGitHub(calls), budgetMs: 30_000 });
+  for (let i = 0; i < 8; i++) await S.collectCryptoDev(db, { now: NOW + i * 60_000, fetch: fakeGitHub(calls), budgetMs: 30_000, seed: false });
   const [row2] = await db<{ value: { data: V.DevStore } }>`select value from kv where key = 'feed:crypto-dev'`;
   const h = (typeof row2.value === "string" ? JSON.parse(row2.value) : row2.value).data.hour;
   assert.ok(h.core <= V.HOUR_CAP.core && h.search <= V.HOUR_CAP.search, JSON.stringify(h));
@@ -57,20 +58,20 @@ test("collector: keeps to the run's caps, stores what it read, and asks nothing 
 test("collector: a 202 is remembered as still counting; a refusal pauses GitHub for a day and stops asking", async () => {
   const db: Sql = await migratedDb();
   const calls: string[] = [];
-  const n1 = await S.collectCryptoDev(db, { now: NOW, fetch: fakeGitHub(calls, { pending: /commit_activity/ }), budgetMs: 30_000 });
+  const n1 = await S.collectCryptoDev(db, { now: NOW, fetch: fakeGitHub(calls, { pending: /commit_activity/ }), budgetMs: 30_000, seed: false });
   assert.match(n1, /still being counted/);
   const db2: Sql = await migratedDb();
   const c2: string[] = [];
-  const n2 = await S.collectCryptoDev(db2, { now: NOW, fetch: fakeGitHub(c2, { refuse: /api\.github\.com/ }), budgetMs: 30_000 });
+  const n2 = await S.collectCryptoDev(db2, { now: NOW, fetch: fakeGitHub(c2, { refuse: /api\.github\.com/ }), budgetMs: 30_000, seed: false });
   assert.match(n2, /api\.github\.com answered 403; paused for a day/);
   assert.equal(c2.filter((u) => /github/.test(u)).length, 1, "one refusal, then no more asks");
   assert.equal(c2.filter((u) => /npmjs/.test(u)).length, 0, "nothing else is read in the run that was refused");
   const c3: string[] = [];
-  const n3 = await S.collectCryptoDev(db2, { now: NOW + 3600_000, fetch: fakeGitHub(c3), budgetMs: 30_000 });
+  const n3 = await S.collectCryptoDev(db2, { now: NOW + 3600_000, fetch: fakeGitHub(c3), budgetMs: 30_000, seed: false });
   assert.match(n3, /GitHub paused for a day after answer 403/);
   assert.equal(c3.filter((u) => /github/.test(u)).length, 0);
   const c4: string[] = [];
-  await S.collectCryptoDev(db2, { now: NOW + DAY + 60_000, fetch: fakeGitHub(c4), budgetMs: 30_000 });
+  await S.collectCryptoDev(db2, { now: NOW + DAY + 60_000, fetch: fakeGitHub(c4), budgetMs: 30_000, seed: false });
   assert.ok(c4.some((u) => /github/.test(u)), "a day later the host gets one more try");
 });
 
@@ -105,9 +106,9 @@ test("forward record: written in the week's window from stored weeks and Coinbas
 
 test("page loaders: every coin, the plain answer from the results file, news counts, and the drivers panel's commit sums", async () => {
   const db: Sql = await migratedDb();
-  await S.collectCryptoDev(db, { now: NOW, fetch: fakeGitHub([]), budgetMs: 30_000 });
+  await S.collectCryptoDev(db, { now: NOW, fetch: fakeGitHub([]), budgetMs: 30_000, seed: false });
   await db`insert into news_items (id, source, lane, url, title, title_norm, snippet, published, fetched, tickers, tags, coins, sectors, kinds, dilutive, cluster) values ('n1', 'coindesk', 'crypto', 'https://x/1', 'Solana upgrade wins praise', 'solana upgrade wins praise', '', ${new Date(NOW - DAY).toISOString()}::timestamptz, ${new Date(NOW - DAY).toISOString()}::timestamptz, '{}', '[]'::jsonb, '{SOL}', '{}', '{}', false, 'n1')`;
-  const v = await S.loadCryptoDev({ sql: db, now: NOW });
+  const v = await S.loadCryptoDev({ sql: db, now: NOW, seed: false });
   assert.equal(v.rows.length, CRYPTO_PROJECTS.length);
   assert.match(v.plain.lead, /up or down/);
   assert.ok(v.history && v.history.parts.length === 2);
@@ -115,9 +116,9 @@ test("page loaders: every coin, the plain answer from the results file, news cou
   assert.equal(v.rows.find((r) => r.coin === "PEPE")?.kind, "none");
   const btc = v.rows.find((r) => r.coin === "BTC")!;
   assert.ok(btc.commits12 != null && btc.githubAt);
-  const one = await S.loadCoinDev("BTC-USD", { sql: db, now: NOW });
+  const one = await S.loadCoinDev("BTC-USD", { sql: db, now: NOW, seed: false });
   assert.equal(one?.row.coin, "BTC");
-  assert.equal(await S.loadCoinDev("NOPE", { sql: db, now: NOW }), null);
+  assert.equal(await S.loadCoinDev("NOPE", { sql: db, now: NOW, seed: false }), null);
   const sums = await S.devCommitSums("bitcoin/bitcoin", { sql: db });
   assert.ok(sums.data && sums.data.last4w > 0 && sums.readAt);
   const missing = await S.devCommitSums("nobody/nothing", { sql: db });

@@ -190,7 +190,8 @@ const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : 
  */
 export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budgetMs?: number; deps?: ForwardDeps } = {}): Promise<string> {
   const nowMs = (opts.now ?? new Date()).getTime();
-  const until = nowMs + (opts.budgetMs ?? 20_000);
+  // A wall-clock deadline: nowMs is the session's clock (tests pass a fixed one), the budget is real time.
+  const until = Date.now() + (opts.budgetMs ?? 20_000);
   const deps = opts.deps ?? {};
   const fetcher: Fetcher = deps.fetch ?? ((url, init) => fetch(url, init));
   const markets = deps.markets ?? breakoutForwardList.markets;

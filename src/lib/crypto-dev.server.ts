@@ -54,7 +54,7 @@ class Refused extends Error {
   }
 }
 
-type Answer = { status: number; json: unknown };
+type Answer = { status: number; json: unknown; link?: string | null };
 async function getJson(fetchImpl: typeof fetch, url: string, deadline: number, accept = "application/json"): Promise<Answer | null> {
   const left = deadline - Date.now();
   if (left < 500) return null;
@@ -62,7 +62,7 @@ async function getJson(fetchImpl: typeof fetch, url: string, deadline: number, a
     const res = await fetchImpl(url, { headers: { "User-Agent": FEED_UA, Accept: accept }, signal: AbortSignal.timeout(Math.min(PER_REQUEST_MS, left)) });
     if (REFUSED_STATUS.has(res.status)) throw new Refused(new URL(url).host, res.status);
     if (res.status !== 200) return { status: res.status, json: null };
-    return { status: 200, json: await res.json().catch(() => null) };
+    return { status: 200, json: await res.json().catch(() => null), link: res.headers?.get?.("link") ?? null };
   } catch (e) {
     if (e instanceof Refused) throw e;
     return null;
@@ -72,7 +72,7 @@ async function getJson(fetchImpl: typeof fetch, url: string, deadline: number, a
 const paused = (r: Refusals, host: string, now: number) => !!r[host] && now - Date.parse(r[host].at) < DAY;
 
 /** Reads one part of one repository into the store. Returns the requests made, and whether GitHub was still counting. */
-async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo: string, part: V.Part, now: number, deadline: number): Promise<{ core: number; search: number; pending: boolean; ok: boolean }> {
+export async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo: string, part: V.Part, now: number, deadline: number): Promise<{ core: number; search: number; pending: boolean; ok: boolean }> {
   const r: V.RepoRead = (store.repos[repo] ??= {});
   const at = new Date(now).toISOString();
   const gh = (path: string) => getJson(fetchImpl, `${GITHUB}${path}`, deadline, "application/vnd.github+json");
@@ -83,7 +83,9 @@ async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo: string
   };
   if (part === "search") {
     const since = V.isoDay(now - 30 * DAY);
-    const qs = { prsOpened30: `repo:${repo} is:pr created:>=${since}`, prsMerged30: `repo:${repo} is:pr is:merged merged:>=${since}`, issuesOpened30: `repo:${repo} is:issue created:>=${since}`, issuesClosed30: `repo:${repo} is:issue is:closed closed:>=${since}` };
+    // Search does not follow a renamed repository: ask under its current name where the repository read gave one.
+    const name = r.meta?.v.fullName ?? repo;
+    const qs = { prsOpened30: `repo:${name} is:pr created:>=${since}`, prsMerged30: `repo:${name} is:pr is:merged merged:>=${since}`, issuesOpened30: `repo:${name} is:issue created:>=${since}`, issuesClosed30: `repo:${name} is:issue is:closed closed:>=${since}` };
     const v: Record<string, number | null> = {};
     let n = 0;
     for (const [k, q] of Object.entries(qs)) {
@@ -94,6 +96,31 @@ async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo: string
     if (Object.values(v).every((x) => x == null)) return done(false, 0, n);
     r.search = { at, v: v as NonNullable<V.RepoRead["search"]>["v"] };
     return done(true, 0, n);
+  }
+  if (part === "commits") {
+    // GitHub's commit list for the default branch: every page of the last COUNT_DAYS days (people and count), then one
+    // request whose last-page link is the count of the COUNT_DAYS before.
+    const since = new Date(now - V.COUNT_DAYS * DAY).toISOString(), before = new Date(now - 2 * V.COUNT_DAYS * DAY).toISOString();
+    let n = 0, c84 = 0, capped = false;
+    const people = new Set<string>();
+    for (let page = 1; page <= V.MAX_COMMIT_PAGES; page++) {
+      const a = await gh(`/repos/${repo}/commits?since=${since}&per_page=100&page=${page}`);
+      n++;
+      if (a?.status === 404) { r.missing = at; return done(false, n); }
+      if (a?.status === 409) { c84 = 0; break; } // an empty repository
+      const got = a?.status === 200 ? V.parseCommitPage(a.json) : null;
+      if (!got) return done(false, n);
+      c84 += got.n;
+      for (const x of got.people) people.add(x);
+      if (got.n < 100) break;
+      if (page === V.MAX_COMMIT_PAGES) capped = true;
+    }
+    const b = await gh(`/repos/${repo}/commits?since=${before}&until=${since}&per_page=1`);
+    n++;
+    const p84 = b?.status === 200 && Array.isArray(b.json) ? (V.lastPageOf(b.link) ?? b.json.length) : null;
+    r.missing = null;
+    r.commits = { at, v: { c84, p84, people: [...people].sort(), capped } };
+    return done(true, n);
   }
   const path = part === "meta" ? `/repos/${repo}` : part === "weeks" ? `/repos/${repo}/stats/commit_activity` : part === "contributors" ? `/repos/${repo}/stats/contributors` : `/repos/${repo}/releases?per_page=20`;
   const a = await gh(path);
@@ -129,7 +156,34 @@ async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo: string
   return done(true, 1);
 }
 
-export type CollectDeps = { fetch?: typeof fetch; now?: number; budgetMs?: number };
+/**
+ * The one-time fill of 7 Dec 2026 (crypto-dev-seed.ts, written by scripts/crypto-dev-seed.mjs): the same GitHub and
+ * npm answers, read once from the owner's machine so the table was whole on the day it was fixed instead of after a day
+ * of reading 40 requests an hour. Each part is used only where the store has nothing newer; the collector then
+ * refreshes every part on its usual rotation, oldest first, so the fill ages out within a week.
+ */
+export async function withSeed(store: V.DevStore): Promise<V.DevStore> {
+  type Seed = { repos?: V.DevStore["repos"]; npm?: V.DevStore["npm"] };
+  let seed: Seed | null = null;
+  try {
+    seed = (await import("./crypto-dev-seed.ts")).cryptoDevSeed as Seed;
+  } catch {
+    return store;
+  }
+  store.repos ??= {};
+  store.npm ??= {};
+  const newer = (a: { at: string } | null | undefined, b: { at: string } | null | undefined) => !!a && (!b || a.at > b.at);
+  for (const [repo, sr] of Object.entries(seed?.repos ?? {})) {
+    const r: V.RepoRead = (store.repos[repo] ??= {});
+    for (const k of ["meta", "weeks", "commits", "contributors", "search", "releases"] as const) {
+      if (newer(sr[k] as { at: string } | undefined, r[k] as { at: string } | undefined)) (r as Record<string, unknown>)[k] = sr[k];
+    }
+  }
+  for (const [pkg, sn] of Object.entries(seed?.npm ?? {})) if (newer(sn, store.npm[pkg])) store.npm[pkg] = sn;
+  return store;
+}
+
+export type CollectDeps = { fetch?: typeof fetch; now?: number; budgetMs?: number; /** Tests turn the one-time fill off. */ seed?: boolean };
 
 /** The collector step. Never throws; the note says what was read. */
 export async function collectCryptoDev(sql: Sql, deps: CollectDeps = {}): Promise<string> {
@@ -146,6 +200,7 @@ export async function collectCryptoDev(sql: Sql, deps: CollectDeps = {}): Promis
     const store = kept.data ?? { repos: {}, npm: {} };
     store.repos ??= {};
     store.npm ??= {};
+    if (deps.seed !== false) await withSeed(store);
     const hourStart = new Date(Math.floor(now / 3600_000) * 3600_000).toISOString();
     if (store.hour?.start !== hourStart) store.hour = { start: hourStart, core: 0, search: 0 };
     const notes: string[] = [];
@@ -154,7 +209,7 @@ export async function collectCryptoDev(sql: Sql, deps: CollectDeps = {}): Promis
     // GitHub
     if (paused(refusals, GH_HOST, now)) notes.push(`GitHub paused for a day after answer ${refusals[GH_HOST].status}`);
     else {
-      const plan = V.takeWithinCaps(V.duePlan(ALL_REPOS, store, now), { core: 0, search: 0 }, store.hour);
+      const plan = V.takeWithinCaps(V.duePlan(ALL_REPOS, store, now), { core: 0, search: 0 }, store.hour, store);
       for (const p of plan) {
         if (deadline - Date.now() < 1500) break;
         try {
@@ -369,7 +424,7 @@ export async function newsByCoin(sql: Sql, now: number): Promise<Record<string, 
 }
 
 /** Every coin's developer and community figures, the test's plain answer and the forward record's counts. */
-export async function loadCryptoDev(deps: FeedDeps = {}): Promise<CryptoDevView> {
+export async function loadCryptoDev(deps: FeedDeps & { seed?: boolean } = {}): Promise<CryptoDevView> {
   const now = deps.now ?? Date.now();
   const sql = deps.sql ?? (await (await import("./db.ts")).getSql());
   const [kept, fwd, refusals, history, news] = await Promise.all([
@@ -380,6 +435,9 @@ export async function loadCryptoDev(deps: FeedDeps = {}): Promise<CryptoDevView>
     newsByCoin(sql, now).catch(() => ({}) as Record<string, NonNullable<CoinDevRow["news"]>>),
   ]);
   const store = kept?.data ?? { repos: {}, npm: {} };
+  if (deps.seed !== false) await withSeed(store);
+  store.repos ??= {};
+  store.npm ??= {};
   const devs = CRYPTO_PROJECTS.map((p) => V.coinDev(p, store, now));
   const sc = V.scores(devs);
   const rows: CoinDevRow[] = CRYPTO_PROJECTS.map((p, i) => ({ ...devs[i], name: p.name, sector: p.sector, kind: p.kind, note: p.note, repos: p.repos, npm: p.npm, score: sc[p.coin] ?? null, news: news[p.coin] ?? null }));
@@ -401,7 +459,7 @@ export async function loadCryptoDev(deps: FeedDeps = {}): Promise<CryptoDevView>
 }
 
 /** One coin's row (the coin page), with the same plain answer. */
-export async function loadCoinDev(id: string, deps: FeedDeps = {}): Promise<{ row: CoinDevRow; plain: V.PlainVerdict; history: CryptoDevView["history"]; forward: CryptoDevView["forward"]; notes: string[]; formula: string; ranked: number } | null> {
+export async function loadCoinDev(id: string, deps: FeedDeps & { seed?: boolean } = {}): Promise<{ row: CoinDevRow; plain: V.PlainVerdict; history: CryptoDevView["history"]; forward: CryptoDevView["forward"]; notes: string[]; formula: string; ranked: number } | null> {
   const coin = String(id ?? "").toUpperCase().replace(/-USD$/, "");
   if (!PROJECT_BY_COIN.has(coin)) return null;
   const v = await loadCryptoDev(deps);

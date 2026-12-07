@@ -54,7 +54,7 @@ test("commit weeks: parsed, running week dropped, windows and the flag by the re
 });
 
 test("other GitHub and npm answers", () => {
-  assert.deepEqual(V.parseRepo({ stargazers_count: 10, forks_count: 2, subscribers_count: 3, open_issues_count: 4, pushed_at: "2026-12-01T00:00:00Z", archived: false, default_branch: "main" }), { stars: 10, forks: 2, watchers: 3, openIssues: 4, pushedAt: "2026-12-01T00:00:00Z", archived: false, defaultBranch: "main" });
+  assert.deepEqual(V.parseRepo({ stargazers_count: 10, forks_count: 2, subscribers_count: 3, open_issues_count: 4, pushed_at: "2026-12-01T00:00:00Z", archived: false, default_branch: "main", full_name: "RaoFoundation/subtensor" }), { stars: 10, forks: 2, watchers: 3, openIssues: 4, pushedAt: "2026-12-01T00:00:00Z", archived: false, defaultBranch: "main", fullName: "RaoFoundation/subtensor" });
   assert.equal(V.parseRepo({ message: "Not Found" }), null);
   const now = Date.parse("2026-12-07T00:00:00Z");
   const wk = (daysAgo: number) => Math.floor((now - daysAgo * DAY) / 1000);
@@ -72,17 +72,22 @@ test("other GitHub and npm answers", () => {
 test("the rotation: oldest first, mains first, never past the run's or the hour's caps", () => {
   const now = Date.parse("2026-12-07T12:00:00Z");
   const plan = V.duePlan(["a/main", "b/main", "a/extra"], { repos: {}, npm: {} }, now);
-  assert.equal(plan.length, 15);
+  assert.equal(plan.length, 18);
   assert.equal(plan[0].repo, "a/main");
   // Commit weeks for every repository come first, so the table's main columns fill before the rest.
   assert.deepEqual(plan.slice(0, 3).map((p) => `${p.repo}:${p.part}`), ["a/main:weeks", "b/main:weeks", "a/extra:weeks"]);
   const take = V.takeWithinCaps(plan, { core: 0, search: 0 }, { core: 0, search: 0 });
-  assert.ok(take.reduce((s, p) => s + V.PART_COST[p.part].core, 0) <= V.RUN_CAP.core);
-  assert.ok(take.reduce((s, p) => s + V.PART_COST[p.part].search, 0) <= V.RUN_CAP.search);
+  assert.ok(take.reduce((s, p) => s + V.partCost(p.part).core, 0) <= V.RUN_CAP.core);
+  assert.ok(take.reduce((s, p) => s + V.partCost(p.part).search, 0) <= V.RUN_CAP.search);
+  // A commit count bigger than a run's cap (1,151 recent commits: 12 pages and 1) takes a run to itself, within the hour's cap.
+  const big: V.DevStore = { repos: { "s/agave": { commits: { at: new Date(now - 4 * DAY).toISOString(), v: { c84: 1151, p84: 900, people: [], capped: false } } } }, npm: {} };
+  assert.equal(V.partCost("commits", big, "s/agave").core, 13);
+  assert.deepEqual(V.takeWithinCaps([{ repo: "s/agave", part: "commits" }, { repo: "s/agave", part: "meta" }], { core: 0, search: 0 }, { core: 0, search: 0 }, big).map((p) => p.part), ["commits"]);
+  assert.deepEqual(V.takeWithinCaps([{ repo: "s/agave", part: "commits" }], { core: 0, search: 0 }, { core: 30, search: 0 }, big), []);
   assert.deepEqual(V.takeWithinCaps(plan, { core: 0, search: 0 }, { core: V.HOUR_CAP.core, search: V.HOUR_CAP.search }), []);
   // Fresh parts are not due; a missing repository waits a week; a part GitHub was still counting comes back after the retry wait.
   const at = new Date(now - DAY).toISOString();
-  const fresh = { meta: { at, v: null as never }, weeks: { at, v: [] }, contributors: { at, v: { active: [], listed: 0 } }, search: { at, v: { prsOpened30: 0, prsMerged30: 0, issuesOpened30: 0, issuesClosed30: 0 } }, releases: { at, v: { latest: null, last90: 0 } } };
+  const fresh = { meta: { at, v: null as never }, weeks: { at, v: [] }, commits: { at, v: { c84: 0, p84: 0, people: [], capped: false } }, contributors: { at, v: { active: [], listed: 0 } }, search: { at, v: { prsOpened30: 0, prsMerged30: 0, issuesOpened30: 0, issuesClosed30: 0 } }, releases: { at, v: { latest: null, last90: 0 } } };
   assert.deepEqual(V.duePlan(["x/y"], { repos: { "x/y": fresh }, npm: {} }, now), []);
   assert.deepEqual(V.duePlan(["x/y"], { repos: { "x/y": { missing: at } }, npm: {} }, now), []);
   const pend = V.duePlan(["x/y"], { repos: { "x/y": { ...fresh, pending: { contributors: new Date(now - 60 * 60_000).toISOString() } } }, npm: {} }, now);
@@ -169,4 +174,34 @@ test("the sector heatmap: equal-weight change per group; coins outside the table
   assert.equal(l1.best?.coin, "SOL");
   assert.equal(l1.worst?.coin, "ETH");
   assert.deepEqual(h.groups.map((g) => g.sector), ["Layer 1", "Meme"]);
+});
+
+test("the commit list: a page's commits and people (bots left out), and the count from the last-page link", () => {
+  const page = V.parseCommitPage([
+    { author: { login: "Alice" }, commit: { author: { name: "Alice A" } } },
+    { author: { login: "dependabot[bot]" }, commit: { author: { name: "dependabot[bot]" } } },
+    { author: null, commit: { author: { name: "Bob B" } } },
+  ]);
+  assert.deepEqual(page, { n: 3, people: ["alice", "name:bob b"] });
+  assert.equal(V.parseCommitPage({ message: "x" }), null);
+  assert.equal(V.lastPageOf('<https://api.github.com/repositories/1/commits?since=x&per_page=1&page=2>; rel="next", <https://api.github.com/repositories/1/commits?since=x&per_page=1&page=1151>; rel="last"'), 1151);
+  assert.equal(V.lastPageOf(null), null);
+});
+
+test("the page counts commits from GitHub's list where read; the weekly counter's chart is hidden where it disagrees", () => {
+  const now = Date.parse("2026-12-07T12:00:00Z");
+  const at = new Date(now - DAY).toISOString();
+  const zeros = V.parseCommitActivity(activity(Array.from({ length: 52 }, () => 0)))!;
+  const p = PROJECT_BY_COIN.get("SOL")!;
+  const store: V.DevStore = { repos: { [p.repos[0]]: { weeks: { at, v: zeros }, commits: { at, v: { c84: 1151, p84: 1000, people: ["a", "b", "c"], capped: false } } } }, npm: {} };
+  const d = V.coinDev(p, store, now);
+  assert.equal(d.commits12, 1151);
+  assert.equal(d.commitsPrior12, 1000);
+  assert.equal(d.contributors12, 3);
+  assert.deepEqual(d.weekly, [], "GitHub's weekly counter read 0 against 1,151 counted: no chart rather than a wrong one");
+  assert.ok(Math.abs(d.trend! - 0.151) < 1e-9);
+  // Without the count, the weekly counter is used as before.
+  const old = V.coinDev(p, { repos: { [p.repos[0]]: { weeks: { at, v: zeros } } }, npm: {} }, now);
+  assert.equal(old.commits12, 0);
+  assert.equal(old.weekly.length, 24);
 });

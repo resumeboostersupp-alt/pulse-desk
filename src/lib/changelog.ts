@@ -43,6 +43,16 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Crypto developer table: every column filled, and commits counted one by one",
+    changes: [
+      { kind: "fix", text: "Most of the developer table was dashes: the site reads GitHub without a key, 40 requests an hour, and the full table takes about 400. Every repository and package was read in full once today to fill it, and the usual rotation keeps it fresh from there. People coding, work done, developer following, releases and kit downloads now show for every coin with public code." },
+      { kind: "fix", text: "Commits are now counted one by one from GitHub's commit list, the number GitHub's own site shows. GitHub's weekly counter, which the table used before, read 0 for Solana's main repository against 1,151 real commits in 12 weeks, 0 against 70 for Bitcoin Cash, and 796 against 1,257 for Zcash. People coding is now every person behind those commits, not GitHub's top-100 list, with bots left out. The small weekly chart is hidden where GitHub's counter disagrees with the count." },
+      { kind: "fix", text: "Where some coins looked was also off. Aave, Sky and Uniswap pointed only at finished contracts that barely change, so they looked dead; each now also counts the repository where the work is now (Aave v4, Sky's on-chain changes, Uniswap's contracts). Bittensor's archived library was dropped, and Ethereum's Solidity compiler is read at its new home." },
+      { kind: "data", text: "Coins whose low numbers are real now say so: Arbitrum's public main branch has been quiet since April, and BNB Chain does much of its work on side branches that GitHub's weekly count leaves out. The registered test still reads each coin's original main repository, unchanged." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crypto developer table fills in faster, and no more rows of dashes",
     changes: [
       { kind: "fix", text: "The developers-per-coin table on the Crypto tab showed figures only for Bitcoin and Ethereum: the site read GitHub slowly (24 times an hour) and finished every part of one coin before starting the next. It now reads each coin's weekly commit counts first, at up to 40 reads an hour (GitHub allows 60 without a key), so every coin's coding activity, trend and commits arrive within about an hour or two. Coins not read yet are listed in one line under the table instead of as rows of dashes." },

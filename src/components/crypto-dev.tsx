@@ -73,15 +73,42 @@ type Col = { id: string; label: string; hover: string; get: (r: CoinDevRow) => n
 const COLS: Col[] = [
   { id: "sector", label: "Group", hover: "The kind of project, from the site's reviewed table (Layer 1 chains, Layer 2 networks, DeFi, memecoins, AI and so on).", get: (r) => r.sector, show: (r) => r.sector },
   { id: "score", label: "Coding activity", hover: "How busy the project's public code is, 0 (least) to 100 (most) against the other coins here. Built from commits and people coding in 12 weeks, pull requests merged and issues closed in 30 days, and recent releases. A fact about the code, not about the price.", get: (r) => r.score, show: (r) => (ok(r.score) ? <span className="font-mono">{r.score}</span> : DASH), numeric: true },
-  { id: "trend", label: "Coding trend", hover: "Commits in the last 12 weeks against the 12 weeks before. The small chart shows 24 weeks; the line marks where the last 12 begin. 'Jumped' means up by half or more, the flag the registered test checked.", get: (r) => r.trend, show: (r) => (r.commits12 == null ? DASH : <span className="whitespace-nowrap"><span className={`font-mono ${tone(r.trend)}`}>{signedPct(r.trend)}</span> <Spark xs={r.weekly} />{r.rising ? <span className="ml-1 rounded bg-bg px-1 text-[11px] text-muted">jumped</span> : null}</span>), numeric: true },
-  { id: "commits", label: "Commits, 12 weeks", hover: "Changes saved to the project's main public repositories in the last 12 complete weeks.", get: (r) => r.commits12, show: (r) => <span className="font-mono">{int(r.commits12)}</span>, numeric: true },
-  { id: "people", label: "People coding", hover: "Different people who saved at least one change in the last 12 weeks (GitHub lists each repository's top 100).", get: (r) => r.contributors12, show: (r) => <span className="font-mono">{int(r.contributors12)}</span>, numeric: true },
+  { id: "trend", label: "Coding trend", hover: "Commits in the last 12 weeks (84 days) against the 12 weeks before, counted from GitHub's commit list. 'Jumped' means up by half or more from at least 12, the rule the registered test used (the test itself read GitHub's weekly counter). The small chart is GitHub's weekly counter over 24 weeks, the line marking where the last 12 begin; it is left out where that counter disagrees with the count, as it does for some large repositories.", get: (r) => r.trend, show: (r) => (r.commits12 == null ? DASH : <span className="whitespace-nowrap"><span className={`font-mono ${tone(r.trend)}`}>{signedPct(r.trend)}</span> <Spark xs={r.weekly} />{r.rising ? <span className="ml-1 rounded bg-bg px-1 text-[11px] text-muted">jumped</span> : null}</span>), numeric: true },
+  { id: "commits", label: "Commits, 12 weeks", hover: "Commits on each listed repository's main branch in the last 84 days, counted one by one from GitHub's commit list (the number GitHub's own site shows), added up across the repositories listed for the coin (see its note). A + means more than 2,000 in one repository, so the figure is a floor.", get: (r) => r.commits12, show: (r) => <span className="font-mono">{int(r.commits12)}{r.peopleFloor ? "+" : ""}</span>, numeric: true },
+  { id: "people", label: "People coding", hover: "Different people who made at least one of those commits in the last 84 days, each GitHub account counted once across the coin's repositories; automated accounts (bots) left out.", get: (r) => r.contributors12, show: (r) => <span className="font-mono">{int(r.contributors12)}{r.peopleFloor ? "+" : ""}</span>, numeric: true },
   { id: "work", label: "Work done, 30 days", hover: "Pull requests merged plus issues closed in the last 30 days, across the project's listed repositories.", get: (r) => (ok(r.prsMerged30) || ok(r.issuesClosed30) ? (r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0) : null), show: (r) => (ok(r.prsMerged30) || ok(r.issuesClosed30) ? <span className="font-mono" title={`${int(r.prsMerged30)} pull requests merged, ${int(r.issuesClosed30)} issues closed; ${int(r.prsOpened30)} and ${int(r.issuesOpened30)} opened`}>{int((r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0))}</span> : DASH), numeric: true },
-  { id: "stars", label: "Developer following", hover: "Stars on the project's GitHub repositories: a rough size of the developer community that follows it.", get: (r) => r.stars, show: (r) => <span className="font-mono">{count(r.stars)}</span>, numeric: true },
+  { id: "prs", label: "Pull requests, 30 days", hover: "Proposed code changes in the last 30 days: how many were opened, and how many were accepted (merged) into the project, across its listed repositories.", get: (r) => r.prsOpened30, show: (r) => (ok(r.prsOpened30) || ok(r.prsMerged30) ? <span className="whitespace-nowrap font-mono" title={`${int(r.prsOpened30)} opened, ${int(r.prsMerged30)} merged`}>{int(r.prsOpened30)} <span className="text-muted">opened</span> · {int(r.prsMerged30)} <span className="text-muted">in</span></span> : DASH), numeric: true },
+  { id: "issues", label: "Issues, 30 days", hover: "Problems and requests filed by users and developers in the last 30 days, and how many were closed, across the project's listed repositories. Many new issues is a sign of use as much as of trouble.", get: (r) => r.issuesOpened30, show: (r) => (ok(r.issuesOpened30) || ok(r.issuesClosed30) ? <span className="whitespace-nowrap font-mono" title={`${int(r.issuesOpened30)} opened, ${int(r.issuesClosed30)} closed`}>{int(r.issuesOpened30)} <span className="text-muted">new</span> · {int(r.issuesClosed30)} <span className="text-muted">closed</span></span> : DASH), numeric: true },
+  { id: "push", label: "Last code change", hover: "The last time anything was pushed to any of the coin's listed repositories (GitHub's pushed_at; any branch).", get: (r) => r.lastPush, show: (r) => (r.lastPush ? <span className="whitespace-nowrap text-xs">{dayOnly(r.lastPush)}</span> : DASH) },
+  { id: "stars", label: "Developer following", hover: "Stars on the project's GitHub repositories: a rough size of the developer community that follows it.", get: (r) => r.stars, show: (r) => (ok(r.stars) ? <span className="whitespace-nowrap font-mono" title={`${int(r.stars)} stars, ${int(r.forks)} forks (copies developers made to build on), ${int(r.watchers)} watching`}>{count(r.stars)} <span className="text-muted">★</span> · {count(r.forks)} <span className="text-muted">forks</span></span> : DASH), numeric: true },
   { id: "npm", label: "Kit downloads, 28 days", hover: "Downloads of the developer kits the project publishes on npm, last 28 days, with the change against the 28 days before. Build servers count too, so it is a rough sign of use.", get: (r) => r.npmLast28, show: (r) => (ok(r.npmLast28) ? <span className="whitespace-nowrap font-mono">{count(r.npmLast28)} <span className={tone(r.npmTrend)}>{signedPct(r.npmTrend)}</span></span> : DASH), numeric: true },
   { id: "news", label: "News, 7 days", hover: "Distinct stories naming the coin in the site's news feeds (CoinDesk, The Block, Decrypt and others) in 7 days, and their tone over 14 days by the site's word list. Untested as a signal.", get: (r) => r.news?.stories7 ?? null, show: (r) => (r.news ? <span className="whitespace-nowrap"><span className="font-mono">{r.news.stories7}</span> <span className="text-xs text-muted">{r.news.tone === DASH ? "" : r.news.tone}</span></span> : DASH), numeric: true },
-  { id: "release", label: "Last release", hover: "The newest published release on the project's listed repositories.", get: (r) => r.lastRelease?.at ?? null, show: (r) => (r.lastRelease ? <span className="whitespace-nowrap text-xs" title={`${r.lastRelease.repo} ${r.lastRelease.tag}`}>{dayOnly(r.lastRelease.at)}</span> : DASH) },
+  { id: "release", label: "Last release", hover: "The newest published release on the project's listed repositories, and how many were published in the last 90 days.", get: (r) => r.lastRelease?.at ?? null, show: (r) => (r.lastRelease ? <span className="whitespace-nowrap text-xs" title={`${r.lastRelease.repo} ${r.lastRelease.tag}`}>{dayOnly(r.lastRelease.at)}{ok(r.releases90) && r.releases90 > 0 ? <span className="text-muted"> · {r.releases90} in 90 days</span> : null}</span> : DASH) },
 ];
+
+/** The table in a few plain lines: how much work across all coins, and who stands out (facts about code, not price). */
+function DevSummary({ rows }: { rows: CoinDevRow[] }) {
+  const coded = rows.filter((r) => r.kind !== "none" && ok(r.commits12));
+  if (coded.length < 3) return null;
+  const total = coded.reduce((s, r) => s + (r.commits12 ?? 0), 0);
+  const people = coded.reduce((s, r) => s + (r.contributors12 ?? 0), 0);
+  const by = (f: (r: CoinDevRow) => number | null, n = 3) => coded.filter((r) => ok(f(r))).sort((a, b) => f(b)! - f(a)!).slice(0, n);
+  const busiest = by((r) => r.commits12);
+  const rising = by((r) => ((r.commitsPrior12 ?? 0) >= 12 ? r.trend : null));
+  const falling = by((r) => ((r.commitsPrior12 ?? 0) >= 12 && ok(r.trend) ? -r.trend : null));
+  const quiet = coded.filter((r) => (r.commits12 ?? 0) === 0).map((r) => r.coin);
+  const list = (xs: CoinDevRow[], f: (r: CoinDevRow) => string) => xs.map((r) => `${r.coin} (${f(r)})`).join(", ");
+  return (
+    <ul className="mt-3 grid gap-1 rounded-lg border border-border bg-bg px-3 py-2 text-sm sm:grid-cols-2">
+      <li><span className="text-muted">Across {coded.length} coins, last 12 weeks: </span><span className="font-mono">{int(total)}</span> commits by <span className="font-mono">{int(people)}</span> people (a person on two coins counts twice).</li>
+      <li><span className="text-muted">Busiest: </span>{list(busiest, (r) => `${int(r.commits12)} commits`)}</li>
+      {rising.length > 0 && <li><span className="text-muted">Coding picked up most: </span><span className="text-up">{list(rising, (r) => signedPct(r.trend))}</span></li>}
+      {falling.length > 0 && <li><span className="text-muted">Coding slowed most: </span><span className="text-down">{list(falling, (r) => signedPct(r.trend))}</span></li>}
+      {quiet.length > 0 && <li className="sm:col-span-2"><span className="text-muted">No commits on the main branch in 12 weeks: </span>{quiet.join(", ")} (finished or quiet public code; see each coin's note)</li>}
+      <li className="sm:col-span-2 text-xs text-muted">These describe the code, not the price: the registered test found coding activity does not reliably call the price (see the answer above).</li>
+    </ul>
+  );
+}
 
 export function CryptoDevTable() {
   const fetchView = useServerFn(loadCryptoDevView);
@@ -126,6 +153,7 @@ export function CryptoDevTable() {
           <div className="mt-2">
             <PlainAnswer plain={view.plain} />
           </div>
+          <DevSummary rows={all} />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a coin, e.g. SOL" aria-label="Find a coin" className="w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />
             <span className="text-xs text-muted">
@@ -145,7 +173,7 @@ export function CryptoDevTable() {
             </div>
           </Fold>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[900px] text-left text-sm">
+            <table className="w-full min-w-[1200px] text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
                   <th className="py-1 pr-2 font-normal">Coin</th>
@@ -164,7 +192,7 @@ export function CryptoDevTable() {
                   <tr key={r.coin} className="border-t border-border align-middle">
                     <td className="py-1 pr-2">
                       <a className="font-mono font-semibold underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(`${r.coin}-USD`)}&k=crypto&n=${encodeURIComponent(r.name)}`}>{r.coin}</a>
-                      <span className="ml-1 text-xs text-muted">{r.name}</span>
+                      <span className="ml-1 text-xs text-muted" title={r.repos.length ? `Code read: ${r.repos.join(", ")}. ${r.note}.` : r.note}>{r.name}</span>
                     </td>
                     {r.kind === "none" ? (
                       <>
@@ -202,7 +230,7 @@ export function CryptoDevTable() {
               <p>
                 The forward record (2026-12-07-crypto-dev-forward) writes the same flag each week before the outcome, from the week of {dayOnly(view.forward.first)}: {view.forward.rows} coin-weeks written, {view.forward.graded30} graded at 30 days and {view.forward.graded90} at 90, {view.forward.missed} missed. {view.forward.judged ? `Judged: ${view.forward.judged}.` : "Nothing judged yet; it decides at 26 weeks with 90-day outcomes or on 31 Dec 2027."}
               </p>
-              <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time, commit weeks every 3 days and the rest weekly), npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
+              <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time without a key: commit counts and weeks every 3 days, the rest weekly; every repository was read in full once on 7 Dec 2026 to fill the table, and the rotation refreshes it from there). Commits and people are counted from GitHub's commit list, because GitHub's weekly counter read 0 for some large repositories (Solana's Agave: 0 against 1,151 that day, npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
             </div>
           </Fold>
         </>
@@ -230,7 +258,7 @@ export function CoinDevCard({ id, name }: { id: string; name: string }) {
             <>
               <p className="text-sm">
                 {v.row.commits12 == null ? (
-                  <>GitHub's weekly counts for {v.row.repos.join(", ")} have not been read yet.</>
+                  <>GitHub's commit counts for {v.row.repos.join(", ")} have not been read yet.</>
                 ) : (
                   <>
                     {int(v.row.commits12)} commits in the last 12 weeks against {int(v.row.commitsPrior12)} in the 12 before (<span className={tone(v.row.trend)}>{signedPct(v.row.trend)}</span>
@@ -239,7 +267,7 @@ export function CoinDevCard({ id, name }: { id: string; name: string }) {
                 )}
               </p>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
-                <div><dt className="text-xs text-muted" title="Different people who saved a change in the last 12 weeks">People coding, 12 weeks</dt><dd className="font-mono">{int(v.row.contributors12)}</dd></div>
+                <div><dt className="text-xs text-muted" title="Different people (GitHub accounts, bots left out) who made a commit in the last 84 days">People coding, 12 weeks</dt><dd className="font-mono">{int(v.row.contributors12)}</dd></div>
                 <div><dt className="text-xs text-muted" title="Pull requests merged and issues closed in 30 days">Work done, 30 days</dt><dd className="font-mono">{ok(v.row.prsMerged30) || ok(v.row.issuesClosed30) ? `${int(v.row.prsMerged30)} merged · ${int(v.row.issuesClosed30)} closed` : DASH}</dd></div>
                 <div><dt className="text-xs text-muted" title="Stars on the project's repositories: a rough size of the developer community">Developer following</dt><dd className="font-mono">{count(v.row.stars)} stars · {count(v.row.forks)} forks</dd></div>
                 <div><dt className="text-xs text-muted">Last release</dt><dd className="text-xs">{v.row.lastRelease ? `${v.row.lastRelease.tag}, ${dayOnly(v.row.lastRelease.at)}` : DASH}</dd></div>

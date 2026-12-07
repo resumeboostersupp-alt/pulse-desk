@@ -73,7 +73,7 @@ export const eligibleOf = (w: Windows) => w.c12 + w.p12 >= ELIGIBLE_MIN;
 export const flagOf = (w: Windows) => w.p12 >= FLAG_FLOOR && w.c12 >= FLAG_RATIO * w.p12;
 export const fallingOf = (w: Windows) => w.p12 >= FLAG_FLOOR && w.c12 <= FALL_RATIO * w.p12;
 
-export type RepoMeta = { stars: number | null; forks: number | null; watchers: number | null; openIssues: number | null; pushedAt: string | null; archived: boolean; defaultBranch: string | null };
+export type RepoMeta = { stars: number | null; forks: number | null; watchers: number | null; openIssues: number | null; pushedAt: string | null; archived: boolean; defaultBranch: string | null; /** The repository's current owner/name (GitHub forwards renamed ones; its search does not). */ fullName?: string | null };
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** GET /repos/{r}. Null without a numeric star count. */
@@ -88,6 +88,7 @@ export function parseRepo(json: unknown): RepoMeta | null {
     pushedAt: typeof r.pushed_at === "string" ? r.pushed_at : null,
     archived: r.archived === true,
     defaultBranch: typeof r.default_branch === "string" ? r.default_branch : null,
+    fullName: typeof r.full_name === "string" ? r.full_name : null,
   };
 }
 
@@ -104,6 +105,33 @@ export function parseContributors(json: unknown, nowMs: number, weeks = 12): { a
     if (n > 0) active.push(login.toLowerCase());
   }
   return { active: active.sort(), listed: (json as unknown[]).length };
+}
+
+/** How many days the page's commit count covers (12 weeks), and the most pages of 100 commits read for it. */
+export const COUNT_DAYS = 84;
+export const MAX_COMMIT_PAGES = 20;
+
+/**
+ * One page of GET /repos/{r}/commits: the commits on it and the people who made them (the GitHub account, lowercased;
+ * the author's name where a commit has no account). Bots (accounts ending in "[bot]") are left out of the people, not of
+ * the count. Null on any odd shape.
+ */
+export function parseCommitPage(json: unknown): { n: number; people: string[] } | null {
+  if (!Array.isArray(json)) return null;
+  const people: string[] = [];
+  for (const c of json as Array<Record<string, unknown>>) {
+    const login = (c?.author as { login?: unknown } | null)?.login;
+    const name = ((c?.commit as { author?: { name?: unknown } } | undefined)?.author?.name);
+    if (typeof login === "string") { if (!/\[bot\]$/i.test(login)) people.push(login.toLowerCase()); }
+    else if (typeof name === "string" && name.trim() && !/\[bot\]$|^dependabot|^github-actions/i.test(name.trim())) people.push(`name:${name.trim().toLowerCase()}`);
+  }
+  return { n: json.length, people };
+}
+
+/** The last page number in a Link header (the count of items when per_page=1), or null when there is no "last" link. */
+export function lastPageOf(link: string | null | undefined): number | null {
+  const m = /[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(link ?? "");
+  return m ? Number(m[1]) : null;
 }
 
 /** GET /search/issues: total_count, or null. */
@@ -144,6 +172,14 @@ export type RepoRead = {
   contributors?: Stamped<{ active: string[]; listed: number }>;
   search?: Stamped<{ prsOpened30: number | null; prsMerged30: number | null; issuesOpened30: number | null; issuesClosed30: number | null }>;
   releases?: Stamped<{ latest: { tag: string; at: string } | null; last90: number }>;
+  /**
+   * Commits on the default branch in the last COUNT_DAYS days and the COUNT_DAYS before, counted from GitHub's commit list
+   * (the number GitHub's own site shows), and the people who made the recent ones. GitHub's weekly counter (`weeks`)
+   * reads 0 for some large repositories (Solana's Agave: 0 against 1,151 on 7 Dec 2026), so the page counts this way;
+   * the registered test keeps reading `weeks`, as written down. `capped`: more than MAX_COMMIT_PAGES pages, so the count
+   * and the people are a floor.
+   */
+  commits?: Stamped<{ c84: number; p84: number | null; people: string[]; capped: boolean }>;
   /** GitHub answered 404 (moved or removed): shown as such until the table is fixed. */
   missing?: string | null;
   /** The last 202 (still counting) per part, so the part is asked again soon. */
@@ -152,12 +188,12 @@ export type RepoRead = {
 export type NpmRead = Stamped<{ last28: number; prior28: number; end: string }> & { missing?: boolean } | null;
 export type DevStore = { repos: Record<string, RepoRead>; npm: Record<string, NpmRead>; hour?: { start: string; core: number; search: number } };
 
-export type Part = "meta" | "weeks" | "contributors" | "search" | "releases";
+export type Part = "meta" | "weeks" | "commits" | "contributors" | "search" | "releases";
 /** How often each part is read again: the commit weeks every 3 days (the forward record needs each week soon after it ends), the rest weekly. */
-export const REFRESH_DAYS: Record<Part, number> = { weeks: 3, meta: 7, contributors: 7, search: 7, releases: 7 };
+export const REFRESH_DAYS: Record<Part, number> = { weeks: 3, commits: 3, meta: 7, contributors: 7, search: 7, releases: 7 };
 /** A part GitHub was still counting (202) is asked again after this long. */
 export const PENDING_RETRY_MS = 30 * 60_000;
-export const PART_COST: Record<Part, { core: number; search: number }> = { meta: { core: 1, search: 0 }, weeks: { core: 1, search: 0 }, contributors: { core: 1, search: 0 }, search: { core: 0, search: 4 }, releases: { core: 1, search: 0 } };
+export const PART_COST: Record<Part, { core: number; search: number }> = { meta: { core: 1, search: 0 }, weeks: { core: 1, search: 0 }, commits: { core: 3, search: 0 }, contributors: { core: 1, search: 0 }, search: { core: 0, search: 4 }, releases: { core: 1, search: 0 } };
 /** Per collector run, and per clock hour, at most this many GitHub requests (the unauthenticated limits are 60 core an hour and 10 search a minute). */
 // GitHub allows 60 core requests an hour to a reader without a key; the site keeps 20 spare (owner 2026-12-07: the
 // table sat empty for hours at 24 an hour).
@@ -179,20 +215,29 @@ export function duePlan(repos: readonly string[], store: DevStore, nowMs: number
       if (age >= REFRESH_DAYS[part] * DAY || pend) out.push({ repo, part, age: pend ? Infinity : age, order });
     }
   });
-  // Oldest first; among equals, every repository's commit weeks before anything else (they fill the table's main
-  // columns), then repository order (main repositories come first).
-  const weeksFirst = (p: Part) => (p === "weeks" ? 0 : 1);
+  // Oldest first; among equals, every repository's commit weeks, then its commit count, before anything else (they fill
+  // the table's main columns), then repository order (main repositories come first).
+  const weeksFirst = (p: Part) => (p === "weeks" ? 0 : p === "commits" ? 1 : 2);
   return out
     .sort((a, b) => (b.age !== a.age ? b.age - a.age : weeksFirst(a.part) - weeksFirst(b.part) || a.order - b.order))
     .map(({ repo, part }) => ({ repo, part }));
 }
 
-/** The plan cut to this run's and this hour's caps. */
-export function takeWithinCaps(plan: ReadonlyArray<{ repo: string; part: Part }>, used: { core: number; search: number }, hour: { core: number; search: number }) {
+/** The requests a part will take: the commit count reads one page per 100 recent commits (as last counted) plus one. */
+export function partCost(part: Part, store?: DevStore, repo?: string): { core: number; search: number } {
+  if (part !== "commits") return PART_COST[part];
+  const last = repo ? store?.repos[repo]?.commits?.v.c84 : undefined;
+  return { core: last == null ? PART_COST.commits.core : Math.min(MAX_COMMIT_PAGES, Math.max(1, Math.ceil((last + 1) / 100))) + 1, search: 0 };
+}
+
+/** The plan cut to this run's and this hour's caps. A part bigger than a whole run's cap may take a run to itself. */
+export function takeWithinCaps(plan: ReadonlyArray<{ repo: string; part: Part }>, used: { core: number; search: number }, hour: { core: number; search: number }, store?: DevStore) {
   const out: Array<{ repo: string; part: Part }> = [];
   let core = used.core, search = used.search, hc = hour.core, hs = hour.search;
   for (const p of plan) {
-    const c = PART_COST[p.part];
+    const c = partCost(p.part, store, p.repo);
+    const alone = core === 0 && search === 0 && c.core > RUN_CAP.core;
+    if (alone && hc + c.core <= HOUR_CAP.core) { out.push(p); core += c.core; hc += c.core; continue; }
     if (core + c.core > RUN_CAP.core || search + c.search > RUN_CAP.search || hc + c.core > HOUR_CAP.core || hs + c.search > HOUR_CAP.search) continue;
     out.push(p);
     core += c.core; search += c.search; hc += c.core; hs += c.search;
@@ -213,6 +258,8 @@ export type CoinDev = {
   /** The 24 weeks (all repos summed), oldest first, for the small chart. */
   weekly: number[];
   contributors12: number | null;
+  /** True when a repository had more recent commits than the reader pages through, so commits and people are floors. */
+  peopleFloor: boolean;
   stars: number | null;
   forks: number | null;
   watchers: number | null;
@@ -238,26 +285,48 @@ const oldest = (xs: Array<string | null | undefined>) => xs.filter((x): x is str
 /** One coin's figures from the store: commits from the main repository's weeks plus the others', the rest summed or unioned. */
 export function coinDev(p: CoinProject, store: DevStore, nowMs: number): CoinDev {
   const reads = p.repos.map((r) => [r, store.repos[r] ?? {}] as const);
-  const gaps = reads.filter(([, r]) => r.missing || !r.weeks).map(([repo, r]) => (r.missing ? `${repo} not found on GitHub` : `${repo} not read yet`));
+  const gaps = reads.filter(([, r]) => r.missing || (!r.weeks && !r.commits)).map(([repo, r]) => (r.missing ? `${repo} not found on GitHub` : `${repo} not read yet`));
   // Commit weeks summed over the repositories that have them, aligned by week.
   const byWeek = new Map<string, number>();
   for (const [, r] of reads) for (const w of completeWeeks(r.weeks?.v ?? [], nowMs)) byWeek.set(w.week, (byWeek.get(w.week) ?? 0) + w.total);
   const weeks = [...byWeek.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([, n]) => n);
-  const w = weeks.length >= 24 ? windowsAt(weeks, weeks.length - 1) : null;
+  // The 12-week counts per repository: GitHub's commit list where read, its weekly counter otherwise.
+  let c12: number | null = null, p12: number | null = null, counterAgrees = true, anyCounted = false;
+  for (const [, r] of reads) {
+    const ww = completeWeeks(r.weeks?.v ?? [], nowMs).map((x) => x.total);
+    const fromWeeks = ww.length >= 24 ? windowsAt(ww, ww.length - 1) : null;
+    const counted = r.commits?.v;
+    if (counted) {
+      anyCounted = true;
+      c12 = (c12 ?? 0) + counted.c84;
+      p12 = counted.p84 == null || p12 === -1 ? -1 : (p12 ?? 0) + counted.p84;
+      // The weekly counter is shown as the small chart only where it tells the same story as the count.
+      if (fromWeeks && Math.abs(fromWeeks.c12 - counted.c84) > Math.max(10, 0.4 * counted.c84)) counterAgrees = false;
+      if (!fromWeeks) counterAgrees = false;
+    } else if (fromWeeks) {
+      c12 = (c12 ?? 0) + fromWeeks.c12;
+      p12 = p12 === -1 ? -1 : (p12 ?? 0) + fromWeeks.p12;
+    }
+  }
+  const w = c12 != null && p12 != null && p12 >= 0 ? { c12, p12 } : null;
   const people = new Set<string>();
   let anyPeople = false;
-  for (const [, r] of reads) if (r.contributors) { anyPeople = true; for (const l of r.contributors.v.active) people.add(l); }
+  for (const [, r] of reads) {
+    if (r.commits) { anyPeople = true; for (const l of r.commits.v.people) people.add(l); }
+    else if (r.contributors) { anyPeople = true; for (const l of r.contributors.v.active) people.add(l); }
+  }
   const rel = reads.flatMap(([repo, r]) => (r.releases?.v.latest ? [{ ...r.releases.v.latest, repo }] : [])).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
   const npm = p.npm.map((k) => store.npm[k]).filter((x): x is NonNullable<NpmRead> => !!x && !!x.v);
   const n28 = sum(npm.map((x) => x!.v.last28)), p28 = sum(npm.map((x) => x!.v.prior28));
   return {
     coin: p.coin,
-    commits12: w?.c12 ?? null,
+    commits12: c12,
     commitsPrior12: w?.p12 ?? null,
     trend: w && w.p12 > 0 ? w.c12 / w.p12 - 1 : null,
     rising: w ? flagOf(w) : null,
     falling: w ? fallingOf(w) : null,
-    weekly: weeks.slice(-24),
+    weekly: anyCounted && !counterAgrees ? [] : weeks.slice(-24),
+    peopleFloor: reads.some(([, r]) => r.commits?.v.capped) ,
     contributors12: anyPeople ? people.size : null,
     stars: sum(reads.map(([, r]) => r.meta?.v.stars)),
     forks: sum(reads.map(([, r]) => r.meta?.v.forks)),
@@ -271,7 +340,7 @@ export function coinDev(p: CoinProject, store: DevStore, nowMs: number): CoinDev
     lastPush: reads.map(([, r]) => r.meta?.v.pushedAt ?? null).filter((x): x is string => !!x).sort().pop() ?? null,
     npmLast28: n28,
     npmTrend: n28 != null && p28 != null && p28 > 0 ? n28 / p28 - 1 : null,
-    githubAt: oldest(reads.flatMap(([, r]) => [r.weeks?.at, r.meta?.at])),
+    githubAt: oldest(reads.flatMap(([, r]) => [r.commits?.at ?? r.weeks?.at, r.meta?.at])),
     npmAt: oldest(npm.map((x) => x!.at)),
     gaps,
   };
