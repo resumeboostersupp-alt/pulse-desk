@@ -22,6 +22,16 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Short squeeze and Drivers: one plain answer per stock, and both answers tested",
+    changes: [
+      { kind: "model", text: "A rebuilt short-squeeze score (days to cover, whether short sales are a growing share of daily trading, a breakout on double volume, and a recent volume surge), written down before any result and tested on 2023-2026: the stocks it calls \"likely\" reached +25% within 10 sessions after costs 7.5% of the time against 2.6% for all stocks on the same dates, in both halves (t 5.7 and 5.1). It finds big moves both ways, not which way: the same stocks also fell 25% more often (4.5% against 1.7%). Today's listed companies only." },
+      { kind: "data", text: "New free data for it: FINRA's daily short-sale volume files, 1,381 sessions back to 2021, read once from FINRA's public file server (no key, no refusal)." },
+      { kind: "feature", text: "Every stock row now says \"Short squeeze: likely / unlikely / not enough data\" with its chance and how far to trust it, and the squeeze stages read in words (\"stage 2 of 5: short sellers piling in, price and volume picking up\") instead of codes; the codes, every input with its source and date, and squeeze-v2's own tested chance are in the ⓘ beside it. Empty columns (borrow fee, short interest over float) are gone from the squeeze table." },
+      { kind: "model", text: "The Drivers line was tested as a weighted model (each reading counted by its own earlier record). It failed at 5 and 20 sessions: it did not call the direction better than the base rate, and the side it called trailed the same-day average after costs. So rows now say \"Drivers: lean up · failed its test, description only\" in the normal colour, and the counts, readings and weights are in the ⓘ." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crypto developer table fills in faster, and no more rows of dashes",
     changes: [
       { kind: "fix", text: "The developers-per-coin table on the Crypto tab showed figures only for Bitcoin and Ethereum: the site read GitHub slowly (24 times an hour) and finished every part of one coin before starting the next. It now reads each coin's weekly commit counts first, at up to 40 reads an hour (GitHub allows 60 without a key), so every coin's coding activity, trend and commits arrive within about an hour or two. Coins not read yet are listed in one line under the table instead of as rows of dashes." },

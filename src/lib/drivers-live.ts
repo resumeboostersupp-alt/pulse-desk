@@ -25,6 +25,7 @@ import {
   type Horizon,
 } from "./drivers.ts";
 import { readingsHistory } from "./drivers-readings-results.ts";
+import type { DriversCall } from "./drivers-weighted.ts";
 
 // ------------------------------------------------------------------ inputs
 
@@ -599,6 +600,8 @@ export type Strip = {
   squeezeScore: number | null;
   dilution90: boolean | null;
   outlook5: OutlookLine | null;
+  /** The weighted lean (2026-12-07-drivers-weighted-history), set by the panel; absent where not computed. */
+  call?: DriversCall | null;
   /** The readings behind the counts, for the hover card: one group per independent signal (readings that move together
    *  count once), and the market-wide readings that are shown but never counted. */
   detail: { bull: Reading[][]; bear: Reading[][]; marketWide: Reading[]; mixed: Reading[][] };
