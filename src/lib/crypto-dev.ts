@@ -116,7 +116,7 @@ export const MAX_COMMIT_PAGES = 20;
  * the author's name where a commit has no account). Bots (accounts ending in "[bot]") are left out of the people, not of
  * the count. Null on any odd shape.
  */
-export function parseCommitPage(json: unknown): { n: number; people: string[] } | null {
+export function parseCommitPage(json: unknown): { n: number; people: string[]; byPerson: Record<string, number> } | null {
   if (!Array.isArray(json)) return null;
   const people: string[] = [];
   for (const c of json as Array<Record<string, unknown>>) {
@@ -125,8 +125,14 @@ export function parseCommitPage(json: unknown): { n: number; people: string[] } 
     if (typeof login === "string") { if (!/\[bot\]$/i.test(login)) people.push(login.toLowerCase()); }
     else if (typeof name === "string" && name.trim() && !/\[bot\]$|^dependabot|^github-actions/i.test(name.trim())) people.push(`name:${name.trim().toLowerCase()}`);
   }
-  return { n: json.length, people };
+  const byPerson: Record<string, number> = {};
+  for (const x of people) byPerson[x] = (byPerson[x] ?? 0) + 1;
+  return { n: json.length, people: [...new Set(people)], byPerson };
 }
+
+/** The most active people and their commit counts, most first (kept to `n` so the store stays small). */
+export const topPeople = (byPerson: Record<string, number>, n = 10): Array<[string, number]> =>
+  Object.entries(byPerson).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n);
 
 /** The last page number in a Link header (the count of items when per_page=1), or null when there is no "last" link. */
 export function lastPageOf(link: string | null | undefined): number | null {
@@ -179,7 +185,7 @@ export type RepoRead = {
    * the registered test keeps reading `weeks`, as written down. `capped`: more than MAX_COMMIT_PAGES pages, so the count
    * and the people are a floor.
    */
-  commits?: Stamped<{ c84: number; p84: number | null; people: string[]; capped: boolean }>;
+  commits?: Stamped<{ c84: number; p84: number | null; people: string[]; capped: boolean; /** The ten most active people's commit counts (bots left out). */ top?: Array<[string, number]> }>;
   /** GitHub answered 404 (moved or removed): shown as such until the table is fixed. */
   missing?: string | null;
   /** The last 202 (still counting) per part, so the part is asked again soon. */
@@ -260,6 +266,10 @@ export type CoinDev = {
   contributors12: number | null;
   /** True when a repository had more recent commits than the reader pages through, so commits and people are floors. */
   peopleFloor: boolean;
+  /** Share of the 12 weeks' commits (by people, bots left out) made by the three most active people; null until read. */
+  top3Share: number | null;
+  /** Each listed repository on its own: commits and people in 12 weeks, last push, stars, and whether GitHub knows it. */
+  repoDetail: Array<{ repo: string; commits12: number | null; people: number | null; lastPush: string | null; stars: number | null; archived: boolean; missing: boolean; at: string | null }>;
   stars: number | null;
   forks: number | null;
   watchers: number | null;
@@ -281,6 +291,20 @@ export type CoinDev = {
 
 const sum = (xs: Array<number | null | undefined>) => (xs.some((x) => x != null) ? xs.reduce<number>((s, x) => s + (x ?? 0), 0) : null);
 const oldest = (xs: Array<string | null | undefined>) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
+
+/** The top three people's share of the commits made by people, across a coin's repositories (null unless every repository with a commit count has its top list). */
+export function top3Of(reads: ReadonlyArray<RepoRead>): number | null {
+  const counted = reads.filter((r) => r.commits);
+  if (!counted.length || counted.some((r) => !r.commits!.v.top)) return null;
+  const by = new Map<string, number>();
+  for (const r of counted) for (const [who, n] of r.commits!.v.top!) by.set(who, (by.get(who) ?? 0) + n);
+  // The total by people: the ten listed per repository cover nearly all of a small project; for a large one the
+  // denominator is the full count less bots, approximated by the repository's commit count (bots are rare there).
+  const total = counted.reduce((s, r) => s + r.commits!.v.c84, 0);
+  if (total <= 0) return null;
+  const top3 = [...by.values()].sort((a, b) => b - a).slice(0, 3).reduce((s, x) => s + x, 0);
+  return Math.min(1, top3 / total);
+}
 
 /** One coin's figures from the store: commits from the main repository's weeks plus the others', the rest summed or unioned. */
 export function coinDev(p: CoinProject, store: DevStore, nowMs: number): CoinDev {
@@ -326,6 +350,12 @@ export function coinDev(p: CoinProject, store: DevStore, nowMs: number): CoinDev
     rising: w ? flagOf(w) : null,
     falling: w ? fallingOf(w) : null,
     weekly: anyCounted && !counterAgrees ? [] : weeks.slice(-24),
+    top3Share: top3Of(reads.map(([, r]) => r)),
+    repoDetail: reads.map(([repo, r]) => {
+      const ww = completeWeeks(r.weeks?.v ?? [], nowMs).map((x) => x.total);
+      const fw = ww.length >= 24 ? windowsAt(ww, ww.length - 1) : null;
+      return { repo, commits12: r.commits?.v.c84 ?? fw?.c12 ?? null, people: r.commits ? r.commits.v.people.length : r.contributors ? r.contributors.v.active.length : null, lastPush: r.meta?.v.pushedAt ?? null, stars: r.meta?.v.stars ?? null, archived: !!r.meta?.v.archived, missing: !!r.missing, at: r.commits?.at ?? r.weeks?.at ?? null };
+    }),
     peopleFloor: reads.some(([, r]) => r.commits?.v.capped) ,
     contributors12: anyPeople ? people.size : null,
     stars: sum(reads.map(([, r]) => r.meta?.v.stars)),
@@ -360,6 +390,30 @@ export function rawScore(d: Pick<CoinDev, "commits12" | "contributors12" | "prsM
   if (d.commits12 == null) return null;
   return 0.4 * Math.log1p(d.commits12) + 0.3 * Math.log1p(d.contributors12 ?? 0) + 0.2 * Math.log1p((d.prsMerged30 ?? 0) + (d.issuesClosed30 ?? 0)) + 0.1 * ((d.releases90 ?? 0) > 0 ? 3 : 0);
 }
+/** Rank by score, 1 = most active; ties broken by coin code so the rank is stable. */
+export function ranksOf(sc: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  Object.entries(sc).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).forEach(([coin], i) => { out[coin] = i + 1; });
+  return out;
+}
+
+export type RankStore = { days: Record<string, Record<string, number>> };
+/** Today's ranks written once a day; 90 days kept. */
+export function withRanksOf(store: RankStore | null, day: string, ranks: Record<string, number>): RankStore {
+  const days = { ...(store?.days ?? {}) };
+  if (!days[day] && Object.keys(ranks).length) days[day] = ranks;
+  for (const d of Object.keys(days).sort().slice(0, -90)) delete days[d];
+  return { days };
+}
+/** The snapshot to compare against: the newest one at least 7 days old, else the oldest one at least a day old. */
+export function rankBefore(store: RankStore | null, today: string): { day: string; ranks: Record<string, number> } | null {
+  const ds = Object.keys(store?.days ?? {}).filter((d) => d < today).sort();
+  if (!ds.length) return null;
+  const weekAgo = isoDay(dayMs(today) - 7 * DAY);
+  const pick = ds.filter((d) => d <= weekAgo).pop() ?? ds[0];
+  return { day: pick, ranks: store!.days[pick] };
+}
+
 export function scores(rows: ReadonlyArray<Pick<CoinDev, "coin" | "commits12" | "contributors12" | "prsMerged30" | "issuesClosed30" | "releases90">>): Record<string, number> {
   const raws = rows.map((r) => [r.coin, rawScore(r)] as const).filter((x): x is readonly [string, number] => x[1] != null);
   const out: Record<string, number> = {};

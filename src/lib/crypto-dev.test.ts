@@ -182,7 +182,7 @@ test("the commit list: a page's commits and people (bots left out), and the coun
     { author: { login: "dependabot[bot]" }, commit: { author: { name: "dependabot[bot]" } } },
     { author: null, commit: { author: { name: "Bob B" } } },
   ]);
-  assert.deepEqual(page, { n: 3, people: ["alice", "name:bob b"] });
+  assert.deepEqual(page, { n: 3, people: ["alice", "name:bob b"], byPerson: { alice: 1, "name:bob b": 1 } });
   assert.equal(V.parseCommitPage({ message: "x" }), null);
   assert.equal(V.lastPageOf('<https://api.github.com/repositories/1/commits?since=x&per_page=1&page=2>; rel="next", <https://api.github.com/repositories/1/commits?since=x&per_page=1&page=1151>; rel="last"'), 1151);
   assert.equal(V.lastPageOf(null), null);
@@ -204,4 +204,23 @@ test("the page counts commits from GitHub's list where read; the weekly counter'
   const old = V.coinDev(p, { repos: { [p.repos[0]]: { weeks: { at, v: zeros } } }, npm: {} }, now);
   assert.equal(old.commits12, 0);
   assert.equal(old.weekly.length, 24);
+});
+
+test("how concentrated the work is, and the rank and its move", () => {
+  const at = "2026-12-07T00:00:00Z";
+  const c = (c84: number, top?: Array<[string, number]>) => ({ commits: { at, v: { c84, p84: 0, people: [], capped: false, top } } });
+  // 100 commits: a 40, b 30, c 20, d 10 -> the top three made 90%.
+  assert.equal(V.top3Of([c(100, [["a", 40], ["b", 30], ["c", 20], ["d", 10]])]), 0.9);
+  // Across two repositories one person's commits add up.
+  assert.equal(V.top3Of([c(50, [["a", 30], ["b", 20]]), c(50, [["a", 30], ["e", 10], ["f", 10]])]), 0.9, "a: 60, b: 20, then e or f: 10, so 90 of 100");
+  assert.equal(V.top3Of([c(50, [["a", 30]]), c(50)]), null, "a repository without its top list leaves the share unknown");
+  assert.deepEqual(V.topPeople({ a: 1, b: 5, c: 5 }, 2), [["b", 5], ["c", 5]]);
+  assert.deepEqual(V.ranksOf({ X: 50, Y: 90, Z: 50 }), { Y: 1, X: 2, Z: 3 });
+  let rs = V.withRanksOf(null, "2026-11-28", { A: 2, B: 1 });
+  rs = V.withRanksOf(rs, "2026-12-06", { A: 1, B: 2 });
+  rs = V.withRanksOf(rs, "2026-12-06", { A: 9 });
+  assert.deepEqual(rs.days["2026-12-06"], { A: 1, B: 2 }, "a day is written once");
+  assert.equal(V.rankBefore(rs, "2026-12-07")?.day, "2026-11-28", "the newest snapshot at least a week old");
+  assert.equal(V.rankBefore({ days: { "2026-12-06": { A: 1 } } }, "2026-12-07")?.day, "2026-12-06", "else the oldest at least a day old");
+  assert.equal(V.rankBefore({ days: { "2026-12-07": { A: 1 } } }, "2026-12-07"), null);
 });

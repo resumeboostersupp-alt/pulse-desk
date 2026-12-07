@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Crypto developer section: who carries the work, rank moves, sectors, each repository",
+    changes: [
+      { kind: "feature", text: "Two new columns: commits per person, and the share of the 12 weeks' commits made by the three most active people (red at 80% or more: the work rests on a few people)." },
+      { kind: "feature", text: "Every coin's rank by coding activity is saved once a day, and the table and the ranking show how it moved (▲ up, ▼ down) against a week before, once there is a week of history." },
+      { kind: "feature", text: "The ranking gains a By sector view (commits and people per sector, and each sector's busiest coin), and each row opens (▸) to show every repository on its own: commits, people, stars, last code change and when it was read, with a link to the code." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Bets and sports tabs: plain leads, finished games set aside, fixes",
     changes: [
       { kind: "fix", text: "Kalshi, Polymarket and Both exchanges: \"Closing in the next 24h\" and \"Highest volume\" no longer fill up with markets priced 1.5¢ or less or 98.5¢ or more (mostly games already over and waiting to settle); the board says how many it left out, and they are still in the full list. \"Biggest movers\" leaves out quotes more than 10¢ wide, where one stray trade looked like a 70-point move." },

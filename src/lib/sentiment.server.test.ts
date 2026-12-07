@@ -45,7 +45,9 @@ async function storeOcc(sql: Sql, day: string, fetchedAt: string) {
 const rss = (titles: string[], now: number) =>
   `<?xml version="1.0"?><rss><channel>${titles.map((t, i) => `<item><title>${t}</title><link>https://news.test/${encodeURIComponent(t)}/${i}</link><pubDate>${new Date(now - (i + 1) * 3600_000).toUTCString()}</pubDate></item>`).join("")}</channel></rss>`;
 
-function fakeFeed(opts: { refuseOn?: string; calls?: string[] } = {}): Fetcher {
+// Headlines are dated just before the run's clock (`at`), never by the machine's clock: a run dated before the
+// machine's time would otherwise see them as future headlines and leave them out.
+function fakeFeed(opts: { refuseOn?: string; calls?: string[]; at?: Date } = {}): Fetcher {
   return async (url) => {
     const s = new URL(url).searchParams.get("s")!;
     opts.calls?.push(s);
@@ -53,7 +55,7 @@ function fakeFeed(opts: { refuseOn?: string; calls?: string[] } = {}): Fetcher {
     const n = idx(s);
     // Even-numbered stocks get good headlines, odd ones bad.
     const titles = n % 2 === 0 ? [`${s} beats estimates`, `${s} wins contract`, `${s} raises guidance`] : [`${s} misses`, `${s} faces probe`, `${s} plunges`];
-    return new Response(rss(titles, Date.now()), { status: 200, headers: { "content-type": "application/rss+xml" } });
+    return new Response(rss(titles, opts.at ? opts.at.getTime() : Date.now()), { status: 200, headers: { "content-type": "application/rss+xml" } });
   };
 }
 
@@ -64,7 +66,7 @@ test("the step reads the top fifth inside the window, writes the session's recor
   await storeOcc(sql, DAY, "2026-12-07T21:30:00.000Z");
   const calls: string[] = [];
   const now = new Date("2026-12-07T22:00:00.000Z");
-  const note = await collectSentiment(sql, { now, budgetMs: 60_000, deps: deps({ fetch: fakeFeed({ calls }) }) });
+  const note = await collectSentiment(sql, { now, budgetMs: 60_000, deps: deps({ fetch: fakeFeed({ calls, at: now }) }) });
   assert.match(note, /test wrote 2026-12-07: 10 of 10 top-fifth read, 5 with good headlines/);
   // Top fifth of 50 = S40..QBX, all gradable; then the bottom fifth's gradable (none: S0..QAJ are not on the $1B list).
   assert.deepEqual(calls.slice(0, 10).sort(), gradable.slice(30).sort());
@@ -74,7 +76,7 @@ test("the step reads the top fifth inside the window, writes the session's recor
   assert.equal(row.detail.candidates, 10);
   assert.equal(row.detail.b.length, 10);
   // A second run in the window writes nothing new and reads nothing again.
-  await collectSentiment(sql, { now: new Date("2026-12-07T23:00:00.000Z"), deps: deps({ fetch: fakeFeed({ calls }) }) });
+  await collectSentiment(sql, { now: new Date("2026-12-07T23:00:00.000Z"), deps: deps({ fetch: fakeFeed({ calls, at: new Date("2026-12-07T23:00:00.000Z") }) }) });
   assert.equal(calls.length, 10);
   const [n] = await sql<{ n: number }>`select count(*)::int as n from estimates where kind = ${DAY_KIND}`;
   assert.equal(n.n, 1);
@@ -90,15 +92,15 @@ test("a refusal is recorded in the shared record and stops every later read; a s
   await storeOcc(sql, DAY, "2026-12-07T21:30:00.000Z");
   const calls: string[] = [];
   // Reads go highest call share first: indexes 49, 48, then 47 refuses.
-  const note = await collectSentiment(sql, { now: new Date("2026-12-07T22:00:00.000Z"), budgetMs: 60_000, deps: deps({ fetch: fakeFeed({ calls, refuseOn: "QBV" }) }) });
+  const note = await collectSentiment(sql, { now: new Date("2026-12-07T22:00:00.000Z"), budgetMs: 60_000, deps: deps({ fetch: fakeFeed({ calls, refuseOn: "QBV", at: new Date("2026-12-07T22:00:00.000Z") }) }) });
   assert.match(note, /stopped/);
   assert.deepEqual(calls, ["QBX", "QBW", "QBV"]);
   const [ref] = await sql<{ value: Record<string, { status: number }> }>`select value from kv where key = ${SHARED_REFUSAL_KEY}`;
   assert.equal(ref.value["feeds.finance.yahoo.com"].status, 429);
-  await collectSentiment(sql, { now: new Date("2026-12-07T23:00:00.000Z"), deps: deps({ fetch: fakeFeed({ calls }) }) });
+  await collectSentiment(sql, { now: new Date("2026-12-07T23:00:00.000Z"), deps: deps({ fetch: fakeFeed({ calls, at: new Date("2026-12-07T23:00:00.000Z") }) }) });
   assert.equal(calls.length, 3);
   // After the window shuts (13:30 UTC on the next session) the record is written with the two read.
-  const shut = await collectSentiment(sql, { now: new Date("2026-12-08T14:00:00.000Z"), deps: deps({ fetch: fakeFeed({ calls }) }) });
+  const shut = await collectSentiment(sql, { now: new Date("2026-12-08T14:00:00.000Z"), deps: deps({ fetch: fakeFeed({ calls, at: new Date("2026-12-08T14:00:00.000Z") }) }) });
   assert.match(shut, /2 of 10 top-fifth read/);
   assert.equal(calls.length, 3);
 });
@@ -106,11 +108,11 @@ test("a refusal is recorded in the shared record and stops every later read; a s
 test("before the first day nothing is written; a session missed entirely is recorded as missed", async () => {
   const sql = await memoryDb();
   await storeOcc(sql, "2026-12-04", "2026-12-04T21:30:00.000Z");
-  const early = await collectSentiment(sql, { now: new Date("2026-12-04T22:00:00.000Z"), deps: deps({ fetch: fakeFeed() }) });
+  const early = await collectSentiment(sql, { now: new Date("2026-12-04T22:00:00.000Z"), deps: deps({ fetch: fakeFeed({ at: new Date("2026-12-04T22:00:00.000Z") }) }) });
   assert.match(early, /starts with the 2026-12-07 session/);
   await storeOcc(sql, DAY, "2026-12-07T21:30:00.000Z");
   await storeOcc(sql, "2026-12-08", "2026-12-08T21:30:00.000Z");
-  const note = await collectSentiment(sql, { now: new Date("2026-12-08T22:00:00.000Z"), budgetMs: 60_000, deps: deps({ fetch: fakeFeed() }) });
+  const note = await collectSentiment(sql, { now: new Date("2026-12-08T22:00:00.000Z"), budgetMs: 60_000, deps: deps({ fetch: fakeFeed({ at: new Date("2026-12-08T22:00:00.000Z") }) }) });
   assert.match(note, /1 missed session recorded as missed/);
   const rows = await sql<{ slot: string; detail: SentimentDay }>`select slot, detail from estimates where kind = ${DAY_KIND} order by slot`;
   assert.deepEqual(rows.map((r) => r.slot), [DAY, "2026-12-08"]);
@@ -120,7 +122,7 @@ test("before the first day nothing is written; a session missed entirely is reco
 test("grading waits for the exit close in screen_days, then grades once and keeps the tally", async () => {
   const sql = await memoryDb();
   await storeOcc(sql, DAY, "2026-12-07T21:30:00.000Z");
-  await collectSentiment(sql, { now: new Date("2026-12-07T22:00:00.000Z"), budgetMs: 60_000, deps: deps({ fetch: fakeFeed() }) });
+  await collectSentiment(sql, { now: new Date("2026-12-07T22:00:00.000Z"), budgetMs: 60_000, deps: deps({ fetch: fakeFeed({ at: new Date("2026-12-07T22:00:00.000Z") }) }) });
   const { entry, exit } = entryExit(DAY);
   const before = await gradeSentiment(sql, new Date(`${entry}T22:00:00Z`));
   assert.match(before, /0 graded/);

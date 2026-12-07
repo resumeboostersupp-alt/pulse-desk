@@ -26,6 +26,7 @@ import { ALL_NPM, ALL_REPOS, CRYPTO_PROJECTS, PROJECT_BY_COIN, type CoinProject 
 export const STORE_KEY = "feed:crypto-dev";
 export const REFUSALS_KEY = "crypto-dev-refusals";
 export const FORWARD_KEY = "crypto-dev-forward";
+export const RANKS_KEY = "crypto-dev-ranks";
 const GITHUB = "https://api.github.com";
 const GH_HOST = "api.github.com";
 const NPM_HOST = "api.npmjs.org";
@@ -104,6 +105,7 @@ export async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo:
     const since = new Date(now - V.COUNT_DAYS * DAY).toISOString(), before = new Date(now - 2 * V.COUNT_DAYS * DAY).toISOString();
     let n = 0, c84 = 0, capped = false;
     const people = new Set<string>();
+    const byPerson: Record<string, number> = {};
     for (let page = 1; page <= V.MAX_COMMIT_PAGES; page++) {
       const a = await gh(`/repos/${repo}/commits?since=${since}&per_page=100&page=${page}`);
       n++;
@@ -113,6 +115,7 @@ export async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo:
       if (!got) return done(false, n);
       c84 += got.n;
       for (const x of got.people) people.add(x);
+      for (const [who, k] of Object.entries(got.byPerson)) byPerson[who] = (byPerson[who] ?? 0) + k;
       if (got.n < 100) break;
       if (page === V.MAX_COMMIT_PAGES) capped = true;
     }
@@ -120,7 +123,7 @@ export async function readPart(fetchImpl: typeof fetch, store: V.DevStore, repo:
     n++;
     const p84 = b?.status === 200 && Array.isArray(b.json) ? (V.lastPageOf(b.link) ?? b.json.length) : null;
     r.missing = null;
-    r.commits = { at, v: { c84, p84, people: [...people].sort(), capped } };
+    r.commits = { at, v: { c84, p84, people: [...people].sort(), capped, top: V.topPeople(byPerson) } };
     return done(true, n);
   }
   const path = part === "meta" ? `/repos/${repo}` : part === "weeks" ? `/repos/${repo}/stats/commit_activity` : part === "contributors" ? `/repos/${repo}/stats/contributors` : `/repos/${repo}/releases?per_page=20`;
@@ -256,6 +259,17 @@ export async function collectCryptoDev(sql: Sql, deps: CollectDeps = {}): Promis
       notes.push(due.length ? `npm ${npmRead} of ${due.length} read` : "npm up to date");
     }
     if (refusedNow) notes.push(refusedNow);
+    // Today's ranking, once a day, so the page can say how a coin's rank moved.
+    try {
+      const day = V.isoDay(now);
+      const kept = await readKv<V.RankStore>(sql, RANKS_KEY).catch(() => null);
+      if (!kept?.days?.[day]) {
+        const ranks = V.ranksOf(V.scores(CRYPTO_PROJECTS.map((p) => V.coinDev(p, store, now))));
+        await writeKv(sql, RANKS_KEY, V.withRanksOf(kept, day, ranks));
+      }
+    } catch {
+      notes.push("ranking not written");
+    }
     await writeKv(sql, STORE_KEY, { at: read || npmRead ? new Date(now).toISOString() : kept.at, data: store });
     if (refusedNow || lifted) await writeKv(sql, REFUSALS_KEY, refusals);
     // The forward record, from the store and the kept Coinbase candles.
@@ -377,6 +391,10 @@ export async function devCommitSums(repo: string, deps: FeedDeps = {}): Promise<
 // ------------------------------------------------------------------ the page view
 
 export type CoinDevRow = V.CoinDev & {
+  rank: number | null;
+  /** The rank on an earlier day (rankWasDay), to show the move; null without an earlier snapshot. */
+  rankWas: number | null;
+  rankWasDay: string | null;
   name: string;
   sector: CoinProject["sector"];
   kind: CoinProject["kind"];
@@ -444,12 +462,13 @@ export async function newsByCoin(sql: Sql, now: number): Promise<Record<string, 
 export async function loadCryptoDev(deps: FeedDeps & { seed?: boolean } = {}): Promise<CryptoDevView> {
   const now = deps.now ?? Date.now();
   const sql = deps.sql ?? (await (await import("./db.ts")).getSql());
-  const [kept, fwd, refusals, history, news] = await Promise.all([
+  const [kept, fwd, refusals, history, news, rankStore] = await Promise.all([
     readKv<Kept>(sql, STORE_KEY).catch(() => null),
     readKv<V.ForwardStore>(sql, FORWARD_KEY).catch(() => null),
     readKv<Refusals>(sql, REFUSALS_KEY).catch(() => null),
     historyResults(),
     newsByCoin(sql, now).catch(() => ({}) as Record<string, NonNullable<CoinDevRow["news"]>>),
+    readKv<V.RankStore>(sql, RANKS_KEY).catch(() => null),
   ]);
   const store = kept?.data ?? { repos: {}, npm: {} };
   if (deps.seed !== false) await withSeed(store);
@@ -457,7 +476,9 @@ export async function loadCryptoDev(deps: FeedDeps & { seed?: boolean } = {}): P
   store.npm ??= {};
   const devs = CRYPTO_PROJECTS.map((p) => V.coinDev(p, store, now));
   const sc = V.scores(devs);
-  const rows: CoinDevRow[] = CRYPTO_PROJECTS.map((p, i) => ({ ...devs[i], name: p.name, sector: p.sector, kind: p.kind, note: p.note, repos: p.repos, npm: p.npm, score: sc[p.coin] ?? null, news: news[p.coin] ?? null }));
+  const rk = V.ranksOf(sc);
+  const before = V.rankBefore(rankStore, V.isoDay(now));
+  const rows: CoinDevRow[] = CRYPTO_PROJECTS.map((p, i) => ({ ...devs[i], rank: rk[p.coin] ?? null, rankWas: before?.ranks[p.coin] ?? null, rankWasDay: before?.day ?? null, name: p.name, sector: p.sector, kind: p.kind, note: p.note, repos: p.repos, npm: p.npm, score: sc[p.coin] ?? null, news: news[p.coin] ?? null }));
   const notes: string[] = [];
   for (const host of [GH_HOST, NPM_HOST]) if (refusals?.[host] && paused(refusals, host, now)) notes.push(`${host} turned a request down (answer ${refusals[host].status}) at ${refusals[host].at.slice(0, 16).replace("T", " ")} UTC, so the site is not asking it again for a day; the figures shown are the last ones read.`);
   if (!kept?.data || !Object.keys(store.repos).length) notes.push("The collector has not read GitHub yet; it reads a few repositories each run, so the table fills over about a day.");

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { WideTable } from "@/components/ui/wide-table";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
@@ -77,6 +77,8 @@ const COLS: Col[] = [
   { id: "trend", label: "Coding trend", hover: "Commits in the last 12 weeks (84 days) against the 12 weeks before, counted from GitHub's commit list. 'Jumped' means up by half or more from at least 12, the rule the registered test used (the test itself read GitHub's weekly counter). The small chart is GitHub's weekly counter over 24 weeks, the line marking where the last 12 begin; it is left out where that counter disagrees with the count, as it does for some large repositories.", get: (r) => r.trend, show: (r) => (r.commits12 == null ? DASH : <span className="whitespace-nowrap"><span className={`font-mono ${tone(r.trend)}`}>{signedPct(r.trend)}</span> <Spark xs={r.weekly} />{r.rising ? <span className="ml-1 rounded bg-bg px-1 text-[11px] text-muted">jumped</span> : null}</span>), numeric: true },
   { id: "commits", label: "Commits, 12 weeks", hover: "Commits on each listed repository's main branch in the last 84 days, counted one by one from GitHub's commit list (the number GitHub's own site shows), added up across the repositories listed for the coin (see its note). A + means more than 2,000 in one repository, so the figure is a floor.", get: (r) => r.commits12, show: (r) => <span className="font-mono">{int(r.commits12)}{r.peopleFloor ? "+" : ""}</span>, numeric: true },
   { id: "people", label: "People coding", hover: "Different people who made at least one of those commits in the last 84 days, each GitHub account counted once across the coin's repositories; automated accounts (bots) left out.", get: (r) => r.contributors12, show: (r) => <span className="font-mono">{int(r.contributors12)}{r.peopleFloor ? "+" : ""}</span>, numeric: true },
+  { id: "perperson", label: "Commits per person", hover: "Commits in 12 weeks divided by the people who made them: a few very busy people, or many making small changes.", get: (r) => (ok(r.commits12) && ok(r.contributors12) && r.contributors12 > 0 ? r.commits12 / r.contributors12 : null), show: (r) => (ok(r.commits12) && ok(r.contributors12) && r.contributors12 > 0 ? <span className="font-mono">{(r.commits12 / r.contributors12).toFixed(1)}</span> : DASH), numeric: true },
+  { id: "top3", label: "Top 3 people's share", hover: "Share of the 12 weeks' commits made by the project's three most active people. High means the work rests on a few people (if they leave, it slows); low means it is spread across a team.", get: (r) => r.top3Share, show: (r) => (ok(r.top3Share) ? <span className={`font-mono ${r.top3Share >= 0.8 ? "text-down" : ""}`} title={r.top3Share >= 0.8 ? "Most of the work rests on three people" : undefined}>{Math.round(r.top3Share * 100)}%</span> : DASH), numeric: true },
   { id: "work", label: "Work done, 30 days", hover: "Pull requests merged plus issues closed in the last 30 days, across the project's listed repositories.", get: (r) => (ok(r.prsMerged30) || ok(r.issuesClosed30) ? (r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0) : null), show: (r) => (ok(r.prsMerged30) || ok(r.issuesClosed30) ? <span className="font-mono" title={`${int(r.prsMerged30)} pull requests merged, ${int(r.issuesClosed30)} issues closed; ${int(r.prsOpened30)} and ${int(r.issuesOpened30)} opened`}>{int((r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0))}</span> : DASH), numeric: true },
   { id: "prs", label: "Pull requests, 30 days", hover: "Proposed code changes in the last 30 days: how many were opened, and how many were accepted (merged) into the project, across its listed repositories.", get: (r) => r.prsOpened30, show: (r) => (ok(r.prsOpened30) || ok(r.prsMerged30) ? <span className="whitespace-nowrap font-mono" title={`${int(r.prsOpened30)} opened, ${int(r.prsMerged30)} merged`}>{int(r.prsOpened30)} <span className="text-muted">opened</span> · {int(r.prsMerged30)} <span className="text-muted">merged</span></span> : DASH), numeric: true },
   { id: "issues", label: "Issues, 30 days", hover: "Problems and requests filed by users and developers in the last 30 days, and how many were closed, across the project's listed repositories. Many new issues is a sign of use as much as of trouble.", get: (r) => r.issuesOpened30, show: (r) => (ok(r.issuesOpened30) || ok(r.issuesClosed30) ? <span className="whitespace-nowrap font-mono" title={`${int(r.issuesOpened30)} opened, ${int(r.issuesClosed30)} closed`}>{int(r.issuesOpened30)} <span className="text-muted">new</span> · {int(r.issuesClosed30)} <span className="text-muted">closed</span></span> : DASH), numeric: true },
@@ -111,7 +113,7 @@ function DevSummary({ rows }: { rows: CoinDevRow[] }) {
   );
 }
 
-type RankBy = "score" | "commits" | "people" | "work" | "growth";
+type RankBy = "score" | "commits" | "people" | "work" | "growth" | "sector";
 const RANK_BY: Array<{ id: RankBy; label: string; what: string; get: (r: CoinDevRow) => number | null; show: (r: CoinDevRow) => string }> = [
   { id: "score", label: "Overall", what: "the coding activity score (commits, people, work done and releases together, 0 to 100)", get: (r) => r.score, show: (r) => `${r.score} of 100` },
   { id: "commits", label: "Commits", what: "commits in the last 12 weeks", get: (r) => r.commits12, show: (r) => `${int(r.commits12)}${r.peopleFloor ? "+" : ""} commits` },
@@ -128,11 +130,70 @@ function ReadSpan({ rows }: { rows: CoinDevRow[] }) {
   return <span className="text-xs text-muted" title="Commits are read again daily; stars, pull requests, issues and releases every 2 days">GitHub figures read {first.slice(0, 13) === last.slice(0, 13) ? when(last) : `${when(first)} to ${when(last)}`}</span>;
 }
 
+/** The coin's rank by coding activity and how it moved since an earlier day's snapshot. */
+function RankCell({ r }: { r: CoinDevRow }) {
+  if (!ok(r.rank)) return <span className="mr-1 inline-block w-12" />;
+  const d = ok(r.rankWas) ? r.rankWas - r.rank : null;
+  return (
+    <span className="mr-1 inline-block w-12 text-right font-mono text-xs text-muted" title={ok(r.rankWas) ? `Rank by coding activity; #${r.rankWas} on ${dayOnly(r.rankWasDay)}` : "Rank by coding activity"}>
+      #{r.rank}
+      {d ? <span className={d > 0 ? "text-up" : "text-down"}>{d > 0 ? `▲${d}` : `▼${-d}`}</span> : null}
+    </span>
+  );
+}
+
+/** Each of a coin's repositories on its own, so a figure can be traced to the code it came from. */
+function RepoDetail({ r }: { r: CoinDevRow }) {
+  return (
+    <div className="space-y-1 text-xs">
+      <p className="text-muted">{r.note}.{ok(r.top3Share) ? ` The three most active people made ${Math.round(r.top3Share * 100)}% of the 12 weeks' commits.` : ""}</p>
+      <table className="w-full text-left">
+        <thead className="text-muted">
+          <tr><th className="pr-2 font-normal">Repository</th><th className="pr-2 text-right font-normal">Commits, 12 weeks</th><th className="pr-2 text-right font-normal">People</th><th className="pr-2 text-right font-normal">Stars</th><th className="pr-2 font-normal">Last code change</th><th className="font-normal">Read</th></tr>
+        </thead>
+        <tbody>
+          {r.repoDetail.map((d, i) => (
+            <tr key={d.repo}>
+              <td className="pr-2"><a href={`https://github.com/${d.repo}`} target="_blank" rel="noreferrer" className="underline underline-offset-2">{d.repo}</a>{i === 0 ? <span className="ml-1 text-muted">(main)</span> : null}{d.missing ? <span className="ml-1 text-down">not found on GitHub</span> : d.archived ? <span className="ml-1 text-down">archived</span> : null}</td>
+              <td className="pr-2 text-right font-mono">{int(d.commits12)}</td>
+              <td className="pr-2 text-right font-mono">{int(d.people)}</td>
+              <td className="pr-2 text-right font-mono">{count(d.stars)}</td>
+              <td className="pr-2">{dayOnly(d.lastPush)}</td>
+              <td className="text-muted">{when(d.at)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Coding work by sector: the sector's commits and people summed, and its busiest coin. */
+function SectorRanking({ rows }: { rows: CoinDevRow[] }) {
+  const coded = rows.filter((r) => r.kind !== "none" && ok(r.commits12));
+  const by = new Map<string, CoinDevRow[]>();
+  for (const r of coded) by.set(r.sector, [...(by.get(r.sector) ?? []), r]);
+  const list = [...by.entries()].map(([sector, rs]) => ({ sector, rs, commits: rs.reduce((s, r) => s + (r.commits12 ?? 0), 0), people: rs.reduce((s, r) => s + (r.contributors12 ?? 0), 0), top: [...rs].sort((a, b) => (b.commits12 ?? 0) - (a.commits12 ?? 0))[0] })).sort((a, b) => b.commits - a.commits);
+  const max = Math.max(1, ...list.map((x) => x.commits));
+  return (
+    <ol className="mt-2 space-y-1">
+      {list.map((x, i) => (
+        <li key={x.sector} className="grid grid-cols-[2.25rem_8.5rem_1fr] items-center gap-2 text-sm sm:grid-cols-[2.25rem_11rem_1fr_18rem]">
+          <span className="text-right font-mono text-muted">#{i + 1}</span>
+          <span className="truncate">{x.sector} <span className="text-xs text-muted">({x.rs.length} {x.rs.length === 1 ? "coin" : "coins"})</span></span>
+          <span className="h-2.5 rounded bg-border" aria-hidden><span className="block h-2.5 rounded bg-accent" style={{ width: `${Math.max(2, (x.commits / max) * 100)}%` }} /></span>
+          <span className="col-span-3 pl-[2.75rem] font-mono text-xs text-muted sm:col-span-1 sm:pl-0 sm:text-sm sm:text-fg">{int(x.commits)} commits · {int(x.people)} people<span className="block text-xs text-muted">busiest: {x.top.coin} ({int(x.top.commits12)})</span></span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** The ranking (owner 2026-12-07: "let's do a ranking in regards to who has the most dev activity"): facts about code, not price. */
 function DevRanking({ rows }: { rows: CoinDevRow[] }) {
   const [by, setBy] = useState<RankBy>("score");
   const [all, setAll] = useState(false);
-  const m = RANK_BY.find((x) => x.id === by)!;
+  const m = RANK_BY.find((x) => x.id === by) ?? RANK_BY[0];
   const ranked = rows.filter((r) => r.kind !== "none" && ok(m.get(r))).sort((a, b) => m.get(b)! - m.get(a)! || a.coin.localeCompare(b.coin));
   if (ranked.length < 3) return null;
   const max = Math.max(...ranked.map((r) => Math.abs(m.get(r)!)), 1e-9);
@@ -143,13 +204,20 @@ function DevRanking({ rows }: { rows: CoinDevRow[] }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-base font-semibold">Ranking: who is building the most</h3>
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Rank by">
-          {RANK_BY.map((x) => (
+          {[...RANK_BY, { id: "sector" as const, label: "By sector" }].map((x) => (
             <button key={x.id} type="button" role="tab" aria-selected={by === x.id} onClick={() => setBy(x.id)} className={`min-h-9 rounded-full border px-3 text-xs ${by === x.id ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`}>
               {x.label}
             </button>
           ))}
         </div>
       </div>
+      {by === "sector" ? (
+        <>
+          <p className="mt-1 text-sm">Coding work by sector, last 12 weeks: commits and people summed over the sector's coins (a person on two coins counts twice).</p>
+          <SectorRanking rows={rows} />
+        </>
+      ) : (
+      <>
       <p className="mt-1 text-sm">
         <span className="font-semibold">{top.name}</span> ranks first of {ranked.length} by {m.what}: {m.show(top)}.
       </p>
@@ -161,6 +229,7 @@ function DevRanking({ rows }: { rows: CoinDevRow[] }) {
               <span className="text-right font-mono text-muted">#{i + 1}</span>
               <span className="truncate">
                 <span className="font-mono font-semibold">{r.coin}</span> <span className="text-xs text-muted">{r.name}</span>
+                {by === "score" && ok(r.rankWas) && r.rankWas !== r.rank ? <span className={`ml-1 font-mono text-xs ${r.rankWas > r.rank! ? "text-up" : "text-down"}`} title={`#${r.rankWas} on ${dayOnly(r.rankWasDay)}`}>{r.rankWas > r.rank! ? `▲${r.rankWas - r.rank!}` : `▼${r.rank! - r.rankWas}`}</span> : null}
               </span>
               <span className="h-2.5 rounded bg-border" aria-hidden>
                 <span className={`block h-2.5 rounded ${by === "growth" && v < 0 ? "bg-down" : "bg-accent"}`} style={{ width: `${Math.max(2, (Math.abs(v) / max) * 100)}%` }} />
@@ -177,6 +246,8 @@ function DevRanking({ rows }: { rows: CoinDevRow[] }) {
         <button type="button" onClick={() => setAll((x) => !x)} className="mt-2 min-h-9 rounded-lg border border-border px-3 text-xs text-muted hover:text-fg">
           {all ? "Show the top 10" : `Show all ${ranked.length}`}
         </button>
+      )}
+      </>
       )}
       <p className="mt-2 text-xs text-muted">From each coin's public GitHub repositories (listed in the table's notes). Kits stand in where a chain's own code is closed, so those coins rank lower than their real work. A ranking of code, not of the price: the registered test found coding activity does not reliably call the price.</p>
     </div>
@@ -209,7 +280,7 @@ export function CryptoDevTable() {
       });
   }, [all, find, sector, noRepo, sort]);
   const withRepo = all.filter((r) => r.kind !== "none").length;
-  const rankOf = useMemo(() => new Map(all.filter((r) => ok(r.score)).sort((a, b) => b.score! - a.score! || a.coin.localeCompare(b.coin)).map((r, i) => [r.coin, i + 1])), [all]);
+  const [open, setOpen] = useState<string | null>(null);
   // Coins with public code whose figures are not read yet are listed in one line under the table, not as rows of dashes.
   const hasFigures = (r: (typeof all)[number]) => COLS.some((c) => c.id !== "sector" && c.id !== "news" && c.get(r) != null);
   const waiting = rows.filter((r) => r.kind !== "none" && !hasFigures(r));
@@ -264,9 +335,13 @@ export function CryptoDevTable() {
               </thead>
               <tbody>
                 {shownRows.map((r) => (
-                  <tr key={r.coin} className="border-t border-border align-middle">
+                  <Fragment key={r.coin}>
+                  <tr className="border-t border-border align-middle">
                     <td className="py-1 pr-2 whitespace-nowrap">
-                      {rankOf.has(r.coin) ? <span className="mr-1 inline-block w-7 text-right font-mono text-xs text-muted" title="Rank by coding activity">#{rankOf.get(r.coin)}</span> : <span className="mr-1 inline-block w-7" />}
+                      {r.repos.length ? (
+                        <button type="button" aria-expanded={open === r.coin} aria-label={`Each repository of ${r.name}`} title="Each repository on its own" onClick={() => setOpen((o) => (o === r.coin ? null : r.coin))} className="mr-1 inline-block w-5 text-muted hover:text-fg">{open === r.coin ? "▾" : "▸"}</button>
+                      ) : <span className="mr-1 inline-block w-5" />}
+                      <RankCell r={r} />
                       <a className="font-mono font-semibold underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(`${r.coin}-USD`)}&k=crypto&n=${encodeURIComponent(r.name)}`}>{r.coin}</a>
                       <span className="ml-1 text-xs text-muted" title={r.repos.length ? `Code read: ${r.repos.join(", ")}. ${r.note}.` : r.note}>{r.name}</span>
                     </td>
@@ -281,6 +356,14 @@ export function CryptoDevTable() {
                       ))
                     )}
                   </tr>
+                  {open === r.coin && (
+                    <tr className="bg-bg">
+                      <td colSpan={cols.length + 1} className="px-2 py-2" data-card="wide">
+                        <RepoDetail r={r} />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
