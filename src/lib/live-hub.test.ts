@@ -144,7 +144,7 @@ test("backoff doubles on refusals, resets after data, ignores our own closes and
 test("the poll asks first for missing prices, then stale open markets, then shut ones, never live ones", () => {
   const now = WED_NOON_ET;
   const states = new Map<string, PriceState>([
-    ["LIVE", stream(1, now - 1_000)],
+    ["LIVE", stream(1, now - 1_000, { base: 0.99 })],
     ["STALE", poll(1, now - 5 * 60_000)],
     ["SHUT", poll(1, now - 5 * 60_000)],
     ["RECENT", poll(1, now - 5 * 60_000)],
@@ -156,6 +156,18 @@ test("the poll asks first for missing prices, then stale open markets, then shut
   lastPolled.set("SHUT", now - POLL_CLOSED_MS - 1);
   assert.deepEqual(pollTargets(entries, states, lastPolled, isOpen, now, 10), ["NEW", "STALE", "SHUT"]);
   assert.deepEqual(pollTargets(entries, states, lastPolled, isOpen, now, 1), ["NEW"]);
+});
+
+test("a live price with no previous close (a Pyth tick) is polled once for its base, then left alone", () => {
+  const now = WED_NOON_ET;
+  const states = new Map<string, PriceState>([["QQQ", stream(646, now - 1_000)]]);
+  const lastPolled = new Map<string, number>();
+  const entries = [{ id: "QQQ", kind: "fund" as const }];
+  assert.deepEqual(pollTargets(entries, states, lastPolled, () => true, now, 10), ["QQQ"]);
+  lastPolled.set("QQQ", now - 1_000);
+  assert.deepEqual(pollTargets(entries, states, lastPolled, () => true, now, 10), [], "not again before the open-market wait");
+  states.set("QQQ", stream(646, now - 1_000, { base: 654 }));
+  assert.deepEqual(pollTargets(entries, states, new Map(), () => true, now, 10), [], "with a base it is left to the stream");
 });
 
 test("kinds from feed symbols and Yahoo's instrument type", () => {

@@ -167,7 +167,9 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
       for (const id of targets) lastPolled.current.set(id, now);
       try {
         const snap = await loadLiveSnapshot({ data: { symbols: targets } });
-        if (cancelled) return 0;
+        // The answer is kept even when the list changed meanwhile (the price map outlives this effect). Before
+        // 2026-12-07 it was dropped, while its symbols stayed marked as asked: on the Live tab, whose list grows a few
+        // seconds after load, the futures, VIX, yield, oil and gold tiles then waited 30 s for the next round.
         refused.current = snap.refused;
         viaAlpaca.current = snap.viaAlpaca ?? 0;
         const at = Date.now();
@@ -184,6 +186,7 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
           states.current.set(q.id, mergePrice(states.current.get(q.id), { price: q.price, asOf: q.asOf, base: q.prevClose, session: null, source: "poll", receivedAt: at }));
         }
         dirty.current = true;
+        if (cancelled) return 0;
       } catch {
         // The next round tries again; lastPolled keeps it from asking at once.
       }

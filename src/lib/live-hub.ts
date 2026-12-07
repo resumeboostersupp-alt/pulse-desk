@@ -214,7 +214,8 @@ export function pollTargets(
       if (polled == null || now - polled >= POLL_OPEN_MS) none.push(id);
       continue;
     }
-    const fresh = state.asOf != null && now - state.asOf <= LIVE_MS;
+    // A fresh price with no previous close (a Pyth tick, which carries none) is still polled, for the day's change.
+    const fresh = state.asOf != null && now - state.asOf <= LIVE_MS && state.base != null;
     if (fresh) continue;
     const open = isOpen(id, kind);
     const wait = open ? POLL_OPEN_MS : POLL_CLOSED_MS;
