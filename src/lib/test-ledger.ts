@@ -640,6 +640,21 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-crypto-drivers-forward": { file: null, exportName: null, fields: [], name: "Whether the crypto drivers' frozen forecasts, written down each day before the outcome, beat the base rate and momentum out of sample", read: async () => ({ registerId: "2026-12-07-crypto-drivers-forward", verdict: "running", said: "A forward record that fills over time in the database: from UTC day 2026-12-06 the collector writes each coin's driver readings and both arms' frozen forecasts once a day before any outcome and grades them 1, 7 and 30 days later from Coinbase hourly candles; judged on 2027-06-30, and nothing has been judged yet." }) },
+  "2026-12-07-crypto-dev-history": {
+    file: "src/lib/crypto-dev-results.ts",
+    exportName: "cryptoDevResults",
+    name: "Whether a jump in a coin's developer activity (12-week commits up by half or more) is followed by the coin beating Bitcoin over 30 and 90 days",
+    fields: ["registerId", "verdict", "headline", "parts.*.h", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./crypto-dev-results.ts")).cryptoDevResults;
+      for (const p of r.parts) if (!["PASS", "NO EDGE", "TOO FEW"].includes(p.verdict)) throw new Error(`crypto dev verdict "${String(p.verdict)}" is not one of the script's words`);
+      if (!["passed", "passed in part", "did not pass", "too few to tell"].includes(r.verdict)) throw new Error(`crypto dev verdict "${String(r.verdict)}" is not one of the script's words`);
+      if (r.verdict === "too few to tell") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      const units = r.parts.map((p) => ({ label: `${p.h} days`, ok: p.verdict === "PASS", verdict: p.verdict }));
+      return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-07-crypto-dev-forward": { file: null, exportName: null, fields: [], name: "Whether the same developer-activity flag, written down each week before its outcome, is followed by coins beating Bitcoin over 30 and 90 days", read: async () => ({ registerId: "2026-12-07-crypto-dev-forward", verdict: "running", said: "A forward record that fills over time in the database: from the week starting 2026-12-06, the collector writes each candidate coin's 12-week commit figures, the flag and the Saturday's Coinbase close within six days of the week's end, and grades them 30 and 90 days later; judged at 26 flagged weeks with 90-day outcomes or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-after-hours-forward": { file: null, exportName: null, fields: [], name: "Whether live after-hours and pre-market readings, written before each open, are followed by sessions that continue or reverse them", read: async () => ({ registerId: "2026-12-07-after-hours-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the collector writes each evening's 20:00 and each morning's 09:25 reading before the open and grades them after the close; judged at 120 graded sessions or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-drivers-ensemble-history": {
     file: "src/lib/drivers-results.ts",

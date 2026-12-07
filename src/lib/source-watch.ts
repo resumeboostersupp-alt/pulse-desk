@@ -132,6 +132,8 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "squeeze-nyse-refusal": { source: "NYSE Reg SHO threshold lists (squeeze evidence)", rule: "day", connections: ["nyse-regsho"] },
   // The news pipeline (news-pipeline.server.ts): host-keyed; a refused host is never asked again until a person clears it.
   "news-sources-refusals": { source: "News pipeline feeds (press releases, regulators, markets and crypto news)", rule: "manual", connections: ["globenewswire", "prnewswire", "fda-rss", "ftc-rss", "doj-rss", "war-contracts", "nasa-rss", "federal-register", "ecb-press", "nasdaq-rss", "benzinga", "cnbc", "coindesk", "theblock", "decrypt"] },
+  // Crypto developer activity (crypto-dev.server.ts): host-keyed; a refused host is not asked again for a day.
+  "crypto-dev-refusals": { source: "Crypto developer activity (GitHub and npm)", rule: "day", connections: ["github-api", "npm-downloads"] },
 };
 
 /** The newest time found anywhere in a stored record (ISO strings, or epoch milliseconds under a time-like name). */
@@ -404,6 +406,9 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // Other sports tab (2026-12-07): the NHL's schedule week with scores, read at most every 30 minutes; two days;
   // the empty off-season week is still stored, so a quiet week does not read as stale
   "feed:sports-nhl": H48,
+  // crypto developer activity (2026-12-07): the collector reads a few repositories each run and every repository's
+  // commit weeks every 3 days, so four days without anything new means it has stopped
+  "feed:crypto-dev": D4,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

@@ -4,8 +4,9 @@
 // Page feeds (kv-kept, feed-cache.server.ts; a host that refuses is paused for a day, never switched):
 //   feed:coin-daily:<COIN>     Coinbase daily candles, 300 days, every 6 hours (one request).
 //   feed:coin-network:<COIN>   DefiLlama chain TVL and fees, or protocol fees, by the register's maps; 12 hours.
-//   feed:coin-dev:<COIN>       GitHub stats/commit_activity of the coin's main repository (unauthenticated, 60 an
-//                              hour); once a day per coin; a 202 (GitHub still counting) reads as "not yet".
+//   (commit sums)              GitHub stats/commit_activity of the coin's main repository, read from the crypto
+//                              developer collector's store (crypto-dev.server.ts, the one GitHub reader for crypto,
+//                              every 3 days per repository); no GitHub request from a page view.
 //   feed:coin-drivers-fng      alternative.me Fear and Greed, 400 days, 6 hours.
 //   feed:coin-drivers-stables  DefiLlama total dollar stablecoin supply, last 400 days, 12 hours.
 //   feed:coin-drivers-macro    Yahoo daily DX-Y.NYB, ^TNX and ^IXIC for a year, 6 hours.
@@ -141,10 +142,14 @@ export function loadNetwork(coin: string, deps: FeedDeps = {}): Promise<FeedView
   }, deps);
 }
 
+/**
+ * The coin's main repository's commit sums, read from the crypto developer collector's store (crypto-dev.server.ts,
+ * the site's one GitHub reader for crypto, 2026-12-07): no GitHub request is made from a page view.
+ */
 export function loadDev(coin: string, deps: FeedDeps = {}): Promise<FeedView<NonNullable<ReturnType<typeof commitSums>>>> | null {
   const repo = COIN_REPOS[coin];
   if (!repo) return null;
-  return loadFeed({ key: `feed:coin-dev:${coin}`, source: `GitHub ${repo.repo}`, refreshMs: DAY, read: async (get) => commitSums(await get(`https://api.github.com/repos/${repo.repo}/stats/commit_activity`, { headers: { Accept: "application/vnd.github+json" } })) }, deps);
+  return import("./crypto-dev.server.ts").then((m) => m.devCommitSums(repo.repo, deps));
 }
 
 export function loadEthSupply(deps: FeedDeps = {}): Promise<FeedView<{ change30d: number }>> {

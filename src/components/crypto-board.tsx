@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadExchangeBoard, type BoardRow, type ExchangeBoard } from "@/lib/exchange-board.functions";
 import { nyTime } from "@/lib/feed-freshness";
+import { Fold } from "@/components/ui/fold";
+import { SectorHeatmap } from "@/components/crypto-dev";
 
 const usd = (x: number | null | undefined) => {
   if (x == null) return "–";
@@ -55,6 +57,9 @@ export function CryptoBoard() {
     };
     return [...list].sort(by[sort]);
   }, [board, sort, where, find]);
+  const heat = useMemo(() => (board?.rows ?? []).map((r) => ({ coin: r.coin, change: move(r), traded: r.traded ?? null })), [board]);
+  const hasBinance = (board?.rows ?? []).some((r) => r.binance);
+  const hasCoinbase = (board?.rows ?? []).some((r) => r.coinbase);
   const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
@@ -67,7 +72,12 @@ export function CryptoBoard() {
       {board && board.rows.length === 0 && <p className="mt-2 text-sm text-muted">Neither exchange gave figures just now.</p>}
       {board && board.rows.length > 0 && (
         <>
-          <p className="mt-2 text-sm">
+          <p className="mt-2 rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+            <span className="mr-2 inline-block rounded-full border border-border px-2 py-0.5 text-xs text-muted">Not a forecast</span>
+            Up or down? This table shows what already happened in the last 24 hours. No test on this site has shown that any of these figures tells you where a coin goes next.
+          </p>
+          <SectorHeatmap rows={heat} at={board.at} />
+          <p className="mt-3 text-sm">
             {board.rows.length} coins traded against the dollar in the last 24 hours: {board.counts.coinbase} on Coinbase (<span className="font-mono">{big(board.totals.coinbase)}</span> traded), {board.counts.binance} on Binance (<span className="font-mono">{big(board.totals.binance)}</span>), {board.counts.both} on both.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -75,29 +85,31 @@ export function CryptoBoard() {
             {SORTS.map(([k, label]) => (
               <button key={k} type="button" className={chip(sort === k)} onClick={() => { setSort(k); setShown(STEP); }}>{label}</button>
             ))}
+            <span className="text-xs text-muted">Showing {Math.min(shown, rows.length)} of {rows.length} {rows.length === board.rows.length ? "coins" : `matching (${board.rows.length} in all)`}</span>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {WHERES.map(([k, label]) => (
-              <button key={k} type="button" className={chip(where === k)} onClick={() => { setWhere(k); setShown(STEP); }}>{label}</button>
-            ))}
-            <span className="text-xs text-muted">{rows.length} {rows.length === 1 ? "coin" : "coins"} match</span>
-          </div>
+          <Fold summary="Filter by exchange" hint={where === "all" ? "either exchange" : WHERES.find(([k]) => k === where)?.[1]} className="mt-2 rounded-lg border border-border">
+            <div className="flex flex-wrap items-center gap-2">
+              {WHERES.map(([k, label]) => (
+                <button key={k} type="button" className={chip(where === k)} onClick={() => { setWhere(k); setShown(STEP); }}>{label}</button>
+              ))}
+            </div>
+          </Fold>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[1040px] text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
                   <th className="py-1 pr-2 font-normal">Coin</th>
-                  <th className="py-1 pr-2 text-right font-normal">Coinbase price</th>
-                  <th className="py-1 pr-2 text-right font-normal">24 hours</th>
-                  <th className="py-1 pr-2 text-right font-normal">Low</th>
-                  <th className="py-1 pr-2 text-right font-normal">High</th>
-                  <th className="py-1 pr-2 text-right font-normal">Place in range</th>
-                  <th className="py-1 pr-2 text-right font-normal">Coinbase traded</th>
-                  <th className="py-1 pr-2 text-right font-normal">Binance price</th>
-                  <th className="py-1 pr-2 text-right font-normal">24 hours</th>
-                  <th className="py-1 pr-2 text-right font-normal">Binance traded</th>
-                  <th className="py-1 pr-2 text-right font-normal">Trades</th>
-                  <th className="py-1 text-right font-normal">Binance over Coinbase</th>
+                  {hasCoinbase && <th className="py-1 pr-2 text-right font-normal">Coinbase price</th>}
+                  {hasCoinbase && <th className="py-1 pr-2 text-right font-normal" title="Change over the last 24 hours on Coinbase">24 hours</th>}
+                  <th className="py-1 pr-2 text-right font-normal" title="Lowest price in the last 24 hours">Low</th>
+                  <th className="py-1 pr-2 text-right font-normal" title="Highest price in the last 24 hours">High</th>
+                  <th className="py-1 pr-2 text-right font-normal"><span title="Where the last price sits between the 24-hour low (0%) and high (100%)" className="underline decoration-dotted underline-offset-2">Where in the day's range</span></th>
+                  {hasCoinbase && <th className="py-1 pr-2 text-right font-normal" title="Dollars traded on Coinbase in 24 hours">Coinbase traded</th>}
+                  {hasBinance && <th className="py-1 pr-2 text-right font-normal">Binance price</th>}
+                  {hasBinance && <th className="py-1 pr-2 text-right font-normal" title="Change over the last 24 hours on Binance">24 hours</th>}
+                  {hasBinance && <th className="py-1 pr-2 text-right font-normal" title="Dollars traded on Binance in 24 hours">Binance traded</th>}
+                  {hasBinance && <th className="py-1 pr-2 text-right font-normal" title="Number of trades on Binance in 24 hours">Binance trades</th>}
+                  {hasBinance && hasCoinbase && <th className="py-1 text-right font-normal"><span title="How far Binance's price (in USDT) sits above Coinbase's (in dollars). Small gaps are normal; a wide one on a thin coin usually means no recent trade on one side." className="underline decoration-dotted underline-offset-2">Gap between exchanges</span></th>}
                 </tr>
               </thead>
               <tbody>
@@ -111,17 +123,17 @@ export function CryptoBoard() {
                         <span title="Binance only: no Coinbase dollar market, so no page of its own">{r.coin}</span>
                       )}
                     </td>
-                    <td className="py-1 pr-2 text-right font-mono">{usd(r.coinbase?.last)}</td>
-                    <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeCoinbase)}`}>{pct(r.changeCoinbase)}</td>
+                    {hasCoinbase && <td className="py-1 pr-2 text-right font-mono">{usd(r.coinbase?.last)}</td>}
+                    {hasCoinbase && <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeCoinbase)}`}>{pct(r.changeCoinbase)}</td>}
                     <td className="py-1 pr-2 text-right font-mono">{usd((r.coinbase ?? r.binance)?.low)}</td>
                     <td className="py-1 pr-2 text-right font-mono">{usd((r.coinbase ?? r.binance)?.high)}</td>
                     <td className="py-1 pr-2 text-right font-mono">{r.inRange == null ? "–" : `${Math.round(r.inRange * 100)}%`}</td>
-                    <td className="py-1 pr-2 text-right font-mono">{big(r.coinbase?.traded)}</td>
-                    <td className="py-1 pr-2 text-right font-mono">{usd(r.binance?.last)}</td>
-                    <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeBinance)}`}>{pct(r.changeBinance)}</td>
-                    <td className="py-1 pr-2 text-right font-mono">{big(r.binance?.traded)}</td>
-                    <td className="py-1 pr-2 text-right font-mono">{count(r.binance?.trades)}</td>
-                    <td className="py-1 text-right font-mono">{pct(r.gap, 3)}</td>
+                    {hasCoinbase && <td className="py-1 pr-2 text-right font-mono">{big(r.coinbase?.traded)}</td>}
+                    {hasBinance && <td className="py-1 pr-2 text-right font-mono">{usd(r.binance?.last)}</td>}
+                    {hasBinance && <td className={`py-1 pr-2 text-right font-mono ${tone(r.changeBinance)}`}>{pct(r.changeBinance)}</td>}
+                    {hasBinance && <td className="py-1 pr-2 text-right font-mono">{big(r.binance?.traded)}</td>}
+                    {hasBinance && <td className="py-1 pr-2 text-right font-mono">{count(r.binance?.trades)}</td>}
+                    {hasBinance && hasCoinbase && <td className="py-1 text-right font-mono">{pct(r.gap, 3)}</td>}
                   </tr>
                 ))}
               </tbody>
@@ -139,7 +151,7 @@ export function CryptoBoard() {
         </>
       )}
       <div className="mt-3 space-y-1 text-xs text-muted">
-        <p>Coinbase prices are in US dollars; Binance prices are in USDT, a coin meant to be worth a dollar but not exactly one, so a small gap between the two is normal. A wide gap on a thinly traded coin usually means one exchange has had no recent trade, not a profit to collect. "Place in range" is where the last price sits between the 24-hour low (0%) and high (100%).</p>
+        <p>Coinbase prices are in US dollars; Binance prices are in USDT, a coin meant to be worth a dollar but not exactly one, so a small gap between the two is normal. A wide gap on a thinly traded coin usually means one exchange has had no recent trade, not a profit to collect. "Where in the day's range" is where the last price sits between the 24-hour low (0%) and high (100%).</p>
         <p>The list includes coins meant to hold a fixed price and very small coins that barely trade. Being listed here says nothing about a coin's quality. A coin's name opens its own page (coins Coinbase trades against the dollar; a Binance-only coin has none); the large coins there also show funding, options, fund flows and positions, and a small coin may show little beyond these two exchanges.</p>
         <p>These are facts from the two exchanges, not a forecast and not advice. Nothing in this table changes any prediction on this site; no test here has shown that any of these figures tells you where a coin goes next.</p>
         <p>Sources: Coinbase Exchange and Binance public market data, no key.</p>

@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Crypto: developer and community activity for every coin, tested against the price; the tab answers up or down first",
+    changes: [
+      { kind: "model", text: "Does more coding work on a coin's project mean its price goes up? Written down first (2026-12-07-crypto-dev-history) and checked on a year of GitHub weekly commits for the 40 coins with public node or contract code: over 30 days, coins whose coding work jumped by half or more did no better than other coins (no edge). Over 90 days the test passed by its rule, but only because of one coin, Zcash; leave Zcash out and those coins did about 8 points worse than the rest. So the pages say plainly that developer activity cannot reliably tell you which way a coin goes. A forward record (2026-12-07-crypto-dev-forward) writes the same flag each week before the outcome and decides at 26 weeks." },
+      { kind: "feature", text: "Crypto tab: a new \"Developers and community, per coin\" table for all 62 coins: a coding activity score (0 to 100, its formula one tap away), the 12-week coding trend with a small chart, people coding, pull requests and issues dealt with in 30 days, GitHub stars as the size of the developer following, npm downloads of each project's developer kits, news stories in 7 days with their tone, and the last release. Sort by any column; hover a heading to see what it means; coins with no public code say so." },
+      { kind: "feature", text: "Each coin page has a developers and community card with the same answer first, the coin's own figures, its repositories and when each was read." },
+      { kind: "feature", text: "Crypto tab: \"The whole crypto market at a glance\" leads with the answer the crypto drivers test gives (these readings cannot tell you up or down), then Bitcoin's share of all crypto, dollar stablecoin supply, funding, the futures premium, open futures bets and US bitcoin fund flows, each with its source and time." },
+      { kind: "feature", text: "The exchange table now opens with the plain answer (it shows the past 24 hours, not a forecast), a heatmap by group (Layer 1, Layer 2, DeFi, payments, AI, memecoins and so on), \"Showing N of M\", plainer column names with a hover, and the exchange filter folded away." },
+      { kind: "data", text: "New free sources: GitHub's public API (read a few repositories each run within its hourly limit; the coin page's commit counts now come from the same store, so the site has one GitHub reader for crypto) and npm download counts. Not used: CoinGecko's community figures (empty without a key), crates.io (asks for a contact address the site does not send) and token unlock calendars (no free source); each is listed on the Sources tab." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Drivers, short-squeeze and style labels in plain words",
     changes: [
       { kind: "fix", text: "The Drivers line on stock rows was green when most signals pointed up, which read like a buy call. Counting signals has not passed a test, so the line is now neutral: \"▲ 6 up · ▼ 1 down (signals point up; 1 passed a test of its own; the count itself does not predict)\"." },

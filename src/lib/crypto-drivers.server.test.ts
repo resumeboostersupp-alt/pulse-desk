@@ -204,6 +204,9 @@ test("collector: outside the window, and a refusal pauses the host for a day", a
 test("page loader: ten cards and the outlook for a coin; no network beyond the fake", async () => {
   const db: Sql = await migratedDb();
   const calls: string[] = [];
+  // Commit sums come from the crypto developer collector's store (crypto-dev.server.ts), never from a page view's own GitHub read.
+  const weeks = Array.from({ length: 52 }, (_, k) => ({ week: new Date((1765670400 + k * 604800) * 1000).toISOString().slice(0, 10), total: k < 39 ? 10 : 20 }));
+  await db`insert into kv (key, value, at) values ('feed:crypto-dev', ${JSON.stringify({ at: new Date(NOW).toISOString(), data: { repos: { "ethereum/go-ethereum": { weeks: { at: new Date(NOW).toISOString(), v: weeks } } }, npm: {} } })}::jsonb, now())`;
   const v = await S.loadCoinDrivers("ETH-USD", { sql: db, fetch: fakeFetch(calls), now: NOW });
   assert.ok(v);
   assert.equal(v!.cards.length, 10);
@@ -212,5 +215,6 @@ test("page loader: ten cards and the outlook for a coin; no network beyond the f
   const net = v!.cards.find((c) => c.id === "network")!;
   assert.ok(net.readings.some((r) => /Fees paid/.test(r.label) && !r.value.startsWith("–")));
   assert.ok(net.readings.some((r) => /commits/.test(r.label) && /^\d+/.test(r.value)));
+  assert.equal(calls.filter((u) => /api\.github\.com/.test(u)).length, 0, "a page view asks GitHub nothing");
   assert.equal(await S.loadCoinDrivers("not a coin!", { sql: db, fetch: fakeFetch([]), now: NOW }), null);
 });

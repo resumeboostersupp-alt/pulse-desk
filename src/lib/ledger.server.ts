@@ -1103,6 +1103,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "after hours": async (until) => (await import("@/lib/after-hours.server")).collectAfterHours(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 12_000)) }),
     "grade after hours": async (until) => (await import("@/lib/after-hours.server")).gradeAfterHours(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     halts: async () => (await import("@/lib/halts.server")).collectHalts(sql),
+    // Crypto developer activity (crypto-dev.server.ts, crypto round 2, 2026-12-07): the site's one GitHub reader for crypto,
+    // a few repositories a run within its own hourly cap, npm downloads weekly, and forward record 2026-12-07-crypto-dev-forward.
+    "crypto dev": async (until) => (await import("@/lib/crypto-dev.server")).collectCryptoDev(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now() - 3_000)) }),
     // The news pipeline (news-pipeline.server.ts, media round 2, 2026-12-07): 17 free press-release, regulator, markets and
     // crypto feeds, each at its own interval, one read per host a run, a refused host paused until a person clears it.
     "news sources": async (until) => (await import("@/lib/news-pipeline.server")).collectNewsSources(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 3_000)) }),

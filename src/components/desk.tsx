@@ -116,6 +116,7 @@ import { HealthSignals } from "@/components/health-signals";
 import { CensusIndicators, CropProgress, FilmCalendar, CollegeFootball, FinraOtcWeekly } from "@/components/keyed-sources";
 import { CryptoMood } from "@/components/crypto-mood";
 import { CryptoBoard } from "@/components/crypto-board";
+import { CoinDevCard, CryptoDevTable, CryptoGlanceCard } from "@/components/crypto-dev";
 import { ListedDirectory } from "@/components/listed-directory";
 import { WideScanSection } from "@/components/coverage";
 import { futuresPageNote, isTorontoListing } from "@/lib/market-lists";
@@ -1098,7 +1099,9 @@ export function Desk() {
               <div className="space-y-4">
                 <CryptoMood />
                 <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />
+                <CryptoGlanceCard />
                 <CryptoBoard />
+                <CryptoDevTable />
                 <CryptoSweep2Card />
                 <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">
                   <div className="space-y-4">
@@ -1481,6 +1484,7 @@ export function Desk() {
                     <>
                       <div className="mb-4"><CoinDrivers id={selected.id} name={selected.name} /></div>
                       <div className="mb-4"><CoinDesk id={selected.id} name={selected.name} /></div>
+                      <div className="mb-4"><CoinDevCard id={selected.id} name={selected.name} /></div>
                     </>
                   ) : (
                     <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>

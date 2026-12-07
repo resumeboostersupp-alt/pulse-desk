@@ -91,6 +91,7 @@ const FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/after-hours-results.ts": () => import("./after-hours-results.ts"),
   "src/lib/drivers-results.ts": () => import("./drivers-results.ts"),
   "src/lib/crypto-drivers-results.ts": () => import("./crypto-drivers-results.ts"),
+  "src/lib/crypto-dev-results.ts": () => import("./crypto-dev-results.ts"),
 };
 
 /** Generated files that are not a registered test's results but are still the site's own figures. */

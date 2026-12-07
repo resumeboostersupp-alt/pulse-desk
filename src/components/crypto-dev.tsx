@@ -1,0 +1,332 @@
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { Fold } from "@/components/ui/fold";
+import { loadCoinDevView, loadCryptoDevView, loadCryptoGlanceView, type CoinDevRow, type CoinDevView, type CryptoDevView, type CryptoGlance } from "@/lib/crypto-dev.functions";
+import { CRYPTO_PROJECTS, SECTORS, sectorHeat, type HeatInput, type Sector } from "@/lib/crypto-repos";
+import type { PlainVerdict } from "@/lib/crypto-dev";
+
+// Developer and community activity per coin, the whole-market glance and the sector heatmap (crypto round 2,
+// 2026-12-07). Every card leads with the plain answer to "is the price going up or down?" and how far to trust it,
+// read from the registered tests' own results; then the facts, each with its source and the time it was read.
+
+const DASH = "–";
+const ok = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+const int = (v: number | null | undefined) => (ok(v) ? Math.round(v).toLocaleString("en-US") : DASH);
+const big = (v: number | null | undefined) => (!ok(v) ? DASH : v >= 1e12 ? `$${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v).toLocaleString("en-US")}`);
+const count = (v: number | null | undefined) => (!ok(v) ? DASH : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1e3)}k` : Math.round(v).toLocaleString("en-US"));
+const signedPct = (v: number | null | undefined, d = 0) => (ok(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(d)}%` : DASH);
+const tone = (v: number | null | undefined) => (!ok(v) || v === 0 ? "" : v > 0 ? "text-up" : "text-down");
+const when = (iso: string | null | undefined) => {
+  if (!iso) return DASH;
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : DASH;
+};
+const dayOnly = (iso: string | null | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : DASH;
+};
+
+/** The verdict line every card opens with: the answer, then how far to trust it. */
+export function PlainAnswer({ plain }: { plain: PlainVerdict | { lead: string; trust: string; tone: string } }) {
+  const chip = plain.tone === "pass" ? "border-up text-up" : plain.tone === "fail" ? "border-down text-down" : "border-border text-muted";
+  return (
+    <div className="rounded-lg border border-border bg-bg px-3 py-2">
+      <p className="text-sm">
+        <span className={`mr-2 inline-block rounded-full border px-2 py-0.5 text-xs ${chip}`}>{plain.trust}</span>
+        {plain.lead}
+      </p>
+    </div>
+  );
+}
+
+function Spark({ xs }: { xs: number[] }) {
+  if (xs.length < 2) return null;
+  const max = Math.max(1, ...xs);
+  const w = 72, h = 18, step = w / (xs.length - 1);
+  const pts = xs.map((x, i) => `${(i * step).toFixed(1)},${(h - (x / max) * h).toFixed(1)}`).join(" ");
+  const split = (xs.length - 12) * step;
+  return (
+    <svg width={w} height={h} className="inline-block align-middle" aria-hidden="true">
+      {xs.length > 12 && <line x1={split} x2={split} y1={0} y2={h} stroke="currentColor" strokeOpacity={0.2} />}
+      <polyline points={pts} fill="none" stroke="currentColor" strokeWidth={1.2} />
+    </svg>
+  );
+}
+
+function useLoad<T>(fn: () => Promise<T | null>, deps: unknown[] = []): T | null | undefined {
+  const [v, setV] = useState<T | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    fn().then((x) => alive && setV(x ?? null)).catch(() => alive && setV(null));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return v;
+}
+
+// ------------------------------------------------------------------ the Crypto tab's table
+
+type Col = { id: string; label: string; hover: string; get: (r: CoinDevRow) => number | string | null; show: (r: CoinDevRow) => ReactNode; numeric?: boolean };
+
+const COLS: Col[] = [
+  { id: "sector", label: "Group", hover: "The kind of project, from the site's reviewed table (Layer 1 chains, Layer 2 networks, DeFi, memecoins, AI and so on).", get: (r) => r.sector, show: (r) => r.sector },
+  { id: "score", label: "Coding activity", hover: "How busy the project's public code is, 0 (least) to 100 (most) against the other coins here. Built from commits and people coding in 12 weeks, pull requests merged and issues closed in 30 days, and recent releases. A fact about the code, not about the price.", get: (r) => r.score, show: (r) => (ok(r.score) ? <span className="font-mono">{r.score}</span> : DASH), numeric: true },
+  { id: "trend", label: "Coding trend", hover: "Commits in the last 12 weeks against the 12 weeks before. The small chart shows 24 weeks; the line marks where the last 12 begin. 'Jumped' means up by half or more, the flag the registered test checked.", get: (r) => r.trend, show: (r) => (r.commits12 == null ? DASH : <span className="whitespace-nowrap"><span className={`font-mono ${tone(r.trend)}`}>{signedPct(r.trend)}</span> <Spark xs={r.weekly} />{r.rising ? <span className="ml-1 rounded bg-bg px-1 text-[11px] text-muted">jumped</span> : null}</span>), numeric: true },
+  { id: "commits", label: "Commits, 12 weeks", hover: "Changes saved to the project's main public repositories in the last 12 complete weeks.", get: (r) => r.commits12, show: (r) => <span className="font-mono">{int(r.commits12)}</span>, numeric: true },
+  { id: "people", label: "People coding", hover: "Different people who saved at least one change in the last 12 weeks (GitHub lists each repository's top 100).", get: (r) => r.contributors12, show: (r) => <span className="font-mono">{int(r.contributors12)}</span>, numeric: true },
+  { id: "work", label: "Work done, 30 days", hover: "Pull requests merged plus issues closed in the last 30 days, across the project's listed repositories.", get: (r) => (ok(r.prsMerged30) || ok(r.issuesClosed30) ? (r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0) : null), show: (r) => (ok(r.prsMerged30) || ok(r.issuesClosed30) ? <span className="font-mono" title={`${int(r.prsMerged30)} pull requests merged, ${int(r.issuesClosed30)} issues closed; ${int(r.prsOpened30)} and ${int(r.issuesOpened30)} opened`}>{int((r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0))}</span> : DASH), numeric: true },
+  { id: "stars", label: "Developer following", hover: "Stars on the project's GitHub repositories: a rough size of the developer community that follows it.", get: (r) => r.stars, show: (r) => <span className="font-mono">{count(r.stars)}</span>, numeric: true },
+  { id: "npm", label: "Kit downloads, 28 days", hover: "Downloads of the developer kits the project publishes on npm, last 28 days, with the change against the 28 days before. Build servers count too, so it is a rough sign of use.", get: (r) => r.npmLast28, show: (r) => (ok(r.npmLast28) ? <span className="whitespace-nowrap font-mono">{count(r.npmLast28)} <span className={tone(r.npmTrend)}>{signedPct(r.npmTrend)}</span></span> : DASH), numeric: true },
+  { id: "news", label: "News, 7 days", hover: "Distinct stories naming the coin in the site's news feeds (CoinDesk, The Block, Decrypt and others) in 7 days, and their tone over 14 days by the site's word list. Untested as a signal.", get: (r) => r.news?.stories7 ?? null, show: (r) => (r.news ? <span className="whitespace-nowrap"><span className="font-mono">{r.news.stories7}</span> <span className="text-xs text-muted">{r.news.tone === DASH ? "" : r.news.tone}</span></span> : DASH), numeric: true },
+  { id: "release", label: "Last release", hover: "The newest published release on the project's listed repositories.", get: (r) => r.lastRelease?.at ?? null, show: (r) => (r.lastRelease ? <span className="whitespace-nowrap text-xs" title={`${r.lastRelease.repo} ${r.lastRelease.tag}`}>{dayOnly(r.lastRelease.at)}</span> : DASH) },
+];
+
+export function CryptoDevTable() {
+  const fetchView = useServerFn(loadCryptoDevView);
+  const view = useLoad<CryptoDevView>(() => fetchView(), [fetchView]);
+  const [sort, setSort] = useState<{ id: string; down: boolean }>({ id: "score", down: true });
+  const [find, setFind] = useState("");
+  const [sector, setSector] = useState<Sector | "all">("all");
+  const [noRepo, setNoRepo] = useState(false);
+  const all = useMemo(() => view?.rows ?? [], [view]);
+  const cols = useMemo(() => COLS.filter((c) => c.id === "sector" || all.some((r) => c.get(r) != null)), [all]);
+  const rows = useMemo(() => {
+    const q = find.trim().toUpperCase();
+    const col = COLS.find((c) => c.id === sort.id) ?? COLS[1];
+    return all
+      .filter((r) => (noRepo ? true : r.kind !== "none"))
+      .filter((r) => sector === "all" || r.sector === sector)
+      .filter((r) => !q || r.coin.includes(q) || r.name.toUpperCase().includes(q))
+      .sort((a, b) => {
+        const x = col.get(a), y = col.get(b);
+        if (x == null && y == null) return a.coin.localeCompare(b.coin);
+        if (x == null) return 1;
+        if (y == null) return -1;
+        const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y));
+        return sort.down ? -c : c;
+      });
+  }, [all, find, sector, noRepo, sort]);
+  const withRepo = all.filter((r) => r.kind !== "none").length;
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">Developers and community, per coin</h2>
+        {view && <span className="text-xs text-muted">GitHub figures read {when(view.githubAt)}</span>}
+      </div>
+      {view === undefined && <p className="mt-2 text-sm text-muted">Reading the stored developer figures…</p>}
+      {view === null && <p className="mt-2 text-sm text-muted">The developer figures did not load.</p>}
+      {view && (
+        <>
+          <div className="mt-2">
+            <PlainAnswer plain={view.plain} />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a coin, e.g. SOL" aria-label="Find a coin" className="w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />
+            <span className="text-xs text-muted">
+              Showing {rows.length} of {noRepo ? all.length : withRepo} coins{noRepo ? "" : ` with public code (${all.length - withRepo} more have none)`}
+            </span>
+          </div>
+          <Fold summary="Filter" hint="by group, or include coins with no public code" className="mt-2 rounded-lg border border-border">
+            <div className="flex flex-wrap gap-2">
+              {(["all", ...SECTORS] as Array<Sector | "all">).map((s) => (
+                <button key={s} type="button" onClick={() => setSector(s)} className={`rounded-full border px-2.5 py-0.5 text-xs ${sector === s ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`}>
+                  {s === "all" ? "Every group" : s}
+                </button>
+              ))}
+              <label className="ml-2 flex items-center gap-1 text-xs text-muted">
+                <input type="checkbox" checked={noRepo} onChange={(e) => setNoRepo(e.target.checked)} /> include coins with no public code
+              </label>
+            </div>
+          </Fold>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[900px] text-left text-sm">
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="py-1 pr-2 font-normal">Coin</th>
+                  {cols.map((c) => (
+                    <th key={c.id} className={`py-1 pr-2 font-normal ${c.numeric ? "text-right" : ""}`}>
+                      <button type="button" title={c.hover} className="underline decoration-dotted underline-offset-2 hover:text-fg" onClick={() => setSort((s) => ({ id: c.id, down: s.id === c.id ? !s.down : true }))}>
+                        {c.label}
+                        {sort.id === c.id ? (sort.down ? " ↓" : " ↑") : ""}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.coin} className="border-t border-border align-middle">
+                    <td className="py-1 pr-2">
+                      <a className="font-mono font-semibold underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(`${r.coin}-USD`)}&k=crypto&n=${encodeURIComponent(r.name)}`}>{r.coin}</a>
+                      <span className="ml-1 text-xs text-muted">{r.name}</span>
+                    </td>
+                    {r.kind === "none" ? (
+                      <>
+                        <td className="py-1 pr-2">{r.sector}</td>
+                        <td colSpan={cols.length - 1} className="py-1 pr-2 text-xs text-muted">No public code: {r.note}.{r.news ? ` News, 7 days: ${r.news.stories7}.` : ""}</td>
+                      </>
+                    ) : (
+                      cols.map((c) => (
+                        <td key={c.id} className={`py-1 pr-2 ${c.numeric ? "text-right" : ""}`}>{c.show(r)}</td>
+                      ))
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {view.notes.map((n) => (
+            <p key={n} className="mt-2 text-xs text-muted">{n}</p>
+          ))}
+          <Fold summary="How this is measured, and the test" hint="sources, the score's formula, the forward record" className="mt-3 rounded-lg border border-border">
+            <div className="space-y-2 text-xs text-muted">
+              <p>Coding activity score: {view.formula}. It describes the code, not the price.</p>
+              {view.history && (
+                <p>
+                  The registered test (2026-12-07-crypto-dev-history, run {view.history.generated} on {view.history.coinsRead} coins with public node or contract code): {view.history.headline}{" "}
+                  {view.history.parts.map((p) => `${p.h} days: ${p.weeks} weeks, ${p.flaggedRows} coin-weeks after a jump; they did ${signedPct(p.meanD, 1)} against the other coins on average (t ${ok(p.t) ? p.t.toFixed(1) : DASH}).`).join(" ")}{" "}
+                  {view.history.influence.filter(Boolean).map((x) => `Without ${x!.coin}, ${x!.h} days: ${signedPct(x!.meanDWithout, 1)}.`).join(" ")} One year of weekly history is a small sample, and GitHub's weekly counts are read today, so later merges can move past weeks.
+                </p>
+              )}
+              <p>
+                The forward record (2026-12-07-crypto-dev-forward) writes the same flag each week before the outcome, from the week of {dayOnly(view.forward.first)}: {view.forward.rows} coin-weeks written, {view.forward.graded30} graded at 30 days and {view.forward.graded90} at 90, {view.forward.missed} missed. {view.forward.judged ? `Judged: ${view.forward.judged}.` : "Nothing judged yet; it decides at 26 weeks with 90-day outcomes or on 31 Dec 2027."}
+              </p>
+              <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time, commit weeks every 3 days and the rest weekly), npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
+            </div>
+          </Fold>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ the coin page's card
+
+export function CoinDevCard({ id, name }: { id: string; name: string }) {
+  const fetchCoin = useServerFn(loadCoinDevView);
+  const v = useLoad<CoinDevView>(() => fetchCoin({ data: { id } }), [fetchCoin, id]);
+  if (v === null) return null;
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <h3 className="text-sm font-medium">{name}: developers and community</h3>
+      {v === undefined && <p className="mt-2 text-sm text-muted">Reading the stored developer figures…</p>}
+      {v && (
+        <div className="mt-2 space-y-2">
+          <PlainAnswer plain={v.plain} />
+          {v.row.kind === "none" ? (
+            <p className="text-sm">No public code to measure: {v.row.note}.</p>
+          ) : (
+            <>
+              <p className="text-sm">
+                {v.row.commits12 == null ? (
+                  <>GitHub's weekly counts for {v.row.repos.join(", ")} have not been read yet.</>
+                ) : (
+                  <>
+                    {int(v.row.commits12)} commits in the last 12 weeks against {int(v.row.commitsPrior12)} in the 12 before (<span className={tone(v.row.trend)}>{signedPct(v.row.trend)}</span>
+                    {v.row.rising ? ", a jump by the test's rule" : v.row.falling ? ", a clear fall" : ""}) <Spark xs={v.row.weekly} />. Coding activity {ok(v.row.score) ? `${v.row.score} of 100` : DASH} against {v.ranked} coins.
+                  </>
+                )}
+              </p>
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4">
+                <div><dt className="text-xs text-muted" title="Different people who saved a change in the last 12 weeks">People coding, 12 weeks</dt><dd className="font-mono">{int(v.row.contributors12)}</dd></div>
+                <div><dt className="text-xs text-muted" title="Pull requests merged and issues closed in 30 days">Work done, 30 days</dt><dd className="font-mono">{ok(v.row.prsMerged30) || ok(v.row.issuesClosed30) ? `${int(v.row.prsMerged30)} merged · ${int(v.row.issuesClosed30)} closed` : DASH}</dd></div>
+                <div><dt className="text-xs text-muted" title="Stars on the project's repositories: a rough size of the developer community">Developer following</dt><dd className="font-mono">{count(v.row.stars)} stars · {count(v.row.forks)} forks</dd></div>
+                <div><dt className="text-xs text-muted">Last release</dt><dd className="text-xs">{v.row.lastRelease ? `${v.row.lastRelease.tag}, ${dayOnly(v.row.lastRelease.at)}` : DASH}</dd></div>
+                {v.row.npm.length > 0 && <div><dt className="text-xs text-muted" title={`npm downloads of ${v.row.npm.join(", ")}`}>Kit downloads, 28 days</dt><dd className="font-mono">{count(v.row.npmLast28)} <span className={tone(v.row.npmTrend)}>{signedPct(v.row.npmTrend)}</span></dd></div>}
+                <div><dt className="text-xs text-muted" title="Distinct stories naming the coin in the site's news feeds; tone by the site's word list (untested)">News, 7 / 30 days</dt><dd className="font-mono">{v.row.news ? `${v.row.news.stories7} / ${v.row.news.stories30}` : DASH} <span className="text-xs text-muted">{v.row.news && v.row.news.tone !== DASH ? v.row.news.tone : ""}</span></dd></div>
+              </dl>
+              <p className="text-xs text-muted">
+                Source: GitHub ({v.row.repos.map((r) => <a key={r} href={`https://github.com/${r}`} target="_blank" rel="noreferrer" className="mr-1 hover:underline">{r}</a>)}; {v.row.note}), read {when(v.row.githubAt)}
+                {v.row.npm.length ? `; npm, read ${when(v.row.npmAt)}` : ""}; the site's news feeds. {v.row.gaps.length ? `Not yet read: ${v.row.gaps.join("; ")}.` : ""}
+              </p>
+            </>
+          )}
+          {v.notes.map((n) => (
+            <p key={n} className="text-xs text-muted">{n}</p>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ the whole market at a glance
+
+const pctPts = (v: number | null | undefined, d = 1) => (ok(v) ? `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d)}%` : DASH);
+
+function Tile({ label, hover, value, sub, source, at }: { label: string; hover: string; value: ReactNode; sub?: ReactNode; source: string; at: string | null }) {
+  return (
+    <div className="rounded-lg border border-border bg-bg px-3 py-2" title={hover}>
+      <p className="text-xs text-muted underline decoration-dotted underline-offset-2">{label}</p>
+      <p className="mt-0.5 font-mono text-base">{value}</p>
+      {sub && <p className="text-xs">{sub}</p>}
+      <p className="mt-1 text-[11px] text-muted">{source}, {when(at)}</p>
+    </div>
+  );
+}
+
+export function CryptoGlanceCard() {
+  const fetchGlance = useServerFn(loadCryptoGlanceView);
+  const g = useLoad<CryptoGlance>(() => fetchGlance(), [fetchGlance]);
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <h2 className="text-lg font-semibold">The whole crypto market at a glance</h2>
+      {g === undefined && <p className="mt-2 text-sm text-muted">Reading the kept market figures…</p>}
+      {g === null && <p className="mt-2 text-sm text-muted">The market figures did not load.</p>}
+      {g && (
+        <>
+          <div className="mt-2">
+            <PlainAnswer plain={g.plain} />
+          </div>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <Tile label="Bitcoin's share of all crypto" hover="Bitcoin's market value as a share of every coin's. Rising often means money moving out of smaller coins." value={ok(g.btcShare.value) ? `${g.btcShare.value.toFixed(1)}%` : DASH} sub={<span>All crypto {big(g.totalValue.value)} <span className={tone(g.totalChange24h.value)}>{pctPts(g.totalChange24h.value)} in 24 hours</span></span>} source={g.btcShare.source} at={g.btcShare.at} />
+            <Tile label="Dollar stablecoins" hover="Coins meant to hold a dollar, in circulation. Rising supply is often read as cash waiting on the sidelines; it was one of the drivers tested and found no edge." value={big(g.stables.value)} sub={<span><span className={tone(g.stables.change7d)}>{pctPts(g.stables.change7d)}</span> in 7 days, <span className={tone(g.stables.change30d)}>{pctPts(g.stables.change30d)}</span> in 30</span>} source={g.stables.source} at={g.stables.at} />
+            {g.funding.some((f) => ok(f.mean7d)) && (
+              <Tile label="Funding paid by buyers" hover="What traders betting on a rise with perpetual futures paid those betting on a fall, per 8 hours, averaged over 7 days. High means crowded bets on a rise." value={g.funding.map((f) => `${f.coin} ${ok(f.mean7d) ? `${(f.mean7d * 100).toFixed(4)}%` : DASH}`).join(" · ")} sub="per 8 hours, 7-day average" source={g.funding[0].source} at={g.funding[0].at} />
+            )}
+            {g.premium.some((p) => ok(p.perp) || ok(p.annualised)) && (
+              <Tile label="Futures price over spot" hover="How far futures trade above the coin's own price: the perpetual now, and the next dated future at a yearly rate. A big premium means traders pay up to bet on a rise." value={g.premium.map((p) => `${p.coin} ${pctPts(p.perp, 2)}`).join(" · ")} sub={g.premium.map((p) => (ok(p.annualised) ? `${p.coin} ${p.contract ?? ""} ${pctPts(p.annualised)} a year` : null)).filter(Boolean).join(" · ") || null} source={g.premium[0].source} at={g.premium[0].at} />
+            )}
+            {g.openBets.some((o) => ok(o.usd)) && (
+              <Tile label="Open futures bets" hover="The dollar value of futures positions still open on OKX, against a week ago. Rising means more borrowed money in the market, so bigger swings either way." value={g.openBets.map((o) => `${o.coin} ${big(o.usd)}`).join(" · ")} sub={g.openBets.map((o) => (ok(o.usd) && ok(o.weekAgo) && o.weekAgo > 0 ? `${o.coin} ${signedPct(o.usd / o.weekAgo - 1, 1)} in a week` : null)).filter(Boolean).join(" · ") || null} source={g.openBets[0].source} at={g.openBets[0].at} />
+            )}
+            {g.etf && (
+              <Tile label="US bitcoin fund flows" hover="Money into (+) or out of (−) the US spot bitcoin funds, in millions of dollars. Flows tend to follow the price as much as lead it." value={`${ok(g.etf.sum5) ? `${g.etf.sum5 > 0 ? "+" : g.etf.sum5 < 0 ? "−" : ""}$${Math.abs(g.etf.sum5).toFixed(0)}M` : DASH}`} sub={`5 trading days; 20 days ${ok(g.etf.sum20) ? `${g.etf.sum20 > 0 ? "+" : g.etf.sum20 < 0 ? "−" : ""}$${Math.abs(g.etf.sum20).toFixed(0)}M` : DASH}, through ${g.etf.through ?? DASH}`} source={g.etf.source} at={g.etf.at} />
+            )}
+          </div>
+          <p className="mt-2 text-xs text-muted">Token unlock calendar: {g.unlocks} Each figure is the site's kept copy of an existing reader, re-read at that reader's own pace; "–" means it has not been read.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ the sector heatmap (fed by the exchange board)
+
+export function SectorHeatmap({ rows, at }: { rows: readonly HeatInput[]; at: string | null }) {
+  const { groups, unsorted } = useMemo(() => sectorHeat(rows), [rows]);
+  if (!groups.length) return null;
+  const shade = (m: number) => {
+    const a = Math.min(0.55, Math.abs(m) * 8 + 0.08);
+    return m >= 0 ? `rgba(22, 163, 74, ${a})` : `rgba(220, 38, 38, ${a})`;
+  };
+  return (
+    <div className="mt-3">
+      <p className="text-sm">
+        <span className="font-medium">By group, last 24 hours.</span> <span className="text-muted">Up or down next? This only shows what already happened; no test here has shown that a group's day tells you its next one.</span>
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {groups.map((g) => (
+          <div key={g.sector} className="rounded-lg border border-border px-3 py-2" style={{ background: shade(g.mean) }} title={`Average 24-hour change of ${g.n} coins, each counted once whatever its size. Best ${g.best?.coin ?? DASH}, worst ${g.worst?.coin ?? DASH}.`}>
+            <p className="text-xs font-medium">{g.sector}</p>
+            <p className="font-mono text-base">{signedPct(g.mean, 1)}</p>
+            <p className="text-[11px] text-muted">{g.n} coins · best {g.best?.coin} {signedPct(g.best?.change, 1)} · worst {g.worst?.coin} {signedPct(g.worst?.change, 1)}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-1 text-[11px] text-muted">Groups from the site's reviewed table of {CRYPTO_PROJECTS.length} coins; the other {unsorted} coins on the exchanges are not sorted into groups. Coinbase 24-hour change where Coinbase trades the coin, else Binance's; read {when(at)}.</p>
+    </div>
+  );
+}
