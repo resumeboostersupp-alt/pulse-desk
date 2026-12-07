@@ -8,6 +8,7 @@
 // source is unreliable and then gives NO growth figure, saying why; (2) describes a company with no revenue from its
 // cash instead of saying there is nothing; (3) says cash use over four quarters, not one, before quoting a runway;
 // and (4) states amounts in dollars so a reader can check them against the company's own report.
+import { readHeadline } from "./headline-relevance.ts";
 import { secView, type SecFacts } from "./outside/sec-facts.ts";
 import { GROWTH_RULE, computeFacts, daysBetween, newsLean, type Figures, type Lean, type NewsItem, type QuarterFig } from "./cheap-growth.ts";
 
@@ -160,7 +161,8 @@ export function businessNote(input: NoteInput): BusinessNote {
   const { symbol, day, market, stored, news } = input;
   const what = market ? [market.sec, market.ind].filter((s) => s && s !== "n/a").join(" · ") + (market.cap > 0 ? `${market.sec || market.ind ? " · " : ""}worth about ${dollars(market.cap * 1e6)}` : "") : null;
   // Only headlines that name the company are counted and shown here. (The registered good-news list keeps its own count.)
-  const about = news ? news.items.filter((i) => namesCompany(i.title, symbol, input.name ?? null)) : [];
+  // About the company itself (headline-relevance.ts): a roundup, a comparison or another company's story is left out.
+  const about = news ? news.items.filter((i) => (input.name ? readHeadline(i.title, symbol, input.name).relevance === "about" : namesCompany(i.title, symbol, null))) : [];
   const lean = news ? newsLean(about, news.readAt) : null;
   const headlines = [...about].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 2);
   const base = { symbol, what: what || null, headlines, headlineLean: leanWords(lean), readAt: stored?.readAt ?? null };

@@ -10,6 +10,7 @@ import { STAGE6_WORDS, type Stage6 } from "@/lib/explosive-lifecycle";
 import type { GrowthRow } from "@/lib/cheap-growth.functions";
 import { GROWTH_RULE } from "@/lib/cheap-growth";
 import { nextReport, UNTESTED, type RowHeadline, type RowTrend } from "@/lib/growth-row";
+import { readHeadline, summarise, summaryWords, type HeadlineRead } from "@/lib/headline-relevance";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { SqueezeChips } from "@/components/squeeze-watch";
 import type { SqueezeViewRow } from "@/lib/squeeze.functions";
@@ -157,32 +158,70 @@ export function DilutionLine({ t }: { t: RowTrend }) {
   );
 }
 
-const LEAN_LOOK: Record<RowHeadline["lean"], string> = { positive: "text-up", negative: "text-down", even: "text-muted" };
+const READ_LOOK: Record<NonNullable<HeadlineRead["lean"]>, string> = { good: "text-up", bad: "text-down", neutral: "text-muted" };
 
-export function HeadlineList({ t, summary }: { t: RowTrend; summary: string }) {
+/** The company's short name for "none about Cronos": its first word, or the ticker. */
+const shortName = (name: string, symbol: string): string => {
+  const w = name.replace(/[,.]/g, " ").split(/\s+/).filter(Boolean)[0];
+  return w && w.length >= 3 ? w : symbol;
+};
+
+function HeadlineItem({ x, read }: { x: RowHeadline; read: HeadlineRead }) {
+  const about = read.relevance === "about";
+  const label = about ? read.lean ?? "neutral" : read.relevance === "mention" ? "mention" : "not about it";
+  const tip = about
+    ? `About the company: ${read.why}. Reads ${read.lean}${read.score ? ` (${read.score > 0 ? "+" : ""}${read.score})` : ""}${read.drivers.length ? ` from ${read.drivers.join(", ")}` : ", no good or bad words found"}. A word count with negation, plus share offerings, lawsuits, contracts and buybacks; untested, context only.`
+    : `Hidden by default: ${read.why}.`;
+  return (
+    <li className="flex gap-2">
+      <span className={`w-16 shrink-0 text-[10px] ${about ? READ_LOOK[read.lean ?? "neutral"] : "text-muted"}`} title={tip}>
+        {label}
+      </span>
+      <span className={`min-w-0 ${about ? "" : "text-muted"}`}>
+        <a href={x.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-2 hover:decoration-fg" title={tip}>{x.title}</a>
+        <span className="text-muted"> · {x.source} · {x.date.slice(0, 10)}</span>
+      </span>
+    </li>
+  );
+}
+
+/**
+ * The row's headlines, checked against the company (owner 2026-12-07: headlines "actually positive or negative to a
+ * stock", not ones where the ticker turns up in some other story). Only headlines about the company show by default,
+ * each marked good, bad or neutral; roundups, comparisons and stories that do not name it are hidden behind a toggle.
+ * The registered "with good news" list (and its count in `summary`) keeps its frozen word rule on every feed headline.
+ */
+export function HeadlineList({ t, summary, symbol, name }: { t: RowTrend; summary: string; symbol: string; name: string }) {
   const [open, setOpen] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
   const h = t.headlines;
+  const reads = useMemo(() => h.map((x) => readHeadline(x.title, symbol, name)), [h, symbol, name]);
   if (!h.length) return <p className="text-[11px] text-muted">Headlines: none stored{t.headlinesReadAt ? ` (read ${t.headlinesReadAt.slice(0, 10)})` : ""}.</p>;
+  const sum = summarise(reads);
+  const about = h.map((x, i) => ({ x, r: reads[i] })).filter((p) => p.r.relevance === "about");
+  const hidden = h.map((x, i) => ({ x, r: reads[i] })).filter((p) => p.r.relevance !== "about");
+  const words = summaryWords(sum, shortName(name, symbol));
   return (
     <div>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-h-8 text-left text-[11px] underline decoration-border underline-offset-2 hover:decoration-fg">
-        {open ? "Hide" : "Show"} the {h.length} headline{h.length === 1 ? "" : "s"} · {summary}
+        {open ? "Hide" : "Show"} headlines · {words}
       </button>
       {open && (
         <ul className="mt-1 space-y-1 text-xs">
-          {h.map((x) => (
-            <li key={`${x.url}|${x.date}`} className="flex gap-2">
-              <span className={`w-14 shrink-0 text-[10px] ${LEAN_LOOK[x.lean]}`} title={`Word-list score ${x.score > 0 ? "+" : ""}${x.score}: business words counted from the frozen list (it misses negation and sarcasm).`}>
-                {x.lean === "even" ? "no lean" : x.lean}
-                {x.score !== 0 ? ` ${x.score > 0 ? "+" : ""}${x.score}` : ""}
-              </span>
-              <span className="min-w-0">
-                <a href={x.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-2 hover:decoration-fg">{x.title}</a>
-                <span className="text-muted"> · {x.source} · {x.date.slice(0, 10)}</span>
-              </span>
+          {about.length === 0 && <li className="text-[11px] text-muted">No stored headline is about {name || symbol} itself.</li>}
+          {about.map(({ x, r }) => <HeadlineItem key={`${x.url}|${x.date}`} x={x} read={r} />)}
+          {hidden.length > 0 && (
+            <li>
+              <button type="button" onClick={() => setShowHidden((v) => !v)} aria-expanded={showHidden} className="min-h-8 text-left text-[11px] text-muted underline decoration-border underline-offset-2 hover:decoration-fg">
+                {showHidden ? "Hide" : "Show"} {hidden.length} not about it ({sum.mention ? `${sum.mention} only mention it in a roundup or list` : ""}{sum.mention && sum.unrelated ? ", " : ""}{sum.unrelated ? `${sum.unrelated} don't name it` : ""})
+              </button>
             </li>
-          ))}
-          {t.headlinesReadAt && <li className="text-[10px] text-muted">Read from Yahoo Finance's company feed {t.headlinesReadAt.slice(0, 16).replace("T", " ")} UTC; newest first.</li>}
+          )}
+          {showHidden && hidden.map(({ x, r }) => <HeadlineItem key={`h|${x.url}|${x.date}`} x={x} read={r} />)}
+          <li className="text-[10px] text-muted">
+            {t.headlinesReadAt ? `Read from Yahoo Finance's company feed ${t.headlinesReadAt.slice(0, 16).replace("T", " ")} UTC; newest first. ` : ""}
+            "About" means the headline names the company (its name or its ticker as a listing) and is not a roundup or comparison. Good or bad is a word count with negation plus share offerings, lawsuits, contracts and buybacks; untested, context only. The list's headline count ({summary}) still uses its frozen registered word rule on every feed headline.
+          </li>
         </ul>
       )}
     </div>
@@ -283,7 +322,7 @@ export function GrowthRowCard({ r, live, day, today, extras, sq, compact, childr
       )}
       {t && !compact && (
         <div className="mt-1.5">
-          <HeadlineList t={t} summary={leanWords} />
+          <HeadlineList t={t} summary={leanWords} symbol={r.symbol} name={r.name} />
         </div>
       )}
       {children}

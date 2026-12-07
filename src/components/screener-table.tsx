@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { LiveQuote } from "@/components/ui/live-quote";
-import { TiltChip } from "@/components/tilt-chip";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { useAfterHoursMap } from "@/components/after-hours";
@@ -15,6 +14,7 @@ import {
   DASH, FLAG_WORDS, NO_FILTERS, PRESETS_KEY, SCREEN_CSV_HEADER, UNTESTED, parsePresets, passesScreen, screenCsvRow, sessionsTo, sortScreen, toCsv,
   type ScreenFilters, type ScreenFlag, type ScreenLine, type ScreenPreset, type ScreenSortKey,
 } from "@/lib/daily-tabs";
+import { cashWords, flagCounts, flagHistory, flagHistoryWords, shortWords, signalsWords, whatHappened } from "@/lib/screener-plain";
 
 // The Screener's one table: every flagged stock of the newest scan with the newer fields other tabs compute (after-hours
 // move, squeeze score, drivers agreement, days to cover, cash pile, financials freshness, next company event), filters,
@@ -25,17 +25,20 @@ const signed = (x: number | null | undefined, d = 1) => (num(x) ? `${x > 0 ? "+"
 const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const FLAGS: ScreenFlag[] = ["surge", "plunge", "high63", "low63"];
 
-const COLS: Array<{ key: ScreenSortKey; label: string; title: string }> = [
-  { key: "symbol", label: "Stock", title: "Symbol, name and the scan's flags" },
-  { key: "ret1", label: "Day", title: "Move at the scanned close (stored scan)" },
-  { key: "z", label: "× usual", title: "Day move in units of the stock's usual daily move" },
-  { key: "ret20", label: "20d", title: "20-session move (stored scan)" },
-  { key: "ahMove", label: "After hours", title: "Extended-hours move since the close (after-hours collector, Yahoo). Only stocks on its lists." },
-  { key: "squeezeScore", label: "Squeeze", title: `Squeeze watch setup score; only Explosive and Under $10 stocks are scored. ${UNTESTED}` },
-  { key: "driversAgree", label: "Drivers", title: `Independent drivers agreeing (drivers strip); only Explosive and Under $10 stocks. ${UNTESTED}` },
-  { key: "dtc", label: "Days to cover", title: "FINRA short interest over average daily volume, newest settled date" },
-  { key: "pilePct", label: "Cash pile", title: "Cash plus short-term investments against the prior quarter (Nasdaq figures the site stores)" },
-  { key: "catalystIn", label: "Next event", title: "The stock's next company event (catalysts index), in sessions" },
+/** Plain names for a flag, as a person would say it. */
+const FLAG_PLAIN: Record<ScreenFlag, string> = { surge: "Big up day", plunge: "Big down day", high63: "3-month high", low63: "3-month low" };
+
+type ColKey = ScreenSortKey;
+const COLS: Array<{ key: ColKey; label: string; title: string; need?: "ah" | "squeeze" | "drivers" }> = [
+  { key: "symbol", label: "Stock and what happened", title: "The stock, its live price when the stream has one, and what the scan saw at the close" },
+  { key: "ret1", label: "Today", title: "Change on the scanned day, close to close" },
+  { key: "ret20", label: "Past month", title: "Change over the last 20 trading days" },
+  { key: "driversAgree", label: "Other signals", title: `What the site's other readings lean (the Drivers strip): only stocks on the Explosive and Under $10 lists are scored. None of these readings has passed a test on its own, so this is not a call. ${UNTESTED}`, need: "drivers" },
+  { key: "ahMove", label: "After hours", title: "Move since the close in extended trading (only stocks on the after-hours lists)", need: "ah" },
+  { key: "squeezeScore", label: "Squeeze setup", title: `Squeeze watch setup score, only Explosive and Under $10 stocks. ${UNTESTED}`, need: "squeeze" },
+  { key: "dtc", label: "Short sellers", title: "Days it would take short sellers to buy back their shares at normal volume (FINRA short interest over average daily volume, newest settled date). 10 days or more means many short bets" },
+  { key: "pilePct", label: "Company cash", title: "Cash plus short-term investments against the quarter before (Nasdaq figures the site stores)" },
+  { key: "catalystIn", label: "Next event", title: "The company's next known event, such as earnings, in trading days" },
 ];
 
 function savePresets(list: ScreenPreset[]) {
@@ -104,7 +107,7 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
   }, [board, result.names, ah, squeeze, dx, du, extras, cat]);
 
   const [filters, setFilters] = useState<ScreenFilters>(NO_FILTERS);
-  const [sort, setSort] = useState<{ key: ScreenSortKey; dir: 1 | -1 }>({ key: "symbol", dir: 1 });
+  const [sort, setSort] = useState<{ key: ScreenSortKey; dir: 1 | -1 }>({ key: "z", dir: -1 });
   const [presets, setPresets] = useState<ScreenPreset[]>([]);
   const [name, setName] = useState("");
   useEffect(() => {
@@ -136,53 +139,75 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
     cat: lines.filter((l) => l.catalystIn != null).length,
   };
   const inputCls = "min-h-9 w-20 rounded-md border border-border bg-surface px-2 text-xs";
+  const counts = flagCounts(lines);
+  const cols = COLS.filter((c) => !c.need || coverage[c.need] > 0);
+  const hidden = COLS.filter((c) => c.need && coverage[c.need] === 0).map((c) => c.label.toLowerCase());
   return (
     <section className="rounded-xl border border-border bg-surface">
       <div className="border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-medium">Every flagged stock, with the newer fields</h2>
+          <h2 className="text-sm font-medium">Stocks that made an unusual move: will they go up or down next?</h2>
           <span className="font-mono text-xs text-muted">{shown.length} of {lines.length} · close of {board.day}</span>
         </div>
-        <p className="mt-1 text-xs text-muted">
-          Filled for this scan: after-hours {coverage.ah}, squeeze {coverage.squeeze}, drivers {coverage.drivers}, days to cover {coverage.dtc}, cash pile {coverage.pile}, next event {coverage.cat} of {lines.length}. Stored figures read {extras ? new Date(extras.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : DASH}. Float: {DASH} ({MISSING_WHY.siFloat})
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Filters">
-          <select aria-label="Flag" value={filters.flag} onChange={(e) => set("flag", e.target.value as ScreenFilters["flag"])} className="min-h-9 rounded-md border border-border bg-surface px-2">
-            <option value="any">Any flag</option>
-            {FLAGS.map((f) => <option key={f} value={f}>{FLAG_WORDS[f]}</option>)}
-          </select>
-          <label className="inline-flex items-center gap-1">AH move ≥ <input aria-label="After-hours move at least, percent" inputMode="decimal" className={inputCls} placeholder="%" value={filters.minAh == null ? "" : String(+(filters.minAh * 100).toFixed(2))} onChange={(e) => set("minAh", numberIn(e.target.value, 100))} /></label>
-          <label className="inline-flex items-center gap-1">DTC ≥ <input aria-label="Days to cover at least" inputMode="decimal" className={inputCls} value={filters.minDtc ?? ""} onChange={(e) => set("minDtc", numberIn(e.target.value))} /></label>
-          <label className="inline-flex items-center gap-1">Drivers agree ≥ <input aria-label="Drivers agreeing at least" inputMode="numeric" className={inputCls} value={filters.minAgree ?? ""} onChange={(e) => set("minAgree", numberIn(e.target.value))} /></label>
-          <label className="inline-flex items-center gap-1">Event within <input aria-label="Company event within sessions" inputMode="numeric" className={inputCls} value={filters.catalystWithin ?? ""} onChange={(e) => set("catalystWithin", numberIn(e.target.value))} /> sessions</label>
-          {([["pileGrowing", "Cash pile growing"], ["squeezeOnly", "On squeeze watch"], ["freshFinancials", "Financials current"]] as const).map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={filters[k]} onClick={() => set(k, !filters[k])} className={`min-h-9 rounded-full border px-3 ${filters[k] ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
-          ))}
-          <button type="button" onClick={() => setFilters(NO_FILTERS)} className="min-h-9 rounded-full border border-border px-3 text-muted">Clear</button>
+        <div className="mt-2 rounded-lg border border-border bg-surface-2 p-3 text-sm">
+          <p>
+            <strong>Short answer: these flags can't tell you.</strong> We tested each kind on five years of prices. Afterwards the stock was higher a week later about as often as any stock on any day. Read each row as <em>what just happened</em>, not <em>what happens next</em>.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Show one kind of flag">
+            {FLAGS.map((f) => {
+              const h = flagHistory(f);
+              const on = filters.flag === f;
+              return (
+                <button key={f} type="button" aria-pressed={on} onClick={() => set("flag", on ? "any" : f)} className={`min-h-9 rounded-lg border px-2.5 py-1 text-left text-xs ${on ? "border-primary" : "border-border"}`} title={h ? `${h.cases.toLocaleString()} past cases; tested result: ${h.verdict}. Click to show only these.` : undefined}>
+                  <span className="font-medium">{FLAG_PLAIN[f]}</span> <span className="text-muted">({counts[f]} today)</span>
+                  {h && <span className="block text-[11px] text-muted">{flagHistoryWords(h)}</span>}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-          {presets.map((p) => (
-            <span key={p.name} className="inline-flex items-center rounded-full border border-border">
-              <button type="button" onClick={() => setFilters(p.filters)} className="min-h-9 px-3">{p.name}</button>
-              <button type="button" aria-label={`Delete preset ${p.name}`} onClick={() => { const next = presets.filter((x) => x.name !== p.name); setPresets(next); savePresets(next); }} className="min-h-9 px-2 text-muted">×</button>
-            </span>
-          ))}
-          <input aria-label="Preset name" placeholder="Preset name" value={name} onChange={(e) => setName(e.target.value)} className="min-h-9 w-32 rounded-md border border-border bg-surface px-2" />
-          <button type="button" disabled={!name.trim()} onClick={() => { const next = [...presets.filter((p) => p.name !== name.trim()), { name: name.trim().slice(0, 40), filters }].slice(-20); setPresets(next); savePresets(next); setName(""); }} className="min-h-9 rounded-full border border-border px-3 disabled:opacity-50">Save filters</button>
-          <button type="button" onClick={download} disabled={!shown.length} className="min-h-9 rounded-full border border-primary/50 px-3 text-primary disabled:opacity-50">CSV of these {shown.length}</button>
-        </div>
-        <Fold summary="What each column is" hint="sources and gaps" className="mt-2" inset>
+        <Fold summary="Filter, save or download" hint="narrow the list" className="mt-2" inset>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs" role="group" aria-label="Filters">
+            <select aria-label="Flag" value={filters.flag} onChange={(e) => set("flag", e.target.value as ScreenFilters["flag"])} className="min-h-9 rounded-md border border-border bg-surface px-2">
+              <option value="any">Any kind of move</option>
+              {FLAGS.map((f) => <option key={f} value={f}>{FLAG_PLAIN[f]}</option>)}
+            </select>
+            <label className="inline-flex items-center gap-1">Moved after hours by at least <input aria-label="After-hours move at least, percent" inputMode="decimal" className={inputCls} placeholder="%" value={filters.minAh == null ? "" : String(+(filters.minAh * 100).toFixed(2))} onChange={(e) => set("minAh", numberIn(e.target.value, 100))} /></label>
+            <label className="inline-flex items-center gap-1">Short sellers need at least <input aria-label="Days to cover at least" inputMode="decimal" className={inputCls} value={filters.minDtc ?? ""} onChange={(e) => set("minDtc", numberIn(e.target.value))} /> days</label>
+            <label className="inline-flex items-center gap-1">At least <input aria-label="Signals agreeing at least" inputMode="numeric" className={inputCls} value={filters.minAgree ?? ""} onChange={(e) => set("minAgree", numberIn(e.target.value))} /> signals agree</label>
+            <label className="inline-flex items-center gap-1">Company event within <input aria-label="Company event within trading days" inputMode="numeric" className={inputCls} value={filters.catalystWithin ?? ""} onChange={(e) => set("catalystWithin", numberIn(e.target.value))} /> trading days</label>
+            {([["pileGrowing", "Company cash growing"], ["squeezeOnly", "On squeeze watch"], ["freshFinancials", "Latest report on file"]] as const).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={filters[k]} onClick={() => set(k, !filters[k])} className={`min-h-9 rounded-full border px-3 ${filters[k] ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
+            ))}
+            <button type="button" onClick={() => setFilters(NO_FILTERS)} className="min-h-9 rounded-full border border-border px-3 text-muted">Clear</button>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
+            {presets.map((p) => (
+              <span key={p.name} className="inline-flex items-center rounded-full border border-border">
+                <button type="button" onClick={() => setFilters(p.filters)} className="min-h-9 px-3">{p.name}</button>
+                <button type="button" aria-label={`Delete preset ${p.name}`} onClick={() => { const next = presets.filter((x) => x.name !== p.name); setPresets(next); savePresets(next); }} className="min-h-9 px-2 text-muted">×</button>
+              </span>
+            ))}
+            <input aria-label="Preset name" placeholder="Name these filters" value={name} onChange={(e) => setName(e.target.value)} className="min-h-9 w-36 rounded-md border border-border bg-surface px-2" />
+            <button type="button" disabled={!name.trim()} onClick={() => { const next = [...presets.filter((p) => p.name !== name.trim()), { name: name.trim().slice(0, 40), filters }].slice(-20); setPresets(next); savePresets(next); setName(""); }} className="min-h-9 rounded-full border border-border px-3 disabled:opacity-50">Save filters</button>
+            <button type="button" onClick={download} disabled={!shown.length} className="min-h-9 rounded-full border border-primary/50 px-3 text-primary disabled:opacity-50">Download these {shown.length} (CSV)</button>
+          </div>
+        </Fold>
+        <Fold summary="What each column means" hint="and where it comes from" className="mt-2" inset>
           <ul className="space-y-0.5 text-xs text-muted">
             {COLS.map((c) => <li key={c.key}><strong className="text-fg">{c.label}</strong>: {c.title}.</li>)}
-            <li>A {DASH} means the figure is not stored for that stock (most $1B+ stocks are not on the squeeze or drivers lists). Presets are kept in this browser only. Nothing here is advice; these fields are context and none of them is used in the flags' tested record.</li>
+            <li>
+              Filled in for this scan: other signals {coverage.drivers}, after hours {coverage.ah}, squeeze {coverage.squeeze}, short sellers {coverage.dtc}, company cash {coverage.pile}, next event {coverage.cat}, of {lines.length}.{hidden.length ? ` Hidden because no stock has it today: ${hidden.join(", ")}.` : ""} Stored figures read {extras ? new Date(extras.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : DASH}. Float: {DASH} ({MISSING_WHY.siFloat})
+            </li>
+            <li>A {DASH} means the figure is not stored for that stock (most $1B+ stocks are not on the squeeze or signals lists). Filters are kept in this browser only. Nothing here is advice.</li>
           </ul>
         </Fold>
       </div>
       <div className="max-h-[32rem] overflow-auto">
-        <table className="w-full min-w-[56rem] text-xs">
+        <table className="w-full min-w-[48rem] text-xs">
           <thead className="sticky top-0 bg-surface">
             <tr className="border-b border-border text-left text-muted">
-              {COLS.map((c) => (
+              {cols.map((c) => (
                 <th key={c.key} scope="col" className="px-2 py-2 font-medium" title={c.title}>
                   <button type="button" className="min-h-8 hover:text-fg" onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? (s.dir === 1 ? -1 : 1) : c.key === "symbol" || c.key === "catalystIn" ? 1 : -1 }))}>
                     {c.label}{sort.key === c.key ? (sort.dir === 1 ? " ▲" : " ▼") : ""}
@@ -192,34 +217,37 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
             </tr>
           </thead>
           <tbody className="divide-y divide-border font-mono">
-            {shown.slice(0, 300).map((l) => (
-              <tr key={l.symbol} className="hover:bg-surface-2">
-                <td className="px-2 py-1.5 font-sans">
-                  <button type="button" className="text-left" onClick={() => onOpen(result.names[l.symbol] ?? { s: l.symbol, n: l.symbol, sec: "", ind: "", cap: 0 })}>
-                    <span className="font-mono">{l.symbol}</span> <span className="text-muted">{l.name.slice(0, 28)}</span>
-                    <span className="block text-[10px] text-muted">{l.flags.map((f) => FLAG_WORDS[f]).join(" · ")}</span>
-                  </button>
-                  {/* The price now, from the shared stream, once it has a tick for a row on screen (the scan's figures stay as of its close). */}
-                  <LiveQuote id={l.symbol} kind="equity" prefix="$" className="mt-0.5 text-[10px]" />
-                  <TiltChip symbol={l.symbol} className="mt-0.5" />
-                </td>
-                <td className={`px-2 ${tone(l.ret1)}`}>{signed(l.ret1)}</td>
-                <td className="px-2">{num(l.z) ? `${Math.abs(l.z).toFixed(1)}×` : DASH}</td>
-                <td className={`px-2 ${tone(l.ret20)}`}>{signed(l.ret20, 0)}</td>
-                <td className={`px-2 ${tone(l.ahMove)}`}>{signed(l.ahMove)}</td>
-                <td className="px-2">{num(l.squeezeScore) ? `${l.squeezeScore.toFixed(1)}${l.squeezeWatch ? " watch" : ""}` : DASH}</td>
-                <td className={`px-2 ${l.driversDir === "bullish" ? "text-up" : l.driversDir === "bearish" ? "text-down" : ""}`}>{l.driversAgree != null ? `${l.driversAgree} ${l.driversDir ?? ""}` : DASH}</td>
-                <td className="px-2" title={l.dtcDate ? `FINRA, settled ${l.dtcDate}` : undefined}>{num(l.dtc) ? l.dtc.toFixed(1) : DASH}</td>
-                <td className={`px-2 ${l.pile === "growing" ? "text-up" : l.pile === "shrinking" ? "text-down" : ""}`} title={l.quarterEnd ? `Quarter to ${l.quarterEnd}${l.finStale ? "; a newer report is known, not read yet" : ""}` : undefined}>
-                  {l.pile ? `${l.pile === "growing" ? "▲" : l.pile === "shrinking" ? "▼" : "▶"} ${signed(l.pilePct, 0)}` : DASH}
-                  {l.finStale ? <span className="ml-1 text-[10px] text-down">stale</span> : null}
-                </td>
-                <td className="px-2 font-sans" title={l.catalystText ?? undefined}>{l.catalystText ?? DASH}</td>
-              </tr>
-            ))}
+            {shown.slice(0, 300).map((l) => {
+              const sig = signalsWords(l);
+              const sh = shortWords(l.dtc);
+              const show = (k: "ah" | "squeeze" | "drivers") => coverage[k] > 0;
+              return (
+                <tr key={l.symbol} className="hover:bg-surface-2 align-top">
+                  <td className="max-w-[26rem] px-2 py-1.5 font-sans">
+                    <button type="button" className="text-left" onClick={() => onOpen(result.names[l.symbol] ?? { s: l.symbol, n: l.symbol, sec: "", ind: "", cap: 0 })} title="Open the chart">
+                      <span className="font-mono font-semibold">{l.symbol}</span> <span className="text-muted">{l.name.slice(0, 32)}</span>
+                    </button>
+                    <span className="block text-[11px]">{whatHappened(l)}</span>
+                    {/* The price now, from the shared stream, once it has a tick for a row on screen (the scan's figures stay as of its close). */}
+                    <LiveQuote id={l.symbol} kind="equity" prefix="$" className="mt-0.5 text-[10px]" />
+                  </td>
+                  <td className={`px-2 py-1.5 ${tone(l.ret1)}`}>{signed(l.ret1)}</td>
+                  <td className={`px-2 py-1.5 ${tone(l.ret20)}`}>{signed(l.ret20, 0)}</td>
+                  {show("drivers") && <td className={`px-2 py-1.5 font-sans ${sig.dir === "up" ? "text-up" : sig.dir === "down" ? "text-down" : "text-muted"}`} title="The site's other readings; none has passed a test, so this is not a call.">{sig.text}</td>}
+                  {show("ah") && <td className={`px-2 py-1.5 ${tone(l.ahMove)}`}>{signed(l.ahMove)}</td>}
+                  {show("squeeze") && <td className="px-2 py-1.5">{num(l.squeezeScore) ? `${l.squeezeScore.toFixed(1)}${l.squeezeWatch ? " watch" : ""}` : DASH}</td>}
+                  <td className={`px-2 py-1.5 font-sans ${sh.heavy ? "text-amber-500" : ""}`} title={l.dtcDate ? `FINRA, settled ${l.dtcDate}` : undefined}>{sh.text}</td>
+                  <td className={`px-2 py-1.5 font-sans ${l.pile === "growing" ? "text-up" : l.pile === "shrinking" ? "text-down" : ""}`} title={l.quarterEnd ? `Quarter to ${l.quarterEnd} against the one before${l.finStale ? "; a newer report is out and not read yet" : ""}` : undefined}>
+                    {cashWords(l.pile, l.pilePct)}
+                    {l.finStale ? <span className="ml-1 text-[10px] text-down">older report</span> : null}
+                  </td>
+                  <td className="px-2 py-1.5 font-sans" title={l.catalystText ?? undefined}>{l.catalystText ?? DASH}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
-        {!shown.length && <p className="px-4 py-6 text-sm text-muted">{lines.length ? "No flagged stock passes these filters." : `No stock was flagged at the ${board.day} close.`}</p>}
+        {!shown.length && <p className="px-4 py-6 text-sm text-muted">{lines.length ? "No stock matches these filters." : `No stock made an unusual move at the ${board.day} close.`}</p>}
         {shown.length > 300 && <p className="px-4 py-2 text-xs text-muted">Showing 300 of {shown.length}; the CSV has all of them.</p>}
       </div>
     </section>

@@ -9,6 +9,24 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Screener: the flagged-stock table now answers \"up or down?\" in plain words",
+    changes: [
+      { kind: "feature", text: "The table opens with the honest answer: the four flags (big up day, big down day, 3-month high, 3-month low) were tested on five years of prices, and afterwards the stock was higher a week later about as often as any stock (each flag's own count, e.g. 56 in 100 against 55). Each flag is a button with that figure and today's count; click one to show only those stocks." },
+      { kind: "feature", text: "Each row now says what happened in a sentence (\"Jumped 6.1% on the day, 3.2 times its usual daily move and closed at its highest price in 3 months\"). Columns have plain names: Today, Past month, Other signals (\"lean up (4 agree)\", untested), Short sellers (\"11.2 days · many short bets\"), Company cash (\"up 86%\") and Next event. Columns no stock has today (after hours, squeeze on a quiet day) are hidden and named in the column notes. The biggest moves for their stock come first." },
+      { kind: "fix", text: "Filters, saved filters and the download moved into a \"Filter, save or download\" fold with plain labels, and the factor-tilt shorthand (\"tilt 1.0x mkt · small · growth\") left this table; it still shows on the other stock lists. No flag, record or figure changed." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Under $10: headlines are checked against the company, and each says good, bad or neutral",
+    changes: [
+      { kind: "fix", text: "Yahoo's company feed attaches stories that only mention a ticker (an Altria comparison and a penny-stock roundup on Cronos, for example). Each headline on an Under $10 row is now checked: it counts as about the company only when it names it (its name, a distinctive short form such as \"Fubo\", or its ticker written as a listing like \"(CRON)\" or \"NNE stock\") and is not a roundup, a \"vs\" comparison, a list of companies, or a group of other movers. Another exchange's listing with the same letters (Sensirion, SWX:SENS) and industry phrases (\"quantum computing stocks\") do not count. Only headlines about the company show by default; the rest are behind \"Show N not about it\" with the reason for each." },
+      { kind: "feature", text: "Each headline about the company says good, bad or neutral, from a word count that understands \"not\", plus share offerings (bad), lawsuits and probes (bad), contracts and buybacks (good), trial results, regained compliance and uplistings. Recaps of a past price move (\"Up 6% today without company news\", \"Missed X's rally?\") say neutral. Hover a headline for why. This is untested and shown as context only. The business notes use the same check." },
+      { kind: "data", text: "Checked by hand against 376 headlines from the live page before shipping. The registered \"with good news\" list (2026-12-02-cheap-growth-forward) is unchanged: it keeps its frozen word rule on every feed headline, and the row's headline count still comes from that rule." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Drivers card: every reading now says what testing stands behind it",
     changes: [
       { kind: "model", text: "Seven price readings on the Drivers card were each tested on their own over 2022-2026 (2026-12-07-drivers-readings-history, written down before the script existed): near or far from the 52-week high, up 10% in 5 sessions, under $1 million a day traded, sector fund ahead of or behind SPY, and a reverse split within a year. None beat the same-day average after a 0.5% cost at 5 or 20 sessions. Six show \"Tested: no edge\"; thin trading shows \"Tested: other way\" (thin stocks did slightly better, which the missing delisted companies may explain). Hover a label for its numbers. The card's leans and counts are unchanged." },
