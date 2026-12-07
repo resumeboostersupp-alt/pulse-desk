@@ -1158,7 +1158,15 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // 12:00 UTC over as many passes as the budget needs (register 2026-12-07-crypto-drivers-forward), plus the strip.
     "coin drivers day": async (until) => (await import("@/lib/crypto-drivers.server")).collectCoinDriversDay(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
     "grade coin drivers": async (until) => (await import("@/lib/crypto-drivers.server")).gradeCoinDrivers(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
+    // The Economy tab's "Fed and money markets" (fed-money.server.ts): New York Fed rates, repo and SOMA every 6 hours,
+    // the Board's H.4.1 and H.8 every 12, into kv only; each host's existing pause record is honoured and shared.
+    "fed money": async (until) => (await import("@/lib/fed-money.server")).collectFedMoney({ sql, budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 5_000)) }),
+    // The What works tab's factor returns: the Ken French library's four factor files, at most once a day.
+    "french factors": async (until) => (await import("@/lib/fed-money.server")).collectFrenchFactors({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 5_000)) }),
     "store stats": () => storeStats(sql),
+    // Global macro (global-macro.server.ts, 2026-12-07): OECD leading indicators, IMF PortWatch chokepoints and JODI oil;
+    // each asks its host only when its kept copy is stale (OECD and JODI daily at most, PortWatch every 12 hours).
+    "global macro": async (until) => (await import("@/lib/global-macro.server")).collectGlobalMacro({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 2_000)) }),
   };
   const step = async (name: string, work: (until: number) => Promise<string>) => {
     const plan = planStep(name, Date.now(), deadline);

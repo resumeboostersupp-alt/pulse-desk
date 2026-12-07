@@ -9,6 +9,25 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "World economy, oil supply and demand, and shipping chokepoints",
+    changes: [
+      { kind: "data", text: "Economy tab, new \"World economy\" section: the OECD's leading indicators for the G7, China, India and the G20, each with its latest month, its change on one and three months, a twelve-month line and plain words (above or below its long-run trend of 100, rising or falling); beside them the harmonised unemployment rate and consumer prices on a year earlier. Read from the OECD's own data API once a day at most. The OECD no longer publishes an \"OECD total\" leading indicator, so the G20 is shown in its place." },
+      { kind: "data", text: "Commodities tab, WTI crude card: a new \"Oil supply and demand (JODI)\" block with monthly crude production, crude stocks and total oil demand for the biggest producers and users, each country's own latest month and its change on the month, and the sum of the economies that reported both months (JODI publishes no world total, so this is labelled as a sum of reporters). The site's collector downloads JODI's public files at most once a day, and not at all when they have not changed." },
+      { kind: "data", text: "Commodities tab, new \"Shipping chokepoints (IMF PortWatch)\" card: ships a day through Suez, Bab el-Mandeb, the Cape of Good Hope, Hormuz, Malacca, Panama, the Bosporus, Gibraltar and the Taiwan Strait, a seven-day average against the same days a year earlier, with tankers and a line of the recent weeks. PortWatch updates about once a week, so the newest day shown is usually a week or more old." },
+      { kind: "data", text: "Left out: the IMF's World Economic Outlook projections (the IMF's site turned down the first request with a 403, so it is not asked again and no other site is used for the same figures), and TMX Toronto data (its terms allow viewing for personal use only and forbid republishing). The S&P/TSX Composite stays on the Futures tab from Yahoo. All of the above is context only and is not used in any score." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Fed and money markets on the Economy tab, factor returns on What works",
+    changes: [
+      { kind: "data", text: "Economy tab: a new \"Fed and money markets\" section. It shows SOFR (the overnight cost of borrowing against Treasuries) against the Fed's target range and the effective fed funds rate, in basis points, with a year's chart; bank reserves, the Fed's overnight reverse repo and the Treasury's cash account week by week; the Fed's total assets and its Treasury and mortgage-bond holdings with their weekly, four-week and yearly change; and US banks' deposits and loans. Each figure says its date and when it was read, with a few plain words on what it means. Shown as context; not used in any score." },
+      { kind: "data", text: "Sources: the New York Fed's rates, repo results and holdings (read every 6 hours) and the Federal Reserve Board's H.4.1 and H.8 weekly releases (read every 12 hours) are now kept by the site's collector, with a year or more of history. Both hosts were already read by the site; one refusal from either now pauses every reader of that host for a day." },
+      { kind: "data", text: "What works tab: a new \"Factor returns\" panel with the last day, month to date, year to date and twelve months for the market, size, value, profitability, investment and momentum factors, from Kenneth French's data library. The library is rebuilt about once a month, so the panel shows its newest date and how many days behind it is." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Every row on the market tables streams from the moment the page opens",
     changes: [
       { kind: "fix", text: "Stocks, Futures, Crypto and Currencies: rows used to start streaming only when they scrolled onto the screen, so every row you scrolled to said \"Last print\" for a few seconds before turning Live, and the header counted only the rows in view. Every row on the board (about 630 stocks, funds, futures, indexes and currencies, and 62 coins) is now asked for as soon as the page loads, so a row is already streaming when you reach it and the header counts all of them. A row still says \"Last print\" with its time when its market has not traded in the last minute (a closed market, or a thin currency pair or coin between trades): that is the honest age of its price, not a delay on our side." },

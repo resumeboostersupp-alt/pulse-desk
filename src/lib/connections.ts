@@ -234,6 +234,18 @@ export const CONNECTIONS: Connection[] = [
   // ------------------------------------------------------------ free-source sweep 3, 2026-12-07 (new hosts only; the
   // data-quality cross-checks read hosts already listed: Coinbase, Yahoo, the ECB and Alpaca)
   { id: "fdic", name: "FDIC BankFind Suite (bank failures, industry totals)", host: "api.fdic.gov", probe: "https://api.fdic.gov/banks/failures?limit=1&fields=NAME,FAILDATE", needsKey: null, file: "src/lib/outside/fdic.ts", everyHours: 12 },
+  // ------------------------------------------------------------ Fed and money markets, factor returns, 2026-12-07 (the
+  // New York Fed and Board hosts are already probed above; the Ken French library is new to the site's server)
+  { id: "nyfed-money", name: "New York Fed (a year of reference rates and repo results, SOMA history)", host: "markets.newyorkfed.org", probe: "https://markets.newyorkfed.org/api/soma/summary.json", needsKey: null, file: "src/lib/fed-money.server.ts", noProbe: "Not probed: the same host is probed by the effective fed funds entry, and this reader shares that host's pause record." },
+  { id: "fed-board-ddp", name: "Federal Reserve Board Data Download Program (H.4.1 and H.8)", host: "www.federalreserve.gov", probe: "https://www.federalreserve.gov/datadownload/Output.aspx?rel=H41&series=f52e72511be65e16f71d4f5858951312&lastobs=1&from=&to=&filetype=csv&label=include&layout=seriescolumn&type=package", needsKey: null, file: "src/lib/fed-money.server.ts", noProbe: "Not probed: the same host is probed by the FOMC calendar entry, and this reader shares the H.10 feed's pause record for the host." },
+  { id: "ken-french", name: "Kenneth R. French data library (factor returns)", host: "mba.tuck.dartmouth.edu", probe: "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Momentum_Factor_CSV.zip", needsKey: null, file: "src/lib/outside/french-factors.ts", everyHours: 12 },
+
+  // ------------------------------------------------------------ global macro, 2026-12-07 (OpenBB's keyless providers,
+  // read directly: OECD, IMF PortWatch, JODI; the IMF's own site refused the first request and TMX's terms forbid reuse)
+  { id: "oecd-sdmx", name: "OECD SDMX API (leading indicators, unemployment, consumer prices)", host: "sdmx.oecd.org", probe: "https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES@DF_CLI,/USA.M.LI...AA...H?lastNObservations=1&format=csvfile", needsKey: null, file: "src/lib/outside/oecd.ts", everyHours: 24 },
+  { id: "imf-portwatch", name: "IMF PortWatch (daily chokepoint transits, ArcGIS layer)", host: "services9.arcgis.com", probe: "https://services9.arcgis.com/weJ1QsnbMYJlCHdG/arcgis/rest/services/Daily_Chokepoints_Data/FeatureServer/0/query?where=1%3D1&outFields=date&returnGeometry=false&resultRecordCount=1&f=json", needsKey: null, file: "src/lib/outside/portwatch.ts", everyHours: 12 },
+  { id: "jodi", name: "JODI-Oil World Database (monthly oil files)", host: "www.jodidata.org", probe: "https://www.jodidata.org/oil/database/data-downloads.aspx", needsKey: null, file: "src/lib/outside/jodi.ts", everyHours: 24 },
+  { id: "imf-datamapper", name: "IMF DataMapper API (World Economic Outlook)", host: "www.imf.org", probe: "https://www.imf.org/external/datamapper/api/v1/NGDP_RPCH", needsKey: null, file: "src/lib/global-macro.server.ts", noProbe: "Not probed and not read: www.imf.org answered 403 to this site's first request on 2026-12-07, so the World Economic Outlook figures are left out rather than read from another host." },
 ];
 
 /** A free source that needs a sign-up, and what setting its key gives the site. */

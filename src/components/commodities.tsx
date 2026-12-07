@@ -12,6 +12,7 @@ import { NINO_PAGE, USDM_CREDIT, USDM_PAGE } from "@/lib/outside/weather-sweep";
 import { DASH, noSupplyNote, pctText, readLines, supplyFacts, type ReadInputs } from "@/lib/commodity-reads";
 import type { FeedView } from "@/lib/feed-cache.server";
 import { SeasonChart } from "@/components/macro-markets";
+import { ChokepointsCard, JodiOilBlock } from "@/components/global-macro";
 
 // The Commodities tab (2026-12-06): one card per commodity, grouped Energy / Metals / Grains & oilseeds / Softs /
 // Livestock. Each card leads with the price and its changes, then the supply-and-demand figures with their dates and
@@ -139,6 +140,8 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
           <p className="mt-1 text-xs text-muted">{noSupplyNote(def)}</p>
         )}
       </section>
+
+      {def.id === "CL" && <JodiOilBlock />}
 
       <section>
         <h4 className="text-xs font-medium uppercase tracking-wide text-muted">Futures curve</h4>
@@ -417,6 +420,7 @@ export function Commodities() {
             </div>
           </section>
         ))}
+        <ChokepointsCard />
         <Details v={v} />
       </>
     );

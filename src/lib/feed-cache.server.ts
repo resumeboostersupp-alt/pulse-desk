@@ -33,8 +33,8 @@ export type GetInit = {
   method?: "GET" | "POST";
   body?: string;
   headers?: Record<string, string>;
-  /** "json" (default) parses the answer; "text" returns it as a string. */
-  as?: "json" | "text";
+  /** "json" (default) parses the answer; "text" returns it as a string; "bytes" as a Uint8Array (a zip file). */
+  as?: "json" | "text" | "bytes";
   /** Per-request timeout in ms (default: the feed's). */
   timeoutMs?: number;
 };
@@ -82,7 +82,7 @@ export function makeGetter(fetchImpl: typeof fetch, defaultTimeout: number, dead
       res = await fetchImpl(url, {
         method: init.method ?? "GET",
         body: init.body,
-        headers: { "User-Agent": FEED_UA, Accept: init.as === "text" ? "text/csv, text/plain, */*" : "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
+        headers: { "User-Agent": FEED_UA, Accept: init.as === "text" ? "text/csv, text/plain, */*" : init.as === "bytes" ? "application/zip, */*" : "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
         signal: AbortSignal.timeout(Math.max(500, Math.min(init.timeoutMs ?? defaultTimeout, left))),
       });
     } catch {
@@ -99,7 +99,7 @@ export function makeGetter(fetchImpl: typeof fetch, defaultTimeout: number, dead
     }
     if (res.status !== 200) return null;
     try {
-      return init.as === "text" ? await res.text() : ((await res.json()) as unknown);
+      return init.as === "text" ? await res.text() : init.as === "bytes" ? new Uint8Array(await res.arrayBuffer()) : ((await res.json()) as unknown);
     } catch {
       return null;
     }

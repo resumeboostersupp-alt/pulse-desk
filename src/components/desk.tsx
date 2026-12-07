@@ -144,6 +144,8 @@ import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, L
 import { BetsStrategy } from "@/components/bets-strategy";
 import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
 import { Sweep3EconomyCard } from "@/components/sweep3";
+import { FedMoneyCard } from "@/components/fed-money";
+import { WorldEconomyCard } from "@/components/global-macro";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
 import { changeSince, groupAverages, printAge, rangeStats, relativeChange, shownGapPts, signedPct, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
@@ -4400,9 +4402,11 @@ function Economy({ events }: { events: EconEvent[] | null }) {
       {week && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
       <PickScore group="Economy" />
       <EconomyExtras />
+      <FedMoneyCard />
       <EconomySweepCard />
       <Sweep3EconomyCard />
       <EconomySweep2Card />
+      <WorldEconomyCard />
     </div>
   );
 }

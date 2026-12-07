@@ -375,6 +375,11 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:sweep-qbr": D10, "feed:epoch-models": D10, "feed:macro-cftc-tff": D10,
   // monthly releases
   "feed:commod-wasde": D40, "feed:sweep2-umich": D40,
+  // Fed and money markets, and the factor returns (2026-12-07): New York Fed daily rates, Board weekly releases, the
+  // Ken French library rebuilt monthly
+  "feed:fed-nyfed-money": D4, "feed:fed-board-h41-h8": D10, "feed:french-factors": D40,
+  // global macro, 2026-12-07: OECD and JODI refreshed daily at most (monthly data), PortWatch every 12 hours (weekly data)
+  "feed:oecd-macro": D4, "feed:imf-portwatch": D4, "feed:jodi-oil": D4,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */
