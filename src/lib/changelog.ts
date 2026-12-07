@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Commodities: one table of every market, six more futures, world prices and the next reports",
+    changes: [
+      { kind: "feature", text: "Commodities tab, new overview at the top: one table of every market with the live price, the change on the day, week, month, year to date and year, where the price sits in its 52-week range, the shape of the futures curve with the yearly roll yield from the front month to the month about a year later, hedge funds' CFTC position as a percentile of the last three years, and the median change in this calendar month in past years. Click a heading to sort, click a row to jump to its card; colour marks each column's biggest moves. On a phone the table scrolls sideways with the names kept in view." },
+      { kind: "data", text: "Six more futures from Yahoo, each checked to answer with a current price first: oats, rough rice, COMEX aluminium, US hot-rolled steel, Class III milk and lumber, each with its unit, its listed contract months and its CFTC positions (aluminium has no row in the CFTC report, so it shows \"–\"). Yahoo's ethanol and uranium futures answered with no price, and it carries no gasoil future, so those are left out." },
+      { kind: "data", text: "New \"World prices, monthly\" section: iron ore, Australian coal, Japanese LNG, European gas, urea, DAP, potash, palm oil, Thai rice, nickel, zinc, tin, lead and London aluminium from the World Bank's monthly Pink Sheet, and the FAO Food Price Index with its cereals, vegetable oils, dairy, meat and sugar parts, each with its latest month, its change on the month and the year, and a 12-month line. Both files are read once a month. Cobalt is not in the World Bank's file." },
+      { kind: "data", text: "Gold and silver cards now show the live spot price from Pyth beside the future, and the gap between them in dollars and as a yearly rate to the front contract's last trading day. Both follow the live stream while the page is open; the future arrives about 10 minutes late, which the card says." },
+      { kind: "data", text: "A \"Weather and crops\" block: the share of the lower 48 in drought (also on the corn, soybean, wheat and now cattle cards, labelled as the whole country because the Drought Monitor's crop-area shares are on a site this tab does not read), and NOAA's 6-10 and 8-14 day temperature outlooks at the Weather tab's cities, in words about heating demand for natural gas, also on the natural gas card." },
+      { kind: "feature", text: "A strip of the next reports in US Eastern time: EIA's weekly petroleum (Wednesday 10:30 a.m., Thursday in a holiday week), EIA's gas storage (Thursday 10:30 a.m.), the CFTC positions (Friday 3:30 p.m., as of Tuesday) and USDA's WASDE on its published dates, each linking to the agency's own schedule. All of the above is context, not a prediction, and none of it is used in any score." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Slow context feeds answer from a stored copy; prices stay live",
     changes: [
       { kind: "feature", text: "Weather, Economy, Politics, Props, the NFL slate, the context strip, upcoming catalysts and Plays used to ask their outside sources while you waited: 1 to 8 seconds each on a cold server. Each now answers from the last good read kept in the database, and a newer read runs in the background after the page has its answer, one at a time however many people are looking. The collector also refreshes them every half hour. Every one still shows the time its figures were read, so a kept copy never looks newer than it is." },

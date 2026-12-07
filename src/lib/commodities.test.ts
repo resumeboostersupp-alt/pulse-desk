@@ -150,7 +150,8 @@ test("CFTC: every market's newest week, change and producers from the live reply
   assert.equal(cl.mmNetShare, Math.round(((143915 - 131953) / 1850112) * 1000) / 1000);
   assert.equal(cl.mmPercentile, null, "two weeks are too few for a place in the range");
   assert.ok(cl.prodNet != null && cl.swapNet != null);
-  for (const c of COMMODITIES) assert.ok(xs.some((x) => x.code === c.cftc), `${c.id} code answered`);
+  // The fixture is the 2026-12-06 reply; the round-2 markets (added 2026-12-07) were checked live that day instead.
+  for (const c of COMMODITIES.filter((d) => !d.added)) assert.ok(xs.some((x) => x.code === c.cftc), `${c.id} code answered`);
   // Twenty-one weeks: the newest is the highest, so it sits above every other week.
   const rows = Array.from({ length: 21 }, (_, i) => ({ report_date_as_yyyy_mm_dd: new Date(Date.UTC(2026, 6, 7) + i * 7 * 86400_000).toISOString().slice(0, 23), cftc_contract_market_code: "088691", open_interest_all: "1000", m_money_positions_long_all: String(100 + i), m_money_positions_short_all: "0" }));
   assert.equal(parseCommodityCot(rows)![0].mmPercentile, 1);
@@ -158,7 +159,8 @@ test("CFTC: every market's newest week, change and producers from the live reply
   const url = commodityCotUrl("2023-11-25");
   assert.match(url, /72hh-3qpy\.json/);
   assert.ok(url.includes("swap__positions_short_all"));
-  assert.ok(decodeURIComponent(url).includes("'058644'") === false, "lumber is not on this tab");
+  assert.ok(decodeURIComponent(url).includes("'058644'"), "lumber joined the tab in round 2 (2026-12-07)");
+  assert.equal(decodeURIComponent(url).match(/'[0-9A-Z]{6}'/g)!.length, new Set(COMMODITIES.map((c) => c.cftc).filter(Boolean)).size, "one code per market, no repeats");
 });
 
 // ---------------------------------------------------------------- EIA, USDA, Treasury
@@ -301,13 +303,16 @@ function routes(over: Array<[RegExp, unknown]> = []) {
     [/publications\/3t945q76s/, text("esmis-wasde.html")],
     [/wasde1126\.txt/, text("wasde-us.txt")],
     [/home\.treasury\.gov.*real_yield/, text("treasury-real.csv")],
+    [/www\.worldbank\.org\/en\/research\/commodity-markets/, text("wb-commodity-page.html")],
+    [/thedocs\.worldbank\.org.*CMO-Historical-Data-Monthly\.xlsx/, () => new Response(readFileSync(new URL("wb-pink-monthly.xlsx", F)), { status: 200 })],
+    [/www\.fao\.org.*food_price_indices_data\.csv/, text("fao-ffpi.csv")],
   ] as never);
 }
 
 test("loader: every feed read once, kept in kv, and not asked again while fresh", async () => {
   const sql = await memory();
   const f = routes();
-  const v = await loadCommodities({ sql, fetch: f.fetch, now: NOW, weather: async () => null });
+  const v = await loadCommodities({ sql, fetch: f.fetch, now: NOW, weather: async () => null, outlooks: async () => null });
   assert.equal(v.prices.data!.rows.find((r) => r.id === "CL")!.changes.price, 83.15);
   assert.equal(v.curves.data!.CL.shape, "backwardation");
   assert.ok(v.seasons.data!.CL.length === 12);
@@ -322,38 +327,38 @@ test("loader: every feed read once, kept in kv, and not asked again while fresh"
   const yahooUa = f.calls.filter((c) => /yahoo/.test(c.url)).map((c) => c.headers["User-Agent"]);
   assert.ok(yahooUa.every((u) => u === "Mozilla/5.0 (compatible; PulseDesk/1.0)"), "the same client the price board uses");
   const before = f.calls.length;
-  await loadCommodities({ sql, fetch: f.fetch, now: NOW + 10 * 60_000, weather: async () => null });
+  await loadCommodities({ sql, fetch: f.fetch, now: NOW + 10 * 60_000, weather: async () => null, outlooks: async () => null });
   assert.equal(f.calls.length, before, "a second view inside every refresh time asks no host");
 });
 
 test("loader: a Yahoo refusal pauses the price feed and the other Yahoo feeds ask nothing that run", async () => {
   const sql = await memory();
   const f = routes([[/finance\.yahoo\.com/, status(429)]]);
-  const v = await loadCommodities({ sql, fetch: f.fetch, now: NOW, weather: async () => null });
+  const v = await loadCommodities({ sql, fetch: f.fetch, now: NOW, weather: async () => null, outlooks: async () => null });
   assert.match(v.prices.note!, /turned a request down just now \(answer 429\)/);
   assert.ok(!f.calls.some((c) => /range=(5d|10y)/.test(c.url)), "curve and seasonality made no request");
   assert.equal(v.cot.data!.length, 25, "other hosts unaffected");
-  const again = await loadCommodities({ sql, fetch: f.fetch, now: NOW + 3 * 3600_000, weather: async () => null });
+  const again = await loadCommodities({ sql, fetch: f.fetch, now: NOW + 3 * 3600_000, weather: async () => null, outlooks: async () => null });
   assert.match(again.prices.note!, /not asking it again for a day/);
 });
 
 test("loader: a bot-check page in place of data pauses that feed for a day", async () => {
   const sql = await memory();
   const f = routes([[/www\.eia\.gov/, "<!DOCTYPE html><html><head><title>Just a moment...</title></head><body></body></html>"]]);
-  const v = await loadCommodities({ sql, fetch: f.fetch, now: NOW, weather: async () => null });
+  const v = await loadCommodities({ sql, fetch: f.fetch, now: NOW, weather: async () => null, outlooks: async () => null });
   assert.match(v.petroleum.note!, /turned a request down/);
   assert.equal(f.calls.filter((c) => /www\.eia\.gov/.test(c.url)).length, 1, "stopped at the first page");
   const n = f.calls.length;
-  await loadCommodities({ sql, fetch: f.fetch, now: NOW + 7 * 3600_000, weather: async () => null });
+  await loadCommodities({ sql, fetch: f.fetch, now: NOW + 7 * 3600_000, weather: async () => null, outlooks: async () => null });
   assert.equal(f.calls.filter((c) => /www\.eia\.gov/.test(c.url)).length, 1, "not asked again within the day");
   assert.ok(f.calls.length > n, "stale feeds on other hosts were read again");
 });
 
 test("loader: a failed read keeps the last figures and says so", async () => {
   const sql = await memory();
-  await loadCommodities({ sql, fetch: routes().fetch, now: NOW, weather: async () => null });
+  await loadCommodities({ sql, fetch: routes().fetch, now: NOW, weather: async () => null, outlooks: async () => null });
   const dead = fakeFetch([]);
-  const v = await loadCommodities({ sql, fetch: dead.fetch, now: NOW + 13 * 3600_000, weather: async () => null });
+  const v = await loadCommodities({ sql, fetch: dead.fetch, now: NOW + 13 * 3600_000, weather: async () => null, outlooks: async () => null });
   assert.equal(v.wasde.data!.report, "November 2026");
   assert.match(v.wasde.note!, /last ones read/);
 });
@@ -364,7 +369,7 @@ test("collector step: a note in the run's own words, ok when every feed holds fi
   globalThis.fetch = routes().fetch;
   try {
     const note = await collectCommodities(sql as never, { budgetMs: 20_000 });
-    assert.match(note, /^commodities \d of 8 feeds hold figures/);
+    assert.match(note, /^commodities \d+ of 10 feeds hold figures/);
     assert.equal(noteState(note), "ok");
     assert.equal(noteState(await collectCommodities(sql as never, { budgetMs: 1000 })), "degraded");
   } finally {

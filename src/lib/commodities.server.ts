@@ -10,6 +10,9 @@
 // Nothing here is a forecast. Every figure is context and is not used in any score.
 // Parsers: src/lib/outside/commodities.ts (prices, curves, seasonality, spreads, CFTC) and
 // src/lib/outside/commodity-supply.ts (EIA, USDA WASDE, Treasury real yields).
+// Round 2 (2026-12-07): six more Yahoo markets (same reader, same requests), the month about a year out on each curve,
+// the World Bank Pink Sheet and the FAO Food Price Index (src/lib/outside/world-prices.ts; each read once a month),
+// and the Weather tab's own NOAA CPC outlook feed (same kv key, same reader) for the natural gas card.
 import { FeedRefused, loadFeed, safeFeed, type FeedDeps, type FeedView, type Getter } from "./feed-cache.server.ts";
 import {
   COMMODITIES,
@@ -17,6 +20,7 @@ import {
   buildSpreads,
   chunks,
   commodityCotUrl,
+  curveFarSymbols,
   curveSymbols,
   parseCommodityCot,
   monthEnds,
@@ -49,7 +53,9 @@ import {
   type Wasde,
   type WeeklyStat,
 } from "./outside/commodity-supply.ts";
+import { FAO_CSV_URL, PINK_PAGE, monthlyRefreshMs, parseFaoCsv, parsePinkXlsx, pinkLinkFrom, type FaoView, type PinkView } from "./outside/world-prices.ts";
 import type { WeatherSweep } from "./free-sweep.server.ts";
+import type { CpcView } from "./weather-outlooks.server.ts";
 import type { Close } from "./tab-extras.ts";
 
 const MIN = 60_000;
@@ -57,7 +63,11 @@ const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
 const YAHOO_UA = "Mozilla/5.0 (compatible; PulseDesk/1.0)";
 
-export type CommodityDeps = FeedDeps & { weather?: () => Promise<WeatherSweep | null> };
+export type CommodityDeps = FeedDeps & {
+  weather?: () => Promise<WeatherSweep | null>;
+  /** The Weather tab's CPC 6-10 and 8-14 day outlooks at its stations (its own feed and kv key), or null. */
+  outlooks?: () => Promise<FeedView<CpcView> | null>;
+};
 const nowOf = (deps: FeedDeps) => deps.now ?? Date.now();
 
 const hostOf = (url: string) => {
@@ -119,7 +129,7 @@ export function loadCommodityCurves(deps: FeedDeps = {}): Promise<FeedView<Recor
   return loadFeed<Record<string, Curve>>({
     key: "feed:commod-curve", source: "Yahoo Finance (listed contract months)", refreshMs: 2 * HOUR, budgetMs: 15000,
     read: async (get) => {
-      const symbols = COMMODITIES.flatMap((c) => curveSymbols(c, now).map((s) => s.symbol));
+      const symbols = [...new Set(COMMODITIES.flatMap((c) => [...curveSymbols(c, now), ...curveFarSymbols(c, now)].map((s) => s.symbol)))];
       const closes = await sparkAll(get, symbols, "5d", "1d");
       const out: Record<string, Curve> = {};
       for (const c of COMMODITIES) {
@@ -207,6 +217,30 @@ export function loadRealYields(deps: FeedDeps = {}): Promise<FeedView<RealYields
   }, deps);
 }
 
+// Monthly world prices (round 2). Each file is read once a month, after the next 9th following the last read
+// (monthlyRefreshMs), so a refusal or a moved file costs one request a day at most.
+
+export function loadWorldPrices(deps: FeedDeps = {}): Promise<FeedView<PinkView>> {
+  return loadFeed<PinkView>({
+    key: "feed:commod-pink", source: "World Bank Commodity Price Data (Pink Sheet)", refreshMs: monthlyRefreshMs(nowOf(deps)), budgetMs: 25000, timeoutMs: 20000,
+    read: async (get) => {
+      // The workbook's address changes with each year's folder: take it from the World Bank's own page.
+      const url = pinkLinkFrom(await getText(get, PINK_PAGE));
+      if (!url) return null;
+      const bytes = await get(url, { as: "bytes", headers: { Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, */*" } });
+      if (bytes instanceof Uint8Array && !(bytes[0] === 0x50 && bytes[1] === 0x4b) && looksLikeChallenge(new TextDecoder().decode(bytes.subarray(0, 4096)))) throw new FeedRefused(403, hostOf(url));
+      return parsePinkXlsx(bytes, url);
+    },
+  }, deps);
+}
+
+export function loadFaoFood(deps: FeedDeps = {}): Promise<FeedView<FaoView>> {
+  return loadFeed<FaoView>({
+    key: "feed:commod-fao", source: "FAO Food Price Index", refreshMs: monthlyRefreshMs(nowOf(deps)), budgetMs: 12000,
+    read: async (get) => parseFaoCsv(await getText(get, FAO_CSV_URL)),
+  }, deps);
+}
+
 // ------------------------------------------------------------------ the tab
 
 export type CommoditiesView = {
@@ -219,6 +253,10 @@ export type CommoditiesView = {
   gas: FeedView<GasStorage>;
   wasde: FeedView<WasdeData>;
   realYields: FeedView<RealYields>;
+  pink: FeedView<PinkView>;
+  fao: FeedView<FaoView>;
+  /** The Weather tab's CPC temperature outlooks at its stations (same feed), or null. */
+  outlooks: FeedView<CpcView> | null;
   /** Drought and ENSO from the Weather tab's own feeds (same kv keys), or null. */
   weather: WeatherSweep | null;
 };
@@ -239,16 +277,20 @@ async function yahooFeeds(deps: FeedDeps) {
 
 export async function loadCommodities(deps: CommodityDeps = {}): Promise<CommoditiesView> {
   const weather = deps.weather ?? (async () => (await import("./free-sweep.server.ts")).loadWeatherSweep(deps));
-  const [y, cot, petroleum, gas, wasde, realYields, w] = await Promise.all([
+  const outlooks = deps.outlooks ?? (async () => (await import("./weather-outlooks.server.ts")).loadCpcOutlooks(deps));
+  const [y, cot, petroleum, gas, wasde, realYields, pink, fao, w, o] = await Promise.all([
     yahooFeeds(deps),
     safeFeed(loadCommodityCot(deps), "CFTC Commitments of Traders (Disaggregated, futures only)"),
     safeFeed(loadPetroleum(deps), "US Energy Information Administration (weekly petroleum)"),
     safeFeed(loadGasStorage(deps), "US Energy Information Administration (weekly natural gas storage)"),
     safeFeed(loadWasde(deps), "USDA World Agricultural Supply and Demand Estimates"),
     safeFeed(loadRealYields(deps), "US Treasury (daily real yield curve)"),
+    safeFeed(loadWorldPrices(deps), "World Bank Commodity Price Data (Pink Sheet)"),
+    safeFeed(loadFaoFood(deps), "FAO Food Price Index"),
     weather().catch(() => null),
+    outlooks().catch(() => null),
   ]);
-  return { at: new Date(nowOf(deps)).toISOString(), ...y, cot, petroleum, gas, wasde, realYields, weather: w };
+  return { at: new Date(nowOf(deps)).toISOString(), ...y, cot, petroleum, gas, wasde, realYields, pink, fao, outlooks: o, weather: w };
 }
 
 // One combined answer per server for two minutes: page views between collector runs read memory, not the database.
@@ -273,9 +315,10 @@ export async function collectCommodities(sql: NonNullable<FeedDeps["sql"]>, opts
     timer = setTimeout(() => resolve(null), budget);
   });
   try {
-    const v = await Promise.race([loadCommodities({ sql, weather: async () => null }), over]);
+    // The Weather tab's collector keeps its own drought, ENSO and outlook feeds; this step reads none of them.
+    const v = await Promise.race([loadCommodities({ sql, weather: async () => null, outlooks: async () => null }), over]);
     if (!v) return "commodities partial: out of time";
-    const feeds = [v.prices, v.curves, v.seasons, v.cot, v.petroleum, v.gas, v.wasde, v.realYields];
+    const feeds = [v.prices, v.curves, v.seasons, v.cot, v.petroleum, v.gas, v.wasde, v.realYields, v.pink, v.fao];
     const withData = feeds.filter((f) => f.data != null).length;
     const paused = feeds.filter(refusedNote).map((f) => f.source);
     return `commodities ${withData} of ${feeds.length} feeds hold figures${paused.length ? `; paused: ${paused.join(", ")}` : ""}`;

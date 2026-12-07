@@ -16,15 +16,17 @@ import { CFTC_DISAGGREGATED_DATASET } from "./cftc.ts";
 import { changesFrom, type Changes, type Close } from "../tab-extras.ts";
 import { cleanBars } from "../price-quality.ts";
 
-export type CommodityGroup = "Energy" | "Metals" | "Grains & oilseeds" | "Softs" | "Livestock";
-export const COMMODITY_GROUPS: CommodityGroup[] = ["Energy", "Metals", "Grains & oilseeds", "Softs", "Livestock"];
+export type CommodityGroup = "Energy" | "Metals" | "Grains & oilseeds" | "Softs" | "Livestock & dairy" | "Lumber";
+export const COMMODITY_GROUPS: CommodityGroup[] = ["Energy", "Metals", "Grains & oilseeds", "Softs", "Livestock & dairy", "Lumber"];
 
 /** What the supply-and-demand panel of a card shows. */
 export type SupplyKey =
   | "crude" | "gasoline" | "distillate" | "natgas"
   | "gold" | "silver" | "metal"
   | "corn" | "soybeans" | "wheat" | "cotton" | "sugar" | "soft"
-  | "beef" | "pork";
+  | "beef" | "pork"
+  /** No free supply figures are read (oats, rice, lumber, milk). */
+  | "other";
 
 export type CommodityDef = {
   id: string;
@@ -36,6 +38,8 @@ export type CommodityDef = {
   unit: string;
   /** Exchange suffix and listed months (CME month letters) for the curve; null = no curve read. */
   curve: { exch: "NYM" | "CMX" | "CBT" | "CME" | "NYB"; months: string } | null;
+  /** Added in round 2 (2026-12-07). */
+  added?: string;
   /** CFTC contract market code (Disaggregated report). */
   cftc: string | null;
   supply: SupplyKey;
@@ -66,9 +70,20 @@ export const COMMODITIES: CommodityDef[] = [
   { id: "CC", name: "Cocoa", group: "Softs", yahoo: "CC=F", unit: "$ a metric ton", curve: { exch: "NYB", months: "HKNUZ" }, cftc: "073732", supply: "soft", dp: 0 },
   { id: "CT", name: "Cotton No. 2", group: "Softs", yahoo: "CT=F", unit: "cents a pound", curve: { exch: "NYB", months: "HKNVZ" }, cftc: "033661", supply: "cotton", dp: 2 },
   { id: "OJ", name: "Orange juice (frozen concentrate)", group: "Softs", yahoo: "OJ=F", unit: "cents a pound", curve: { exch: "NYB", months: "FHKNUX" }, cftc: "040701", supply: "soft", dp: 2 },
-  { id: "LE", name: "Live cattle", group: "Livestock", yahoo: "LE=F", unit: "cents a pound", curve: { exch: "CME", months: "GJMQVZ" }, cftc: "057642", supply: "beef", dp: 3 },
-  { id: "GF", name: "Feeder cattle", group: "Livestock", yahoo: "GF=F", unit: "cents a pound", curve: { exch: "CME", months: "FHJKQUVX" }, cftc: "061641", supply: "beef", dp: 3 },
-  { id: "HE", name: "Lean hogs", group: "Livestock", yahoo: "HE=F", unit: "cents a pound", curve: { exch: "CME", months: "GJKMNQVZ" }, cftc: "054642", supply: "pork", dp: 3 },
+  { id: "LE", name: "Live cattle", group: "Livestock & dairy", yahoo: "LE=F", unit: "cents a pound", curve: { exch: "CME", months: "GJMQVZ" }, cftc: "057642", supply: "beef", dp: 3 },
+  { id: "GF", name: "Feeder cattle", group: "Livestock & dairy", yahoo: "GF=F", unit: "cents a pound", curve: { exch: "CME", months: "FHJKQUVX" }, cftc: "061641", supply: "beef", dp: 3 },
+  { id: "HE", name: "Lean hogs", group: "Livestock & dairy", yahoo: "HE=F", unit: "cents a pound", curve: { exch: "CME", months: "GJKMNQVZ" }, cftc: "054642", supply: "pork", dp: 3 },
+  // Round 2 (2026-12-07). Each Yahoo id answered with a current daily price on 2026-12-07, and each listed month below
+  // answered by its exchange symbol (ZOH27.CBT, ZRF27.CBT, LBRF27.CME, ALIG27.CMX, HRCF27.CMX, DCF27.CME). CFTC codes
+  // checked against the Disaggregated report's own market names that day. COMEX aluminium has no row in the
+  // Disaggregated report (only the Midwest premium, a different contract), so it has no CFTC code here. Yahoo's
+  // ethanol (EH=F) and uranium (UX=F) ids answered with no price, and it has no gasoil id, so those are left out.
+  { id: "ZO", name: "Oats", group: "Grains & oilseeds", yahoo: "ZO=F", unit: "cents a bushel", curve: { exch: "CBT", months: "HKNUZ" }, cftc: "004603", supply: "other", dp: 2, added: "2026-12-07" },
+  { id: "ZR", name: "Rough rice", group: "Grains & oilseeds", yahoo: "ZR=F", unit: "$ per hundredweight", curve: { exch: "CBT", months: "FHKNUX" }, cftc: "039601", supply: "other", dp: 3, added: "2026-12-07" },
+  { id: "ALI", name: "Aluminium (COMEX)", group: "Metals", yahoo: "ALI=F", unit: "$ a metric ton", curve: { exch: "CMX", months: ALL_MONTHS }, cftc: null, supply: "metal", dp: 0, added: "2026-12-07" },
+  { id: "HRC", name: "US hot-rolled steel coil (Midwest)", group: "Metals", yahoo: "HRC=F", unit: "$ a short ton", curve: { exch: "CMX", months: ALL_MONTHS }, cftc: "192651", supply: "metal", dp: 0, added: "2026-12-07" },
+  { id: "DC", name: "Class III milk", group: "Livestock & dairy", yahoo: "DC=F", unit: "$ per hundredweight", curve: { exch: "CME", months: ALL_MONTHS }, cftc: "052641", supply: "other", dp: 2, added: "2026-12-07" },
+  { id: "LBR", name: "Lumber", group: "Lumber", yahoo: "LBR=F", unit: "$ per 1,000 board feet", curve: { exch: "CME", months: "FHKNUX" }, cftc: "058644", supply: "other", dp: 1, added: "2026-12-07" },
 ];
 
 export const commodityById = (id: string): CommodityDef | undefined => COMMODITIES.find((c) => c.id === id);
@@ -130,7 +145,51 @@ export function curveSymbols(def: CommodityDef, now: number, n = 5): Array<{ sym
   return out;
 }
 
-export type CurvePoint = { symbol: string; label: string; price: number; date: string };
+/**
+ * The contract months about a year out, for the front-to-12-month roll yield: for each of the first two listed months
+ * (in case the first has expired), the listed month nearest twelve months after it, within 10 to 14 months. Pure.
+ */
+export function curveFarSymbols(def: CommodityDef, now: number): Array<{ symbol: string; label: string; month: string }> {
+  if (!def.curve) return [];
+  const near = curveSymbols(def, now, 2);
+  const out: Array<{ symbol: string; label: string; month: string }> = [];
+  for (const n of near) {
+    const [y0, m0] = n.month.split("-").map(Number);
+    const base = y0 * 12 + (m0 - 1);
+    let best: { symbol: string; label: string; month: string; gap: number } | null = null;
+    for (let k = 10; k <= 14; k++) {
+      const t = base + k;
+      const y = Math.floor(t / 12);
+      const m = t % 12;
+      const letter = ALL_MONTHS[m];
+      if (!def.curve.months.includes(letter)) continue;
+      if (!best || Math.abs(k - 12) < Math.abs(best.gap - 12)) best = { symbol: `${def.id}${letter}${String(y % 100).padStart(2, "0")}.${def.curve.exch}`, label: `${MONTH_NAME[m]} ${y}`, month: `${y}-${String(m + 1).padStart(2, "0")}`, gap: k };
+    }
+    if (best && !out.some((o) => o.symbol === best!.symbol)) out.push({ symbol: best.symbol, label: best.label, month: best.month });
+  }
+  return out;
+}
+
+/** Whole months between two "YYYY-MM" keys. */
+const monthsBetween = (a: string, b: string): number => {
+  const [ya, ma] = a.split("-").map(Number);
+  const [yb, mb] = b.split("-").map(Number);
+  return yb * 12 + mb - (ya * 12 + ma);
+};
+
+/**
+ * Front-to-12-month roll yield, annualised: (front ÷ far − 1) × 12 ÷ months apart. Above zero when the later month is
+ * cheaper (backwardation: holding the front month and rolling it has earned the difference), below zero in contango.
+ * Null unless the far month is 9 to 15 months after the front. Pure.
+ */
+export function rollYield(front: { price: number; month: string }, far: { price: number; month: string } | null): number | null {
+  if (!far || !finite(front.price) || !finite(far.price) || front.price <= 0 || far.price <= 0) return null;
+  const gap = monthsBetween(front.month, far.month);
+  if (gap < 9 || gap > 15) return null;
+  return round((front.price / far.price - 1) * (12 / gap));
+}
+
+export type CurvePoint = { symbol: string; label: string; price: number; date: string; month?: string };
 export type Curve = {
   points: CurvePoint[];
   /** Second listed month against the first: (next / front) − 1. Above zero = contango, below = backwardation. */
@@ -138,6 +197,10 @@ export type Curve = {
   /** Fourth (or last) listed month against the first. */
   frontToFar: number | null;
   shape: "contango" | "backwardation" | "flat" | null;
+  /** The contract about a year after the front, when one answered (round 2; older kept copies lack it). */
+  far12?: CurvePoint | null;
+  /** Annualised front-to-12-month roll yield (rollYield); null when no month about a year out answered. */
+  roll12?: number | null;
 };
 
 /** The live curve from a spark answer: the first four months that answered, each priced within six days of the newest. Pure. */
@@ -147,9 +210,9 @@ export function buildCurve(def: CommodityDef, closes: Map<string, Close[]>, now:
     .map((w) => {
       const bars = closes.get(w.symbol);
       const last = bars?.[bars.length - 1];
-      return last ? { symbol: w.symbol, label: w.label, price: last.c, t: last.t } : null;
+      return last ? { symbol: w.symbol, label: w.label, month: w.month, price: last.c, t: last.t } : null;
     })
-    .filter((x): x is { symbol: string; label: string; price: number; t: number } => x != null);
+    .filter((x): x is { symbol: string; label: string; month: string; price: number; t: number } => x != null);
   if (got.length < 2) return null;
   const newest = Math.max(...got.map((g) => g.t));
   const fresh = got.filter((g) => newest - g.t <= 6 * DAY).slice(0, 4);
@@ -157,11 +220,23 @@ export function buildCurve(def: CommodityDef, closes: Map<string, Close[]>, now:
   const front = fresh[0].price;
   const frontToNext = round(fresh[1].price / front - 1);
   const frontToFar = round(fresh[fresh.length - 1].price / front - 1);
+  // The month about a year after the live front, priced within six days of the newest close.
+  const far = curveFarSymbols(def, now)
+    .map((w) => {
+      const last = closes.get(w.symbol)?.[(closes.get(w.symbol)?.length ?? 0) - 1];
+      return last && newest - last.t <= 6 * DAY ? { symbol: w.symbol, label: w.label, month: w.month, price: last.c, t: last.t } : null;
+    })
+    .filter((x): x is { symbol: string; label: string; month: string; price: number; t: number } => x != null)
+    .map((x) => ({ x, gap: monthsBetween(fresh[0].month, x.month) }))
+    .filter((f) => f.gap >= 9 && f.gap <= 15)
+    .sort((a, b) => Math.abs(a.gap - 12) - Math.abs(b.gap - 12))[0]?.x ?? null;
   return {
-    points: fresh.map((g) => ({ symbol: g.symbol, label: g.label, price: g.price, date: new Date(g.t).toISOString().slice(0, 10) })),
+    points: fresh.map((g) => ({ symbol: g.symbol, label: g.label, price: g.price, date: new Date(g.t).toISOString().slice(0, 10), month: g.month })),
     frontToNext,
     frontToFar,
     shape: Math.abs(frontToNext) < 0.001 ? "flat" : frontToNext > 0 ? "contango" : "backwardation",
+    far12: far ? { symbol: far.symbol, label: far.label, price: far.price, date: new Date(far.t).toISOString().slice(0, 10), month: far.month } : null,
+    roll12: far ? rollYield({ price: front, month: fresh[0].month }, far) : null,
   };
 }
 
@@ -302,11 +377,28 @@ export function buildSpreads(closes: Map<string, Close[]>): SpreadStat[] {
   return out.filter((x): x is SpreadStat => x != null);
 }
 
-export type PriceRow = { id: string; changes: Changes };
+export type PriceRow = { id: string; changes: Changes; /** Change since the last close of the previous calendar year (round 2). */ ytd?: number | null };
+
+/**
+ * Change since the last close of the previous calendar year (UTC dates): null when the closes do not reach back to a
+ * close within the last seven days of that year. Pure.
+ */
+export function yearToDate(bars: Close[]): number | null {
+  const ok = bars.filter((b) => b && finite(b.t) && finite(b.c) && b.c > 0).sort((a, b) => a.t - b.t);
+  const last = ok[ok.length - 1];
+  if (!last) return null;
+  const yearStart = Date.UTC(new Date(last.t).getUTCFullYear(), 0, 1);
+  const base = ok.filter((b) => b.t < yearStart).pop();
+  if (!base || yearStart - base.t > 7 * DAY) return null;
+  return round(last.c / base.c - 1);
+}
 
 /** Each commodity's changes from its year of daily closes (bad prints dropped by the shared filter). Pure. */
 export function priceRows(closes: Map<string, Close[]>): PriceRow[] {
-  return COMMODITIES.map((c) => ({ id: c.id, changes: changesFrom(cleanBars(closes.get(c.yahoo) ?? []).bars) }));
+  return COMMODITIES.map((c) => {
+    const bars = cleanBars(closes.get(c.yahoo) ?? []).bars;
+    return { id: c.id, changes: changesFrom(bars), ytd: yearToDate(bars) };
+  });
 }
 
 // ------------------------------------------------------------------ CFTC

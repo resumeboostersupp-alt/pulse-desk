@@ -194,7 +194,7 @@ export function supplyFacts(def: CommodityDef, x: ReadInputs): Fact[] {
     default:
       break;
   }
-  if ((def.supply === "corn" || def.supply === "soybeans" || def.supply === "wheat") && x.drought)
+  if ((def.supply === "corn" || def.supply === "soybeans" || def.supply === "wheat" || def.supply === "beef") && x.drought)
     out.push({ label: "Lower 48 in drought (D1 or worse)", value: `${fmt(x.drought.d1, 1)}%`, compare: ok(x.drought.monthAgoD1) ? `${signed(x.drought.d1 - x.drought.monthAgoD1, 1, " pts")} over four weeks (whole country, not only crop areas)` : "whole country, not only crop areas", source: "US Drought Monitor", date: shortDay(x.drought.date) });
   if ((def.supply === "corn" || def.supply === "soybeans" || def.supply === "wheat" || def.supply === "soft" || def.supply === "sugar") && x.nino)
     out.push({ label: "Niño 3.4 sea-surface anomaly", value: `${signed(x.nino.n34, 1, " °C")}`, compare: x.nino.n34 >= 0.5 ? "El Niño side" : x.nino.n34 <= -0.5 ? "La Niña side" : "neutral band (−0.5 to +0.5)", source: "NOAA CPC", date: shortDay(x.nino.week) });
@@ -204,6 +204,7 @@ export function supplyFacts(def: CommodityDef, x: ReadInputs): Fact[] {
 /** Why a card has no supply figures, when it has none. */
 export function noSupplyNote(def: CommodityDef): string {
   if (def.supply === "metal") return "No free exchange-warehouse stock figures are read: COMEX and NYMEX stock reports sit on a host this site does not use. Positioning and the curve are below.";
+  if (def.supply === "other") return "No free supply figures are read for this market (USDA's rice, oats and dairy tables are on usda.gov, which refuses this site's reader; lumber has no free public stock series). Positioning and the curve are below.";
   if (def.supply === "soft") return "No free balance sheet is read for this market yet (USDA's world coffee, cocoa and citrus tables come as downloads this site does not parse). Positioning and the curve are below.";
   return "Supply figures did not load just now.";
 }

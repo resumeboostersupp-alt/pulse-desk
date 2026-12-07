@@ -13,6 +13,8 @@ import { DASH, noSupplyNote, pctText, readLines, supplyFacts, type ReadInputs } 
 import type { FeedView } from "@/lib/feed-cache.server";
 import { SeasonChart } from "@/components/macro-markets";
 import { ChokepointsCard, JodiOilBlock } from "@/components/global-macro";
+import { CommodityOverview, GasWeather, ReleaseStrip, SpotBasis, WeatherAndCrops, WorldPrices } from "@/components/commodities-round2";
+import { FAO_PAGE, PINK_PAGE } from "@/lib/outside/world-prices";
 
 // The Commodities tab (2026-12-06): one card per commodity, grouped Energy / Metals / Grains & oilseeds / Softs /
 // Livestock. Each card leads with the price and its changes, then the supply-and-demand figures with their dates and
@@ -98,7 +100,7 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
   const seasonNext = x.seasons?.[(month + 1) % 12];
   const k = x.cot;
   return (
-    <article className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-4">
+    <article id={`commod-${def.id}`} className="flex scroll-mt-20 flex-col gap-3 rounded-xl border border-border bg-surface p-4">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-semibold">{def.name}</h3>
@@ -143,6 +145,17 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
 
       {def.id === "CL" && <JodiOilBlock />}
 
+      {(def.id === "GC" || def.id === "SI") && <SpotBasis def={def} future={{ price: c && ok(c.price) ? c.price : null, asOf: c?.lastAt ?? null }} />}
+
+      {def.id === "NG" && (
+        <section>
+          <h4 className="text-xs font-medium uppercase tracking-wide text-muted">Weather for gas demand</h4>
+          <div className="mt-1">
+            <GasWeather v={v} />
+          </div>
+        </section>
+      )}
+
       <section>
         <h4 className="text-xs font-medium uppercase tracking-wide text-muted">Futures curve</h4>
         {x.curve ? (
@@ -157,6 +170,16 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
             <p className="mt-1 text-xs text-muted">
               Next vs front <span className={`font-mono ${tone(x.curve.frontToNext)}`}>{pctText(x.curve.frontToNext, 2)}</span> ({x.curve.shape ?? DASH}); furthest shown vs front{" "}
               <span className="font-mono">{pctText(x.curve.frontToFar, 2)}</span>
+            </p>
+            <p className="text-xs text-muted">
+              {x.curve.far12 && x.curve.points[0] ? (
+                <>
+                  {x.curve.far12.label} <span className="font-mono">{fix(x.curve.far12.price, def.dp)}</span>: roll yield from {x.curve.points[0].label}{" "}
+                  <span className={`font-mono ${tone(x.curve.roll12)}`}>{pctText(x.curve.roll12, 1)}</span> a year (positive when the later month is cheaper)
+                </>
+              ) : (
+                <>Roll yield to the month about a year out: {DASH} (no contract that far out answered)</>
+              )}
             </p>
           </>
         ) : (
@@ -374,13 +397,26 @@ function Details({ v }: { v: CommoditiesView }) {
             <SourceRow feed={v.gas} href={WNGSR_PAGE} />
             <SourceRow feed={v.wasde} href={v.wasde.data?.url ?? ESMIS_WASDE_PAGE} />
             <SourceRow feed={v.realYields} href={REAL_YIELD_PAGE} />
+            <SourceRow feed={v.pink} href={v.pink.data?.url ?? PINK_PAGE} />
+            <SourceRow feed={v.fao} href={FAO_PAGE} />
             {v.weather?.drought && <SourceRow feed={v.weather.drought} href={USDM_PAGE} />}
             {v.weather?.nino && <SourceRow feed={v.weather.nino} href={NINO_PAGE} />}
           </ul>
           <p>
             USDA WASDE: <a href={WASDE_PAGE} {...ext}>usda.gov</a>. {USDM_CREDIT}
           </p>
-          <p>Not read, and why: Baker Hughes rig counts (published only as a 7 MB spreadsheet), SPDR gold trust holdings (the file now answers as a PDF), COMEX and NYMEX warehouse stocks (a host this site does not use).</p>
+          <p>
+            The overview&apos;s roll yield compares the front month with the listed month nearest a year later (10 to 14 months out), scaled to a year: (front ÷ later − 1) × 12 ÷ months apart. World Bank and FAO files are read once a month, a few days after their usual release; their figures are monthly averages, so they lag the daily futures above.
+          </p>
+          <p>Not read, and why:</p>
+          <ul className="list-disc space-y-1 pl-4">
+            <li>Baker Hughes rig counts (published only as a 7 MB spreadsheet), SPDR gold trust holdings (the file now answers as a PDF), COMEX and NYMEX warehouse stocks (a host this site does not use).</li>
+            <li>Ethanol, uranium and gasoil futures: Yahoo&apos;s ethanol (EH=F) and uranium (UX=F) ids answered with no price on 2026-12-07, and Yahoo carries no gasoil future, so they are left out rather than read from another site.</li>
+            <li>CFTC positions for COMEX aluminium: the Disaggregated report has no row for that contract (only the Midwest premium, a different one), so its percentile is {DASH}.</li>
+            <li>Cobalt: not in the World Bank&apos;s monthly file.</li>
+            <li>Drought over corn, soybean, wheat and cattle areas: the Drought Monitor publishes these on a separate site (agindrought.unl.edu), not on the statistics service this tab reads, so the national share is shown instead and labelled.</li>
+            <li>WASDE dates for 2027 and USDA&apos;s rice, oats and dairy tables: usda.gov refuses this site&apos;s reader, so they are not read from it or from anywhere else.</li>
+          </ul>
         </div>
       </Fold>
     </div>
@@ -399,6 +435,15 @@ export function Commodities() {
   else
     body = (
       <>
+        <ReleaseStrip now={Date.parse(v.at) || Date.now()} />
+        <CommodityOverview
+          v={v}
+          onPick={(id) => {
+            setGroup("All");
+            window.setTimeout(() => document.getElementById(`commod-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+          }}
+        />
+        <WeatherAndCrops v={v} />
         {v.prices.data?.spreads.length ? (
           <section>
             <h3 className="text-sm font-medium">Spreads and ratios</h3>
@@ -420,6 +465,7 @@ export function Commodities() {
             </div>
           </section>
         ))}
+        <WorldPrices v={v} />
         <ChokepointsCard />
         <Details v={v} />
       </>
