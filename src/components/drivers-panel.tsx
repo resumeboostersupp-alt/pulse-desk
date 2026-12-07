@@ -171,7 +171,7 @@ function GroupList({ title, groups, tone }: { title: string; groups: Reading[][]
 /** The ⓘ beside "Drivers": every reading behind the counts, with value, source, as-of and test status. Opens on hover,
  *  keyboard focus or tap; Escape closes it. */
 function DriversInfo({ s }: { s: Strip }) {
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; width: number; maxHeight: number } | null>(null);
   const open = pos != null;
   const id = useId();
   const d = s.detail;
@@ -180,8 +180,14 @@ function DriversInfo({ s }: { s: Strip }) {
     const r = el.getBoundingClientRect();
     const width = Math.min(384, window.innerWidth * 0.88);
     const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
-    const below = window.innerHeight - r.bottom;
-    setPos({ top: below > 260 ? r.bottom + 4 : Math.max(8, r.top - 4 - Math.min(420, window.innerHeight * 0.7)), left, width });
+    // Open on the side with more room, and never taller than that room, so the card always fits in the window.
+    const below = window.innerHeight - r.bottom - 12;
+    const above = r.top - 12;
+    setPos(
+      below >= 320 || below >= above
+        ? { top: r.bottom + 4, left, width, maxHeight: below }
+        : { bottom: window.innerHeight - r.top + 4, left, width, maxHeight: above },
+    );
   };
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const setOpen = (v: boolean | ((o: boolean) => boolean), el?: HTMLElement | null) => {
@@ -192,14 +198,18 @@ function DriversInfo({ s }: { s: Strip }) {
   };
   useEffect(() => {
     if (!open) return;
-    const close = () => setPos(null);
+    const close = (e: Event) => {
+      // Scrolling inside the card itself keeps it open; scrolling the page closes it so it never floats loose.
+      if (e.type === "scroll" && e.target instanceof Node && document.getElementById(id)?.contains(e.target)) return;
+      setPos(null);
+    };
     window.addEventListener("scroll", close, true);
     window.addEventListener("resize", close);
     return () => {
       window.removeEventListener("scroll", close, true);
       window.removeEventListener("resize", close);
     };
-  }, [open]);
+  }, [open, id]);
   return (
     <span className="relative inline-flex" onMouseEnter={(e) => (open ? timer.current && clearTimeout(timer.current) : setOpen(true, e.currentTarget.querySelector("button")))} onMouseLeave={() => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setPos(null), 200); }}>
       <button
@@ -216,7 +226,7 @@ function DriversInfo({ s }: { s: Strip }) {
         i
       </button>
       {pos ? (
-        <div id={id} role="tooltip" style={{ top: pos.top, left: pos.left, width: pos.width }} className="fixed z-50 max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-bg p-2.5 text-[11px] leading-snug text-fg shadow-lg">
+        <div id={id} role="tooltip" style={{ top: pos.top, bottom: pos.bottom, left: pos.left, width: pos.width, maxHeight: pos.maxHeight }} className="fixed z-50 overflow-y-auto rounded-lg border border-border bg-bg p-2.5 text-[11px] leading-snug text-fg shadow-lg">
           <div className="font-semibold">What is pushing {s.symbol}</div>
           <div className="text-muted">Each numbered item is one independent signal: readings that moved together across stocks on history (|rho| 0.5 or more) count once.</div>
           <GroupList title="Bullish forces" groups={d.bull} tone="text-up" />
