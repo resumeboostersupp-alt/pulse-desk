@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDriversForStock, loadDriversView, unpackDriversLoad, type DriversLoad, type DriversStockLoad } from "@/lib/drivers.functions";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
@@ -171,26 +171,52 @@ function GroupList({ title, groups, tone }: { title: string; groups: Reading[][]
 /** The ⓘ beside "Drivers": every reading behind the counts, with value, source, as-of and test status. Opens on hover,
  *  keyboard focus or tap; Escape closes it. */
 function DriversInfo({ s }: { s: Strip }) {
-  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const open = pos != null;
   const id = useId();
   const d = s.detail;
+  // Fixed to the viewport so the table's scroll box never clips it, and kept on screen near the right edge.
+  const show = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const width = Math.min(384, window.innerWidth * 0.88);
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+    const below = window.innerHeight - r.bottom;
+    setPos({ top: below > 260 ? r.bottom + 4 : Math.max(8, r.top - 4 - Math.min(420, window.innerHeight * 0.7)), left, width });
+  };
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setOpen = (v: boolean | ((o: boolean) => boolean), el?: HTMLElement | null) => {
+    if (timer.current) clearTimeout(timer.current);
+    const next = typeof v === "function" ? v(open) : v;
+    if (next && el) show(el);
+    else if (!next) setPos(null);
+  };
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setPos(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [open]);
   return (
-    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span className="relative inline-flex" onMouseEnter={(e) => (open ? timer.current && clearTimeout(timer.current) : setOpen(true, e.currentTarget.querySelector("button")))} onMouseLeave={() => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setPos(null), 200); }}>
       <button
         type="button"
         aria-label={`What the drivers for ${s.symbol} are`}
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
-        onFocus={() => setOpen(true)}
+        onClick={(e) => setOpen((o) => !o, e.currentTarget)}
+        onFocus={(e) => setOpen(true, e.currentTarget)}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
         className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-border text-[9px] leading-none text-muted hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
       >
         i
       </button>
-      {open ? (
-        <div id={id} role="tooltip" className="absolute left-0 top-full z-40 mt-1 w-[min(24rem,88vw)] rounded-lg border border-border bg-bg p-2.5 text-[11px] leading-snug text-fg shadow-lg">
+      {pos ? (
+        <div id={id} role="tooltip" style={{ top: pos.top, left: pos.left, width: pos.width }} className="fixed z-50 max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-bg p-2.5 text-[11px] leading-snug text-fg shadow-lg">
           <div className="font-semibold">What is pushing {s.symbol}</div>
           <div className="text-muted">Each numbered item is one independent signal: readings that moved together across stocks on history (|rho| 0.5 or more) count once.</div>
           <GroupList title="Bullish forces" groups={d.bull} tone="text-up" />
