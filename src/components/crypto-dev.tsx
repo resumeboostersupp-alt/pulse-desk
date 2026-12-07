@@ -109,6 +109,10 @@ export function CryptoDevTable() {
       });
   }, [all, find, sector, noRepo, sort]);
   const withRepo = all.filter((r) => r.kind !== "none").length;
+  // Coins with public code whose figures are not read yet are listed in one line under the table, not as rows of dashes.
+  const hasFigures = (r: (typeof all)[number]) => COLS.some((c) => c.id !== "sector" && c.id !== "news" && c.get(r) != null);
+  const waiting = rows.filter((r) => r.kind !== "none" && !hasFigures(r));
+  const shownRows = rows.filter((r) => r.kind === "none" || hasFigures(r));
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -125,7 +129,7 @@ export function CryptoDevTable() {
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a coin, e.g. SOL" aria-label="Find a coin" className="w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />
             <span className="text-xs text-muted">
-              Showing {rows.length} of {noRepo ? all.length : withRepo} coins{noRepo ? "" : ` with public code (${all.length - withRepo} more have none)`}
+              Showing {shownRows.length} of {noRepo ? all.length : withRepo} coins{noRepo ? "" : ` with public code (${all.length - withRepo} more have none)`}
             </span>
           </div>
           <Fold summary="Filter" hint="by group, or include coins with no public code" className="mt-2 rounded-lg border border-border">
@@ -156,7 +160,7 @@ export function CryptoDevTable() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r) => (
+                {shownRows.map((r) => (
                   <tr key={r.coin} className="border-t border-border align-middle">
                     <td className="py-1 pr-2">
                       <a className="font-mono font-semibold underline underline-offset-2" href={`?tab=markets&s=${encodeURIComponent(`${r.coin}-USD`)}&k=crypto&n=${encodeURIComponent(r.name)}`}>{r.coin}</a>
@@ -177,6 +181,11 @@ export function CryptoDevTable() {
               </tbody>
             </table>
           </div>
+          {waiting.length > 0 && (
+            <p className="mt-2 text-sm text-muted">
+              Still being read from GitHub ({waiting.length} {waiting.length === 1 ? "coin" : "coins"}): {waiting.map((r) => r.coin).join(", ")}. GitHub lets a reader without a key ask about 60 times an hour, so the site reads a few coins each run and fills these in over the next few hours; nothing is guessed meanwhile.
+            </p>
+          )}
           {view.notes.map((n) => (
             <p key={n} className="mt-2 text-xs text-muted">{n}</p>
           ))}

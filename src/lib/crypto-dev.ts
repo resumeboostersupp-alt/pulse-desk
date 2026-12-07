@@ -159,8 +159,10 @@ export const REFRESH_DAYS: Record<Part, number> = { weeks: 3, meta: 7, contribut
 export const PENDING_RETRY_MS = 30 * 60_000;
 export const PART_COST: Record<Part, { core: number; search: number }> = { meta: { core: 1, search: 0 }, weeks: { core: 1, search: 0 }, contributors: { core: 1, search: 0 }, search: { core: 0, search: 4 }, releases: { core: 1, search: 0 } };
 /** Per collector run, and per clock hour, at most this many GitHub requests (the unauthenticated limits are 60 core an hour and 10 search a minute). */
-export const RUN_CAP = { core: 6, search: 8 };
-export const HOUR_CAP = { core: 24, search: 40 };
+// GitHub allows 60 core requests an hour to a reader without a key; the site keeps 20 spare (owner 2026-12-07: the
+// table sat empty for hours at 24 an hour).
+export const RUN_CAP = { core: 10, search: 8 };
+export const HOUR_CAP = { core: 40, search: 40 };
 export const NPM_PER_RUN = 4;
 
 /** The parts due now, oldest first; main repositories (listed first) before the rest at equal age. */
@@ -177,7 +179,12 @@ export function duePlan(repos: readonly string[], store: DevStore, nowMs: number
       if (age >= REFRESH_DAYS[part] * DAY || pend) out.push({ repo, part, age: pend ? Infinity : age, order });
     }
   });
-  return out.sort((a, b) => (b.age === a.age ? a.order - b.order : b.age - a.age)).map(({ repo, part }) => ({ repo, part }));
+  // Oldest first; among equals, every repository's commit weeks before anything else (they fill the table's main
+  // columns), then repository order (main repositories come first).
+  const weeksFirst = (p: Part) => (p === "weeks" ? 0 : 1);
+  return out
+    .sort((a, b) => (b.age !== a.age ? b.age - a.age : weeksFirst(a.part) - weeksFirst(b.part) || a.order - b.order))
+    .map(({ repo, part }) => ({ repo, part }));
 }
 
 /** The plan cut to this run's and this hour's caps. */

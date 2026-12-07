@@ -74,6 +74,8 @@ test("the rotation: oldest first, mains first, never past the run's or the hour'
   const plan = V.duePlan(["a/main", "b/main", "a/extra"], { repos: {}, npm: {} }, now);
   assert.equal(plan.length, 15);
   assert.equal(plan[0].repo, "a/main");
+  // Commit weeks for every repository come first, so the table's main columns fill before the rest.
+  assert.deepEqual(plan.slice(0, 3).map((p) => `${p.repo}:${p.part}`), ["a/main:weeks", "b/main:weeks", "a/extra:weeks"]);
   const take = V.takeWithinCaps(plan, { core: 0, search: 0 }, { core: 0, search: 0 });
   assert.ok(take.reduce((s, p) => s + V.PART_COST[p.part].core, 0) <= V.RUN_CAP.core);
   assert.ok(take.reduce((s, p) => s + V.PART_COST[p.part].search, 0) <= V.RUN_CAP.search);

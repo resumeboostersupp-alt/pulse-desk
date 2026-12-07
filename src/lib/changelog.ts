@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Crypto developer table fills in faster, and no more rows of dashes",
+    changes: [
+      { kind: "fix", text: "The developers-per-coin table on the Crypto tab showed figures only for Bitcoin and Ethereum: the site read GitHub slowly (24 times an hour) and finished every part of one coin before starting the next. It now reads each coin's weekly commit counts first, at up to 40 reads an hour (GitHub allows 60 without a key), so every coin's coding activity, trend and commits arrive within about an hour or two. Coins not read yet are listed in one line under the table instead of as rows of dashes." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Politicians' trades: what the data shows first, every trade, and new views by stock, member and committee",
     changes: [
       { kind: "feature", text: "The Politicians' trades tab now opens with what our data shows, in plain words: \"So far, copying House members' disclosed buys has not beaten the market; by the time a trade is disclosed (up to 45 days later) any head start is mostly gone.\" Under it, every test of these trades and its answer in one line each." },
