@@ -34,6 +34,9 @@ import {
   WINDOW_DAYS,
   type Catalyst,
   type CompanyRecord,
+  type CalendarRow,
+  NEXT_DAYS,
+  parseNasdaqEarningsCalendar,
   type DividendRead,
   type EarningsRead,
   type StoredRelease,
@@ -91,7 +94,20 @@ export type MacroStore = {
   paused: Record<string, string>;
   notes: string[];
 };
-export type NextStore = { at: string; day: string; recs: Record<string, Lite>; read: string[]; refused: boolean };
+export type NextStore = {
+  at: string;
+  day: string;
+  recs: Record<string, Lite>;
+  /** Stocks whose earnings date for the window is known: a stored read of their own, or (once the calendar is read
+   * through WINDOW_DAYS) every covered stock, since one missing from the calendar has no report expected. */
+  read: string[];
+  refused: boolean;
+  /** The last day the whole-market calendar is read through (all weekdays from the store's day), or null. */
+  calendarThrough?: string | null;
+  /** Covered stocks named on the calendar from today on, and those with a per-stock read. */
+  calendarHits?: number;
+  ownReads?: number;
+};
 
 class Refused extends Error {
   readonly host: string;
@@ -340,6 +356,135 @@ async function readMacro(sql: Sql, f: Fetcher, now: number, nasdaqOk: boolean, g
   return { macro, refused };
 }
 
+// ------------------------------------------------------------------ the whole-market earnings calendar
+//
+// Added 2026-12-07 (every-asset brief addendum: "74 of 3948 stocks have a stored read"). Reading one stock at a time
+// (2 requests a stock, 1 s apart, 20 s a pass) reaches about nine stocks a pass, so most stocks never had a date.
+// Nasdaq's own earnings calendar (api.nasdaq.com/api/calendar/earnings?date=YYYY-MM-DD, the same host and vendor,
+// Zacks, as the per-stock read) lists every company expected to report on a day in ONE request. The step reads each
+// weekday from today through NEXT_DAYS (45) days ahead, nearest first: a day within 14 days again after 20 hours, a
+// later day after 72 hours, a failed read after 6 hours. About 32 requests fill it from empty (two passes), then
+// about 17 a day. Same rules as every Nasdaq read here: one request, a 1-second pause, a refusal stops everything.
+// Weekends and holidays are not read (companies almost never report then): a report dated on one is missed.
+//
+// Coverage: once every weekday through WINDOW_DAYS (30) has a fresh read, a stock missing from the calendar has no
+// report expected in that window, so every listed stock counts as covered for the 30-day chip. A stock on the
+// calendar gets that date in its own record (sources "Nasdaq earnings calendar (Zacks)"), so its per-stock earnings
+// read waits; its dividends are still read per stock.
+
+export const CALENDAR_KEY = "catalysts-calendar";
+const CAL_NEAR_DAYS = 14;
+const CAL_NEAR_MS = 20 * 3600_000;
+const CAL_FAR_MS = 72 * 3600_000;
+const CAL_FAIL_MS = 6 * 3600_000;
+export const CALENDAR_SOURCE = "Nasdaq earnings calendar (Zacks)";
+export type CalendarStore = {
+  /** Per weekday read: when, whether the answer parsed, and the rows (CalendarRow tuples). */
+  days: Record<string, { at: string; ok: boolean; rows: CalendarRow[] }>;
+};
+
+/** The weekdays the calendar covers from `today`: today through NEXT_DAYS ahead. */
+export function calendarDays(today: string): string[] {
+  const out: string[] = [];
+  const end = addDays(today, NEXT_DAYS);
+  for (let d = today; d <= end; d = addDays(d, 1)) {
+    const w = new Date(`${d}T12:00:00Z`).getUTCDay();
+    if (w !== 0 && w !== 6) out.push(d);
+  }
+  return out;
+}
+
+/** Whether a calendar day needs (re)reading at `now`. */
+export function calendarDayDue(store: CalendarStore, day: string, today: string, now: number): boolean {
+  const e = store.days[day];
+  if (!e) return true;
+  const age = now - Date.parse(e.at);
+  if (!e.ok) return age >= CAL_FAIL_MS;
+  return age >= (day <= addDays(today, CAL_NEAR_DAYS) ? CAL_NEAR_MS : CAL_FAR_MS);
+}
+
+/** The last day through which every weekday from today has a parsed read no older than 72 hours, or null. */
+export function calendarThrough(store: CalendarStore, today: string, now: number): string | null {
+  let through: string | null = null;
+  for (const d of calendarDays(today)) {
+    const e = store.days[d];
+    if (!e?.ok || now - Date.parse(e.at) > CAL_FAR_MS) break;
+    through = d;
+  }
+  return through;
+}
+
+/** Each symbol's first calendar day from today on, with its row. */
+export function calendarHits(store: CalendarStore, today: string): Map<string, { date: string; row: CalendarRow }> {
+  const out = new Map<string, { date: string; row: CalendarRow }>();
+  for (const d of Object.keys(store.days).sort()) {
+    if (d < today || !store.days[d].ok) continue;
+    for (const row of store.days[d].rows) if (!out.has(row[0])) out.set(row[0], { date: d, row });
+  }
+  return out;
+}
+
+/** A stock's record with the calendar's date applied (the last report kept as per-stock reads keep it), or null when nothing changes. */
+export function applyCalendarHit(rec: CompanyRecord, hit: { date: string; row: CalendarRow }, now: number, today: string): CompanyRecord | null {
+  const [, t, fq, consensus] = hit.row;
+  const timing = t === "b" ? "before the open" : t === "a" ? "after the close" : null;
+  const e = rec.earnings;
+  const same = e?.date === hit.date && e.timing === timing && e.fiscalQuarter === fq && e.consensus === consensus;
+  const fresh = rec.earningsAt != null && now - Date.parse(rec.earningsAt) < CAL_NEAR_MS;
+  if (same && fresh) return null;
+  const out: CompanyRecord = { ...rec, earningsAt: new Date(now).toISOString() };
+  if (e?.date && e.date < hit.date && e.date <= today && (!rec.lastReported || rec.lastReported.date < e.date)) out.lastReported = { date: e.date, fq: e.fiscalQuarter ?? null };
+  // Finnhub's agreement is kept only while the day is unchanged.
+  const confirmed = e?.date === hit.date && !!e?.confirmed;
+  const sources = [CALENDAR_SOURCE, ...(confirmed ? (e?.sources ?? []).filter((s) => s === "Finnhub") : [])];
+  out.earnings = { date: hit.date, timing, fiscalQuarter: fq, consensus, confirmed, sources };
+  return out;
+}
+
+async function readCalendar(sql: Sql, f: Fetcher, now: number, today: string, gapMs: number, deadline: number): Promise<{ store: CalendarStore; read: number; refused: Refused | null }> {
+  const old = (await kvGet<CalendarStore>(sql, CALENDAR_KEY)) ?? { days: {} };
+  const store: CalendarStore = { days: Object.fromEntries(Object.entries(old.days ?? {}).filter(([d]) => d >= today)) };
+  let read = 0;
+  let refused: Refused | null = null;
+  for (const d of calendarDays(today)) {
+    if (Date.now() > deadline) break;
+    if (!calendarDayDue(store, d, today, now)) continue;
+    try {
+      const rows = parseNasdaqEarningsCalendar(json(await get(`${API}/calendar/earnings?date=${d}`, f, "json")));
+      read++;
+      store.days[d] = rows ? { at: new Date(now).toISOString(), ok: true, rows } : { at: new Date(now).toISOString(), ok: false, rows: store.days[d]?.rows ?? [] };
+    } catch (e) {
+      if (!(e instanceof Refused)) throw e;
+      refused = e;
+      break;
+    }
+    await sleep(gapMs);
+  }
+  await kvSet(sql, CALENDAR_KEY, store);
+  return { store, read, refused };
+}
+
+/** Several kv rows in one statement. */
+async function kvSetMany(sql: Sql, rows: Array<{ key: string; value: unknown }>): Promise<void> {
+  for (let i = 0; i < rows.length; i += 500) {
+    const part = rows.slice(i, i + 500);
+    await sql`insert into kv (key, value, at) select x.key, x.value, now() from jsonb_to_recordset(${JSON.stringify(part)}::jsonb) as x(key text, value jsonb) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  }
+}
+
+let boardMemo: Promise<string[]> | null = null;
+/** The board's US common stocks and ADRs (every-stock-data.ts) in the site's spelling, for coverage. */
+export function boardStocks(): Promise<string[]> {
+  boardMemo ??= import("./every-stock-data.ts").then((m) => m.EVERY_US_LISTING.filter((r) => r[3] === "s" || r[3] === "a").map((r) => r[0].replace(/-/g, ".")));
+  return boardMemo;
+}
+
+/** Every stock the catalysts step covers: the listed stocks, then board stocks outside those lists. */
+export async function coverageList(): Promise<string[]> {
+  const [{ order }, board] = await Promise.all([listedStocks(), boardStocks()]);
+  return [...new Set([...order, ...board])];
+}
+
 // ------------------------------------------------------------------ the collector step
 
 export type CollectOptions = { budgetMs?: number; fetch?: Fetcher; now?: number; gapMs?: number; listed?: string[]; finnhubKey?: string | null };
@@ -358,7 +503,7 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
     await noteNasdaqRefusal(sql, macroRefused.status, new Date(now));
     refusal = { host: NASDAQ_HOST, status: macroRefused.status, at: new Date(now).toISOString() };
   }
-  const listed = opts.listed ?? (await listedStocks()).order;
+  const listed = opts.listed ?? (await coverageList());
   const named = await namedToday(sql);
   const order = [...new Set([...named, ...listed])].filter((s) => SYMBOL.test(s) && !FUNDS.has(s));
   const stored = new Map<string, CompanyRecord>();
@@ -376,6 +521,41 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
   let reads = 0;
   let stopNote = "";
   const changed: string[] = [];
+  // The whole-market calendar first: one request covers every company reporting that day.
+  let cal: CalendarStore = (await kvGet<CalendarStore>(sql, CALENDAR_KEY)) ?? { days: {} };
+  let calReads = 0;
+  if (!refusal) {
+    const r = await readCalendar(sql, f, now, today, gap, started + budget - 2 * REQUEST_MS);
+    cal = r.store;
+    calReads = r.read;
+    if (r.refused) {
+      await noteNasdaqRefusal(sql, r.refused.status, new Date(now));
+      stopNote = `; ${NASDAQ_HOST} refused (${r.refused.status}), so its reads are stopped until someone clears kv ${REFUSAL_KEY} and ${SHARED_REFUSAL_KEY}`;
+      refusal = { host: NASDAQ_HOST, status: r.refused.status, at: new Date(now).toISOString() };
+    }
+  }
+  const hits = calendarHits(cal, today);
+  const calWrites: Array<{ key: string; value: CompanyRecord }> = [];
+  for (const s of order) {
+    const hit = hits.get(s);
+    if (!hit) {
+      // A calendar date the calendar no longer shows (moved, or dropped) is cleared, so the stock's own read is due.
+      const rec = stored.get(s);
+      const d = rec?.earnings?.date;
+      const day = d ? cal.days[d] : undefined;
+      if (rec?.earnings?.sources.includes(CALENDAR_SOURCE) && d && d >= today && day?.ok && rec.earningsAt && day.at > rec.earningsAt) {
+        const cleared: CompanyRecord = { ...rec, earnings: null, earningsAt: null };
+        stored.set(s, cleared);
+        calWrites.push({ key: `${RECORD_PREFIX}${s}`, value: cleared });
+      }
+      continue;
+    }
+    const next = applyCalendarHit(stored.get(s) ?? emptyRecord(s), hit, now, today);
+    if (!next) continue;
+    stored.set(s, next);
+    calWrites.push({ key: `${RECORD_PREFIX}${s}`, value: next });
+  }
+  if (calWrites.length) await kvSetMany(sql, calWrites);
   if (!refusal) {
     for (const s of queue) {
       if (Date.now() - started > budget - 2 * REQUEST_MS) break;
@@ -398,12 +578,16 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
     }
   }
   // The list pages' one row: company events in the next 45 days for every read stock.
-  const next: NextStore = { at: new Date(now).toISOString(), day: today, recs: {}, read: [], refused: !!refusal };
+  const through = calendarThrough(cal, today, now);
+  const calendarCovers = through != null && through >= addDays(today, WINDOW_DAYS);
+  const next: NextStore = { at: new Date(now).toISOString(), day: today, recs: {}, read: [], refused: !!refusal, calendarThrough: through, calendarHits: 0, ownReads: 0 };
   for (const s of order) {
     const rec = stored.get(s);
+    if (hits.has(s)) next.calendarHits!++;
+    if (rec?.earningsAt && !rec.earnings?.sources.includes(CALENDAR_SOURCE)) next.ownReads!++;
+    if (rec?.earningsAt || calendarCovers) next.read.push(s);
     if (!rec) continue;
     const withMarket: CompanyRecord = { ...rec, split: rec.split ?? (macro.splits[s] ? macro.splits[s] : null), ipoDate: rec.ipoDate ?? macro.ipos[s] ?? null };
-    if (rec.earningsAt) next.read.push(s);
     const l = liteOf(withMarket, today);
     if (l) next.recs[s] = l;
   }
@@ -420,9 +604,10 @@ export async function collectCatalysts(sql: Sql, opts: CollectOptions = {}): Pro
   }
   if (reportedChanged) await kvSet(sql, REPORTED_KEY, reported);
   const covered = next.read.length;
+  const calNote = `; calendar: ${calReads} days read, through ${through ?? "–"}, ${next.calendarHits} stocks dated`;
   const paused = Object.keys(macro.paused).length ? `; paused today: ${Object.keys(macro.paused).join(", ")}` : "";
-  if (refusal && !stopNote) return `catalysts: ${NASDAQ_HOST} is on hold after a refusal recorded ${refusal.at.slice(0, 10)}; ${covered} of ${order.length} stocks have a stored read; ${macro.releases.length} agency dates${paused}`;
-  return `catalysts: read ${readStocks} stocks (${reads} requests)${stopNote}; ${covered} of ${order.length} stocks have a stored read; ${macro.releases.length} agency dates${paused}`;
+  if (refusal && !stopNote) return `catalysts: ${NASDAQ_HOST} is on hold after a refusal recorded ${refusal.at.slice(0, 10)}; ${covered} of ${order.length} stocks have a stored read${calNote}; ${macro.releases.length} agency dates${paused}`;
+  return `catalysts: read ${readStocks} stocks (${reads} requests)${stopNote}; ${covered} of ${order.length} stocks have a stored read${calNote}; ${macro.releases.length} agency dates${paused}`;
 }
 
 // ------------------------------------------------------------------ loaders
@@ -436,6 +621,8 @@ export type CatalystIndex = {
   refused: boolean;
   readCount: number;
   listedCount: number;
+  /** The whole-market earnings calendar's read-through day, or null (catalysts-calendar). */
+  calendarThrough: string | null;
   /** FDA advisory committee meetings ahead. */
   fda: FdaMeeting[];
   /** Expected size per stock with a report ahead (catalyst-size.server.ts), the session it was built after, and c. */
@@ -453,7 +640,8 @@ export async function loadCatalystIndex(sql: Sql, now = Date.now()): Promise<Cat
   const next = by.has(NEXT_KEY) ? asJson<NextStore>(by.get(NEXT_KEY)) : null;
   const macro = by.has(MACRO_KEY) ? asJson<MacroStore>(by.get(MACRO_KEY)) : null;
   const size = by.has(SIZE_KEY) ? asJson<{ day: string; asOf: string; rows: Record<string, SizeRow> }>(by.get(SIZE_KEY)) : null;
-  const { order, sectors } = await listedStocks();
+  const { sectors } = await listedStocks();
+  const order = await coverageList();
   const day = newYorkNow(now).day;
   const tags: Record<string, SectorTag> = {};
   for (const s of Object.keys(next?.recs ?? {})) {
@@ -469,6 +657,7 @@ export async function loadCatalystIndex(sql: Sql, now = Date.now()): Promise<Cat
     releases: macro?.releases ?? [],
     refused: next?.refused ?? false,
     readCount: next?.read.length ?? 0,
+    calendarThrough: next?.calendarThrough ?? null,
     listedCount: order.length,
     fda: (macro?.fda ?? []).filter((m) => m.date >= day),
     sizes: size?.rows ?? {},

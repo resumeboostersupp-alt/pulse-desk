@@ -394,7 +394,7 @@ export function CatalystCalendar({ days = 7, symbols, title = "Catalysts this we
           </div>
         }
       >
-        {!load ? "Loading…" : load.unavailable ? <span className="text-down">{load.unavailable}</span> : idx?.at ? `Company dates for ${idx.readCount.toLocaleString("en-US")} of ${idx.listedCount.toLocaleString("en-US")} listed stocks, stored ${new Date(idx.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${idx.refused ? "; Nasdaq refused this site, so no new dates are being read" : ""}${idx.sizeDay ? `; sizes built after the ${idx.sizeDay} close` : "; sizes not built yet"}.` : "No company dates stored yet: market-wide dates only."}
+        {!load ? "Loading…" : load.unavailable ? <span className="text-down">{load.unavailable}</span> : idx?.at ? `Earnings dates for ${idx.readCount.toLocaleString("en-US")} of ${idx.listedCount.toLocaleString("en-US")} listed stocks${idx.calendarThrough ? ` (Nasdaq's whole-market earnings calendar read through ${new Date(`${idx.calendarThrough}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })})` : ""}, stored ${new Date(idx.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${idx.refused ? "; Nasdaq refused this site, so no new dates are being read" : ""}${idx.sizeDay ? `; sizes built after the ${idx.sizeDay} close` : "; sizes not built yet"}.` : "No company dates stored yet: market-wide dates only."}
       </PanelHeader>
       {idx && view === "size" && (
         <div className="px-4 py-2 sm:px-5">

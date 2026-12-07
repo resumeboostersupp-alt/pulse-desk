@@ -400,6 +400,37 @@ export function parseNasdaqIpos(json: unknown): Map<string, string> {
   return out;
 }
 
+/** One company on Nasdaq's whole-market earnings calendar for a day: [symbol, timing (b before the open, a after the
+ * close, - not given), fiscal quarter ("Oct 2026") or null, consensus EPS or null]. */
+export type CalendarRow = [symbol: string, timing: "b" | "a" | "-", fiscalQuarter: string | null, consensus: number | null];
+
+/**
+ * Nasdaq's /api/calendar/earnings?date=YYYY-MM-DD answer (every company expected to report that day, figures from
+ * Zacks). Null when the answer is not that shape (a failed read); an empty list when the day has no reports.
+ * Symbols are put in the site's spelling (class shares with a dot: "BRK.B").
+ */
+export function parseNasdaqEarningsCalendar(json: unknown): CalendarRow[] | null {
+  const d = (json as { data?: { rows?: unknown } | null } | null)?.data;
+  if (!d || typeof d !== "object") return null;
+  if (d.rows == null) return [];
+  if (!Array.isArray(d.rows)) return null;
+  const out: CalendarRow[] = [];
+  const seen = new Set<string>();
+  for (const r of d.rows as Array<Record<string, unknown>>) {
+    const sym = typeof r.symbol === "string" ? r.symbol.trim().toUpperCase().replace(/[/\- ]/g, ".") : "";
+    if (!/^[A-Z]{1,6}(\.[A-Z]{1,2})?$/.test(sym) || seen.has(sym)) continue;
+    seen.add(sym);
+    const t = String(r.time ?? "");
+    const timing = /pre-market/i.test(t) ? "b" : /after-hours/i.test(t) ? "a" : "-";
+    const fqm = typeof r.fiscalQuarterEnding === "string" ? r.fiscalQuarterEnding.match(/^([A-Z][a-z]{2})\/(\d{4})$/) : null;
+    const cs = typeof r.epsForecast === "string" ? r.epsForecast.trim() : "";
+    const cm = cs.match(/^\(?\$?\(?(-?\d+(?:\.\d+)?)\)?$/);
+    const consensus = cm ? (/^\(|\(\$|-/.test(cs) ? -Math.abs(Number(cm[1])) : Number(cm[1])) : null;
+    out.push([sym, timing, fqm ? `${fqm[1]} ${fqm[2]}` : null, consensus]);
+  }
+  return out;
+}
+
 export const LOCKUP_DAYS = 180;
 
 /** A stock's company catalysts within the window. */
@@ -436,7 +467,7 @@ export function companyCatalysts(rec: CompanyRecord | null, from: string, days =
 /** Compact per-stock company events for list pages: e = [date, timing b|a|-, confirmed 0|1], x ex-date, p pay date, s = [date, ratio], i IPO date. */
 export type Lite = { e?: [string, "b" | "a" | "-", 0 | 1]; x?: string; p?: string; s?: [string, string]; i?: string };
 
-const NEXT_DAYS = 45;
+export const NEXT_DAYS = 45;
 
 export function emptyRecord(symbol: string): CompanyRecord {
   return { symbol, earningsAt: null, dividendsAt: null, earnings: null, dividends: null, split: null, ipoDate: null };

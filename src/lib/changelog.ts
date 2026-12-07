@@ -18,6 +18,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Catalysts: an earnings date (or \"none expected\") for every listed stock, from Nasdaq's whole-market earnings calendar",
+    changes: [
+      { kind: "data", text: "Earnings dates on the catalyst chips now come mainly from Nasdaq's earnings calendar (figures from Zacks, the same vendor as before), which lists every company expected to report on a day in one request. Each weekday for the next 45 days is read, nearest first: days within two weeks again after 20 hours, later days after 72 hours. Before, dates were read one stock at a time and only 74 of 3,948 listed stocks had one stored." },
+      { kind: "data", text: "Once every weekday through 30 days ahead has been read, a stock not on the calendar is shown as having no report expected in that window, so every stock on the site's lists, the Under $10 lists included, has its own earnings status. On 2026-12-07 the calendar named 277 of those stocks reporting in the next 45 days (152 in the next 30). Weekend and holiday dates are not read." },
+      { kind: "fix", text: "A calendar date the calendar later drops or moves is cleared, and that stock's own date is read again. The catalysts note now says how far ahead the calendar has been read. The calendar uses the same Nasdaq reader as every other Nasdaq read here: one request at a time, a pause between, and a refusal stops all of them until someone has checked." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Options: unusual trades singled out, a full options card for every stock, and wider chain coverage",
     changes: [
       { kind: "feature", text: "The Options tab now leads with \"Unusual options\": option prints from the free Nasdaq chains, ranked. A print is the volume a contract added between two snapshots of its chain (the busiest names about every 75 minutes in market hours), and each shows its time window, the stock's live price, the contract, the estimated premium, volume against open interest, volume against the contract's own average, days to expiry, how far out of the money, a side hint and a rank score whose seven parts show on hover. The score is a ranking, not a probability, and the side is a hint from the last trade only (at or above the ask: bought; at or below the bid: sold) because there is no free trade tape." },
