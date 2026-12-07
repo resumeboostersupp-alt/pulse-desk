@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Easier to read everywhere",
+    changes: [
+      { kind: "feature", text: "Small print across the whole site is one step larger (13px on a 20px line instead of 12px), nothing is drawn smaller than 11px any more, and grey helper text is brighter so it reads easily on the dark cards (and darker on the light theme)." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Explosive tab: coins, commodities, currencies and index futures now show at the top",
     changes: [
       { kind: "fix", text: "The Explosive stocks & assets tab only listed stocks in its main lists; coins and futures were buried inside the supply-and-demand fold, and the breakout radar has no coin or futures session until tonight's close. A new first section lists every coin traded for $1 million or more in 24 hours, every future (commodities, stock indexes, interest rates) and every currency on the price board, most unusual first, with All / Coins / Commodities / Currencies / Stock indexes / Interest rates buttons and an \"only unusual moves\" switch (twice the usual daily move, twice the usual coin volume, or the edge of the year)." },

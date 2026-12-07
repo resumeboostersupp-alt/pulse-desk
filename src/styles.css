@@ -7,7 +7,11 @@
   --color-surface: #181e1a;
   --color-surface-2: #212923;
   --color-fg: #e7efe8;
-  --color-muted: #8d988f;
+  /* Lifted from #8d988f (owner 2026-12-07: "as easy to read as possible"): about 6.5:1 on the cards. */
+  --color-muted: #a3aea5;
+  /* Small print one step larger: 13px with a 20px line instead of 12px on 16px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
   --color-primary: #d6f25c;
   --color-primary-ink: #1a2208;
   --color-up: #3cbe78;
@@ -32,7 +36,7 @@
     --color-surface: #ffffff;
     --color-surface-2: #eef2ec;
     --color-fg: #142018;
-    --color-muted: #525d55;
+    --color-muted: #475149;
     --color-primary: #4a6b00;
     --color-primary-ink: #ffffff;
     --color-up: #18794a;
@@ -86,4 +90,22 @@
       font-size: 16px;
     }
   }
+}
+
+/*
+ * Readability floor (owner 2026-12-07). Hand-sized print below 12px is hard to read on a phone; these rules sit
+ * outside the layers so they win over the utilities, and lift every tiny size on the site at once.
+ */
+.text-\[9px\],
+.text-\[10px\] {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.text-\[11px\] {
+  font-size: 12px;
+  line-height: 1.45;
+}
+/* Faded text stays readable: nothing that carries words fades below 70%. */
+p.opacity-40, span.opacity-40, p.opacity-50, span.opacity-50, div.opacity-50 {
+  opacity: 0.7;
 }
