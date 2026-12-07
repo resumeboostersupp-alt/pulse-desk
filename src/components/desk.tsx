@@ -1,6 +1,8 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PatternMatchLine, PatternThumbs } from "@/components/patterns-extra";
 import { ScreenerTable } from "@/components/screener-table";
+import { ScreenAll } from "@/components/screen-all";
+import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
 import { useServerFn } from "@tanstack/react-start";
 import { Activity, Gauge, LayoutGrid, Newspaper, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
@@ -1244,6 +1246,8 @@ export function Desk() {
               void change;
               openMarket({ id: market.s, symbol: market.s, name: market.n, kind: "equity", price: 0, change: 0 });
             }}
+            // Every instrument (screener upgrade 2026-12-07): opens with its own kind; the price is the page's live read.
+            onOpenAny={(row) => openMarket({ id: row.id ?? row.s, symbol: row.s, name: row.n, kind: row.pk, price: 0, change: 0 })}
           />
           </>
         ) : tab === "holdings" ? (
@@ -3146,7 +3150,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
 }
 
 type ScreenSort = "size" | "z" | "d1" | "d5" | "d20" | "volume";
-function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void }) {
+function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null; onOpen: (market: Found, price: number, change: number) => void; onOpenAny: (row: SnapRow) => void }) {
   const [order, setOrder] = useState<ScreenSort>("size");
   // The heavy-volume list for the same session, so a flagged row can show its volume against usual (one stored read).
   const fetchSpikes = useServerFn(loadSpikes);
@@ -3221,6 +3225,8 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
         )}
         {order === "volume" && !volumeOf.size && <p className="mt-2 text-xs text-muted">No heavy-volume list is stored for this session yet, so the volume order has nothing to sort by.</p>}
       </section>
+
+      <ScreenAll onOpen={onOpenAny} />
 
       <ScreenerTable result={result} onOpen={(market) => onOpen(market, 0, 0)} />
 

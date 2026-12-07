@@ -4,8 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadSqueezeForStock, loadSqueezeWatchView, type SqueezeLoad, type SqueezeStockLoad, type SqueezeViewRow } from "@/lib/squeeze.functions";
 import { squeezeHistory } from "@/lib/squeeze-results";
 import { squeezeV2History } from "@/lib/squeeze-v2-results";
-import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
-import { REBUILT_ID, R_PART_WORDS, callFromV2, stagePlain, type SqueezeCall } from "@/lib/squeeze-rebuilt";
 import { BADGE_WORDS, PART_KEYS, PART_WORDS, V2_FORWARD_ID, V2_HISTORY_ID, evidenceLines, missingV2, v2Readings, type EvidenceLine, type StageBadge, type V2Facts, type V2Tally } from "@/lib/squeeze-v2";
 import type { SqueezeView } from "@/lib/squeeze.functions";
 import {
@@ -31,7 +29,6 @@ import { KINDS_EVENT, readKinds, setKind } from "@/components/alerts-poller";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Pill } from "@/components/ui/pill";
 import { Fold } from "@/components/ui/fold";
-import { InfoPop } from "@/components/ui/info-pop";
 import { WatchStar } from "@/components/watch-star";
 
 // The short squeeze watch (owner 2026-12-06): the same section on the Explosive tab and the Under $10 tab (filtered to
@@ -141,89 +138,35 @@ export function useSqueezeMap(): Map<string, SqueezeViewRow> | null {
 
 // ------------------------------------------------------------------ chips
 
-const RB = squeezeRebuiltHistory;
-const callOf = (r: SqueezeViewRow): SqueezeCall => callFromV2(r.v2?.p ?? null, r.v2?.sv ?? null, RB);
-const v2Up25 = (r: SqueezeViewRow) => v2Readings(r.v2?.p ?? null, squeezeV2History).find((x) => x.target === "UP25_10") ?? null;
-
-/** The five stages in plain words ("stage 3 of 5: short sellers piling in, …"); the stage names and reasons are in the ⓘ. */
-function StagePlain({ r }: { r: SqueezeViewRow }) {
-  return <span className="text-muted">{stagePlain(r.stages)}</span>;
-}
-
-/** "likely" in the page's normal colour unless the rebuilt score passed its test (2026-12-07-squeeze-rebuilt-history); even
- *  then it is the accent colour, not green: the score finds big moves both ways, not which way. */
-function CallText({ c }: { c: SqueezeCall }) {
-  const tone = c.tested && c.word === "likely" ? "text-primary" : "";
+function StageChips({ r }: { r: SqueezeViewRow }) {
   return (
-    <span title={c.trust}>
-      <span className={`font-medium ${tone}`}>{c.word}</span>
-      {c.chance != null && c.base != null ? <span className="text-muted"> ({inHundred(c.chance)} for +25% in 10 sessions; typical {inHundred(c.base)})</span> : null}
-      <span className="text-muted"> · {c.word === "not enough data" ? "a part was not read" : c.tested ? "tested, passed" : RB.status === "scored" ? "failed its test, description only" : "not tested yet, description only"}</span>
+    <span className="inline-flex flex-wrap gap-0.5">
+      {r.stages.map((s) => (
+        <span key={s.id} title={`${STAGE_WORDS[s.id]}: ${s.why}`} className={`rounded px-1 text-[10px] uppercase tracking-wide ${s.on === true ? "bg-primary/15 font-semibold text-primary" : s.on === false ? "text-muted line-through" : "text-muted"}`}>
+          {STAGE_WORDS[s.id].split(" ")[0].slice(0, 5)}
+          {s.on == null ? "?" : ""}
+        </span>
+      ))}
     </span>
   );
 }
 
-/** The short answer and every input behind it, for the ⓘ (row) and the stock page. */
-function CallDetail({ r, c }: { r: SqueezeViewRow; c: SqueezeCall }) {
-  const v2 = v2Up25(r);
-  const sv = r.v2?.sv ?? null;
-  const p = c.parts;
-  return (
-    <div className="space-y-1">
-      <div className="font-semibold">Short squeeze: <CallText c={c} /></div>
-      <p className="text-muted">{c.trust}</p>
-      {c.chance != null && (
-        <p>
-          Rebuilt score's chance of +25% within 10 sessions after costs: {inHundred(c.chance)} (a typical stock: {inHundred(c.base)}; "likely" means at least twice that){c.tested ? "." : " — description only."}
-        </p>
-      )}
-      {v2 && (
-        <p>
-          Squeeze-v2 ({V2_HISTORY_ID}, {v2.verdict}): {v2.kind === "forecast" ? `${pct(v2.p, 0)} chance of +25% within 10 sessions; this target passed its own history test.` : `no chance shown for +25% within 10 sessions (${v2.verdict}).`}
-        </p>
-      )}
-      <div className="font-medium">The inputs</div>
-      <ul className="space-y-0.5">
-        <li>Days to cover: {num(r.si?.daysToCover) ? `${r.si!.daysToCover!.toFixed(1)} days of normal trading to buy back` : dash}{num(r.inputs.dtcRank) ? ` (${pctPlace(r.inputs.dtcRank)} percentile)` : ""} <span className="text-muted">FINRA{r.si ? `, settled ${r.si.settlement}` : ""}</span></li>
-        <li>Short-sale share of daily volume: {sv ? `${(sv.r5 * 100).toFixed(0)}% last 5 sessions vs ${(sv.r20 * 100).toFixed(0)}% last 20 (${sv.r5 > sv.r20 ? "rising" : "falling"}; trading flow, not shorts held)` : `${dash} (fewer than 10 of the last 20 files hold this stock)`} <span className="text-muted">FINRA daily files{sv ? `, ${sv.from} to ${sv.to}` : ""}</span></li>
-        <li>{R_PART_WORDS.brk20}: {p ? (p.brk20 ? "yes" : "no") : r.v2?.p.brk20 == null ? dash : r.v2.p.brk20 ? "yes" : "no"} <span className="text-muted">{r.v2?.chart ?? "daily chart"}, {r.day ?? dash}</span></li>
-        <li>{R_PART_WORDS.rvol2in5}: {r.v2?.p.rvol2in5 == null ? dash : r.v2.p.rvol2in5 ? "yes" : "no"} <span className="text-muted">{r.v2?.chart ?? "daily chart"}, {r.day ?? dash}</span></li>
-        <li>Shares sold short as a share of all shares: {r.siPctOut != null ? pct(r.siPctOut, 1) : dash} <span className="text-muted">FINRA over SEC shares outstanding{r.sharesOut?.asOf ? ` (${r.sharesOut.asOf})` : ""}; context, not in the score (no history of share counts here)</span></li>
-        <li>Shares short vs the report before: {num(r.si?.change) ? signed(r.si!.change, 0) : dash} <span className="text-muted">FINRA</span></li>
-        {r.v2?.th ? <li>Reg SHO threshold list: {r.v2.th.on ? "on the list (persistent fails to deliver)" : "not on it"} <span className="text-muted">{r.v2.th.source ?? "exchange lists"}, {r.v2.th.newest ?? dash}; context</span></li> : null}
-      </ul>
-      <div className="font-medium">Stages ({stagePlain(r.stages)})</div>
-      <ul className="space-y-0.5 text-muted">
-        {r.stages.map((s) => (
-          <li key={s.id}>
-            {STAGE_WORDS[s.id]} ({STAGE_WORDS[s.id].split(" ")[0].slice(0, 5).toUpperCase()}): {s.on == null ? "not read" : s.on ? "on" : "off"} — {s.why}
-          </li>
-        ))}
-      </ul>
-      {missing(c)}
-      <p className="text-muted">{FRAME} {NOT_ADVICE}</p>
-    </div>
-  );
-}
-
-const missing = (c: SqueezeCall) => (c.missing.length ? <p className="text-muted">Not read: {c.missing.join("; ")}.</p> : null);
-
-/** The squeeze answer for one row of the Explosive or Under $10 table: the call first, the stages in plain words, details in the ⓘ. */
+/** The squeeze chips for one row of the Explosive or Under $10 table. Shows "–" for what was not read. */
 export function SqueezeChips({ symbol, map }: { symbol: string; map: Map<string, SqueezeViewRow> | null }) {
   const r = map?.get(symbol.toUpperCase());
   if (!map) return null;
   if (!r) return <div className="mt-0.5 text-xs text-muted" title="Not scored by the squeeze watch this session (no FINRA row or no chart read).">Short squeeze: not scored</div>;
-  const c = callOf(r);
+  // Plain words; fields the site never reads (short interest over float, borrow cost) are left out, not shown as dashes.
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
-      <span className="inline-flex items-center gap-1 text-muted">
-        Short squeeze:{" "}
-        <InfoPop label={`The short squeeze reading for ${r.s}`}>
-          <CallDetail r={r} c={c} />
-        </InfoPop>
-      </span>
-      <CallText c={c} />
-      <StagePlain r={r} />
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs" title={`${FRAME} ${UNTESTED}`}>
+      <span className="text-muted">Short sellers:</span>
+      {r.siPctOut != null && <span title={`Shares sold short over SEC shares outstanding (${r.sharesOut?.asOf ?? "date unknown"})`}>{pct(r.siPctOut, 0)} of shares sold short</span>}
+      {num(r.si?.daysToCover) && <span title={r.si ? `FINRA, settled ${r.si.settlement}: reported, not estimated. Days of normal trading it would take short sellers to buy back.` : ""}>· {r.si!.daysToCover!.toFixed(1)} days to buy back</span>}
+      {num(r.si?.change) && <span className={r.si!.change! > 0 ? "text-up" : "text-down"} title="Change in shares sold short since the previous FINRA report">· {r.si!.change! > 0 ? "more" : "fewer"} short than last report ({signed(r.si?.change)})</span>}
+      <StageChips r={r} />
+      {r.v2?.badge && r.v2.badge !== "NONE" && <span title={`Squeeze-v2: ${BADGE_WORDS[r.v2.badge]}`} className={`rounded px-1 font-semibold uppercase ${r.v2.badge === "IGNITION" ? "bg-up/15 text-up" : "bg-primary/10 text-primary"}`}>{r.v2.badge === "IGNITION" ? "ignition" : "setup"}</span>}
+      {r.v2?.th?.on && <span className="text-muted" title={`On a Reg SHO threshold list (${r.v2.th.source}, ${r.v2.th.newest}): persistent fails to deliver. Context, untested.`}>Reg SHO</span>}
+      {r.watch && <Pill tone="accent" title={`Setup score ${r.score?.toFixed(1)} (watch at ${WATCH_MIN} or more). ${UNTESTED}`}>squeeze watch</Pill>}
     </div>
   );
 }
@@ -244,25 +187,6 @@ const SORTS: Array<[SortKey, string]> = [
   ["points", "100-point stage weights"],
   ["symbol", "Symbol"],
 ];
-
-/** The section's one plain answer: how the rows split, and how far to trust it. */
-function CallSummary({ rows }: { rows: SqueezeViewRow[] }) {
-  const cs = rows.map(callOf);
-  const n = (w: SqueezeCall["word"]) => cs.filter((c) => c.word === w).length;
-  const tested = RB.status === "scored" && RB.verdict === "passed";
-  return (
-    <p className="mt-2 text-sm">
-      <span className="font-medium">Short squeeze: {n("likely")} likely, {n("unlikely")} unlikely, {n("not enough data")} not enough data.</span>{" "}
-      <span className="text-muted">
-        {RB.status !== "scored"
-          ? "The rebuilt score has not been scored on history yet, so every answer is description only."
-          : tested
-            ? `How far to trust it: the rebuilt score passed its history test (${REBUILT_ID}): ${RB.answer}`
-            : `How far to trust it: not as a forecast. The rebuilt score failed its history test (${REBUILT_ID}, ${RB.verdict}): ${RB.answer} Every "likely" here is a description.`}
-      </span>
-    </p>
-  );
-}
 
 export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) {
   const { load, loading, problem } = useSqueezeView();
@@ -312,7 +236,6 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
               </label>
               <AlertSwitches />
             </div>
-            <CallSummary rows={all} />
             <p className="mt-2 text-xs text-muted">
               {all.filter((r) => r.watch).length} on the watch of {all.length} scored or read on this tab's list · FINRA short interest settled {view.siDate ?? dash} (reported figures, first seen here {dayOf(view.siFirstSeen)}) · built {dayOf(view.builtAt)}
             </p>
@@ -366,18 +289,18 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
   const th = "py-1 pr-3 font-medium align-bottom";
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[1240px] text-left text-xs">
+      <table className="w-full min-w-[1320px] text-left text-xs">
         <thead className="text-muted">
           <tr>
             <th className={th} colSpan={2}>Stock</th>
             <th className={th}>Price</th>
-            <th className={th} title={`The rebuilt score's answer (${REBUILT_ID}); the ⓘ on each row has every input.`}>Short squeeze</th>
             <th className={th} title="FINRA consolidated short interest, by settlement date: reported positions, never estimates.">Shares short (reported)</th>
             <th className={th}>Days to cover</th>
-            <th className={th} title="Shares sold short (FINRA) over shares outstanding (SEC). Short interest over float is not read (no free float figure).">Short % of shares</th>
+            <th className={th} title={MISSING_WHY.siFloat}>SI / float · SI / shares out</th>
             <th className={th} title="FINRA daily short-sale volume over total volume, last 5 files: trading flow, NOT outstanding short positions.">Short-sale volume (5 files)</th>
+            <th className={th} title={`${MISSING_WHY.borrow} ${MISSING_WHY.utilization}`}>Borrow · utilization</th>
             {list === "under10" && <th className={th} title="Shares outstanding (SEC) and its change over about a year; share-offering papers (S-1, S-3, 424B) in the last year. Dilution is the #1 risk for cheap stocks.">Shares out · dilution</th>}
-            <th className={th}>Stages (of 5)</th>
+            <th className={th}>Stages</th>
             <th className={th} title="Setup score 0–6 (history entry's ARM A); the 100-point stage weights are the builder's table, untested on their own.">Score</th>
             <th className={th} title="Calibrated chance where the history test passed for the target; else the band's past rate (description).">Chances (v1)</th>
             <th className={th} title={`Squeeze-v2 (${V2_HISTORY_ID}): the stage badge, v2's chance for each target whose v2 history test passed ("untested" otherwise), and every evidence line with its source and date.`}>Squeeze-v2</th>
@@ -393,28 +316,21 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
                 <div className="max-w-[160px] truncate text-muted">{r.name ?? dash}</div>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">{priceTxt(r.price)}<div className="text-muted">{r.day ?? dash}</div></td>
-              <td className="min-w-[150px] py-1.5 pr-3">
-                <span className="inline-flex items-center gap-1">
-                  <CallText c={callOf(r)} />
-                  <InfoPop label={`The short squeeze reading for ${r.s}`}>
-                    <CallDetail r={r} c={callOf(r)} />
-                  </InfoPop>
-                </span>
-              </td>
               <td className="py-1.5 pr-3 tabular-nums">
                 {r.si ? sharesTxt(r.si.shares) : dash} <span className={num(r.si?.change) ? (r.si!.change! > 0 ? "text-up" : "text-down") : "text-muted"}>{signed(r.si?.change)}</span>
                 <div className="text-muted">{r.si ? `settled ${r.si.settlement}; seen ${dayOf(r.si.firstSeen)}` : "no FINRA row"}</div>
               </td>
               <td className="py-1.5 pr-3 tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}<div className="text-muted">{num(r.inputs.dtcRank) ? `${pctPlace(r.inputs.dtcRank)} pct` : ""}</div></td>
-              <td className="py-1.5 pr-3 tabular-nums">{pct(r.siPctOut)}</td>
+              <td className="py-1.5 pr-3 tabular-nums"><span className="text-muted">{dash}</span> · {pct(r.siPctOut)}</td>
               <td className="py-1.5 pr-3 tabular-nums">{r.shortVolShare ? pct(r.shortVolShare.share, 0) : dash}<div className="text-muted">{r.shortVolShare ? "flow, not shorts held" : ""}</div></td>
+              <td className="py-1.5 pr-3 text-muted" title={`${MISSING_WHY.borrow} ${MISSING_WHY.utilization}`}>{dash} · {dash}<div>paid data only (Ortex/S3)</div></td>
               {list === "under10" && (
                 <td className="py-1.5 pr-3 tabular-nums">
                   {sharesTxt(r.sharesOut?.value)} <span className={num(r.dilution?.growth) && r.dilution!.growth! >= 0.2 ? "text-down" : "text-muted"}>{signed(r.dilution?.growth)}</span>
                   <div className={r.dilution?.offerings365 ? "text-down" : "text-muted"}>{r.dilution?.offerings365 == null ? `offerings ${dash}` : r.dilution.offerings365 ? `${r.dilution.offerings365} offering paper(s), 1 yr` : "no offering papers, 1 yr"}</div>
                 </td>
               )}
-              <td className="max-w-[200px] py-1.5 pr-3"><StagePlain r={r} /></td>
+              <td className="py-1.5 pr-3"><StageChips r={r} /></td>
               <td className="py-1.5 pr-3 tabular-nums">
                 {num(r.score) ? r.score.toFixed(1) : dash}
                 <div className="text-muted" title="This site's 100-point table built on the five squeeze stages; points whose data cannot be read (borrow fee, utilization, float) score 0.">{Math.round(r.points)} / 100 pts</div>
@@ -464,9 +380,6 @@ function Method() {
       </p>
       <p>
         <strong className="text-fg">Five stages</strong> (accumulation, supply constraint, catalyst, initiation, acceleration) are on/off chips from the same data; a "?" means not read. <strong className="text-fg">100-point stage weights</strong>: the builder's table from the owner's five stages (the owner's own numbers were not in the build brief): accumulation 25 (SI/float 15, SI rising 10), supply 25 (days to cover 10, borrow 10, utilization 5), catalyst 15, initiation 20 (above 20-session average 10, 2x volume 10), acceleration 15 (options calls-heavy 10, up 10% in 5 sessions 5). Data that cannot be read scores 0 and is listed, never filled. Shown as "untested" unless it passes; on history it passed for the same three targets as the setup score, but live it can add options points its history never saw, so no live chance uses it.
-      </p>
-      <p>
-        <strong className="text-fg">The short answer (likely / unlikely / not enough data):</strong> the rebuilt score ({REBUILT_ID}) reads four things: days to cover, whether short sales are a growing share of daily volume (FINRA's daily files, last 5 sessions against 20), a close above the 20-session high on 2x volume, and a 2x volume day in the last 5 sessions. "Likely" means its chance of +25% within 10 sessions after costs is at least twice a typical stock's. {RB.status === "scored" ? `${RB.headline} ${RB.why}` : "Not scored yet."} "Not enough data" means days to cover or the chart was not read for the stock.
       </p>
       <p>
         <strong className="text-fg">Missing on purpose:</strong> {MISSING_WHY.siFloat} {MISSING_WHY.borrow} {MISSING_WHY.utilization} {MISSING_WHY.ftd} {MISSING_WHY.options}
@@ -664,15 +577,22 @@ export function StockSqueezeCard({ symbol }: { symbol: string }) {
           <p className="text-muted">{state.unavailable ?? `No FINRA short-interest row for ${symbol} in the newest stored report${state.siDate ? ` (settled ${state.siDate})` : ""}.`}</p>
         ) : (
           <>
-            <div className="rounded-md border border-border p-2 text-xs">
-              <CallDetail r={r} c={callOf(r)} />
+            <div className="flex flex-wrap gap-1">
+              {r.stages.map((s) => (
+                <Pill key={s.id} tone={s.on === true ? "accent" : "muted"} dot={s.on === true} title={s.why}>
+                  {STAGE_WORDS[s.id]}: {s.on == null ? "not read" : s.on ? "on" : "off"}
+                </Pill>
+              ))}
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
               <div><dt className="text-muted">Shares short (reported)</dt><dd className="tabular-nums">{r.si ? `${sharesTxt(r.si.shares)} (${signed(r.si.change)})` : dash}</dd></div>
               <div><dt className="text-muted">Settled · first seen here</dt><dd>{r.si ? `${r.si.settlement} · ${dayOf(r.si.firstSeen)}` : dash}</dd></div>
               <div><dt className="text-muted">Days to cover</dt><dd className="tabular-nums">{num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}</dd></div>
-              <div><dt className="text-muted">Short % of shares</dt><dd className="tabular-nums">{pct(r.siPctOut)}</dd></div>
+              <div><dt className="text-muted">SI / float</dt><dd title={MISSING_WHY.siFloat}>{dash}</dd></div>
+              <div><dt className="text-muted">SI / shares out</dt><dd className="tabular-nums">{pct(r.siPctOut)}</dd></div>
               <div><dt className="text-muted">Short-sale volume (flow)</dt><dd className="tabular-nums">{r.shortVolShare ? `${pct(r.shortVolShare.share, 0)} (${r.shortVolShare.from}–${r.shortVolShare.to})` : dash}</dd></div>
+              <div><dt className="text-muted">Borrow fee · utilization</dt><dd title={MISSING_WHY.borrow}>{dash} · {dash} (paid data only)</dd></div>
+              <div><dt className="text-muted">Fails to deliver</dt><dd title={MISSING_WHY.ftd}>{dash}</dd></div>
             </dl>
             <div>
               <p className="text-xs font-medium">Setup score {num(r.score) ? `${r.score.toFixed(1)} of 6` : `${dash} (needs a daily chart read today)`} · {Math.round(r.points)} of 100 stage points (builder's table, untested on its own; {Math.round(r.pointsReachable)} of 100 points have data)</p>

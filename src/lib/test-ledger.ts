@@ -866,34 +866,6 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-07-picks-engine-harness": picksModels("picks", "Whether the picks engine's 20-stock list beats the average stock after a 0.5% round-trip cost (re-scored through the shared harness)"),
   "2026-12-07-outlook-5d-harness": picksModels("outlook", "Whether the Drivers 5-session chance of a rise beats the base rate and, as a top-20 list, the day's average after cost (re-scored through the shared harness)"),
   "2026-12-07-combined-passed-signals-history": picksModels("combined", "Whether one model over only the signals that passed (squeeze-v2, catalyst size, short-end fear) beats squeeze-v2 alone on +25% within 10 sessions"),
-  "2026-12-07-squeeze-rebuilt-history": {
-    file: "src/lib/squeeze-rebuilt-results.ts",
-    exportName: "squeezeRebuiltHistory",
-    name: "Whether a rebuilt squeeze score (days to cover, the daily short-sale volume trend, a breakout on volume, a volume surge) picks stocks that reach +25% within 10 sessions after a cost more often than all stocks, in both halves",
-    fields: ["registerId", "status", "verdict", "headline"],
-    read: async () => {
-      const r = (await import("./squeeze-rebuilt-results.ts")).squeezeRebuiltHistory;
-      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
-      if (!["passed", "did not pass", "too few to tell", "void"].includes(r.verdict)) throw new Error(`squeeze rebuilt verdict "${String(r.verdict)}" is not one of the script's words`);
-      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: `${r.headline} ${r.answer}` };
-    },
-  },
-  "2026-12-07-drivers-weighted-history": {
-    file: "src/lib/drivers-weighted-results.ts",
-    exportName: "driversWeightedHistory",
-    name: "Whether the Drivers lean, each reading weighted by its own earlier record, calls the next 5 and 20 sessions' direction better than the base rate, after cost",
-    fields: ["registerId", "status", "verdict", "headline", "horizons.*.h", "horizons.*.verdict"],
-    read: async () => {
-      const r = (await import("./drivers-weighted-results.ts")).driversWeightedHistory;
-      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
-      const H = ["passed", "did not pass", "too few to tell", "void"];
-      for (const h of r.horizons) if (!H.includes(h.verdict)) throw new Error(`drivers weighted horizon verdict "${String(h.verdict)}" is not one of the script's words`);
-      if (r.verdict === "too few to tell" || r.verdict === "void") return { registerId: r.registerId, verdict: r.verdict, said: r.headline };
-      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`drivers weighted verdict "${String(r.verdict)}" is not one of the script's words`);
-      const units = r.horizons.map((h) => ({ label: `${h.h} sessions`, ok: h.verdict === "passed", verdict: h.verdict }));
-      return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
-    },
-  },
 };
 
 /** The three 2026-12-07 harness re-scores (scripts/backtest-picks-models.mjs); the file writes lower-case ledger words. */
