@@ -107,6 +107,16 @@ test("the collector spreads the read over runs and writes the picks before the o
   const direct = scoreDay(members, D);
   const [week] = await sql<{ quoted: number; detail: { eligible: number; picks: string[]; symbols: string[]; closes: number[]; noData: number } }>`select quoted, detail from estimates where kind = ${WEEK_KIND} and slot = ${D}`;
   assert.equal(week.detail.eligible, members.length);
+  // explosive-v2 rides this read (register 2026-12-07-explosive-v2-forward): its week is aligned to this week's members,
+  // made from the same bars, and its readings are gone once written.
+  const [v2] = await sql<{ detail: { symbols: string[]; v1: number[]; v2: number[]; flags: string[]; stage: string; covered: number } }>`select detail from estimates where kind = ${"explosive-v2-week"} and slot = ${D}`;
+  assert.ok(v2, "the explosive-v2 week is written beside the exploder week");
+  assert.deepEqual(v2.detail.symbols, week.detail.symbols);
+  assert.equal(v2.detail.covered, members.length);
+  assert.equal(v2.detail.stage.length, members.length);
+  assert.ok(v2.detail.flags.every((f) => f.length === 5));
+  assert.deepEqual(v2.detail.v1, direct.ranked.map((r) => r.score).length ? week.detail.symbols.map((s) => Math.round(direct.ranked.find((r) => r.symbol === s)!.score * 1e4) / 1e4) : []);
+  assert.equal((await sql`select key from kv where key like ${"explosive-v2-readings:%"}`).length, 0);
   assert.equal(week.detail.noData, 1, "the symbol with no chart is counted as unknown to the feed");
   assert.deepEqual(week.detail.picks, direct.picks.map((p) => p.symbol));
   assert.deepEqual(week.detail.symbols, members.map((m) => m.symbol));

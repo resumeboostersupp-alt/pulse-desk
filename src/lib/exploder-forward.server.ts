@@ -47,6 +47,7 @@
 // database and a fake feed; the loader imports "@/lib/db" lazily.
 import type { Sql } from "@/lib/db";
 import { exploderForwardList } from "./exploder-forward-list.ts";
+import { v2BarReading, type V2Bar } from "./explosive-v2-forward.ts";
 import {
   FORWARD,
   FUNDS,
@@ -209,6 +210,8 @@ async function backfillSkipped(sql: Sql, day: string): Promise<number> {
 
 async function clearReadings(sql: Sql): Promise<void> {
   await sql`delete from kv where key like ${`${READINGS_PREFIX}%`}`;
+  // explosive-v2's readings ride this read (register 2026-12-07-explosive-v2-forward); they go with this test's own.
+  await (await import("./explosive-v2.server.ts")).clearV2Readings(sql).catch(() => undefined);
 }
 
 async function skipStage(sql: Sql, stage: Stage, reason: string): Promise<string> {
@@ -301,6 +304,8 @@ export async function collectExploderForward(sql: Sql, options: RunOptions = {})
     const list = only ? universe().filter((m) => only.has(m.s)) : universe();
     const bySymbol = new Map(list.map((m) => [m.s, m]));
     const slice: Slice = {};
+    // explosive-v2's bar-only readings from the same bars (never a second request); a failure here never touches this test.
+    const v2Slice: Record<string, V2Bar> = {};
     let refusedErr: Refused | null = null;
 
     const readOne = async (symbol: string): Promise<"ok" | "nodata" | "fail"> => {
@@ -308,11 +313,18 @@ export async function collectExploderForward(sql: Sql, options: RunOptions = {})
         const json = await getChart(fetcher, symbol, "2y");
         const m = bySymbol.get(symbol)!;
         const fundSym = sectorFund(m.sec);
-        const r = readStock(parseBars(json), stage!.day, market.spy, fundSym ? market.funds[fundSym] : null);
+        const bars = parseBars(json);
+        const r = readStock(bars, stage!.day, market.spy, fundSym ? market.funds[fundSym] : null);
         stage!.read += 1;
         if (r.status === "eligible") {
           slice[symbol] = [r.close, r.reading];
           stage!.eligible += 1;
+          try {
+            const v2 = v2BarReading(bars, stage!.day);
+            if (v2) v2Slice[symbol] = v2;
+          } catch {
+            /* explosive-v2 only: this stock gets no v2 reading */
+          }
         } else stage!.ineligible += 1;
         return "ok";
       } catch (error) {
@@ -348,6 +360,7 @@ export async function collectExploderForward(sql: Sql, options: RunOptions = {})
     }
     if (Object.keys(slice).length) {
       await writeKv(sql, `${READINGS_PREFIX}${stage.day}:${stage.slices}`, slice);
+      await (await import("./explosive-v2.server.ts")).writeV2Slice(sql, stage.day, stage.slices, v2Slice).catch(() => undefined);
       stage.slices += 1;
     }
     if (refusedErr) {
@@ -391,7 +404,7 @@ async function writePicks(sql: Sql, stage: Stage, listed: number, bySymbol: Map<
   }
   members.sort((a, b) => (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
   if (!members.length) return skipStage(sql, stage, "no listed stock was eligible (no readings were stored)");
-  const { picks } = scoreDay(members, stage.day);
+  const { ranked, picks } = scoreDay(members, stage.day);
   const due = dueAtFor(stage.day);
   const pickRows = picks.map((p, k) => ({
     subject: p.symbol,
@@ -412,6 +425,8 @@ async function writePicks(sql: Sql, stage: Stage, listed: number, bySymbol: Map<
     closes: members.map((m) => m.close),
   };
   await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${WEEK_KIND}, ${"week"}, ${stage.day}, ${due}::timestamptz, ${members.length}::float8, ${JSON.stringify(week)}::jsonb) on conflict (kind, subject, slot) do nothing`;
+  // explosive-v2's week, from this week's own ranking and the readings kept beside it; never stops this test.
+  await (await import("./explosive-v2.server.ts")).writeV2Week(sql, stage.day, members, ranked).catch(() => undefined);
   return `exploder-forward wrote ${stage.day}: ${picks.length} picks of ${members.length} eligible (${stage.read} read, ${stage.noData} unknown to the feed, ${stage.failed} failed)`;
 }
 

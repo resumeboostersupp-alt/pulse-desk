@@ -634,6 +634,32 @@ export const LEDGER: Record<string, LedgerSource> = {
   },
   "2026-12-07-catalyst-size-forward": { file: null, exportName: null, fields: [], name: "Whether the live catalyst size score, written before each report, ranks the size of the report move better than its parts", read: async () => ({ registerId: "2026-12-07-catalyst-size-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session every stock with an earnings report the next session is written down after the close with its size score, 20-day volatility, past report moves and any options-implied move, and graded on the close after the report. Judged once at 1,500 graded reports or on 2027-12-31; nothing has been judged yet." }) },
   "2026-12-07-buying-windows-forward": { file: null, exportName: null, fields: [], name: "Whether the windows the Buying windows tab opens beat SPY from their anchor close to their scheduled end", read: async () => ({ registerId: "2026-12-07-buying-windows-forward", verdict: "running", said: "A forward record that fills over time in the database: every window the Buying windows tab opens is written down when it opens, before any outcome, and graded at its scheduled end against SPY over the same sessions; judged at 200 graded windows over 40 opening sessions or on 2027-12-31, and nothing has been judged yet." }) },
+  "2026-12-07-explosive-v2-history": {
+    file: "src/lib/explosive-v2-results.ts",
+    exportName: "explosiveV2Results",
+    name: "Whether new ingredients (coiling, quiet buying, a quiet high, a peer's jump, earnings ahead, the squeeze setup) added to the frozen exploder score predict sharp rises better than the score alone",
+    fields: ["registerId", "verdict", "headline", "targets.*.target", "targets.*.verdict"],
+    read: async () => {
+      const r = (await import("./explosive-v2-results.ts")).explosiveV2Results;
+      const words = ["PASSED", "NOT BETTER THAN V1", "NO NEW INGREDIENT", "TOO FEW TO TELL", "VOID"];
+      for (const t of r.targets) if (!words.includes(t.verdict)) throw new Error(`explosive-v2 target verdict "${String(t.verdict)}" is not one of the script's words`);
+      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`explosive-v2 verdict "${String(r.verdict)}" is not one of the script's words`);
+      const units = r.targets.map((t) => ({ label: `v2 for ${t.target}`, ok: t.verdict === "PASSED", verdict: t.verdict.toLowerCase() }));
+      return fromUnits(r.registerId, r.verdict !== "did not pass", units, `${r.headline} History only: the forward record is the final word.`);
+    },
+  },
+  "2026-12-07-explosive-lifecycle-history": {
+    file: "src/lib/explosive-lifecycle-results.ts",
+    exportName: "explosiveLifecycleResults",
+    name: "What followed each of six lifecycle stages (Dormant to Exhaustion), lead time before +25% moves, and ranking metrics of v1 and v2",
+    fields: ["registerId", "status", "lead.ledShare", "lead.stage23Share"],
+    read: async () => {
+      const r = (await import("./explosive-lifecycle-results.ts")).explosiveLifecycleResults;
+      if (r.status !== "descriptive record") throw new Error(`lifecycle status "${String(r.status)}" is not the script's word`);
+      return { registerId: r.registerId, verdict: "descriptive record", said: `Of ${r.lead.starts.toLocaleString("en-US")} starts of a +25% move, ${Math.round((r.lead.ledShare ?? 0) * 1000) / 10}% were preceded by Accumulation or Pre-breakout, while ${Math.round((r.lead.stage23Share ?? 0) * 1000) / 10}% of all stock-sessions sit in those stages.` };
+    },
+  },
+  "2026-12-07-explosive-v2-forward": { file: null, exportName: null, fields: [], name: "Whether v2's weekly chances of a +50% rise, written down before the outcome, beat v1 and the base rate", read: async () => ({ registerId: "2026-12-07-explosive-v2-forward", verdict: "running", said: "A forward record that fills over time in the database: it rides the exploder forward test's weekly read, writes v1 and v2 chances for every eligible stock before the next open, and is graded from that test's own 60-session outcomes; judged at 26 graded weeks or on 2028-01-31, and nothing has been judged yet." }) },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */

@@ -167,6 +167,7 @@ const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
 const ExplosiveResearch = lazy(() => import("@/components/explosive-research").then((m) => ({ default: m.ExplosiveResearch })));
 const ExplosiveBoard = lazy(() => import("@/components/explosive-board").then((m) => ({ default: m.ExplosiveBoard })));
+const ExplosiveV2 = lazy(() => import("@/components/explosive-v2").then((m) => ({ default: m.ExplosiveV2 })));
 const SqueezeWatch = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.SqueezeWatch })));
 const StockSqueezeCard = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.StockSqueezeCard })));
 const StockAfterHoursCard = lazy(() => import("@/components/after-hours").then((m) => ({ default: m.StockAfterHoursCard })));
@@ -1144,6 +1145,7 @@ export function Desk() {
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the board…</p>}>
             <BackdropStrip />
+            <div className="mb-4"><ExplosiveV2 onOpen={openBreakout} /></div>
             <div className="mb-4"><ExplosiveBoard onOpen={openBreakout} /></div>
             <div className="mb-4"><DriversBoard list="explosive" onOpen={openBreakout} /></div>
             <div className="mb-4"><SqueezeWatch list="explosive" onOpen={openBreakout} /></div>
