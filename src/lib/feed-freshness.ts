@@ -13,7 +13,10 @@
 //   exchange's weekday session in its own time zone (lunch breaks included), so the Sydney or Amsterdam index is not
 //   called late at 3 PM New York, hours after its exchange closed. Where an exchange's hours were uncertain the
 //   EARLIER close is used: that can only call a quiet print "closed", never call a fresh one "late".
+// - AND Toronto listings (a stock or fund whose symbol ends ".TO", 2026-12-07): the TSX session and Canadian holidays
+//   (src/lib/tsx-calendar.ts), so Family Day or Canada Day does not call every Toronto price late.
 import { closeMinuteOf, isMarketOpen, lastClosedSession, newYorkNow } from "./nyse-calendar.ts";
+import { tsxLastTradingMoment, tsxOpen } from "./tsx-calendar.ts";
 
 export type PriceKind = "equity" | "crypto" | "fx" | "futures";
 export type Freshness = "live" | "recent" | "late" | "closed" | "unknown";
@@ -141,7 +144,9 @@ export function indexTradingNow(s: IndexSession, ms: number): boolean {
 }
 /** The session a symbol is judged by, when it is a cash index in the table and its kind is "futures". */
 const sessionOf = (kind: PriceKind, symbol?: string | null): IndexSession | null => (kind === "futures" && symbol ? INDEX_SESSIONS[symbol] ?? null : null);
-const tradingAt = (kind: PriceKind, ms: number, s: IndexSession | null) => (s ? indexTradingNow(s, ms) : tradingNow(kind, ms));
+/** A Toronto listing: a stock or fund whose symbol ends ".TO". */
+const torontoOf = (kind: PriceKind, symbol?: string | null): boolean => kind === "equity" && /\.TO$/i.test(String(symbol ?? ""));
+const tradingAt = (kind: PriceKind, ms: number, s: IndexSession | null, toronto = false) => (toronto ? tsxOpen(ms) : s ? indexTradingNow(s, ms) : tradingNow(kind, ms));
 /** The last moment a cash index traded, at or before `ms` (a quarter hour at a time, at most five days back). */
 function indexLastTrading(s: IndexSession, ms: number): number {
   if (indexTradingNow(s, ms)) return ms;
@@ -198,16 +203,17 @@ export function spanText(ms: number): string {
  */
 export function priceAge(asOf: number | null | undefined, kind: PriceKind, now: number, symbol?: string | null): PriceAge {
   const session = sessionOf(kind, symbol);
+  const toronto = torontoOf(kind, symbol);
   if (asOf == null || !Number.isFinite(asOf) || asOf <= 0) return { state: "unknown", ageMs: null, text: "The source gave no trade time." };
   const age = Math.max(0, now - asOf);
   if (age <= LIVE_MS) return { state: "live", ageMs: age, text: "Live." };
   const limit = ON_TIME_MS[kind];
-  if (tradingAt(kind, now, session)) {
+  if (tradingAt(kind, now, session, toronto)) {
     return age <= limit
       ? { state: "recent", ageMs: age, text: `Last trade ${spanText(age)} ago.` }
       : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, later than the ${spanText(limit)} expected while the market is open.` };
   }
-  const stopped = session ? indexLastTrading(session, now) : lastTradingMoment(kind, now);
+  const stopped = toronto ? tsxLastTradingMoment(now) : session ? indexLastTrading(session, now) : lastTradingMoment(kind, now);
   return asOf >= stopped - limit
     ? { state: "closed", ageMs: age, text: `Market closed; this is the last trade before it shut (${spanText(age)} ago).` }
     : { state: "late", ageMs: age, text: `Last trade ${spanText(age)} ago, before the market's last trading stretch ended.` };
@@ -215,7 +221,7 @@ export function priceAge(asOf: number | null | undefined, kind: PriceKind, now: 
 
 /** How long a quote may be kept and shared: one minute while its market trades, ten minutes while it is shut. */
 export function quoteKeepMs(kind: PriceKind, now: number, symbol?: string | null): number {
-  return tradingAt(kind, now, sessionOf(kind, symbol)) ? 60_000 : 10 * 60_000;
+  return tradingAt(kind, now, sessionOf(kind, symbol), torontoOf(kind, symbol)) ? 60_000 : 10 * 60_000;
 }
 
 /** Keep length for something priced off the stock session (an option chain, a stock's quote): `open` in the session, `shut` otherwise. */

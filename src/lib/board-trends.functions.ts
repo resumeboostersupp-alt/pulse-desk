@@ -14,7 +14,7 @@ const numOrNull = (v: unknown): number | null => (v == null || !Number.isFinite(
 
 export const loadBoardTrends = createServerFn({ method: "POST" })
   .validator((input: { symbols: string[] }) => ({
-    symbols: (Array.isArray(input?.symbols) ? input.symbols : []).map((s) => String(s).trim().toUpperCase().replace(/[^A-Z0-9.^=-]/g, "").slice(0, 16)).filter(Boolean).slice(0, 800),
+    symbols: (Array.isArray(input?.symbols) ? input.symbols : []).map((s) => String(s).trim().toUpperCase().replace(/[^A-Z0-9.^=-]/g, "").slice(0, 16)).filter(Boolean).slice(0, 2000),
   }))
   .handler(async ({ data }): Promise<BoardTrends> => {
     try {

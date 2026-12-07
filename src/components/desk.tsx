@@ -112,12 +112,13 @@ import { CryptoMood } from "@/components/crypto-mood";
 import { CryptoBoard } from "@/components/crypto-board";
 import { ListedDirectory } from "@/components/listed-directory";
 import { WideScanSection } from "@/components/coverage";
-import { futuresPageNote } from "@/lib/market-lists";
+import { futuresPageNote, isTorontoListing } from "@/lib/market-lists";
 import { NflDesk } from "@/components/nfl-desk";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
-import { boardWatchList } from "@/lib/use-visible-ids";
+import { boardStreamPriority, boardWatchList, kindOfTab, throttleLatest, useVisibleIds } from "@/lib/use-visible-ids";
 import { rowStatus } from "@/lib/row-status";
+import { tableSplitText } from "@/lib/stream-hub";
 import { sharedStreamClient } from "@/lib/stream-client";
 import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
@@ -200,8 +201,6 @@ const TAB_FEEDS: Partial<Record<Tab, readonly FeedKey[]>> = {
   setups: ["setups", "spy"],
   report: ["nfl", "screener", "record"],
 };
-
-/** The Today market strip's yardsticks: always streamed, so they move pre-market even when their rows are off screen. */
 
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
@@ -647,6 +646,31 @@ export function Desk() {
     return client.onStats(state);
   }, []);
   const watchList = boardWatchList(board ?? []);
+  // More rows than the stream carries (about 1,500 stream symbols against 1,400 places): the active tab's kind gets the
+  // room first, its rows on screen ahead of the rest, then the other kinds (use-visible-ids.ts boardStreamPriority). The
+  // order is re-planned at most every 2 seconds and only the difference is re-subscribed (stream-client.ts setPriority).
+  const { visible: visibleRows, track: trackRow } = useVisibleIds();
+  const boardForPriority = useRef<Quote[] | null>(null);
+  boardForPriority.current = board;
+  const pushPriority = useRef<((ids: string[]) => void) | null>(null);
+  const [streaming, setStreaming] = useState<{ yahoo: ReadonlySet<string>; coinbase: ReadonlySet<string> }>(() => ({ yahoo: new Set(), coinbase: new Set() }));
+  useEffect(() => {
+    const client = sharedStreamClient();
+    if (!client) return;
+    const timers = { now: () => Date.now(), set: (fn: () => void, ms: number) => window.setTimeout(fn, ms), clear: (h: unknown) => window.clearTimeout(h as number) };
+    const plan = throttleLatest<string[]>((ids) => client.setPriority("yahoo", ids), 2000, timers);
+    pushPriority.current = plan.push;
+    // Which rows ride a socket, for the tables' "N stream, M on the poll" line; repainted at most once a second.
+    const seen = throttleLatest<null>(() => setStreaming({ yahoo: client.streamingSet("yahoo"), coinbase: client.streamingSet("coinbase") }), 1000, timers);
+    seen.push(null);
+    const stop = client.onStats(() => seen.push(null));
+    return () => {
+      plan.cancel();
+      seen.cancel();
+      stop();
+      pushPriority.current = null;
+    };
+  }, []);
   const coinKey = watchList.coins.join(",");
   useEffect(() => {
     const client = sharedStreamClient();
@@ -668,8 +692,11 @@ export function Desk() {
     };
   }, [coinKey]);
 
-  // Stocks, funds, futures and currencies: the rows on screen.
+  // Stocks, funds, futures and currencies: every row on the board.
   const feedKey = watchList.feeds.map(([feed, id]) => `${feed}>${id}`).join(",");
+  useEffect(() => {
+    pushPriority.current?.(boardStreamPriority(boardForPriority.current ?? [], kindOfTab(tab), visibleRows, new Set(selected ? [selected.id] : [])));
+  }, [feedKey, tab, visibleRows, selected?.id]);
   useEffect(() => {
     const client = sharedStreamClient();
     if (!feedKey || !client) return;
@@ -975,6 +1002,9 @@ export function Desk() {
               socket={socket}
               tape={tape}
               kind={tab}
+              track={trackRow}
+              streamNote={tabStreamNote(board ?? [], tab, streaming)}
+              streamingFeeds={streaming.yahoo.size ? streaming.yahoo : undefined}
               stockAsOf={sessionDate(board, tab === "crypto" ? "crypto" : tab === "fx" ? "fx" : tab === "futures" ? "futures" : "equity")}
               onOpen={(quote) => {
                 setSelected(quote);
@@ -1195,7 +1225,7 @@ export function Desk() {
                       <p className="px-4 pt-3 text-xs uppercase tracking-wider text-muted">{label}</p>
                       <ul>
                         {rows.map((q) => (
-                          <li key={q.id}>
+                          <li key={q.id} ref={trackRow(q.id)}>
                             <button
                               type="button"
                               onClick={() => setSelected(q)}
@@ -2163,6 +2193,15 @@ function useNow(): number {
   return now;
 }
 
+/** The price table's line on how many of its rows ride the live stream and how many the 15-second poll prices. */
+function tabStreamNote(board: Quote[], kind: Quote["kind"], streaming: { yahoo: ReadonlySet<string>; coinbase: ReadonlySet<string> }): string {
+  const rows = board.filter((quote) => quote.kind === kind);
+  if (!rows.length || (!streaming.yahoo.size && !streaming.coinbase.size)) return "";
+  const ids = rows.map((quote) => (quote.kind === "crypto" ? `c:${quote.id}` : quote.feed ?? `-:${quote.id}`));
+  const on = new Set<string>([...streaming.yahoo, ...[...streaming.coinbase].map((id) => `c:${id}`)]);
+  return tableSplitText(ids, on);
+}
+
 function sessionDate(board: Quote[] | null, kind: Quote["kind"]): string | null {
   // The latest print of that kind, not the first in the list (audit L1).
   const stamp = (board ?? []).filter((quote) => quote.kind === kind && quote.asOf).reduce<number | null>((max, quote) => (max == null || quote.asOf! > max ? quote.asOf! : max), null);
@@ -2274,6 +2313,8 @@ function PriceBook({
   stockAsOf,
   onOpen,
   track,
+  streamNote,
+  streamingFeeds,
 }: {
   title: string;
   blurb: string;
@@ -2292,8 +2333,12 @@ function PriceBook({
   kind: Quote["kind"];
   stockAsOf: string | null;
   onOpen: (quote: Quote) => void;
-  /** Marks a row for useVisibleIds, so only rows on screen stream. */
+  /** Marks a row for useVisibleIds, so rows on screen get the stream's room first. */
   track?: (id: string) => (el: Element | null) => void;
+  /** How many of this tab's rows ride the live stream and how many the 15-second poll prices. */
+  streamNote?: string;
+  /** The Yahoo symbols riding a socket now; a row outside it is priced by the 15-second poll and says so. */
+  streamingFeeds?: ReadonlySet<string>;
 }) {
   const now = useNow();
   // Sortable columns (audit upgrade): symbol, age of the print, change, and for stocks the stored 5- and 20-day change.
@@ -2317,7 +2362,7 @@ function PriceBook({
   const pick = (key: SortKey) => setSort((cur) => (cur.key === key ? { key, desc: !cur.desc } : { key, desc: key !== "symbol" }));
   const sorted = groups.map(([label, rows]) => [label, sortQuotes(rows, sort.key, sort.desc, extra)] as [string, Quote[]]);
   const ordered: Array<[string, Quote[], number | null]> = showTrend && bySector
-    ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
+    ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => quote.group?.replace(/^US stocks: /, "") ?? extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
     : sorted.map(([label, rows]) => [label, rows, null]);
   const head = (key: SortKey, label: string, className = "") => (
     <th className={`px-4 py-2 font-medium ${className}`} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
@@ -2336,6 +2381,7 @@ function PriceBook({
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {loading ? "Loading the latest print for each name…" : `${total} names. ${blurb}`}
           </p>
+          {!loading && streamNote ? <p className="mt-1 max-w-3xl text-xs text-muted">{streamNote}</p> : null}
         </div>
         <div className="flex max-w-full gap-2 overflow-x-auto">
           {sortChips.map(([key, label]) => (
@@ -2422,11 +2468,12 @@ function PriceBook({
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
                       </td>
                       <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{(() => {
-                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? socket === "live" : !!quote.feed && tape === "live", now });
+                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? socket === "live" : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
                         return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
                       })()}</td>
                       <td className="px-4 py-2 text-right font-mono">
                         {quote.price > 0 ? fmt(quote.price) : "–"}
+                        {quote.price > 0 && isTorontoListing(quote.id) ? <span className="ml-1 text-xs text-muted">CAD</span> : null}
                         {/* The status column is hidden on a phone, so the print's age rides under the price. */}
                         <span className={`block text-[11px] sm:hidden ${live ? "text-primary" : "text-muted"}`} suppressHydrationWarning>{printAge(quote.asOf, now, live)}</span>
                         {showTrend && (

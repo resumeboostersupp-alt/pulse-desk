@@ -77,19 +77,23 @@ export function diffSubscriptions(sent: Iterable<string>, wanted: Iterable<strin
 }
 
 /** How many sockets each feed may open and how many symbols each carries. Yahoo: 200 a socket (a starting guess, not a
- * published limit), a second socket only when the first is full, at most six. Coinbase: one socket for every coin. */
+ * published limit), a second socket only when the first is full, at most seven: on 2026-12-07 one browser held seven
+ * sockets of 200 (1,282 symbols) for 20 seconds with ticks on every one and no error or close; more was not tried.
+ * Coinbase: one socket for every coin. */
 export const FEED_LIMITS: Record<StreamSource, { perSocket: number; maxSockets: number }> = {
-  yahoo: { perSocket: 200, maxSockets: 6 },
+  yahoo: { perSocket: 200, maxSockets: 7 },
   coinbase: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
   // One Pyth socket per tab carries every mapped symbol in one subscription.
   pyth: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
 };
 
 /**
- * Which socket carries which symbol. A symbol keeps the socket it already rides; a new symbol goes to the first socket
- * with room (an emptied socket is refilled first), and another socket is opened only when every one is full. Symbols
- * past maxSockets x perSocket come back as overflow (the page's own poll prices them). Empty sockets at the end are
- * dropped; an empty one in the middle stays as an empty slot so the others keep their places.
+ * Which socket carries which symbol. `wanted` is in priority order. A symbol keeps the socket it already rides; a new
+ * symbol goes to the first socket with room (an emptied socket is refilled first), and another socket is opened only
+ * when every one is full. When more is wanted than the sockets carry (maxSockets x perSocket), the first that many in
+ * `wanted` get a socket and the rest come back as overflow (the page's own poll prices them): a symbol riding a socket
+ * gives up its place only to one ahead of it in `wanted`. Empty sockets at the end are dropped; an empty one in the
+ * middle stays as an empty slot so the others keep their places.
  */
 export function planLanes(prev: ReadonlyArray<readonly string[]>, wanted: readonly string[], perSocket: number, maxSockets: number): { lanes: string[][]; overflow: string[] } {
   const per = Math.max(1, perSocket);
@@ -102,10 +106,13 @@ export function planLanes(prev: ReadonlyArray<readonly string[]>, wanted: readon
     want.add(id);
     order.push(id);
   }
+  // The symbols that fit, by priority; everything past the room is overflow even if it rides a socket now.
+  const room = per * most;
+  const fits = order.length > room ? new Set(order.slice(0, room)) : want;
   const placed = new Set<string>();
   const lanes: string[][] = prev.slice(0, most).map((lane) =>
     lane.filter((id) => {
-      if (!want.has(id) || placed.has(id)) return false;
+      if (!fits.has(id) || placed.has(id)) return false;
       placed.add(id);
       return true;
     }).slice(0, per),
@@ -115,6 +122,10 @@ export function planLanes(prev: ReadonlyArray<readonly string[]>, wanted: readon
   const overflow: string[] = [];
   for (const id of order) {
     if (placedNow.has(id)) continue;
+    if (!fits.has(id)) {
+      overflow.push(id);
+      continue;
+    }
     let lane = lanes.find((l) => l.length < per);
     if (!lane && lanes.length < most) lanes.push((lane = []));
     if (!lane) {
@@ -135,6 +146,9 @@ export function feedStateOf(states: readonly FeedState[]): FeedState {
   for (const s of ["down", "gave up", "connecting"] as const) if (active.includes(s)) return s;
   return "up";
 }
+
+/** Most Yahoo symbols the stream carries at once (sockets x symbols a socket). */
+export const STREAM_ROOM = FEED_LIMITS.yahoo.perSocket * FEED_LIMITS.yahoo.maxSockets;
 
 /** Most symbols in one subscribe message. */
 export const PER_MESSAGE = 100;
@@ -261,8 +275,6 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
     if (!asked) continue;
     if (state === "down") problems.push(`${FEED_NAME[source]} down, reconnecting — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
     if (state === "gave up") problems.push(`${FEED_NAME[source]} stopped answering — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
-    const over = stats.overflow?.[source] ?? 0;
-    if (over > 0) problems.push(`${over} ${source === "yahoo" ? (over === 1 ? "stock is" : "stocks are") : over === 1 ? "coin is" : "coins are"} past what the ${FEED_NAME[source]} carries — ${over === 1 ? "its price falls" : "their prices fall"} back to a 15-second poll`);
   }
   const parts: string[] = [];
   if (stocks) parts.push(`${stocks} ${stocks === 1 ? "stock" : "stocks"}`);
@@ -270,5 +282,37 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
   const viaPyth = stats.feeds.pyth === "up" && stocks > 0 ? " (Yahoo and Pyth)" : "";
   const head = parts.length ? `Live: ${parts.join(", ")} streaming${viaPyth}` : "Live: nothing streaming";
   const tail = newest != null ? ` · last tick ${agoText(now - newest)}` : "";
-  return { text: head + tail, problems };
+  const split = streamSplitText(stats);
+  return { text: head + (split ? ` · ${split}` : "") + tail, problems };
+}
+
+/** How many wanted symbols ride a socket and how many are past the sockets' room, from the client's stats. */
+export function streamSplit(stats: Pick<StreamStats, "wantedStocks" | "wantedCoins" | "overflow">): { streaming: number; polled: number } {
+  const polled = (stats.overflow?.yahoo ?? 0) + (stats.overflow?.coinbase ?? 0);
+  return { streaming: Math.max(0, stats.wantedStocks + stats.wantedCoins - polled), polled };
+}
+
+/**
+ * The plain count of what streams and what the 15-second poll prices, for the header and the price tables. Empty when
+ * nothing is past the sockets' room (every row asked for streams).
+ */
+export function streamSplitText(stats: Pick<StreamStats, "wantedStocks" | "wantedCoins" | "overflow">): string {
+  const { streaming, polled } = streamSplit(stats);
+  if (!polled) return "";
+  const n = (x: number) => x.toLocaleString("en-US");
+  return `${n(streaming)} on the live stream, ${n(polled)} on the 15-second poll (past the stream's room)`;
+}
+
+/**
+ * The same split for one price table: `ids` are its rows, `streaming` what rides a socket now. Rows not riding one are
+ * priced by the 15-second poll.
+ */
+export function tableSplitText(ids: readonly string[], streaming: ReadonlySet<string>): string {
+  const total = new Set(ids).size;
+  let on = 0;
+  for (const id of new Set(ids)) if (streaming.has(id)) on++;
+  const n = (x: number) => x.toLocaleString("en-US");
+  if (!total) return "";
+  if (on === total) return `All ${n(total)} rows here ride the live stream.`;
+  return `${n(on)} of the ${n(total)} rows here ride the live stream; ${n(total - on)} ${total - on === 1 ? "is" : "are"} priced by the 15-second poll, because the stream carries at most ${n(STREAM_ROOM)} symbols and this tab's rows on screen go first.`;
 }

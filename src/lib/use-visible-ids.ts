@@ -112,3 +112,74 @@ export function boardWatchList(
   }
   return { coins: coins.sort(), feeds: feeds.sort((a, b) => a[1].localeCompare(b[1])) };
 }
+
+/** The order the other kinds follow the active tab's kind in, for stream room. */
+const KIND_ORDER = ["equity", "futures", "fx", "crypto"] as const;
+
+/**
+ * The order the board's stream symbols claim the stream's room when there are more than it carries (stream-client.ts
+ * setPriority): `keep` first (the open chart's market), then the active tab's kind (rows on screen first, then the
+ * rest in board order), then the other kinds in board order (stocks, futures, currencies). Yahoo feed symbols only:
+ * coins ride their own socket, which has room for all of them. A row's place depends only on the active kind, whether
+ * it is on screen and its place on the board, so the same inputs always give the same order.
+ */
+export function boardStreamPriority(
+  rows: ReadonlyArray<{ id: string; kind: string; feed?: string | null }>,
+  activeKind: string,
+  visible: ReadonlySet<string>,
+  keep: ReadonlySet<string> = new Set(),
+): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  const push = (row: { feed?: string | null }) => {
+    if (!row.feed || seen.has(row.feed)) return;
+    seen.add(row.feed);
+    out.push(row.feed);
+  };
+  const streamRows = rows.filter((row) => row.kind !== "crypto" && row.feed);
+  for (const row of streamRows) if (keep.has(row.id)) push(row);
+  const active = streamRows.filter((row) => row.kind === activeKind);
+  for (const row of active) if (visible.has(row.id)) push(row);
+  for (const row of active) push(row);
+  for (const kind of KIND_ORDER) if (kind !== activeKind) for (const row of streamRows) if (row.kind === kind) push(row);
+  // Any other kind, last.
+  for (const row of streamRows) push(row);
+  return out;
+}
+
+/** The board kind a desk tab shows; tabs that show no one kind give stocks the first room. */
+export const kindOfTab = (tab: string): "equity" | "futures" | "fx" | "crypto" => (tab === "futures" || tab === "fx" || tab === "crypto" ? tab : "equity");
+
+/** Calls `apply` with the newest value at most once every `ms` (leading and trailing), so a fast scroll does not re-plan
+ * the stream on every frame. Returns a push function and a cancel function. Timers are injected for tests. */
+export function throttleLatest<T>(
+  apply: (value: T) => void,
+  ms: number,
+  timers: { now: () => number; set: (fn: () => void, ms: number) => unknown; clear: (h: unknown) => void },
+): { push: (value: T) => void; cancel: () => void } {
+  let last = -Infinity;
+  let pending: { value: T } | null = null;
+  let timer: unknown = null;
+  const fire = () => {
+    timer = null;
+    if (!pending) return;
+    const { value } = pending;
+    pending = null;
+    last = timers.now();
+    apply(value);
+  };
+  return {
+    push(value: T) {
+      pending = { value };
+      if (timer != null) return;
+      const wait = last + ms - timers.now();
+      if (wait <= 0) fire();
+      else timer = timers.set(fire, wait);
+    },
+    cancel() {
+      if (timer != null) timers.clear(timer);
+      timer = null;
+      pending = null;
+    },
+  };
+}

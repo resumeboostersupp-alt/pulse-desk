@@ -511,3 +511,68 @@ export const ADDED_ETFS: Array<{ symbol: string; name: string; group: "Sector ET
   { symbol: "SH", name: "S&P 500 −1x daily inverse ETF (ProShares, resets daily)", group: "Leveraged and inverse ETFs (reset daily)" },
   { symbol: "UVXY", name: "VIX short-term futures 1.5x daily leveraged ETF (ProShares, resets daily; decays over time)", group: "Leveraged and inverse ETFs (reset daily)" },
 ];
+
+/**
+ * Toronto listings added on 2026-12-07 (owner: "add every stock and asset"; a gap the global-macro builder found): the
+ * largest TSX companies and iShares' TSX sector funds, by their Yahoo ".TO" symbol. Every symbol answered Yahoo's quote
+ * read that day in Canadian dollars on the Toronto exchange. Prices are in CAD, never converted; the Toronto session is
+ * judged by its own calendar (src/lib/tsx-calendar.ts). Display, search and single pages only.
+ */
+export const CANADA_GROUP = "Canada: Toronto (prices in CAD)";
+export const CANADA_TSX: Array<{ symbol: string; name: string }> = [
+  { symbol: "RY.TO", name: "Royal Bank of Canada (Toronto, CAD)" },
+  { symbol: "TD.TO", name: "Toronto-Dominion Bank (Toronto, CAD)" },
+  { symbol: "SHOP.TO", name: "Shopify (Toronto, CAD)" },
+  { symbol: "ENB.TO", name: "Enbridge (Toronto, CAD)" },
+  { symbol: "CNR.TO", name: "Canadian National Railway (Toronto, CAD)" },
+  { symbol: "CP.TO", name: "Canadian Pacific Kansas City (Toronto, CAD)" },
+  { symbol: "BN.TO", name: "Brookfield Corporation (Toronto, CAD)" },
+  { symbol: "BMO.TO", name: "Bank of Montreal (Toronto, CAD)" },
+  { symbol: "BNS.TO", name: "Bank of Nova Scotia (Toronto, CAD)" },
+  { symbol: "CNQ.TO", name: "Canadian Natural Resources (Toronto, CAD)" },
+  { symbol: "SU.TO", name: "Suncor Energy (Toronto, CAD)" },
+  { symbol: "TRI.TO", name: "Thomson Reuters (Toronto, CAD)" },
+  { symbol: "ATD.TO", name: "Alimentation Couche-Tard (Toronto, CAD)" },
+  { symbol: "CSU.TO", name: "Constellation Software (Toronto, CAD)" },
+  { symbol: "MFC.TO", name: "Manulife Financial (Toronto, CAD)" },
+  { symbol: "XEG.TO", name: "TSX energy sector ETF (iShares; Toronto, CAD)" },
+  { symbol: "XFN.TO", name: "TSX financials sector ETF (iShares; Toronto, CAD)" },
+  { symbol: "XIT.TO", name: "TSX information technology sector ETF (iShares; Toronto, CAD)" },
+  { symbol: "XMA.TO", name: "TSX materials sector ETF (iShares; Toronto, CAD)" },
+  { symbol: "XUT.TO", name: "TSX utilities sector ETF (iShares; Toronto, CAD)" },
+  { symbol: "XRE.TO", name: "TSX real estate (REIT) sector ETF (iShares; Toronto, CAD)" },
+  { symbol: "XIU.TO", name: "TSX 60 index ETF (iShares; Toronto, CAD)" },
+];
+
+/** Whether a board id is a Toronto listing (priced in CAD, judged by the Toronto calendar). */
+export const isTorontoListing = (id: string | null | undefined): boolean => /\.TO$/i.test(String(id ?? ""));
+
+/** What a row of the every-US-listing file is, in the words the board shows. */
+export const LISTING_TYPE_LABEL: Record<string, string> = {
+  s: "Stock",
+  a: "ADR (a foreign company's US shares)",
+  f: "Fund (ETF)",
+  l: "Leveraged or inverse fund (resets daily)",
+  p: "Preferred stock",
+  n: "Exchange-traded note",
+};
+
+/**
+ * The US stocks and funds of the every-listing file (src/lib/every-stock-data.ts, the Pyth Pro universe) that are not
+ * already on the board under `onBoard`, as board items. A name says what it is when the group does not: an ADR, a
+ * leveraged or inverse fund (resets daily), a preferred stock or a note.
+ */
+export function everyListingItems(
+  rows: ReadonlyArray<readonly [string, string, string, string]>,
+  onBoard: ReadonlySet<string>,
+): Array<{ symbol: string; name: string; group: string; type: string }> {
+  const out: Array<{ symbol: string; name: string; group: string; type: string }> = [];
+  const seen = new Set<string>();
+  for (const [symbol, name, group, type] of rows) {
+    if (onBoard.has(symbol) || seen.has(symbol)) continue;
+    seen.add(symbol);
+    const tag = type === "a" ? " (ADR)" : type === "l" ? " (leveraged or inverse fund, resets daily)" : type === "n" && !/\bETN\b/.test(name) ? " (exchange-traded note)" : "";
+    out.push({ symbol, name: `${name}${tag}`, group, type });
+  }
+  return out;
+}

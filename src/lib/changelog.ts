@@ -20,6 +20,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Every US stock and fund Pyth carries is on the board, plus the largest Toronto names, and the busiest tab streams first",
+    changes: [
+      { kind: "data", text: "The Stocks tab now lists every US stock and fund in Pyth Pro's list (1,056 liquid tickers) next to the names it already had: about 1,130 rows instead of about 260. Each is grouped by sector (from the site's stock list) or as a fund; ADRs, leveraged or inverse funds (which reset daily), preferred stocks and notes say so in their names. Every one is in Find and opens its chart. Names come from the exchanges' own listing file, read once when the list was built, never while you browse." },
+      { kind: "data", text: "Canada: 15 of the largest Toronto-listed companies (Royal Bank, TD, Shopify, Enbridge, CN, CPKC, Brookfield, BMO, Scotiabank, CNRL, Suncor, Thomson Reuters, Couche-Tard, Constellation Software, Manulife) and seven iShares TSX funds (sector funds and the TSX 60), in their own group, priced in Canadian dollars and marked CAD. Their freshness follows Toronto's calendar: on a Canadian holiday such as Family Day their last price reads as closed, not late, and on a US-only holiday it is expected to trade." },
+      { kind: "feature", text: "The live stream now carries up to 1,400 symbols (seven connections of 200; one browser held seven for 20 seconds with prices on every one before we raised it). The board has about 1,500, so the rest are priced by the 15-second check. The tab you are on gets the stream first, rows on your screen ahead of the rest, then the other tabs. The order is re-planned at most every 2 seconds and only the symbols that change places are re-subscribed, so scrolling does not make prices flicker. The header and each table now say plainly how many rows ride the stream and how many are on the 15-second check." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Row labels say whether a price is live, streaming, delayed by the exchange, or closed",
     changes: [
       { kind: "fix", text: "Stocks, Futures, Crypto and Currencies: every row on the live stream that had not traded in the last minute used to say \"Last print\", which read as not live. Checked on the live site at 10:58 ET: 116 of 260 stocks, 189 of 234 currencies and all 134 futures and indexes said \"Last print\" though they were on the stream. The label now says which it is: \"Live · 12s\" (a trade in the last minute), \"Streaming · last trade 10:57 AM ET\" (connected, no trade since: thin currency pairs and quiet names), \"Delayed by the exchange\" (futures and non-US indexes reach the site 10 to 20 minutes late, which no free feed avoids), \"Closed\" (the market is shut), and \"Last print\" only for a row the stream does not carry. The price column is headed \"Price\"." },

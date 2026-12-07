@@ -134,7 +134,8 @@ test("a feed's state reports a socket that is down before the ones that are up",
   assert.equal(feedStateOf(["connecting", "up"]), "connecting");
 });
 
-test("the status line names symbols past the sockets' room", () => {
+test("the status line counts symbols past the sockets' room as on the poll, plainly, not as a fault", () => {
   const line = streamStatusText(stats({ wantedStocks: 1300, overflow: { yahoo: 100, coinbase: 0, pyth: 0 }, feeds: { yahoo: "up", coinbase: "idle", pyth: "idle" } }), 0);
-  assert.deepEqual(line.problems, ["100 stocks are past what the Yahoo stock stream carries — their prices fall back to a 15-second poll"]);
+  assert.deepEqual(line.problems, []);
+  assert.match(line.text, /1,200 on the live stream, 100 on the 15-second poll \(past the stream's room\)/);
 });

@@ -2,7 +2,7 @@
 //
 // Stocks, funds, futures and currencies stream from Yahoo and coins from Coinbase, both through the tab's one shared
 // stream (stream-client.ts, bridged by live-bridge.ts): every page and every row asking for a symbol shares one
-// subscription, Yahoo opens a second socket only when the first carries 200 symbols (at most six), and Coinbase
+// subscription, Yahoo opens a second socket only when the first carries 200 symbols (at most seven), and Coinbase
 // carries every coin on one socket. Symbols with no streamed price (past the sockets' reach, or simply quiet) are
 // filled by a server poll (loadLiveSnapshot), which also supplies each market's trading windows; coins without a tick
 // are filled from Coinbase's 24-hour summary, which carries no trade time and so is never counted as live.

@@ -1,6 +1,6 @@
 // One shared price stream per browser tab, whatever number of rows and pages show prices: Yahoo sockets for stocks,
 // funds, futures, currencies and indexes (200 symbols a socket; a second socket opens only when the first is full, at
-// most six, see FEED_LIMITS) and a single Coinbase socket for every coin. Rows ask for a symbol only while they are on
+// most seven, see FEED_LIMITS) and a single Coinbase socket for every coin. Rows ask for a symbol only while they are on
 // screen (use-stream-price.ts watches them with an IntersectionObserver); wide lists (useLivePrices) ask for their
 // whole list. The client subscribes when the first watcher asks and unsubscribes when the last one leaves, batching
 // changes every 250 ms. A dropped socket is retried with a growing wait (afterClose in live-hub.ts) and everything it
@@ -182,6 +182,40 @@ export class StreamClient {
     return this.feeds[source].overflow.slice();
   }
 
+  /**
+   * Which wanted symbols get a socket first when more are wanted than the sockets carry: `ids` in order (the board's
+   * active tab, its rows on screen first). Symbols wanted but not listed (a price elsewhere on the page) go before all
+   * of them, in the order they were asked for. Only the difference is re-subscribed: a symbol keeps its socket unless
+   * one ahead of it needs the room (planLanes). An empty list goes back to first-asked order.
+   */
+  setPriority(source: StreamSource, ids: readonly string[]) {
+    const next = new Map<string, number>();
+    ids.forEach((id, i) => {
+      if (id && !next.has(id)) next.set(id, i);
+    });
+    const cur = this.priority[source];
+    if (cur.size === next.size && [...next].every(([id, i]) => cur.get(id) === i)) return;
+    this.priority[source] = next;
+    this.schedule(source);
+  }
+
+  private priority: Record<StreamSource, Map<string, number>> = { yahoo: new Map(), coinbase: new Map(), pyth: new Map() };
+
+  /** The wanted symbols in the order they claim socket room: unlisted first (as asked), then by setPriority's order. */
+  private ordered(source: StreamSource): string[] {
+    const wanted = this.book.wantedInOrder(source);
+    const rank = this.priority[source];
+    if (!rank.size) return wanted;
+    return wanted.map((id, i) => ({ id, i, r: rank.get(id) ?? -1 })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.id);
+  }
+
+  /** Every symbol that rides a socket open or still trying (not overflow, not a socket given up on). */
+  streamingSet(source: StreamSource): Set<string> {
+    const out = new Set<string>();
+    for (const lane of this.feeds[source].lanes) if (lane.state !== "gave up") for (const id of lane.ids) out.add(id);
+    return out;
+  }
+
   /** True when the symbol rides a socket that is open or still trying (not overflow, not a socket given up on). */
   streams(source: StreamSource, id: string): boolean {
     const lane = this.feeds[source].lanes.find((l) => l.ids.includes(id));
@@ -254,7 +288,7 @@ export class StreamClient {
   sync(source: StreamSource) {
     const feed = this.feeds[source];
     if (this.paused) return;
-    const wanted = this.book.wantedInOrder(source);
+    const wanted = this.ordered(source);
     if (!wanted.length) {
       feed.overflow = [];
       if (feed.lanes.length && feed.idle == null) {

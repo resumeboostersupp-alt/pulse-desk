@@ -8,7 +8,8 @@ import { crowdResults } from "@/lib/crowd-results";
 import { bucketChance, ENSEMBLE_SPREAD } from "@/lib/events";
 import { fredSeries } from "@/lib/fred";
 import { MONTHS, MONTH_NAMES, REVENUE_TAGS, daysBetween, eventKey, pickRows, quarterlyRevenue, type Fact, type Quarter } from "@/lib/feed-math";
-import { ADDED_COINS, ADDED_ETFS, ADDED_FUTURES, ADDED_FX, COINBASE_ONLY_COINS, FUTURES_GROUP, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { ADDED_COINS, ADDED_ETFS, ADDED_FUTURES, ADDED_FX, CANADA_GROUP, CANADA_TSX, COINBASE_ONLY_COINS, everyListingItems, FUTURES_GROUP, ORIGINAL_COIN_IDS, TREASURY_YIELDS, WORLD_INDEXES, YAHOO_PLAIN_COINS, type ListedMarket } from "@/lib/market-lists";
+import { EVERY_US_LISTING } from "@/lib/every-stock-data";
 import { bigMoveHolds, cleanBars, parseYahooDaily, quoteCheck, sourceTime, stillHeld, type BarEvents } from "@/lib/price-quality";
 
 export type Quote = {
@@ -237,12 +238,19 @@ const SCORED_BOARD_ITEMS = (): BoardItem[] => [
   ...FUTURES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "futures" as const, yahoo: symbol })),
 ];
 
+/** The group the every-listing file gives a ticker (its sector, or what kind of fund it is), for the board's own names. */
+const LISTING_GROUP = new Map(EVERY_US_LISTING.map((row) => [row[0], row[2]]));
+const ORIGINAL_EQUITY: BoardItem[] = [...NAMES, ...MORE, ...MORE2].map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol, ...(LISTING_GROUP.has(symbol) ? { group: LISTING_GROUP.get(symbol) } : {}) }));
+const ADDED_ETF_ITEMS: BoardItem[] = ADDED_ETFS.map((e) => ({ id: e.symbol, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.symbol, group: e.group as string }));
+
 const WIDE_BOARD_ITEMS: BoardItem[] = [
-  ...NAMES.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
-  ...MORE.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
-  ...MORE2.map(([symbol, name]) => ({ id: symbol, symbol, name, kind: "equity" as const, yahoo: symbol })),
+  ...ORIGINAL_EQUITY,
   // Funds added 2026-12-07 (market-lists.ts ADDED_ETFS): sector, thematic, country, and leveraged/inverse, each labelled.
-  ...ADDED_ETFS.map((e) => ({ id: e.symbol, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.symbol, group: e.group as string })),
+  ...ADDED_ETF_ITEMS,
+  // Every other US stock and fund Pyth Pro carries (2026-12-07, src/lib/every-stock-data.ts), grouped by sector or
+  // fund type; and the largest Toronto listings in CAD (market-lists.ts CANADA_TSX).
+  ...everyListingItems(EVERY_US_LISTING, new Set([...ORIGINAL_EQUITY, ...ADDED_ETF_ITEMS].map((item) => item.id))).map((e) => ({ id: e.symbol, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.symbol, group: e.group })),
+  ...CANADA_TSX.map((e) => ({ id: e.symbol, symbol: e.symbol, name: e.name, kind: "equity" as const, yahoo: e.symbol, group: CANADA_GROUP })),
   ...[...COINS, ...ADDED_COINS].map((c) => ({ id: c.symbol, symbol: c.label, name: c.name, kind: "crypto" as const, yahoo: yahooCoin(c.symbol) })),
   ...FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: "Majors" })),
   ...ADDED_FX.map((c) => ({ id: c.id, symbol: c.symbol, name: c.name, kind: "fx" as const, yahoo: c.yahoo, group: c.group as string })),
@@ -251,6 +259,9 @@ const WIDE_BOARD_ITEMS: BoardItem[] = [
   ...WORLD_INDEXES.map((x) => ({ id: x.id, symbol: x.id, name: x.name, kind: "futures" as const, yahoo: x.id, group: "World stock indexes" })),
   ...TREASURY_YIELDS.map((x) => ({ id: x.id, symbol: x.id, name: x.name, kind: "futures" as const, yahoo: x.id, group: "Treasury yields" })),
 ];
+
+/** The widened board's items, one kind or all (scripts and tests; the page reads listBoard). */
+export const wideBoardItems = (kind?: Quote["kind"] | null): BoardItem[] => (kind ? WIDE_BOARD_ITEMS.filter((item) => item.kind === kind) : WIDE_BOARD_ITEMS.slice());
 
 /** Every market on the widened board, for the search box. */
 export const BOARD_MARKETS: ListedMarket[] = WIDE_BOARD_ITEMS.map((item) => ({ id: item.id, symbol: item.symbol, name: item.name, kind: item.kind, group: item.group ?? "" }));
@@ -460,7 +471,7 @@ async function coinbaseDay(): Promise<Map<string, { price: number; change: numbe
  * BOARD_FALLBACKS single reads. Coins whose prices come from Coinbase share one request for all of them, and their
  * change is over the last 24 hours (Coinbase's day summary), not since a daily close.
  */
-async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
+export async function quoteWide(items: BoardItem[]): Promise<Quote[]> {
   const fromYahoo = items.filter((item) => !COINBASE_BARS.has(item.yahoo));
   const fromCoinbase = items.filter((item) => COINBASE_BARS.has(item.yahoo));
   const chunks: BoardItem[][] = [];
