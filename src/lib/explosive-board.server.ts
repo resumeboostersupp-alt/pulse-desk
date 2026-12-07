@@ -711,9 +711,9 @@ export async function collectExplosiveBoard(sql: Sql, opts: { now?: Date; budget
 type GradeStage = { days: string[]; todo: string[]; labels: Record<string, Record<string, [0 | 1 | null, 0 | 1]>>; startedAt: string };
 
 /** Daily closes for up to 20 symbols from Yahoo's spark feed (6 months). Throws Refused. */
-export async function spark(fetcher: Fetcher, symbols: readonly string[]): Promise<Map<string, { days: string[]; closes: number[] }>> {
+export async function spark(fetcher: Fetcher, symbols: readonly string[], range: "6mo" | "5y" = "6mo"): Promise<Map<string, { days: string[]; closes: number[] }>> {
   const out = new Map<string, { days: string[]; closes: number[] }>();
-  const json = (await getJson(fetcher, YAHOO, `https://${YAHOO}/v7/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=6mo&interval=1d`, YAHOO_HEADERS, 20_000)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } } | null;
+  const json = (await getJson(fetcher, YAHOO, `https://${YAHOO}/v7/finance/spark?symbols=${symbols.map(encodeURIComponent).join(",")}&range=${range}&interval=1d`, YAHOO_HEADERS, 20_000)) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } } | null;
   for (const row of json?.spark?.result ?? []) {
     const ts = row.response?.[0]?.timestamp ?? [];
     const raw = row.response?.[0]?.indicators?.quote?.[0]?.close ?? [];

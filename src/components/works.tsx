@@ -13,6 +13,7 @@ import { pullbackRepeat } from "@/lib/pullback-repeat-results";
 import { useState } from "react";
 import { Fold } from "@/components/ui/fold";
 import { FactorReturnsCard } from "@/components/fed-money";
+import { ModelSourcesSection } from "@/components/model-sources";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
@@ -424,6 +425,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         </div>
       </Fold>
       <FactorReturnsCard />
+      <ModelSourcesSection />
     </div>
   );
 }

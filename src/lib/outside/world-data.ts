@@ -263,6 +263,48 @@ export function parseWorldBank(json: unknown): Series | null {
   }
 }
 
+/**
+ * Many countries' yearly figures from one World Bank answer (api/v2/country/US;EMU;.../indicator/X?format=json):
+ * country id -> year -> value, plus the file's lastupdated. For the model-sources features (model-features.ts); the
+ * same host and User-Agent as the question reader above. Null on any other shape.
+ */
+export type WorldBankHistory = { updated: string | null; byCountry: Record<string, Record<number, number>> };
+export function parseWorldBankHistory(json: unknown): WorldBankHistory | null {
+  const head = Array.isArray(json) ? (json[0] as { lastupdated?: unknown } | undefined) : undefined;
+  const rows = Array.isArray(json) ? (json[1] as Array<{ country?: { id?: unknown }; countryiso3code?: unknown; date?: unknown; value?: unknown }> | undefined) : undefined;
+  if (!Array.isArray(rows)) return null;
+  const byCountry: Record<string, Record<number, number>> = {};
+  for (const r of rows) {
+    const id = typeof r?.country?.id === "string" ? r.country.id : null;
+    const year = /^\d{4}$/.test(String(r?.date)) ? Number(r.date) : null;
+    if (!id || year == null || typeof r.value !== "number" || !Number.isFinite(r.value)) continue;
+    (byCountry[id] ??= {})[year] = r.value;
+    // Aggregates answer under a two-letter id of their own (the euro area "EMU" comes back as "XC"), so each row is
+    // also kept under its three-letter code, which is the code the request used.
+    const iso3 = typeof r.countryiso3code === "string" ? r.countryiso3code : null;
+    if (iso3 && iso3 !== id) (byCountry[iso3] ??= {})[year] = r.value;
+  }
+  return { updated: typeof head?.lastupdated === "string" ? head.lastupdated : null, byCountry };
+}
+
+export const WB_HISTORY_COUNTRIES = ["US", "EMU", "GB", "JP", "AU", "NZ", "CA", "CH"] as const;
+export const worldBankHistoryUrl = (indicator: string, from: number, to: number) =>
+  `https://api.worldbank.org/v2/country/${WB_HISTORY_COUNTRIES.join(";")}/indicator/${indicator}?format=json&date=${from}:${to}&per_page=500`;
+
+/** One request; null on any failure (failure-silent). */
+export async function fetchWorldBankHistory(indicator: string, from: number, to: number, fetchImpl: typeof fetch = fetch): Promise<WorldBankHistory | null> {
+  try {
+    const res = await fetchImpl(worldBankHistoryUrl(indicator, from, to), { headers: UA, signal: AbortSignal.timeout(15_000) });
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    return parseWorldBankHistory(await res.json());
+  } catch {
+    return null;
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Where each figure lives.
 // ---------------------------------------------------------------------------------------------------------------

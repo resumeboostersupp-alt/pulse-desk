@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "The free data sources on the owner's list, tried in the models: none of the new features can tell up from down yet",
+    changes: [
+      { kind: "model", text: "World Bank yearly growth and inflation gaps against the US were tested as signs of where seven currencies go over the next year (2026-12-07-sources-worldbank-fx, written down first): over 19 years neither beat a 0.5% cost (growth gap -1.2% a year, t -1.2; inflation gap -2.1% a year, t -2.3, which leans the wrong way). They feed no model and show as context only." },
+      { kind: "model", text: "World oil and gas production from Our World in Data (Energy Institute figures, CC BY 4.0) were tested as signs of where oil and gas prices go over the next year (2026-12-07-sources-owid-commodities): over 18 years neither passed (oil +7.5% a year, t 0.8, the two halves disagree; gas -2.8% a year, t -0.3). Context only." },
+      { kind: "model", text: "Revenue growth, no cash burn, short runway and share growth on the Drivers card now get a history test from the companies' own SEC filings, using only what was filed by each date (2026-12-07-sec-fundamentals-history). The SEC turns away the machine this was built on, so the server gathers the filings, 8 companies a run, and judges the test once when 1,000 Under $10 companies are covered. Until then these readings say \"Being tested\"; when judged each shows its own verdict and numbers." },
+      { kind: "feature", text: "What works has a new section, \"Data behind the models\": the plain answer first (none of the new features passed), then every feature with how far to trust it, the models it could feed and when its figures become usable, and every source on the list with when it was last read." },
+      { kind: "data", text: "Not read, and why: Stooq, Google Trends and the IMF refuse this site; the Census Bureau's economic indicators now need a free key (the reader is built and waits for CENSUS_API_KEY); Alpha Vantage needs a key; UN Comtrade needs a subscription key; Pew needs an account; Statista is paid; Dukascopy's bulk history is a pay-per-download store with no stated permission for automated reads. Each is listed for the owner to decide." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Screener: the flagged-stock table now answers \"up or down?\" in plain words",
     changes: [
       { kind: "feature", text: "The table opens with the honest answer: the four flags (big up day, big down day, 3-month high, 3-month low) were tested on five years of prices, and afterwards the stock was higher a week later about as often as any stock (each flag's own count, e.g. 56 in 100 against 55). Each flag is a button with that figure and today's count; click one to show only those stocks." },

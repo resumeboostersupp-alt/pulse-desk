@@ -398,6 +398,9 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // politicians' trades (2026-12-07): the House index is read daily but reports arrive in bursts, so three days; the
   // members and seats file daily, ten days before it is called stale
   "feed:congress-house-index": H72, "feed:congress-legislators": D10,
+  // model sources (2026-12-07): World Bank and Our World in Data yearly figures read weekly; the SEC history collector
+  // writes its heartbeat each run that reads companies (several a day), so four days means it has stopped
+  "feed:model-worldbank": D40, "feed:model-owid": D40, "feed:sec-history": D4,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

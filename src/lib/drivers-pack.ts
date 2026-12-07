@@ -15,7 +15,8 @@ export function packDriversView(view: DriversView): PackedDriversView {
   const pool: Catalyst[] = [];
   const at = new Map<string, number>();
   const rows = view.rows.map((r) => {
-    const { catalysts, ...rest } = r;
+    // The SEC history result travels once on the view, not on every row.
+    const { catalysts, secHistory: _sec, ...rest } = r;
     const cat = (catalysts ?? []).map((c) => {
       const k = keyOf(c);
       let i = at.get(k);
@@ -34,5 +35,6 @@ export function packDriversView(view: DriversView): PackedDriversView {
 export function unpackDriversView(p: PackedDriversView | DriversView): DriversView {
   if (!("packed" in p)) return p;
   const { pool, packed: _packed, rows, ...rest } = p;
-  return { ...rest, rows: rows.map(({ cat, ...r }) => ({ ...r, catalysts: cat.map((i) => pool[i]).filter(Boolean) }) as DriverInput) };
+  const sec = rest.secHistory ?? null;
+  return { ...rest, rows: rows.map(({ cat, ...r }) => ({ ...r, ...(sec && r.kind === "equity" ? { secHistory: sec } : {}), catalysts: cat.map((i) => pool[i]).filter(Boolean) }) as DriverInput) };
 }

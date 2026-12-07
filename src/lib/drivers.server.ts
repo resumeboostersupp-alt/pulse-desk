@@ -32,6 +32,8 @@ export type DriversView = {
   /** Each stock's percentile among the list's rows (frozen-fit inputs; display of a chance only if a horizon passed). */
   ranks: Record<string, { dtc: number | null; calls: number | null }>;
   notes: string[];
+  /** The SEC history test's judged result, once (kv sec-history-results); each equity row's card reads it. */
+  secHistory?: import("./drivers-live.ts").SecHistoryForCard | null;
 };
 
 type Ctx = {
@@ -241,7 +243,12 @@ export async function readDriversView(sql: Sql, list: DriversList, now = Date.no
     const syms = new Set<string>([...c.arms.keys(), ...Object.keys(c.context?.rows ?? {}), ...[...c.squeeze.values()].filter((r) => r.lists.includes("under10")).map((r) => r.s)]);
     rows = [...syms].sort().map((s) => inputFor(s, c, ["under10"]));
   }
-  const view: DriversView = { list, day: list === "explosive" ? c.board?.day ?? null : c.armsDay ?? c.context?.day ?? null, builtAt: new Date(now).toISOString(), rows, ranks: ranksFor(rows.filter((r) => r.kind === "equity")), notes: c.notes };
+  // The SEC history test's result (2026-12-07-sec-fundamentals-history): null until judged; failure-silent.
+  const secHistory = await sql<{ value: unknown }>`select value from kv where key = ${"sec-history-results"}`
+    .then(([row]) => (row ? ((typeof row.value === "string" ? JSON.parse(row.value) : row.value) as import("./drivers-live.ts").SecHistoryForCard) : null))
+    .catch(() => null);
+  if (secHistory) rows = rows.map((r) => (r.kind === "equity" ? { ...r, secHistory } : r));
+  const view: DriversView = { list, day: list === "explosive" ? c.board?.day ?? null : c.armsDay ?? c.context?.day ?? null, builtAt: new Date(now).toISOString(), rows, ranks: ranksFor(rows.filter((r) => r.kind === "equity")), notes: c.notes, secHistory };
   memo.set(list, { at: now, view });
   if (memo.size > 4) memo = new Map([...memo].slice(-2));
   return view;

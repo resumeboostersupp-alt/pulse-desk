@@ -69,6 +69,16 @@ export type DriverInput = {
   today: string;
   /** Asset rows only: the supply-and-demand readings the Explosive tab already shows (explosive-board.ts AssetRead). */
   assetReadings?: Array<{ label: string; value: string; date: string | null; source: string; lean: -1 | 0 | 1 }>;
+  /** The SEC history test's judged result (kv sec-history-results, 2026-12-07-sec-fundamentals-history), or null/absent until judged. */
+  secHistory?: SecHistoryForCard | null;
+};
+
+/** What the card reads from the SEC history test (structurally the stored SecHistoryResults of sec-history.ts). */
+export type SecHistoryForCard = {
+  registerId: string;
+  judgedAt: string;
+  coverage: { companies: number; from: string | null; to: string | null };
+  rules: Array<{ key: string; label: string; verdict: ReadingVerdict; horizons: Array<{ h: number; dates: number; flagged: number; gross: number | null; tGross: number | null; net: number | null; tNet: number | null }> }>;
 };
 
 /** Market-wide readings (macro.functions.ts loadMacro), shared by every row. */
@@ -164,14 +174,53 @@ function historyRuleFor(r: Reading): string | null {
   return null;
 }
 
+// ------------------------------------------------------------------ SEC history test (2026-12-07-sec-fundamentals-history)
+// Revenue growth, no cash burn, short runway and share growth >= 20% are tested on the companies' own SEC filings, as
+// filed at the time, on the server (sec-history.server.ts). Until it is judged these readings stay "Being tested"; once
+// judged each takes its own verdict and numbers, the same way the price readings take theirs from historyTag.
+
+export const SEC_HISTORY_ID = "2026-12-07-sec-fundamentals-history";
+
+/** The SEC history rule a reading is judged by, or null. Exactly the card's leans (LINES). */
+export function secRuleFor(r: Reading): string | null {
+  if (r.key === "yoy") return r.lean > 0 ? "revenueGrowth" : r.lean < 0 ? "revenueFall" : null;
+  if (r.key === "burn") return r.lean > 0 ? "noBurn" : null;
+  if (r.key === "runway") return r.lean < 0 ? "shortRunway" : null;
+  if (r.key === "shares") return r.lean < 0 ? "shareGrowth" : null;
+  return null;
+}
+
+/** The SEC history test's tag for a reading, from its judged result; null when not judged or not a tested rule. */
+export function secHistoryTag(r: Reading, sec: SecHistoryForCard | null | undefined): Tag | null {
+  const key = secRuleFor(r);
+  if (!key || !sec) return null;
+  const rule = sec.rules.find((x) => x.key === key);
+  const word = rule ? VERDICT_WORD[rule.verdict] : null;
+  if (!rule || !word) return null;
+  const hz = rule.horizons
+    .map((h) => `${h.h} sessions: ${pctOf(h.gross)} against the same-date average before cost (t ${h.tGross == null ? dash : h.tGross.toFixed(1)}), ${pctOf(h.net)} after a 0.5% round trip`)
+    .join("; ");
+  const flagged = rule.horizons[0]?.flagged ?? 0;
+  return { word, registerId: sec.registerId, note: `${rule.label}, from the companies' own SEC filings as filed at the time, month-ends ${sec.coverage.from ?? dash} to ${sec.coverage.to ?? dash}, ${sec.coverage.companies.toLocaleString("en-US")} Under $10 companies, ${flagged.toLocaleString("en-US")} flagged company-months. ${hz}. Today's listings only (survivorship).` };
+}
+
+const SEC_BEING_TESTED: Tag = {
+  word: "Being tested",
+  registerId: SEC_HISTORY_ID,
+  note: "Being tested two ways: on history from the companies' own SEC filings (the server is gathering them; judged once 1,000 companies are covered), and going forward from the 2026-12-08 session (graded 5 and 20 sessions later). Nothing judged yet.",
+};
+
 /** Replaces an "Untested" label by the reading's own verdict, "Being tested" or "Context"; tested labels are kept. */
-export function settleTag(r: Reading, engine: EngineId, kind: DriverInput["kind"]): Reading {
+export function settleTag(r: Reading, engine: EngineId, kind: DriverInput["kind"], sec: SecHistoryForCard | null = null): Reading {
   if (r.tag.word !== "Untested") return r;
   if (engine === "macro" || engine === "regime") return { ...r, tag: { word: "Context", registerId: null, note: MARKET_WIDE_NOTE } };
   const rule = historyRuleFor(r);
   const h = rule ? historyTag(rule) : null;
   if (h) return { ...r, tag: h };
+  const secTag = secHistoryTag(r, sec);
+  if (secTag) return { ...r, tag: secTag };
   if (r.lean === 0) return { ...r, tag: CONTEXT };
+  if (kind === "equity" && secRuleFor(r)) return { ...r, tag: SEC_BEING_TESTED };
   if (kind === "equity") return { ...r, tag: BEING_TESTED };
   return r;
 }
@@ -420,7 +469,7 @@ export function engineCards(d: DriverInput, macro: MacroInput | null): EngineCar
   }
   return ENGINES.map((e) => {
     const applies = d.kind === "equity" || e.coin || (d.kind !== "coin" && e.id === "institutional");
-    const readings = applies ? by[e.id].map((r) => settleTag(r, e.id, d.kind)) : [];
+    const readings = applies ? by[e.id].map((r) => settleTag(r, e.id, d.kind, d.secHistory ?? null)) : [];
     const note = !applies ? "n/a" : d.kind === "coin" && ["technical", "options", "news"].includes(e.id) && !readings.length ? "see crypto readings" : null;
     return {
       id: e.id,

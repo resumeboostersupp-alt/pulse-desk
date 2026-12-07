@@ -105,6 +105,24 @@ function running(id: string): LedgerSource {
   };
 }
 
+/** The yearly model-sources tests (scripts/backtest-model-sources.mjs): one part per feature. */
+function yearlySources(id: string, exportName: "worldBankFxResults" | "owidCommoditiesResults", name: string): LedgerSource {
+  return {
+    file: "src/lib/model-sources-results.ts",
+    exportName,
+    name,
+    fields: ["registerId", "features.*.key", "features.*.label", "features.*.verdict", "features.*.periods", "features.*.mean", "features.*.t"],
+    read: async () => {
+      const r = (await import("./model-sources-results.ts"))[exportName];
+      const units = r.features.map((f) => ({ label: f.label, ok: f.verdict === "passed", verdict: f.verdict }));
+      const said = r.features.map((f) => `${f.label}: ${f.periods} years, mean ${f.mean == null ? "–" : `${(f.mean * 100).toFixed(1)}%`} a year after cost, t ${f.t ?? "–"}, ${f.verdict}`).join("; ");
+      const anyPass = units.some((u) => u.ok);
+      if (!anyPass && units.every((u) => u.verdict === "too few to tell")) return { registerId: r.registerId, verdict: "too few to tell", said };
+      return fromUnits(r.registerId, anyPass, units, said);
+    },
+  };
+}
+
 /** A test written down but not yet run: it has no results file and no forward record yet, so it decides nothing. */
 function notYetRun(id: string): LedgerSource {
   return { file: null, exportName: null, fields: [], read: async () => ({ registerId: id, verdict: "not yet run", said: "Written down in advance; not yet run." }) };
@@ -640,6 +658,9 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-drivers-readings-history": { file: null, exportName: null, fields: [], name: "Whether each price-based Drivers reading (near or far from the 52-week high, up 10% in 5 sessions, thin trading, sector fund leading or lagging, a recent reverse split) is followed by a better return than the same-day average, after cost", read: async () => ({ registerId: "2026-12-07-drivers-readings-history", verdict: "did not pass", said: "Scored once on 2022-2026 (234 sample dates, today's listings only): none of the seven readings beat the same-day average after a 0.5% cost at 5 or 20 sessions. Six are no edge; thin trading (under $1 million a day) pointed the other way before cost (thin stocks did better, t -4.7 at 5 sessions), which survivorship may explain. The card's leans are unchanged; each reading now shows its own verdict and numbers." }) },
+  "2026-12-07-sources-worldbank-fx": yearlySources("2026-12-07-sources-worldbank-fx", "worldBankFxResults", "Whether World Bank yearly growth or inflation gaps against the US point the way a currency moves over the next year, after cost"),
+  "2026-12-07-sources-owid-commodities": yearlySources("2026-12-07-sources-owid-commodities", "owidCommoditiesResults", "Whether slower world oil or gas production growth (Our World in Data) is followed by a higher oil or gas price over the next year, after cost"),
+  "2026-12-07-sec-fundamentals-history": { file: null, exportName: null, fields: [], name: "Whether the Drivers readings revenue growth, no cash burn, short runway and share growth, from the companies' own SEC filings as filed at the time, are followed by a better return than the same-date average, after cost", read: async () => ({ registerId: "2026-12-07-sec-fundamentals-history", verdict: "running", said: "Runs on the server, where the SEC filings can be read: collector steps gather each company's filed quarters and closes, and the test is judged once when 1,000 companies are covered (or on 2027-03-31 with at least 300). Nothing judged yet." }) },
   "2026-12-07-drivers-readings-forward": { file: null, exportName: null, fields: [], name: "Whether each Drivers reading that leans the count is followed by a better return than the same-session average, after cost, going forward", read: async () => ({ registerId: "2026-12-07-drivers-readings-forward", verdict: "running", said: "A forward record from the 2026-12-08 session: every leaning reading on the Explosive and Under $10 rows is written down after the close and graded 5 and 20 sessions later; each reading is judged at 60 counted sessions or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-drivers-ensemble-forward": { file: null, exportName: null, fields: [], name: "Whether the drivers model's frozen 5-session chances beat the base rate and momentum on the Explosive board, going forward", read: async () => ({ registerId: "2026-12-07-drivers-ensemble-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the Explosive board's charted stocks are written down after the close with the frozen model's 5-session chance, and graded 5 sessions later by Brier score against the frozen base rate and momentum fit; judged at 60 counted sessions and 3,000 stock-sessions or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-catalyst-size-history": {

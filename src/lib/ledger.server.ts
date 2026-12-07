@@ -1117,6 +1117,13 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // Global macro (global-macro.server.ts, 2026-12-07): OECD leading indicators, IMF PortWatch chokepoints and JODI oil;
     // each asks its host only when its kept copy is stale (OECD and JODI daily at most, PortWatch every 12 hours).
     "global macro": async (until) => (await import("@/lib/global-macro.server")).collectGlobalMacro({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 2_000)) }),
+    // Model sources (sec-history.server.ts, 2026-12-07): World Bank and Our World in Data yearly figures at most once a
+    // week; SEC companyfacts for 8 Under $10 companies a run and their 5-year closes, for the registered history test
+    // of four Drivers readings (2026-12-07-sec-fundamentals-history), judged once when 1,000 companies are covered.
+    "model sources": async () => (await import("@/lib/sec-history.server")).collectModelSources(sql),
+    "sec history facts": async (until) => (await import("@/lib/sec-history.server")).collectSecHistoryFacts(sql, { budgetMs: Math.max(0, Math.min(8_000, until - Date.now() - 3_000)) }),
+    "sec history prices": async (until) => (await import("@/lib/sec-history.server")).collectSecHistoryPrices(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now() - 3_000)) }),
+    "score sec history": async () => (await import("@/lib/sec-history.server")).scoreSecHistoryStep(sql),
     cheap: async () => (await import("@/lib/cheap-forward.server")).collectCheap(sql, { force: options.forceScan === true }),
     "grade cheap": async () => (await import("@/lib/cheap-forward.server")).gradeCheap(sql),
     "exploder forward": async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql),
