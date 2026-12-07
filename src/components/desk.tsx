@@ -62,6 +62,7 @@ import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
 import { PriceChart } from "@/components/price-chart";
+import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
 import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
 import { Fold } from "@/components/ui/fold";
@@ -1305,6 +1306,7 @@ export function Desk() {
                       events={series && series.id === selected.id ? series.events : null}
                       loading={loadingSeries}
                       error={seriesError}
+                      market={{ id: selected.id, feed: selected.feed }}
                     />
                     {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} symbol={selected.id} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}{series.unconfirmed?.length ? <span className="text-primary" title="A move of more than 40% in a day with no split or dividend on record is held as unconfirmed until a second read of the source gives the same close."> · unconfirmed: {series.unconfirmed.map((u) => `${new Date(u.t).toISOString().slice(0, 10)} ${u.move > 0 ? "+" : ""}${Math.round(u.move * 100)}%`).join(", ")} (waiting for a second read to agree)</span> : null}</p>}
                     {relWindow && (
@@ -1679,6 +1681,7 @@ function Today({
                 {item.quote && item.quote.price > 0 ? fmt(item.quote.price, item.quote.price < 20 ? 4 : 2) : "–"}
                 <span className={`ml-1.5 text-xs ${!item.quote || !(item.quote.price > 0) ? "text-muted" : item.quote.change >= 0 ? "text-up" : "text-down"}`}>{item.quote && item.quote.price > 0 ? pct(item.quote.change) : "–"}</span>
               </span>
+              <DaySpark symbol={item.id === "DXY" ? "DX-Y.NYB" : item.id} w={72} h={16} />
               <span className="block truncate text-[11px] text-muted" suppressHydrationWarning>
                 {item.hasBars ? (item.vs50 == null ? "50-day: –" : `${item.vs50 >= 0 ? "above" : "below"} its 50-day (${signedPct(item.vs50)})`) : item.quote ? printAge(item.quote.asOf, now) : "not on the board"}
               </span>

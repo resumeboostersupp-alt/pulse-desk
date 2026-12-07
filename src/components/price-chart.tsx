@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, Cell, ComposedChart, Customized, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
 import { chartRows, hasOhlc, hasVolume, windowHighLow, type ChartBar, type ChartRow } from "@/lib/chart-rows";
 import { classicPivots, fibonacci, regime, volumeProfile } from "@/lib/indicators";
@@ -16,6 +16,8 @@ import { CONFIDENCE_WORD, KIND_WORD, type Catalyst, type CatalystKind } from "@/
 import { useCoinDesk } from "@/components/coin-desk";
 import { COIN_KIND_WORD } from "@/lib/coin-catalysts";
 import { coinChartCatalysts, coinPaneRows } from "@/lib/coin-chart";
+import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, dayStarts, initialSpan, liveBadge, sessionBands, zoneFor, type IntradaySpan } from "@/lib/intraday";
+import { useIntraday } from "@/lib/use-intraday";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -24,6 +26,9 @@ import { coinChartCatalysts, coinPaneRows } from "@/lib/coin-chart";
 // cumulative volume delta, funding, open interest and (Bitcoin) spot ETF flows, with forced closes marked. Indicator maths:
 // src/lib/indicators.ts (pure, tested). Every indicator is a description; each chip says whether register entry
 // 2026-12-06-indicator-direction-baselines tested it and what it found. Nothing here is advice.
+// Intraday spans (1D, 5D, 1M; owner 2026-12-07 "We also need live charts") read src/lib/intraday.functions.ts and, on
+// 1D and 5D, move the newest bar with every streamed tick (src/lib/use-intraday.ts); indicators are then computed on
+// those bars, and lines that need daily history (52-week, the tested range, catalysts, splits) are hidden.
 
 export type Span = 60 | 120 | 250 | 500 | 1260 | 2520;
 const SPANS: ReadonlyArray<readonly [Span, string]> = [[60, "3M"], [120, "6M"], [250, "1Y"], [500, "2Y"], [1260, "5Y"], [2520, "10Y"]];
@@ -149,6 +154,7 @@ export function PriceChart({
   events,
   loading,
   error,
+  market,
 }: {
   bars: readonly ChartBar[];
   symbol: string;
@@ -161,6 +167,8 @@ export function PriceChart({
   events?: BarEvents | null;
   loading?: boolean;
   error?: string | null;
+  /** The market's id and stream symbol, for the intraday spans. Without it only the daily spans show. */
+  market?: { id: string; feed?: string | null } | null;
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50", "catalysts"]));
   const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
@@ -171,6 +179,52 @@ export function PriceChart({
   const [fanChoice, setFanChoice] = useState<boolean | null>(null);
   const showFan = fanChoice ?? span >= 500;
   const [showEvents, setShowEvents] = useState(true);
+
+  // Intraday span (null = a daily span). Opens on the viewer's last choice; else 1D for coins, currencies and futures
+  // always and for stocks while US stocks trade; else the page's daily default.
+  const [intra, setIntra] = useState<IntradaySpan | null>(null);
+  useEffect(() => {
+    if (!market) return;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(SPAN_STORE_KEY);
+    } catch { /* storage off */ }
+    const first = initialSpan(kind, Date.now(), stored);
+    if (typeof first === "string") setIntra(first);
+    else {
+      setIntra(null);
+      if (first != null) onSpan(first as Span);
+    }
+    // Only when the market's kind changes (a coin after a stock, say); later choices are the viewer's.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, !!market]);
+  const chooseSpan = (next: IntradaySpan | Span) => {
+    try {
+      window.localStorage.setItem(SPAN_STORE_KEY, String(next));
+    } catch { /* storage off */ }
+    if (typeof next === "string") setIntra(next);
+    else {
+      setIntra(null);
+      onSpan(next);
+    }
+  };
+  const streamId = market ? (kind === "crypto" ? market.id : (market.feed ?? market.id)) : null;
+  const intraday = useIntraday(market && intra && streamId ? { id: market.id, kind, streamId } : null, market ? intra : null);
+  // A coin's 1M is hourly (Coinbase has no 30-minute candles), so the bar's words come from the read itself.
+  const spec = intra ? { ...SPAN_SPEC[intra], ...(intraday.series && intraday.series.span === intra ? { barMs: intraday.series.barMs, barWord: barWordOf(intraday.series.barMs) } : {}) } : null;
+  const zone = zoneFor(kind, intraday.series?.timezone ?? null);
+  const [clock, setClock] = useState(() => Date.now());
+  useEffect(() => {
+    if (!intra || !SPAN_SPEC[intra].live) return;
+    const t = window.setInterval(() => setClock(Date.now()), 1_000);
+    return () => window.clearInterval(t);
+  }, [intra]);
+  const timeText = (t: number, withDay = false) =>
+    new Date(t).toLocaleString("en-US", { timeZone: zone.tz, hour: "numeric", minute: "2-digit", ...(withDay ? { weekday: "short", month: "short", day: "numeric" } : {}) });
+  const badge = intra && spec?.live ? liveBadge(intraday.tick?.receivedAt ?? null, intraday.tick?.asOf ?? (intraday.bars.at(-1)?.t ?? null), clock, intraday.tick?.source ?? null, (t) => `${timeText(t)} ${zone.label}`) : null;
+  const ibars = intra && market ? intraday.bars : null;
+  const cbars: readonly ChartBar[] = ibars ?? bars;
+  const cspan = ibars ? ibars.length : span;
   const toggle = (id: OverlayId) =>
     setOn((cur) => {
       const next = new Set(cur);
@@ -201,23 +255,23 @@ export function PriceChart({
   // A coin's own figures (catalysts, order flow, leverage), shared with the coin page's cards.
   const coin = useCoinDesk(kind === "crypto" ? symbol : null);
   const isCoin = kind === "crypto";
-  const coinRows = useMemo(() => (isCoin ? coinPaneRows(coin) : null), [isCoin, coin]);
+  const coinRows = useMemo(() => (isCoin && !ibars ? coinPaneRows(coin) : null), [isCoin, coin, ibars]);
   useEffect(() => {
-    if (!isCoin && pane && COIN_PANES.some((p) => p.id === pane)) setPane(null);
-  }, [isCoin, pane]);
+    if ((!isCoin || intra) && pane && COIN_PANES.some((p) => p.id === pane)) setPane(null);
+  }, [isCoin, pane, intra]);
 
-  const ohlc = useMemo(() => hasOhlc(bars.slice(-span)), [bars, span]);
-  const vol = useMemo(() => hasVolume(bars.slice(-span)), [bars, span]);
-  const rows = useMemo(() => chartRows(bars, span), [bars, span]);
-  const rel = useMemo(() => (benchBars && showRel ? relativeLine(bars as ChartBar[], benchBars as ChartBar[], span) : null), [bars, benchBars, span, showRel]);
+  const ohlc = useMemo(() => hasOhlc(cbars.slice(-cspan)), [cbars, cspan]);
+  const vol = useMemo(() => hasVolume(cbars.slice(-cspan)), [cbars, cspan]);
+  const rows = useMemo(() => chartRows(cbars, cspan), [cbars, cspan]);
+  const rel = useMemo(() => (benchBars && showRel && !ibars ? relativeLine(bars as ChartBar[], benchBars as ChartBar[], span) : null), [bars, benchBars, span, showRel, ibars]);
   const yearBars = yearBarsOf(kind);
   const reg = useMemo(() => regime(bars.map((b) => b.h ?? b.c), bars.map((b) => b.l ?? b.c), bars.map((b) => b.c), yearBars), [bars, yearBars]);
   const hl52 = useMemo(() => windowHighLow(bars, yearBars), [bars, yearBars]);
   // "52w" only when a full year of bars is loaded; a shorter history says how many bars it covers.
   const yearTag = yearWindowLabel(Math.min(bars.length, yearBars), yearBars, isCoin ? "day" : "session").replace("52-week", "52w");
-  const winHL = useMemo(() => windowHighLow(bars, span), [bars, span]);
+  const winHL = useMemo(() => windowHighLow(cbars, cspan), [cbars, cspan]);
   const last = rows.at(-1) ?? null;
-  const prevBar = bars.length > 1 ? bars[bars.length - 2] : null;
+  const prevBar = cbars.length > 1 ? cbars[cbars.length - 2] : null;
   const pivots = useMemo(() => {
     // The last finished session: the newest bar's high, low and close.
     const b = bars.at(-1);
@@ -231,9 +285,10 @@ export function PriceChart({
   const data = useMemo(() => {
     const out: Array<ChartRow | { t: number; [k: string]: unknown }> = rows.map((r, i) => {
       const c = coinRows?.get(new Date(r.t).toISOString().slice(0, 10));
-      return { ...r, rel: rel?.[i] ?? null, ...(c ? { cvdD: c.cvd ?? null, deltaD: c.delta ?? null, fundingD: c.funding ?? null, oiD: c.oi ?? null, etfD: c.etf ?? null } : {}) };
+      const ib = ibars?.[ibars.length - rows.length + i];
+      return { ...r, rel: rel?.[i] ?? null, ...(c ? { cvdD: c.cvd ?? null, deltaD: c.delta ?? null, fundingD: c.funding ?? null, oiD: c.oi ?? null, etfD: c.etf ?? null } : {}), ...(ib ? { s: ib.s ?? null, live: ib.live ?? null } : {}) };
     });
-    if (showFan && own && rows.length) {
+    if (showFan && own && rows.length && !ibars) {
       const setT = monthEnd(own.setAt);
       const endT = monthEnd(own.forMonth);
       // The fan starts at the set month-end close (or the window's first bar if that is later) and opens to the tested edges.
@@ -246,12 +301,12 @@ export function PriceChart({
       out.push({ t: endT, fan80: [own.r80[0], own.r80[1]], fan50: [own.r50[0], own.r50[1]], target: own.target });
     }
     return out;
-  }, [rows, rel, showFan, own, coinRows]);
+  }, [rows, rel, showFan, own, coinRows, ibars]);
 
   const visibleLines = OVERLAYS.filter((o) => on.has(o.id) && LINE_KEY[o.id]);
   const flagDay = isCoin ? coin?.today ?? null : cat.day;
   const ahead = useMemo((): Flag[] => {
-    if (!on.has("catalysts") || !rows.length) return [];
+    if (!on.has("catalysts") || !rows.length || intra) return [];
     const lastT = rows[rows.length - 1].t;
     if (isCoin)
       return coinChartCatalysts(coin?.catalysts ?? [], lastT, coin?.today ?? null).map((m) => ({
@@ -268,33 +323,68 @@ export function PriceChart({
       tip: m.items.map((c) => `${c.title}${c.time ? `, ${c.time}` : ""} (${c.scope === "company" ? CONFIDENCE_WORD[c.confidence] : "market-wide"})`).join("; "),
       words: m.items.map((c) => KIND_WORD[c.kind]).join(" + "),
     }));
-  }, [on, rows, cat.list, cat.day, isCoin, coin]);
+  }, [on, rows, cat.list, cat.day, isCoin, coin, intra]);
   // The x-axis runs into the next 30 days only when there is a catalyst to draw there.
   const xDomain: [number, number] | null = data.length ? [data[0].t, Math.max(data[data.length - 1].t, ahead.length && flagDay ? catDay(flagDay) + AHEAD_DAYS * DAY_MS : 0)] : null;
   // Forced closes (OKX, the last 100 or so, minutes old) are marked on the newest bar.
   const liqMark = isCoin ? coin?.liq.data?.find((l) => l.coin === coin.coin) ?? null : null;
 
   const marks = useMemo(() => {
-    if (!showEvents || !events || !rows.length) return [] as Array<{ t: number; kind: "split" | "dividend"; text: string }>;
+    if (!showEvents || !events || !rows.length || intra) return [] as Array<{ t: number; kind: "split" | "dividend"; text: string }>;
     const a = rows[0].t;
     const b = rows[rows.length - 1].t + 86400_000;
     return [
       ...events.splits.filter((s) => s.t >= a && s.t <= b).map((s) => ({ t: s.t, kind: "split" as const, text: `Split ${s.ratio >= 1 ? `${num(s.ratio, s.ratio % 1 ? 2 : 0)} for 1` : `1 for ${num(1 / s.ratio, 0)}`}` })),
       ...events.dividends.filter((d) => d.t >= a && d.t <= b).map((d) => ({ t: d.t, kind: "dividend" as const, text: `Ex-dividend ${num(d.amount, d.amount < 1 ? 3 : 2)}` })),
     ];
-  }, [events, rows, showEvents]);
+  }, [events, rows, showEvents, intra]);
+  const barMs = spec?.barMs ?? null;
+  const bands = useMemo(() => (ibars && barMs && intraday.series?.sessions ? sessionBands(ibars, barMs) : []), [ibars, barMs, intraday.series?.sessions]);
+  const separators = useMemo(() => (ibars && intra === "5D" ? dayStarts(ibars, zone.tz) : []), [ibars, intra, zone.tz]);
+  const prevClose = intra === "1D" ? (intraday.series?.prevClose ?? null) : null;
 
+  const spanButtons = (
+    <>
+      {market &&
+        INTRADAY_SPANS.map((s) => (
+          <button key={s} type="button" onClick={() => chooseSpan(s)} aria-pressed={intra === s} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${intra === s ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>
+            {s}
+          </button>
+        ))}
+      {SPANS.map(([days, label]) => (
+        <button key={label} type="button" onClick={() => chooseSpan(days)} aria-pressed={!intra && span === days} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${!intra && span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>
+          {label}
+        </button>
+      ))}
+      {badge && (
+        <span className={`inline-flex items-center gap-1 self-center font-mono text-xs ${badge.live ? "text-primary" : "text-muted"}`} title="Streamed trades move the newest bar; the bars are read again every minute (1D) to correct them.">
+          {badge.live && <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up motion-reduce:animate-none" aria-hidden="true" />}
+          {badge.text}
+        </span>
+      )}
+    </>
+  );
+
+  if (intra && market && (intraday.loading || intraday.error || !rows.length))
+    return (
+      <div>
+        <div className="mb-2 flex flex-wrap gap-2">{spanButtons}</div>
+        <p className={`text-sm ${intraday.error ? "text-down" : "text-muted"}`}>{intraday.loading ? `Loading ${spec?.barWord} bars…` : intraday.error ? `${intra} chart: ${intraday.error}. The daily spans still work.` : `No ${spec?.barWord} bars came back for this symbol.`}</p>
+      </div>
+    );
   if (loading) return <p className="text-sm text-muted">Loading history…</p>;
   if (error) return <p className="text-sm text-down">{error}</p>;
   if (!rows.length) return <p className="text-sm text-muted">No daily history came back for this symbol.</p>;
 
   const digits = priceDigits(last?.c ?? 1);
-  const shownFirst = OVERLAYS.filter((o) => o.first);
+  // On intraday bars the 52-week lines and the 30-day catalyst flags mean nothing; they are hidden.
+  const shownFirst = OVERLAYS.filter((o) => o.first && !(intra && (o.id === "hl52" || o.id === "catalysts")));
   const shownMore = OVERLAYS.filter((o) => !o.first);
+  const barWords = spec ? `on ${spec.barWord} bars` : null;
   const moreOn = shownMore.filter((o) => on.has(o.id)).length;
 
   const chip = (o: (typeof OVERLAYS)[number]) => {
-    const words = testWords(o.id);
+    const words = barWords ?? testWords(o.id);
     return (
       <button key={o.id} type="button" onClick={() => toggle(o.id)} aria-pressed={on.has(o.id)} className={chipClass(on.has(o.id))}>
         <span className="mr-1 inline-block h-2 w-2 rounded-full align-middle" style={{ background: o.color }} aria-hidden="true" />
@@ -336,7 +426,7 @@ export function PriceChart({
     }
     return (
       <div className="max-w-[18rem] rounded-lg border border-border bg-surface px-2 py-1.5 text-[11px] shadow">
-        <div className="mb-1 text-muted">{dayLabel(r.t as number)}</div>
+        <div className="mb-1 text-muted">{intra ? `${timeText(r.t as number, true)} ${zone.label}${r.s && r.s !== "regular" ? ` · ${SESSION_NAME[r.s as "pre" | "post" | "overnight"]}` : ""}${r.live ? " · built from live trades" : ""}` : dayLabel(r.t as number)}</div>
         <dl className="grid grid-cols-[auto_1fr] gap-x-2">
           {lines.map(([k, v]) => (
             <div key={k} className="contents">
@@ -483,7 +573,7 @@ export function PriceChart({
   };
 
   const xAxis = (show: boolean) => (
-    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => new Date(t).toLocaleDateString(undefined, span <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" })} minTickGap={40} />
+    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : new Date(t).toLocaleDateString(undefined, span <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" }))} minTickGap={40} />
   );
   const tipStyle = { cursor: { stroke: "var(--color-muted)", strokeDasharray: "3 3" } };
 
@@ -507,11 +597,7 @@ export function PriceChart({
       </div>
 
       <div className="mb-2 flex flex-wrap gap-2">
-        {SPANS.map(([days, label]) => (
-          <button key={label} type="button" onClick={() => onSpan(days)} aria-pressed={span === days} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>
-            {label}
-          </button>
-        ))}
+        {spanButtons}
         {ohlc && (
           <button type="button" onClick={() => setCandles((v) => !v)} aria-pressed={candles} className={chipClass(candles)}>
             {candles ? "Candles" : "Line"}
@@ -520,17 +606,17 @@ export function PriceChart({
         <button type="button" onClick={() => setLog((v) => !v)} aria-pressed={log} className={chipClass(log)}>
           {log ? "Log scale" : "Linear scale"}
         </button>
-        {benchBars && (
+        {benchBars && !intra && (
           <button type="button" onClick={() => setShowRel((v) => !v)} aria-pressed={showRel} className={chipClass(showRel)}>
             vs {benchLabel ?? "benchmark"}
           </button>
         )}
-        {own && (
+        {own && !intra && (
           <button type="button" onClick={() => setFanChoice(!showFan)} aria-pressed={showFan} className={chipClass(showFan)}>
             Tested 12-month range
           </button>
         )}
-        {events && (events.splits.length > 0 || events.dividends.length > 0) && (
+        {events && !intra && (events.splits.length > 0 || events.dividends.length > 0) && (
           <button type="button" onClick={() => setShowEvents((v) => !v)} aria-pressed={showEvents} className={chipClass(showEvents)}>
             Splits, dividends
           </button>
@@ -553,6 +639,11 @@ export function PriceChart({
             {xAxis(!vol && !pane)}
             <YAxis scale={log ? "log" : "linear"} domain={["auto", "auto"]} allowDataOverflow={false} orientation="right" width={52} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(v: number) => num(v, v >= 1000 ? 0 : v >= 10 ? 0 : 2)} />
             <Tooltip content={tip} {...tipStyle} />
+            {bands.map((b) => (
+              <ReferenceArea key={b.from} x1={b.from} x2={b.to} ifOverflow="hidden" fill={b.s === "pre" ? "#5f9fd9" : b.s === "post" ? "#b07cc6" : "#6f8f9a"} fillOpacity={b.s === "overnight" ? 0.12 : 0.08} stroke="none" label={{ value: SESSION_NAME[b.s], position: "insideTopLeft", fontSize: 9, fill: "var(--color-muted)" }} />
+            ))}
+            {separators.map((t) => <ReferenceLine key={t} x={t} stroke="var(--color-border)" strokeDasharray="2 3" />)}
+            {prevClose != null && <ReferenceLine y={prevClose} stroke="var(--color-muted)" strokeDasharray="5 4" ifOverflow="extendDomain" label={{ value: `${intraday.series?.prevCloseWord ?? "previous close"} ${num(prevClose, digits)}`, position: "insideBottomRight", fontSize: 9, fill: "var(--color-muted)" }} />}
             {on.has("ichimoku") && <Area dataKey="cloud" stroke="none" fill="#7a9ad6" fillOpacity={0.15} isAnimationActive={false} connectNulls={false} />}
             {on.has("bollinger") && <Area dataKey="bbBand" stroke="#c9a14a" strokeOpacity={0.5} strokeWidth={1} fill="#c9a14a" fillOpacity={0.08} isAnimationActive={false} />}
             {showFan && own && <Area dataKey="fan80" stroke="var(--color-primary)" strokeOpacity={0.5} strokeDasharray="4 3" fill="var(--color-primary)" fillOpacity={0.08} connectNulls isAnimationActive={false} />}
@@ -570,8 +661,8 @@ export function PriceChart({
             {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles ? <Customized component={Candles} /> :<Line dataKey="c" stroke="var(--color-fg)" dot={false} strokeWidth={1.75} isAnimationActive={false} />}
-            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
-            {on.has("hl52") && hl52 && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
+            {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
+            {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {on.has("fib") && fibs.map((f) => <ReferenceLine key={f.level} y={f.price} stroke="#9a8f6f" strokeOpacity={0.6} strokeDasharray="6 4" label={{ value: `${(f.level * 100).toFixed(1)}%`, position: "insideLeft", fontSize: 9, fill: "var(--color-muted)" }} />)}
             {marks.length > 0 && <Customized component={Marks} />}
@@ -596,7 +687,7 @@ export function PriceChart({
       )}
 
       <div className="mt-2 flex flex-wrap gap-2">
-        {isCoin &&
+        {isCoin && !intra &&
           COIN_PANES.filter((p) => !p.btcOnly || coin?.coin === "BTC").map((p) => {
             const active = pane === p.id;
             return (
@@ -606,7 +697,7 @@ export function PriceChart({
             );
           })}
         {PANES.map((p) => {
-          const words = testWords(p.id);
+          const words = barWords ?? testWords(p.id);
           const active = pane === p.id;
           return (
             <button key={p.id} type="button" onClick={() => setPane(active ? null : p.id)} aria-pressed={active} className={chipClass(active)}>
@@ -658,14 +749,20 @@ export function PriceChart({
       )}
 
       <p className="mt-2 font-mono text-xs text-muted">
-        {drawCandles ? "Candles: green closed above its open, red below" : "Solid line: daily close"}
-        {vol ? " · volume below, green on an up day" : ""}
+        {drawCandles ? "Candles: green closed above its open, red below" : `Solid line: ${spec ? spec.barWord : "daily"} close`}
+        {vol ? ` · volume below, green on an up ${spec ? "bar" : "day"}` : ""}
+        {spec?.live ? " · the newest bar moves with each streamed trade (volume only from fetched bars, so a bar built from trades shows none until the next read)" : ""}
+        {prevClose != null ? ` · dashed line: ${intraday.series?.prevCloseWord ?? "previous close"}` : ""}
+        {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}
+        {separators.length ? " · dotted lines: day boundaries" : ""}
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {marks.some((m) => m.kind === "split") ? " · square: split" : ""}
         {marks.some((m) => m.kind === "dividend") ? " · dot: ex-dividend" : ""}
         {liqMark ? ` · triangle on the last bar: forced closes on OKX in the last ${liqMark.minutes} minutes (red down: longs closed more, green up: shorts)` : ""}
-        {candles && ohlc && rows.length > 400 ? " · candles from 1Y and shorter windows" : ""}. Last close {num(last?.c, digits)}
-        {prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.
+        {candles && ohlc && rows.length > 400 ? (intra ? " · candles when the window has 400 bars or fewer" : " · candles from 1Y and shorter windows") : ""}. {intra ? "Last" : "Last close"} {num(last?.c, digits)}
+        {intra
+          ? `${prevClose != null && last ? ` (${pctTxt(last.c / prevClose - 1, 2)} vs ${intraday.series?.prevCloseWord ?? "previous close"})` : ""}. ${rows.length} ${spec?.barWord} bars from ${intraday.series?.source ?? "the source"}, times in ${zone.label}${intraday.series ? `, read ${timeText(intraday.series.readAt)}` : ""}${intraday.series?.badPrints ? `; ${intraday.series.badPrints} bad print${intraday.series.badPrints === 1 ? "" : "s"} left out` : ""}.`
+          : `${prevBar ? ` (${pctTxt(last?.chg, 2)} on the day)` : ""}. Ten years of daily bars are loaded.`}
       </p>
       {showFan && fanNote && <p className="mt-1 text-xs text-muted">{fanNote}</p>}
       {on.has("catalysts") && (
@@ -697,6 +794,9 @@ export function PriceChart({
               Coin charts: no earnings, dividends or splits exist for a coin, so none is drawn. Flags are the coin's catalyst list (network upgrades from a hand-entered, cited table, the Bitcoin halving estimated from the block height, Deribit quarterly and CME expiries by rule, and the Fed and CPI as market-wide). Coin panes: volume delta is OKX spot taker buying minus selling per OKX day (00:00 Hong Kong, labelled with the UTC day it mostly covers), added up from the first day OKX gives (about 180 days); funding is the day's mean of OKX's 8-hour perpetual rates, with the H8 line (0.01%) dashed; open interest is OKX's futures total in dollars; ETF flows are the US spot Bitcoin funds' daily net flow (TFTC, CC BY 4.0, last 30 days). Each is {UNTESTED.toLowerCase().replace(/\.$/, "")}; register 2026-12-07-crypto-orderflow-forward is testing hourly order flow forward.
             </li>
           )}
+          <li>
+            Intraday spans: 1D is 1-minute bars (stocks and funds include pre-market from 4:00 AM and after hours to 8:00 PM ET, shaded; Yahoo gives no overnight bars, so overnight trades appear only as they stream), 5D is 5-minute bars, 1M is 30-minute bars (hourly for coins: Coinbase has no 30-minute candles). Stocks, funds, futures and currencies read Yahoo; coins read Coinbase's candles, in UTC. On 1D and 5D each streamed trade (Yahoo, Coinbase or Pyth, whichever is newer) moves the newest bar's high, low and close, and a trade past the bar's end starts the next bar; a trade older than the newest bar is ignored, and a price five times or a fifth of the last close is treated as a bad print. The bars are read again every minute on 1D (every two on 5D) and the fresh read replaces the built ones. Averages, bands, VWAP (from the window's first bar) and the lower panes are computed on the intraday bars themselves; the 52-week lines, the tested range and catalyst flags need daily history and are hidden. The register's tests were run on daily bars, so none of them applies here.
+          </li>
           <li>Not advice: no line here says to buy, sell or how much.</li>
         </ul>
       </Fold>

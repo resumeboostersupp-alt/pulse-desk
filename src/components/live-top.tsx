@@ -24,6 +24,7 @@ import { easternToUtc } from "@/lib/outside/release-calendar";
 import { LiveNowBlocks } from "@/components/live-now";
 import { liveNowIds, useLiveNow } from "@/lib/use-live-now";
 import type { Px } from "@/lib/live-now";
+import { useDaySparks } from "@/lib/use-intraday";
 
 const tone = (x: number | null | undefined) => (x == null ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "text-muted");
 const stamp = (ms: number | null | undefined, now: number) => (ms == null ? "–" : `${ageText(Math.max(0, now - ms))} ago`);
@@ -182,6 +183,8 @@ export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
   const live = useLivePrices(stockIds, coinIds, { kinds });
   const trailIds = useMemo(() => PULSE.map((p) => p.id), []);
   const trail = useTrail(live.prices, trailIds);
+  // The day's 5-minute closes (one batched Yahoo spark read a minute); the page's own 30-second trail where there are none.
+  const day = useDaySparks();
 
   const fetchNews = useServerFn(loadNewsBoard);
   const [news, setNews] = useState<NewsBoard | null | undefined>(undefined);
@@ -212,11 +215,11 @@ export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
         <ClockLine now={now} />
         <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
           {PULSE.map((p) => (
-            <Tile key={p.id} label={p.label} p={live.prices.get(p.id)} trail={trail.get(p.id)} now={now} />
+            <Tile key={p.id} label={p.label} p={live.prices.get(p.id)} trail={(day?.sparks[p.id]?.closes.length ?? 0) > 1 ? day?.sparks[p.id]?.closes : trail.get(p.id)} now={now} />
           ))}
         </div>
         <Fold summary="How the pulse strip is read" hint="feeds and sparklines" className="border-t border-border">
-          <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours. The sparkline is the prices seen since you opened this page, one point every 30 seconds, not a day chart. A tile with no price shows –.</p>
+          <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours. The sparkline is today's chart in 5-minute closes from one batched Yahoo read a minute (for futures and coins, the trading day so far as Yahoo counts it); where Yahoo has none (spot gold), it is the prices seen since you opened this page, one point every 30 seconds.{day?.error ? ` The day read failed: ${day.error}.` : ""} A tile with no price shows –.</p>
         </Fold>
       </Panel>
 
