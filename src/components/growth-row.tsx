@@ -1,0 +1,292 @@
+// The richer row of the Under $10 "is the business growing?" lists (owner 2026-12-07). The plain-English sentence stays
+// first; under it, a compact visual line: revenue bars with each quarter's change on a year earlier and the
+// acceleration marker, gross margin and cash from the business, the cash runway as a filled bar, the share count change,
+// the next report and its expected size, squeeze badges, and the headlines behind the lean. Every figure comes from the
+// row the loader built (src/lib/growth-row.ts); a missing figure is "–". Display only: none of this changes a list.
+import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadExplosiveV2View, type ExplosiveV2Load } from "@/lib/explosive-v2.functions";
+import { STAGE6_WORDS, type Stage6 } from "@/lib/explosive-lifecycle";
+import type { GrowthRow } from "@/lib/cheap-growth.functions";
+import { GROWTH_RULE } from "@/lib/cheap-growth";
+import { nextReport, UNTESTED, type RowHeadline, type RowTrend } from "@/lib/growth-row";
+import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
+import { SqueezeChips } from "@/components/squeeze-watch";
+import type { SqueezeViewRow } from "@/lib/squeeze.functions";
+
+type LivePrices = Record<string, { price: number; asOf: number | null }>;
+
+const money = (x: number) => (Number.isFinite(x) ? `$${x.toFixed(x < 2 ? 3 : 2)}` : "–");
+const signed = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%` : "–");
+const usd = (x: number | null | undefined) => {
+  if (x == null || !Number.isFinite(x)) return "–";
+  const a = Math.abs(x);
+  const sign = x < 0 ? "−" : "";
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${sign}$${Math.round(a / 1e3)}K`;
+  return `${sign}$${Math.round(a)}`;
+};
+const pct0 = (x: number) => `${x >= 0 ? "+" : "−"}${Math.round(Math.abs(x) * 100)}%`;
+const shortQ = (end: string) => {
+  const [y, m] = end.split("-");
+  return `Q${Math.ceil(Number(m) / 3)} '${y.slice(2)}`;
+};
+const AMBER = "text-amber-700 dark:text-amber-400";
+
+/** Revenue bars for up to eight quarters; a rounded figure is drawn as a range (solid to its lowest value, faint to its highest). */
+export function RevenueBars({ t }: { t: RowTrend }) {
+  const bars = t.bars;
+  if (!bars.length) return <p className="text-[11px] text-muted">Revenue: –</p>;
+  const max = Math.max(...bars.map((b) => b.revenue?.hi ?? 0), 1);
+  const a = t.accel;
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[11px] text-muted">Revenue, last {bars.length} quarters</span>
+        {a.state === "speeding up" ? (
+          <span className="rounded bg-up/15 px-1 text-[10px] font-semibold text-up" title={`Year-on-year growth rose ${a.run} quarters in a row over the whole range the rounded figures allow. ${UNTESTED}; its forward test is in the record strip above.`}>
+            ▲ {a.text}
+          </span>
+        ) : a.state === "slowing down" ? (
+          <span className="rounded bg-down/10 px-1 text-[10px] text-down" title="Year-on-year growth fell two quarters in a row.">▼ {a.text}</span>
+        ) : (
+          <span className="text-[10px] text-muted" title="Acceleration needs year-on-year growth rising two quarters in a row, beyond what rounding could explain.">{a.text}</span>
+        )}
+      </div>
+      <div className="mt-1 flex items-end gap-1" role="img" aria-label={`Revenue by quarter: ${bars.map((b) => `${b.end} ${usd(b.revenue?.lo)}`).join(", ")}`}>
+        {bars.map((b) => {
+          const lo = b.revenue ? Math.max(0, b.revenue.lo) / max : 0;
+          const hi = b.revenue ? Math.max(0, b.revenue.hi) / max : 0;
+          const ranged = !!b.revenue && b.revenue.lo !== b.revenue.hi;
+          const exactYoy = b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) && Math.round(b.yoyLo * 100) === Math.round(b.yoyHi * 100);
+          const yoyText = b.fromNil ? "new" : b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) ? (exactYoy ? pct0(b.yoyLo) : `≈${pct0((b.yoyLo + b.yoyHi) / 2)}`) : "–";
+          const yoyFull = b.yoyLo != null && b.yoyHi != null && Number.isFinite(b.yoyHi) && !exactYoy ? `${pct0(b.yoyLo)} to ${pct0(b.yoyHi)} (rounded figures)` : yoyText;
+          const tone = b.yoyLo != null && b.yoyLo > 0 ? "text-up" : b.yoyHi != null && b.yoyHi < 0 ? "text-down" : "text-muted";
+          return (
+            <div key={b.end} className="flex w-8 min-w-0 flex-col items-center" title={`Quarter to ${b.end}: ${b.revenue ? (ranged ? `${usd(b.revenue.lo)} to ${usd(b.revenue.hi)} (the source rounds it)` : usd(b.revenue.lo)) : "–"}; on a year earlier ${yoyFull}`}>
+              <div className="relative h-10 w-5 rounded-sm bg-border/40">
+                <div className="absolute bottom-0 w-full rounded-sm bg-primary/30" style={{ height: `${hi * 100}%` }} />
+                <div className="absolute bottom-0 w-full rounded-sm bg-primary" style={{ height: `${lo * 100}%` }} />
+              </div>
+              <span className={`mt-0.5 whitespace-nowrap text-[9px] leading-tight ${tone}`}>{yoyText}</span>
+              <span className="text-[9px] leading-tight text-muted">{shortQ(b.end)}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** Operating cash flow per quarter as bars either side of zero, with the gross margin trend above. */
+export function CashAndMargin({ t }: { t: RowTrend }) {
+  const m = t.margins.slice(-4);
+  const ocf = t.ocf.slice(-6);
+  const max = Math.max(...ocf.map((x) => Math.abs(x.ocf)), 1);
+  return (
+    <div className="space-y-1">
+      <p className="text-[11px]">
+        <span className="text-muted">Gross margin </span>
+        {m.length ? (
+          <span className="font-mono">
+            {m.map((x, i) => (
+              <span key={x.end} title={`Quarter to ${x.end}`} className={i > 0 ? (x.margin > m[i - 1].margin + 0.005 ? "text-up" : x.margin < m[i - 1].margin - 0.005 ? "text-down" : "") : ""}>
+                {i > 0 ? " → " : ""}
+                {Math.round(x.margin * 100)}%
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span className="font-mono">–</span>
+        )}
+      </p>
+      <div>
+        <span className="text-[11px] text-muted">Cash from the business{ocf.length ? `, latest ${usd(ocf[ocf.length - 1].ocf)}` : " –"}</span>
+        {ocf.length > 0 && (
+          <div className="mt-0.5 flex h-8 items-center gap-1" role="img" aria-label={`Operating cash flow by quarter: ${ocf.map((x) => `${x.end} ${usd(x.ocf)}`).join(", ")}`}>
+            {ocf.map((x) => {
+              const h = (Math.abs(x.ocf) / max) * 50;
+              return (
+                <div key={x.end} className="relative h-full w-4" title={`Quarter to ${x.end}: ${usd(x.ocf)}`}>
+                  <div className="absolute left-0 right-0 top-1/2 h-px bg-border" />
+                  <div className={`absolute left-0 right-0 rounded-sm ${x.ocf >= 0 ? "bg-up" : "bg-down"}`} style={x.ocf >= 0 ? { bottom: "50%", height: `${h}%` } : { top: "50%", height: `${h}%` }} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** How many quarters the cash covers at the latest quarter's burn, as a bar out of eight; "no burn" fills it green. */
+export function RunwayBar({ t }: { t: RowTrend }) {
+  const r = t.runway;
+  if (!r || r.cash == null) return <p className="text-[11px] text-muted">Cash runway: –</p>;
+  const q = r.quarters;
+  const fill = r.noBurn ? 1 : q != null ? Math.min(q, 8) / 8 : 0;
+  const tone = r.noBurn ? "bg-up" : q != null && q < 4 ? "bg-down" : "bg-primary";
+  const words = r.noBurn ? "no burn: operations brought cash in" : q == null ? "–" : q < 1 ? "covers less than a quarter" : q > 40 ? "covers more than 40 quarters" : `covers ~${Math.round(q)} quarter${Math.round(q) === 1 ? "" : "s"}`;
+  return (
+    <div title={`${usd(r.cash)} of cash and short-term investments${r.noBurn ? "" : " over the latest quarter's operating outflow"}. Ignores debt and money the company could raise.`}>
+      <p className="text-[11px]">
+        <span className="text-muted">Cash runway </span>
+        <span className={r.noBurn ? "text-up" : q != null && q < 4 ? "text-down" : ""}>{words}</span>
+      </p>
+      <div className="mt-0.5 h-2 w-full max-w-[10rem] overflow-hidden rounded-full bg-border/60">
+        <div className={`h-full ${tone}`} style={{ width: `${Math.max(fill * 100, 3)}%` }} />
+      </div>
+      {!r.noBurn && <p className="text-[9px] text-muted">bar = 8 quarters</p>}
+    </div>
+  );
+}
+
+export function DilutionLine({ t }: { t: RowTrend }) {
+  const d = t.dilution;
+  if (!d) return <p className="text-[11px]"><span className="text-muted">Shares in a year </span>–</p>;
+  const g = d.growth;
+  const tone = g == null ? "text-muted" : g > 0.2 ? "font-semibold text-down" : g > 0.1 ? AMBER : "";
+  return (
+    <p className="text-[11px]" title={`Shares outstanding from the company's SEC filings${d.asOf ? `, ${d.asOf}` : ""}${d.yearAgoAsOf ? ` against ${d.yearAgoAsOf}` : ""}. New shares split the company into more pieces; for under-$10 names a big rise is a warning sign.`}>
+      <span className="text-muted">Shares in a year </span>
+      <span className={tone}>{g == null ? `– (${d.note})` : d.note.replace(/^shares /, "")}</span>
+      {g != null && g > 0.2 && <span className="text-down"> · big dilution</span>}
+    </p>
+  );
+}
+
+const LEAN_LOOK: Record<RowHeadline["lean"], string> = { positive: "text-up", negative: "text-down", even: "text-muted" };
+
+export function HeadlineList({ t, summary }: { t: RowTrend; summary: string }) {
+  const [open, setOpen] = useState(false);
+  const h = t.headlines;
+  if (!h.length) return <p className="text-[11px] text-muted">Headlines: none stored{t.headlinesReadAt ? ` (read ${t.headlinesReadAt.slice(0, 10)})` : ""}.</p>;
+  return (
+    <div>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-h-8 text-left text-[11px] underline decoration-border underline-offset-2 hover:decoration-fg">
+        {open ? "Hide" : "Show"} the {h.length} headline{h.length === 1 ? "" : "s"} · {summary}
+      </button>
+      {open && (
+        <ul className="mt-1 space-y-1 text-xs">
+          {h.map((x) => (
+            <li key={`${x.url}|${x.date}`} className="flex gap-2">
+              <span className={`w-14 shrink-0 text-[10px] ${LEAN_LOOK[x.lean]}`} title={`Word-list score ${x.score > 0 ? "+" : ""}${x.score}: business words counted from the frozen list (it misses negation and sarcasm).`}>
+                {x.lean === "even" ? "no lean" : x.lean}
+                {x.score !== 0 ? ` ${x.score > 0 ? "+" : ""}${x.score}` : ""}
+              </span>
+              <span className="min-w-0">
+                <a href={x.url} target="_blank" rel="noreferrer" className="underline decoration-border underline-offset-2 hover:decoration-fg">{x.title}</a>
+                <span className="text-muted"> · {x.source} · {x.date.slice(0, 10)}</span>
+              </span>
+            </li>
+          ))}
+          {t.headlinesReadAt && <li className="text-[10px] text-muted">Read from Yahoo Finance's company feed {t.headlinesReadAt.slice(0, 16).replace("T", " ")} UTC; newest first.</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The figures' age with when newer ones are due, so 65 days reads as normal and a missed report reads amber. */
+export function FreshnessLine({ r, today, earnings }: { r: GrowthRow; today: string; earnings: { date: string; confirmed: boolean } | null }) {
+  const f = r.facts;
+  if (!f) return null;
+  const n = nextReport(f.latestEnd, today, earnings);
+  return (
+    <p className={`text-[11px] ${n.late ? AMBER : "text-muted"}`} title={n.basis === "usual filing time" ? "No earnings date is stored; small companies file a quarterly report within 45 days of the quarter's end (90 for the annual one)." : `From the catalyst store's ${n.basis}.`}>
+      {r.ageNote ?? `Figures for the quarter to ${f.latestEnd}.`} {n.late ? "⚠ " : ""}{n.text[0].toUpperCase()}{n.text.slice(1)}.
+    </p>
+  );
+}
+
+// ------------------------------------------------------------------ explosive lifecycle stage (Explosive tab, v2 cards)
+
+let stagesMemo: Promise<ExplosiveV2Load | null> | null = null;
+
+/** Symbol -> six-stage lifecycle stage, from the Explosive tab's stored v2 cards (its weekly top 60), read once a page. */
+export function useExplosiveStages(): Map<string, { stage: Stage6; ranBy: number | null }> | null {
+  const fetchV2 = useServerFn(loadExplosiveV2View);
+  const [load, setLoad] = useState<ExplosiveV2Load | null>(null);
+  useEffect(() => {
+    let live = true;
+    stagesMemo ??= fetchV2().catch(() => null);
+    void stagesMemo.then((l) => live && setLoad(l));
+    return () => {
+      live = false;
+    };
+  }, [fetchV2]);
+  return useMemo(() => {
+    const cards = load?.view?.cards;
+    if (!cards) return null;
+    const m = new Map<string, { stage: Stage6; ranBy: number | null }>();
+    for (const c of cards) if (c.stage6 != null && c.stage6 >= 1 && c.stage6 <= 6) m.set(c.symbol.toUpperCase(), { stage: c.stage6 as Stage6, ranBy: c.ranBy });
+    return m;
+  }, [load]);
+}
+
+/** The lifecycle stage chip, only for a stock on the Explosive tab's cards this week. Descriptive: the stages did not predict on history. */
+export function StageChip({ symbol, stages }: { symbol: string; stages: Map<string, { stage: Stage6; ranBy: number | null }> | null }) {
+  const s = stages?.get(symbol.toUpperCase());
+  if (!s) return null;
+  const w = STAGE6_WORDS[s.stage];
+  return (
+    <span className="rounded border border-border px-1 text-[10px] text-muted" title={`Explosive tab lifecycle stage: ${w.line}. Descriptive only; on history the stages did not predict (2026-12-07-explosive-lifecycle-history). ${UNTESTED}.`}>
+      Explosive stage {s.stage}. {w.chip}
+    </span>
+  );
+}
+
+export type RowExtras = { earnings: { date: string; confirmed: boolean } | null; stages?: Map<string, { stage: Stage6; ranBy: number | null }> | null };
+
+/** One company: ticker, name, live price, the sentence, then the visual line. */
+export function GrowthRowCard({ r, live, day, today, extras, sq, compact, children }: { r: GrowthRow; live?: LivePrices; day: string | null; today: string; extras: RowExtras; sq: Map<string, SqueezeViewRow> | null; compact: boolean; children?: React.ReactNode }) {
+  const now = live?.[r.symbol];
+  const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
+  const t = r.trend;
+  const leanWords = useMemo(() => (r.lean ? (r.lean.count === 0 ? "no headlines in the 14 days to the list's day" : `${r.lean.count} in the 14 days to ${day ?? "the list's day"}, ${r.lean.lean === "positive" ? "leaning positive" : r.lean.lean === "negative" ? "leaning negative" : "no lean either way"}`) : "headlines not read for the list"), [r.lean, day]);
+  return (
+    <li className="rounded-lg border border-border p-3 text-sm">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="min-w-0">
+          <span className="font-mono font-semibold">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
+          {!r.counted && <span className="ml-1 text-[10px] text-muted" title={`Already counted in this list in the last ${GROWTH_RULE.horizon} sessions, so not counted again in the record.`}>· listed earlier</span>}
+        </span>
+        <span className="shrink-0 font-mono text-sm">
+          {fresh ? (
+            <span title={`Live. Close on ${day} was ${money(r.close)}.`}>
+              {money(fresh.price)} {Number.isFinite(r.close) && r.close > 0 && <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>}
+            </span>
+          ) : (
+            <span title={`Close on ${day}`}>{money(r.close)}</span>
+          )}
+        </span>
+      </div>
+      <p className="mt-1 leading-snug">{r.summary}</p>
+      <FreshnessLine r={r} today={today} earnings={extras.earnings} />
+      <div className="mt-1 flex flex-wrap items-center gap-1">
+        <CatalystChip symbol={r.symbol} />
+        <EarningsWindowChip symbol={r.symbol} sessions={GROWTH_RULE.horizon} />
+        <StageChip symbol={r.symbol} stages={extras.stages ?? null} />
+      </div>
+      {!compact && <SqueezeChips symbol={r.symbol} map={sq} />}
+      {t && !compact && (
+        <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 border-t border-border pt-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <RevenueBars t={t} />
+          <CashAndMargin t={t} />
+          <div className="space-y-1.5">
+            <RunwayBar t={t} />
+            <DilutionLine t={t} />
+          </div>
+        </div>
+      )}
+      {t && !compact && (
+        <div className="mt-1.5">
+          <HeadlineList t={t} summary={leanWords} />
+        </div>
+      )}
+      {children}
+    </li>
+  );
+}

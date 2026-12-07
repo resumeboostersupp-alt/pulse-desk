@@ -14,7 +14,7 @@
 //   divided by the average quarterly burn.
 // Missing figures stay missing ("–"); nothing is guessed. Display only: no list or registered test reads this.
 
-export type FlowQuarter = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null; debt?: number | null };
+export type FlowQuarter = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null; debt?: number | null; grossProfit?: number | null };
 
 export type PileStep = { end: string; value: number; pct: number | null };
 export type CashPile = {

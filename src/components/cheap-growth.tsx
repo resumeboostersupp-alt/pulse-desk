@@ -1,6 +1,9 @@
 import { newYorkNow } from "@/lib/nyse-calendar";
 import { useEffect, useState } from "react";
-import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
+import { useCatalystIndex } from "@/components/catalysts";
+import { GrowthRowCard, useExplosiveStages } from "@/components/growth-row";
+import { useSqueezeMap } from "@/components/squeeze-watch";
+import { GROWTH_FILTERS, GROWTH_SORTS, UNTESTED, matchesSearch, passesGrowthFilters, sortGrowthRows, type GrowthFilter, type GrowthSort } from "@/lib/growth-row";
 import { StockFactsFor } from "@/components/stock-facts";
 import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,7 +22,6 @@ import { passes, sortRows, type Filterable } from "@/lib/cheap-context";
 type LivePrices = Record<string, { price: number; asOf: number | null }>;
 
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
-const signed = (x: number) => (Number.isFinite(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%` : "–");
 const money = (x: number) => (Number.isFinite(x) ? `$${x.toFixed(x < 2 ? 3 : 2)}` : "n/a");
 
 /** A dollar amount in short form: $1.2B (billion), $3.4M (million), $560K (thousand). */
@@ -32,7 +34,6 @@ const usd = (x: number | null | undefined) => {
   if (a >= 1e3) return `${sign}$${Math.round(a / 1e3)}K`;
   return `${sign}$${Math.round(a)}`;
 };
-const dash = (x: number | null | undefined, digits = 0) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`);
 /** A revenue figure the source shows rounded is stored as the range it could be. */
 const revenueText = (r: { lo: number; hi: number } | null) => (!r ? "–" : r.lo === r.hi ? usd(r.lo) : `${usd(r.lo)} to ${usd(r.hi)}`);
 
@@ -100,7 +101,13 @@ function RecordLine({ t, base }: { t: GrowthTally; base: BaseTally }) {
   );
 }
 
-function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePrices; day: string | null; kit?: ContextKit }) {
+/** The section's own sort, filters and search (growth-row.ts), applied after the page's context filters. */
+export type GrowthControls = { sort: GrowthSort; filters: Set<GrowthFilter>; search: string };
+
+function ListTable({ rows, live, day, kit, controls }: { rows: GrowthRow[]; live?: LivePrices; day: string | null; kit?: ContextKit; controls?: GrowthControls }) {
+  const idx = useCatalystIndex()?.index ?? null;
+  const sq = useSqueezeMap();
+  const stages = useExplosiveStages();
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock met this rule{day ? ` on ${day}` : ""}.</p>;
   const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
   const view = kit?.view ?? null;
@@ -108,121 +115,42 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
     const now = live?.[r.symbol];
     return now && Number.isFinite(now.price) && now.price > 0 ? now.price : Number.isFinite(r.close) ? r.close : null;
   };
+  const earningsOf = (s: string) => {
+    const e = idx?.recs?.[s.toUpperCase()]?.e;
+    return e ? { date: e[0], confirmed: e[2] === 1 } : null;
+  };
   // The growth rows carry no list place of their own; "rank" keeps the order the list gave them.
   const all: Array<Filterable & { r: GrowthRow }> = rows.map((r, i) => ({ r, symbol: r.symbol, price: priceOf(r), ret: null, rank: i + 1, ctx: view?.rows[r.symbol] ?? null, lists: kit?.lists[r.symbol] ?? 0 }));
-  const shown = kit ? sortRows(all.filter((x) => passes(x, kit.filters)), kit.sort) : all;
+  const kitShown = kit ? sortRows(all.filter((x) => passes(x, kit.filters)), kit.sort) : all;
+  const sortable = kitShown.map((x, i) => {
+    const e = earningsOf(x.r.symbol);
+    const days = e ? Math.round((Date.parse(`${e.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000) : null;
+    return { ...x, name: x.r.name, facts: x.r.facts, trend: x.r.trend ?? null, leanNet: x.r.lean?.net ?? null, leanCount: x.r.lean?.count ?? null, reportInDays: days, order: i };
+  });
+  const filtered = controls ? sortable.filter((x) => passesGrowthFilters(x, controls.filters) && matchesSearch(x, controls.search)) : sortable;
+  const shown = controls ? sortGrowthRows(filtered, controls.sort) : filtered;
   const compact = kit?.compact ?? false;
-  const priceCell = (r: GrowthRow) => {
-    const now = live?.[r.symbol];
-    const fresh = now && Number.isFinite(now.price) && now.price > 0 ? now : null;
-    return fresh ? (
-      <span title={`Live. Close on ${day} was ${money(r.close)}.`}>
-        {money(fresh.price)} {Number.isFinite(r.close) && r.close > 0 && <span className={`text-xs ${fresh.price >= r.close ? "text-up" : "text-down"}`}>{signed(fresh.price / r.close - 1)}</span>}
-      </span>
-    ) : (
-      <span title={`Close on ${day}`}>{money(r.close)}</span>
-    );
-  };
   return (
     <div className="mt-3">
-      {/* Phones: one card a stock instead of the nine-column table. */}
-      <ul className="space-y-2 sm:hidden">
-        {shown.map(({ r, ctx }) => {
-          const f = r.facts;
-          return (
-            <li key={r.symbol} className="rounded-lg border border-border p-2.5 text-sm">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="min-w-0 truncate">
-                  <span className="font-mono font-medium">{r.symbol}</span> {!compact && <span className="text-xs text-muted">{r.name}</span>}
-                </span>
-                <span className="shrink-0 font-mono">{priceCell(r)}</span>
+      {shown.length === 0 && <p className="text-sm text-muted">No stock in this list matches the filters or search.</p>}
+      <ul className="grid grid-cols-1 gap-2 2xl:grid-cols-2">
+        {shown.map(({ r, ctx }) => (
+          <GrowthRowCard key={r.symbol} r={r} live={live} day={day} today={today} extras={{ earnings: earningsOf(r.symbol), stages }} sq={sq} compact={compact}>
+            {kit && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span className="flex items-center gap-1"><span className="text-muted">Options</span><LeanCell symbol={r.symbol} kit={kit} /></span>
+                <span className="flex items-center gap-1"><span className="text-muted">Sentiment</span><SentimentCellFor symbol={r.symbol} kit={kit} /></span>
               </div>
-              {!r.counted && <p className="text-[10px] text-muted">listed earlier, not counted again</p>}
-              <dl className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
-                <div><dt className="inline text-muted">Quarter revenue </dt><dd className="inline font-mono">{f ? usd(f.revenue) : "–"}</dd></div>
-                <div><dt className="inline text-muted">On a year earlier </dt><dd className="inline font-mono">{dash(f?.yoy)}</dd></div>
-                <div><dt className="inline text-muted">Quarters up </dt><dd className="inline font-mono">{f && f.rises != null ? `${f.rises} of ${f.steps}` : "–"}</dd></div>
-                <div><dt className="inline text-muted">Last four quarters </dt><dd className="inline font-mono">{usd(f?.ttm)}</dd></div>
-                <div className="col-span-2">
-                  <dt className="inline text-muted">Cash </dt>
-                  <dd className="inline font-mono">{usd(f?.cash)}</dd>
-                  {f && f.runway != null && Number.isFinite(f.runway) && <span className="text-[10px] text-muted"> · {f.runway.toFixed(1)} quarters at the last quarter's use</span>}
-                  {f?.noBurn && <span className="text-[10px] text-muted"> · not using cash</span>}
-                </div>
-                {kit && <div className="col-span-2 flex items-center gap-1"><dt className="text-muted">Options</dt><dd><LeanCell symbol={r.symbol} kit={kit} /></dd></div>}
-                {kit && <div className="col-span-2 flex items-center gap-1"><dt className="text-muted">Sentiment</dt><dd><SentimentCellFor symbol={r.symbol} kit={kit} /></dd></div>}
-                <div className="col-span-2 flex flex-wrap items-center gap-1"><dt className="text-muted">Next catalyst</dt><dd><CatalystChip symbol={r.symbol} /> <EarningsWindowChip symbol={r.symbol} sessions={GROWTH_RULE.horizon} /></dd></div>
-              </dl>
-              {f && <p className="mt-0.5 text-[10px] text-muted">Figures to {f.latestEnd}{f.firstRevenue ? "; first revenue on file" : ""}</p>}
-              {!compact && <p className="mt-1 text-xs">{r.summary}{r.ageNote && <span className="block text-muted">{r.ageNote}</span>}</p>}
-              {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
-              {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
-            </li>
-          );
-        })}
+            )}
+            {!compact && kit && <ContextFigures c={ctx ?? undefined} />}
+            {!compact && kit && <ContextLines c={ctx ?? undefined} today={today} />}
+          </GrowthRowCard>
+        ))}
       </ul>
-      <div className="hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[64rem] text-sm">
-        <thead>
-          <tr className="text-left text-xs uppercase tracking-wider text-muted">
-            <th className="sticky left-0 z-10 bg-surface py-1 pr-3 font-medium">Symbol</th>
-            <th className="py-1 pr-3 font-medium">Name</th>
-            <th className="py-1 pr-3 text-right font-medium">Price</th>
-            <th className="py-1 pr-3 text-right font-medium">Latest quarter revenue</th>
-            <th className="py-1 pr-3 text-right font-medium">On a year earlier</th>
-            <th className="py-1 pr-3 text-right font-medium">Quarters up</th>
-            <th className="py-1 pr-3 text-right font-medium">Last four quarters</th>
-            <th className="py-1 pr-3 text-right font-medium">Cash</th>
-            {kit && <th className="py-1 pr-3 font-medium" title={OPTIONS_LEAN_LABEL}>Options lean</th>}
-            {kit && <th className="py-1 pr-3 font-medium" title={SENTIMENT_LABEL}>Sentiment</th>}
-            <th className="py-1 font-medium">The business, in plain words</th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map(({ r, ctx }) => {
-            const f = r.facts;
-            return (
-              <tr key={r.symbol} className={`border-t border-border align-top ${compact ? "whitespace-nowrap" : ""}`}>
-                <td className="sticky left-0 z-10 bg-surface py-1.5 pr-3 font-mono">
-                  {r.symbol}
-                  {!r.counted && <span className="block text-[10px] text-muted" title={`Already counted in this list in the last ${GROWTH_RULE.horizon} sessions, so not counted again in the record.`}>listed earlier</span>}
-                  <span className="mt-0.5 block font-sans"><CatalystChip symbol={r.symbol} /> <EarningsWindowChip symbol={r.symbol} sessions={GROWTH_RULE.horizon} /></span>
-                  {!compact && kit && <span className="block max-w-[18rem]"><ContextLines c={ctx ?? undefined} today={today} /></span>}
-                </td>
-                <td className="max-w-[12rem] truncate py-1.5 pr-3" title={r.name}>{r.name}</td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{priceCell(r)}</td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
-                  {f ? usd(f.revenue) : "–"}
-                  {f && <span className="block text-[10px] text-muted">to {f.latestEnd}</span>}
-                  {f?.firstRevenue && <span className="block text-[10px] text-muted">first revenue on file</span>}
-                </td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
-                  {dash(f?.yoy)}
-                  {f && f.yoyLo != null && f.yoyHi != null && f.yoyLo !== f.yoyHi && <span className="block text-[10px] text-muted">{dash(f.yoyLo)} to {dash(f.yoyHi)}</span>}
-                </td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{f && f.rises != null ? `${f.rises} of ${f.steps}` : "–"}</td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">{usd(f?.ttm)}</td>
-                <td className="whitespace-nowrap py-1.5 pr-3 text-right font-mono">
-                  {usd(f?.cash)}
-                  {f && f.runway != null && Number.isFinite(f.runway) && <span className="block text-[10px] text-muted">{f.runway.toFixed(1)} quarters at the last quarter's use</span>}
-                  {f?.noBurn && <span className="block text-[10px] text-muted">not using cash</span>}
-                </td>
-                {kit && <td className="py-1.5 pr-3"><LeanCell symbol={r.symbol} kit={kit} /></td>}
-                {kit && <td className="py-1.5 pr-3"><SentimentCellFor symbol={r.symbol} kit={kit} /></td>}
-                <td className={`${compact ? "max-w-[24rem] truncate" : "min-w-[16rem]"} py-1.5`} title={compact ? r.summary : undefined}>
-                  {r.summary}
-                  {!compact && r.ageNote && <span className="block text-xs text-muted">{r.ageNote}</span>}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      </div>
-      {kit && <Hidden shown={shown.length} total={rows.length} />}
-      {kit && <p className="mt-1 text-xs text-muted">{OPTIONS_LEAN_LABEL}. {SENTIMENT_LABEL}. The lines under each symbol are filed facts read for context; none is used by these lists' rules or records.</p>}
+      {(kit || controls) && <Hidden shown={shown.length} total={rows.length} />}
+      {kit && <p className="mt-1 text-xs text-muted">{OPTIONS_LEAN_LABEL}. {SENTIMENT_LABEL}. The lines under each stock are filed facts read for context; none is used by these lists' rules or records.</p>}
       <p className="mt-1 text-xs text-muted">
-        The figures the rule read, as the source reported them on the list's day. "On a year earlier" is the latest quarter's revenue against the same quarter a year before; where the source rounds its figures, the smaller line is the range the true change could lie in. "Quarters up" counts how many of the last quarter-to-quarter steps rose. K is thousand, M million, B billion. These are descriptions of filed figures, not a tested signal.
+        The sentence is the figures the rule read, as the source reported them on the list's day. The bars are revenue for each quarter (a faint top means the source rounds that quarter, so the true figure lies in the faint part); the number under each bar is that quarter against the same quarter a year earlier. "Speeding up" means that change rose two quarters in a row beyond what rounding could explain. Gross margin and cash from the business come from the same quarterly statements; the runway bar is cash over the latest quarter's use, out of 8 quarters; the share count change is from the company's SEC filings. K is thousand, M million, B billion. {UNTESTED}: the markers and bars are descriptions of filed figures, not a tested signal.
       </p>
       {rows.some((r) => r.quarters.length > 0) && (
         <Fold summary="Revenue quarter by quarter" hint="every quarter on file for each stock above" className="mt-3" inset>
@@ -236,6 +164,97 @@ function ListTable({ rows, live, day, kit }: { rows: GrowthRow[]; live?: LivePri
           </div>
         </Fold>
       )}
+    </div>
+  );
+}
+
+/** Sort, filters and search for the three lists. */
+function GrowthControlBar({ c, set }: { c: GrowthControls; set: (c: GrowthControls) => void }) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <label className="flex items-center gap-1">
+        <span className="text-muted">Sort</span>
+        <select value={c.sort} onChange={(e) => set({ ...c, sort: e.target.value as GrowthSort })} className="min-h-8 rounded-md border border-border bg-surface px-1.5">
+          {GROWTH_SORTS.map(([k, label]) => (
+            <option key={k} value={k}>{label}</option>
+          ))}
+        </select>
+      </label>
+      {GROWTH_FILTERS.map(([k, label]) => {
+        const on = c.filters.has(k);
+        return (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={on}
+            onClick={() => {
+              const next = new Set(c.filters);
+              if (on) next.delete(k);
+              else next.add(k);
+              set({ ...c, filters: next });
+            }}
+            className={`min-h-8 rounded-full border px-2 ${on ? "border-primary bg-primary/15 text-fg" : "border-border text-muted"}`}
+          >
+            {label}
+          </button>
+        );
+      })}
+      <input
+        type="search"
+        value={c.search}
+        onChange={(e) => set({ ...c, search: e.target.value })}
+        placeholder="Search symbol, name, headline"
+        aria-label="Search the growth lists"
+        className="min-h-8 w-full rounded-md border border-border bg-surface px-2 sm:w-56"
+      />
+    </div>
+  );
+}
+
+const rate = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${Math.round(x * 100)}%`);
+
+/** How each registered record is doing, numbers from the results store only ("too few to tell" until judged). */
+function RecordStrip({ board }: { board: NonNullable<GrowthLoad["board"]> }) {
+  const b = board.base;
+  return (
+    <div className="mt-3 rounded-lg border border-border p-2.5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted">How these records are doing</p>
+      <ul className="mt-1 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2 lg:grid-cols-3">
+        {board.lists.map((l) => (
+          <li key={l.id}>
+            <span className="font-medium">{l.label}</span>{" "}
+            <span className="text-muted">({GROWTH_RULE.horizon} sessions): </span>
+            {l.forward.judgement ? (
+              <span className={l.forward.verdict === "PASS" ? "text-up" : ""}>{VERDICT_WORDS[l.forward.verdict]}</span>
+            ) : (
+              <span>
+                too few to tell, {l.forward.graded.toLocaleString()} of {GROWTH_RULE.target} graded
+                {l.forward.graded ? `; rose 30%+ ${rate(l.forward.jumpRate)} against ${rate(b.jumpRate)} for any cheap stock, fell 30%+ ${rate(l.forward.dropRate)} against ${rate(b.dropRate)}` : ""}
+              </span>
+            )}
+          </li>
+        ))}
+        {(board.accel?.tallies ?? []).map((t) => {
+          const h60 = t.horizons.find((h) => h.h === 60);
+          const h20 = t.horizons.find((h) => h.h === 20);
+          return (
+            <li key={t.id}>
+              <span className="font-medium">{t.label}</span>{" "}
+              <span className="text-muted">(new, 20 and 60 sessions): </span>
+              <span>{t.verdictLabel}</span>
+              {h20 && h20.graded > 0 && <span className="text-muted">; at 20 sessions rose 30%+ {rate(h20.jumpRate)} against {rate(h20.baseJumpRate)}</span>}
+              {h60 && h60.graded > 0 && <span className="text-muted">; at 60 sessions {rate(h60.jumpRate)} against {rate(h60.baseJumpRate)}</span>}
+              <span className="text-muted">. {t.written.toLocaleString()} flags written over {t.sessions.toLocaleString()} sessions.</span>
+            </li>
+          );
+        })}
+      </ul>
+      {board.accel ? (
+        <p className="mt-1 text-[11px] text-muted">
+          The two "speeding up" records ({board.accel.registerId}) were written down before any of their rows: revenue growth rising two quarters in a row, alone and with no cash burn and shares up less than 10% in a year, against every cheap stock on the same days.
+          {board.accel.day && board.accel.coverage ? ` On ${board.accel.day}: ${board.accel.coverage.acc} speeding up, ${board.accel.coverage.accp} of them also with no burn and little dilution, of ${board.accel.coverage.usable.toLocaleString()} cheap companies with usable figures (${board.accel.coverage.undecided} undecided because of rounded figures; share counts known for ${board.accel.coverage.dilutionKnown.toLocaleString()}).` : " Its first rows are written after the next close."}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -314,6 +333,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
   const { live, kit } = props;
   // The prop's presence, not its value, decides: a parent still loading passes undefined and must not cause a second fetch.
   const external = "load" in props;
+  const [controls, setControls] = useState<GrowthControls>({ sort: "list", filters: new Set(), search: "" });
   const own = useCheapGrowth(!external);
   const load = external ? props.load : own;
   const board = load?.board ?? null;
@@ -355,7 +375,9 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
         {load === undefined && <p className="mt-3 text-sm text-muted">Loading…</p>}
         {load === null && <p className="mt-3 text-sm text-muted">The growth lists did not load.</p>}
         {load && !board && <p className="mt-3 text-sm text-muted">The growth lists are not available right now: {load.unavailable}</p>}
-        {board?.day && <p className="mt-2 text-xs text-muted">Lists from the {board.day} close.</p>}
+        {board?.day && <p className="mt-2 text-xs text-muted">Lists from the {board.day} close.{board.rowCoverage ? ` ${board.rowCoverage.rows} companies listed: ${board.rowCoverage.withFigures} with revenue figures, ${board.rowCoverage.withHeadlines} with stored headlines, ${board.rowCoverage.withShares} with a share count change, ${board.rowCoverage.withMargins} with gross margins (read from the next weekly re-read on).` : ""}</p>}
+        {board && <RecordStrip board={board} />}
+        {board && <GrowthControlBar c={controls} set={setControls} />}
       </div>
       {board &&
         board.lists.map((l) => (
@@ -367,7 +389,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
               </Pill>
             </div>
             <p className="mt-1 text-sm text-muted">{l.blurb}</p>
-            <ListTable rows={l.rows} live={live} day={board.day} kit={kit} />
+            <ListTable rows={l.rows} live={live} day={board.day} kit={kit} controls={controls} />
             <div className="mt-3 space-y-1.5">
               <RecordLine t={l.forward} base={board.base} />
               <p className="text-xs text-muted">
@@ -385,7 +407,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                 <p className="text-xs text-muted">
                   This is a check on the good-news list, not a list of its own: the same rule with the headline score reversed. If it did as well as the list above, the headlines would be adding nothing. It has not passed any test.
                 </p>
-                <ListTable rows={board.flippedRows} live={live} day={board.day} kit={kit} />
+                <ListTable rows={board.flippedRows} live={live} day={board.day} kit={kit} controls={controls} />
                 <div className="mt-3 space-y-1.5">
                   <RecordLine t={board.flipped} base={board.base} />
                   <p className="text-xs text-muted">

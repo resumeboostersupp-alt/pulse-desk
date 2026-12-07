@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Under $10: the \"is the business growing?\" rows show much more at a glance",
+    changes: [
+      { kind: "feature", text: "Each company in the growing-revenue, early-revenue and good-news lists keeps its one plain sentence, and under it now shows: revenue bars for up to eight quarters with each quarter's change on a year earlier (a quarter the source rounds to a whole million is drawn as a range), a \"speeding up\" marker when that change rose two quarters in a row beyond what rounding could explain (for example \"speeding up: 8% → 13% → 21%\"), gross margin and cash from the business quarter by quarter, the cash runway as a filled bar (\"no burn\" in green), how much the share count grew in a year (a big rise is a warning for under-$10 names), the next report date with its usual move size, and the squeeze badges." },
+      { kind: "feature", text: "The headlines behind each lean can now be opened: title, source, date and link, newest first, each marked positive, negative or no lean by the same fixed word list. The figures' age now says when newer figures are expected (\"next report expected ~2027-02-14\"), and turns amber when a report was due and the figures are still the old ones." },
+      { kind: "feature", text: "Sort the lists by revenue growth, acceleration, runway, dilution, headline count or lean, or price; filter to \"speeding up\", \"no cash burn\", \"runway under 4 quarters\", \"diluting over 20%\" or \"report within 14 days\"; search by symbol, name or headline. Works on a phone." },
+      { kind: "model", text: "A new forward test was written down before any of its rows (2026-12-07-cheap-accel-forward): do cheap stocks whose revenue growth is speeding up jump 30% more often than cheap stocks in general, within 20 and within 60 sessions, alone and with no cash burn and shares up less than 10% in a year? A strip at the top of the section shows how it and the three existing growth lists are doing, with every number read from the stored results; each says \"too few to tell\" until it is judged. The existing lists, their rules and their word list are unchanged." },
+      { kind: "data", text: "Company figures now keep gross profit from the same Nasdaq quarterly statements already read (no new source); a company read before today gains its margins at its next weekly re-read. Share counts come from the SEC figures the Under $10 context already stores." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "The database checks itself every day, tidies up after itself, and one slow query is fixed",
     changes: [
       { kind: "feature", text: "The daily health check (Tests tab) has a new \"Database\" section: the database's size and how fast it grows a day (236 MB on 7 December; the plan's storage cap is not visible to the site, so size only), the biggest tables with their estimated rows, dead rows and when each was last cleaned, indexes that are never used, big tables that are read end to end, the slowest statements, open connections against the limit, the stored keys grouped by family with their count and size, and how far back each kept store reaches. Each line is green, amber or red with its reason; red is kept for what needs a person now (connections nearly used up, a connection stuck in a transaction, a table more than half dead rows, storage nearly full where the cap is known)." },

@@ -79,6 +79,8 @@ import { BASE_KIND as CHEAP_BASE_KIND, FORWARD_KINDS as CHEAP_KINDS } from "@/li
 import type { BaseRecord, BaseTally } from "@/lib/cheap-forward";
 import type { Obs } from "@/lib/cheap-screen";
 import { FIGURES_PASS_MS, FIGURES_PER_PASS, SESSION_OWN_MS, figuresOrder, finishEstimate, type FinishEstimate } from "@/lib/cheap-growth-pace";
+import { gradeCheapAccelWith, loadAccelBoard, sharesFor, writeAccelSessionWith, type AccelBoard } from "@/lib/cheap-accel.server";
+import { rowTrend, type RowTrend } from "@/lib/growth-row";
 
 const NASDAQ = "api.nasdaq.com";
 const RSS = "feeds.finance.yahoo.com";
@@ -194,7 +196,7 @@ async function readFigures(symbol: string): Promise<StoredFigs> {
   const page = parseRevenuePage(pageBody);
   const figures = mergeFigures(statements, page);
   // Every statement quarter's cash and operating cash flow is kept too, so the page can say cash use over a year.
-  return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf, debt: q.debt ?? null })) } : null };
+  return { readAt, status: figures ? "ok" : "none", figures: figures ? { ...figures, flows: statements.map((q) => ({ end: q.end, cash: q.cash, shortTerm: q.shortTerm, ocf: q.ocf, debt: q.debt ?? null, grossProfit: q.grossProfit ?? null })) } : null };
 }
 
 /** One company's recent headlines (14 days, at most 20). Throws Refused. */
@@ -519,6 +521,8 @@ export async function collectCheapGrowth(sql: Sql, opts: { now?: Date; budgetMs?
     const started = Date.now();
     notes.push(await rotateFigures(sql, symbols, cheap.priceFlagged, started + (sessionPending ? budget / 2 : budget), now, opts.maxCompanies ?? MAX_COMPANIES));
     if (sessionPending) notes.push(await writeSession(sql, cheap, started + budget + SESSION_OWN_MS, now));
+    // The acceleration record (2026-12-07-cheap-accel-forward) writes its own rows for a day the growth record wrote.
+    notes.push(await writeAccelSessionWith(sql, now, { windowOpen: writeWindowOpen }).catch((e) => `accel failed: ${e instanceof Error ? e.message : "unknown"}`));
   } catch (error) {
     if (error instanceof Refused) {
       await noteRefusal(sql, error);
@@ -589,7 +593,16 @@ export async function gradeCheapGrowth(sql: Sql, now: Date = new Date()): Promis
     }
   }
   const judged = await judgeDue(sql, now);
-  return `cheap growth graded ${graded}${closed ? `, ${closed} closed without prices` : ""}${judged ? `; ${judged}` : ""}`;
+  const accel = await gradeCheapAccelWith(sql, now, {
+    paused: () => cooling(sql, CHART, now),
+    series: (symbols) => sparkSeries(symbols),
+    refused: async (e) => {
+      if (!(e instanceof Refused)) return false;
+      await noteRefusal(sql, e);
+      return true;
+    },
+  }).catch((e) => `accel grading failed: ${e instanceof Error ? e.message : "unknown"}`);
+  return `cheap growth graded ${graded}${closed ? `, ${closed} closed without prices` : ""}${judged ? `; ${judged}` : ""}; ${accel}`;
 }
 
 /** Each arm is judged once, at its decision point, and the judgement is kept. N is judged together with its flipped twin. */
@@ -654,6 +667,11 @@ export type GrowthRow = {
   facts: Facts | null;
   /** The quarters on file for the company up to the list's day, oldest first. Display only. */
   quarters: QuarterFig[];
+  /** Revenue bars with year-on-year change and acceleration, margins, cash from the business, runway, share count change
+   * and the scored headlines (growth-row.ts). Display only; absent on copies saved before 2026-12-07. */
+  trend?: RowTrend;
+  /** The headline lean the session stored for the row (net word score and count), for sorting. */
+  lean?: Lean | null;
 };
 
 /** One stored quarter of cash figures, as read from the source. */
@@ -706,6 +724,10 @@ export type GrowthBoard = {
     finish: FinishEstimate | null;
   };
   refusals: Array<{ host: string; status: number; at: string }>;
+  /** The revenue-acceleration record (2026-12-07-cheap-accel-forward); absent on copies saved before it existed. */
+  accel?: AccelBoard;
+  /** How many listed rows carry each richer part, for the coverage line. */
+  rowCoverage?: { rows: number; withFigures: number; withHeadlines: number; withShares: number; withMargins: number };
 };
 
 export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoard> {
@@ -740,14 +762,24 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
   const closes = new Map(latest?.members ?? []);
   const listed = new Set(latest ? (["G", "E", "N", "F"] as const).flatMap((a) => latest.lists?.[a] ?? []) : []);
   const listFigs = listed.size ? await loadPrefixed<StoredFigs>(sql, FIGS, listed) : new Map<string, StoredFigs>();
+  const listNews = listed.size ? await loadPrefixed<StoredNews>(sql, NEWS, listed) : new Map<string, StoredNews>();
+  const listShares = await sharesFor(sql, [...listed]);
+  const rowCache = new Map<GrowthArm, GrowthRow[]>();
   const rowsFor = (arm: GrowthArm): GrowthRow[] => {
+    if (!rowCache.has(arm)) rowCache.set(arm, buildRows(arm));
+    return rowCache.get(arm)!;
+  };
+  const buildRows = (arm: GrowthArm): GrowthRow[] => {
     if (!latest) return [];
     const counted = new Set(latest.counted?.[arm] ?? []);
     return (latest.lists?.[arm] ?? []).map((s) => {
       const f = latest.facts?.[s] ?? null;
       const l = latest.news?.[s] ?? null;
       const doubts = latestRow && listFigs.get(s)?.figures ? figureDoubts(listFigs.get(s)!.figures!, latestRow.slot) : [];
-      return { symbol: s, name: todays.get(s)?.name ?? names.get(s) ?? s, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l)}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s), facts: f, quarters: latestRow ? (listFigs.get(s)?.figures?.quarters ?? []).filter((q) => q.end <= latestRow.slot) : [] };
+      const quarters = latestRow ? (listFigs.get(s)?.figures?.quarters ?? []).filter((q) => q.end <= latestRow.slot) : [];
+      const flows = latestRow ? (listFigs.get(s)?.figures?.flows ?? []).filter((q) => q.end <= latestRow.slot) : [];
+      const trend = rowTrend({ quarters, flows, facts: f, shares: listShares.get(s) ?? null, news: listNews.get(s) ?? null });
+      return { symbol: s, name: todays.get(s)?.name ?? names.get(s) ?? s, close: closes.get(s) ?? NaN, summary: `${doubts.length ? `Caution, the source's figures look unreliable: ${doubts.join("; ")}. As the source shows them: ` : ""}${growthSummary(f, l)}`, ageNote: f ? ageNote(f) : null, counted: counted.has(s), facts: f, quarters, trend, lean: l };
     });
   };
 
@@ -797,7 +829,18 @@ export async function loadCheapGrowth(now: Date = new Date()): Promise<GrowthBoa
     coverage.finish = finishEstimate(group.map((s) => index.get(s)?.readAt ?? "").filter(Boolean), coverage.group - coverage.everRead, now.getTime(), await cooling(sql, NASDAQ, now));
   }
   const refused = await refusals(sql);
+  const accel = await loadAccelBoard(sql).catch(() => undefined);
+  const shownRows = [...new Map(GROWTH_ARMS.flatMap((a) => rowsFor(a.id)).map((r) => [r.symbol, r])).values()];
+  const rowCoverage = {
+    rows: shownRows.length,
+    withFigures: shownRows.filter((r) => r.facts).length,
+    withHeadlines: shownRows.filter((r) => (r.trend?.headlines.length ?? 0) > 0).length,
+    withShares: shownRows.filter((r) => r.trend?.dilution?.growth != null).length,
+    withMargins: shownRows.filter((r) => (r.trend?.margins.length ?? 0) > 0).length,
+  };
   return {
+    accel,
+    rowCoverage,
     registerId: GROWTH_RULE.registerId,
     day: latestRow?.slot ?? null,
     groupSize: latest?.members.length ?? 0,

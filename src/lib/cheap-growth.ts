@@ -160,7 +160,7 @@ function cell(row: Record<string, unknown> | null, key: string): number | null {
 
 /** `debt`: short-term debt (with the current part of long-term debt) plus long-term debt; a "--" beside a reported
  * cash figure counts as none. Null when the balance sheet has no cash figure for the quarter. */
-export type StatementQuarter = { end: string; revenue: number | null; cash: number | null; shortTerm: number | null; ocf: number | null; debt?: number | null };
+export type StatementQuarter = { end: string; revenue: number | null; cash: number | null; shortTerm: number | null; ocf: number | null; debt?: number | null; /** Gross profit, read since 2026-12-07 for the page's margin line; no arm reads it. */ grossProfit?: number | null };
 
 /** The quarterly statements answer, oldest quarter first. Null when the source has nothing for the company. */
 export function parseStatements(body: unknown): StatementQuarter[] | null {
@@ -176,7 +176,11 @@ export function parseStatements(body: unknown): StatementQuarter[] | null {
     return q;
   };
   const rev = rowOf(income, "Total Revenue");
-  for (const c of columns(income)) at(c.end).revenue = cell(rev, c.key);
+  const gross = rowOf(income, "Gross Profit");
+  for (const c of columns(income)) {
+    at(c.end).revenue = cell(rev, c.key);
+    at(c.end).grossProfit = cell(gross, c.key);
+  }
   const cash = rowOf(balance, "Cash and Cash Equivalents");
   const sti = rowOf(balance, "Short-Term Investments");
   const std = rowOf(balance, "Short-Term Debt / Current Portion of Long-Term Debt");
