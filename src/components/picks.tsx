@@ -6,6 +6,7 @@ import { Pill } from "@/components/ui/pill";
 import { PicksHistory } from "@/components/picks-history";
 import { RuleSweepTable } from "@/components/rule-sweep";
 import { StockFactsFor } from "@/components/stock-facts";
+import { TiltChip } from "@/components/tilt-chip";
 import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type PicksBoard, type PicksLoad } from "@/lib/picks.functions";
 import { PICKS_RULE, READINGS, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
@@ -170,6 +171,7 @@ function PickCard({ p, asOf, hit, ranked, now }: { p: BuyPick; asOf: string; hit
         )}
       </div>
       <StockFactsFor symbol={p.symbol} className="mt-2" />
+      <TiltChip symbol={p.symbol} className="mt-1" />
       <PickLean symbol={p.symbol} />
     </article>
   );
@@ -196,6 +198,7 @@ function AvoidTable({ rows, asOf, ranked }: { rows: AvoidPick[]; asOf: string; r
               <Readings readings={a.readings} side="avoid" />
             </div>
             <StockFactsFor symbol={a.symbol} className="mt-2" />
+            <TiltChip symbol={a.symbol} className="mt-1" />
           </div>
         </details>
       ))}
@@ -213,6 +216,7 @@ const NotLiveRow = ({ e }: { e: ListEntry }) => (
         On the list since {monthName(e.bought)}. Model score <span className="font-mono">{scoreText(e.score)}</span>, place <span className="font-mono">{placeText(e.place)}</span> among the stocks scored that month.
       </span>
       <StockFactsFor symbol={e.symbol} className="w-full" />
+      <TiltChip symbol={e.symbol} />
     </li>
   );
 
@@ -682,7 +686,7 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
                       const n = pickNow(p, since);
                       return (
                         <tr key={p.symbol} className={`border-t border-border ${hits[p.symbol] ? "text-down" : ""}`}>
-                          <td className="sticky left-0 bg-surface py-1.5 pr-2">{p.symbol}{hits[p.symbol] ? <span className="ml-1 font-sans">stop hit</span> : null}</td>
+                          <td className="sticky left-0 bg-surface py-1.5 pr-2">{p.symbol}{hits[p.symbol] ? <span className="ml-1 font-sans">stop hit</span> : null}<TiltChip symbol={p.symbol} className="ml-1" /></td>
                           <td className="px-2 py-1.5 text-right">{placeText(p.place)}</td>
                           <td className="px-2 py-1.5 text-right">{n ? price(n.last) : "–"}</td>
                           <td className="px-2 py-1.5 text-right">{n?.vsEntry == null ? "–" : signedPct(n.vsEntry)}</td>

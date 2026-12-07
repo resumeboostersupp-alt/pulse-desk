@@ -4,10 +4,13 @@
 //   coins:   Coinbase and Binance side by side, then the crypto readers (futures funding, options, fund flows, mood).
 //   others:  the volatility-index and Treasury readers where they have something to say.
 //   all:     futures positioning (CFTC), short-sale volume (FINRA) and recent filings (SEC), as on the Holdings page.
+//   backdrop (2026-12-07, backdrop.ts): the kept Fed, money-market, Fama-French, OECD, JODI, PortWatch and Treasury
+//            figures that bear on this kind of asset, and a stock's or fund's own factor tilt.
 // The readers are asked a plain question about the asset ("above today's price a week from now?"), so any chance
 // they give is the market's own, for that question only. Nothing here changes a prediction or a ranking.
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./outside/types.ts";
 import type { ExchangeStats } from "./outside/exchange-stats.ts";
+import type { BackdropItem } from "./backdrop.ts";
 
 export type AssetRead = Pick<OutsideRead, "id" | "source" | "url" | "label" | "value" | "detail" | "asOf"> & { chance: boolean };
 export type AssetContext = {
@@ -16,6 +19,8 @@ export type AssetContext = {
   exchanges: ExchangeStats | null;
   reads: AssetRead[];
   lines: Array<{ source: string; url: string; text: string }>;
+  /** The backdrop lines for this kind of asset (backdrop.ts); empty when they could not be read. */
+  backdrop: BackdropItem[];
   /** The question the readers were asked, in plain words. */
   asked: string | null;
   at: string;
@@ -64,10 +69,24 @@ type Deps = {
   readers?: OutsideReader[];
   stats?: (id: string, now: number) => Promise<ExchangeStats | null>;
   lines?: () => Promise<AssetContext["lines"]>;
+  backdrop?: (input: { kind: string; symbol: string; id: string; closes: Array<[string, number]> | null }) => Promise<BackdropItem[]>;
 };
 
+/** Daily closes as the page sends them: [YYYY-MM-DD, close] pairs with a positive close, at most 600 of the newest. */
+export function cleanCloses(raw: unknown): Array<[string, number]> | null {
+  if (!Array.isArray(raw)) return null;
+  const out: Array<[string, number]> = [];
+  for (const x of raw.slice(-600)) {
+    if (!Array.isArray(x)) continue;
+    const d = typeof x[0] === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x[0]) ? x[0] : null;
+    const c = typeof x[1] === "number" && Number.isFinite(x[1]) && x[1] > 0 ? x[1] : null;
+    if (d && c != null) out.push([d, c]);
+  }
+  return out.length ? out : null;
+}
+
 /** The context for one asset. Never throws; every part that fails is simply absent. */
-export async function loadAssetContext(input: { symbol: string; kind: string; name: string; price: number | null }, now: number = Date.now(), deps: Deps = {}): Promise<AssetContext> {
+export async function loadAssetContext(input: { symbol: string; kind: string; name: string; price: number | null; id?: string; closes?: unknown }, now: number = Date.now(), deps: Deps = {}): Promise<AssetContext> {
   const symbol = String(input.symbol ?? "").toUpperCase().replace(/[^A-Z0-9.=^-]/g, "").slice(0, 14);
   const kind = String(input.kind ?? "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 12);
   const name = String(input.name ?? "").replace(/[^\w .,&'()/-]/g, "").trim().slice(0, 80) || symbol;
@@ -81,10 +100,15 @@ export async function loadAssetContext(input: { symbol: string; kind: string; na
       const { holdingContext } = await import("@/lib/outside.server");
       return (await holdingContext(await getSql(), contextSymbol(symbol, kind), kind, name)).lines;
     });
-  const [exchanges, readLists, contextLines] = await Promise.all([
+  const id = String(input.id ?? symbol).toUpperCase().replace(/[^A-Z0-9.=^-]/g, "").slice(0, 14) || symbol;
+  const closes = kind === "equity" || kind === "fund" ? cleanCloses(input.closes) : null;
+  const backdrop =
+    deps.backdrop ?? (async (b: { kind: string; symbol: string; id: string; closes: Array<[string, number]> | null }) => (await import("./backdrop.server.ts")).loadAssetBackdrop(b));
+  const [exchanges, readLists, contextLines, backdropItems] = await Promise.all([
     kind === "crypto" ? capped(stats(symbol, now), 9000, null) : Promise.resolve(null),
     question ? Promise.all(readers.map((r) => capped(r(question, now), 12000, [] as OutsideRead[]))) : Promise.resolve([] as OutsideRead[][]),
     capped(lines(), 20000, [] as AssetContext["lines"]),
+    capped(backdrop({ kind, symbol, id, closes }), 10000, [] as BackdropItem[]),
   ]);
   const seen = new Set<string>();
   const reads: AssetRead[] = [];
@@ -95,5 +119,5 @@ export async function loadAssetContext(input: { symbol: string; kind: string; na
     seen.add(key);
     reads.push({ id: r.id, source: r.source, url: r.url, label: r.label, value: r.value, detail: r.detail, asOf: r.asOf, chance: r.chance != null });
   }
-  return { symbol, kind, exchanges, reads, lines: contextLines, asked: question && reads.some((r) => r.chance) ? question.title : null, at: new Date(now).toISOString() };
+  return { symbol, kind, exchanges, reads, lines: contextLines, backdrop: Array.isArray(backdropItems) ? backdropItems : [], asked: question && reads.some((r) => r.chance) ? question.title : null, at: new Date(now).toISOString() };
 }

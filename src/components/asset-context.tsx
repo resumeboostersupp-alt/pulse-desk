@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAssetContextView, type AssetContext as View } from "@/lib/asset-context.functions";
 import { venueGap, type VenueStats } from "@/lib/outside/exchange-stats";
+import { BackdropList } from "@/components/backdrop-strip";
+import { liveItems, spotFor, type LiveTick } from "@/lib/backdrop";
+import { UNTESTED_LINE } from "@/lib/factor-tilt";
+import { pythCoinIdFor, pythIdFor } from "@/lib/pyth-feeds";
+import { sharedStreamClient } from "@/lib/stream-client";
+import type { StreamQuote, StreamSource } from "@/lib/stream-hub";
 
 const num = (x: number | null, quote = "") => (x == null ? "–" : `${quote === "USD" ? "$" : ""}${x >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : x >= 1 ? x.toFixed(x >= 100 ? 2 : 3) : x.toPrecision(4)}`);
 const big = (x: number | null) => (x == null ? "–" : x >= 1e9 ? `${(x / 1e9).toFixed(2)} billion` : x >= 1e6 ? `${(x / 1e6).toFixed(1)} million` : Math.round(x).toLocaleString("en-US"));
@@ -73,20 +79,65 @@ function Exchanges({ view }: { view: View }) {
   );
 }
 
+/**
+ * The newest tick of one streamed symbol from Pyth and from its own venue (Yahoo or Coinbase), kept apart, repainted
+ * at most once a second. Watching adds the symbol to the page's one shared stream; nothing else is asked.
+ */
+function useSidedTicks(source: StreamSource, id: string | null): { pyth: LiveTick | null; venue: LiveTick | null } {
+  const [state, setState] = useState<{ pyth: LiveTick | null; venue: LiveTick | null }>({ pyth: null, venue: null });
+  useEffect(() => {
+    const client = sharedStreamClient();
+    setState({ pyth: null, venue: null });
+    if (!client || !id) return;
+    let next = { pyth: null as LiveTick | null, venue: null as LiveTick | null };
+    let timer = 0;
+    const take = (q: StreamQuote | null) => {
+      if (!q || !(q.price > 0)) return;
+      const t = { price: q.price, asOf: q.asOf, source: q.source };
+      next = q.source === "pyth" ? { ...next, pyth: t } : { ...next, venue: t };
+      if (!timer)
+        timer = window.setTimeout(() => {
+          timer = 0;
+          setState(next);
+        }, 1_000);
+    };
+    take(client.latest(source, id));
+    const stop = client.watch(source, id, take);
+    return () => {
+      window.clearTimeout(timer);
+      stop();
+    };
+  }, [source, id]);
+  return state;
+}
+
+/** The live part of the backdrop: Pyth's price and time, Pyth against Coinbase for a coin, the basis for gold and silver futures. */
+function LiveBackdrop({ kind, symbol, streamId, price }: { kind: string; symbol: string; streamId: string; price: number | null | undefined }) {
+  const source: StreamSource = kind === "crypto" ? "coinbase" : "yahoo";
+  const pythCarries = kind === "crypto" ? pythCoinIdFor(streamId) != null : pythIdFor(streamId) != null;
+  const own = useSidedTicks(source, pythCarries ? streamId : null);
+  const spotId = kind === "futures" ? spotFor(symbol) : null;
+  const spot = useSidedTicks("yahoo", spotId);
+  const items = liveItems({ kind, symbol, pythCarries, pyth: own.pyth, venue: own.venue, spot: spot.pyth, spotName: spotId === "XAUUSD=X" ? "gold" : spotId === "XAGUSD=X" ? "silver" : null, future: price != null && price > 0 ? price : null });
+  return <BackdropList items={items} />;
+}
+
 /** Everything the site's outside sources say about one asset, on its own page. Context only. */
-export function AssetContext({ symbol, kind, name, price }: { symbol: string; kind: string; name: string; price: number | null | undefined }) {
+export function AssetContext({ symbol, kind, name, price, id, streamId, closes }: { symbol: string; kind: string; name: string; price: number | null | undefined; id?: string; streamId?: string; /** Stocks and funds: the open chart's daily closes; undefined while the chart loads, null when it has none. */ closes?: Array<[string, number]> | null }) {
   const fetchView = useServerFn(loadAssetContextView);
   const [view, setView] = useState<View | null | undefined>(undefined);
   // The price only shapes the question put to the readers; the first usable one is enough, so a ticking price does not re-ask.
   const asked = useRef<string | null>(null);
-  const ready = price != null && price > 0;
+  // A stock or fund waits for its chart's closes (for its factor tilt); other kinds need none.
+  const needsCloses = kind === "equity" || kind === "fund";
+  const ready = price != null && price > 0 && (!needsCloses || closes !== undefined);
   useEffect(() => {
     const key = `${kind}:${symbol}`;
     if (!ready || asked.current === key) return;
     asked.current = key;
     let alive = true;
     setView(undefined);
-    fetchView({ data: { symbol, kind, name, price: price as number } })
+    fetchView({ data: { symbol, kind, name, price: price as number, id: id ?? symbol, closes: needsCloses ? closes ?? null : null } })
       .then((v) => alive && setView(v))
       .catch(() => alive && setView(null));
     return () => {
@@ -96,7 +147,7 @@ export function AssetContext({ symbol, kind, name, price }: { symbol: string; ki
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchView, symbol, kind, name, ready]);
 
-  const empty = view && !view.exchanges && view.reads.length === 0 && view.lines.length === 0;
+  const empty = view && !view.exchanges && view.reads.length === 0 && view.lines.length === 0 && !view.backdrop?.length;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">What outside sources say</h2>
@@ -132,6 +183,14 @@ export function AssetContext({ symbol, kind, name, price }: { symbol: string; ki
           ))}
         </ul>
       )}
+      <div className="mt-4 border-t border-border pt-3">
+        <h3 className="text-sm font-semibold">Backdrop</h3>
+        {view === undefined && <p className="mt-1 text-xs text-muted">Reading the kept figures…</p>}
+        {view && !view.backdrop?.length && <p className="mt-1 text-xs text-muted">No kept figure bears on this kind of asset yet.</p>}
+        {view && view.backdrop?.length > 0 && <BackdropList items={view.backdrop} className="mt-2" />}
+        <LiveBackdrop kind={kind} symbol={symbol} streamId={streamId ?? id ?? symbol} price={price} />
+        <p className="mt-2 text-xs text-muted">{UNTESTED_LINE} Each line names its source and date; "–" means the site does not have that figure. The live price above stays live.</p>
+      </div>
       <p className="mt-3 text-xs text-muted">
         {view?.asked ? `Where a source gives a chance, it is that market's own answer to: "${view.asked}" ` : ""}Facts and other markets' prices, shown as they are. None is used by any rule or ranking here, and none has been tested on this site as a sign of where the price goes. Not advice.
       </p>

@@ -25,6 +25,8 @@ import { PriceTarget } from "@/components/price-target";
 import { StockFactsCard } from "@/components/stock-facts";
 import { EarningsOutlook, NoEarnings } from "@/components/earnings-outlook";
 import { AssetContext } from "@/components/asset-context";
+import { BackdropStrip } from "@/components/backdrop-strip";
+import { TiltChip } from "@/components/tilt-chip";
 import { EntryOpenClose } from "@/components/entry-open-close";
 import { EntrySpread } from "@/components/entry-spread";
 import { EntryEarnings } from "@/components/entry-earnings";
@@ -789,6 +791,13 @@ export function Desk() {
   const livePrice = selected ? (board?.find((row) => row.id === selected.id)?.price ?? series?.price ?? null) : null;
   // The header follows the board as it streams; before anything is known it shows "–", never 0.00 (audit M1, M2).
   const headPrice = livePrice != null && livePrice > 0 ? livePrice : selected && selected.price > 0 ? selected.price : null;
+  // The open chart's daily closes, for a stock's or fund's factor tilt on its backdrop (undefined while the chart loads).
+  const chartCloses = useMemo<Array<[string, number]> | null | undefined>(() => {
+    if (!selected || selected.kind !== "equity") return null;
+    if (series && series.id === selected.id) return series.bars.filter((b) => Number.isFinite(b.c) && b.c > 0).slice(-600).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.c] as [string, number]);
+    // No chart for this one (its history failed): the backdrop goes ahead with the stored tilt.
+    return seriesError && !loadingSeries ? null : undefined;
+  }, [selected, series, loadingSeries, seriesError]);
   const headChange = selected ? (board?.find((row) => row.id === selected.id)?.change ?? series?.change ?? (selected.price > 0 ? selected.change : null)) : null;
   const status = useMemo(() => {
     if (!series || !selected || series.id !== selected.id) return null;
@@ -1105,9 +1114,13 @@ export function Desk() {
         ) : tab === "politics" ? (
           <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsGroups data={politics} /></div><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><PoliticsSweep2Card /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
         ) : tab === "picks" ? (
-          <Picks />
+          <>
+            <BackdropStrip />
+            <Picks />
+          </>
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the board…</p>}>
+            <BackdropStrip />
             <div className="mb-4"><ExplosiveBoard onOpen={openBreakout} /></div>
             <div className="mb-4"><DriversBoard list="explosive" onOpen={openBreakout} /></div>
             <div className="mb-4"><SqueezeWatch list="explosive" onOpen={openBreakout} /></div>
@@ -1117,7 +1130,7 @@ export function Desk() {
             <div className="mt-4"><TrialsSweep2Card /></div>
           </Suspense>
         ) : tab === "cheap" ? (
-          <><CheapStocks /><div className="mt-4"><Suspense fallback={null}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
+          <><BackdropStrip /><CheapStocks /><div className="mt-4"><Suspense fallback={null}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
             <BigCallsToday />
@@ -1130,6 +1143,7 @@ export function Desk() {
           </>
         ) : tab === "live" ? null : tab === "screener" ? (
           <>
+          <BackdropStrip />
           <div className="mb-4"><Suspense fallback={null}><BreakoutWatchlist onOpen={openBreakout} /></Suspense></div>
           <Screener
             result={screener}
@@ -1143,6 +1157,7 @@ export function Desk() {
           </>
         ) : tab === "holdings" ? (
           <>
+          <BackdropStrip />
           {holdingNote && <p className="mb-3 text-sm text-down">{holdingNote}</p>}
           <HoldingsPage
             holdings={holdings}
@@ -1184,6 +1199,8 @@ export function Desk() {
         ) : tab === "record" ? (
           <RecordPage record={record} />
         ) : tab === "setups" ? (
+          <>
+          <BackdropStrip />
           <Setups
             setups={setups}
             error={setupError}
@@ -1197,6 +1214,7 @@ export function Desk() {
               setTab("markets");
             }}
           />
+          </>
         ) : tab === "board" ? (
           <BoardTab onOpen={(symbol, name, kind) => openMarket({ id: symbol, symbol, name: name ?? symbol, kind: kind as Quote["kind"], price: 0, change: 0 })} />
         ) : tab === "report" ? (
@@ -1412,7 +1430,7 @@ export function Desk() {
                     </>
                   )}
                   <div className="mb-4">
-                    <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} />
+                    <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} id={selected.id} streamId={selected.kind === "crypto" ? selected.id : (selected.feed ?? selected.id)} closes={chartCloses} />
                   </div>
                   {(selected.kind === "futures" || selected.kind === "fx") && (
                     <div className="mb-4">
@@ -3140,6 +3158,7 @@ function Screener({ result, onOpen }: { result: ScreenerResult | null; onOpen: (
                               {volumeOf.has(row.symbol) && <span className="rounded border border-primary/40 px-1 text-primary">{volumeOf.get(row.symbol)!.toFixed(1)}× volume</span>}
                               <span className="rounded border border-border px-1">5d {Number.isFinite(row.ret5) ? signed(row.ret5, 0) : "–"}</span>
                               <span className="rounded border border-border px-1">20d {Number.isFinite(row.ret20) ? signed(row.ret20, 0) : "–"}</span>
+                              <TiltChip symbol={row.symbol} className="!px-1 !py-0" focusable={false} />
                             </span>
                           </span>
                         </button>
@@ -5751,7 +5770,7 @@ function BuyStatus({
                     </span>
                     <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
                   </button>
-                  <SetupFacts s={s} />
+                  <SetupFacts s={s} />{s.kind === "equity" && <TiltChip symbol={s.symbol} className="mb-1" />}
                 </li>
               ))}
             </ul>
@@ -5778,7 +5797,7 @@ function BuyStatus({
                   </span>
                   <span className="font-mono text-xs text-muted">{s.last ? s.last.toFixed(2) : ""}</span>
                 </button>
-                <SetupFacts s={s} />
+                <SetupFacts s={s} />{s.kind === "equity" && <TiltChip symbol={s.symbol} className="mb-1" />}
               </li>
             ))}
           </ul>
@@ -5839,7 +5858,7 @@ function Setups({
                     <span className="font-mono text-sm">{s.symbol}</span>
                     <span className="text-xs text-muted">{s.name}</span>
                   </button>
-                  <SetupFacts s={s} />
+                  <SetupFacts s={s} />{s.kind === "equity" && <TiltChip symbol={s.symbol} className="mb-1" />}
                 </li>
               ))}
             </ul>
@@ -5935,6 +5954,7 @@ function SetupGroup({
               </span>
             </button>
             <SetupFacts s={s} className="px-4 pb-3" />
+            {s.kind === "equity" && <TiltChip symbol={s.symbol} className="mx-4 mb-3" />}
           </li>
         ))}
       </ul>

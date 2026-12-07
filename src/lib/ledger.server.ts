@@ -1163,6 +1163,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "fed money": async (until) => (await import("@/lib/fed-money.server")).collectFedMoney({ sql, budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 5_000)) }),
     // The What works tab's factor returns: the Ken French library's four factor files, at most once a day.
     "french factors": async (until) => (await import("@/lib/fed-money.server")).collectFrenchFactors({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 5_000)) }),
+    // The picker rows' factor-tilt chips (backdrop.server.ts, 2026-12-07): each stock's two years of daily closes from
+    // Yahoo's spark feed regressed on the kept factor files, one cycle a day spread over as many runs as it needs.
+    "factor tilts": async (until) => (await import("@/lib/backdrop.server")).collectFactorTilts({ sql, budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 3_000)) }),
     "store stats": () => storeStats(sql),
     // Global macro (global-macro.server.ts, 2026-12-07): OECD leading indicators, IMF PortWatch chokepoints and JODI oil;
     // each asks its host only when its kept copy is stale (OECD and JODI daily at most, PortWatch every 12 hours).

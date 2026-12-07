@@ -124,6 +124,7 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "model-portfolio-refusal": { source: "Yahoo prices for the model portfolio", rule: "day", connections: ["yahoo-chart"] },
   "exploder-forward-refusal": { source: "Yahoo prices for the sharp-rise record", rule: "day", connections: ["yahoo-chart"] },
   "price-target-refusal": { source: "Yahoo prices for the price target", rule: "day", connections: ["yahoo-chart"] },
+  "factor-tilt-refusal": { source: "Yahoo prices for the factor tilts (picker chips)", rule: "day", connections: ["yahoo-chart"] },
   "weather-forward-refusals": { source: "Weather forecast readers", rule: "manual", connections: ["nws", "open-meteo"] },
   "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"] },
   "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
@@ -382,6 +383,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:fed-nyfed-money": D4, "feed:fed-board-h41-h8": D10, "feed:french-factors": D40,
   // global macro, 2026-12-07: OECD and JODI refreshed daily at most (monthly data), PortWatch every 12 hours (weekly data)
   "feed:oecd-macro": D4, "feed:imf-portwatch": D4, "feed:jodi-oil": D4,
+  // the picker chips' factor tilts, 2026-12-07: one cycle a day (collector step "factor tilts")
+  "feed:factor-tilts": D4,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

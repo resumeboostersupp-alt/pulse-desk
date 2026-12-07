@@ -95,8 +95,8 @@ const unfinishedDay = (now: Date): string | null => {
 
 type SparkSeries = { days: string[]; closes: number[] };
 
-/** Daily closes with their dates, twenty symbols a request, five requests at a time. Throws Refused. */
-async function sparkSeries(symbols: string[], range: string): Promise<Map<string, SparkSeries>> {
+/** Daily closes with their dates, twenty symbols a request, five requests at a time. Throws Refused. Also read by the factor tilts (backdrop.server.ts), one request at a time. */
+export async function sparkSeries(symbols: string[], range: string): Promise<Map<string, SparkSeries>> {
   const out = new Map<string, SparkSeries>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));

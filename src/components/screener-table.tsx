@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { LiveQuote } from "@/components/ui/live-quote";
+import { TiltChip } from "@/components/tilt-chip";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { useAfterHoursMap } from "@/components/after-hours";
@@ -200,6 +201,7 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
                   </button>
                   {/* The price now, from the shared stream, once it has a tick for a row on screen (the scan's figures stay as of its close). */}
                   <LiveQuote id={l.symbol} kind="equity" prefix="$" className="mt-0.5 text-[10px]" />
+                  <TiltChip symbol={l.symbol} className="mt-0.5" />
                 </td>
                 <td className={`px-2 ${tone(l.ret1)}`}>{signed(l.ret1)}</td>
                 <td className="px-2">{num(l.z) ? `${Math.abs(l.z).toFixed(1)}×` : DASH}</td>
