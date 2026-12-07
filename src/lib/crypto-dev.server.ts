@@ -410,17 +410,33 @@ async function historyResults(): Promise<CryptoDevView["history"]> {
 
 /** Headline counts and tone per coin from the news pipeline's store (CoinDesk, The Block, Decrypt and the rest). */
 export async function newsByCoin(sql: Sql, now: number): Promise<Record<string, NonNullable<CoinDevRow["news"]>>> {
+  // Headlines are tagged again here with today's coin names (news-pipeline.ts tagCoins), so stories stored before a
+  // coin's name was known still count: every crypto-lane story of 30 days, and any other story that named a coin.
   const out: Record<string, NonNullable<CoinDevRow["news"]>> = {};
-  const since30 = new Date(now - 30 * DAY).toISOString(), since7 = new Date(now - 7 * DAY).toISOString(), since14 = new Date(now - 14 * DAY).toISOString();
-  const counts = await sql<{ coin: string; s7: number; s30: number; last: string | null }>`select c as coin, count(distinct cluster) filter (where coalesce(published, fetched) > ${since7}::timestamptz)::int as s7, count(distinct cluster)::int as s30, max(coalesce(published, fetched))::text as last from news_items, unnest(coins) as c where fetched > ${since30}::timestamptz and cardinality(coins) > 0 group by c`;
-  const titles = await sql<{ coin: string; title: string; url: string; at: string }>`select c as coin, title, url, coalesce(published, fetched)::text as at from news_items, unnest(coins) as c where fetched > ${since14}::timestamptz and cardinality(coins) > 0 order by coalesce(published, fetched) desc limit 4000`;
+  const since30 = new Date(now - 30 * DAY).toISOString();
+  const rows = await sql<{ title: string; snippet: string | null; lane: string; cluster: string; url: string; at: string }>`select title, snippet, lane, cluster, url, coalesce(published, fetched)::text as at from news_items where fetched > ${since30}::timestamptz and (lane = 'crypto' or cardinality(coins) > 0) order by coalesce(published, fetched) desc limit 20000`;
+  const { tagCoins } = await import("./news-pipeline.ts");
   const { toneV2 } = await import("./headline-tone-v2.ts");
-  const byCoin = new Map<string, Array<{ title: string; url: string; date: string }>>();
-  for (const t of titles) byCoin.set(t.coin, [...(byCoin.get(t.coin) ?? []), { title: t.title, url: t.url, date: new Date(t.at).toISOString() }]);
-  for (const c of counts) {
-    const tone = toneV2(byCoin.get(c.coin) ?? [], new Date(now).toISOString(), 14);
-    out[c.coin] = { stories7: Number(c.s7) || 0, stories30: Number(c.s30) || 0, tone: tone.label, toneCount: tone.count, last: c.last ? new Date(c.last).toISOString() : null };
+  const byCoin = new Map<string, { c7: Set<string>; c30: Set<string>; last: string | null; titles: Array<{ title: string; url: string; date: string }> }>();
+  for (const r of rows) {
+    const t = Date.parse(r.at);
+    if (!Number.isFinite(t)) continue;
+    for (const coin of tagCoins(`${r.title} ${r.snippet ?? ""}`, r.lane as Parameters<typeof tagCoins>[1])) {
+      const b = byCoin.get(coin) ?? { c7: new Set<string>(), c30: new Set<string>(), last: null, titles: [] };
+      b.c30.add(r.cluster);
+      if (now - t <= 7 * DAY) b.c7.add(r.cluster);
+      const iso = new Date(t).toISOString();
+      if (!b.last || iso > b.last) b.last = iso;
+      if (now - t <= 14 * DAY) b.titles.push({ title: r.title, url: r.url, date: iso });
+      byCoin.set(coin, b);
+    }
   }
+  for (const [coin, b] of byCoin) {
+    const tone = toneV2(b.titles, new Date(now).toISOString(), 14);
+    out[coin] = { stories7: b.c7.size, stories30: b.c30.size, tone: tone.label, toneCount: tone.count, last: b.last };
+  }
+  // A coin no story named in 30 days has 0, not a gap, once the news store answered at all.
+  if (rows.length) for (const p of CRYPTO_PROJECTS) out[p.coin] ??= { stories7: 0, stories30: 0, tone: "–", toneCount: 0, last: null };
   return out;
 }
 

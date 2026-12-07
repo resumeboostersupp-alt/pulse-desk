@@ -137,6 +137,12 @@ test("coins: names anywhere; ambiguous names and bare tickers only in the crypto
   assert.deepEqual(tagCoins("Avalanche warning for the Alps", "regulator"), []);
   assert.deepEqual(tagCoins("Avalanche and SOL rally", "crypto"), ["AVAX", "SOL"]);
   assert.deepEqual(tagCoins("Fund buys $SOL", "markets"), ["SOL"]);
+  // Every coin on the Crypto tab, with ordinary words kept to the crypto lane (2026-12-07).
+  assert.deepEqual(tagCoins("Zcash rallies as privacy coins climb", "markets"), ["ZEC"]);
+  assert.deepEqual(tagCoins("Bitcoin Cash upgrade goes live", "crypto"), ["BCH"]);
+  assert.deepEqual(tagCoins("Blue sky over Near the Curve of the river", "markets"), []);
+  assert.deepEqual(tagCoins("Curve and Sky governance votes pass", "crypto"), ["SKY", "CRV"]);
+  assert.deepEqual(tagCoins("Hedera and Arbitrum see record activity", "markets"), ["HBAR", "ARB"]);
 });
 
 test("event kinds by fixed rules, with the regulator exceptions", () => {

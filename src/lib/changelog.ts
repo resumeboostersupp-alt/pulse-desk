@@ -14,6 +14,7 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "The Crypto tab's developer section now ranks the coins by how much work goes into their public code: overall (the coding activity score), commits, people coding, work done (pull requests merged and issues closed), or fastest growing. Each line shows the coin's rank, a bar and the figures behind it, and every row of the table carries its overall rank. It ranks the code, not the price: the registered test found coding activity does not reliably call the price." },
       { kind: "fix", text: "The pull requests column said \"in\" for merged ones; it now says \"merged\"." },
       { kind: "data", text: "Developer figures are kept fresher: every coin's commits are read again daily (they were every 3 days), and stars, pull requests, issues and releases every 2 days (they were weekly). The table's header says when the oldest and newest figures were read." },
+      { kind: "fix", text: "The news column was empty for 37 of 43 coins: the headline reader only knew about 20 coins by name. It now knows every coin on the Crypto tab (ordinary words like Curve, Sky or Near only count in crypto news), stories already stored are counted under the new names too, and a coin no story named shows 0 instead of a dash. A Bitcoin Cash story no longer also counts as a Bitcoin story." },
     ],
   },
   {
