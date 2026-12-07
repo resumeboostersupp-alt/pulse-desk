@@ -235,3 +235,22 @@ test("the log keeps one entry a day for 90 days, and says since when an item has
   const old = Array.from({ length: 120 }, (_, i) => ({ at: new Date(Date.parse("2026-12-04T13:40:00Z") - (i + 1) * 86400_000).toISOString(), level: "green" as const, red: [], amber: [] }));
   assert.equal(appendLog(old, today).length, 90);
 });
+
+test("price feeds: thinly quoted currency pairs are reported apart, not counted as a late feed", () => {
+  const f = healthy();
+  const at = Date.parse("2026-12-07T13:00:00Z"); // Monday, currencies trading
+  f.feeds!.board = {
+    at,
+    rows: [
+      ...["EUR", "JPY", "GBP", "AUD", "EURGBP", "MXN"].map((s) => ({ id: s, symbol: s, kind: "fx" as const, asOf: at - 60_000 })),
+      ...["AFN", "ALL", "AMD", "USDKZT", "EUR/NGN"].map((s) => ({ id: s, symbol: s, kind: "fx" as const, asOf: at - 9 * 3600_000 })),
+    ],
+  };
+  const fx = judgeDaily(f).items.find((i) => i.id === "feed-board-fx")!;
+  assert.equal(fx.level, "green");
+  assert.match(fx.text, /6 on time, 0 late, 0 with no trade time\. Not counted: 5 thinly quoted pairs/);
+  // A liquid pair that is late still counts.
+  f.feeds!.board.rows[0] = { ...f.feeds!.board.rows[0], asOf: at - 9 * 3600_000 };
+  f.feeds!.board.rows[1] = { ...f.feeds!.board.rows[1], asOf: at - 9 * 3600_000 };
+  assert.equal(judgeDaily(f).items.find((i) => i.id === "feed-board-fx")!.level, "red");
+});

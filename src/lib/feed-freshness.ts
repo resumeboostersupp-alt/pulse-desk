@@ -27,6 +27,25 @@ export const ON_TIME_MS: Record<PriceKind, number> = {
   // Yahoo's futures and many world index prints are delayed 10 to 20 minutes by the exchanges.
   futures: 30 * 60_000,
 };
+/**
+ * Currencies Yahoo quotes continuously while the currency market trades (the G10, then the liquid emerging ones). A pair
+ * with any other currency is quoted irregularly by the source (Afghan afghani: hours apart; Albanian lek: days apart,
+ * read 2026-12-07), so the daily check reports those pairs apart instead of counting them as a late feed. Pages still
+ * show each quote's own age.
+ */
+export const LIQUID_FX: ReadonlySet<string> = new Set([
+  "USD", "EUR", "JPY", "GBP", "CHF", "AUD", "NZD", "CAD", "SEK", "NOK", "DKK",
+  "HKD", "SGD", "CNY", "CNH", "MXN", "ZAR", "TRY", "PLN", "HUF", "CZK", "INR", "KRW", "BRL", "ILS", "THB", "TWD", "IDR", "PHP", "MYR",
+]);
+
+/** Whether a currency pair (symbol "AFN" against the dollar, "EURGBP", "EUR/USD") has a currency outside LIQUID_FX. */
+export function thinFxPair(symbol: string | null | undefined): boolean {
+  const letters = (symbol ?? "").toUpperCase().replace(/[^A-Z]/g, "");
+  if (!letters || letters.length % 3 !== 0) return false;
+  for (let i = 0; i < letters.length; i += 3) if (!LIQUID_FX.has(letters.slice(i, i + 3))) return true;
+  return false;
+}
+
 /** A print this new is called live. */
 export const LIVE_MS = 2 * 60_000;
 

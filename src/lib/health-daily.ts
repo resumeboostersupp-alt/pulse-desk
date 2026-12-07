@@ -7,7 +7,7 @@ import { noteState } from "./collector-budget.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
 import type { Pause, SourceWatch } from "./source-watch.ts";
-import { priceAge, type PriceKind } from "./feed-freshness.ts";
+import { priceAge, thinFxPair, type PriceKind } from "./feed-freshness.ts";
 
 export type Level = "green" | "amber" | "red";
 export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs";
@@ -161,7 +161,10 @@ export function judgeFeeds(feeds: FeedFacts | undefined, now: number): DailyItem
     const ageH = (now - b.at) / 3600_000;
     add("feed-board", ageH > FEED_BOARD_AMBER_HOURS ? "amber" : "green", `The price board was last read ${ageText(ageH)} ago${ageH > FEED_BOARD_AMBER_HOURS ? " (it is read when someone opens a price tab)" : ""}; ${b.rows.length} quotes were stored.`);
     for (const kind of ["equity", "crypto", "fx", "futures"] as PriceKind[]) {
-      const rows = b.rows.filter((r) => r.kind === kind);
+      const all = b.rows.filter((r) => r.kind === kind);
+      // Thinly quoted currency pairs are reported apart: the source quotes them hours or days apart by nature.
+      const thin = kind === "fx" ? all.filter((r) => thinFxPair(r.symbol)) : [];
+      const rows = thin.length ? all.filter((r) => !thinFxPair(r.symbol)) : all;
       if (!rows.length) continue;
       const states = rows.map((r) => ({ r, a: priceAge(r.asOf, kind, b.at, r.symbol) }));
       const late = states.filter((x) => x.a.state === "late");
@@ -171,7 +174,7 @@ export function judgeFeeds(feeds: FeedFacts | undefined, now: number): DailyItem
       const enough = rows.length >= FEED_MIN_ROWS;
       const level: Level = enough && lateShare >= FEED_LATE_RED ? "red" : (enough && lateShare >= FEED_LATE_AMBER) || (late.length > 0 && !enough) || unknownShare > FEED_UNKNOWN_AMBER ? "amber" : "green";
       const names = late.slice(0, 3).map((x) => x.r.symbol).join(", ");
-      const text = `${FEED_KIND_NAME[kind]} quotes at the last read: ${rows.length - late.length - unknown.length} on time, ${late.length} late${late.length ? ` (${names}${late.length > 3 ? " and others" : ""})` : ""}, ${unknown.length} with no trade time.`;
+      const text = `${FEED_KIND_NAME[kind]} quotes at the last read: ${rows.length - late.length - unknown.length} on time, ${late.length} late${late.length ? ` (${names}${late.length > 3 ? " and others" : ""})` : ""}, ${unknown.length} with no trade time.${thin.length ? ` Not counted: ${thin.length} thinly quoted pairs, which the source updates hours or days apart.` : ""}`;
       add(`feed-board-${kind}`, level, text);
     }
   }

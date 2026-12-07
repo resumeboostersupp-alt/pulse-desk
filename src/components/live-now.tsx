@@ -257,9 +257,13 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
   const ts = termStructure(prices.get("^VIX")?.price, prices.get("^VIX3M")?.price);
   const pc = data?.flow?.putCall;
   const spark = data?.intraday.data?.sectors ?? {};
+  // One source for both sides of "Day": live changes when SPY has a live price, the stored intraday sparks otherwise
+  // (accuracy round 2: a stored sector change was being set against SPY's live change).
+  const spyLive = prices.get("SPY")?.change ?? null;
+  const useLive = spyLive != null && Number.isFinite(spyLive);
   const rot = rotation(
-    SECTORS.map((s) => ({ id: s.id, label: s.label, today: prices.get(s.id)?.change ?? spark[s.id]?.today ?? null, five: spark[s.id]?.five ?? null })),
-    { today: prices.get("SPY")?.change ?? spark.SPY?.today ?? null, five: spark.SPY?.five ?? null },
+    SECTORS.map((s) => ({ id: s.id, label: s.label, today: (useLive ? prices.get(s.id)?.change : spark[s.id]?.today) ?? null, five: spark[s.id]?.five ?? null })),
+    { today: useLive ? spyLive : spark.SPY?.today ?? null, five: spark.SPY?.five ?? null },
   );
   const cell = (label: string, value: React.ReactNode, sub: React.ReactNode) => (
     <div className="min-w-0 bg-surface px-3 py-2">

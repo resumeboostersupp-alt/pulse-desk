@@ -97,3 +97,11 @@ test("world indexes are judged by their own exchange's session, not by US future
   assert.equal(indexTradingNow(INDEX_SESSIONS["^N225"], Date.parse("2026-12-09T02:45:00Z")), false);
   assert.equal(indexTradingNow(INDEX_SESSIONS["^N225"], Date.parse("2026-12-09T01:00:00Z")), true);
 });
+
+test("thin currency pairs: any currency outside the liquid set", async () => {
+  const { thinFxPair } = await import("./feed-freshness.ts");
+  for (const s of ["EUR", "EUR/USD", "EURGBP", "USDMXN", "JPY=X", "CNH"]) assert.equal(thinFxPair(s), false, s);
+  for (const s of ["AFN", "ALL", "USDAMD", "EUR/NGN", "KZT"]) assert.equal(thinFxPair(s), true, s);
+  assert.equal(thinFxPair(""), false);
+  assert.equal(thinFxPair(null), false);
+});
