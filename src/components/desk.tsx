@@ -35,6 +35,7 @@ import { OptionsActivity } from "@/components/options-activity";
 import { BigCallsToday, OptionsFlowCard } from "@/components/options-flow";
 import { OptionsLeanCard, OptionsLeanTabEvidence } from "@/components/options-lean";
 import { SentimentCard, SentimentToday } from "@/components/sentiment";
+import { SentimentGauges } from "@/components/sentiment-gauges";
 import { CatalystCalendar, StockCatalystsCard } from "@/components/catalysts";
 import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
@@ -1017,6 +1018,7 @@ export function Desk() {
         {tab === "today" && <div className="mt-4"><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></div>}
         {tab === "today" && <div className="mt-4"><CatalystCalendar /></div>}
         {tab === "today" && <div className="mt-4"><TodaySweep2Card /></div>}
+        {tab === "today" && <SentimentGauges compact />}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
@@ -1163,6 +1165,7 @@ export function Desk() {
             <OptionsActivity />
             <OptionsLeanTabEvidence />
             <SentimentToday />
+            <SentimentGauges />
             <div className="mt-4"><OptionsSweepCard /></div>
             <div className="mt-4"><OptionsSweep2Card /></div>
           </>

@@ -7,6 +7,7 @@ import { pctPlace } from "@/lib/ordinal";
 import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
 import { cellText, HEAVY_DTC, LIGHT_DTC, optionsStatus, SENTIMENT_RULE, SENTIMENT_TEST_ID, TWO_FACTORS, UNTESTED, USUAL_MIN_DAYS, type SentimentRow } from "@/lib/sentiment";
+import { matchText } from "@/lib/headline-tone-v2";
 import { loadSentimentBadgeSet, loadSentimentCardView, loadSentimentTodayView, type SentimentCardView, type SentimentEvidence, type SentimentSet, type SentimentTodayView } from "@/lib/sentiment.functions";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -170,6 +171,38 @@ export function SentimentCard({ symbol }: { symbol: string }) {
                 </li>
               ))}
             </ul>
+          )}
+          {(view.v2 || view.accel) && (
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {view.v2 && (
+                <Factor
+                  name="Headline tone v2"
+                  value={view.v2.label}
+                  detail={view.v2.count ? `Mean ${ok(view.v2.mean) ? (view.v2.mean >= 0 ? "+" : "") + view.v2.mean.toFixed(2) : "–"} per headline over ${view.v2.count} distinct headlines (${view.v2.good} good, ${view.v2.bad} bad${view.v2.duplicates ? `; ${view.v2.duplicates} syndicated copies counted once` : ""}). Reads negation ("fails to beat" is bad). Hover a headline below for its words.` : "No headline in the window."}
+                  status={`${view.v2Tallies?.tone ? `${view.v2Tallies.tone.note} ` : ""}${UNTESTED}`}
+                />
+              )}
+              {view.accel && (
+                <Factor
+                  name="Attention acceleration"
+                  value={view.accel.label}
+                  detail={ok(view.accel.z) ? `Today ${whole(view.accel.today)} headlines against a usual ${view.accel.usual?.toFixed(1)} (z ${view.accel.z.toFixed(1)}); last 5 days read ${ok(view.accel.trend5) ? (view.accel.trend5 >= 0 ? "+" : "") + view.accel.trend5.toFixed(1) : "–"} against usual. Acceleration, not level.` : (view.accel.why ?? "–")}
+                  status={`${view.v2Tallies?.accel ? `${view.v2Tallies.accel.note} ` : ""}${UNTESTED}`}
+                />
+              )}
+            </div>
+          )}
+          {view.v2 && view.v2.headlines.length > 0 && (
+            <Fold summary="Tone v2 by headline" hint="matched words on hover" className="mt-2" inset>
+              <ul className="space-y-1 text-xs">
+                {view.v2.headlines.map((h) => (
+                  <li key={h.url + h.title} className="flex gap-2" title={matchText(h.matches)}>
+                    <span className={`w-6 shrink-0 text-right font-mono ${h.score > 0 ? "text-up" : h.score < 0 ? "text-down" : "text-muted"}`}>{h.score > 0 ? `+${h.score}` : h.score}</span>
+                    <a href={h.url} target="_blank" rel="noreferrer noopener" className="min-w-0 truncate hover:underline">{h.title}</a>
+                  </li>
+                ))}
+              </ul>
+            </Fold>
           )}
           <SentimentMethod evidence={view.evidence} />
         </>

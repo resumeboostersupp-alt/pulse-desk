@@ -49,6 +49,7 @@ const FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/model-portfolio-monthly-results.ts": () => import("./model-portfolio-monthly-results.ts"),
   "src/lib/onchain-atlas-results.ts": () => import("./onchain-atlas-results.ts"),
   "src/lib/options-lean-results.ts": () => import("./options-lean-results.ts"),
+  "src/lib/sentiment-gauges-results.ts": () => import("./sentiment-gauges-results.ts"),
   "src/lib/explosive-results.ts": () => import("./explosive-results.ts"),
   "src/lib/explosive-v2-results.ts": () => import("./explosive-v2-results.ts"),
   "src/lib/explosive-lifecycle-results.ts": () => import("./explosive-lifecycle-results.ts"),

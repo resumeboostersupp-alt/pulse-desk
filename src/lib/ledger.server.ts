@@ -1162,6 +1162,11 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade options flow": async () => (await import("@/lib/options-flow.server")).gradeOptionsFlow(sql),
     sentiment: async (until) => (await import("@/lib/sentiment.server")).collectSentiment(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade sentiment": async () => (await import("@/lib/sentiment.server")).gradeSentiment(sql),
+    // Tone v2 and attention acceleration forward records (sentiment-v2.server.ts, store only), and the market-wide
+    // sentiment gauges (sentiment-gauges.server.ts: put/call from stored OCC days, the gauge feeds when stale, a daily snapshot).
+    "sentiment v2": async () => (await import("@/lib/sentiment-v2.server")).collectSentimentV2(sql),
+    "grade sentiment v2": async () => (await import("@/lib/sentiment-v2.server")).gradeSentimentV2(sql),
+    "sentiment gauges": async (until) => (await import("@/lib/sentiment-gauges.server")).collectSentimentGauges(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "short interest": async () => (await import("@/lib/short-interest.server")).collectShortInterest(sql),
     // Commodities tab feeds (kv only; each asks its host only when its kept copy is stale).
     commodities: async (until) => (await import("@/lib/commodities.server")).collectCommodities(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),

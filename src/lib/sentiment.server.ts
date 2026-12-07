@@ -353,7 +353,18 @@ export async function refreshTally(sql: Sql, today: string): Promise<SentimentTa
 
 export type SentimentEvidence = { options: OptionsEvidence | null; forward: SentimentTally | null };
 export type SentimentSet = { day: string | null; fetchedAt: string | null; ranked: number; rows: Record<string, SentimentRow>; evidence: SentimentEvidence };
-export type SentimentCardView = SentimentSet & { symbol: string; row: SentimentRow; headlines: Array<{ title: string; url: string; date: string; score: number }>; readNote: string | null };
+export type SentimentCardView = SentimentSet & {
+  symbol: string;
+  row: SentimentRow;
+  headlines: Array<{ title: string; url: string; date: string; score: number }>;
+  readNote: string | null;
+  /** Tone v2 (src/lib/headline-tone-v2.ts) on the same read, each headline with its matched words; untested. */
+  v2?: { label: string; mean: number | null; count: number; duplicates: number; good: number; bad: number; headlines: Array<{ title: string; url: string; date: string; score: number; matches: Array<{ term: string; weight: number; negated: boolean }> }> } | null;
+  /** Attention acceleration on the stored day-by-day counts; untested. */
+  accel?: import("./attention-accel.ts").Accel | null;
+  /** The forward tallies of tone v2 and acceleration (null until the grader has run). */
+  v2Tallies?: { tone: import("./sentiment-v2.ts").V2Tally; accel: import("./sentiment-v2.ts").V2Tally } | null;
+};
 export type SentimentTodayView = { today: SentimentToday | null; evidence: SentimentEvidence };
 
 async function readEvidence(sql: Sql | null): Promise<SentimentEvidence> {
@@ -422,7 +433,17 @@ export async function readSentimentCard(sql: Sql, symbol: string, deps: Sentimen
   }
   const set = await readSentiment(sql, [s], deps);
   const rec = (await readMedia(sql, [s])).get(s);
-  return { ...set, symbol: s, row: set.rows[s], headlines: scoredHeadlines(rec, headlineScore), readNote };
+  const [{ toneV2 }, { accelOf }] = await Promise.all([import("./headline-tone-v2.ts"), import("./attention-accel.ts")]);
+  const t = rec ? toneV2(rec.items, rec.readAt) : null;
+  const v2 = t ? { label: t.label, mean: t.mean, count: t.count, duplicates: t.duplicates, good: t.good, bad: t.bad, headlines: t.headlines.slice(0, 8).map((h) => ({ title: h.title, url: h.url, date: h.date, score: h.score, matches: h.matches })) } : null;
+  const accel = rec ? accelOf(rec.seen, rec.readAt.slice(0, 10), n24Of(rec.items, rec.readAt)) : null;
+  let v2Tallies: SentimentCardView["v2Tallies"] = null;
+  try {
+    v2Tallies = await (await import("./sentiment-v2.server.ts")).readV2Tallies(sql);
+  } catch {
+    v2Tallies = null;
+  }
+  return { ...set, symbol: s, row: set.rows[s], headlines: scoredHeadlines(rec, headlineScore), readNote, v2, accel, v2Tallies };
 }
 
 export async function readSentimentToday(sql: Sql): Promise<SentimentTodayView> {

@@ -388,6 +388,9 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:factor-tilts": D4,
   // squeeze-v2 evidence (2026-12-07): threshold lists and 20 sessions of FINRA short-sale volume, read each session
   "feed:squeeze-threshold": D4, "feed:squeeze-shortvol": D4,
+  // sentiment gauges (2026-12-07): Yahoo's Cboe indexes every 6 hours, the NY Fed SCE workbook daily (monthly data),
+  // Mastodon tag counts every 12 hours a tag
+  "feed:sentiment-vix": H72, "feed:sentiment-sce": D40, "feed:sentiment-mastodon": H72,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */
