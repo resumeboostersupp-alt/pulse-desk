@@ -16,7 +16,7 @@
 // by this step for a day (kv "congress-refusal"), and no other host or client is tried in its place.
 // The Senate is NOT read (see SENATE_LINE in congress-trades.ts); senateReader below is the seam for it.
 //
-// STORED. Tables congress_filings and congress_trades (migrations/0029). kv: "feed:congress-house-index" (the last
+// STORED. Tables congress_filings and congress_trades (migrations/0029; spy_trade from 0044). kv: "feed:congress-house-index" (the last
 // index read: counts and time), "feed:congress-legislators" (House members, compact), "congress-committees" (names),
 // "congress-seats:<day>" snapshots and "congress-seats-days" (their list), "congress-refusal".
 import type { Sql } from "./db.ts";
@@ -53,6 +53,7 @@ import {
 import { PdfLocked, extractPdfText, toLines } from "./pdf-text.ts";
 import { unzipEntry } from "./zip-entry.ts";
 import { nextSession } from "./nyse-calendar.ts";
+import { FAST_DAYS, groupSums, memberSums, mostTraded, stockActivity, stockSums, type Cluster, type GroupSum, type MemberSum, type StockActivity, type StockSum } from "./congress-signals.ts";
 
 export const RAW_HOST = "raw.githubusercontent.com";
 const RAW = `https://${RAW_HOST}/unitedstates/congress-legislators/gh-pages/`;
@@ -304,13 +305,13 @@ export async function collectCongressTrades(sql: Sql, opts: CollectOptions = {})
   return `congress trades: ${notes.join("; ") || "nothing due"}`;
 }
 
-/** Fills px_trade, px_disclosed and spy_disclosed for trades with a ticker and no price yet. */
+/** Fills px_trade, spy_trade, px_disclosed and spy_disclosed for trades with a ticker and no price yet. */
 async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => number): Promise<string> {
   const rows = await sql<{ y: unknown }>`select key as y from kv where key = any(${YAHOO_REFUSAL_KEYS}::text[]) and at > now() - interval '1 day'`.catch(() => [] as Array<{ y: unknown }>);
   if (rows.length) return `prices paused (a Yahoo refusal is on record within the day: ${rows.map((r) => String(r.y)).join(", ")})`;
   const todo = await sql<{ ticker: string }>`
     select ticker from congress_trades
-    where ticker is not null and asset_type in ('stock', 'option', 'fund') and (px_trade is null or px_disclosed is null)
+    where ticker is not null and asset_type in ('stock', 'option', 'fund') and (px_trade is null or px_disclosed is null or (spy_trade is null and tx_date is not null))
       and (priced_at is null or priced_at < now() - interval '1 day') and filing_date > now() - interval '700 days'
     group by ticker order by max(filing_date) desc limit ${PRICE_SYMBOLS}`;
   if (!todo.length) return "prices: none due";
@@ -340,13 +341,15 @@ async function priceTrades(sql: Sql, sparkImpl: Spark | undefined, now: () => nu
   let priced = 0;
   for (const t of todo) {
     const s = series.get(yahoo(t.ticker)) ?? null;
-    const trades = await sql<{ doc_id: string; n: number; tx_date: unknown; filing_date: unknown }>`select doc_id, n, tx_date, filing_date from congress_trades where ticker = ${t.ticker} and (px_trade is null or px_disclosed is null)`;
+    const trades = await sql<{ doc_id: string; n: number; tx_date: unknown; filing_date: unknown }>`select doc_id, n, tx_date, filing_date from congress_trades where ticker = ${t.ticker} and (px_trade is null or px_disclosed is null or (spy_trade is null and tx_date is not null))`;
     for (const r of trades) {
       const entryDay = nextSession(dayOf(r.filing_date)!);
       const pt = closeOn(s, dayOf(r.tx_date));
       const pd = closeOn(s, entryDay, true);
       const sp = pd ? closeOn(spy, pd.day, true) : null;
-      await sql`update congress_trades set px_trade = coalesce(px_trade, ${pt?.close ?? null}), px_disclosed = coalesce(px_disclosed, ${pd?.close ?? null}), px_disclosed_day = coalesce(px_disclosed_day, ${pd?.day ?? null}), spy_disclosed = coalesce(spy_disclosed, ${sp && pd && sp.day === pd.day ? sp.close : null}), priced_at = now() where doc_id = ${r.doc_id} and n = ${r.n}`;
+      // SPY on the same day as the stock's trade-date close, so "against SPY since the trade" spans the same sessions.
+      const st = pt ? closeOn(spy, pt.day) : null;
+      await sql`update congress_trades set px_trade = coalesce(px_trade, ${pt?.close ?? null}), spy_trade = coalesce(spy_trade, ${st && pt && st.day === pt.day ? st.close : null}), px_disclosed = coalesce(px_disclosed, ${pd?.close ?? null}), px_disclosed_day = coalesce(px_disclosed_day, ${pd?.day ?? null}), spy_disclosed = coalesce(spy_disclosed, ${sp && pd && sp.day === pd.day ? sp.close : null}), priced_at = now() where doc_id = ${r.doc_id} and n = ${r.n}`;
       if (pt || pd) priced++;
     }
   }
@@ -474,6 +477,8 @@ export type TradeView = {
   industry: string | null;
   tags: Tag[];
   pxTrade: number | null;
+  /** SPY's close on the same day as pxTrade (migration 0044); null before it was filled. */
+  spyTrade: number | null;
   pxDisclosed: number | null;
   pxDisclosedDay: string | null;
   spyDisclosed: number | null;
@@ -496,6 +501,12 @@ export type CongressFilters = {
   committee?: string | null;
   member?: string | null;
   buysOnly?: boolean;
+  /** "buy", "sell" (full and partial sales) or "other" (exchanges); null = all. */
+  tx?: string | null;
+  /** "stock", "option", "fund", "bond", "crypto" or "other"; null = all. */
+  assetType?: string | null;
+  /** Disclosed within FAST_DAYS of the trade. */
+  fastOnly?: boolean;
   overlapOnly?: boolean;
   ticker?: string | null;
   amountMin?: number | null;
@@ -597,6 +608,7 @@ export async function buildViews(sql: Sql, now = Date.now()): Promise<Built> {
       industry: sec?.ind ?? null,
       tags,
       pxTrade: t.px_trade == null ? null : Number(t.px_trade),
+      spyTrade: t.spy_trade == null ? null : Number(t.spy_trade),
       pxDisclosed: t.px_disclosed == null ? null : Number(t.px_disclosed),
       pxDisclosedDay: dayOf(t.px_disclosed_day),
       spyDisclosed: t.spy_disclosed == null ? null : Number(t.spy_disclosed),
@@ -650,6 +662,11 @@ export function filterViews(views: TradeView[], f: CongressFilters): TradeView[]
     if (f.member && v.bioguide !== f.member) return false;
     if (f.committee && !v.seats.some((s) => s.code === f.committee || s.code.slice(0, 4) === f.committee)) return false;
     if (f.buysOnly && v.tx !== "buy") return false;
+    if (f.tx === "buy" && v.tx !== "buy") return false;
+    if (f.tx === "sell" && v.tx !== "sell" && v.tx !== "partial sale") return false;
+    if (f.tx === "other" && (v.tx === "buy" || v.tx === "sell" || v.tx === "partial sale")) return false;
+    if (f.assetType && v.assetType !== f.assetType) return false;
+    if (f.fastOnly && !(v.lagDays != null && v.lagDays >= 0 && v.lagDays <= FAST_DAYS)) return false;
     if (f.overlapOnly && !v.overlap) return false;
     if (ticker && v.ticker !== ticker) return false;
     if (f.amountMin != null && (v.amountLo ?? 0) < f.amountMin) return false;
@@ -707,4 +724,61 @@ export async function congressBuysFrom(sql: Sql, symbols: string[], days = 90, n
 export function filingsFromZip(zip: Uint8Array, year: number): IndexFiling[] {
   const txt = unzipEntry(zip, `${year}FD.txt`);
   return txt ? parseHouseIndex(new TextDecoder("utf-8").decode(txt)).filter((f) => f.filingType === "P") : [];
+}
+
+// ------------------------------------------------------------------ the views beyond the list (congress-signals.ts)
+
+export type CongressSummary = {
+  meta: CongressMeta;
+  /** The day the windows end on (today in New York, or the newest disclosure when the rows are older). */
+  asOf: string;
+  month: { from: string; bought: StockSum[]; sold: StockSum[] };
+  stocks: { from: string; rows: StockSum[]; total: number };
+  members: MemberSum[];
+  committees: GroupSum[];
+  sectors: GroupSum[];
+  clusters: Cluster[];
+};
+
+const minusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) - n * DAY_MS).toISOString().slice(0, 10);
+
+/** By stock (last `days`), by member, by committee and sector, most bought and sold this month, and recent clusters. */
+export async function loadCongressSummaryFrom(sql: Sql, opts: { days?: number; now?: number } = {}): Promise<CongressSummary> {
+  const now = opts.now ?? Date.now();
+  const b = await buildViews(sql, now);
+  const asOf = nyDay(now);
+  const days = Math.min(730, Math.max(7, Math.trunc(opts.days ?? 90)));
+  const from = minusDays(asOf, days);
+  const monthFrom = minusDays(asOf, 30);
+  const stocks = stockSums(b.views, from).sort((a, c) => c.buys + c.sells - (a.buys + a.sells) || (a.last < c.last ? 1 : -1));
+  const month = mostTraded(stockSums(b.views, monthFrom), 10);
+  const clusters = stockSums(b.views, minusDays(asOf, 365))
+    .map((s) => s.cluster)
+    .filter((c): c is Cluster => !!c)
+    .sort((a, c) => (a.day < c.day ? 1 : -1));
+  return {
+    meta: b.meta,
+    asOf,
+    month: { from: monthFrom, bought: month.bought, sold: month.sold },
+    stocks: { from, rows: stocks.slice(0, 80), total: stocks.length },
+    members: memberSums(b.views).sort((a, c) => c.trades - a.trades || a.name.localeCompare(c.name)),
+    committees: groupSums(b.views, "committee"),
+    sectors: groupSums(b.views, "sector"),
+    clusters: clusters.slice(0, 30),
+  };
+}
+
+/** Per stock: distinct members buying and selling in the last `days` (default 90); null when nobody traded it. */
+export async function congressActivityFrom(sql: Sql, symbols: string[], days = 90, now = Date.now()): Promise<Record<string, StockActivity | null>> {
+  const b = await buildViews(sql, now);
+  const today = nyDay(now);
+  const want = [...new Set(symbols.map((s) => s.toUpperCase()))];
+  const since = minusDays(today, days);
+  const recent = b.views.filter((v) => v.ticker && v.disclosed >= since && want.includes(v.ticker.toUpperCase()));
+  const out: Record<string, StockActivity | null> = {};
+  for (const s of want) {
+    const a = stockActivity(recent, s, today, days);
+    out[s] = a.buyers || a.sellers ? a : null;
+  }
+  return out;
 }

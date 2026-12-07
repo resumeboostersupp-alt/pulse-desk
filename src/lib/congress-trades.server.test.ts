@@ -11,10 +11,12 @@ import {
   REFUSAL_KEY,
   SEAT_DAYS_KEY,
   collectCongressTrades,
+  congressActivityFrom,
   congressBuysFrom,
   filterViews,
   forgetViews,
   loadCongressPageFrom,
+  loadCongressSummaryFrom,
   senateReader,
   type CollectOptions,
 } from "./congress-trades.server.ts";
@@ -194,4 +196,48 @@ test("a web page where JSON was expected is a refusal too", async () => {
 
 test("the Senate reader is not built (owner decision)", () => {
   assert.equal(senateReader, null);
+});
+
+test("upgrade: SPY at the trade date, sells and kind filters, the summary views and the per-stock activity", async () => {
+  const sql = await migratedDb();
+  const { f } = fakeFetch();
+  const { spark, days } = fakeSpark();
+  forgetViews();
+  await collectCongressTrades(sql, { fetchImpl: f, spark, gapMs: 0, budgetMs: 120_000, now: () => NOW });
+  const at = (d: string) => days.indexOf(d);
+  const gehc = (await sql<{ spy_trade: number | null; px_trade: number | null }>`select spy_trade, px_trade from congress_trades where ticker = 'GEHC'`)[0];
+  assert.equal(Number(gehc.spy_trade), 500 + at("2026-03-25"), "SPY on the same day as the stock's trade-date close");
+  forgetViews();
+  const page = await loadCongressPageFrom(sql, {});
+  const row = page.rows.find((r) => r.ticker === "GEHC")!;
+  assert.equal(row.spyTrade, 500 + at("2026-03-25"));
+  // Sells (full and partial) and buys split the rows; the kind filter keeps stocks.
+  const sells = await loadCongressPageFrom(sql, { tx: "sell" });
+  const buys = await loadCongressPageFrom(sql, { tx: "buy" });
+  assert.equal(buys.total, 2);
+  assert.equal(sells.total + buys.total + (await loadCongressPageFrom(sql, { tx: "other" })).total, page.total);
+  assert.ok(sells.rows.every((r) => r.tx === "sell" || r.tx === "partial sale"));
+  assert.ok((await loadCongressPageFrom(sql, { assetType: "stock" })).rows.every((r) => r.assetType === "stock"));
+  assert.ok((await loadCongressPageFrom(sql, { fastOnly: true })).rows.every((r) => r.lagDays != null && r.lagDays <= 10));
+
+  // The summary: windows end on the given day; every stock row names its members; members and committees are listed.
+  forgetViews();
+  const sum = await loadCongressSummaryFrom(sql, { days: 365, now: NOW });
+  assert.equal(sum.asOf, "2026-12-07");
+  assert.ok(sum.stocks.rows.some((s) => s.ticker === "INTC" && s.buyers.length === 1));
+  assert.ok(sum.stocks.rows.some((s) => s.ticker === "GEHC" && s.sellers.length === 1 && s.net === -1));
+  assert.ok(sum.members.some((m) => m.bioguide === "P000197" && m.trades === 2));
+  assert.ok(sum.committees.some((c) => c.key === "HSWM"));
+  assert.ok(sum.sectors.length > 0);
+  assert.equal(sum.clusters.length, 0, "no stock has three members in the fixtures");
+
+  // Activity per stock: buys and sells in the 90 days before the day; nothing for a stock nobody traded.
+  forgetViews();
+  const act = await congressActivityFrom(sql, ["intc", "GEHC", "AAPL"], 90, Date.parse("2026-07-01T15:00:00Z"));
+  assert.equal(act.INTC?.buyers, 1);
+  assert.equal(act.INTC?.sellers, 0);
+  assert.equal(act.GEHC?.sellers, 1);
+  assert.equal(act.GEHC?.buyers, 0);
+  assert.equal(act.AAPL, null);
+  forgetViews();
 });

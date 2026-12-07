@@ -78,7 +78,7 @@ function SlateCard({ slate, view }: { slate: DfsSlateView; view: DfsView }) {
         </p>
       )}
       <p className="mt-1 text-xs text-muted">
-        Salaries and projections: {view.source}, read <ReadAt at={slate.readAt} every="2 hours" />
+        Salaries and projections: {view.source}, <ReadAt at={slate.readAt} every="2 hours" />
         {slate.dffUpdatedAt ? ` · DFF last updated ${timeText(slate.dffUpdatedAt)}` : ""}. Salaries are DraftKings' / FanDuel's as DFF lists them; check the contest itself before entering.
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">

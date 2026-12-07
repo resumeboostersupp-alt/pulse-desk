@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { CongressBuy, CongressFilters, CongressPage } from "@/lib/congress-trades.server";
+import type { CongressBuy, CongressFilters, CongressPage, CongressSummary } from "@/lib/congress-trades.server";
+import type { StockActivity } from "@/lib/congress-signals";
 
-export type { CongressBuy, CongressFilters, CongressPage, TradeView, SeatView, ScannedView, CongressMeta } from "@/lib/congress-trades.server";
+export type { CongressBuy, CongressFilters, CongressPage, CongressSummary, TradeView, SeatView, ScannedView, CongressMeta } from "@/lib/congress-trades.server";
+export type { StockActivity, StockSum, MemberSum, GroupSum, Cluster } from "@/lib/congress-signals";
 
 /**
  * Politicians' trades (House): the stored rows, filtered on the server (congress-trades.server.ts). Never reads the
@@ -18,6 +20,9 @@ export const loadCongressTrades = createServerFn({ method: "GET" })
     committee: str(input?.committee, 12),
     member: str(input?.member, 12),
     buysOnly: input?.buysOnly === true,
+    tx: input?.tx === "buy" || input?.tx === "sell" || input?.tx === "other" ? input.tx : null,
+    assetType: typeof input?.assetType === "string" && /^(stock|option|fund|bond|crypto|other)$/.test(input.assetType) ? input.assetType : null,
+    fastOnly: input?.fastOnly === true,
     overlapOnly: input?.overlapOnly === true,
     ticker: str(input?.ticker, 12),
     amountMin: typeof input?.amountMin === "number" && Number.isFinite(input.amountMin) ? input.amountMin : null,
@@ -60,3 +65,31 @@ export const loadCongressForward = createServerFn({ method: "GET" }).handler(asy
     return null;
   }
 });
+
+export type CongressSummaryLoad = { summary: CongressSummary; unavailable: null } | { summary: null; unavailable: string };
+
+/** By stock, by member, by committee and sector, most bought and sold this month, recent clusters. */
+export const loadCongressSummary = createServerFn({ method: "GET" })
+  .validator((input: { days?: number } | undefined) => ({ days: typeof input?.days === "number" && Number.isFinite(input.days) ? Math.min(730, Math.max(7, Math.trunc(input.days))) : 90 }))
+  .handler(async ({ data }): Promise<CongressSummaryLoad> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { loadCongressSummaryFrom } = await import("@/lib/congress-trades.server");
+      return { summary: await loadCongressSummaryFrom(await getSql(), { days: data.days }), unavailable: null };
+    } catch (error) {
+      return { summary: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    }
+  });
+
+/** Per stock: distinct members buying and selling in the last 90 days (null when none), for chips on stock rows. */
+export const loadCongressActivity = createServerFn({ method: "GET" })
+  .validator((input: { symbols: string[] }) => ({ symbols: Array.isArray(input?.symbols) ? input.symbols.map(String).filter((s) => /^[A-Za-z0-9.-]{1,12}$/.test(s)).slice(0, 300) : [] }))
+  .handler(async ({ data }): Promise<Record<string, StockActivity | null>> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { congressActivityFrom } = await import("@/lib/congress-trades.server");
+      return await congressActivityFrom(await getSql(), data.symbols);
+    } catch {
+      return Object.fromEntries(data.symbols.map((s) => [s.toUpperCase(), null]));
+    }
+  });

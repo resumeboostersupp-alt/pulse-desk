@@ -787,6 +787,66 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, v !== "did not pass", r.parts.map((p) => ({ label: p.label, ok: p.ok as boolean, verdict: (p.verdict as string).toLowerCase() })), r.headline);
     },
   },
+  "2026-12-07-congress-clusters-history": {
+    file: "src/lib/congress-signals-results.ts",
+    exportName: "congressClustersResults",
+    name: "Whether 3 or more House members buying the same stock within 30 days, bought after the disclosure, beat SPY",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.ok", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./congress-signals-results.ts")).congressClustersResults;
+      const words = ["PASSED", "NO EDGE", "TOO FEW TO TELL"];
+      for (const p of r.parts) if (!words.includes(p.verdict)) throw new Error(`congressClustersResults part verdict "${String(p.verdict)}" is not one of the script's words`);
+      const v: string = r.verdict;
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`congressClustersResults verdict "${v}" is not one of the script's words`);
+      const units = r.parts.map((p) => ({ label: p.label as string, ok: p.ok as boolean, verdict: (p.verdict as string).toLowerCase() }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-07-congress-fast-filers-history": {
+    file: "src/lib/congress-signals-results.ts",
+    exportName: "congressFastFilersResults",
+    name: "Whether House stock buys disclosed within 10 days of the trade beat SPY, and beat later-disclosed buys",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.ok", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./congress-signals-results.ts")).congressFastFilersResults;
+      const words = ["PASSED", "NO EDGE", "TOO FEW TO TELL"];
+      for (const p of r.parts) if (!words.includes(p.verdict)) throw new Error(`congressFastFilersResults part verdict "${String(p.verdict)}" is not one of the script's words`);
+      const v: string = r.verdict;
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`congressFastFilersResults verdict "${v}" is not one of the script's words`);
+      const units = r.parts.map((p) => ({ label: p.label as string, ok: p.ok as boolean, verdict: (p.verdict as string).toLowerCase() }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-07-congress-sells-history": {
+    file: "src/lib/congress-signals-results.ts",
+    exportName: "congressSellsResults",
+    name: "Whether stocks House members disclosed selling then did worse than SPY",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.ok", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./congress-signals-results.ts")).congressSellsResults;
+      const words = ["PASSED", "NO EDGE", "TOO FEW TO TELL"];
+      for (const p of r.parts) if (!words.includes(p.verdict)) throw new Error(`congressSellsResults part verdict "${String(p.verdict)}" is not one of the script's words`);
+      const v: string = r.verdict;
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`congressSellsResults verdict "${v}" is not one of the script's words`);
+      const units = r.parts.map((p) => ({ label: p.label as string, ok: p.ok as boolean, verdict: (p.verdict as string).toLowerCase() }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
+  "2026-12-07-congress-member-persistence-history": {
+    file: "src/lib/congress-signals-results.ts",
+    exportName: "congressPersistenceResults",
+    name: "Whether House members whose disclosed buys beat SPY earlier keep doing so later",
+    fields: ["registerId", "verdict", "headline", "parts.*.label", "parts.*.ok", "parts.*.verdict"],
+    read: async () => {
+      const r = (await import("./congress-signals-results.ts")).congressPersistenceResults;
+      const words = ["PASSED", "NO EDGE", "TOO FEW TO TELL"];
+      for (const p of r.parts) if (!words.includes(p.verdict)) throw new Error(`congressPersistenceResults part verdict "${String(p.verdict)}" is not one of the script's words`);
+      const v: string = r.verdict;
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`congressPersistenceResults verdict "${v}" is not one of the script's words`);
+      const units = r.parts.map((p) => ({ label: p.label as string, ok: p.ok as boolean, verdict: (p.verdict as string).toLowerCase() }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
   "2026-12-07-congress-trades-forward": { file: null, exportName: null, fields: [], name: "Whether House members' disclosed stock buys, entered at the first close after this site stored the report, beat SPY over 60 sessions", read: async () => ({ registerId: "2026-12-07-congress-trades-forward", verdict: "running", said: "A forward record that fills over time in the database: every disclosed House stock buy in a report the collector first reads from 2026-12-08 is written down with the first close after the read and SPY's, and graded 60 sessions later; judged at 300 graded events or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-pm-price-ladder-history": {
     file: "src/lib/pm-fair-value-results.ts",
