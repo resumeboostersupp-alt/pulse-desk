@@ -13,7 +13,7 @@ import { picksEngineResults } from "@/lib/picks-engine-results";
 import { PAPER_START, type PaperAccount } from "@/lib/paper-account";
 import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { lastSessionOfMonth } from "@/lib/nyse-calendar";
-import { CalibrationCharts, HistoryMonths, LiveRecordMonthly, PicksAnswer, WhyCard } from "@/components/picks-models";
+import { CalibrationCharts, HistoryMonths, LiveRecordMonthly, ModelUpgrades, PicksAnswer, WhyCard } from "@/components/picks-models";
 
 /** Where a pick stands now: its newest stored close, from the month-end close and the scan's compounded daily moves since. */
 type PickNow = { last: number; day: string; vsEntry: number | null; toStop: number | null };
@@ -809,6 +809,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
 
       <LiveRecordMonthly board={board} />
       <CalibrationCharts />
+      <ModelUpgrades />
       <Balances plain={board?.plain ?? null} stops={board?.stops ?? null} />
       <Fold summary="The record and how the model was tested" hint="live record, history and rule sweep" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">

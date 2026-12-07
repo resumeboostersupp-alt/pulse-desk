@@ -64,6 +64,7 @@ const FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/picks-engine-results.ts": () => import("./picks-engine-results.ts"),
   "src/lib/model-sources-results.ts": () => import("./model-sources-results.ts"),
   "src/lib/picks-models-results.ts": () => import("./picks-models-results.ts"),
+  "src/lib/model-upgrade-results.ts": () => import("./model-upgrade-results.ts"),
   "src/lib/pm-fair-value-results.ts": () => import("./pm-fair-value-results.ts"),
   "src/lib/portfolio-comovement-results.ts": () => import("./portfolio-comovement-results.ts"),
   "src/lib/price-target-results.ts": () => import("./price-target-results.ts"),

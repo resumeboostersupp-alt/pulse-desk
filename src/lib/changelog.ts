@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Easier to find: the crypto dev ranking has its own tab; Commodities group buttons fixed",
+    changes: [
+      { kind: "feature", text: "Crypto dev ranking is now its own tab under Crypto & assets (and a link at the top of the Crypto tab). It used to sit about 11,000 pixels down the Crypto page, below the price board, where few people reached it." },
+      { kind: "fix", text: "Commodities: picking Energy, Metals, Grains & oilseeds, Softs, Livestock & dairy or Lumber used to change only the cards near the bottom of the page, so it looked like nothing happened. The chosen group's cards now come first, right under the buttons, and the Supply-shock watch shows only that group's commodities." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crypto developer section: who carries the work, rank moves, sectors, each repository",
     changes: [
       { kind: "feature", text: "Two new columns: commits per person, and the share of the 12 weeks' commits made by the three most active people (red at 80% or more: the work rests on a few people)." },
@@ -69,6 +77,17 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "Record: a plain line says what the page is and which kinds of estimate have the most graded; the by-kind table fits a phone and says that \"Happened\" is not a score on its own." },
       { kind: "feature", text: "Sources: one plain sentence leads, the method note is folded, and each group of sources opens with a tap (with its count and how many have a limit); a filter opens every group with a match. Long notes no longer push the page sideways on a phone." },
       { kind: "feature", text: "Changelog: a find box, the updates grouped by day with their counts, and only the newest twelve updates shown until you ask for older ones (the page had grown past a quarter of a million characters)." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Three new model tests, and a scorecard of every model",
+    changes: [
+      { kind: "model", text: "A chance of a 25% move up OR down within 10 sessions, built only from readings that passed their own tests (the squeeze score's parts, the catalyst size rank, the Under $10 breakout), was tested against the stock's recent swing and price alone (2026-12-07-big-move-either-way-history). It did not pass: over 260,502 predictions in 44 months it was no better than recent swing (Brier gain t 0.19, 2.24 needed), so no such chance is shown. Recent swing alone already finds the stocks most likely to move a lot." },
+      { kind: "model", text: "The Picks list was re-fitted with small boosted trees on the same nine readings, trained only on finished months with a month's gap, and judged on 2022 to 2026, data no setting was chosen on (2026-12-07-picks-boosted-trees-holdout). It did not pass: -1.01% a month against the average stock after a 0.5% round trip (t -2.00). The Picks list is unchanged and still labelled not a prediction." },
+      { kind: "model", text: "Whether the combined passed-signals chance works better in fearful (VIX 20 or more) or falling (SPY below its 200-day average) markets was checked (2026-12-07-combined-regime-history): too few such dates since 2023 to tell (14 and 7 of 88)." },
+      { kind: "feature", text: "The Model page has a scorecard: every model the site shows, in plain words, how it did on history, whether a forward record is kept, when it was last tested and how many variants of it were tried. The Picks page shows the three new tests under its calibration charts." },
+      { kind: "fix", text: "The Picks page no longer says the combined passed-signals model \"finds stocks likely to move a lot\": it was tested for a 25% rise against the squeeze score alone, not against recent swing, and for a move either way its inputs added nothing to recent swing." },
     ],
   },
   {

@@ -199,7 +199,7 @@ const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
 
-type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports";
+type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev";
 
 /** The feeds refresh() loads at start, by name. */
 type FeedKey = "spy" | "btc" | "record" | "pulse" | "screener" | "nfl" | "economy" | "politics" | "macro" | "catalysts" | "context" | "events" | "plays" | "portfolio" | "weather" | "props" | "setups";
@@ -1139,9 +1139,19 @@ export function Desk() {
               <div className="space-y-4">
                 <CryptoMood />
                 <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />
+                <button
+                  type="button"
+                  onClick={() => go("cryptodev")}
+                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-left hover:bg-primary/10"
+                >
+                  <span>
+                    <span className="block text-sm font-semibold">Crypto dev ranking: which coins have the most coding work</span>
+                    <span className="block text-xs text-muted">Commits, developers, work done and releases for every coin, ranked, with each repository on its own</span>
+                  </span>
+                  <span aria-hidden className="text-primary">→</span>
+                </button>
                 <CryptoGlanceCard />
                 <CryptoBoard />
-                <CryptoDevTable />
                 <CryptoSweep2Card />
                 <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">
                   <div className="space-y-4">
@@ -1178,6 +1188,14 @@ export function Desk() {
               </>
             )}
           </>
+        ) : tab === "cryptodev" ? (
+          <section className="mt-4 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold">Crypto dev ranking</h2>
+              <p className="text-sm text-muted">Which coins have the most coding work on their public GitHub code: the ranking first, then every coin&apos;s figures. This describes the code, not the price.</p>
+            </div>
+            <CryptoDevTable />
+          </section>
         ) : tab === "commodities" ? (
           <Commodities />
         ) : tab === "events" ? (
@@ -1742,6 +1760,7 @@ const NAV: Array<{ label: string; /** A shorter name where space is tight. */ sh
     short: "Assets",
     items: [
       { id: "crypto", label: "Crypto", hint: "Coins, live" },
+      { id: "cryptodev", label: "Crypto dev ranking", hint: "Which coins have the most coding work" },
       { id: "futures", label: "Futures", hint: "Indexes, rates, energy, metals, crops" },
       { id: "commodities", label: "Commodities", hint: "Oil, metals and crops in plain words" },
       { id: "fx", label: "Currencies", hint: "Currency pairs, live" },

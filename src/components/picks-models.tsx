@@ -15,6 +15,9 @@ import { squeezeV2History } from "@/lib/squeeze-v2-results";
 import { catalystSizeResults } from "@/lib/catalyst-size-results";
 import { sentimentGaugesResults } from "@/lib/sentiment-gauges-results";
 import { picksEngineResults } from "@/lib/picks-engine-results";
+import { upgradeResults } from "@/lib/model-upgrade-results";
+import { bigMoveAnswer, boostLine, regimeLine, upgradeVerdict, BIG_MOVE_ID, BOOST_ID, REGIME_ID } from "@/lib/model-upgrade";
+import { AnswerLine } from "@/components/ui/answer-line";
 
 const DASH = "–";
 const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${(x * 100).toFixed(d)}%`);
@@ -43,6 +46,7 @@ export function TrustPill({ trust }: { trust: Trust }) {
 }
 
 const R = picksModelsResults;
+const U = upgradeResults;
 const HISTORY_SOURCE = `History files: picks re-test ${day(R.picks.generatedAt)}, combined model ${day(R.combined.generatedAt)}, outlook re-test ${day(R.outlook.generatedAt)} (scripts/backtest-picks-models.mjs).`;
 
 /** The one-line answer that leads the Picks tab, generated from the stored results only. */
@@ -167,7 +171,7 @@ export function CalibrationCharts() {
             <p className="mt-2 text-sm text-muted">{DASH} Not scored yet.</p>
           )}
           <p className="mt-1 text-xs text-muted">
-            Dashed: what it said; solid: what happened. Verdict: {verdictOf(R.combined) ?? "not yet run"}; calibration slope {tText(R.combined.vsBase?.calibration.slope)} (1 is perfect). It finds stocks likely to move a lot; the same inputs also flag big falls, so it is not a call on direction. {R.combined.predictedFrom ?? DASH} to {R.combined.predictedTo ?? DASH}, survivors only.
+            Dashed: what it said; solid: what happened. Verdict: {verdictOf(R.combined) ?? "not yet run"}; calibration slope {tText(R.combined.vsBase?.calibration.slope)} (1 is perfect). It was tested for a 25% rise against squeeze v2 alone, not against the stock's recent swing; the same inputs also flag big falls, so it is not a call on direction, and for a 25% move either way they added nothing to recent swing ({upgradeVerdict(U.bigMove) ?? "not yet run"}, {BIG_MOVE_ID}). {R.combined.predictedFrom ?? DASH} to {R.combined.predictedTo ?? DASH}, survivors only.
           </p>
         </figure>
       </div>
@@ -310,6 +314,9 @@ const LAST_EVALUATED: Record<string, string | null> = {
   "2026-12-07-catalyst-size-history": catalystSizeResults.generatedAt,
   "2026-12-07-sentiment-gauges-history": sentimentGaugesResults.generatedAt,
   [COMBINED_ID]: R.combined.generatedAt,
+  [BIG_MOVE_ID]: upgradeResults.bigMove.generatedAt,
+  [BOOST_ID]: upgradeResults.boost.generatedAt,
+  [REGIME_ID]: upgradeResults.regime.generatedAt,
 };
 
 /** Every model the site shows: what it predicts, its inputs, how it is trained, its tests and their verdicts. */
@@ -359,6 +366,82 @@ export function ModelCards({ tests }: { tests: RegisteredTest[] | null }) {
           );
         })}
       </div>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ the 2026-12-07 model upgrades (brief models3)
+
+
+/**
+ * The three upgrades registered 2026-12-07, each led by its plain answer. The big-move chance gets the shared answer
+ * line (never up or down: it is about size) and its calibration chart only when its test passed; a failed or
+ * undecided one is one plain line.
+ */
+export function ModelUpgrades() {
+  const big = upgradeVerdict(U.bigMove);
+  const ans = bigMoveAnswer(U.bigMove);
+  const buckets = (U.bigMove.vsBase?.buckets ?? []).map((b, k) => ({ k: `${k + 1}`, said: b.meanP == null ? null : b.meanP * 100, happened: b.rate == null ? null : b.rate * 100 }));
+  const tried = [U.bigMove, U.boost, U.regime];
+  return (
+    <section id="model-upgrades" className="rounded-xl border border-border bg-surface p-4">
+      <h3 className="text-base font-semibold">Three new model tests (registered 2026-12-07)</h3>
+      <div className="mt-2 space-y-3">
+        {big === "passed" ? (
+          <AnswerLine
+            label="A 25% move either way within 10 sessions"
+            lean="none"
+            trust="passed"
+            sentence={ans.answer}
+            source="squeeze-v2 rows, catalyst size, Under $10 rule (scripts/backtest-models3.mjs)"
+            asOf={day(U.bigMove.generatedAt)}
+          />
+        ) : (
+          <p className="text-sm">
+            <span className="font-medium">A 25% move either way: </span>
+            {ans.answer}
+          </p>
+        )}
+        {big === "passed" && buckets.length ? (
+          <figure className="min-w-0">
+            <figcaption className="text-sm font-medium">When it said X% for a 25% move either way, how often it happened (ten groups)</figcaption>
+            <div className="mt-2 h-48">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={buckets} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                  <XAxis dataKey="k" tick={{ fontSize: 11, fill: "var(--color-muted)" }} />
+                  <YAxis width={36} tick={{ fontSize: 11, fill: "var(--color-muted)" }} tickFormatter={(x: number) => `${x}%`} />
+                  <Tooltip formatter={(v, n) => [`${Number(v).toFixed(1)}%`, n === "said" ? "said" : "happened"]} labelFormatter={(l) => `group ${l}`} />
+                  <Line dataKey="said" stroke="var(--color-muted)" strokeDasharray="4 3" dot={false} isAnimationActive={false} />
+                  <Line dataKey="happened" stroke="var(--color-primary)" dot isAnimationActive={false} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="mt-1 text-xs text-muted">
+              Dashed: what it said; solid: what happened. Calibration slope {tText(U.bigMove.vsBase?.calibration.slope)} (1 is perfect). {U.bigMove.predictedFrom ?? DASH} to {U.bigMove.predictedTo ?? DASH}, survivors only (companies that died are missing, which hides some falls). Live record: none kept yet, so no figure here is confirmed on new data.
+            </p>
+          </figure>
+        ) : null}
+        <p className="text-sm">
+          <span className="font-medium">Picks from boosted trees: </span>
+          {boostLine(U.boost)} The list on this tab is unchanged.
+        </p>
+        <p className="text-sm">
+          <span className="font-medium">Does the combined chance depend on the market? </span>
+          {regimeLine(U.regime)}
+        </p>
+      </div>
+      <Fold summary="The three tests in full" hint="registered before any outcome" className="mt-2" inset>
+        <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
+          {tried.map((r) => (
+            <li key={r.registerId}>
+              <span className="font-mono">{r.registerId}</span>: <span className="text-fg">{upgradeVerdict(r) ?? "not yet run"}</span>. {r.headline}
+              {r.why.length ? ` Why: ${r.why.join("; ")}.` : ""} {r.trials?.words ?? ""}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-1 text-xs text-muted">Not a re-test of the market's own prices: the prediction-market corrections (favourite-longshot, shrinking toward the middle) were already tested and failed (2026-12-01-polymarket-shrink, 2026-12-02-kalshi-longshot-fills, 2026-12-02-archive-discover-confirm), so they were not tried again.</p>
+      </Fold>
     </section>
   );
 }

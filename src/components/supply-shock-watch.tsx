@@ -105,8 +105,20 @@ function Row({ row, collecting }: { row: WatchRow; collecting: SupplyShockView["
   );
 }
 
-export function SupplyShockWatch() {
-  const v = useFeed(useServerFn(loadSupplyShockFn), 10 * 60_000);
+/** The Commodities tab's group chips name groups differently; this maps each chip to the watch's groups. */
+export const CHIP_TO_SHOCK: Record<string, ShockGroup[]> = {
+  Energy: ["Crude and products", "Natural gas and LNG"],
+  Metals: ["Metals"],
+  "Grains & oilseeds": ["Grains and oilseeds", "Fertilizer"],
+  Softs: ["Softs"],
+  "Livestock & dairy": ["Livestock and dairy"],
+  Lumber: ["Lumber"],
+};
+
+export function SupplyShockWatch({ only }: { only?: string } = {}) {
+  const v0 = useFeed(useServerFn(loadSupplyShockFn), 10 * 60_000);
+  const keep = only ? CHIP_TO_SHOCK[only] : undefined;
+  const v = v0 && keep ? { ...v0, rows: v0.rows.filter((r) => keep.includes(r.group)) } : v0;
   if (v === undefined) return <section className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">Reading the supply-shock watch…</section>;
   if (v === null) return <section className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">The supply-shock watch could not be read just now.</section>;
   const active = v.rows.filter((r) => r.week + r.relief7 + r.mixed7 > 0);
@@ -115,13 +127,13 @@ export function SupplyShockWatch() {
   return (
     <section id="supply-shock" className="space-y-3 rounded-xl border border-border bg-surface p-4">
       <div>
-        <h3 className="text-base font-semibold">Supply-shock watch</h3>
+        <h3 className="text-base font-semibold">Supply-shock watch{only ? ` · ${only}` : ""}</h3>
         <p className="text-xs text-muted">What the news says about supply this week: headlines that use words for a strike, outage, fire, export ban, sanctions, output cut, drought, frost, flood, storm, a shipping chokepoint, a mine accident or a disease, and headlines that say supply is coming back.</p>
       </div>
       <Answer v={v} />
       {v.paused && <p className="text-xs text-down">Google News search is paused since {when(v.paused.at)} ({v.paused.why}); only the site&apos;s own news feeds are read until a person clears it.</p>}
       {active.length === 0 ? (
-        <p className="text-sm text-muted">No headline this week names a commodity with supply-shock or relief words{v.headlines.stored === 0 ? " — nothing has been collected yet; the collector starts with its next run" : ""}.</p>
+        <p className="text-sm text-muted">No headline this week names {only ? `a ${only.toLowerCase()} commodity` : "a commodity"} with supply-shock or relief words{v.headlines.stored === 0 ? " — nothing has been collected yet; the collector starts with its next run" : ""}.</p>
       ) : (
         <div className="space-y-3">
           {groups.map((g) => (

@@ -926,6 +926,9 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
     },
   },
+  "2026-12-07-big-move-either-way-history": modelUpgrade("bigMove", "Whether one model of only the readings that passed (squeeze-v2 parts, catalyst size rank, the Under $10 breakout) gives better chances of a 25% move EITHER way within 10 sessions than recent swing and price alone"),
+  "2026-12-07-picks-boosted-trees-holdout": modelUpgrade("boost", "Whether a Picks list from small boosted trees on the same nine readings beats the average stock after a 0.5% round trip on the held-out 2021-12 to 2026 stretch, and beats the current list and plain momentum"),
+  "2026-12-07-combined-regime-history": modelUpgrade("regime", "Whether the combined passed-signals chance helps more or less when fear is high (VIX 20 or more) or the market is falling (SPY below its 200-day average)"),
 };
 
 /** The three 2026-12-07 harness re-scores (scripts/backtest-picks-models.mjs); the file writes lower-case ledger words. */
@@ -976,4 +979,26 @@ export async function verdictFor(id: string, register: RegisterEntry[]): Promise
   } catch {
     return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
   }
+}
+
+/** The three 2026-12-07 model upgrades (scripts/backtest-models3.mjs); the file writes lower-case ledger words. */
+function modelUpgrade(part: "bigMove" | "boost" | "regime", name: string): LedgerSource {
+  return {
+    file: "src/lib/model-upgrade-results.ts",
+    exportName: ({ bigMove: "bigMoveResults", boost: "boostResults", regime: "regimeResults" } as const)[part],
+    fields: part === "regime" ? ["registerId", "status", "verdict", "headline", "regimes.*.words", "regimes.*.verdict"] : ["registerId", "status", "verdict", "headline"],
+    name,
+    read: async () => {
+      const r = (await import("./model-upgrade-results.ts")).upgradeResults[part];
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const v = r.verdict as string | null;
+      if (!v || !["passed", "passed in part", "did not pass", "too few to tell", "void"].includes(v)) throw new Error(`model upgrade ${part} verdict "${String(v)}" is not one of the script's words`);
+      if (part === "regime" && "regimes" in r && v === "passed in part") {
+        const words = ["depends", "no dependence", "too few to tell", "void"];
+        for (const g of r.regimes) if (!words.includes(g.verdict)) throw new Error(`model upgrade regime verdict "${String(g.verdict)}" is not one of the script's words`);
+        return { registerId: r.registerId, verdict: "passed in part", said: r.headline, parts: partsOf(r.regimes.map((g) => ({ label: g.words, ok: g.verdict === "depends", verdict: g.verdict }))) };
+      }
+      return { registerId: r.registerId, verdict: v as Verdict, said: r.headline };
+    },
+  };
 }

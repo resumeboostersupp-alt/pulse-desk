@@ -431,12 +431,27 @@ export function Commodities() {
   const groups: CommodityGroup[] = group === "All" ? COMMODITY_GROUPS : [group];
   const byGroup = useMemo(() => new Map(COMMODITY_GROUPS.map((g) => [g, COMMODITIES.filter((c) => c.group === g)])), []);
   let body: ReactNode;
+  // The chosen group's cards (2026-12-07 fix: the chips used to change only the cards at the bottom of the page, so
+  // picking a group looked like nothing happened). A chosen group's cards now come first, under the chips.
+  const cards =
+    v &&
+    groups.map((g) => (
+      <section key={g}>
+        <h3 className="text-base font-semibold">{g}</h3>
+        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {(byGroup.get(g) ?? []).map((def) => (
+            <Card key={def.id} def={def} v={v} />
+          ))}
+        </div>
+      </section>
+    ));
   if (v === undefined) body = <p className="text-sm text-muted">Reading prices, curves, inventories, USDA balance sheets and positioning…</p>;
   else if (v === null) body = <p className="text-sm text-muted">The commodity figures could not be read just now.</p>;
   else
     body = (
       <>
-        <SupplyShockWatch />
+        {group !== "All" && cards}
+        <SupplyShockWatch only={group === "All" ? undefined : group} />
         <ReleaseStrip now={Date.parse(v.at) || Date.now()} />
         <CommodityOverview
           v={v}
@@ -459,16 +474,7 @@ export function Commodities() {
           </section>
         ) : null}
         {v.prices.note && <p className="text-xs text-muted">{v.prices.note}</p>}
-        {groups.map((g) => (
-          <section key={g}>
-            <h3 className="text-base font-semibold">{g}</h3>
-            <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {(byGroup.get(g) ?? []).map((def) => (
-                <Card key={def.id} def={def} v={v} />
-              ))}
-            </div>
-          </section>
-        ))}
+        {group === "All" && cards}
         <WorldPrices v={v} />
         <div id="chokepoints" className="scroll-mt-20">
           <ChokepointsCard />
