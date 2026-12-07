@@ -391,7 +391,7 @@ export async function collectCoinDriversDay(sql: Sql, opts: { now?: number; fetc
       const j = (await get(`${DERIBIT_API}/get_funding_rate_history?instrument_name=${coin}-PERPETUAL&start_timestamp=${end - 7 * DAY}&end_timestamp=${end}`)) as { result?: Array<{ timestamp?: unknown; interest_8h?: unknown }> } | null;
       funding = (j?.result ?? []).filter((r) => typeof r?.timestamp === "number" && typeof r?.interest_8h === "number").map((r) => [r.timestamp as number, r.interest_8h as number]);
     }
-    const writtenAt = new Date().toISOString();
+    const writtenAt = new Date(now).toISOString();
     const rec = snapshot(coin, day, writtenAt, candles, market, net, funding, frozen);
     if (!rec) {
       skipped.push(coin);
