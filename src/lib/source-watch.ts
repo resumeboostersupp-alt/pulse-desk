@@ -401,6 +401,9 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // model sources (2026-12-07): World Bank and Our World in Data yearly figures read weekly; the SEC history collector
   // writes its heartbeat each run that reads companies (several a day), so four days means it has stopped
   "feed:model-worldbank": D40, "feed:model-owid": D40, "feed:sec-history": D4,
+  // Other sports tab (2026-12-07): the NHL's schedule week with scores, read at most every 30 minutes; two days;
+  // the empty off-season week is still stored, so a quiet week does not read as stale
+  "feed:sports-nhl": H48,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

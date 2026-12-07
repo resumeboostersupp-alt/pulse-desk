@@ -1052,6 +1052,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "weather forward": () => import("@/lib/weather-forward.server").then((m) => m.collectWeatherForward()),
     "props book": async () => (await import("@/lib/props-book-line.server")).collectPropsBookLine(sql),
     "nfl desk": async () => (await import("@/lib/nfl-data.server")).collectNflDesk(sql),
+    // Other sports tab (2026-12-07): the NHL week and forward record 2026-12-07-sports-exchange-favourites-forward. One
+    // capped request at most every 30 minutes (kept feed), the rest from the site's own bets table; never throws.
+    "sports slate": async () => (await import("@/lib/sports-slate.server")).collectSportsSlate(sql),
     "props gate": async () => {
       // The freezer lists settled events on the exchange, so it takes one turn every six hours, not one a pass.
       const turn = await sql.query(`insert into kv (key, value, at) values ('props-gate-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - interval '6 hours' returning key`);

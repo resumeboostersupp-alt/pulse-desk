@@ -13,6 +13,7 @@ import { picksEngineResults } from "@/lib/picks-engine-results";
 import { PAPER_START, type PaperAccount } from "@/lib/paper-account";
 import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { lastSessionOfMonth } from "@/lib/nyse-calendar";
+import { CalibrationCharts, HistoryMonths, LiveRecordMonthly, PicksAnswer, WhyCard } from "@/components/picks-models";
 
 /** Where a pick stands now: its newest stored close, from the month-end close and the scan's compounded daily moves since. */
 type PickNow = { last: number; day: string; vsEntry: number | null; toStop: number | null };
@@ -104,17 +105,34 @@ function Readings({ readings, side }: { readings: PickReading[]; side: "buy" | "
   );
 }
 
-function PickCard({ p, asOf, hit, ranked, now }: { p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null; ranked?: number; now: PickNow | null }) {
+function PickCard({ p, asOf, hit, ranked, now, engineVerdict, onOpen }: { p: BuyPick; asOf: string; hit: { day: string; close: number; stop: number } | null; ranked?: number; now: PickNow | null; engineVerdict: string; onOpen?: (pick: { symbol: string; name: string }) => void }) {
   const below = p.stop != null && p.entry != null && p.entry > 0 ? 1 - p.stop / p.entry : null;
   return (
     <article className="rounded-lg border border-border p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="font-semibold">
-          <span className="font-mono">{p.symbol}</span> <span className="font-normal text-muted">{p.name}</span>
+          {onOpen ? (
+            <button type="button" onClick={() => onOpen({ symbol: p.symbol, name: p.name })} className="min-h-11 text-left hover:underline sm:min-h-0" title="Open the chart">
+              <span className="font-mono">{p.symbol}</span> <span className="font-normal text-muted">{p.name}</span> <span className="text-xs font-normal text-primary">Chart</span>
+            </button>
+          ) : (
+            <>
+              <span className="font-mono">{p.symbol}</span> <span className="font-normal text-muted">{p.name}</span>
+            </>
+          )}
         </h4>
         <span className="text-xs text-muted">{p.sector}</span>
       </div>
-      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+      <div className="mt-2">
+        <WhyCard side="buy" readings={p.readings} engineVerdict={engineVerdict} />
+      </div>
+      <p className="mt-2 text-sm">
+        <span className="text-muted">Latest stored close: </span>
+        <span className="font-mono">{now ? price(now.last) : "–"}</span>
+        <span className="text-xs text-muted">{now ? ` (${now.day}; ${now.vsEntry == null ? "–" : signedPct(now.vsEntry)} since it was listed)` : " (not stored yet)"}</span>
+      </p>
+      <Fold summary="Price, stop and size details" hint="month-end, entry, stop, size" className="mt-1">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
         <dt className="text-muted">Price at the {monthName(asOf)} month-end</dt>
         <dd className="text-right font-mono">{price(p.close)}</dd>
         <dt className="text-muted" title={SCORE_GLOSS}>Model score and place</dt>
@@ -150,12 +168,14 @@ function PickCard({ p, asOf, hit, ranked, now }: { p: BuyPick; asOf: string; hit
       <p className="mt-1 text-xs text-muted">
         Sized by risk instead, it would get {dollars(p.riskDollars)}{Number.isFinite(p.riskShare) && p.riskShare > 0 ? ` (${pct(p.riskShare, 1)} of the list)` : ""}. That figure is reported only and not used, until sizing by risk has a test of its own.
       </p>
+      </Fold>
       {hit && (
         <p className="mt-2 rounded border border-down/50 px-2 py-1 text-sm text-down">
           Its stop was hit on {dayName(hit.day)} at {price(hit.close)}. In the account with stops its money now sits in cash until the month-end.
         </p>
       )}
-      <div className="mt-2">
+      <Fold summary="Its readings, business notes and other context" hint="none of it is a tested call" className="mt-1">
+      <div>
         <Readings readings={p.readings} side="buy" />
       </div>
       <div className="mt-2 text-sm">
@@ -173,11 +193,12 @@ function PickCard({ p, asOf, hit, ranked, now }: { p: BuyPick; asOf: string; hit
       <StockFactsFor symbol={p.symbol} className="mt-2" />
       <TiltChip symbol={p.symbol} className="mt-1" />
       <PickLean symbol={p.symbol} />
+      </Fold>
     </article>
   );
 }
 
-function AvoidTable({ rows, asOf, ranked }: { rows: AvoidPick[]; asOf: string; ranked?: number }) {
+function AvoidTable({ rows, asOf, ranked, engineVerdict, onOpen }: { rows: AvoidPick[]; asOf: string; ranked?: number; engineVerdict: string; onOpen?: (pick: { symbol: string; name: string }) => void }) {
   return (
     <div className="mt-3 space-y-2">
       {rows.map((a) => (
@@ -186,8 +207,17 @@ function AvoidTable({ rows, asOf, ranked }: { rows: AvoidPick[]; asOf: string; r
             <span className="font-mono font-semibold">{a.symbol}</span>
             <span className="text-muted">{a.name}</span>
             <span className="ml-auto font-mono">{price(a.close)}</span>
+            <span className="w-full text-xs text-muted">{engineVerdict === "PASS ON HISTORY" ? "Points down; that kind of pick passed its test." : "Points down, but that kind of pick failed its test: no call."}</span>
           </summary>
           <div className="border-t border-border px-3 py-2 text-sm">
+            <div className="mb-2">
+              <WhyCard side="avoid" readings={a.readings} engineVerdict={engineVerdict} />
+            </div>
+            {onOpen && (
+              <button type="button" onClick={() => onOpen({ symbol: a.symbol, name: a.name })} className="mb-2 min-h-11 rounded-md border border-border px-3 text-sm text-primary sm:min-h-0 sm:py-1">
+                Open the {a.symbol} chart
+              </button>
+            )}
             <p className="text-xs text-muted">
               {a.sector}. Price at the {monthName(asOf)} month-end: {price(a.close)}. {a.monthsHeld === 0 ? "New on the list this month." : `On the list since ${monthName(a.bought)}, ${monthsWord(a.monthsHeld)}.`}
             </p>
@@ -207,9 +237,14 @@ function AvoidTable({ rows, asOf, ranked }: { rows: AvoidPick[]; asOf: string; r
 }
 
 // Defined once, outside the list: a row made inside the list was rebuilt on every redraw, which made the page jump.
-const NotLiveRow = ({ e }: { e: ListEntry }) => (
+const NotLiveRow = ({ e, side, verdict, onOpen }: { e: ListEntry; side: "buy" | "avoid"; verdict: string; onOpen?: (pick: { symbol: string; name: string }) => void }) => (
     <li className="flex flex-wrap items-baseline gap-x-3 border-t border-border py-1.5 text-sm">
-      <span className="font-mono font-semibold">{e.symbol}</span>
+      <span className="w-full text-xs">{side === "buy" ? "Points up" : "Points down"}{verdict === "PASS ON HISTORY" ? "; that kind of pick passed its test." : ", but that kind of pick failed its test: no call."}</span>
+      {onOpen ? (
+        <button type="button" onClick={() => onOpen({ symbol: e.symbol, name: e.symbol })} className="min-h-11 font-mono font-semibold text-primary hover:underline sm:min-h-0" title="Open the chart">{e.symbol}</button>
+      ) : (
+        <span className="font-mono font-semibold">{e.symbol}</span>
+      )}
       <span className="text-muted">{e.sector}</span>
       <span className="ml-auto font-mono">{price(e.price)}</span>
       <span className="w-full text-xs text-muted" title={SCORE_GLOSS}>
@@ -220,7 +255,7 @@ const NotLiveRow = ({ e }: { e: ListEntry }) => (
     </li>
   );
 
-function NotLiveLists({ r }: { r: PicksResults }) {
+function NotLiveLists({ r, onOpen }: { r: PicksResults; onOpen?: (pick: { symbol: string; name: string }) => void }) {
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -237,7 +272,7 @@ function NotLiveLists({ r }: { r: PicksResults }) {
           <h4 className="text-sm font-semibold">{r.buyHeading}</h4>
           <ul className="mt-1">
             {r.lastLists.buy.map((e) => (
-              <NotLiveRow key={e.symbol} e={e} />
+              <NotLiveRow key={e.symbol} e={e} side="buy" verdict={r.verdicts.buy} onOpen={onOpen} />
             ))}
           </ul>
         </div>
@@ -245,7 +280,7 @@ function NotLiveLists({ r }: { r: PicksResults }) {
           <h4 className="text-sm font-semibold">What the model ranks lowest</h4>
           <ul className="mt-1">
             {r.lastLists.avoid.map((e) => (
-              <NotLiveRow key={e.symbol} e={e} />
+              <NotLiveRow key={e.symbol} e={e} side="avoid" verdict={r.verdicts.avoid} onOpen={onOpen} />
             ))}
           </ul>
         </div>
@@ -569,7 +604,7 @@ function MonthDetail({ state, part }: { state: NonNullable<PicksBoard["state"]>;
  * highest-ranked list as pick cards, the lowest-ranked list, the three pretend accounts side by side,
  * the record, and the full history record.
  */
-export function Picks() {
+export function Picks({ onOpen }: { onOpen?: (pick: { symbol: string; name: string }) => void } = {}) {
   const fetchBoard = useServerFn(loadPicksBoard);
   const [load, setLoad] = useState<PicksLoad | null | undefined>(undefined);
   useEffect(() => {
@@ -581,11 +616,11 @@ export function Picks() {
       alive = false;
     };
   }, [fetchBoard]);
-  return <PicksView load={load} />;
+  return <PicksView load={load} onOpen={onOpen} />;
 }
 
 /** The page itself, from a loaded board: undefined while loading, null when the load failed. */
-export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
+export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined; onOpen?: (pick: { symbol: string; name: string }) => void }) {
   const history = load?.history ?? picksEngineResults;
   const board = load?.board ?? null;
   const state = board?.state ?? null;
@@ -595,6 +630,8 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
   const fetchSince = useServerFn(loadSinceDay);
   const [since, setSince] = useState<SinceDay | null>(null);
   const [view, setView] = useState<"cards" | "table">("cards");
+  const [sortBy, setSortBy] = useState<"rank" | "moved" | "name" | "longest">("rank");
+  const [sector, setSector] = useState<string>("all");
   const monthEnd = state?.asOf ? (state.asOf.length === 7 ? lastSessionOfMonth(`${state.asOf}-01`) : state.asOf) : "";
   const symbols = (state?.buy ?? []).map((p) => p.symbol).join(",");
   useEffect(() => {
@@ -605,12 +642,28 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
       alive = false;
     };
   }, [fetchSince, monthEnd, symbols]);
+  const sectors = [...new Set((state?.buy ?? []).map((p) => p.sector || "Other"))].sort();
+  const shownBuy = (state?.buy ?? [])
+    .filter((p) => sector === "all" || (p.sector || "Other") === sector)
+    .map((p) => ({ p, n: pickNow(p, since) }))
+    .sort((a, b) =>
+      sortBy === "name"
+        ? a.p.symbol.localeCompare(b.p.symbol)
+        : sortBy === "moved"
+          ? (b.n?.vsEntry ?? -Infinity) - (a.n?.vsEntry ?? -Infinity)
+          : sortBy === "longest"
+            ? b.p.monthsHeld - a.p.monthsHeld
+            : (a.p.place ?? Infinity) - (b.p.place ?? Infinity),
+    );
+  const anyLatest = shownBuy.some((x) => x.n != null);
+  const anyStop = shownBuy.some((x) => x.n?.toStop != null);
   const sectorMix = Object.entries((state?.buy ?? []).reduce<Record<string, number>>((acc, p) => ({ ...acc, [p.sector || "Other"]: (acc[p.sector || "Other"] ?? 0) + 1 }), {})).sort((a, b) => b[1] - a[1]);
 
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface p-4">
-        <p className="text-base font-semibold">{VERDICT_WORDS.buy[history.verdicts.buy]}</p>
+        <PicksAnswer history={history} />
+        <p className="mt-3 text-sm">{VERDICT_WORDS.buy[history.verdicts.buy]}</p>
         <p className="mt-1 text-sm">{VERDICT_WORDS.avoid[history.verdicts.avoid]}</p>
         <h2 className="mt-3 text-lg font-semibold">Picks: one learned score, re-fitted each month</h2>
         <p className="mt-1 text-sm text-muted">The stocks the model ranks highest and lowest this month.</p>
@@ -664,33 +717,56 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
               <p className="mt-1 text-xs text-muted">Sector mix: {sectorMix.map(([name, n]) => `${name} ${n}`).join(" · ")}.</p>
             )}
             </Fold>
-            <div className="mt-2 flex gap-2" role="group" aria-label="View">
-              {(["cards", "table"] as const).map((v) => (
-                <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${view === v ? "border-primary text-primary" : "border-border text-muted"}`}>{v === "cards" ? "Cards" : "Compact table"}</button>
-              ))}
-            </div>
+            <Fold summary="View, sort and filter" hint={`${shownBuy.length} of ${state.buy.length} shown`} className="mt-2">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <div className="flex gap-2" role="group" aria-label="View">
+                  {(["cards", "table"] as const).map((v) => (
+                    <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} className={`min-h-11 rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${view === v ? "border-primary text-primary" : "border-border text-muted"}`}>{v === "cards" ? "Cards" : "Compact table"}</button>
+                  ))}
+                </div>
+                <label className="flex items-center gap-1 text-xs">
+                  Sort
+                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} className="min-h-11 rounded border border-border bg-surface px-2 sm:min-h-0">
+                    <option value="rank">model's rank</option>
+                    <option value="moved">most up since listed</option>
+                    <option value="longest">longest on the list</option>
+                    <option value="name">symbol A to Z</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-1 text-xs">
+                  Sector
+                  <select value={sector} onChange={(e) => setSector(e.target.value)} className="min-h-11 rounded border border-border bg-surface px-2 sm:min-h-0">
+                    <option value="all">every sector</option>
+                    {sectors.map((x) => (
+                      <option key={x} value={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </Fold>
             {view === "table" ? (
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="text-[11px] uppercase tracking-wider text-muted">
                     <tr>
                       <th className="sticky left-0 bg-surface py-1 pr-2 font-medium">Stock</th>
-                      <th className="px-2 py-1 text-right font-medium">Place</th>
-                      <th className="px-2 py-1 text-right font-medium">Latest</th>
-                      <th className="px-2 py-1 text-right font-medium">vs entry</th>
-                      <th className="py-1 pl-2 text-right font-medium">Above stop</th>
+                      <th className="px-2 py-1 font-medium" title="Which way the model points, and whether that kind of pick passed its registered test">Points</th>
+                      <th className="px-2 py-1 text-right font-medium" title="The model's rank among every stock it scored this month: 1 is its highest">Rank</th>
+                      {anyLatest && <th className="px-2 py-1 text-right font-medium" title="The newest close the site has stored (not a live price)">Latest close</th>}
+                      {anyLatest && <th className="px-2 py-1 text-right font-medium" title="Change from the month-end price it was listed at">Since listed</th>}
+                      {anyStop && <th className="py-1 pl-2 text-right font-medium" title="How far the latest close is above the stop level (down 2.5 usual moves from entry)">Room above stop</th>}
                     </tr>
                   </thead>
                   <tbody className="font-mono">
-                    {state.buy.map((p) => {
-                      const n = pickNow(p, since);
+                    {shownBuy.map(({ p, n }) => {
                       return (
-                        <tr key={p.symbol} className={`border-t border-border ${hits[p.symbol] ? "text-down" : ""}`}>
+                        <tr key={p.symbol} onClick={onOpen ? () => onOpen({ symbol: p.symbol, name: p.name }) : undefined} title={onOpen ? "Open the chart" : undefined} className={`border-t border-border ${onOpen ? "cursor-pointer hover:bg-surface-2" : ""} ${hits[p.symbol] ? "text-down" : ""}`}>
                           <td className="sticky left-0 bg-surface py-1.5 pr-2">{p.symbol}{hits[p.symbol] ? <span className="ml-1 font-sans">stop hit</span> : null}<TiltChip symbol={p.symbol} className="ml-1" /></td>
+                          <td className="px-2 py-1.5 font-sans text-muted">{history.verdicts.buy === "PASS ON HISTORY" ? "up (passed a test)" : "up, but failed its test"}</td>
                           <td className="px-2 py-1.5 text-right">{placeText(p.place)}</td>
-                          <td className="px-2 py-1.5 text-right">{n ? price(n.last) : "–"}</td>
-                          <td className="px-2 py-1.5 text-right">{n?.vsEntry == null ? "–" : signedPct(n.vsEntry)}</td>
-                          <td className="py-1.5 pl-2 text-right">{n?.toStop == null ? "–" : signedPct(n.toStop)}</td>
+                          {anyLatest && <td className="px-2 py-1.5 text-right">{n ? price(n.last) : "–"}</td>}
+                          {anyLatest && <td className="px-2 py-1.5 text-right">{n?.vsEntry == null ? "–" : signedPct(n.vsEntry)}</td>}
+                          {anyStop && <td className="py-1.5 pl-2 text-right">{n?.toStop == null ? "–" : signedPct(n.toStop)}</td>}
                         </tr>
                       );
                     })}
@@ -699,8 +775,8 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
               </div>
             ) : (
               <div className="mt-3 grid gap-3 md:grid-cols-2">
-                {state.buy.map((p) => (
-                  <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} ranked={state.ranked} now={pickNow(p, since)} />
+                {shownBuy.map(({ p, n }) => (
+                  <PickCard key={p.symbol} p={p} asOf={state.asOf} hit={hits[p.symbol] ?? null} ranked={state.ranked} now={n} engineVerdict={history.verdicts.buy} onOpen={onOpen} />
                 ))}
               </div>
             )}
@@ -723,19 +799,22 @@ export function PicksView({ load }: { load: PicksLoad | null | undefined }) {
               The {state.avoid.length} lowest scores by the same rules. Nobody is assumed to sell these short; the list is graded on whether it trails the average stock.
               {history.avoid && history.avoid.whole.gap.mean < 0 ? " On history it did not: as a whole the lowest-ranked list did better than the average stock." : ""}
             </p>
-            <AvoidTable rows={state.avoid} asOf={state.asOf} ranked={state.ranked} />
+            <AvoidTable rows={state.avoid} asOf={state.asOf} ranked={state.ranked} engineVerdict={history.verdicts.avoid} onOpen={onOpen} />
             <MonthDetail state={state} part="avoid" />
           </section>
         </>
       ) : (
-        <NotLiveLists r={history} />
+        <NotLiveLists r={history} onOpen={onOpen} />
       )}
 
+      <LiveRecordMonthly board={board} />
+      <CalibrationCharts />
       <Balances plain={board?.plain ?? null} stops={board?.stops ?? null} />
       <Fold summary="The record and how the model was tested" hint="live record, history and rule sweep" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
           <Record board={board} history={history} />
           <PicksHistory results={history} />
+          <HistoryMonths />
           <RuleSweepTable />
         </div>
       </Fold>

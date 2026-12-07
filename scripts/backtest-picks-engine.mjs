@@ -414,8 +414,8 @@ export function sideHeadline(side, verdict, why, blocks) {
   return `${first} ${ret} ${hits} ${test} Companies that failed are missing from this history, which flatters every figure, and each stock's sector is the one it has today.`;
 }
 
-async function main() {
-  const t0 = Date.now();
+/** The registered panel (choices H1, H10): reused by scripts/backtest-picks-models.mjs so both read the same stocks. */
+export async function loadPanel() {
   const at = (p) => new URL(p, import.meta.url).href;
   const { universe } = await import(at("../src/lib/universe-data.ts"));
   const sectorOf = new Map(universe.markets.map((m) => [m.s, m.sec]));
@@ -454,6 +454,12 @@ async function main() {
   const panel = { calendar, symbols, sectors, closes, floor, symIndex: new Map(symbols.map((s, k) => [s, k])) };
   const start = calendar.indexOf(R.startMonth);
   console.log(`${symbols.length} stocks (${left.length} left out for a missing month), calendar ${calendar[0]} to ${calendar.at(-1)}, first act ${calendar[start]}; ${fellBack} without a printed price.`);
+  return { panel, start, symbols, left, fellBack, calendar, file };
+}
+
+async function main() {
+  const t0 = Date.now();
+  const { panel, start, symbols, left, fellBack, calendar, file } = await loadPanel();
   const prep = prepare(panel);
   console.log(`prepared in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 

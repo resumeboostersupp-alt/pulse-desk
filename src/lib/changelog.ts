@@ -9,6 +9,36 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Explosive tab: coins, commodities, currencies and index futures now show at the top",
+    changes: [
+      { kind: "fix", text: "The Explosive stocks & assets tab only listed stocks in its main lists; coins and futures were buried inside the supply-and-demand fold, and the breakout radar has no coin or futures session until tonight's close. A new first section lists every coin traded for $1 million or more in 24 hours, every future (commodities, stock indexes, interest rates) and every currency on the price board, most unusual first, with All / Coins / Commodities / Currencies / Stock indexes / Interest rates buttons and an \"only unusual moves\" switch (twice the usual daily move, twice the usual coin volume, or the edge of the year)." },
+      { kind: "feature", text: "It opens with the honest answer to up or down: ten breakout patterns were tested on five years of coins and futures; none beat chance for coins, and for futures one did, the trend template (a sharp rise followed 12 times in 100 against 6 for any future). Futures showing it at the last after-close check are marked \"tested ✓\"; coins show the site's untested driver-strip lean. Each row says what happened in a sentence and opens its chart." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Picks tab: a plain up-or-down answer first, and every model tested the same way",
+    changes: [
+      { kind: "feature", text: "The Picks tab now opens with one line answering \"will these stocks go up or down?\" from the stored test results. Today it says plainly that nothing on the tab can tell you: no model there passed its test. Each pick leads with the same answer and how far to trust it, then a fold with why it is on the list, each of its nine inputs' own test result, and the models' results. Price, stop and size details are folded away." },
+      { kind: "model", text: "A shared way to test every model (walk-forward with no peeking at later prices, a 0.5% round-trip trading cost, comparison with simply guessing the usual rate, a t-value corrected for overlapping periods, and a note on how many versions were tried). The picks list was re-tested this way: after a 0.5% cost it was behind the average stock by 0.03% a month over 2006-2026 (t -0.1): no edge. The Drivers 5-session chance of a rise was re-tested too: no edge (its top 20 trailed the day's average by 0.36% after cost)." },
+      { kind: "model", text: "One model combining only the signals that had passed their own tests (squeeze-v2, the earnings move size score and the short-end fear gauge), written down before any result, beat squeeze-v2 alone at saying which stocks jump 25% within 10 sessions, by a small margin (t 2.2; 2023-2026, today's listed companies only). It spots stocks likely to move a lot, not which way; it does not choose the picks and shows no live chance until a forward record is registered." },
+      { kind: "feature", text: "New on the Picks tab: a chart of whether higher-ranked stocks did better more often (they did not), a chart of the combined model's chances against what happened, the live record month by month against the average stock and SPY at both costs, every past year of the history test (sortable), and sort and sector filters for the list. The Model page has a new \"Model cards\" section listing every model, what it predicts, its inputs, training window, tests and when each was last scored." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "NFL and sports tabs: every game now leads with who is likely to win and how far to trust it",
+    changes: [
+      { kind: "feature", text: "Each NFL game card now opens with a plain answer: the betting market's favourite and its chance (\"ATL is likely to win · 64%\"), with the spread and total, then a line on how far to trust it: in the 2018-2025 test, how often a side the market priced in that range actually won. The site's own two models sit underneath, marked \"tested: lost to the market\" and \"being tested\", never as picks." },
+      { kind: "feature", text: "New on the NFL tab: the week at a glance (every game by day, kickoffs in your own time zone, teams on a bye), a \"How far to trust each number\" card (the market, the frozen model and the market-anchored figure, each with its test status and its forward record so far), and standings with the playoff picture if the season ended today (by division, with records against the spread, streaks and the last five games)." },
+      { kind: "feature", text: "Every NFL game has its own page: who has the edge when each team has the ball (EPA per play for passing and rushing, offense against the defense it meets), both quarterbacks, injuries, rest and travel, the last five results, the weather at the stadium, how the spread and the exchange prices moved, any earlier meeting this season, and our numbers against the market with their test status. Team pages gain a season chart (each game's point margin and the Elo rating after it) and a season summary line." },
+      { kind: "feature", text: "New Other sports tab (under Events): who the exchanges favour in every NBA, college, soccer and other game Kalshi or Polymarket prices in the next three days, and the NHL week with scores from the NHL's own public schedule. There is no model for these sports, so the answer is always the exchanges' price, labelled as such. Off-season leagues say so instead of showing an empty list." },
+      { kind: "model", text: "A new forward record, written down before any row existed (2026-12-07-sports-exchange-favourites-forward): from 2026-12-08, the stored Kalshi and Polymarket prices for every NHL game are written before the start and checked against the final score, so the tab can say how often an exchange favourite has actually won. It is descriptive, with no pass or fail, and is published whatever it shows." },
+      { kind: "data", text: "Scores for leagues other than the NHL are not shown: ESPN's and the NBA's public scoreboards both answered \"access denied\" when their robots files were checked, so this tab does not ask them for scores. Standings use a shortened set of the NFL's tie-breakers and say so where a tie was broken." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "The free data sources on the owner's list, tried in the models: none of the new features can tell up from down yet",
     changes: [
       { kind: "model", text: "World Bank yearly growth and inflation gaps against the US were tested as signs of where seven currencies go over the next year (2026-12-07-sources-worldbank-fx, written down first): over 19 years neither beat a 0.5% cost (growth gap -1.2% a year, t -1.2; inflation gap -2.1% a year, t -2.3, which leans the wrong way). They feed no model and show as context only." },

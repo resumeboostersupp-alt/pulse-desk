@@ -7,6 +7,11 @@ import { loadNflDeskView, type Anchored, type Chip, type ExchangePrice, type Mat
 import { ANCHOR, ANCHORED_ID } from "@/lib/nfl-anchored";
 import { nflGameResults } from "@/lib/nfl-game-results";
 import { NflModelVsMarket } from "@/components/model-vs-market";
+import { MARKET_RECORD, NflAnswer, shortAnswer } from "@/components/nfl-answer";
+import { NflGamePage } from "@/components/nfl-game";
+import { NflStandings } from "@/components/nfl-standings";
+import { Pill } from "@/components/ui/pill";
+import { byDay, byeTeams } from "@/lib/nfl-standings";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -126,7 +131,7 @@ function Lead({ m, a }: { m: Matchup; a: Anchored | undefined }) {
   );
 }
 
-export function MatchupCard({ m, weather, prices, anchored, onTeam }: { m: Matchup; weather?: Weather; prices?: { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }; anchored?: Anchored; onTeam: (team: string) => void }) {
+export function MatchupCard({ m, weather, prices, anchored, anchoredTally, onTeam, onGame }: { m: Matchup; weather?: Weather; prices?: { kalshi: ExchangePrice | null; polymarket: ExchangePrice | null }; anchored?: Anchored; anchoredTally?: NflDeskView["anchoredForward"]; onTeam: (team: string) => void; onGame?: (id: string) => void }) {
   const used = anchored?.chips.filter((c) => c.used) ?? [];
   const context = anchored?.chips.filter((c) => !c.used) ?? [];
   return (
@@ -145,7 +150,16 @@ export function MatchupCard({ m, weather, prices, anchored, onTeam }: { m: Match
         </div>
         <p className="mt-1 text-xs text-muted">{m.stadium || "–"}{m.neutral ? " (neutral site)" : ""} · {weatherText(m, weather)}</p>
       </div>
+      <div className="border-b border-border px-4 py-3">
+        <NflAnswer m={m} a={anchored} anchoredTally={anchoredTally} />
+        {onGame && (
+          <button type="button" className="mt-2 min-h-9 rounded-lg border border-border px-3 text-xs" onClick={() => onGame(m.id)}>
+            Game page: matchup, injuries, weather, line moves
+          </button>
+        )}
+      </div>
       <div className="space-y-2 border-b border-border px-4 py-3">
+        <p className="text-xs uppercase tracking-wider text-muted">The numbers behind it</p>
         <Lead m={m} a={anchored} />
         {used.length > 0 && (
           <ul className="flex flex-wrap gap-1.5" aria-label="Variables used in the market-anchored figure">
@@ -397,11 +411,102 @@ function Record({ view }: { view: NflDeskView }) {
   );
 }
 
+/** "How far to trust each number": the market, the two models, each with its test status and its record so far. */
+function TrustCard({ view }: { view: NflDeskView }) {
+  const r = nflGameResults;
+  const af = view.anchoredForward;
+  const f = view.forward;
+  const row = (name: string, pill: React.ReactNode, said: React.ReactNode) => (
+    <li className="grid grid-cols-1 gap-1 border-t border-border py-2 sm:grid-cols-[13rem_1fr] sm:gap-3">
+      <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">{name} {pill}</span>
+      <span className="text-xs text-muted">{said}</span>
+    </li>
+  );
+  return (
+    <section className="rounded-xl border border-border bg-surface px-4 py-3">
+      <h2 className="text-sm font-medium">How far to trust each number</h2>
+      <ul className="mt-1">
+        {row(
+          "Betting market",
+          <Pill tone="up" dot>tested</Pill>,
+          `The answer on every card. In ${r.test[0]}–${r.test[1]} its favourite won ${whole(MARKET_RECORD.won)} of ${whole(MARKET_RECORD.games)} games (${pct(MARKET_RECORD.games ? MARKET_RECORD.won / MARKET_RECORD.games : null)}), with log loss ${num(r.overall.market.logLoss, 3)} and a calibration slope of ${num(r.partB.marketSlope, 2)} (1 means its chances came true exactly as often as they said).`,
+        )}
+        {row(
+          "Frozen game model",
+          <Pill tone={MODEL_PASSED ? "up" : "down"} dot>{MODEL_PASSED ? "passed" : "tested: lost to the market"}</Pill>,
+          `Elo, EPA per play, rest, travel and quarterback changes. On the same ${whole(r.games)} games its log loss was ${num(r.overall.model.logLoss, 3)} against the market's ${num(r.overall.market.logLoss, 3)} (lower is better). Forward from week 14 of 2026: ${f ? `${whole(f.graded)} graded, model ${num(f.modelLogLoss, 3)} vs market ${num(f.marketLogLoss, 3)}` : "not read"}; nothing decided until ${f?.need ?? 400} games.`,
+        )}
+        {row(
+          "Market-anchored figure",
+          <Pill tone="muted" dot>being tested</Pill>,
+          af
+            ? `The market's chance moved at most 5 points for quarterback changes, starters out, rest, travel and weather. ${whole(af.graded)} games graded so far: log loss ${num(af.anchoredLogLoss, 3)} against the market's ${num(af.marketLogLoss, 3)}, Brier ${num(af.anchoredBrier, 3)} against ${num(af.marketBrier, 3)}. Nothing decided until ${af.need} games or ${af.judgeDate}.`
+            : "Its forward record could not be read just now.",
+        )}
+      </ul>
+      <p className="mt-1 text-xs text-muted">The full record, by season and by chance band, is at the foot of this tab. Nothing here is advice, and no stake size is suggested.</p>
+    </section>
+  );
+}
+
+/** The week at a glance: every game by day in the viewer's own time zone, with its plain answer, and the teams on a bye. */
+function WeekView({ core, onGame }: { core: NonNullable<NflDeskView["core"]["data"]>; onGame: (id: string) => void }) {
+  const days = byDay(core.matchups, (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }));
+  const byes = byeTeams(core);
+  const zone = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone;
+    } catch {
+      return "your time zone";
+    }
+  })();
+  return (
+    <section className="rounded-xl border border-border bg-surface px-4 py-3">
+      <h2 className="text-sm font-medium">Week {core.week} at a glance</h2>
+      <p className="text-xs text-muted" suppressHydrationWarning>Kickoffs in your time ({zone}). Each line names the betting market's favourite and its chance.</p>
+      {!core.matchups.length ? (
+        <p className="mt-2 text-sm text-muted">No games are on this week's schedule{core.week > 18 ? " (the season may be over)" : ""}.</p>
+      ) : (
+        <div className="mt-2 space-y-2">
+          {days.map((d) => (
+            <div key={d.day}>
+              <p className="text-xs font-medium uppercase tracking-wider text-muted" suppressHydrationWarning>{d.day}</p>
+              <ul>
+                {d.games.map((m) => (
+                  <li key={m.id}>
+                    <button type="button" onClick={() => onGame(m.id)} className="flex min-h-10 w-full flex-wrap items-baseline justify-between gap-x-3 border-t border-border py-1 text-left hover:bg-surface-2">
+                      <span className="text-sm">
+                        <span className="inline-block w-20 font-mono text-xs text-muted" suppressHydrationWarning>{m.kickoff == null ? "–" : new Date(m.kickoff).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+                        {m.away.team} {m.neutral ? "vs" : "at"} {m.home.team}
+                      </span>
+                      <span className="font-mono text-xs">{shortAnswer(m)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      {byes.length > 0 && <p className="mt-2 text-xs text-muted">On a bye this week: {byes.join(", ")}.</p>}
+    </section>
+  );
+}
+
 /** The NFL desk: this week's matchups, what moved, team pages and the model's record against the market. */
 export function NflDesk() {
   const fetchView = useServerFn(loadNflDeskView);
   const [view, setView] = useState<NflDeskView | null | undefined>(undefined);
   const [team, setTeam] = useState<string | null>(null);
+  const [game, setGame] = useState<string | null>(null);
+  const openTeam = (t: string | null) => {
+    setGame(null);
+    setTeam(t);
+  };
+  const openGame = (id: string | null) => {
+    setTeam(null);
+    setGame(id);
+  };
   useEffect(() => {
     let alive = true;
     fetchView()
@@ -420,8 +525,8 @@ export function NflDesk() {
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-4 py-4">
         <p className="text-xs uppercase tracking-wider text-muted">NFL matchups · {core ? `${core.season} week ${core.week}` : "–"}</p>
-        <h1 className="mt-1 text-xl font-semibold">Every game: the market, the exchanges, and a model being tested</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">{MODEL_PASSED ? nflGameResults.headline : "The model is still being tested. So far the betting market's chances have been better, so the model is shown for reference only."}</p>
+        <h1 className="mt-1 text-xl font-semibold">Who is likely to win each game, and how far to trust it</h1>
+        <p className="mt-2 max-w-3xl text-sm text-muted">Each card leads with the betting market's favourite and its chance, because nothing this site has built beats the market yet. {MODEL_PASSED ? nflGameResults.headline : "Our own models are shown underneath as \"being tested\" or \"lost to the market\", never as picks."}</p>
         {[view.core.note, view.weather.note, view.exchanges.note].filter(Boolean).map((n) => (
           <p key={n!} className="mt-1 text-xs text-down">{n}</p>
         ))}
@@ -436,7 +541,7 @@ export function NflDesk() {
         {teams.length > 0 && (
           <label className="mt-3 block text-xs text-muted">
             Team page{" "}
-            <select value={team ?? ""} onChange={(e) => setTeam(e.target.value || null)} className="ml-1 min-h-9 rounded-lg border border-border bg-bg px-2 text-sm text-fg">
+            <select value={team ?? ""} onChange={(e) => openTeam(e.target.value || null)} className="ml-1 min-h-9 rounded-lg border border-border bg-bg px-2 text-sm text-fg">
               <option value="">This week's games</option>
               {teams.map((t) => (
                 <option key={t} value={t}>{t}</option>
@@ -446,16 +551,24 @@ export function NflDesk() {
         )}
       </section>
 
-      {core && team && <NflTeamPage core={core} team={team} onClose={() => setTeam(null)} onTeam={setTeam} />}
+      {core && team && <NflTeamPage core={core} team={team} onClose={() => openTeam(null)} onTeam={openTeam} onGame={openGame} />}
 
-      {core && !team && (
+      {core && game && !team && (() => {
+        const m = core.matchups.find((x) => x.id === game);
+        return m ? <NflGamePage view={view} m={m} onBack={() => openGame(null)} onTeam={openTeam} /> : <p className="text-sm text-muted">That game is no longer on this week's schedule.</p>;
+      })()}
+
+      {core && !team && !game && (
         <>
+          <WeekView core={core} onGame={openGame} />
+          <TrustCard view={view} />
           {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             {core.matchups.map((m) => (
-              <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} anchored={view.anchored?.[m.id]} onTeam={setTeam} />
+              <MatchupCard key={m.id} m={m} weather={view.weather.data?.[m.id]} prices={view.exchanges.data?.[m.id] ?? undefined} anchored={view.anchored?.[m.id]} anchoredTally={view.anchoredForward} onTeam={openTeam} onGame={openGame} />
             ))}
           </div>
+          <NflStandings core={core} readAt={view.core.readAt} onTeam={openTeam} />
           <Moved view={view} />
         </>
       )}

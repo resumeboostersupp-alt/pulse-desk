@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { ModelCards } from "@/components/picks-models";
 import { useServerFn } from "@tanstack/react-start";
 import { loadConnections, loadSourceHistoryView, type SourceHistoryView, loadModelRecord, loadRegister, type ConnReport, type ModelRecord, type Parts, type RegisteredTest, type SourceRecord, type Verdict } from "@/lib/model.functions";
 import { isFailed, loadOutsideRecord, type Failed } from "@/lib/bets.functions";
@@ -170,6 +171,7 @@ export function ModelPage() {
         <nav aria-label="Sections" className="flex flex-wrap gap-x-1 px-2 py-1 text-sm sm:px-3">
           {[
             ["model-how", "How it's made"],
+            ["model-cards", "Model cards"],
             ["model-accuracy", "Accuracy"],
             ["model-tests", "Tests"],
             ["model-sources", "Sources' record"],
@@ -184,6 +186,7 @@ export function ModelPage() {
       </Panel>
 
       <HowSection />
+      <ModelCards tests={tests} />
       <AccuracySection tests={tests} />
       <ExamSection />
       <TestsSection register={register} onRetry={retryRegister} />

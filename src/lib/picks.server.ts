@@ -1041,11 +1041,13 @@ export async function gradePicks(sql: Sql, now: Date = new Date()): Promise<stri
   return `picks graded ${graded}${closed ? `, ${closed} closed without prices` : ""}; ${tally.buy.graded} months graded, ${tally.buy.status}`;
 }
 
-export type PicksTally = { buy: ForwardTally; avoid: ForwardTally; judgement: Judgement | null; buyMonths: Array<{ month: string; port: number; yard: number }>; avoidMonths: Array<{ month: string; port: number; yard: number }> };
+/** A graded month; gross and cost (0.10% x turnover) are there for months graded with them, so a page can re-cost the list. */
+export type GradedMonth = { month: string; port: number; yard: number; gross?: number; cost?: number };
+export type PicksTally = { buy: ForwardTally; avoid: ForwardTally; judgement: Judgement | null; buyMonths: GradedMonth[]; avoidMonths: GradedMonth[] };
 
-async function listMonths(sql: Sql, side: "buy" | "avoid"): Promise<{ graded: Array<{ month: string; port: number; yard: number }>; pending: number }> {
+async function listMonths(sql: Sql, side: "buy" | "avoid"): Promise<{ graded: GradedMonth[]; pending: number }> {
   const rows = await sql<{ slot: string; outcome: unknown; graded_at: string | null }>`select slot, outcome, graded_at::text as graded_at from estimates where kind = ${LIST_KIND} and subject = ${side} order by slot`;
-  const graded: Array<{ month: string; port: number; yard: number }> = [];
+  const graded: GradedMonth[] = [];
   let pending = 0;
   for (const r of rows) {
     if (!r.graded_at) {
@@ -1053,7 +1055,7 @@ async function listMonths(sql: Sql, side: "buy" | "avoid"): Promise<{ graded: Ar
       continue;
     }
     const o = r.outcome == null ? null : asJson<Partial<ListOutcome> & { noPrice?: boolean }>(r.outcome);
-    if (o && !o.noPrice && typeof o.port === "number" && typeof o.yard === "number") graded.push({ month: o.to ?? r.slot, port: o.port, yard: o.yard });
+    if (o && !o.noPrice && typeof o.port === "number" && typeof o.yard === "number") graded.push({ month: o.to ?? r.slot, port: o.port, yard: o.yard, ...(typeof o.gross === "number" && typeof o.cost === "number" ? { gross: o.gross, cost: o.cost } : {}) });
   }
   return { graded, pending };
 }
@@ -1110,7 +1112,20 @@ export type PicksBoard = {
   stage: { month: string; phase: Stage["phase"]; read: number; note: string | null; deadline: string } | null;
   refusal: { status: number; at: string } | null;
   takenDown: boolean;
+  /** SPY daily closes as last stored by the Explosive weekly record (kv exploder-forward-market), for the live record's SPY column. */
+  spy: { day: string; days: string[]; closes: number[] } | null;
 };
+
+/** SPY closes stored by another step (never a live price): failure-silent, null when absent or malformed. */
+async function storedSpy(sql: Sql): Promise<PicksBoard["spy"]> {
+  try {
+    const m = (await readKv<{ day: string; spy: { days: string[]; closes: number[] } }>(sql, "exploder-forward-market"))?.value;
+    if (!m?.spy || !Array.isArray(m.spy.days) || !Array.isArray(m.spy.closes) || m.spy.days.length !== m.spy.closes.length) return null;
+    return { day: m.day, days: m.spy.days, closes: m.spy.closes };
+  } catch {
+    return null;
+  }
+}
 
 export async function loadPicks(now: Date = new Date(), sqlArg?: Sql): Promise<PicksBoard> {
   const sql = sqlArg ?? (await (await import("@/lib/db")).getSql());
@@ -1170,6 +1185,7 @@ export async function loadPicks(now: Date = new Date(), sqlArg?: Sql): Promise<P
     stage: stage ? { month: stage.month, phase: stage.phase, read: stage.read, note: stage.note ?? null, deadline: stage.deadline } : null,
     refusal: await coolingOff(sql, now),
     takenDown: judgement ? takenDown(judgement) : false,
+    spy: await storedSpy(sql),
   };
 }
 

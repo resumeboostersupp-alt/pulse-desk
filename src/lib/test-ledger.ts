@@ -516,6 +516,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-05-nfl-game-model-history": { file: "src/lib/nfl-game-results.ts", exportName: "nflGameResults", name: "Whether a free-data NFL game model beats the betting market", fields: ["registerId", "passed", "parts", "headline"], read: async () => { const r = (await import("./nfl-game-results.ts")).nflGameResults; return fromUnits(r.registerId, r.passed.length > 0, r.parts.map((p) => ({ label: `${p.id}. ${p.label}`, ok: p.pass, verdict: p.verdict })), r.headline); } },
   "2026-12-05-nfl-game-model-forward": { file: null, exportName: null, fields: [], name: "The NFL game model, written down before each kickoff", read: async () => ({ registerId: "2026-12-05-nfl-game-model-forward", verdict: "running", said: "A forward record that fills over time in the site's kv store: from 2026 week 14 the frozen model's chance is written before each kickoff and graded on the final score; nothing is decided until 400 graded games or the end of the 2027 regular season." }) },
   "2026-12-06-nfl-game-anchored-forward": { file: null, exportName: null, fields: [], name: "A market-anchored NFL chance (injuries, quarterback, rest, travel, weather), written down before each kickoff", read: async () => ({ registerId: "2026-12-06-nfl-game-anchored-forward", verdict: "running", said: "A forward record that fills over time in the site's kv store: from 2026 week 14 the market's chance moved by small fixed amounts (at most 5 points) is written before each kickoff and graded on the final score against the market's own chance by log loss and Brier; nothing is decided until 400 graded games or 2028-01-10, and fewer than 100 games with a move is too few to tell." }) },
+  "2026-12-07-sports-exchange-favourites-forward": { file: null, exportName: null, fields: [], name: "How often the exchanges' favourite wins NHL games, written down before each start", read: async () => ({ registerId: "2026-12-07-sports-exchange-favourites-forward", verdict: "running", said: "A descriptive forward record that fills over time in the site's kv store: from 2026-12-08 the stored Kalshi and Polymarket prices for each NHL game are written down before the start and graded on the NHL's final score (favourite won, log loss, Brier, price bands). No pass or fail; published whatever it shows." }) },
   "2026-12-05-breakout-rules-history": { file: "src/lib/breakout-results.ts", exportName: "breakoutResults", name: "Whether breakout chart patterns came before sharp rises", fields: ["registerId", "passed", "classes"], read: async () => { const r = (await import("./breakout-results.ts")).breakoutResults; const units = (["equity", "crypto", "futures"] as const).flatMap((k) => (r.classes[k]?.rules ?? []).map((u) => ({ label: `${k === "equity" ? "stocks" : k === "crypto" ? "coins" : "futures"}: ${u.id}`, ok: u.verdict === "PASS", verdict: u.verdict.toLowerCase() }))); return fromUnits(r.registerId, r.passed.length > 0, units, r.passed.length ? `Passed: ${r.passed.map((p) => `${p.id} (${p.kind === "equity" ? "stocks" : p.kind})`).join(", ")}. None beat the average return; every other rule showed no edge or too few cases.` : "No rule passed."); } },
   "2026-12-05-breakout-rules-forward": { file: null, exportName: null, fields: [], name: "Breakout rules, written down each session before the outcome", read: async () => ({ registerId: "2026-12-05-breakout-rules-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session every rule is written down for a frozen list of stocks, coins and futures and graded 60 sessions later; it is judged on 2028-01-31 or at 200 graded flags (stocks) or 60 (coins, futures), and nothing has been judged yet." }) },
   "2026-12-05-options-lean-history": { file: "src/lib/options-lean-results.ts", exportName: "optionsLeanResults", name: "Whether leaning calls or puts says which way a stock goes next", fields: ["registerId", "status", "void", "tooFew", "pass", "cells", "headline"], read: async () => { const r = (await import("./options-lean-results.ts")).optionsLeanResults; if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline }; if (r.void) return { registerId: r.registerId, verdict: "void", said: r.headline }; if (r.tooFew) return { registerId: r.registerId, verdict: "too few to tell", said: r.headline }; return fromUnits(r.registerId, r.pass, r.cells.map((c) => ({ label: c.label, ok: c.pass, verdict: c.verdict.toLowerCase() })), r.headline); } },
@@ -733,7 +734,30 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-pm-source-vs-mid-forward": { ...running("2026-12-07-pm-source-vs-mid-forward"), name: "Whether any source the site reads beats the quote's middle a day before the close, after fees (forward)" },
+  "2026-12-07-picks-engine-harness": picksModels("picks", "Whether the picks engine's 20-stock list beats the average stock after a 0.5% round-trip cost (re-scored through the shared harness)"),
+  "2026-12-07-outlook-5d-harness": picksModels("outlook", "Whether the Drivers 5-session chance of a rise beats the base rate and, as a top-20 list, the day's average after cost (re-scored through the shared harness)"),
+  "2026-12-07-combined-passed-signals-history": picksModels("combined", "Whether one model over only the signals that passed (squeeze-v2, catalyst size, short-end fear) beats squeeze-v2 alone on +25% within 10 sessions"),
 };
+
+/** The three 2026-12-07 harness re-scores (scripts/backtest-picks-models.mjs); the file writes lower-case ledger words. */
+function picksModels(part: "picks" | "outlook" | "combined", name: string): LedgerSource {
+  return {
+    file: "src/lib/picks-models-results.ts",
+    exportName: ({ picks: "picksEngineHarness", outlook: "outlookHarness", combined: "combinedHarness" } as const)[part],
+    fields: ["registerId", "status", "verdict", "headline"],
+    name,
+    read: async () => {
+      const r = (await import("./picks-models-results.ts")).picksModelsResults[part];
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const v = r.verdict as string | null;
+      if (!v || !["passed", "passed in part", "did not pass", "void"].includes(v)) throw new Error(`picks-models ${part} verdict "${String(v)}" is not one of the script's words`);
+      const parts = part === "outlook" && v === "passed in part" && "parts" in r && r.parts
+        ? partsOf([{ label: "chance of a rise", ok: r.parts.a, verdict: "did not pass" }, { label: "top-20 list after cost", ok: r.parts.b, verdict: "did not pass" }])
+        : null;
+      return { registerId: r.registerId, verdict: v as Verdict, said: r.headline, parts };
+    },
+  };
+}
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */
 export function valuesAt(obj: unknown, path: string): unknown[] {

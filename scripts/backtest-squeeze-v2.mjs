@@ -336,3 +336,6 @@ async function main() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
+
+// Reused by scripts/backtest-picks-models.mjs (2026-12-07-combined-passed-signals-history): the very same rows.
+export { buildObs };

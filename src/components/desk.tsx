@@ -120,6 +120,7 @@ import { ListedDirectory } from "@/components/listed-directory";
 import { WideScanSection } from "@/components/coverage";
 import { futuresPageNote, isTorontoListing } from "@/lib/market-lists";
 import { NflDesk } from "@/components/nfl-desk";
+import { SportsSlate } from "@/components/sports-slate";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
 import { boardStreamPriority, boardWatchList, kindOfTab, throttleLatest, useVisibleIds } from "@/lib/use-visible-ids";
@@ -176,6 +177,7 @@ const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({
 const BreakoutWatchlist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutWatchlist })));
 const ExplosiveResearch = lazy(() => import("@/components/explosive-research").then((m) => ({ default: m.ExplosiveResearch })));
 const ExplosiveBoard = lazy(() => import("@/components/explosive-board").then((m) => ({ default: m.ExplosiveBoard })));
+const ExplosiveAssets = lazy(() => import("@/components/explosive-assets").then((m) => ({ default: m.ExplosiveAssets })));
 const ExplosiveV2 = lazy(() => import("@/components/explosive-v2").then((m) => ({ default: m.ExplosiveV2 })));
 const SqueezeWatch = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.SqueezeWatch })));
 const StockSqueezeCard = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.StockSqueezeCard })));
@@ -186,7 +188,7 @@ const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
 
-type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress";
+type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports";
 
 /** The feeds refresh() loads at start, by name. */
 type FeedKey = "spy" | "btc" | "record" | "pulse" | "screener" | "nfl" | "economy" | "politics" | "macro" | "catalysts" | "context" | "events" | "plays" | "portfolio" | "weather" | "props" | "setups";
@@ -1176,6 +1178,8 @@ export function Desk() {
             <div className="mt-4"><WeatherToday cities={weather} /></div>
             <div className="mt-4"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></div>
           </>
+        ) : tab === "sports" ? (
+          <SportsSlate />
         ) : tab === "props" ? (
           <>
             <PropsWeek board={props} />
@@ -1193,11 +1197,12 @@ export function Desk() {
         ) : tab === "picks" ? (
           <>
             <BackdropStrip />
-            <Picks />
+            <Picks onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
           </>
         ) : tab === "exploder" ? (
           <Suspense fallback={<p className="text-sm text-muted">Loading the board…</p>}>
             <BackdropStrip />
+            <div className="mb-4"><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></div>
             <div className="mb-4"><ExplosiveV2 onOpen={openBreakout} /></div>
             <div className="mb-4"><ExplosiveBoard onOpen={openBreakout} /></div>
             <div className="mb-4"><DriversBoard list="explosive" onOpen={openBreakout} /></div>
@@ -1632,7 +1637,7 @@ const NAV: Array<{ label: string; /** A shorter name where space is tight. */ sh
   { label: "Prediction markets", short: "Bets", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }] },
   { label: "Markets", items: [{ id: "windows", label: "Buying windows" }, { id: "live", label: "Live" }, { id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "commodities", label: "Commodities" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }, { id: "congress", label: "Politicians' trades" }] },
   { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "picks", label: "Picks" }, { id: "spikes", label: "Volume spikes" }, { id: "cheap", label: "Under $10" }, { id: "exploder", label: "Explosive stocks & assets" }, { id: "options", label: "Options" }] },
-  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
+  { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "sports", label: "Other sports" }, { id: "events", label: "News" }] },
   { label: "Tested, nothing held", short: "Tested", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
   { label: "Proof", items: [{ id: "model", label: "Model" }, { id: "record", label: "Record" }, { id: "report", label: "Tests" }, { id: "sources", label: "Sources" }, { id: "changelog", label: "Changelog" }] },
 ];

@@ -699,3 +699,6 @@ async function main() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
+
+// Reused by scripts/backtest-picks-models.mjs (2026-12-07-outlook-5d-harness): the very same rows and walk.
+export { CUTOFF, FIRST_SAMPLE, MIN_TRAIN_MONTHS, STEP, CACHE, FINRA_DIR, norm, loadStocks, spySeries, fundSeries, loadCalendar, loadOcc, buildObs, walk };
