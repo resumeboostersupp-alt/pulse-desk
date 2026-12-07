@@ -46,6 +46,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Buying windows: each window now says plainly whether it leans up, and heavy call buying no longer counts",
+    changes: [
+      { kind: "fix", text: "Heavy call buying (the top fifth of stocks by call share) no longer opens or ranks a buying window. Its test beat the average stock before trading costs, but not after a 0.5% cost, so a buyer could not have kept the edge. It is now listed as context with that result, and any window it had open closes. The changed rule was written down as a new test (2026-12-07-buying-windows-tiers-forward) before it was used." },
+      { kind: "feature", text: "Every card, the list and the Today block start with the plain answer to \"will the price go up or down?\": \"Leans up\" (only the four monthly rules of the rule sweep, whose test beat the average stock after its cost) or \"No clear up or down: bigger swings\" (the high tight flag, the futures trend template and the two Under $10 signals, whose tests found more sharp rises but more sharp falls too and no better average). Next to it: how far to trust it (passed a registered test, tested with no edge, or untested). When nothing leans up, the page says so first." },
+      { kind: "feature", text: "New views: a sortable list (by group, days left or kind) with plain column names and a hover on each, and a timeline of window openings and ends with earnings, Fed, CPI, jobs and PPI dates for the next 45 days (context only; OPEC meetings are not covered). Filters are folded away and show how many windows each kind has, including Under $10 and FX (none: no currency signal has passed a test)." },
+      { kind: "feature", text: "Each card now shows when the window opened and ends, what opened it, the usual for that kind of instrument and for the stock itself (how often stretches this long rose by more than the cost), each input's test status, and the signal's own forward record so far." },
+      { kind: "data", text: "A record panel reads the stored forward rows: per group and per kind, windows opened and ended, how many rose by more than a 0.5% cost against how often the same instruments usually do, and how many beat SPY after cost. Nothing is judged until a group has 200 ended windows over 40 opening days; the first windows end in January. A closed-windows list shows raw outcomes, with meaning only from the registered test." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "The free data sources on the owner's list, tried in the models: none of the new features can tell up from down yet",
     changes: [
       { kind: "model", text: "World Bank yearly growth and inflation gaps against the US were tested as signs of where seven currencies go over the next year (2026-12-07-sources-worldbank-fx, written down first): over 19 years neither beat a 0.5% cost (growth gap -1.2% a year, t -1.2; inflation gap -2.1% a year, t -2.3, which leans the wrong way). They feed no model and show as context only." },

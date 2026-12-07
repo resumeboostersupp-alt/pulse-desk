@@ -66,6 +66,7 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
         const c = r.cells.find((x) => x.id === "calls-20");
         if (!c) continue;
         const cost = c.afterCost && !c.afterCost.pass;
+        const costT = c.afterCost ? `first half t ${num(c.afterCost.first?.t)?.toFixed(1) ?? "–"}, second half t ${num(c.afterCost.second?.t)?.toFixed(1) ?? "–"}` : "";
         out[def.id] = {
           ...base,
           partPassed: partPassed(def.id, v, c.pass === true),
@@ -75,6 +76,10 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           against: "every listed stock the same day",
           plain: `In ${count(num(c.sessions))} past sessions (${month(r.from)} to ${month(r.to)}), the top fifth by call share beat the same-day average stock over the next 20 sessions by ${pctWords(num(c.whole.mean), 2)} on average; it was ahead in ${shareWords(num(c.beatShare))} of those sessions.`,
           caveat: `Two years of history, survivors only.${cost ? " After a 0.5% trading cost it did not clear the bar." : ""}`,
+          // Tier rule v2: the test's own after-cost check is part of the gate.
+          afterCost: !c.afterCost ? "not checked" : c.afterCost.pass ? "passed" : "failed",
+          costWords: !c.afterCost ? "The test had no after-cost check." : c.afterCost.pass ? "It still beat the average after a 0.5% trading cost." : `After a 0.5% trading cost it did not beat the average (${costT}), so it no longer opens or ranks a window.`,
+          base: "The comparison is the same-day average of every optionable stock, so its base return is zero by construction.",
         };
       } else if (def.id === "breakout-htf-stocks" || def.id === "breakout-trend-futures") {
         const cls = def.id === "breakout-htf-stocks" ? "equity" : "futures";
@@ -93,6 +98,9 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           period: "five years to Dec 2026",
           against: cls === "equity" ? "every stock on the list" : "every future on the list",
           plain: `In ${count(n)} past flags, ${rates} ${rise} (in the two halves of history), against ${bases} for ${cls === "equity" ? "any stock on the list" : "any future on the list"}.`,
+          afterCost: "not checked",
+          costWords: `Its pass was about how often a sharp rise came. Its average return after a ${cls === "equity" ? "0.4%" : "0.1%"} cost ${rule.beatAverage ? "also beat" : "did not beat"} the average.`,
+          base: `Any ${cls === "equity" ? "stock" : "future"} on the list: ${bases} had such a rise (two halves of history); sharp falls: ${rule.halves.map((h) => shareWords(h.baseCollapseRate)).join(" and ")}.`,
           caveat: `${rule.beatAverage ? "" : "Its average return did NOT beat the average; "}${num((rule as { medianExcess?: number }).medianExcess) != null ? `the typical (median) flag did ${pctWords(num((rule as { medianExcess?: number }).medianExcess), 1)} against it` : ""}${rule.halves[0]?.collapseRate != null ? `, and sharp falls were more common too (${shareWords(rule.halves[0].collapseRate)} against ${shareWords(rule.halves[0].baseCollapseRate)} in the first half)` : ""}. ${cls === "equity" ? "Today's listings only: failed companies are missing." : ""}`.trim(),
         };
       } else if (def.id === "cheap-arm-a" || def.id === "cheap-arm-b") {
@@ -109,6 +117,9 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           period: `${month(cheapStocksResults.from)} to ${month(cheapStocksResults.to)}`,
           against: "any stock from $1 to under $10 the same day",
           plain: `In ${count(num(f?.n))} past flags, ${shareWords(num(f?.jumpRate))} jumped 30% within 20 sessions, against about ${shareWords(num(arm.first?.baseRate))}–${shareWords(num(arm.second?.baseRate))} for any cheap stock.`,
+          afterCost: "not checked",
+          costWords: "Its pass was about how often a 30% jump came within 20 sessions; it had no cost check.",
+          base: `Any stock from $1 to under $10: about ${shareWords(num(arm.first?.baseRate))}–${shareWords(num(arm.second?.baseRate))} jumped 30% within 20 sessions (the two halves of history).`,
           caveat: `${shareWords(num(f?.dropRate))} fell 30% too, and the typical (median) flag returned ${pctWords(num(f?.median), 1)}. History is flattered by missing dead companies; the forward record is the final word.`,
         };
       } else if (def.id.startsWith("rule-sweep-buy:")) {
@@ -123,6 +134,9 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           period: `${month(ruleSweepResults.from)} to ${month(ruleSweepResults.to)}`,
           against: "the average stock worth $1 billion or more",
           plain: `In ${count(num(rule.months))} past months (${month(ruleSweepResults.from)} to ${month(ruleSweepResults.to)}), the stocks this rule flagged beat the average stock the next month by ${pctWords(num(rule.gap?.whole), 1)} on average; the group was ahead in ${shareWords(num(rule.monthsAhead))} of months.`,
+          afterCost: "passed",
+          costWords: "Its test took off a 0.10% cost on the part of the list that changed each month and it still beat the average stock.",
+          base: `The average stock worth $1 billion or more (the comparison itself). A single flagged stock beat it ${shareWords(num(rule.hitRate))} of the time.`,
           caveat: `A single flagged stock beat the average only ${shareWords(num(rule.hitRate))} of the time, and the group's worst month was ${pctWords(num(rule.worstFall), 0)}. Today's survivors flatter rules that pick fallen or wild stocks.`,
         };
       }
@@ -133,12 +147,53 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
   return out;
 }
 
-export type ContextLine = { name: string; registerId: string; verdict: string; why: string; line: string };
+export type ContextLine = { name: string; registerId: string; verdict: string; why: string; line: string; /** The plain answer to "up or down?" (context never answers it). */ answer?: string };
 
 /** Tests shown beside the windows as context only: they never open or rank a window. */
 export function contextLines(verdicts: Readonly<Record<string, VerdictLite | undefined>>): ContextLine[] {
   const three = earningsBeatResults.byK.find((x) => x.k === 3);
+  const calls = optionsLeanResults.cells.find((x) => x.id === "calls-20");
   return [
+    {
+      name: "Heavy call buying (top fifth of stocks by call share)",
+      registerId: "2026-12-05-options-lean-history",
+      verdict: calls?.afterCost && !calls.afterCost.pass ? "did not pass after a 0.5% cost" : String(verdicts["2026-12-05-options-lean-history"]?.verdict ?? "–"),
+      why: "Before costs these stocks beat the same-day average over 20 sessions; after a 0.5% trading cost they did not. Until 2026-12-07 it opened windows in the leans-up group; it no longer opens or ranks any.",
+      line: calls ? `Before costs: ${pctWords(num(calls.whole?.mean), 2)} on average against the same-day average stock. After the cost: first half ${pctWords(num(calls.afterCost?.first?.mean), 2)}, second half ${pctWords(num(calls.afterCost?.second?.mean), 2)}.` : "–",
+      answer: "Cannot tell you: after costs, these stocks did about as well as any optionable stock.",
+    },
+    {
+      name: "Unusual call clusters (the options feed's top bought-side clusters)",
+      registerId: "2026-12-07-unusual-clusters-forward",
+      verdict: String(verdicts["2026-12-07-unusual-clusters-forward"]?.verdict ?? "–"),
+      why: "Untested: a forward record started 2026-12-07 and has decided nothing. It never opens or ranks a window.",
+      line: "See the Options tab for today's clusters.",
+      answer: "Cannot tell you yet: untested.",
+    },
+    {
+      name: "House members' disclosed stock buys",
+      registerId: "2026-12-07-congress-trades-history",
+      verdict: String(verdicts["2026-12-07-congress-trades-history"]?.verdict ?? "–"),
+      why: "Tested on 2022–2026 disclosures: bought after the disclosure, they did not beat SPY or their sector fund after cost. Shown on stock cards as context only.",
+      line: "See Politicians' trades.",
+      answer: "Cannot tell you: after these buys, the stock did about as well as SPY.",
+    },
+    {
+      name: "News events (contracts and awards, FDA, share offerings)",
+      registerId: "2026-12-07-news-press-events-forward",
+      verdict: String(verdicts["2026-12-07-news-press-events-forward"]?.verdict ?? "–"),
+      why: "Untested: a forward record started 2026-12-08 and has decided nothing.",
+      line: "See the News tab.",
+      answer: "Cannot tell you yet: untested.",
+    },
+    {
+      name: "Drivers counts (how many readings lean up or down)",
+      registerId: "2026-12-07-drivers-readings-history",
+      verdict: String(verdicts["2026-12-07-drivers-readings-history"]?.verdict ?? "–"),
+      why: "A description of the stock, not a forecast: the price readings behind the counts did not pass their history test.",
+      line: "See a stock's Drivers panel.",
+      answer: "Cannot tell you: description only.",
+    },
     {
       name: "Beat analysts' forecast in each of the last three reports",
       registerId: "2026-12-02-earnings-beat",

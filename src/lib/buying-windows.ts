@@ -10,10 +10,13 @@
 // The ZONE is a description, not a tested level: the anchor close (the close on the session the window opened)
 // plus or minus two typical daily moves (the mean absolute daily change over the 20 sessions before it).
 //
-// WHAT MAY RANK. Only evidence whose registered test passed, as the ledger reads it (verdict "passed", or "passed in
-// part" with this signal's part among the parts that passed). `ranks` below is the one gate; a failed, untested,
-// void or open verdict never ranks, and such a signal is never turned into a window. No registered test covered two
-// signals together, so several signals on one instrument are listed side by side with no combined score.
+// WHAT MAY RANK (tier rule v2, registered as 2026-12-07-buying-windows-tiers-forward before it was used). Only evidence
+// whose registered test passed, as the ledger reads it (verdict "passed", or "passed in part" with this signal's part
+// among the parts that passed), AND whose test's own after-cost check, where it has one, did not fail. `ranks` below is
+// the one gate; a failed, untested, void or open verdict, or a failed after-cost check, never ranks, and such a signal
+// is never turned into a window. Under v1 heavy call buying counted as tier 1 although its after-cost check failed;
+// under v2 it is context only. No registered test covered two signals together, so several signals on one instrument
+// are listed side by side with no combined score.
 import { verdictState, type Verdict } from "./test-ledger.ts";
 import { addDays, isSession, lastSessionOfMonth, nextSession, sessionsBetween } from "./nyse-calendar.ts";
 
@@ -28,10 +31,25 @@ export const MOVE_SESSIONS = 20;
 export type WindowKind = "stock" | "fund" | "future" | "coin";
 
 /**
- * Tier 1: the test showed a higher AVERAGE return than its comparison. Tier 2: the test showed only a higher CHANCE of
- * a sharp rise (its average return did not beat the comparison, and sharp falls were more common too).
+ * Tier 1: the test showed a higher AVERAGE return than its comparison, after the test's own cost. Tier 2: the test
+ * showed only a higher CHANCE of a sharp rise (its average return did not beat the comparison, and sharp falls were
+ * more common too).
  */
 export type Tier = 1 | 2;
+
+/** The tier rule in force, written into every forward row so the v2 test reads only its own windows. */
+export const TIER_RULE = "v2";
+/** The registered test of tier rule v2 (per tier: rises above cost vs the base rate, and beats SPY after cost). */
+export const TIERS_ID = "2026-12-07-buying-windows-tiers-forward";
+/** The round-trip cost every record figure is net of. */
+export const COST = 0.005;
+/** What changed under v2 and why, shown on the page. */
+export const TIER_CHANGES: readonly string[] = [
+  "Heavy call buying (the top fifth of stocks by call share) no longer opens or ranks a window. Its test beat the average stock before costs, but after a 0.5% trading cost it did not (first half t 1.4, second half −0.1), so a buyer could not have kept the edge. Any window it had open closes as \"its test no longer passes\", and it is listed below as context with that result.",
+  "The leans-up group (tier 1) is now only the four monthly rules of the rule sweep (B12, B14, B17, B20). Their test charged a cost on the part of the list that changed each month and still beat the average stock.",
+  "The bigger-swings group (tier 2) is unchanged: the high tight flag (stocks), the trend template (futures) and the two Under $10 signals. Their tests found more sharp rises but no higher average return, and more sharp falls too.",
+  "Nothing whose test failed, is untested or still running can open a window, rank one or move it up a group: earnings dates, House members' buys, unusual call clusters, news events and the Drivers counts are shown as context with their test status.",
+];
 
 export type WindowSignalDef = {
   /** The board signal id (board.ts SIGNALS), "rule-sweep-buy:<rule>" for one passed rule of the rule sweep, or "stage:<stage>". */
@@ -91,11 +109,18 @@ export type Evidence = {
   horizonWords: string;
   /** Anything a reader must know beside the figures (survivors only, did not beat the average return, cost). */
   caveat: string | null;
+  /** The test's own after-cost check: "failed" never ranks (tier rule v2). Absent: the test had no separate check. */
+  afterCost?: "passed" | "failed" | "not checked";
+  /** Plain words on cost, for the page. */
+  costWords?: string | null;
+  /** The base rate for this kind of instrument, from the same test (what any instrument of the kind did). */
+  base?: string | null;
 };
 
 /** THE GATE. Only evidence whose registered test passed (or whose own part passed) may open a window or rank. */
-export function ranks(e: Pick<Evidence, "verdict" | "partPassed"> | null | undefined): boolean {
+export function ranks(e: Pick<Evidence, "verdict" | "partPassed" | "afterCost"> | null | undefined): boolean {
   if (!e) return false;
+  if (e.afterCost === "failed") return false;
   const s = verdictState(e.verdict);
   if (s === "pass") return e.partPassed !== false;
   if (s === "part") return e.partPassed === true;
@@ -293,6 +318,10 @@ export type Leg = {
   closedWhy: CloseWhy | null;
   /** When the condition first held, where the signal says (a lifecycle stage's start). */
   conditionSince?: string | null;
+  /** The instrument's own average return over every horizon-long stretch before the anchor (written when it opened). */
+  baseR?: number | null;
+  /** The share of those stretches that rose by more than COST (written when it opened). */
+  baseUp?: number | null;
 };
 
 export type Series = { days: readonly string[]; closes: readonly number[] };
@@ -400,6 +429,8 @@ export function stepWindows(prev: readonly Leg[], input: StepInput): StepResult 
       continue;
     }
     const openedOn = at.day;
+    const h = n.horizonSessions ?? def.horizonSessions ?? 21;
+    const before = s.closes.slice(0, at.i + 1);
     const endsOn = endOf(n.horizonSessions ? { ...def, horizonSessions: n.horizonSessions } : def, openedOn, n.asOf);
     if (!(endsOn > openedOn)) {
       skipped.push({ symbol: n.symbol, signalId: n.signalId, why: "its horizon had already ended" });
@@ -422,6 +453,8 @@ export function stepWindows(prev: readonly Leg[], input: StepInput): StepResult 
       closedOn: null,
       closedWhy: null,
       conditionSince: n.conditionSince ?? null,
+      baseR: baseRate(before, h),
+      baseUp: baseUpRate(before, h),
     };
     blocked.add(pair);
     legs.push(leg);
@@ -469,7 +502,9 @@ export function cardsOf(legs: readonly Leg[], evidence: Readonly<Record<string, 
 
 // ------------------------------------------------------------------ filters and the calendar strip
 
-export type Filters = { kind: WindowKind | "all"; under10: boolean; horizon: HorizonBand | "all"; sector: string | "all"; justOpened: boolean; closingSoon: boolean };
+/** "fx" is offered so a reader sees there is none: no tested currency signal opens a window. */
+export type KindFilter = WindowKind | "fx" | "all";
+export type Filters = { kind: KindFilter; under10: boolean; horizon: HorizonBand | "all"; sector: string | "all"; justOpened: boolean; closingSoon: boolean };
 export const NO_FILTERS: Filters = { kind: "all", under10: false, horizon: "all", sector: "all", justOpened: false, closingSoon: false };
 
 /** Opened within the last 3 sessions. */
@@ -570,6 +605,20 @@ export function tallyOf(written: number, graded: readonly GradedWindow[]): Tally
   };
 }
 
+/** The share of every `h`-session stretch in the closes given whose return was above `over` (default COST). */
+export function baseUpRate(closes: readonly number[], h: number, over = COST): number | null {
+  if (h < 1 || closes.length < h + 20) return null;
+  let up = 0;
+  let n = 0;
+  for (let i = h; i < closes.length; i++) {
+    if (closes[i - h] > 0 && closes[i] > 0) {
+      if (closes[i] / closes[i - h] - 1 > over) up++;
+      n++;
+    }
+  }
+  return n ? up / n : null;
+}
+
 /** The stock's own base rate for a horizon: the mean return over every `h`-session stretch in the closes given. */
 export function baseRate(closes: readonly number[], h: number): number | null {
   if (h < 1 || closes.length < h + 20) return null;
@@ -597,3 +646,211 @@ export function shortDate(day: string | null | undefined): string {
 
 /** Whether a day is a NYSE session (re-exported for the page). */
 export const sessionDay = isSession;
+
+// ------------------------------------------------------------------ v2: the plain answer, the list, the record, the timeline
+
+/** How far to trust an input, in three everyday words: its registered test passed, was tested and showed no edge, or untested. */
+export type Trust = "passed" | "no edge" | "untested";
+export const TRUST_WORDS: Record<Trust, string> = {
+  passed: "Passed a registered test",
+  "no edge": "Tested: no edge",
+  untested: "Untested",
+};
+export const TRUST_HOVER: Record<Trust, string> = {
+  passed: "A test written down before its data was looked at found this, on past data. Past results do not promise future ones; the forward record is the final word.",
+  "no edge": "A registered test looked, and afterwards prices did about as well as any comparable instrument, or the edge vanished after costs. It cannot tell you which way the price goes.",
+  untested: "No registered test has decided this yet (still being recorded, or never tested). It is shown as context only and says nothing about which way the price goes.",
+};
+
+/** The trust word for a ledger verdict (and an after-cost check). Descriptive records, void and too-few are untested. */
+export function trustOf(verdict: unknown, afterCost?: Evidence["afterCost"], partPassed = true): Trust {
+  const s = verdictState(verdict);
+  if (s === "fail" || afterCost === "failed") return "no edge";
+  if ((s === "pass" && partPassed !== false) || (s === "part" && partPassed === true)) return "passed";
+  if (s === "part") return "no edge";
+  return "untested";
+}
+
+/** The plain answer to "will the price go up or down?" that an evidence line supports, and how far to trust it. */
+export type Answer = { lean: "up" | "swings" | "none"; head: string; detail: string; trust: Trust };
+
+export function answerOf(e: Evidence | null | undefined): Answer {
+  if (!e) return { lean: "none", head: "Cannot say", detail: "No test result could be read for this signal.", trust: "untested" };
+  const trust = trustOf(e.verdict, e.afterCost, e.partPassed);
+  if (trust !== "passed") return { lean: "none", head: "Cannot say", detail: trust === "no edge" ? "Its test found no edge that survives costs, so it says nothing about up or down." : "Its test has not decided anything yet.", trust };
+  if (e.tier === 1) return { lean: "up", head: "Leans up", detail: `In the past, what this signal picked beat ${e.against} on average over ${e.horizonWords}, after the test's cost. Any single pick often did not.`, trust };
+  return { lean: "swings", head: "No clear up or down: bigger swings", detail: "In the past, sharp rises came more often than usual, but sharp falls did too, and the average return did not beat the average. It does not say which way.", trust };
+}
+
+/** Plain names of the two groups (tiers) for the page. */
+export const TIER_NAME: Record<Tier, string> = { 1: "Leans up", 2: "Bigger swings, no clear direction" };
+export const TIER_HOVER: Record<Tier, string> = {
+  1: "Group 1: the signal's registered test found a higher average return than its comparison after the test's own cost.",
+  2: "Group 2: the signal's registered test found more sharp rises than usual, but not a higher average return, and more sharp falls too.",
+};
+
+export type SortBy = "tier" | "days" | "kind";
+
+/** The list's order: by group then test strength (the cards' order), by days left (soonest first), or by kind. */
+export function sortCards(cards: readonly Card[], by: SortBy, today: string): Card[] {
+  const out = [...cards];
+  const left = (c: Card) => sessionsBetween(today, c.legs[0].endsOn);
+  const order: Record<WindowKind, number> = { stock: 0, fund: 1, future: 2, coin: 3 };
+  if (by === "days") out.sort((a, b) => left(a) - left(b) || a.tier - b.tier || a.symbol.localeCompare(b.symbol));
+  else if (by === "kind") out.sort((a, b) => order[a.kind] - order[b.kind] || a.tier - b.tier || b.strength - a.strength || a.symbol.localeCompare(b.symbol));
+  return out;
+}
+
+/** Counts per kind filter, so an empty kind is shown as empty (never hidden into "nothing matched"). */
+export function kindCounts(cards: readonly Card[], prices: ReadonlyMap<string, number> = new Map()): Record<Exclude<KindFilter, "all"> | "under10", number> {
+  const out = { stock: 0, fund: 0, future: 0, coin: 0, fx: 0, under10: 0 };
+  for (const c of cards) {
+    out[c.kind]++;
+    const p = prices.get(c.symbol) ?? c.legs[0].last;
+    if (p > 0 && p < 10) out.under10++;
+  }
+  return out;
+}
+
+/** One forward row as the record reads it (estimates kind "buying-window"). */
+export type RecordRow = {
+  symbol: string;
+  signalId: string;
+  opened: string;
+  endsOn: string;
+  /** The tier when it opened (v2 rows), or the v1 tier of its signal. */
+  tier: Tier;
+  /** "v2" for rows written under tier rule v2; null for rows of the first version. */
+  rule: string | null;
+  kind: WindowKind;
+  anchor: number | null;
+  /** Graded outcome; null until graded. missing: no close at the end. */
+  r: number | null;
+  spyR: number | null;
+  baseR: number | null;
+  baseUp: number | null;
+  graded: boolean;
+  missing: boolean;
+  endClose: number | null;
+};
+
+export type RecordCell = {
+  label: string;
+  opened: number;
+  graded: number;
+  sessions: number;
+  /** Share of graded windows that rose by more than COST. */
+  hit: number | null;
+  /** Mean of the windows' own base rate of rising by more than COST (v2 rows carry it). */
+  base: number | null;
+  /** Share of graded windows whose return after COST beat SPY's over the same sessions. */
+  beatSpy: number | null;
+  /** Mean of (return − COST − SPY's return), per opening session then across sessions, and its t. */
+  excess: number | null;
+  tExcess: number | null;
+  status: "filling in" | "too few to tell" | "passed" | "no edge";
+};
+
+const meanOf = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+/** Session-clustered mean and t of a per-row measure. */
+function clustered(rows: ReadonlyArray<{ opened: string; x: number }>): { mean: number | null; t: number | null; sessions: number } {
+  const by = new Map<string, number[]>();
+  for (const r of rows) by.set(r.opened, [...(by.get(r.opened) ?? []), r.x]);
+  const means = [...by.values()].map((xs) => meanOf(xs) as number);
+  const n = means.length;
+  const m = meanOf(means);
+  const sd = n > 1 && m != null ? Math.sqrt(means.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : null;
+  return { mean: m, t: m != null && sd != null && sd > 0 ? m / (sd / Math.sqrt(n)) : null, sessions: n };
+}
+
+/** One cell of the record (a tier or a kind), by the registered rule of TIERS_ID. Only `judged` cells get a verdict. */
+export function recordCell(label: string, rows: readonly RecordRow[], judged: boolean): RecordCell {
+  const graded = rows.filter((r) => r.graded && !r.missing && r.r != null);
+  const withSpy = graded.filter((r) => r.spyR != null);
+  const withBase = graded.filter((r) => r.baseUp != null);
+  const ex = clustered(withSpy.map((r) => ({ opened: r.opened, x: (r.r as number) - COST - (r.spyR as number) })));
+  const hb = clustered(withBase.map((r) => ({ opened: r.opened, x: ((r.r as number) > COST ? 1 : 0) - (r.baseUp as number) })));
+  const sessions = new Set(graded.map((r) => r.opened)).size;
+  const ready = graded.length >= FORWARD_MIN_GRADED && sessions >= FORWARD_MIN_SESSIONS;
+  const passed = ready && ex.mean != null && ex.t != null && ex.mean > 0 && ex.t >= 2 && hb.mean != null && hb.t != null && hb.mean > 0 && hb.t >= 2;
+  return {
+    label,
+    opened: rows.length,
+    graded: graded.length,
+    sessions,
+    hit: graded.length ? graded.filter((r) => (r.r as number) > COST).length / graded.length : null,
+    base: meanOf(withBase.map((r) => r.baseUp as number)),
+    beatSpy: withSpy.length ? withSpy.filter((r) => (r.r as number) - COST > (r.spyR as number)).length / withSpy.length : null,
+    excess: ex.mean,
+    tExcess: ex.t,
+    status: !graded.length ? "filling in" : !ready || !judged ? "too few to tell" : passed ? "passed" : "no edge",
+  };
+}
+
+export type Record2 = {
+  tiers: RecordCell[];
+  kinds: RecordCell[];
+  earlier: RecordCell | null;
+  /** Each signal's own windows so far (both versions), reported only: the card's "this signal's record". */
+  signals: Record<string, RecordCell>;
+};
+
+/** The record panel: per tier (judged by the registered rule) and per kind (reported only), v2 rows; v1 rows apart. */
+export function recordOf(rows: readonly RecordRow[]): Record2 {
+  const v2 = rows.filter((r) => r.rule === TIER_RULE);
+  const v1 = rows.filter((r) => r.rule !== TIER_RULE);
+  const kinds: Array<[string, (r: RecordRow) => boolean]> = [
+    ["Stocks", (r) => r.kind === "stock"],
+    ["Funds (ETFs)", (r) => r.kind === "fund"],
+    ["Futures", (r) => r.kind === "future"],
+    ["Coins", (r) => r.kind === "coin"],
+    ["Under $10 when it opened", (r) => r.anchor != null && r.anchor > 0 && r.anchor < 10],
+  ];
+  return {
+    tiers: ([1, 2] as const).map((t) => recordCell(TIER_NAME[t], v2.filter((r) => r.tier === t), true)),
+    kinds: kinds.map(([label, f]) => recordCell(label, v2.filter(f), false)).filter((c) => c.opened > 0),
+    earlier: v1.length ? recordCell("Opened under the first version (before 2026-12-07's change)", v1, false) : null,
+    signals: Object.fromEntries([...new Set(rows.map((r) => r.signalId))].map((id) => [id, recordCell(id, rows.filter((r) => r.signalId === id), false)])),
+  };
+}
+
+/** One closed window and what happened after, raw. */
+export type HistoryRow = { symbol: string; signalId: string; opened: string; endsOn: string; closedOn: string | null; closedWhy: CloseWhy | null; r: number | null; spyR: number | null; graded: boolean };
+
+/** Closed windows, newest first: the forward rows plus legs that closed early and are not yet graded. */
+export function historyOf(rows: readonly RecordRow[], legs: readonly Leg[], max = 200): HistoryRow[] {
+  const early = new Map(legs.filter((l) => l.closedOn).map((l) => [`${l.symbol}|${l.signalId}|${l.opened}`, l]));
+  const out: HistoryRow[] = [];
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const k = `${r.symbol}|${r.signalId}|${r.opened}`;
+    const l = early.get(k);
+    if (!r.graded && !l) continue;
+    seen.add(k);
+    out.push({ symbol: r.symbol, signalId: r.signalId, opened: r.opened, endsOn: r.endsOn, closedOn: l?.closedOn ?? (r.graded ? r.endsOn : null), closedWhy: l?.closedWhy ?? (r.graded ? "time" : null), r: r.missing ? null : r.r, spyR: r.spyR, graded: r.graded });
+  }
+  for (const [k, l] of early) if (!seen.has(k)) out.push({ symbol: l.symbol, signalId: l.signalId, opened: l.opened, endsOn: l.endsOn, closedOn: l.closedOn, closedWhy: l.closedWhy, r: null, spyR: null, graded: false });
+  out.sort((a, b) => (b.closedOn ?? b.endsOn).localeCompare(a.closedOn ?? a.endsOn) || a.symbol.localeCompare(b.symbol));
+  return out.slice(0, max);
+}
+
+/** A dated item on the timeline: a window opening or ending, or a scheduled event (untested context). */
+export type TimelineItem = { date: string; kind: "opens" | "ends" | "earnings" | "fed" | "cpi" | "jobs" | "ppi"; label: string; symbol: string | null };
+
+/** The timeline: window ends (and recent openings) for the cards, plus earnings of those stocks and the big macro dates. */
+export function timelineOf(cards: readonly Card[], today: string, events: ReadonlyArray<{ date: string; kind: TimelineItem["kind"]; label: string; symbol: string | null }>, days = 45): TimelineItem[] {
+  const to = addDays(today, days);
+  const from = addDays(today, -7);
+  const out: TimelineItem[] = [];
+  for (const c of cards) {
+    for (const l of c.legs) {
+      if (l.opened >= from && l.opened <= to) out.push({ date: l.opened, kind: "opens", label: `${c.symbol} window opened`, symbol: c.symbol });
+      if (l.endsOn >= today && l.endsOn <= to) out.push({ date: l.endsOn, kind: "ends", label: `${c.symbol} window ends`, symbol: c.symbol });
+    }
+  }
+  for (const e of events) if (e.date >= today && e.date <= to) out.push({ ...e });
+  const rank: Record<TimelineItem["kind"], number> = { fed: 0, cpi: 1, jobs: 2, ppi: 3, earnings: 4, opens: 5, ends: 6 };
+  out.sort((a, b) => a.date.localeCompare(b.date) || rank[a.kind] - rank[b.kind] || (a.symbol ?? "").localeCompare(b.symbol ?? ""));
+  return out;
+}

@@ -13,10 +13,23 @@
 // per window opened (subject = symbol, slot = "<opened>|<signal>"), written when it opens and before any outcome, and
 // graded once, after its scheduled end, with the return from the anchor close to the end close, SPY's return over
 // the same sessions and the stock's own base rate. A window that closes early is still graded at its scheduled end.
+// From tier rule v2 (2026-12-07, register 2026-12-07-buying-windows-tiers-forward) each row also carries tierRule "v2",
+// its tier and baseUp (the share of horizon-long stretches that rose by more than the 0.5% cost), written at opening;
+// the record panel and the closed-windows history are read from these rows.
 import type { Sql } from "./db.ts";
 import {
+  COST,
   FORWARD_ID,
   FORWARD_KIND,
+  TIER_CHANGES,
+  TIER_RULE,
+  TIERS_ID,
+  historyOf,
+  recordOf,
+  type HistoryRow,
+  type Record2,
+  type RecordRow,
+  type Tier,
   WINDOW_SIGNALS,
   WINDOWS_LINE,
   baseRate,
@@ -68,6 +81,13 @@ export type WindowsStore = {
   tally: Tally;
   forwardId: string;
   notes: string[];
+  /** Tier rule v2 (absent on rows stored before it): the record per tier and kind, closed windows, and what changed. */
+  tierRule?: string;
+  tiersId?: string;
+  cost?: number;
+  record?: Record2;
+  history?: HistoryRow[];
+  changes?: readonly string[];
 };
 
 type BoardFiring = { symbol: string; name: string | null; kind: string; detail: string };
@@ -159,7 +179,7 @@ export function gateEvidence(evidence: Record<string, Evidence>, board: BoardRow
       id: def.id,
       name: def.name,
       on,
-      why: on ? null : !e ? (def.boardId == null ? "No stage evidence is supplied yet (the lifecycle stages are not built)." : "Its results file could not be read.") : !passes ? `Its test's verdict on the ledger is "${e.verdict}"${e.partPassed ? "" : " for this part"}, so it never opens or ranks a window.` : (dropped ?? "It is not on today's board."),
+      why: on ? null : !e ? (def.boardId == null ? "No stage evidence is supplied yet (the lifecycle stages are not built)." : "Its results file could not be read.") : e.afterCost === "failed" ? `Its test passed before costs but not after a 0.5% trading cost, so it never opens or ranks a window (tier rule v2, ${TIERS_ID}).` : !passes ? `Its test's verdict on the ledger is "${e.verdict}"${e.partPassed ? "" : " for this part"}, so it never opens or ranks a window.` : (dropped ?? "It is not on today's board."),
       named: board.signals.find((s) => s.id === def.boardId)?.firings.length ?? 0,
     });
   }
@@ -243,8 +263,39 @@ async function gradeDue(sql: Sql, rows: OpenRow[], series: ReadonlyMap<string, S
   return n;
 }
 
-async function tallyNow(sql: Sql): Promise<Tally> {
-  const rows = await sql<{ slot: string; outcome: unknown; graded: boolean }>`select slot, outcome, graded_at is not null as graded from estimates where kind = ${FORWARD_KIND}`;
+const KINDS: readonly WindowKind[] = ["stock", "fund", "future", "coin"];
+
+/** The forward rows as the record reads them. A v1 row's tier is its signal's v1 tier (heavy call buying was tier 1). */
+export function recordRowsOf(rows: ReadonlyArray<{ subject: string; slot: string; quoted: number | null; detail: unknown; outcome: unknown; graded: boolean }>): RecordRow[] {
+  const out: RecordRow[] = [];
+  for (const r of rows) {
+    const d = asJson<Partial<RowDetail> & { tier?: unknown; tierRule?: unknown; kind?: unknown; baseUp?: unknown }>(r.detail) ?? {};
+    const o = r.graded ? asJson<{ r?: number; spyR?: number | null; missing?: boolean; endClose?: number }>(r.outcome) : null;
+    const [opened, signalId] = [r.slot.split("|")[0], r.slot.split("|").slice(1).join("|")];
+    const tier: Tier = d.tier === 1 || d.tier === 2 ? d.tier : signalId === "options-calls-top-fifth" ? 1 : (signalDef(signalId)?.tier ?? 2);
+    out.push({
+      symbol: r.subject,
+      signalId,
+      opened,
+      endsOn: typeof d.endsOn === "string" ? d.endsOn : opened,
+      tier,
+      rule: d.tierRule === TIER_RULE ? TIER_RULE : null,
+      kind: KINDS.includes(d.kind as WindowKind) ? (d.kind as WindowKind) : "stock",
+      anchor: typeof r.quoted === "number" ? r.quoted : null,
+      r: typeof o?.r === "number" ? o.r : null,
+      spyR: typeof o?.spyR === "number" ? o.spyR : null,
+      baseR: typeof d.baseR === "number" ? d.baseR : null,
+      baseUp: typeof d.baseUp === "number" ? d.baseUp : null,
+      graded: r.graded,
+      missing: o?.missing === true,
+      endClose: typeof o?.endClose === "number" ? o.endClose : null,
+    });
+  }
+  return out;
+}
+
+async function tallyNow(sql: Sql): Promise<{ tally: Tally; rows: RecordRow[] }> {
+  const rows = await sql<{ subject: string; slot: string; quoted: number | null; detail: unknown; outcome: unknown; graded: boolean }>`select subject, slot, quoted, detail, outcome, graded_at is not null as graded from estimates where kind = ${FORWARD_KIND}`;
   const graded: GradedWindow[] = [];
   for (const r of rows) {
     if (!r.graded) continue;
@@ -252,7 +303,7 @@ async function tallyNow(sql: Sql): Promise<Tally> {
     if (!o || o.missing || typeof o.r !== "number") continue;
     graded.push({ opened: r.slot.split("|")[0], r: o.r, spyR: o.spyR ?? null, baseR: o.baseR ?? null });
   }
-  return tallyOf(rows.length, graded);
+  return { tally: tallyOf(rows.length, graded), rows: recordRowsOf(rows) };
 }
 
 /**
@@ -269,12 +320,13 @@ export async function collectBuyingWindows(sql: Sql, opts: { now?: number; budge
   const prev = await kvGet<WindowsStore>(sql, WINDOWS_KEY);
   const open = await sql<OpenRow>`select id, subject, slot, quoted, detail from estimates where kind = ${FORWARD_KIND} and graded_at is null`;
   const due = open.filter((r) => (asJson<RowDetail>(r.detail)?.endsOn ?? "9999") <= day);
-  if (!opts.force && prev && prev.day === day && prev.boardAt === board.at && !due.length) return "buying windows up to date";
+  // A row stored under an earlier tier rule is re-worked at once, so a changed rule never waits for the next close.
+  if (!opts.force && prev && prev.day === day && prev.boardAt === board.at && !due.length && prev.tierRule === TIER_RULE) return "buying windows up to date";
   if (until - Date.now() < 2000) return "buying windows skipped: out of time";
 
   const notes: string[] = [];
   const entries = await deps.register();
-  const ids = [...new Set([...Object.values(REGISTER_OF), "2026-12-02-earnings-beat", "2026-12-07-catalyst-range-coverage", "2026-12-07-squeeze-setup-history", "2026-12-02-picks-engine", "2026-12-06-explosive-h1-days-to-cover", "2026-12-07-squeeze-v2-history", "2026-12-07-catalyst-size-history", "2026-12-02-entry-after-earnings-gap"])];
+  const ids = [...new Set([...Object.values(REGISTER_OF), "2026-12-07-unusual-clusters-forward", "2026-12-07-congress-trades-history", "2026-12-07-news-press-events-forward", "2026-12-07-drivers-readings-history", "2026-12-02-earnings-beat", "2026-12-07-catalyst-range-coverage", "2026-12-07-squeeze-setup-history", "2026-12-02-picks-engine", "2026-12-06-explosive-h1-days-to-cover", "2026-12-07-squeeze-v2-history", "2026-12-07-catalyst-size-history", "2026-12-02-entry-after-earnings-gap"])];
   const verdicts: Record<string, VerdictLite> = {};
   for (const id of ids) verdicts[id] = await deps.verdict(id, entries);
   const stage = stageInputs(await deps.stages(sql).catch(() => [] as StageEvidence[]));
@@ -299,10 +351,16 @@ export async function collectBuyingWindows(sql: Sql, opts: { now?: number; budge
       opened: l.opened,
       endsOn: l.endsOn,
       spyAnchor: closeOnOrBefore(spy, l.opened)?.close ?? null,
-      baseR: baseRate(s.closes.slice(0, at.i + 1), h),
+      baseR: l.baseR ?? baseRate(s.closes.slice(0, at.i + 1), h),
       zone: l.zone,
       kind: l.kind,
       registerId: FORWARD_ID,
+      // Tier rule v2 (TIERS_ID): written at opening, before any outcome.
+      tierRule: TIER_RULE,
+      tier: gate[l.signalId]?.tier ?? def.tier,
+      baseUp: l.baseUp ?? null,
+      cost: COST,
+      alsoRegisterId: TIERS_ID,
     };
     return { subject: l.symbol, slot: `${l.opened}|${l.signalId}`, due: `${l.endsOn}T21:30:00Z`, quoted: l.zone.anchor, detail };
   });
@@ -310,7 +368,7 @@ export async function collectBuyingWindows(sql: Sql, opts: { now?: number; budge
     await sql`insert into estimates (kind, subject, slot, due_at, quoted, detail) select ${FORWARD_KIND}, x.subject, x.slot, x.due::timestamptz, x.quoted, x.detail from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as x(subject text, slot text, due text, quoted float8, detail jsonb) on conflict (kind, subject, slot) do nothing`;
   }
   const graded = await gradeDue(sql, due, series, day);
-  const tally = await tallyNow(sql);
+  const { tally, rows: recordRows } = await tallyNow(sql);
 
   const store: WindowsStore = {
     at: new Date(now).toISOString(),
@@ -323,6 +381,12 @@ export async function collectBuyingWindows(sql: Sql, opts: { now?: number; budge
     context: contextLines(verdicts),
     tally,
     forwardId: FORWARD_ID,
+    tierRule: TIER_RULE,
+    tiersId: TIERS_ID,
+    cost: COST,
+    record: recordOf(recordRows),
+    history: historyOf(recordRows, result.legs),
+    changes: TIER_CHANGES,
     notes: [...notes, ...(result.skipped.length ? [`${result.skipped.length} named but not opened (${[...new Set(result.skipped.map((s) => s.why))].join("; ")})`] : [])],
   };
   await kvSet(sql, WINDOWS_KEY, store);

@@ -5,8 +5,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  COST,
+  FORWARD_MIN_GRADED,
   NO_FILTERS,
+  TIER_RULE,
   WINDOW_SIGNALS,
+  answerOf,
+  baseUpRate,
+  historyOf,
+  kindCounts,
+  recordCell,
+  recordOf,
+  sortCards,
+  timelineOf,
+  trustOf,
+  type RecordRow,
   barFraction,
   baseRate,
   cardsOf,
@@ -349,4 +362,138 @@ test("stage seam: only Accumulation and Pre-breakout with a passed stage test op
   // A stage whose test did not pass opens nothing.
   const failed = stageInputs([row("Accumulation", "did not pass", "ACC")]);
   assert.equal(stepWindows([], { day, ...failed, series: map }).opened.length, 0);
+});
+
+// ------------------------------------------------------------------ tier rule v2 (register 2026-12-07-buying-windows-tiers-forward)
+
+async function realEvidence() {
+  const entries = (JSON.parse(readFileSync(new URL("../../research/register.json", import.meta.url), "utf8")) as { entries: Array<{ id: string }> }).entries;
+  const verdicts: Record<string, { verdict: string; parts?: { passed: string[] } | null }> = {};
+  for (const id of new Set(Object.values(REGISTER_OF))) verdicts[id] = await LEDGER[id].read(entries as never);
+  return evidenceFor(verdicts);
+}
+
+test("v2 audit on the real files: heavy call buying (failed after its 0.5% cost) no longer ranks; tier 1 is the four rule-sweep buy rules", async () => {
+  const e = await realEvidence();
+  assert.equal(e["options-calls-top-fifth"].afterCost, "failed");
+  assert.equal(ranks(e["options-calls-top-fifth"]), false);
+  assert.match(e["options-calls-top-fifth"].costWords ?? "", /did not beat the average/);
+  const ranked = WINDOW_SIGNALS.filter((d) => d.boardId != null && ranks(e[d.id]));
+  assert.deepEqual(ranked.filter((d) => e[d.id].tier === 1).map((d) => d.id).sort(), ["rule-sweep-buy:B12", "rule-sweep-buy:B14", "rule-sweep-buy:B17", "rule-sweep-buy:B20"]);
+  assert.deepEqual(ranked.filter((d) => e[d.id].tier === 2).map((d) => d.id).sort(), ["breakout-htf-stocks", "breakout-trend-futures", "cheap-arm-a", "cheap-arm-b"]);
+  for (const d of ranked) {
+    assert.ok(e[d.id].base && !/undefined|NaN/.test(e[d.id].base!), `${d.id} names its base rate: ${e[d.id].base}`);
+    assert.ok(e[d.id].costWords, `${d.id} says what its test did about cost`);
+  }
+  // Every ranked tier-1 input passed its own after-cost check; no tier-2 input claims an average-return edge.
+  for (const d of ranked) if (e[d.id].tier === 1) assert.equal(e[d.id].afterCost, "passed");
+  // Lifecycle stages never rank without a passed test of their own.
+  assert.equal(ranks(undefined), false);
+});
+
+test("the gate: a failed after-cost check never ranks, whatever the verdict", () => {
+  assert.equal(ranks(ev("cheap-arm-a", { afterCost: "failed" })), false);
+  assert.equal(ranks(ev("cheap-arm-a", { afterCost: "passed" })), true);
+  assert.equal(ranks(ev("cheap-arm-a", { afterCost: "not checked" })), true);
+  const day = "2026-11-02";
+  const s = series(60);
+  const named: Naming[] = [{ signalId: "cheap-arm-a", symbol: "AAA", name: null, kind: "stock", sector: null, asOf: null }];
+  const r = stepWindows([], { day: s.days[40], named, evidence: { "cheap-arm-a": ev("cheap-arm-a", { afterCost: "failed" }) }, series: new Map([["AAA", s]]) });
+  assert.equal(r.opened.length, 0);
+  assert.ok(day);
+});
+
+test("the plain answer and how far to trust it", () => {
+  assert.deepEqual([answerOf(ev("rule-sweep-buy:B12", { tier: 1 })).lean, answerOf(ev("rule-sweep-buy:B12", { tier: 1 })).trust], ["up", "passed"]);
+  assert.equal(answerOf(ev("rule-sweep-buy:B12", { tier: 1 })).head, "Leans up");
+  assert.equal(answerOf(ev("cheap-arm-a", { tier: 2 })).lean, "swings");
+  assert.match(answerOf(ev("cheap-arm-a", { tier: 2 })).detail, /does not say which way/);
+  assert.deepEqual([answerOf(ev("options-calls-top-fifth", { tier: 1, afterCost: "failed" })).lean, answerOf(ev("options-calls-top-fifth", { tier: 1, afterCost: "failed" })).trust], ["none", "no edge"]);
+  assert.deepEqual([answerOf(ev("x", { verdict: "running" })).lean, answerOf(ev("x", { verdict: "running" })).trust], ["none", "untested"]);
+  assert.equal(answerOf(null).head, "Cannot say");
+  assert.equal(trustOf("did not pass"), "no edge");
+  assert.equal(trustOf("descriptive record"), "untested");
+  assert.equal(trustOf("void"), "untested");
+  assert.equal(trustOf("passed in part", undefined, false), "no edge");
+  assert.equal(trustOf("passed", "failed"), "no edge");
+});
+
+test("base up-rate: the share of horizon-long stretches that rose by more than the cost", () => {
+  const up = Array.from({ length: 60 }, (_, i) => 100 * 1.001 ** i);
+  assert.equal(baseUpRate(up, 10), 1); // +1.0% per 10 sessions > 0.5%
+  assert.equal(baseUpRate(up, 2), 0); // +0.2% per 2 sessions < 0.5%
+  assert.equal(baseUpRate(up.slice(0, 25), 10), null);
+  const s = series(60);
+  const r = stepWindows([], { day: s.days[45], named: [{ signalId: "cheap-arm-a", symbol: "AAA", name: null, kind: "stock", sector: null, asOf: null }], evidence: { "cheap-arm-a": ev("cheap-arm-a") }, series: new Map([["AAA", s]]) });
+  assert.equal(r.opened[0].baseUp, 1);
+  assert.ok(Math.abs((r.opened[0].baseR ?? 0) - (1.005 ** 20 - 1)) < 1e-4);
+  assert.equal(COST, 0.005);
+});
+
+const row = (over: Partial<RecordRow>): RecordRow => ({ symbol: "AAA", signalId: "cheap-arm-a", opened: "2026-12-07", endsOn: "2027-01-06", tier: 2, rule: TIER_RULE, kind: "stock", anchor: 5, r: null, spyR: null, baseR: null, baseUp: null, graded: false, missing: false, endClose: null, ...over });
+
+test("the record: v2 rows per tier and kind, v1 rows apart, judged only at 200 graded over 40 sessions and only when both measures pass", () => {
+  const rows = [
+    row({ graded: true, r: 0.1, spyR: 0.01, baseUp: 0.4 }),
+    row({ symbol: "BBB", graded: true, r: -0.05, spyR: 0.01, baseUp: 0.5, kind: "fund", anchor: 50 }),
+    row({ symbol: "CCC" }),
+    row({ symbol: "OLD", signalId: "options-calls-top-fifth", tier: 1, rule: null, graded: true, r: 0.02, spyR: 0.01 }),
+    row({ symbol: "MIS", graded: true, missing: true }),
+  ];
+  const rec = recordOf(rows);
+  assert.deepEqual(rec.tiers.map((c) => [c.opened, c.graded]), [[0, 0], [4, 2]]);
+  const t2 = rec.tiers[1];
+  assert.equal(t2.hit, 0.5);
+  assert.equal(t2.base, 0.45);
+  assert.equal(t2.beatSpy, 0.5);
+  assert.ok(Math.abs((t2.excess ?? 0) - ((0.1 - COST - 0.01) + (-0.05 - COST - 0.01)) / 2) < 1e-12, "both rows open the same session: one session mean");
+  assert.equal(t2.status, "too few to tell");
+  assert.equal(rec.tiers[0].status, "filling in");
+  assert.equal(rec.earlier?.opened, 1, "v1 rows are kept apart");
+  assert.deepEqual(rec.kinds.map((k) => k.label), ["Stocks", "Funds (ETFs)", "Under $10 when it opened"]);
+  assert.equal(rec.signals["options-calls-top-fifth"].graded, 1);
+
+  // 200 graded windows over 40 sessions, every one up 3% with SPY flat and a 40% base: passes both measures.
+  const days = Array.from({ length: 40 }, (_, i) => addDaysLocal("2027-01-04", i));
+  const big: RecordRow[] = [];
+  for (let i = 0; i < FORWARD_MIN_GRADED; i++) big.push(row({ symbol: `S${i}`, opened: days[i % 40], graded: true, r: 0.03 + (i % 7) * 0.001, spyR: 0, baseUp: 0.4 }));
+  assert.equal(recordCell("x", big, true).status, "passed");
+  // The same windows beat SPY but rose no more often than the base (base 100%): no edge.
+  assert.equal(recordCell("x", big.map((r) => ({ ...r, baseUp: 1 })), true).status, "no edge");
+  // Reported-only cells never get a verdict.
+  assert.equal(recordCell("x", big, false).status, "too few to tell");
+});
+
+function addDaysLocal(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+}
+
+test("closed-windows history: graded rows plus windows that closed early, newest first, raw", () => {
+  const s = series(30);
+  const leg: Leg = { key: "ZZZ|cheap-arm-a|2026-12-01", symbol: "ZZZ", name: null, kind: "stock", sector: null, signalId: "cheap-arm-a", opened: "2026-12-01", endsOn: "2026-12-30", zone: zoneOf(5, 0.02)!, lastSeen: "2026-12-03", last: 6, lastDay: "2026-12-04", spark: s.closes.slice(0, 5), closedOn: "2026-12-04", closedWhy: "ran past" };
+  const h = historyOf([row({ graded: true, r: 0.1, spyR: 0.02, opened: "2026-11-02", endsOn: "2026-12-01" }), row({ symbol: "ZZZ", opened: "2026-12-01", endsOn: "2026-12-30" }), row({ symbol: "OPEN" })], [leg]);
+  assert.deepEqual(h.map((x) => [x.symbol, x.closedWhy, x.graded, x.r]), [
+    ["ZZZ", "ran past", false, null],
+    ["AAA", "time", true, 0.1],
+  ]);
+});
+
+test("list order, kind counts (FX shown as zero), and the timeline", () => {
+  const s = series(60);
+  const mk = (symbol: string, kind: Leg["kind"], tier: 1 | 2, endsOn: string, last: number): import("./buying-windows.ts").Card => ({ symbol, name: null, kind, sector: null, tier, strength: 1, legs: [{ key: symbol, symbol, name: null, kind, sector: null, signalId: "cheap-arm-a", opened: "2026-12-07", endsOn, zone: zoneOf(last, 0.02)!, lastSeen: "2026-12-07", last, lastDay: "2026-12-07", spark: s.closes.slice(0, 3), closedOn: null, closedWhy: null }] });
+  const cards = [mk("AAA", "stock", 1, "2027-01-29", 50), mk("BBB", "future", 2, "2026-12-15", 5), mk("CCC", "fund", 2, "2027-01-06", 20)];
+  assert.deepEqual(sortCards(cards, "days", "2026-12-07").map((c) => c.symbol), ["BBB", "CCC", "AAA"]);
+  assert.deepEqual(sortCards(cards, "kind", "2026-12-07").map((c) => c.symbol), ["AAA", "CCC", "BBB"]);
+  assert.deepEqual(sortCards(cards, "tier", "2026-12-07").map((c) => c.symbol), ["AAA", "BBB", "CCC"]);
+  assert.deepEqual(kindCounts(cards, new Map([["AAA", 9]])), { stock: 1, fund: 1, future: 1, coin: 0, fx: 0, under10: 2 });
+  assert.equal(cards.filter((c) => passesFilters(c, { ...NO_FILTERS, kind: "fx" }, "2026-12-07")).length, 0);
+  const tl = timelineOf(cards, "2026-12-07", [{ date: "2026-12-09", kind: "fed", label: "Fed rate decision", symbol: null }, { date: "2026-11-01", kind: "cpi", label: "old", symbol: null }, { date: "2027-06-01", kind: "cpi", label: "far", symbol: null }]);
+  assert.deepEqual(tl.map((t) => [t.date, t.kind, t.symbol]), [
+    ["2026-12-07", "opens", "AAA"],
+    ["2026-12-07", "opens", "BBB"],
+    ["2026-12-07", "opens", "CCC"],
+    ["2026-12-09", "fed", null],
+    ["2026-12-15", "ends", "BBB"],
+    ["2027-01-06", "ends", "CCC"],
+  ]);
 });

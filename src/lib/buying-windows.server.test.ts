@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { migratedDb } from "./test-pglite.ts";
 import type { Sql } from "./db.ts";
 import { collectBuyingWindows, loadBuyingWindows, REFUSAL_KEY, CLOSES_KEY, type WindowsDeps } from "./buying-windows.server.ts";
-import { FORWARD_KIND, type Series } from "./buying-windows.ts";
+import { FORWARD_KIND, TIER_RULE, type Series } from "./buying-windows.ts";
 import { addDays, isSession } from "./nyse-calendar.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
 
@@ -64,25 +64,39 @@ test("opens windows from the board, writes the forward record before any outcome
   await kvPut(sql, "board-today", board("2026-12-07T21:50:00Z"));
   const calls: string[][] = [];
   const note = await collectBuyingWindows(sql, { now: AFTER_CLOSE_1207, deps: deps(PASS, { calls }) });
-  assert.match(note, /^buying windows: 2 open, 2 opened, 0 closed, 0 graded/);
+  // Tier rule v2: heavy call buying passed before costs but failed its own 0.5% after-cost check, so AAA opens nothing.
+  assert.match(note, /^buying windows: 1 open, 1 opened, 0 closed, 0 graded/);
   const store = await loadBuyingWindows(sql);
   assert.ok(store);
   assert.equal(store.day, "2026-12-07");
-  assert.deepEqual(store.legs.map((l) => [l.symbol, l.signalId, l.opened, l.endsOn]).sort(), [
-    ["AAA", "options-calls-top-fifth", "2026-12-07", "2027-01-06"],
-    ["PNY", "cheap-arm-a", "2026-12-07", "2027-01-06"],
-  ]);
+  assert.deepEqual(store.legs.map((l) => [l.symbol, l.signalId, l.opened, l.endsOn]).sort(), [["PNY", "cheap-arm-a", "2026-12-07", "2027-01-06"]]);
   assert.ok(store.evidence["options-calls-top-fifth"].plain.startsWith("In "));
+  assert.equal(store.evidence["options-calls-top-fifth"].afterCost, "failed");
+  assert.match(store.signals.find((s) => s.id === "options-calls-top-fifth")?.why ?? "", /after a 0\.5% trading cost/);
+  assert.ok(store.context.some((c) => c.registerId === "2026-12-05-options-lean-history" && /did not pass after a 0\.5% cost/.test(c.verdict)));
+  assert.equal(store.tierRule, TIER_RULE);
+  assert.equal(store.tiersId, "2026-12-07-buying-windows-tiers-forward");
+  assert.ok((store.changes ?? []).length >= 3);
   assert.equal(store.tally.status, "filling in");
-  const rows = await sql<{ subject: string; slot: string; quoted: number; graded_at: string | null; detail: { spyAnchor: number; baseR: number; endsOn: string } }>`select subject, slot, quoted, graded_at::text, detail from estimates where kind = ${FORWARD_KIND} order by subject`;
-  assert.equal(rows.length, 2);
-  assert.equal(rows[0].slot, "2026-12-07|options-calls-top-fifth");
+  assert.deepEqual(store.record?.tiers.map((c) => [c.opened, c.graded, c.status]), [[0, 0, "filling in"], [1, 0, "filling in"]]);
+  const rows = await sql<{ subject: string; slot: string; quoted: number; graded_at: string | null; detail: { spyAnchor: number; baseR: number; endsOn: string; tierRule: string; tier: number; baseUp: number } }>`select subject, slot, quoted, graded_at::text, detail from estimates where kind = ${FORWARD_KIND} order by subject`;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].slot, "2026-12-07|cheap-arm-a");
   assert.equal(rows[0].graded_at, null, "written before any outcome");
   assert.ok(rows[0].detail.spyAnchor > 0 && Math.abs(rows[0].detail.baseR - (1.002 ** 20 - 1)) < 1e-3);
+  // v2 fields written at opening, before any outcome: the rule, the tier and the base rate of rising above the cost.
+  assert.equal(rows[0].detail.tierRule, "v2");
+  assert.equal(rows[0].detail.tier, 2);
+  assert.equal(rows[0].detail.baseUp, 1, "a series rising 0.2% a session rose more than 0.5% over every 20-session stretch");
 
   // A second run the same day with the same board asks nobody and changes nothing.
   assert.equal(await collectBuyingWindows(sql, { now: AFTER_CLOSE_1207 + 60_000, deps: deps(PASS, { calls }) }), "buying windows up to date");
   assert.equal(calls.length, 1, "one batch of closes for the session");
+  // A row stored under the first tier rule is re-worked at once (no new read: the closes are kept).
+  await kvPut(sql, "buying-windows", { ...(await loadBuyingWindows(sql)), tierRule: undefined });
+  assert.match(await collectBuyingWindows(sql, { now: AFTER_CLOSE_1207 + 120_000, deps: deps(PASS, { calls }) }), /^buying windows: 1 open, 0 opened/);
+  assert.equal((await loadBuyingWindows(sql))?.tierRule, TIER_RULE);
+  assert.equal(calls.length, 1);
 
   // After the end: graded against SPY over the same sessions. (The cheap window ran past its zone long before; it is
   // still graded at its scheduled end, as the register says.)
@@ -90,10 +104,16 @@ test("opens windows from the board, writes the forward record before any outcome
   await kvPut(sql, "board-today", { ...board("2027-01-08T21:50:00Z"), signals: [] });
   await collectBuyingWindows(sql, { now: later, deps: deps(PASS, { to: "2027-01-08" }) });
   const graded = await sql<{ subject: string; hit: boolean | null; outcome: { r: number; spyR: number } }>`select subject, hit, outcome from estimates where kind = ${FORWARD_KIND} and graded_at is not null order by subject`;
-  assert.equal(graded.length, 2);
+  assert.equal(graded.length, 1);
   assert.ok(graded.every((g) => g.hit === true && g.outcome.r > g.outcome.spyR));
   const after = await loadBuyingWindows(sql);
-  assert.equal(after?.tally.graded, 2);
+  assert.equal(after?.tally.graded, 1);
+  const t2 = after?.record?.tiers[1];
+  assert.equal(t2?.graded, 1);
+  assert.equal(t2?.hit, 1);
+  assert.equal(t2?.base, 1);
+  assert.equal(t2?.status, "too few to tell");
+  assert.deepEqual(after?.history?.map((h) => [h.symbol, h.signalId, h.graded, h.r != null && h.r > 0]), [["PNY", "cheap-arm-a", true, true]]);
   assert.equal(after?.tally.status, "too few to tell");
   assert.ok(after?.legs.every((l) => l.closedOn), "every window has closed");
 });
@@ -108,7 +128,8 @@ test("a failed verdict opens nothing, and the page row says why", async () => {
   assert.equal(n, 0);
   const store = await loadBuyingWindows(sql);
   assert.ok(store?.signals.every((s) => !s.on));
-  assert.match(store?.signals.find((s) => s.id === "options-calls-top-fifth")?.why ?? "", /did not pass/);
+  assert.match(store?.signals.find((s) => s.id === "cheap-arm-a")?.why ?? "", /did not pass/);
+  assert.match(store?.signals.find((s) => s.id === "options-calls-top-fifth")?.why ?? "", /after a 0\.5% trading cost/);
 });
 
 test("a Yahoo refusal is written, honoured for the day, and never retried on another host", async () => {
