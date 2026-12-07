@@ -1055,6 +1055,11 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // Other sports tab (2026-12-07): the NHL week and forward record 2026-12-07-sports-exchange-favourites-forward. One
     // capped request at most every 30 minutes (kept feed), the rest from the site's own bets table; never throws.
     "sports slate": async () => (await import("@/lib/sports-slate.server")).collectSportsSlate(sql),
+    // DFS salaries (2026-12-07): Daily Fantasy Fuel's eight projections pages, each at most every 2 hours; a refusal or a
+    // bot check stops the host for good. Grading of forward test 2026-12-07-dfs-projection-vs-salary-forward after the
+    // games (nflverse, api-web.nhle.com). Both never throw.
+    dfs: async (until) => (await import("@/lib/dfs.server")).collectDfs({ sql, budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 2_000)) }),
+    "grade dfs": async (until) => (await import("@/lib/dfs.server")).gradeDfs({ sql, budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 2_000)) }),
     "props gate": async () => {
       // The freezer lists settled events on the exchange, so it takes one turn every six hours, not one a pass.
       const turn = await sql.query(`insert into kv (key, value, at) values ('props-gate-turn', 'true'::jsonb, now()) on conflict (key) do update set at = excluded.at where kv.at < now() - interval '6 hours' returning key`);

@@ -21,6 +21,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "DFS salaries: the current daily-fantasy slate on the NFL and Other sports tabs",
+    changes: [
+      { kind: "feature", text: "A new DFS salaries section on the NFL tab (NFL) and the Other sports tab (NHL, NBA, MLB). Each slate leads with what it is (day and games), when it locks where the site knows the first game's start, and how far to trust the projection shown. The table lists each player's position, game, DraftKings or FanDuel salary, Daily Fantasy Fuel's own projection (theirs, not this site's), points per $1,000 of salary, injury status and recent averages, with a position filter, sorting, and cards on a phone. Source and read time are on every slate." },
+      { kind: "data", text: "Salaries and projections come from Daily Fantasy Fuel's public projections pages, read by the collector at most once every 2 hours per page; a refusal or a bot check stops the site asking it for good. Without an account the pages show only the top 25 players by DFF's projection, and this site does not sign in, so the table is those 25, not the whole pool. DraftKings itself is never asked (it refused automated reads). Every read is kept, so salaries and projections build a history." },
+      { kind: "model", text: "A new forward test, written down before any slate was graded (2026-12-07-dfs-projection-vs-salary-forward): after each DraftKings slate the site works out actual DraftKings points (NFL from nflverse's weekly statistics, NHL from the NHL's own box scores) and checks whether DFF's projection ranked them better than the salary alone and missed by less. Nothing is decided until 20 graded slates per sport, so the page says \"untested so far\". NBA and MLB slates are shown but cannot be checked: the site has no free box-score source for them that it may read." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Drivers, short-squeeze and style labels in plain words",
     changes: [
       { kind: "fix", text: "The Drivers line on stock rows was green when most signals pointed up, which read like a buy call. Counting signals has not passed a test, so the line is now neutral: \"▲ 6 up · ▼ 1 down (signals point up; 1 passed a test of its own; the count itself does not predict)\"." },

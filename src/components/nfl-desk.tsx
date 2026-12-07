@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { DfsSalaries } from "@/components/dfs-salaries";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { ReadAt } from "@/components/ui/read-at";
@@ -570,6 +571,7 @@ export function NflDesk() {
           </div>
           <NflStandings core={core} readAt={view.core.readAt} onTeam={openTeam} />
           <Moved view={view} />
+          <DfsSalaries sports={["nfl"]} />
         </>
       )}
       <Record view={view} />
