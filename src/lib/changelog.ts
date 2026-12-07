@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Stock and asset pages: a clearer header that answers up or down first, YTD and Max charts, compare with another ticker, key figures and related tickers",
+    changes: [
+      { kind: "model", text: "Can the figures in a stock's header tell you whether it goes up or down? Written down first (2026-12-07-ticker-header-readings-history) and checked on 580,526 stock-days, 2022-2026, of today's listed US stocks: closing near the day's high or low, trading twice or half the usual volume, a 5% day up or down, sitting near the 52-week high or low, and being among the best or worst fifth this year. None of the 20 readings and horizons passed, so the header says plainly: these readings cannot tell you, and shows how often stocks in the same spot were higher 20 sessions later against any stock (for example, after a 5% day up: 47 in 100, any stock 52 in 100). Stocks that later delisted are missing from this data." },
+      { kind: "feature", text: "The header of an opened stock, fund, coin, currency or future now shows the live price with a brief green or red flash on each tick and \"Live · 3s\" for the newest trade's age, the day's change, the pre-market or after-hours price against the close, bars for today's range and the 52-week range, volume against its 30-session usual, the change this year, the company's value, the next earnings date and other dated events, sector and industry, exchange and currency, a share link and a compare box." },
+      { kind: "feature", text: "Charts gain YTD and Max (all the daily history the site reads, up to 10 years). Type another ticker in \"Compare with\" to lay it over the chart, started level with the price. Past trading halts, House members' trades and unusual options days are now marked along the top of a stock's chart next to the news flags." },
+      { kind: "feature", text: "New \"Key figures\" card: for a company, its value, price to profit, price to sales, price to book, sales growth, profit margin and short interest from SEC filings and FINRA; for a coin, its value, share of the listed coins' value, coins in circulation, the cap and 24-hour trading. Each figure has a plain name with a hover saying what it means, and figures the site does not have are left out. A \"Related tickers\" card lists the largest companies in the same industry and the sector's fund, each one tap away." },
+      { kind: "fix", text: "The stock header's figure names are plainer: \"Against its 50-day average\" instead of \"vs 50-day\", \"Typical daily swing\" instead of \"ATR (14 days)\", each with a hover." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Screener: screen every instrument the site carries, with the up-or-down answer first",
     changes: [
       { kind: "feature", text: "Screener tab: a new \"Screen everything\" list of all 4,700 or so instruments the site carries: about 3,900 US stocks (the $1 billion list and the Under $10 page's $100 million list), funds, coins, currencies, futures, world indexes, Treasury yields, Toronto listings and foreign companies' US shares. Pick kinds with one tap; the list says \"showing N of M\" and never cuts rows off silently." },

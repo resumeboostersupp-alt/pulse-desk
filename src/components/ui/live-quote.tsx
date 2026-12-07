@@ -15,28 +15,29 @@ const SOURCE_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stream", coinb
  * session their price is from). `prefix` goes before the number (e.g. "$"). With no fallback and no tick yet the
  * element renders empty, so a card can carry a price only once the stream has one.
  */
-export function LiveQuote({ id, kind, fallback, digits, className = "", showAge = true, staleAge = true, prefix = "" }: { id: string | null | undefined; kind: PriceKind; fallback?: { price: number | null | undefined; asOf: number | null | undefined } | null; digits?: number; className?: string; showAge?: boolean; staleAge?: boolean; prefix?: string }) {
+export function LiveQuote({ id, kind, fallback, digits, className = "", showAge = true, staleAge = true, prefix = "", flash = false, liveAge = false }: { id: string | null | undefined; kind: PriceKind; fallback?: { price: number | null | undefined; asOf: number | null | undefined } | null; digits?: number; className?: string; showAge?: boolean; staleAge?: boolean; prefix?: string; /** Tint the number green or red for a moment when a tick moves it (the ticker header). */ flash?: boolean; /** "Live · 3s": the age of the newest trade, counted every second (the ticker header). */ liveAge?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const source = streamSourceOf(id ?? "", kind);
   const quote = useStreamPrice(id, source, ref);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 5_000);
+    const t = setInterval(() => setNow(Date.now()), liveAge ? 1_000 : 5_000);
     return () => clearInterval(t);
-  }, []);
+  }, [liveAge]);
   const shown = pickPrice(quote, fallback);
+  const tick = useTickFlash(flash ? shown.price : null);
   const live = shown.from === "stream" && isLive(quote, Math.max(now, quote?.receivedAt ?? 0));
   const session = shown.from === "stream" && kind !== "crypto" ? sessionLabel(quote?.session) : null;
   const d = digits ?? (shown.price != null && shown.price < 10 ? 4 : 2);
   if (shown.price == null && fallback === undefined) return <span ref={ref} className={className} />;
   return (
     <span ref={ref} className={`inline-flex items-baseline gap-1.5 ${className}`}>
-      <span className="font-mono tabular-nums">{shown.price != null ? prefix + shown.price.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–"}</span>
+      <span className={`font-mono tabular-nums ${tick === "up" ? "rounded bg-up/20 text-up transition-colors" : tick === "down" ? "rounded bg-down/20 text-down transition-colors" : flash ? "transition-colors duration-700" : ""}`}>{shown.price != null ? prefix + shown.price.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–"}</span>
       {showAge && (live || staleAge) &&
         (live ? (
           <span className="inline-flex items-center gap-1 text-xs text-primary" title={`${SOURCE_NAME[quote?.source ?? source]}: trade at ${new Date(shown.asOf ?? 0).toLocaleTimeString()}`}>
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up motion-reduce:animate-none" aria-hidden="true" />
-            Live
+            Live{liveAge && shown.asOf ? ` · ${Math.max(0, Math.round((now - shown.asOf) / 1000))}s` : ""}
           </span>
         ) : (
           <PriceAt asOf={shown.asOf} kind={kind} symbol={id} />
@@ -61,4 +62,20 @@ export function StreamStatusLine({ extra, className = "" }: { extra?: ExtraLive;
       ))}
     </span>
   );
+}
+
+/** "up" or "down" for 700 ms after a price moves, else null. Off (always null) when given null. */
+export function useTickFlash(price: number | null | undefined): "up" | "down" | null {
+  const prev = useRef<number | null>(null);
+  const [dir, setDir] = useState<"up" | "down" | null>(null);
+  useEffect(() => {
+    if (price == null || !Number.isFinite(price)) return;
+    const was = prev.current;
+    prev.current = price;
+    if (was == null || was === price) return;
+    setDir(price > was ? "up" : "down");
+    const t = window.setTimeout(() => setDir(null), 700);
+    return () => window.clearTimeout(t);
+  }, [price]);
+  return dir;
 }

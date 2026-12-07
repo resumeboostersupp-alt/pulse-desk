@@ -894,6 +894,22 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
     },
   },
+  "2026-12-07-ticker-header-readings-history": {
+    file: "src/lib/ticker-header-results.ts",
+    exportName: "tickerHeaderResults",
+    name: "Whether any of the stock header's readings (close near the day's high or low, heavy or light volume, a 5% day, near the 52-week high or low, best or worst fifth this year) is followed by a rise or fall beyond the same-day average",
+    fields: ["registerId", "verdict", "headline", "rows.*.bucket", "rows.*.h", "rows.*.verdict"],
+    read: async () => {
+      const r = (await import("./ticker-header-results.ts")).tickerHeaderResults;
+      const words = ["PASSED", "NO EDGE", "TOO FEW TO TELL"];
+      for (const x of r.rows) if (!words.includes(x.verdict)) throw new Error(`tickerHeaderResults row verdict "${String(x.verdict)}" is not one of the script's words`);
+      const v: string = r.verdict;
+      if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`tickerHeaderResults verdict "${v}" is not one of the script's words`);
+      if (r.rows.every((x) => x.verdict === "TOO FEW TO TELL")) return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      const units = r.rows.map((x) => ({ label: `${x.bucket}, ${x.h} sessions`, ok: x.verdict === "PASSED", verdict: x.verdict.toLowerCase() }));
+      return fromUnits(r.registerId, v !== "did not pass", units, r.headline);
+    },
+  },
 };
 
 /** The three 2026-12-07 harness re-scores (scripts/backtest-picks-models.mjs); the file writes lower-case ledger words. */

@@ -68,7 +68,8 @@ import { WorksPage } from "@/components/works";
 import { StatusStrip } from "@/components/status-strip";
 import { ActionBoard } from "@/components/action-board";
 import { MarketCard } from "@/components/market-card";
-import { PriceChart } from "@/components/price-chart";
+import { PriceChart, spanBarsOf, type Span } from "@/components/price-chart";
+import { KeyStats, RelatedTickers, TickerPrice, TickerStrip, compareIdOf, profileFlags, useCompareBars, useTickerProfile } from "@/components/ticker-header";
 import { DaySpark } from "@/components/day-spark";
 import { CoinDesk } from "@/components/coin-desk";
 import { CoinDrivers, CoinDriverStrip } from "@/components/coin-drivers";
@@ -321,7 +322,7 @@ export function Desk() {
     setCheckedAt(Date.now());
     setLiveIds(freshIds());
   }
-  const [span, setSpan] = useState<60 | 120 | 250 | 500 | 1260 | 2520>(1260);
+  const [span, setSpan] = useState<Span>(1260);
 
   /** Starts the named start-up feeds now if they have not started (set by refresh()). */
   const startFeeds = useRef<(keys: readonly FeedKey[]) => void>(() => {});
@@ -911,7 +912,14 @@ export function Desk() {
   const stats = useMemo(() => (series && selected && series.id === selected.id ? rangeStats(series.bars, livePrice, yearBarsOf(series.kind)) : null), [series, selected, livePrice]);
   const statYear = yearBarsOf(series?.kind);
   const statUnit = series?.kind === "crypto" ? "day" : "session";
-  const relWindow = useMemo(() => (series && benchBars ? relativeChange(series.bars, benchBars, span) : null), [series, benchBars, span]);
+  const relWindow = useMemo(() => (series && benchBars ? relativeChange(series.bars, benchBars, spanBarsOf(span, series.bars)) : null), [series, benchBars, span]);
+  // The ticker header (ticker-header.tsx): one store-only profile read per stock, and the compare-with market's bars.
+  const tickerProfile = useTickerProfile(selected?.symbol, selected?.kind);
+  const [compare, setCompare] = useState<{ id: string; kind: Quote["kind"] } | null>(null);
+  useEffect(() => setCompare(null), [selected?.id]);
+  const compareSeries = useCompareBars(compare);
+  const chartFlags = useMemo(() => [...newsFlags, ...profileFlags(tickerProfile)], [newsFlags, tickerProfile]);
+  const seriesHere = series && selected && series.id === selected.id ? series : null;
 
   const needle = quoteQuery.trim().toLowerCase();
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
@@ -1410,24 +1418,32 @@ export function Desk() {
                         )}
                       </h1>
                     </div>
-                    <p className="font-mono text-2xl">
-                      <LiveQuote id={selected.kind === "crypto" ? selected.id : (selected.feed ?? selected.id)} kind={selected.kind} fallback={{ price: headPrice, asOf: board?.find((q) => q.id === selected.id)?.asOf ?? (series && series.id === selected.id ? series.asOf : null) }} />
-                      <span className={`ml-2 text-sm ${(headChange ?? 0) >= 0 ? "text-up" : "text-down"}`}>
-                        {headPrice != null && headChange != null && Number.isFinite(headChange) ? pct(headChange) : "–"}
-                      </span>
-                    </p>
+                    <TickerPrice market={selected} fallback={{ price: headPrice, asOf: board?.find((q) => q.id === selected.id)?.asOf ?? (seriesHere ? seriesHere.asOf : null) }} change={headPrice != null ? headChange : null} lastClose={seriesHere?.bars.at(-1)?.c ?? null} />
                   </div>
+                  <TickerStrip
+                    market={selected}
+                    bars={seriesHere?.bars ?? []}
+                    meta={seriesHere?.meta}
+                    livePrice={livePrice}
+                    profile={tickerProfile}
+                    compare={compare?.id ?? null}
+                    onCompare={(typed) => {
+                      const id = typed ? compareIdOf(typed, selected.kind) : null;
+                      setCompare(id && id !== selected.id ? { id, kind: selected.kind } : null);
+                    }}
+                    compareState={compareSeries}
+                  />
                   {/* Where the price sits in its own year and against its averages: arithmetic on the loaded daily closes, not a signal. */}
-                  <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs sm:grid-cols-3 lg:grid-cols-6">
+                  <dl className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border text-xs sm:grid-cols-3">
                     {([
-                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} high`, stats ? fmt(stats.high, stats.high < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromHigh)} from it${stats.highDay !== "now" ? ` · ${stats.highDay}` : " · today"}` : ""],
-                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} low`, stats ? fmt(stats.low, stats.low < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromLow)} above it${stats.lowDay !== "now" ? ` · ${stats.lowDay}` : " · today"}` : ""],
-                      ["vs 20-day", signedPct(stats?.vs20), "average close"],
-                      ["vs 50-day", signedPct(stats?.vs50), "average close"],
-                      ["vs 200-day", signedPct(stats?.vs200), "average close"],
-                      ["ATR (14 days)", stats?.atr != null ? `${(stats.atr * 100).toFixed(2)}%` : "–", stats?.atr != null && stats.last > 0 ? `about ${fmt(stats.atr * stats.last, stats.last < 20 ? 4 : 2)} a day` : "typical daily range"],
-                    ] as const).map(([label, value, note]) => (
-                      <div key={label} className="min-w-0 bg-surface px-3 py-2">
+                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} high`, stats ? fmt(stats.high, stats.high < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromHigh)} from it${stats.highDay !== "now" ? ` · ${stats.highDay}` : " · today"}` : "", "The highest daily close of the past year, and how far the price is below it."],
+                      [`${stats ? yearWindowLabel(stats.sessions, statYear, statUnit) : "52-week"} low`, stats ? fmt(stats.low, stats.low < 20 ? 4 : 2) : "–", stats ? `${signedPct(stats.fromLow)} above it${stats.lowDay !== "now" ? ` · ${stats.lowDay}` : " · today"}` : "", "The lowest daily close of the past year, and how far the price is above it."],
+                      ["Against its 20-day average", signedPct(stats?.vs20), "average close", "How far the price is above (+) or below (−) the average close of the last 20 sessions."],
+                      ["Against its 50-day average", signedPct(stats?.vs50), "average close", "How far the price is above (+) or below (−) the average close of the last 50 sessions."],
+                      ["Against its 200-day average", signedPct(stats?.vs200), "average close", "How far the price is above (+) or below (−) the average close of the last 200 sessions."],
+                      ["Typical daily swing", stats?.atr != null ? `${(stats.atr * 100).toFixed(2)}%` : "–", stats?.atr != null && stats.last > 0 ? `about ${fmt(stats.atr * stats.last, stats.last < 20 ? 4 : 2)} a day` : "typical daily range", "The average true range over 14 days (ATR): how much the price usually moves in a day."],
+                    ] as const).map(([label, value, note, hover]) => (
+                      <div key={label} className="min-w-0 bg-surface px-3 py-2" title={hover}>
                         <dt className="text-[11px] uppercase tracking-wider text-muted">{label}</dt>
                         <dd className="font-mono text-sm">{value}</dd>
                         <dd className="truncate text-[11px] text-muted">{note}</dd>
@@ -1455,7 +1471,8 @@ export function Desk() {
                       error={seriesError}
                       market={{ id: selected.id, feed: selected.feed }}
                       windowZone={windowZone && windowZone.id === selected.id ? windowZone.zone : null}
-                      newsFlags={newsFlags}
+                      newsFlags={chartFlags}
+                      compare={compare && compareSeries.bars ? { bars: compareSeries.bars, label: compare.id } : null}
                     />
                     {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} symbol={selected.id} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}{series.unconfirmed?.length ? <span className="text-primary" title="A move of more than 40% in a day with no split or dividend on record is held as unconfirmed until a second read of the source gives the same close."> · unconfirmed: {series.unconfirmed.map((u) => `${new Date(u.t).toISOString().slice(0, 10)} ${u.move > 0 ? "+" : ""}${Math.round(u.move * 100)}%`).join(", ")} (waiting for a second read to agree)</span> : null}</p>}
                     {relWindow && (
@@ -1464,6 +1481,14 @@ export function Desk() {
                       </p>
                     )}
                   </div>
+                  <div className="mb-4">
+                    <KeyStats market={selected} price={headPrice} isFund={(seriesHere?.meta?.type ?? "").toUpperCase() === "ETF"} />
+                  </div>
+                  {selected.kind === "equity" && tickerProfile && (tickerProfile.peers.length > 0 || tickerProfile.sectorFund) && (
+                    <div className="mb-4">
+                      <RelatedTickers profile={tickerProfile} onOpen={(m) => openMarket({ ...m, price: 0, change: 0 })} />
+                    </div>
+                  )}
                   <div className="mb-4">
                     <MarketCard
                       market={{ id: selected.id, symbol: selected.symbol, name: selected.name, kind: selected.kind }}

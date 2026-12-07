@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { analyze, finishedBars as finishedDailyBars, type Bar, type Pattern } from "@/lib/signals";
+import { seriesMetaOf, type SeriesMeta } from "@/lib/series-meta";
+export type { SeriesMeta } from "@/lib/series-meta";
 import { lastClosedSession } from "@/lib/nyse-calendar";
 import { ordinal } from "@/lib/ordinal";
 import { thumbCloses } from "@/lib/tabs-upgrade";
@@ -37,7 +39,10 @@ export type Series = Quote & {
   events?: BarEvents | null;
   /** Recent bars that moved over 40% with no split or dividend, not yet confirmed by a second read (price-quality.ts). */
   unconfirmed?: Array<{ t: number; move: number }>;
+  /** What Yahoo's chart answer says about the listing (the same read as the bars; Yahoo only). The ticker header shows it. */
+  meta?: SeriesMeta | null;
 };
+
 
 export type Headline = { title: string; url: string; source: string; date: string; /** When the feed was read (ISO), for the page's "read N min ago" (audit L6). */ readAt?: string };
 
@@ -336,9 +341,11 @@ async function coinbaseBars(id: string, clean = false): Promise<{ price: number;
 }
 
 /** A market's daily bars from the source that actually carries it. */
-async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number; timezone?: string | null; events?: BarEvents } | null> {
+async function barsOf(yahoo: string): Promise<{ price: number; change: number; asOf: number; bars: Bar[]; badPrints?: number; timezone?: string | null; events?: BarEvents; meta?: SeriesMeta | null } | null> {
   if (COINBASE_BARS.has(yahoo)) return coinbaseBars(yahoo, true);
-  return yahooBars(await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y&events=div%2Csplit`));
+  const raw = await getJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=1d&range=10y&events=div%2Csplit`);
+  const parsed = yahooBars(raw);
+  return parsed ? { ...parsed, meta: seriesMetaOf(raw) } : null;
 }
 
 /**
@@ -665,7 +672,7 @@ export const loadSeries = createServerFn({ method: "POST" })
     if (!parsed) throw new Error(unchecked ? "No daily history: Coinbase does not trade this coin against the dollar, and the site does not read its history from anywhere else." : "No price history");
     const unconfirmed = await holdBigMoves(data.id, parsed.bars, "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null);
     // asOf is the newest bar's own time (the session's open for a stock's running day), never the time of this read.
-    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed };
+    return { id: data.id, symbol: data.symbol, name: data.name, kind: data.kind, price: parsed.price, change: parsed.change, asOf: parsed.asOf, bars: parsed.bars, badPrints: parsed.badPrints ?? 0, timezone: "timezone" in parsed && typeof parsed.timezone === "string" ? parsed.timezone : null, events: "events" in parsed ? ((parsed.events as BarEvents | undefined) ?? null) : null, unconfirmed, meta: "meta" in parsed ? ((parsed.meta as SeriesMeta | null | undefined) ?? null) : null };
   });
 
 /**

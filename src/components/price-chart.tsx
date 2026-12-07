@@ -18,6 +18,7 @@ import { COIN_KIND_WORD } from "@/lib/coin-catalysts";
 import { coinChartCatalysts, coinPaneRows } from "@/lib/coin-chart";
 import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, dayStarts, initialSpan, liveBadge, sessionBands, zoneFor, type IntradaySpan } from "@/lib/intraday";
 import { useIntraday } from "@/lib/use-intraday";
+import { ytdBars } from "@/lib/ticker-header";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -30,8 +31,15 @@ import { useIntraday } from "@/lib/use-intraday";
 // 1D and 5D, move the newest bar with every streamed tick (src/lib/use-intraday.ts); indicators are then computed on
 // those bars, and lines that need daily history (52-week, the tested range, catalysts, splits) are hidden.
 
-export type Span = 60 | 120 | 250 | 500 | 1260 | 2520;
-const SPANS: ReadonlyArray<readonly [Span, string]> = [[60, "3M"], [120, "6M"], [250, "1Y"], [500, "2Y"], [1260, "5Y"], [2520, "10Y"]];
+/** Daily spans in bars; YTD_SPAN (-1) is the bars since the year began, worked out from the bars (ticker-header.ts ytdBars). */
+export type Span = -1 | 60 | 120 | 250 | 500 | 1260 | 2520;
+export const YTD_SPAN = -1 as const;
+// "Max" is every daily bar the site reads: up to ten years (Yahoo's range=10y; Coinbase's history for some coins is shorter).
+const SPANS: ReadonlyArray<readonly [Span, string, string?]> = [[60, "3M"], [120, "6M"], [YTD_SPAN, "YTD", "Since the year began"], [250, "1Y"], [500, "2Y"], [1260, "5Y"], [2520, "Max", "All the daily history the site reads, up to 10 years"]];
+/** A span in bars for the loaded bars (YTD counts this year's bars). */
+export function spanBarsOf(span: Span, bars: ReadonlyArray<{ t: number }>): number {
+  return span === YTD_SPAN ? ytdBars(bars) : span;
+}
 
 type OverlayId = "sma20" | "sma50" | "sma100" | "sma200" | "ema9" | "ema21" | "ema50" | "ema200" | "bollinger" | "donchian" | "vwap" | "ichimoku" | "pivots" | "fib" | "hl52" | "vprofile" | "catalysts";
 type PaneId = "rsi" | "stochRsi" | "macd" | "atr" | "adx" | "obv" | CoinPaneId;
@@ -146,7 +154,7 @@ export function PriceChart({
   bars,
   symbol,
   kind,
-  span,
+  span: spanIn,
   onSpan,
   benchBars,
   benchName,
@@ -157,6 +165,7 @@ export function PriceChart({
   market,
   windowZone,
   newsFlags,
+  compare,
 }: {
   bars: readonly ChartBar[];
   symbol: string;
@@ -175,8 +184,11 @@ export function PriceChart({
   windowZone?: { low: number; past: number; anchor: number; label: string } | null;
   /** Days with stored news of an event kind (news-pipeline.ts chartFlags): small triangles along the top. Labels, not signals. */
   newsFlags?: ReadonlyArray<{ t: number; text: string }> | null;
+  /** Another market laid over the daily spans (the header's compare-with), started level with this price. Not a signal. */
+  compare?: { bars: readonly ChartBar[]; label: string } | null;
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50", "catalysts"]));
+  const span = spanBarsOf(spanIn, bars);
   const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
   const [log, setLog] = useState(false);
   const [candles, setCandles] = useState(true);
@@ -270,6 +282,20 @@ export function PriceChart({
   const vol = useMemo(() => hasVolume(cbars.slice(-cspan)), [cbars, cspan]);
   const rows = useMemo(() => chartRows(cbars, cspan), [cbars, cspan]);
   const rel = useMemo(() => (benchBars && showRel && !ibars ? relativeLine(bars as ChartBar[], benchBars as ChartBar[], span) : null), [bars, benchBars, span, showRel, ibars]);
+  // Compare-with: the other market's close on the same day, scaled so its first shared day starts level with this price.
+  const cmp = useMemo(() => {
+    if (!compare?.bars.length || ibars) return null;
+    const byDay = new Map(compare.bars.filter((b) => Number.isFinite(b.c) && b.c > 0).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.c]));
+    const win = (bars as ChartBar[]).slice(-span);
+    const other = win.map((b) => byDay.get(new Date(b.t).toISOString().slice(0, 10)) ?? null);
+    const k = other.findIndex((x) => x != null);
+    if (k < 0) return null;
+    const scale = win[k].c / (other[k] as number);
+    const line = other.map((x) => (x == null ? null : x * scale));
+    const firstOther = other[k] as number;
+    const lastK = other.map((x, i) => (x != null ? i : -1)).filter((i) => i >= 0).at(-1) as number;
+    return { line, own: win[lastK].c / win[k].c - 1, them: (other[lastK] as number) / firstOther - 1 };
+  }, [compare, bars, span, ibars]);
   const yearBars = yearBarsOf(kind);
   const reg = useMemo(() => regime(bars.map((b) => b.h ?? b.c), bars.map((b) => b.l ?? b.c), bars.map((b) => b.c), yearBars), [bars, yearBars]);
   const hl52 = useMemo(() => windowHighLow(bars, yearBars), [bars, yearBars]);
@@ -292,7 +318,7 @@ export function PriceChart({
     const out: Array<ChartRow | { t: number; [k: string]: unknown }> = rows.map((r, i) => {
       const c = coinRows?.get(new Date(r.t).toISOString().slice(0, 10));
       const ib = ibars?.[ibars.length - rows.length + i];
-      return { ...r, rel: rel?.[i] ?? null, ...(c ? { cvdD: c.cvd ?? null, deltaD: c.delta ?? null, fundingD: c.funding ?? null, oiD: c.oi ?? null, etfD: c.etf ?? null } : {}), ...(ib ? { s: ib.s ?? null, live: ib.live ?? null } : {}) };
+      return { ...r, rel: rel?.[i] ?? null, cmp: cmp?.line[cmp.line.length - rows.length + i] ?? null, ...(c ? { cvdD: c.cvd ?? null, deltaD: c.delta ?? null, fundingD: c.funding ?? null, oiD: c.oi ?? null, etfD: c.etf ?? null } : {}), ...(ib ? { s: ib.s ?? null, live: ib.live ?? null } : {}) };
     });
     if (showFan && own && rows.length && !ibars) {
       const setT = monthEnd(own.setAt);
@@ -307,7 +333,7 @@ export function PriceChart({
       out.push({ t: endT, fan80: [own.r80[0], own.r80[1]], fan50: [own.r50[0], own.r50[1]], target: own.target });
     }
     return out;
-  }, [rows, rel, showFan, own, coinRows, ibars]);
+  }, [rows, rel, cmp, showFan, own, coinRows, ibars]);
 
   const visibleLines = OVERLAYS.filter((o) => on.has(o.id) && LINE_KEY[o.id]);
   const flagDay = isCoin ? coin?.today ?? null : cat.day;
@@ -364,8 +390,8 @@ export function PriceChart({
             {s}
           </button>
         ))}
-      {SPANS.map(([days, label]) => (
-        <button key={label} type="button" onClick={() => chooseSpan(days)} aria-pressed={!intra && span === days} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${!intra && span === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>
+      {SPANS.map(([days, label, hint]) => (
+        <button key={label} type="button" title={hint} onClick={() => chooseSpan(days)} aria-pressed={!intra && spanIn === days} className={`min-h-11 min-w-11 rounded-md border px-2 py-1 font-mono text-xs sm:min-h-0 sm:min-w-0 ${!intra && spanIn === days ? "border-primary bg-primary text-primary-ink" : "border-border text-muted"}`}>
           {label}
         </button>
       ))}
@@ -422,6 +448,7 @@ export function PriceChart({
       if (on.has("donchian")) lines.push(["Donchian", `${num(r.dcLower, digits)} – ${num(r.dcUpper, digits)}`]);
       if (on.has("ichimoku")) lines.push(["Ichimoku", `conv. ${num(r.tenkan, digits)}, base ${num(r.kijun, digits)}, cloud ${num(r.spanA, digits)} / ${num(r.spanB, digits)}`]);
       if (showRel && rel) lines.push([`vs ${benchLabel ?? "benchmark"}`, num(r.rel, digits)]);
+      if (cmp && compare) lines.push([`${compare.label} (started level)`, num(r.cmp, digits)]);
       if (pane === "rsi") lines.push(["RSI 14", num(r.rsi, 1)]);
       if (pane === "stochRsi") lines.push(["Stoch RSI %K / %D", `${num(r.stochK, 1)} / ${num(r.stochD, 1)}`]);
       if (pane === "macd") lines.push(["MACD / signal / hist", `${num(r.macd, digits)} / ${num(r.macdSignal, digits)} / ${num(r.macdHist, digits)}`]);
@@ -686,6 +713,7 @@ export function PriceChart({
             {visibleLines.map((o) => (
               <Line key={o.id} dataKey={LINE_KEY[o.id]} stroke={o.color} dot={false} strokeWidth={o.id === "sma20" ? 1.5 : 1} isAnimationActive={false} />
             ))}
+            {cmp && <Line dataKey="cmp" stroke="#d08a3c" dot={false} strokeWidth={1.5} connectNulls isAnimationActive={false} />}
             {showRel && rel && <Line dataKey="rel" stroke="#b07cc6" dot={false} strokeWidth={1.25} strokeDasharray="4 3" connectNulls isAnimationActive={false} />}
             {/* Invisible high and low lines give the price axis its range when candles (drawn by hand) replace the line. */}
             {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
@@ -788,6 +816,7 @@ export function PriceChart({
         {prevClose != null ? ` · dashed line: ${intraday.series?.prevCloseWord ?? "previous close"}` : ""}
         {bands.length ? " · shaded: pre-market (blue), after hours (purple), overnight (grey)" : ""}
         {separators.length ? " · dotted lines: day boundaries" : ""}
+        {cmp && compare ? ` · orange: ${compare.label}, started level with the price (${compare.label} ${cmp.them >= 0 ? "+" : ""}${(cmp.them * 100).toFixed(1)}% against ${(cmp.own >= 0 ? "+" : "") + (cmp.own * 100).toFixed(1)}% over the shared days; a description, not a signal)` : ""}
         {showRel && rel ? ` · dashed purple: price relative to ${benchName ?? "the benchmark"}, started level with the price (rising means it did better)` : ""}
         {marks.some((m) => m.kind === "split") ? " · square: split" : ""}
         {marks.some((m) => m.kind === "dividend") ? " · dot: ex-dividend" : ""}
