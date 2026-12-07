@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
+import { shownChange, wholeShares } from "@/lib/desk-figures";
 import { loadMacroExtraFn, type Auction, type MacroExtra, type SectionMeta } from "@/lib/macro-extra.functions";
 
 // Published figures the site already reads for its prediction-market cards, shown in one place on the Macro tab.
@@ -39,6 +40,13 @@ const change = (now: number | null | undefined, then: number | null | undefined,
   if (!ok(now) || !ok(then)) return DASH;
   const d = now - then;
   return `${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d).toFixed(digits)}`;
+};
+/** Indirect · dealers · direct as whole percents that add to 100, with "other" for a group the Treasury left out. */
+const bidderText = (a: Auction) => {
+  const w = wholeShares([a.indirectShare, a.dealerShare, a.directShare]);
+  if (!w) return DASH;
+  const cell = (x: number | null) => (x == null ? DASH : `${x}%`);
+  return `${w.shown.map(cell).join(" · ")}${w.other != null ? ` · other ${w.other}%` : ""}`;
 };
 /** Dollars in billions: "$39.0 bn". */
 const billions = (v: number | null | undefined) => (ok(v) ? `$${(v / 1e9).toFixed(1)} bn` : DASH);
@@ -120,7 +128,7 @@ function AuctionTable({ rows }: { rows: Auction[] }) {
             <th className={`${TH} text-right`}>Bid-to-cover</th>
             <th className={`${TH} text-right`}>Offered</th>
             <th className={`${TH} text-right`}>Sold</th>
-            <th className="py-1 text-right font-medium">Indirect · dealers · direct</th>
+            <th className="py-1 text-right font-medium" title="Shares of the competitive amount sold, rounded so they add to 100%. When the Treasury leaves a group out, the rest is shown as other.">Indirect · dealers · direct</th>
           </tr>
         </thead>
         <tbody className="font-mono text-xs">
@@ -139,7 +147,7 @@ function AuctionTable({ rows }: { rows: Auction[] }) {
               <td className={`${TD} text-right`}>{billions(a.offered)}</td>
               <td className={`${TD} text-right`}>{billions(a.accepted)}</td>
               <td className="py-1 text-right">
-                {ok(a.indirectShare) || ok(a.dealerShare) || ok(a.directShare) ? `${pctText(a.indirectShare, 0)} · ${pctText(a.dealerShare, 0)} · ${pctText(a.directShare, 0)}` : DASH}
+                {bidderText(a)}
               </td>
             </tr>
           ))}
@@ -543,7 +551,7 @@ export function MacroExtraSection() {
                     <tr key={line.id} className="border-t border-border">
                       <td className={`${TD} font-sans`}>{line.name}</td>
                       <td className={`${TD} text-right`}>{line.latest ? (line.latest.value / 1000).toFixed(1) : DASH}</td>
-                      <td className="py-1 text-right">{line.latest && line.prior ? change(line.latest.value / 1000, line.prior.value / 1000, 1) : DASH}</td>
+                      <td className="py-1 text-right" title={line.latest && line.prior ? `Unrounded: ${change(line.latest.value, line.prior.value, 0)} thousand barrels` : undefined}>{line.latest && line.prior ? (shownChange(line.latest.value / 1000, line.prior.value / 1000, 1) ?? DASH) : DASH}</td>
                     </tr>
                   ))}
                 </tbody>

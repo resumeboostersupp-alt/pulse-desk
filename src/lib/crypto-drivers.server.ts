@@ -17,7 +17,7 @@
 // them from Coinbase hourly candles and keeps the tally in kv 'coin-drivers-forward-tally'.
 import type { Sql } from "./db.ts";
 import { FeedRefused, loadFeed, makeGetter, safeFeed, type FeedDeps, type FeedView, type Getter } from "./feed-cache.server.ts";
-import { COINBASE_API, coinOf, lastDayTaker, parseCoinbaseCandles, type Candle } from "./coin-flow.ts";
+import { COINBASE_API, coinOf, fundingIntervalHours, fundingPer8h, lastDayTaker, oiChange, parseCoinbaseCandles, type Candle } from "./coin-flow.ts";
 import { BOARD_COIN_IDS } from "./market-lists.ts";
 import { parsePaprikaGlobal, PAPRIKA_URL, type PaprikaGlobal } from "./outside/crypto-sweep.ts";
 import { DERIBIT_API } from "./outside/deribit-vol.ts";
@@ -227,7 +227,10 @@ export async function loadCoinDrivers(id: string, deps: FeedDeps = {}): Promise<
   const f = lf.last?.f ?? null;
   const fc = res?.status === "scored" && lf.last && lf.score ? D.forecastRow(lf.last, lf.score.score, res.frozen) : null;
   const hist = desk?.history.data;
-  const okxFund = hist?.funding.length ? hist.funding.filter((x) => now - x.t <= 7 * DAY).reduce((s, x, _i, a) => s + x.rate / a.length, 0) : null;
+  // OKX's mean is per its own funding interval (8, 4 or 1 hours); restated per 8 hours, as the cards say and as Deribit's is.
+  const okxHours = hist ? fundingIntervalHours(hist.funding) : null;
+  const okxWeek = hist?.funding.filter((x) => now - x.t <= 7 * DAY) ?? [];
+  const okxFund = okxWeek.length && okxHours ? fundingPer8h(okxWeek.reduce((s, x) => s + x.rate, 0) / okxWeek.length, okxHours) : null;
   const closes: D.Series = (daily.data ?? []).map((c) => [c.day, c.close]);
   const liq = desk?.liq.data?.find((x) => x.coin === coin) ?? null;
   const pos = desk?.positioning.data?.find((x) => x.coin === coin) ?? null;
@@ -251,7 +254,7 @@ export async function loadCoinDrivers(id: string, deps: FeedDeps = {}): Promise<
     stables: desk?.stables.data ? { total: desk.stables.data.total, change7d: desk.stables.data.change7d, change30d: desk.stables.data.change30d } : null, stablesAt: desk?.stables.readAt ?? null,
     fundingOkx7d: okxFund, fundingAt: desk?.history.readAt ?? null,
     fundingDeribit7d: deribitMean, deribitAt: desk?.funding7d.readAt ?? null,
-    oiChange7d: hist?.oi.length && hist.oi.length > 7 ? hist.oi[hist.oi.length - 1].oiUsd / hist.oi[hist.oi.length - 8].oiUsd - 1 : null, oiAt: desk?.history.readAt ?? null,
+    oiChange7d: hist ? oiChange(hist.oi, 7) : null, oiAt: desk?.history.readAt ?? null,
     liq: liq ? { longUsd: liq.longUsd, shortUsd: liq.shortUsd, minutes: liq.minutes } : null, liqAt: desk?.liq.readAt ?? null,
     longShort: pos ? { ratio: pos.ratio, ratioWeekAgo: pos.ratioWeekAgo } : null, longShortAt: desk?.positioning.readAt ?? null,
     etf: etf ? { sum5: etf.sum5, sum20: etf.sum20, through: etf.updatedThrough } : null, etfAt: desk?.etf?.readAt ?? null,

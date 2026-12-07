@@ -1,7 +1,7 @@
 // A coin's price chart, the pure parts (price-chart.tsx draws them): which coin catalysts get a flag, and the coin
 // panes' values by UTC day. No network.
 import type { CoinCatalyst, CoinCatalystKind } from "./coin-catalysts.ts";
-import { okxDay, type TakerBar } from "./coin-flow.ts";
+import { fundingIntervalHours, fundingPer8h, okxDay, type TakerBar } from "./coin-flow.ts";
 
 const DAY_MS = 86400_000;
 const AHEAD_DAYS = 30;
@@ -32,7 +32,7 @@ export function coinChartCatalysts(list: readonly CoinCatalyst[], lastBarT: numb
   return [...byDay.values()].sort((a, b) => a.t - b.t);
 }
 
-/** The coin panes' values by UTC day: daily CVD and delta (OKX spot takers), funding (mean of the day's 8-hour rates), open interest, ETF net flow. Pure. */
+/** The coin panes' values by UTC day: daily CVD and delta (OKX spot takers), funding (mean of the day's rates, restated per 8 hours), open interest, ETF net flow. Pure. */
 export function coinPaneRows(v: PaneInput | null | undefined): Map<string, { cvd?: number; delta?: number; funding?: number; oi?: number; etf?: number }> {
   const out = new Map<string, { cvd?: number; delta?: number; funding?: number; oi?: number; etf?: number }>();
   const at = (d: string) => {
@@ -50,10 +50,12 @@ export function coinPaneRows(v: PaneInput | null | undefined): Map<string, { cvd
       r.cvd = run;
     }
     for (const o of h.oi) at(okxDay(o.t)).oi = o.oiUsd;
+    // Restated per 8 hours (the pane's unit) from the perpetual's own funding interval: OKX charges some every 4 or 1 hours.
+    const every = fundingIntervalHours(h.funding);
     const f = new Map<string, number[]>();
-    for (const x of h.funding) {
+    for (const x of every ? h.funding : []) {
       const d = new Date(x.t).toISOString().slice(0, 10);
-      f.set(d, [...(f.get(d) ?? []), x.rate]);
+      f.set(d, [...(f.get(d) ?? []), fundingPer8h(x.rate, every!)]);
     }
     for (const [d, xs] of f) at(d).funding = xs.reduce((s, x) => s + x, 0) / xs.length;
   }

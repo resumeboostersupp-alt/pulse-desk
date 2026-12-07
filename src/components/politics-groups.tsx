@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Politics } from "@/lib/odds.functions";
 import { loadPoliticsExtraFn } from "@/lib/politics-extra.functions";
 import { groupPolitics } from "@/lib/politics-groups";
-import { UNTESTED, dash, day, useFeed, when } from "@/components/feed-panel";
+import { UNTESTED, dash, nyDay, useFeed, when } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
 
@@ -62,7 +62,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
                       <p className="font-mono text-xs text-muted" suppressHydrationWarning>
                         {f.venue} · {lead ? `${lead.name} ${pc(lead.p)}` : dash}
                         {Number.isFinite(f.volume) && f.volume > 0 ? (f.venue === "Kalshi" ? ` · ${Math.round(f.volume).toLocaleString()} contracts/day` : ` · $${Math.round(f.volume).toLocaleString()}/day`) : ""}
-                        {` · closes ${f.closes ? day(f.closes) : dash}`}
+                        {` · closes ${f.closes ? `${nyDay(f.closes)} (New York date)` : dash}`}
                         {f.gap ? <span className={Math.abs(f.gap.pts) >= 5 ? "text-primary" : ""}>{` · ${f.gap.name} ${f.gap.pts >= 0 ? "+" : "−"}${Math.abs(f.gap.pts)} pts vs ${f.gap.other}`}</span> : ""}
                       </p>
                       {h ? (
@@ -72,7 +72,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
                       ) : null}
                     </div>
                     <div className="hidden sm:block">
-                      {h?.spark ? <PriceSpark points={h.spark.points} label={`${h.name}: ${pc(h.spark.first)} on ${day(h.spark.from)} to ${pc(h.spark.last)} on ${day(h.spark.to)}`} /> : <span className="text-xs text-muted">{dash}</span>}
+                      {h?.spark ? <PriceSpark points={h.spark.points} label={`${h.name}: ${pc(h.spark.first)} on ${nyDay(h.spark.from)} to ${pc(h.spark.last)} on ${nyDay(h.spark.to)}`} /> : <span className="text-xs text-muted">{dash}</span>}
                     </div>
                     <div className="text-right font-mono text-xs text-muted">
                       {h?.spark ? <>{h.name.length > 14 ? `${h.name.slice(0, 13)}…` : h.name}<br />{pc(h.spark.first)} → {pc(h.spark.last)}</> : dash}
@@ -104,7 +104,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
                     <tr key={`${p.type}-${p.pollster}-${i}`} className="border-t border-border">
                       <td className="py-1 pr-2">{p.type === "approval" ? `Approval: ${p.subject || dash}` : "Generic ballot"}</td>
                       <td className="py-1 pr-2">{p.url ? <a href={p.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{p.pollster}</a> : p.pollster}</td>
-                      <td className="py-1 pr-2 text-right font-mono">{day(p.end)}</td>
+                      <td className="py-1 pr-2 text-right font-mono">{nyDay(p.end)}</td>
                       <td className="py-1 pr-2 text-right font-mono">{p.sample != null ? `${p.sample.toLocaleString()}${p.population ? ` ${p.population.toUpperCase()}` : ""}` : dash}</td>
                       <td className="py-1 font-mono">{p.answers.slice(0, 3).map((a) => `${a.choice} ${a.pct}%`).join(" · ")}</td>
                     </tr>

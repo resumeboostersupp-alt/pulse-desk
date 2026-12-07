@@ -146,7 +146,7 @@ import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, Fx
 import { Sweep3EconomyCard } from "@/components/sweep3";
 import { loadSpikes, type SpikesResult } from "@/lib/volume.functions";
 import { loadBoardTrends, loadSinceDay, type BoardTrends, type SinceDay } from "@/lib/board-trends.functions";
-import { changeSince, groupAverages, printAge, rangeStats, relativeChange, signedPct, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
+import { changeSince, groupAverages, printAge, rangeStats, relativeChange, shownGapPts, signedPct, sortQuotes, yearBarsOf, yearWindowLabel, type SortKey } from "@/lib/desk-figures";
 import { PropsBook } from "@/components/props-book";
 import { PropsWeek } from "@/components/props-week";
 import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions";
@@ -1729,7 +1729,7 @@ function Today({
                 <p className="text-sm font-medium">
                   {game.away} at {game.home}
                   <span className="ml-2 font-mono text-xs font-normal text-muted" suppressHydrationWarning>
-                    {new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                    {new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
                   </span>
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
@@ -3242,7 +3242,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             </p>
             <Fold summary="What the buy window means" className="mt-2" inset>
               <p className="text-sm text-muted">
-                This list was ranked on the {window.formed} close. In this site's own history its edge showed only in the first month after a list forms, which runs to {window.closes}.{outside.confirmed ? "" : " On complete data the rule shows no edge since 2001, so the window marks when the list is current, not when buying is known to pay."}{" "}
+                This list was ranked on the {window.formedClose} close. In this site's own history its edge showed only in the first month after a list forms, which runs to {window.closes}.{outside.confirmed ? "" : " On complete data the rule shows no edge since 2001, so the window marks when the list is current, not when buying is known to pay."}{" "}
                 {window.state === "open" && `Inside that month no day is better than another. For large US companies, the registered waiting test found: ${lowerFirstWord(STOCK_WAIT?.siteSentence ?? "not shown.")}`}
                 {window.state === "last" && "Anything bought today is bought on a list that is replaced tomorrow. The names that stay on the new list carry on; the ones that drop off lose the edge."}
                 {window.state === "stale" && "A newer ranking should have replaced it. Until the collector stores one, treat these names as unranked."}
@@ -3298,7 +3298,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             <li>{factorResults.notes[0]}</li>
             <li>
               {rec && rec.months > 0
-                ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (${pc(rec.top ?? 0)} against ${pc(rec.all ?? 0)}).`
+                ? `Graded since this site began watching: the list beat the average stock in ${rec.beat} of ${rec.months} months (averaging ${pc(rec.top ?? 0)} a month against ${pc(rec.all ?? 0)}).`
                 : `Each month's list is written down and graded a month later against every stock scanned. ${rec?.pending ?? 0} waiting; none graded yet.`}
             </li>
             <li>The list is the same for everyone. It knows nothing about your situation, and a candidate is not a promise.</li>
@@ -3898,6 +3898,12 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
 
 function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
   const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+  // The gap between two yearly figures shown to one decimal, from the figures as shown, in percentage points and said by its sign.
+  const givenUp = (base: number, other: number) => {
+    const d = Math.round(base * 1000) / 10 - Math.round(other * 1000) / 10;
+    const pts = Math.abs(d).toFixed(1);
+    return Math.abs(d) < 0.05 ? "It matched 60/40's yearly return" : d > 0 ? `It gave up ${pts} percentage points a year` : `It earned ${pts} percentage points a year more`;
+  };
   const money = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const r = portfolioResults;
   const yard = r.rows.find((row) => row.id === "sixty");
@@ -3909,7 +3915,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">What each rule holds now</h2>
-          <p className="text-xs text-muted">{now ? `From closes through ${now.asOf}. The swing shown is how much these weights moved over the past 60 days, as a yearly figure: a description, not a forecast.` : now === null ? "The fund prices did not load." : "Loading fund prices…"}</p>
+          <p className="text-xs text-muted">{now ? `From closes through ${now.asOf}. The swing shown is how much these weights moved over the past 60 trading sessions (about three months), as a yearly figure: a description, not a forecast.` : now === null ? "The fund prices did not load." : "Loading fund prices…"}</p>
         </div>
         {now && (
           <div className="overflow-x-auto">
@@ -3920,7 +3926,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                   <th className="px-2 py-2 font-medium">Trend</th>
                   <th className="px-2 py-2 text-right font-medium">Room to check level</th>
                   <th className="px-2 py-2 font-medium">If the month ended today</th>
-                  <th className="px-2 py-2 text-right font-medium">Past 60 days' swing</th>
+                  <th className="px-2 py-2 text-right font-medium">Past 60 sessions' swing</th>
                   <th className="px-2 py-2 text-right font-medium">Last close</th>
                   <th className="px-2 py-2 text-right font-medium">Ten-month average</th>
                   <th className="px-2 py-2 text-right font-medium">Next check level</th>
@@ -3962,7 +3968,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                   ))}
                 </tr>
                 <tr className="border-t border-border text-primary">
-                  <td className="px-4 py-2 font-sans" colSpan={9}>Swing over the past 60 days, as a yearly figure (a description, not a forecast)</td>
+                  <td className="px-4 py-2 font-sans" colSpan={9}>Swing over the past 60 trading sessions, as a yearly figure (a description, not a forecast)</td>
                   {now.rules.map((rule) => (
                     <td key={rule.id} className="px-2 py-2 text-right">{pc(rule.yearlySwing, 0)}</td>
                   ))}
@@ -3996,8 +4002,8 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                 ? `${better.map((row) => RULES.find((x) => x.id === row.id)?.label).join(" and ")} gave more return for the risk than 60/40 in both halves.`
                 : `No rule beat a plain 60/40 on return for the risk taken in both halves. If the aim is smaller falls, “${RULES.find((x) => x.id === "parityTrend")?.label}” delivered them, at a price.`,
               why: [
-                `60/40 returned ${pc(yard.all.yearly)} a year with a worst fall of ${pc(Math.abs(yard.all.worstFall), 0)}.`,
-                `Equal risk, uptrends only returned ${pc(calm.all.yearly)} a year with a worst fall of ${pc(Math.abs(calm.all.worstFall), 0)}. It gave up ${pc(yard.all.yearly - calm.all.yearly)} a year and was in cash ${pc(1 - calm.invested, 0)} of the time on average.`,
+                `60/40 returned ${pc(yard.all.yearly)} a year (the average month × 12, not compounded) with a worst fall of ${pc(Math.abs(yard.all.worstFall), 0)}.`,
+                `Equal risk, uptrends only returned ${pc(calm.all.yearly)} a year with a worst fall of ${pc(Math.abs(calm.all.worstFall), 0)}. ${givenUp(yard.all.yearly, calm.all.yearly)} and was in cash ${pc(1 - calm.invested, 0)} of the time on average.`,
                 `Return per unit of swing: 60/40 ${yard.first.ratio.toFixed(2)} then ${yard.second.ratio.toFixed(2)} across the two halves; equal risk with the trend filter ${calm.first.ratio.toFixed(2)} then ${calm.second.ratio.toFixed(2)}.`,
                 `Risk can be forecast, roughly: next month's swing was within 30% of the forecast in ${pc(r.risk.within30, 0)} of ${r.risk.months} months, and more than 30% above it in ${pc(r.risk.under, 0)}.`,
                 "Which trade-off suits depends on how large a fall someone can sit through, which this page cannot know. It is the same for everyone and is not advice about your money.",
@@ -4018,7 +4024,7 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">The five rules, scored</h2>
-          <p className="text-xs text-muted">{r.months} months. Ratio is yearly return divided by yearly swing; the two halves split at {r.split}.</p>
+          <p className="text-xs text-muted">{r.months} months. "A year" is the average month × 12 (not compounded, so a little above a compounded yearly rate when months swing). Ratio is yearly return divided by yearly swing; the two halves split at {r.split}.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -4108,7 +4114,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
   const blend = crowdResults.sourceTest;
   const blendScore = blend.sources.find((x) => x.id === blend.source)?.ours ?? c.ours;
   const temp = (x: number | null) => (x == null ? "—" : `${x.toFixed(1)}°F`);
-  const closeTime = (iso: string | null) => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "at a time the exchange has not posted");
+  const closeTime = (iso: string | null) => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "at a time the exchange has not posted");
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -4172,7 +4178,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
               <h2 className="text-sm font-medium">{city.place}, daily {city.kind}</h2>
               <p className="mt-0.5 text-xs text-muted">
                 {city.shift != null && city.spread != null
-                  ? `Over the last ${city.sample} days the official ${city.station} reading ran ${Math.abs(city.shift).toFixed(1)}°F ${city.shift >= 0 ? "above" : "below"} the day-ahead forecast on average, and was within 2°F on ${city.within2} of them.`
+                  ? `On the ${city.sample} of the last 21 days with a full record (an official reading and every model's 24 hours), the official ${city.station} reading ran ${Math.abs(city.shift).toFixed(1)}°F ${city.shift >= 0 ? "above" : "below"} the day-ahead forecast on average, and was within 2°F on ${city.within2} of them.`
                   : `Too few recent days to correct for ${city.station}; the three-model average is used as it stands.`}
                 {city.spread != null && Number.isFinite(city.spread) ? ` Those misses were scattered by about ${city.spread.toFixed(1)}°F either side of that average (a measure of scatter, never taken as less than 1°F), and that figure sets how widely our chances are spread across the ranges.` : ""}
               </p>
@@ -4323,7 +4329,7 @@ function OddsBar({ label, p, note }: { label: string; p: number; note?: string }
 }
 
 function Economy({ events }: { events: EconEvent[] | null }) {
-  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Time not posted");
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "Time not posted");
   const now = useNow();
   const [week, setWeek] = useState(false);
   // How long until a release, in plain words; "–" when the time is not posted.
@@ -4690,7 +4696,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
                         <td className="py-1.5 pr-3 font-sans">{row.name}</td>
                         <td className="py-1.5 pr-3 text-right">{crowdPct(row.kalshi)}</td>
                         <td className="py-1.5 pr-3 text-right">{crowdPct(row.poly)}</td>
-                        <td className={`py-1.5 text-right ${Math.abs(row.gap) >= 0.05 ? "text-primary" : "text-muted"}`}>{row.gap >= 0 ? "+" : "−"}{Math.abs(row.gap * 100).toFixed(0)} pts</td>
+                        <td className={`py-1.5 text-right ${Math.abs(row.gap) >= 0.05 ? "text-primary" : "text-muted"}`}>{shownGapPts(row.kalshi, row.poly)} pts</td>
                       </tr>
                     ))}
                   </tbody>
@@ -4703,7 +4709,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-3">
-          <h2 className="text-xs uppercase tracking-wider text-muted">Kalshi, busiest today</h2>
+          <h2 className="text-xs uppercase tracking-wider text-muted">Kalshi, busiest over the last 24 hours</h2>
           {data.failed?.includes("Kalshi") ? (
             <p className="text-sm text-down">{data.kalshi.length ? "Kalshi's list stopped part way just now, so some of its questions may be missing below." : "Kalshi was not read just now."} It is asked again on the next refresh.</p>
           ) : (
@@ -4714,7 +4720,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
           ))}
         </div>
         <div className="space-y-3">
-          <h2 className="text-xs uppercase tracking-wider text-muted">Polymarket, busiest today</h2>
+          <h2 className="text-xs uppercase tracking-wider text-muted">Polymarket, busiest over the last 24 hours</h2>
           {!data.poly.length && <p className="text-sm text-down">Nothing loaded from Polymarket.</p>}
           {data.poly.map((field) => (
             <FieldCard key={field.id} field={field} />
@@ -4789,16 +4795,16 @@ function CrowdDetail() {
       <div className="border-t border-border px-4 py-3">
         <h3 className="text-sm font-medium">The same check, page by page</h3>
         <p className="mt-1 text-xs text-muted">
-          The table above pools every kind of contract. Here each page's daily prices are checked on their own: of those the crowd priced in each range, how many happened. A well-judged crowd has "happened" close to the range. {crowd.voided.toLocaleString()} {crowd.voided === 1 ? "contract was" : "contracts were"} closed without a score because the exchange gave no yes or no within two weeks; they count nowhere.
+          The table above pools every kind of contract. Here each page's daily prices are checked on their own: of those the crowd priced in each range, how many happened. A well-judged crowd has "happened" close to the range. {crowd.voided.toLocaleString()} daily {crowd.voided === 1 ? "price was" : "prices were"} closed without a score because the exchange gave no yes or no within two weeks; they count nowhere. The counts below are daily prices too: a contract listed for 20 days counts 20 times.
         </p>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-muted">
               <tr className="border-b border-border">
                 <th className="py-2 pr-3 font-medium">Page</th>
-                <th className="px-2 py-2 text-right font-medium">Settled</th>
-                <th className="px-2 py-2 text-right font-medium">No score</th>
-                <th className="px-2 py-2 text-right font-medium">Waiting</th>
+                <th className="px-2 py-2 text-right font-medium" title="Daily prices, not contracts">Settled</th>
+                <th className="px-2 py-2 text-right font-medium" title="Daily prices, not contracts">No score</th>
+                <th className="px-2 py-2 text-right font-medium" title="Daily prices, not contracts">Waiting</th>
                 {crowd.groups[0].bands.map((band) => (
                   <th key={band.band} className="px-2 py-2 text-right font-medium">Priced {bandLabel(band.band)}</th>
                 ))}
@@ -5212,7 +5218,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-semibold">{game.away} at {game.home}</h2>
                 <p className="font-mono text-xs text-muted" suppressHydrationWarning>
-                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
                 </p>
               </div>
               <p className="mt-1 text-xs text-muted">

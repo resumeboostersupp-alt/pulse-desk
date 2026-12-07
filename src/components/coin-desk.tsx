@@ -5,7 +5,7 @@ import { Fold } from "@/components/ui/fold";
 import { day, num, pct, tone, usd, when } from "@/components/feed-panel";
 import { loadCoinDeskView, loadCoinExtrasView, type CoinDeskView } from "@/lib/coin-desk.functions";
 import type { CoinExtra } from "@/lib/coin-desk";
-import { cvd, meanFunding, oiChange, coinOf } from "@/lib/coin-flow";
+import { cvd, meanFunding, oiChange, oiReference, coinOf, fundingIntervalHours, fundingPerYear, okxDay } from "@/lib/coin-flow";
 import { ETF_TEXT, UNLOCKS_TEXT, coinChipText, noneKnownText, TABLE_CHECKED, type CoinCatalyst } from "@/lib/coin-catalysts";
 import { FORWARD_ID, JUDGE_DAY, flowLabel } from "@/lib/coin-flow-forward";
 import type { FeedView } from "@/lib/feed-cache.server";
@@ -87,6 +87,8 @@ const Grid = ({ children }: { children: ReactNode }) => <dl className="grid grid
 
 const coins = (x: number | null | undefined, d = 0) => (x == null || !Number.isFinite(x) ? DASH : x >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : num(x, d));
 const fund = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : `${x > 0 ? "+" : ""}${(x * 100).toFixed(4)}%`);
+/** An OKX daily row's day (OKX days start 16:00 UTC the day before): "Nov 7". */
+const okxDayLabel = (t: number) => new Date(`${okxDay(t)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const hourLabel = (t: number) => new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", timeZone: "UTC" });
 
 /** The coin page's cards, in the order a crypto trader reads them. */
@@ -221,6 +223,12 @@ function SupplyDemandCard({ v }: { v: CoinDeskView }) {
   const oiNow = h?.oi.at(-1) ?? null;
   const fundNow = h?.funding.at(-1) ?? null;
   const fund7 = h ? meanFunding(h.funding, Date.parse(v.tape.readAt ?? new Date().toISOString())) : null;
+  // OKX settles some perpetuals every 8 hours and others every 4 or 1: the interval is read from the records' own times.
+  const fundHours = h ? fundingIntervalHours(h.funding) : null;
+  const oiNote = (days: number) => {
+    const ref = h ? oiReference(h.oi, days) : null;
+    return `${days} days ${pct(oiChange(h?.oi ?? [], days))}${ref ? ` (from ${okxDayLabel(ref.t)})` : ""}`;
+  };
   const pos = v.positioning.data?.find((p) => p.coin === v.coin) ?? null;
   const liq = v.liq.data?.find((l) => l.coin === v.coin) ?? null;
   const basis = v.basis.data?.find((b) => b.coin === v.coin) ?? null;
@@ -261,8 +269,8 @@ function SupplyDemandCard({ v }: { v: CoinDeskView }) {
       <div>
         <h3 className="mb-1 text-sm font-medium">Leverage</h3>
         <Grid>
-          <Fig label="Open interest, OKX futures" value={usd(oiNow?.oiUsd)} note={h ? `7 days ${pct(oiChange(h.oi, 7))} · 30 days ${pct(oiChange(h.oi, 30))}` : DASH} />
-          <Fig label="Funding, OKX perpetual" value={<span className={tone(fundNow?.rate)}>{fund(fundNow?.rate)}</span>} note={`per 8 h · 7-day mean ${fund(fund7)}`} />
+          <Fig label="Open interest, OKX futures" value={usd(oiNow?.oiUsd)} note={h ? `${oiNote(7)} · ${oiNote(30)}` : DASH} />
+          <Fig label="Funding, OKX perpetual" value={<span className={tone(fundNow?.rate)}>{fund(fundNow?.rate)}</span>} note={fundHours ? `per ${fundHours} h${fundNow ? `, ${(fundingPerYear(fundNow.rate, fundHours) * 100).toFixed(1)}% a year simple` : ""} · 7-day mean ${fund(fund7)}` : `interval unknown · 7-day mean ${fund(fund7)}`} />
           <Fig label="Funding, Deribit 7-day mean" value={<span className={tone(d7?.mean)}>{fund(d7?.mean)}</span>} note={d7?.mean != null ? (d7.mean > 0.0001 ? `above the H8 line of 0.01%: crowded longs (H8 ${v.h8})` : `below the H8 line of 0.01% (H8 ${v.h8})`) : "BTC and ETH only"} />
           <Fig label="Futures premium, Deribit" value={near?.annualised != null ? `${near.annualised.toFixed(2)}% a year` : DASH} note={near ? `${near.name}, ${near.days} days` : "BTC and ETH only"} />
           <Fig label="Forced closes, OKX perpetual" value={liq ? `longs ${usd(liq.longUsd)} · shorts ${usd(liq.shortUsd)}` : DASH} note={liq ? `last ${liq.count} over ${liq.minutes} min, newest ${when(liq.newest)}` : "BTC and ETH only"} />

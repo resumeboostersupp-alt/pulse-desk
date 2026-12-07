@@ -23,7 +23,15 @@ export const tone = (x: number | null | undefined) => (!ok(x) ? "" : x > 0 ? "te
 export const when = (iso: string | null | undefined) => {
   if (!iso) return dash;
   const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : dash;
+  // In the reader's own zone, with the zone named ("Dec 5, 3:04 PM EST"): a bare clock time reads as Eastern elsewhere on the site.
+  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : dash;
+};
+/** A full timestamp's New York date ("Dec 8, 2026"): a US market closing at 11:59 p.m. Eastern is 04:59 UTC the next day. */
+export const nyDay = (iso: string | null | undefined) => {
+  if (!iso) return dash;
+  if (iso.length === 10) return day(iso);
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : dash;
 };
 export const day = (iso: string | null | undefined) => {
   if (!iso) return dash;

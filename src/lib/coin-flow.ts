@@ -14,7 +14,8 @@
 //     /api/v5/rubik/stat/taker-volume?ccy={COIN}&instType=SPOT&period=1H|1D -> rows [ts ms, sellVol, buyVol] in coins
 //       (1H: 720 rows = 30 days; 1D: 180 rows; OKX's days start 00:00 Hong Kong, 16:00 UTC the day before).
 //     /api/v5/rubik/stat/contracts/open-interest-volume?ccy={COIN}&period=1D -> rows [ts, oi USD, volume USD].
-//     /api/v5/public/funding-rate-history?instId={COIN}-USDT-SWAP&limit=100 -> { fundingRate, fundingTime } per 8 hours.
+//     /api/v5/public/funding-rate-history?instId={COIN}-USDT-SWAP&limit=100 -> { fundingRate, fundingTime } per funding interval
+//       (8 hours on most perpetuals, 4 or 1 on others; read from the gaps between fundingTime values).
 //
 // Honesty: every reading here is "Untested — shown as context" until register 2026-12-07-crypto-orderflow-forward
 // passes (coin-flow-forward.ts). Nothing here is advice.
@@ -161,7 +162,8 @@ export function parseOkxOi(json: unknown): Array<{ t: number; oiUsd: number }> {
     .sort((a, b) => a.t - b.t);
 }
 
-/** OKX funding history (8-hour rates as shares), oldest first. */
+/** OKX funding history (rates per funding interval, as shares), oldest first. The interval is not in the reply's
+ *  rows as a field: fundingIntervalHours reads it from the gaps between fundingTime values. */
 export function parseOkxFunding(json: unknown): Array<{ t: number; rate: number }> {
   const o = json as { code?: unknown; data?: unknown } | null;
   if (!o || String(o.code) !== "0" || !Array.isArray(o.data)) return [];
@@ -194,14 +196,42 @@ export function lastDayTaker(hours: readonly TakerBar[], now: number): { buy: nu
   return { buy, sell, imbalance: takerImbalance({ buy, sell }), hours: done.length };
 }
 
-/** OI change over `days` daily rows (share), from the newest row. */
+/** OI change over `days` days (share), from the newest row to the row dated nearest `days` days before it (within half a
+ *  day; a missing day is never stood in for by a row further back). Rows are dated: a gap in OKX's daily list does not
+ *  stretch "7 days" to 8. */
 export function oiChange(rows: readonly { t: number; oiUsd: number }[], days: number): number | null {
-  if (rows.length <= days) return null;
-  const now = rows[rows.length - 1].oiUsd, then = rows[rows.length - 1 - days].oiUsd;
-  return then > 0 ? now / then - 1 : null;
+  const ref = oiReference(rows, days);
+  return ref ? rows[rows.length - 1].oiUsd / ref.oiUsd - 1 : null;
 }
 
-/** Mean of the funding records in the last `hours` hours before `now` (share per 8 hours). */
+/** The row dated nearest `days` days before the newest (within 12 hours), or null. */
+export function oiReference<T extends { t: number; oiUsd: number }>(rows: readonly T[], days: number): T | null {
+  if (rows.length < 2) return null;
+  const target = rows[rows.length - 1].t - days * 86_400_000;
+  let best: T | null = null;
+  for (const r of rows.slice(0, -1)) if (!best || Math.abs(r.t - target) < Math.abs(best.t - target)) best = r;
+  return best && Math.abs(best.t - target) <= 12 * 3600_000 && best.oiUsd > 0 ? best : null;
+}
+
+/** The funding interval in hours, read from the gaps between consecutive funding records (OKX settles most
+ *  perpetuals every 8 hours, many every 4 and some every hour); the most common gap, null under two records. */
+export function fundingIntervalHours(rows: readonly { t: number }[]): number | null {
+  const counts = new Map<number, number>();
+  for (let k = 1; k < rows.length; k++) {
+    const h = Math.round((rows[k].t - rows[k - 1].t) / 3600_000);
+    if (h > 0) counts.set(h, (counts.get(h) ?? 0) + 1);
+  }
+  let best: number | null = null, n = 0;
+  for (const [h, c] of counts) if (c > n || (c === n && best != null && h < best)) [best, n] = [h, c];
+  return best;
+}
+
+/** A funding rate charged every `hours` hours, restated per 8 hours (how venues and the 0.01% line are compared). */
+export const fundingPer8h = (rate: number, hours: number) => (rate * 8) / hours;
+/** A funding rate charged every `hours` hours, as a simple yearly rate (8,760 hours a year, not compounded). */
+export const fundingPerYear = (rate: number, hours: number) => (rate * 8760) / hours;
+
+/** Mean of the funding records in the last `hours` hours before `now` (share per funding interval: see fundingIntervalHours). */
 export function meanFunding(rows: readonly { t: number; rate: number }[], now: number, hours = 168): number | null {
   const xs = rows.filter((r) => r.t <= now && r.t > now - hours * 3600_000);
   return xs.length ? xs.reduce((s, r) => s + r.rate, 0) / xs.length : null;

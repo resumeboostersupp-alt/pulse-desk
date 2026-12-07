@@ -73,7 +73,13 @@ export function krakenOiUrl(symbol: string, nowMs: number, days = 31): string {
   return `https://futures.kraken.com/api/charts/v1/analytics/${symbol}/open-interest?since=${since}&interval=86400`;
 }
 
-export type OiHistory = { coin: string; latest: { date: string; close: number }; change7d: number | null; change30d: number | null; high30d: number; low30d: number; days: number };
+export type OiHistory = {
+  coin: string; latest: { date: string; close: number };
+  /** Percent change from the bar dated nearest 7 and 30 days before the newest (within 12 hours), and those bars' days. */
+  change7d: number | null; change30d: number | null; from7d?: string | null; from30d?: string | null;
+  /** Range over the bars of the last 30 days (newest included). */
+  high30d: number; low30d: number; days: number;
+};
 
 /** Daily closes of open interest (coins), newest last in the reply; the week and month change in percent. Pure. */
 export function parseKrakenOi(json: unknown, coin: string): OiHistory | null {
@@ -89,14 +95,25 @@ export function parseKrakenOi(json: unknown, coin: string): OiHistory | null {
   if (pts.length < 2) return null;
   pts.sort((a, b) => a.t - b.t);
   const last = pts[pts.length - 1];
-  const back = (n: number) => pts[pts.length - 1 - n] ?? null;
+  // Dated, not counted: the reader asks for 31 days, so the oldest bar is ~31 days back and a missing day would make
+  // "7 bars back" 8 days. The bar nearest each target day is used, and its day is shown.
+  const near = (days: number) => {
+    const target = last.t - days * 86400;
+    let best: { t: number; close: number } | null = null;
+    for (const p of pts.slice(0, -1)) if (!best || Math.abs(p.t - target) < Math.abs(best.t - target)) best = p;
+    return best && Math.abs(best.t - target) <= 12 * 3600 ? best : null;
+  };
   const ch = (p: { close: number } | null) => (p ? Math.round((last.close / p.close - 1) * 1000) / 10 : null);
-  const closes = pts.map((p) => p.close);
+  const dayOf = (p: { t: number } | null) => (p ? new Date(p.t * 1000).toISOString().slice(0, 10) : null);
+  const w = near(7), m = near(30);
+  const closes = pts.filter((p) => p.t >= last.t - 30 * 86400).map((p) => p.close);
   return {
     coin,
-    latest: { date: new Date(last.t * 1000).toISOString().slice(0, 10), close: last.close },
-    change7d: ch(back(7)),
-    change30d: ch(pts.length > 29 ? pts[0] : null),
+    latest: { date: dayOf(last)!, close: last.close },
+    change7d: ch(w),
+    change30d: ch(m),
+    from7d: dayOf(w),
+    from30d: dayOf(m),
     high30d: Math.max(...closes),
     low30d: Math.min(...closes),
     days: pts.length,
@@ -109,7 +126,7 @@ export const OKX_OPTION_COINS = ["BTC", "ETH"] as const;
 export const OKX_OPTION_PAGE = "https://www.okx.com/trade-option-chain/btc-usd";
 export const okxOptionRatioUrl = (ccy: string) => `https://www.okx.com/api/v5/rubik/stat/option/open-interest-volume-ratio?ccy=${ccy}&period=1D`;
 
-export type PutCall = { coin: string; date: string; oiRatio: number; volRatio: number | null; oiRatio7d: number | null; volRatio7d: number | null; oiRatio30d: number | null };
+export type PutCall = { coin: string; date: string; oiRatio: number; volRatio: number | null; oiRatio7d: number | null; volRatio7d: number | null; oiRatio30d: number | null; /** The day of the row dated nearest 30 days before the newest. */ date30d?: string | null };
 
 /** The newest daily put/call ratios and their 7-day averages; 30 days back for open interest. Pure. */
 export function parseOkxOptionRatio(json: unknown, coin: string): PutCall | null {
@@ -125,7 +142,12 @@ export function parseOkxOptionRatio(json: unknown, coin: string): PutCall | null
   }
   if (!rows.length) return null;
   rows.sort((a, b) => b.t - a.t);
-  const wk = rows.slice(0, 7);
+  // The 7 days ending on the newest row, by date (not the newest 7 rows, which a missing day stretches to 8).
+  const wk = rows.filter((r) => r.t > rows[0].t - 7 * 86_400_000);
+  // A month earlier: the row dated nearest 30 days back, within 12 hours; never the oldest row standing in for it.
+  const target = rows[0].t - 30 * 86_400_000;
+  const month = rows.slice(1).reduce<(typeof rows)[number] | null>((b, r) => (!b || Math.abs(r.t - target) < Math.abs(b.t - target) ? r : b), null);
+  const m = month && Math.abs(month.t - target) <= 12 * 3_600_000 ? month : null;
   const avg = (xs: Array<number | null>) => {
     const v = xs.filter((x): x is number => x != null);
     return v.length ? Math.round((v.reduce((s, x) => s + x, 0) / v.length) * 1000) / 1000 : null;
@@ -137,6 +159,7 @@ export function parseOkxOptionRatio(json: unknown, coin: string): PutCall | null
     volRatio: rows[0].vol,
     oiRatio7d: avg(wk.map((r) => r.oi)),
     volRatio7d: avg(wk.map((r) => r.vol)),
-    oiRatio30d: rows[30]?.oi ?? rows[rows.length - 1]?.oi ?? null,
+    oiRatio30d: m?.oi ?? null,
+    date30d: m ? new Date(m.t).toISOString().slice(0, 10) : null,
   };
 }

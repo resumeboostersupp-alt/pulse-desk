@@ -101,7 +101,9 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
   const outside = outsideCheck();
   const complete = outside.equal;
   const trades = account?.trades ?? [];
-  const peak = history.reduce((max, point) => Math.max(max, point.value), CHALLENGE_START);
+  // The highest value the account has been MARKED at (as the drawdown card reads it), never the $1,000 it opened with:
+  // the first mark is already net of the opening trades' costs, so $1,000 would be a high it never had.
+  const peak = history.reduce((max, point) => Math.max(max, point.value), value ?? -Infinity);
   const dd = drawdowns(history);
   const months = monthlyReturns(history);
   // Each holding's share of the account at the newest prices (cash counted), shown beside its worth.
@@ -166,7 +168,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
               <span className="text-[11px] uppercase tracking-wider text-muted">The test</span>
               <span className="mt-1 block">
                 The same {money(CHALLENGE_START, 0)} in {(account?.rule ?? "winners") === "funds" ? "the yardstick (every scanned stock held equally until the change of rule, all nine funds always held since)" : "every scanned stock held equally"} would be <span className="font-mono">{money(bench)}</span>. The account is{" "}
-                <span className={`font-mono ${gap >= 0 ? "text-up" : "text-down"}`}>{signed(gap, 2)}</span> {gap >= 0 ? "ahead of" : "behind"} that{history.length < 20 ? `, after ${history.length} session${history.length === 1 ? "" : "s"}, which is far too few to mean anything` : ""}. {(account?.rule ?? "winners") === "funds" ? "The rule's tested promise is a shallower worst fall than always holding, not a higher return, so the fair reading over years is how far each line fell at its worst." : "Beating that line, after costs, over many months is what would show the platform can pick stocks. Matching it would not."}
+                <span className={`font-mono ${gap >= 0 ? "text-up" : "text-down"}`}>{(Math.abs(gap) * 100).toFixed(2)}%</span> {gap >= 0 ? "ahead of" : "behind"} that{history.length < 20 ? `, after ${history.length} session${history.length === 1 ? "" : "s"}, which is far too few to mean anything` : ""}. {(account?.rule ?? "winners") === "funds" ? "The rule's tested promise is a shallower worst fall than always holding, not a higher return, so the fair reading over years is how far each line fell at its worst." : "Beating that line, after costs, over many months is what would show the platform can pick stocks. Matching it would not."}
               </span>
             </p>
           );

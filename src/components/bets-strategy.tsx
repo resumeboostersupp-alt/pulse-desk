@@ -74,7 +74,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
             <th className="px-2 py-2 font-medium" title="Ask less bid">Spread</th>
             <th className="px-2 py-2 font-medium" title="Buying at the ask and selling at the bid, with a one-contract taker fee each way">Round trip, fees in</th>
             <th className="px-2 py-2 font-medium" title="Contracts standing at the best bid and ask, where the listing publishes them">Depth</th>
-            <th className="px-2 py-2 font-medium">Traded today</th>
+            <th className="px-2 py-2 font-medium">Traded, last 24 h</th>
             <th className="px-2 py-2 font-medium">Closes in</th>
             <th className="px-2 py-2 font-medium">Settles by</th>
             <th className="px-2 py-2 font-medium">Warnings</th>
@@ -99,7 +99,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
               <td className="max-w-[220px] px-4 py-2 text-xs">
                 {r.edge.state === "tested" ? (
                   <span>
-                    {r.edge.source}: {Math.round(r.edge.chance * 100)} in 100 against "{r.edge.side}" at {cents(r.edge.price)}; after the fee {signed(r.edge.edge)}
+                    {r.edge.source}: {Math.round((r.edge.side === "yes" ? r.edge.chance : 1 - r.edge.chance) * 100)} in 100 for "{r.edge.side}" at {cents(r.edge.price)}; after the fee {signed(r.edge.edge)}
                   </span>
                 ) : (
                   <span className="text-muted">untested: {r.edge.note}</span>
@@ -216,7 +216,7 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
           {board ? (
             <Fold summary="How this table works" hint="what is counted and what the warnings mean" className="border-t border-border">
             <p className="text-xs text-muted">
-              The {board.looked.toLocaleString()} most traded stored markets here{tab ? " on this subject" : ""}, {board.passing.toLocaleString()} of which pass the filter; up to 60 shown, most traded first. Prices as stored at the last refresh (newest {et(board.asOf)}); any may be gone. "Traded today" is dollars; Kalshi counts contracts, so its figure (≈) is contracts times price. Depth is the contracts standing at the best bid and ask; Polymarket's listing does not publish it. A warning marks a scheduled release (the Fed's statement, weekly jobless claims) or the market's own close inside the chosen window, or a move of 10 points or more today: times when a resting order is most likely to be filled just before the price moves against it. The model edge is the outside source's chance less the price and the fee, shown only for a source that has passed the forward record.
+              The {board.looked.toLocaleString()} most traded stored markets here{tab ? " on this subject" : ""}, {board.passing.toLocaleString()} of which pass the filter; up to 60 shown, most traded first. Prices as stored at the last refresh (newest {et(board.asOf)}); any may be gone. "Traded, last 24 h" is dollars over the last 24 hours (not since midnight); Kalshi counts contracts, so its figure (≈) is contracts times price. Depth is the contracts standing at the best bid and ask; Polymarket's listing does not publish it. A warning marks a scheduled release (the Fed's statement, weekly jobless claims) or the market's own close inside the chosen window, or a move of 10 points or more today: times when a resting order is most likely to be filled just before the price moves against it. The model edge is the outside source's chance less the price and the fee, shown only for a source that has passed the forward record.
             </p>
             </Fold>
           ) : null}

@@ -436,7 +436,7 @@ function ScoreWeights() {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs text-muted">These weights are how the score ranks stocks. They are not a forecast for any one stock, and the score's picks fell hard far more often than the average stock too.</p>
+      <p className="mt-2 text-xs text-muted">These weights are how the score ranks stocks. They are not a forecast for any one stock, and the score's picks fell hard far more often than stocks overall too.</p>
     </Fold>
   );
 }

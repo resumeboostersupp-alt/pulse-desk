@@ -24,7 +24,7 @@ test("above the ten-month line is an uptrend, with the live room", () => {
 });
 
 test("below the line is a caution even on the strongest-tenth list", () => {
-  const s = marketStatus({ ...base, price: 95, listed: { rank: 5, of: 2000, months: 2 }, window: { formed: "", closes: "", daysLeft: 12, state: "open" } });
+  const s = marketStatus({ ...base, price: 95, listed: { rank: 5, of: 2000, months: 2 }, window: { formed: "", formedClose: "", closes: "", daysLeft: 12, state: "open" } });
   assert.equal(s.tone, "caution");
   assert.equal(s.headline, "Below its trend line, though on the strongest-tenth list");
   assert.equal(s.checks[1].state, "pass");
@@ -35,7 +35,7 @@ test("below the line is a caution even on the strongest-tenth list", () => {
 test("the list check: dropped, absent, stale and other kinds", () => {
   assert.equal(marketStatus({ ...base, left: true }).checks[1].state, "fail");
   assert.equal(marketStatus(base).checks[1].state, "na");
-  assert.equal(marketStatus({ ...base, listed: { rank: 5, of: 2000, months: 1 }, window: { formed: "", closes: "", daysLeft: 0, state: "stale" } }).checks[1].state, "na");
+  assert.equal(marketStatus({ ...base, listed: { rank: 5, of: 2000, months: 1 }, window: { formed: "", formedClose: "", closes: "", daysLeft: 0, state: "stale" } }).checks[1].state, "na");
   const coin = marketStatus({ ...base, kind: "crypto", listed: { rank: 1, of: 10, months: 1 } });
   assert.equal(coin.checks[1].short, "Stocks only");
 });

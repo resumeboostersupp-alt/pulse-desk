@@ -4,6 +4,7 @@
 // ("paid data only" where no free source exists), and each card names its register tag (passed / no edge /
 // inconclusive / untested). The outlook line shows a chance of rise or a range only for an arm and horizon that passed
 // 2026-12-07-crypto-drivers-history (crypto-drivers-results.ts); otherwise "No tested edge". Nothing here is advice.
+import { pctPlace } from "./ordinal.ts";
 import { HORIZONS, WEIGHTS, combo4, type ArmADrivers, type CryptoDriversResults, type Feature, type Forecast, type Horizon } from "./crypto-drivers.ts";
 
 export const DASH = "–";
@@ -320,7 +321,7 @@ export function comboParts(i: DriverInputs): ComboView {
     { id: "network", label: "Network growth", present: c.network, reading: f.NET30 == null ? `${DASH} not a mapped chain or protocol` : `usage ${pct(logPct(f.NET30), 0)} on the month before` },
     { id: "reserves", label: "Exchange reserves falling", present: null, reading: `${DASH} ${PAID}` },
     { id: "spotVolume", label: "Spot volume rising", present: c.spotVolume, reading: f.VOLTREND == null ? DASH : `week vs quarter ${pct(logPct(f.VOLTREND), 0)}` },
-    { id: "funding", label: "Derivatives not overheated", present: fundingOk, reading: fr == null ? `${DASH} no perpetual read` : `funding ${(fr * 100).toFixed(4)}% per 8 h${c.funding != null ? ` (${Math.round((i.pct?.FUND7 ?? 0.5) * 100)}th percentile of the year)` : " (line: 0.01%)"}` },
+    { id: "funding", label: "Derivatives not overheated", present: fundingOk, reading: fr == null ? `${DASH} no perpetual read` : `funding ${(fr * 100).toFixed(4)}% per 8 h${c.funding != null ? ` (${pctPlace((i.pct?.FUND7 ?? 0.5))} percentile of the year)` : " (line: 0.01%)"}` },
     { id: "unlock", label: "No big unlock coming", present: null, reading: `${DASH} ${PAID}` },
     { id: "macro", label: "Macro favourable (dollar falling)", present: c.macro, reading: f.DXY30 == null ? DASH : `dollar ${pct(logPct(f.DXY30))} in 30 days` },
   ];
@@ -388,9 +389,9 @@ export function driverStrip(s: { drivers: ArmADrivers | null; fng: number | null
   const tone = (x: number | null | undefined, lo = 0.4, hi = 0.6): StripItem["tone"] => (x == null ? "missing" : x >= hi ? "up" : x <= lo ? "down" : "flat");
   const d = s.drivers;
   return [
-    { id: "spot", label: "Flows", tone: tone(d?.spot), title: d ? `Spot flows ${Math.round(d.spot * 100)}th percentile of the coin's year (up-day volume share and stablecoin supply)` : "Spot flows: –" },
+    { id: "spot", label: "Flows", tone: tone(d?.spot), title: d ? `Spot flows ${pctPlace(d.spot)} percentile of the coin's year (up-day volume share and stablecoin supply)` : "Spot flows: –" },
     { id: "network", label: "Network", tone: s.net30 == null ? "missing" : s.net30 > 0 ? "up" : "down", title: s.net30 == null ? "Network: – not a mapped chain or protocol" : `Network usage ${pct(logPct(s.net30), 0)} on the month before (DefiLlama)` },
-    { id: "liquidity", label: "Liquidity", tone: tone(d?.liquidity), title: d ? `Liquidity ${Math.round(d.liquidity * 100)}th percentile (price impact per dollar, lower is deeper)` : "Liquidity: –" },
+    { id: "liquidity", label: "Liquidity", tone: tone(d?.liquidity), title: d ? `Liquidity ${pctPlace(d.liquidity)} percentile (price impact per dollar, lower is deeper)` : "Liquidity: –" },
     { id: "derivatives", label: "Funding", tone: s.fund7 == null ? "missing" : s.fund7 > 0.0001 ? "down" : "flat", title: s.fund7 == null ? "Funding: – no long funding history read for this coin" : `Deribit funding ${(s.fund7 * 100).toFixed(4)}% per 8 h (7-day mean)` },
     { id: "macro", label: "Macro", tone: s.dxy30 == null ? "missing" : s.dxy30 < 0 ? "up" : "down", title: s.dxy30 == null ? "Macro: –" : `Dollar ${pct(logPct(s.dxy30))} in 30 days` },
     { id: "sentiment", label: "Mood", tone: s.fng == null ? "missing" : s.fng >= 75 ? "down" : s.fng <= 25 ? "up" : "flat", title: s.fng == null ? "Fear and Greed: –" : `Fear and Greed ${s.fng} (extremes read as overheating or capitulation)` },

@@ -52,8 +52,10 @@ export function groupPolitics<F extends FieldLike>(fields: F[], matches: MatchLi
     const m = matches.find((x) => (f.venue === "Kalshi" ? x.kalshi.id : x.poly.id) === f.id);
     if (!m || !m.shared.length) return null;
     const w = [...m.shared].sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap))[0];
-    const own = f.venue === "Kalshi" ? w.kalshi - w.poly : w.poly - w.kalshi;
-    return { name: w.name, pts: Math.round(own * 100), other: f.venue === "Kalshi" ? "Polymarket" : "Kalshi" };
+    // The gap between the two chances as whole percents (each venue's chance is shown rounded), so 44.5% against 43.4%
+    // (shown 45% and 43%) reads 2 pts, not 1.
+    const [mine, theirs] = f.venue === "Kalshi" ? [w.kalshi, w.poly] : [w.poly, w.kalshi];
+    return { name: w.name, pts: Math.round(mine * 100) - Math.round(theirs * 100), other: f.venue === "Kalshi" ? "Polymarket" : "Kalshi" };
   };
   const by = new Map<RaceGroup, GroupedField<F>[]>();
   for (const f of fields) {

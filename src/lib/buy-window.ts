@@ -9,6 +9,8 @@ import { lastSessionOfMonth, newYorkNow } from "./nyse-calendar.ts";
 export type BuyWindow = {
   /** The last day of the ranking month, YYYY-MM-DD. */
   formed: string;
+  /** The ranking month's last trading session, YYYY-MM-DD: the close the list was ranked on (May 2026 ends on a Sunday, so the 29th). */
+  formedClose: string;
   /** The last trading session of the month after it, YYYY-MM-DD: a month that ends on a weekend or a holiday closes on the session before. */
   closes: string;
   /** Whole days from today to the close, never below zero. */
@@ -37,7 +39,7 @@ export function buyWindow(asOf: string, today: Date): BuyWindow | null {
   const day = Date.parse(`${newYorkNow(today.getTime()).day}T00:00:00Z`);
   const daysLeft = Math.max(0, Math.round((closes.getTime() - day) / 86400000));
   const state = day <= formed.getTime() ? "early" : day > closes.getTime() ? "stale" : daysLeft === 0 ? "last" : "open";
-  return { formed: iso(formed), closes: iso(closes), daysLeft, state };
+  return { formed: iso(formed), formedClose: lastSessionOfMonth(iso(formed)), closes: iso(closes), daysLeft, state };
 }
 
 const SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

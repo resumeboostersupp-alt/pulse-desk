@@ -50,6 +50,10 @@ const FORWARD_WORDS: Record<ArmTally["status"], string> = {
 };
 
 function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]; live?: LivePrices; day: string | null; kit?: ContextKit }) {
+  // Hooks before the early return: React needs the same hooks in the same order on every render.
+  const sqMap = useSqueezeMap();
+  const ahMap = useAfterHoursMap();
+  const drvMap = useDriversMap("under10");
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock was flagged{day ? ` on ${day}` : ""}.</p>;
   const today = newYorkNow(Date.now()).day; // the New York day: a UTC day turns over at 7-8 p.m. ET
   const view = kit?.view ?? null;
@@ -60,9 +64,6 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
   const all: Array<Filterable & { r: CheapRow }> = rows.map((r) => ({ r, symbol: r.symbol, price: priceOf(r), ret: Number.isFinite(r.ret20) ? r.ret20 : null, rank: Number.isFinite(r.rank) ? r.rank : null, ctx: view?.rows[r.symbol] ?? null, lists: kit?.lists[r.symbol] ?? 1 }));
   const shown = kit ? sortRows(all.filter((x) => passes(x, kit.filters)), kit.sort) : all;
   const compact = kit?.compact ?? false;
-  const sqMap = useSqueezeMap();
-  const ahMap = useAfterHoursMap();
-  const drvMap = useDriversMap("under10");
   const move = (symbol: string) => view?.moves.find((m) => m.arm === arm && m.symbol === symbol);
   const flagOf = (symbol: string) => view?.running.find((f) => f.arm === arm && f.symbol === symbol && f.day === day);
   const priceCell = (r: CheapRow) => {

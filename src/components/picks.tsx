@@ -30,7 +30,8 @@ function pickNow(p: BuyPick, since: SinceDay | null): PickNow | null {
 const pct = (x: number | null | undefined, digits = 0) => (x == null || !Number.isFinite(x) ? "not known" : `${Math.abs(x * 100).toFixed(digits)}%`);
 /** A worst fall as a positive share, or "–" when it is not known (never "0%"). */
 const fallText = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${Math.abs(x * 100).toFixed(0)}%`);
-const signedPct = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "not known" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
+/** Signed both ways ("+2.10%", "−2.10%"): the ahead/behind columns are read by their sign. */
+const signedPct = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "not known" : `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
 const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "not known" : `$${x.toFixed(2)}`);
 const dollars = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "not known" : `$${Math.round(x).toLocaleString("en-US")}`);
 const monthName = (m: string | null | undefined) => {
@@ -133,7 +134,7 @@ function PickCard({ p, asOf, hit, ranked, now }: { p: BuyPick; asOf: string; hit
         <dt className="text-muted">Latest stored close</dt>
         <dd className="text-right font-mono">
           {now ? price(now.last) : "–"}
-          <span className="block font-sans text-xs text-muted">{now ? `${now.day}: ${now.vsEntry == null ? "–" : `${now.vsEntry >= 0 ? "+" : ""}${signedPct(now.vsEntry)}`} vs entry, ${now.toStop == null ? "no stop" : `${pct(now.toStop, 1)} ${now.toStop >= 0 ? "above" : "below"} the stop`}` : "not stored yet"}</span>
+          <span className="block font-sans text-xs text-muted">{now ? `${now.day}: ${now.vsEntry == null ? "–" : signedPct(now.vsEntry)} vs entry, ${now.toStop == null ? "no stop" : `${pct(now.toStop, 1)} ${now.toStop >= 0 ? "above" : "below"} the stop`}` : "not stored yet"}</span>
         </dd>
         <dt className="text-muted">Usual 20-session move at entry</dt>
         <dd className="text-right font-mono">{p.move == null || !Number.isFinite(p.move) ? "–" : pct(p.move, 1)}</dd>
@@ -425,7 +426,7 @@ function Record({ board, history }: { board: PicksBoard | null; history: PicksRe
           <ul className="mt-1 list-disc space-y-1 pl-4 text-sm">
             <li>
               {monthsWord(rec.months)} graded. The highest-ranked list at equal amounts, after costs and with no stops,{" "}
-              {rec.months >= 12 ? `returned ${signedPct(rec.list?.yearly)} a year, against ${signedPct(rec.average?.yearly)} for the average stock.` : `returned ${signedPct(total(t?.buyMonths ?? [], "port"))} over those months in all, against ${signedPct(total(t?.buyMonths ?? [], "yard"))} for the average stock. A yearly figure is not shown before 12 months.`}{" "}
+              {rec.months >= 12 ? `returned ${signedPct(rec.list?.yearly)} a year (the average month × 12, not compounded), against ${signedPct(rec.average?.yearly)} for the average stock.` : `returned ${signedPct(total(t?.buyMonths ?? [], "port"))} over those months in all, against ${signedPct(total(t?.buyMonths ?? [], "yard"))} for the average stock. A yearly figure is not shown before 12 months.`}{" "}
               Worst fall from a peak: {fallText(rec.list?.worstFall)}, against {fallText(rec.average?.worstFall)} for the average stock.
             </li>
             <li>
@@ -475,7 +476,7 @@ function Record({ board, history }: { board: PicksBoard | null; history: PicksRe
             <p className="mt-2 text-xs text-muted">
               The highest-ranked list is after costs and with no stops. The lowest-ranked list is doing what the model expects when it is behind the average stock. {t.buy.pending ? `${t.buy.pending} month${t.buy.pending === 1 ? " is" : "s are"} written down and waiting for prices. ` : ""}
               {t.buy.gap ? `Highest-ranked list: average gap ${signedPct(t.buy.gap.mean, 2)} a month over ${t.buy.gap.months} months, ${t.buy.gap.t.toFixed(1)} times its margin of error; ahead in ${t.buy.ahead} of ${t.buy.graded}. ` : ""}
-              {t.avoid.gap ? `Lowest-ranked list: it trailed the average stock by ${signedPct(t.avoid.gap.mean, 2)} a month on average, ${t.avoid.gap.t.toFixed(1)} times its margin of error; behind in ${t.avoid.ahead} of ${t.avoid.graded}. ` : ""}
+              {t.avoid.gap ? `Lowest-ranked list: it ${t.avoid.gap.mean >= 0 ? "trailed" : "beat"} the average stock by ${pct(Math.abs(t.avoid.gap.mean), 2)} a month on average, ${t.avoid.gap.t.toFixed(1)} times its margin of error; behind in ${t.avoid.ahead} of ${t.avoid.graded}. ` : ""}
               A handful of months says nothing either way.
             </p>
           </Fold>

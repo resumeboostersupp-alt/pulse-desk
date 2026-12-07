@@ -210,7 +210,7 @@ export function CryptoSweepCard() {
       </FeedBlock>
       <FeedBlock title="Open interest on Kraken Futures perpetuals (coins)" feed={pick(v, "krakenOi")} href={KRAKEN_OI_PAGE}>
         {(d) => (
-          <Table head={["Coin", "Day", "Open interest", "7 days", "30 days", "Month's range"]} rows={d.map((x) => [x.coin, day(x.latest.date), num(x.latest.close), signed(x.change7d, 1, "%"), signed(x.change30d, 1, "%"), `${num(x.low30d)} to ${num(x.high30d)}`])} />
+          <Table head={["Coin", "Day", "Open interest", "7 days", "30 days", "Month's range"]} rows={d.map((x) => [x.coin, day(x.latest.date), num(x.latest.close), `${signed(x.change7d, 1, "%")}${x.from7d ? ` since ${day(x.from7d)}` : ""}`, `${signed(x.change30d, 1, "%")}${x.from30d ? ` since ${day(x.from30d)}` : ""}`, `${num(x.low30d)} to ${num(x.high30d)}`])} />
         )}
       </FeedBlock>
     </Panel>
@@ -225,7 +225,7 @@ export function OptionsSweepCard() {
       <FeedBlock title="OKX put/call ratio" feed={pick(v, "putCall")} href={OKX_OPTION_PAGE}>
         {(d) => (
           <div className="space-y-1">
-            <Table head={["Coin", "Day", "Open interest", "7-day average", "A month earlier", "Volume", "7-day average"]} rows={d.map((x) => [x.coin, day(x.date), fix(x.oiRatio, 2), fix(x.oiRatio7d, 2), fix(x.oiRatio30d, 2), fix(x.volRatio, 2), fix(x.volRatio7d, 2)])} />
+            <Table head={["Coin", "Day", "Open interest", "7-day average", "A month earlier", "Volume", "7-day average"]} rows={d.map((x) => [x.coin, day(x.date), fix(x.oiRatio, 2), fix(x.oiRatio7d, 2), `${fix(x.oiRatio30d, 2)}${x.date30d ? ` (${day(x.date30d)})` : ""}`, fix(x.volRatio, 2), fix(x.volRatio7d, 2)])} />
             <p className="text-xs text-muted">Puts held (or traded) for each call. Above 1, more puts than calls. One venue; Deribit is larger.</p>
           </div>
         )}

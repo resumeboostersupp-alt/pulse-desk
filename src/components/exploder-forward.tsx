@@ -290,7 +290,7 @@ export function ExploderForward() {
         <Fold summary="How this test works" hint="method, record so far and limits" inset>
           <div className="space-y-3">
         <p>
-          Once a week, after the week's last close, the study's score (frozen, unchanged) ranks every US stock on the list priced $1 or more, trading at least $1 million a day and with at least a year of daily prices. Its top tenth is written down before the next session opens. {WINDOW.charAt(0).toUpperCase() + WINDOW.slice(1)} later each pick is graded, and so is every other eligible stock, so the picks are compared with the average stock on the same dates.
+          Once a week, after the week's last close, the study's score (frozen, unchanged) ranks every US stock on the list priced $1 or more, trading at least $1 million a day and with at least a year of daily prices. Its top tenth is written down before the next session opens. {WINDOW.charAt(0).toUpperCase() + WINDOW.slice(1)} later each pick is graded, and so is every other eligible stock, so the picks are compared with every other eligible stock on the same dates.
         </p>
         {history ? (
           <>
@@ -310,8 +310,8 @@ export function ExploderForward() {
           <li>Judged once, when {FORWARD.judgeWeeks} weekly lists have been graded (or on {FORWARD.judgeDeadline} with at least {FORWARD.minWeeks}). Until then every figure here is a running count, not a result.</li>
           <li>
             The score was built to find stocks that swing hard, both ways.
-            {history && history.base.collapseRate ? ` On history its picks ${FALL} ${(history.top.collapseRate! / history.base.collapseRate).toFixed(1)} times as often as the average stock.` : ""}
-            {history && history.top.medianRet60 != null && history.base.medianRet60 != null && history.top.medianRet60 <= history.base.medianRet60 ? " Their typical return was no better than the average stock's." : ""} The fall is shown beside the rise for that reason.
+            {history && history.base.collapseRate ? ` On history its picks ${FALL} ${(history.top.collapseRate! / history.base.collapseRate).toFixed(1)} times as often as any stock.` : ""}
+            {history && history.top.medianRet60 != null && history.base.medianRet60 != null && history.top.medianRet60 <= history.base.medianRet60 ? " Their typical (median) return was no better than the typical stock's." : ""} The fall is shown beside the rise for that reason.
           </li>
           <li>History has its own flaws: prices adjusted for later splits, and companies that failed are missing from it. The forward record has neither, which is why it decides.</li>
           <li>Closes are from Yahoo's daily chart; a stock that stops trading keeps its last price, and one with no price at grading counts as a failure.</li>

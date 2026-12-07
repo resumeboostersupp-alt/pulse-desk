@@ -5,6 +5,8 @@
 //
 //   node --experimental-strip-types --test src/lib/desk-figures.test.ts
 
+import { newYorkNow } from "./nyse-calendar.ts";
+
 export type DayBar = { t: number; c: number; h?: number; l?: number };
 
 const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
@@ -275,9 +277,10 @@ export function drawdowns(history: readonly MarkPoint[]): { peak: number; peakDa
 
 /**
  * Month by month, the account's and the yardstick's change from the last mark of the month before (or the first mark,
- * for the first month) to the month's last mark. The running month is included and flagged.
+ * for the first month) to the month's last mark. The running month is included and flagged; "today" is the New York
+ * date (a UTC date turns over at 7 or 8 p.m. Eastern, so the month's last evening would flag next month as running).
  */
-export function monthlyReturns(history: readonly MarkPoint[], today: string = new Date().toISOString().slice(0, 10)): Array<{ month: string; own: number | null; bench: number | null; running: boolean }> {
+export function monthlyReturns(history: readonly MarkPoint[], today: string = newYorkNow(Date.now()).day): Array<{ month: string; own: number | null; bench: number | null; running: boolean }> {
   const rows = history.filter((p) => ok(p.value) && p.value > 0 && /^\d{4}-\d{2}/.test(p.day)).sort((a, b) => (a.day < b.day ? -1 : 1));
   const out: Array<{ month: string; own: number | null; bench: number | null; running: boolean }> = [];
   let prev: MarkPoint | null = rows[0] ?? null;
@@ -325,6 +328,40 @@ export function signedPct(x: number | null | undefined, digits = 1): string {
 export function shownGapPts(a: number, b: number): string {
   const d = Math.round(a * 100) - Math.round(b * 100);
   return d > 0 ? `+${d}` : d < 0 ? `−${Math.abs(d)}` : "0";
+}
+
+/**
+ * The change between two levels as the levels are SHOWN (each rounded to `digits`), signed: 421.5 and 420.4 read
+ * "+1.1" even when the unrounded change is 1.154. null when either is missing.
+ */
+export function shownChange(now: number | null | undefined, then: number | null | undefined, digits = 1): string | null {
+  if (!ok(now) || !ok(then)) return null;
+  const f = 10 ** digits;
+  const d = Math.round(now * f) / f - Math.round(then * f) / f;
+  const r = Math.round(d * f) / f;
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r).toFixed(digits)}`;
+}
+
+/**
+ * Whole-percent shares that add to 100 (largest remainders get the rounding), for parts of one whole given in percent.
+ * A missing part (null) is left out and the rest of the whole is said as "other", so the shown figures always add up.
+ */
+export function wholeShares(parts: ReadonlyArray<number | null | undefined>): { shown: Array<number | null>; other: number | null } | null {
+  const known = parts.map((p) => (ok(p) && p >= 0 ? p : null));
+  if (known.every((p) => p == null)) return null;
+  const complete = known.every((p) => p != null);
+  const total = complete ? 100 : Math.min(100, Math.round(known.reduce<number>((s, p) => s + (p ?? 0), 0)));
+  const floors = known.map((p) => (p == null ? null : Math.floor(p)));
+  let left = total - floors.reduce<number>((s, p) => s + (p ?? 0), 0);
+  const order = known.map((p, k) => ({ k, rem: p == null ? -1 : p - Math.floor(p) })).filter((x) => x.rem >= 0).sort((a, b) => b.rem - a.rem);
+  const shown = [...floors];
+  for (const { k } of order) {
+    if (left <= 0) break;
+    shown[k] = (shown[k] ?? 0) + 1;
+    left--;
+  }
+  const sum = shown.reduce<number>((s, p) => s + (p ?? 0), 0);
+  return { shown, other: complete ? null : Math.max(0, 100 - sum) };
 }
 
 // ---- US stock session ----

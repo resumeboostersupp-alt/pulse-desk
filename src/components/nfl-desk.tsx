@@ -13,7 +13,7 @@ const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%`
 const num = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : "–");
 const ord = (x: number | null | undefined) => (ok(x) ? `${x}${x % 100 >= 11 && x % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][x % 10] ?? "th"}` : "–");
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
-const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }));
+const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
 
 /** "ATL by 6.5" from the home side's spread (points the home team is favoured by). */
 function spreadText(m: Pick<Matchup, "home" | "away">, homeBy: number | null | undefined): string {
@@ -115,11 +115,11 @@ function Lead({ m, a }: { m: Matchup; a: Anchored | undefined }) {
         <p className="font-mono text-lg">{pct(m.market.home)}</p>
       </div>
       <div>
-        <p className="text-xs text-muted">Model (market-anchored, being tested)</p>
+        <p className="text-xs text-muted">Model: {m.home.team} wins (market-anchored, being tested)</p>
         <p className="font-mono text-lg text-muted">{pct(a?.home)}</p>
       </div>
       <div>
-        <p className="text-xs text-muted">Gap</p>
+        <p className="text-xs text-muted" title="The model's home-win chance less the market's, in percentage points, from the unrounded chances">Gap, {m.home.team} (pct pts)</p>
         <p className="font-mono text-lg text-muted">{gapText}</p>
       </div>
     </div>
@@ -238,7 +238,7 @@ function Moved({ view }: { view: NflDeskView }) {
         {list("Point spreads that moved", mv.lines)}
         {list("Quarterback changes and flags", mv.qb)}
         {list("Skill players out or doubtful", mv.injuries.slice(0, 10))}
-        {list("Exchange prices that moved 3 points or more today", exchanges)}
+        {list("Exchange prices that moved 3 points or more in the last 24 hours", exchanges)}
       </div>
     </section>
   );
