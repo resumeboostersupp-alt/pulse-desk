@@ -2,7 +2,8 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFuturesExtraView, type FuturesExtra as Extra } from "@/lib/tab-extras.functions";
 import { FUTURES_GROUP_ORDER, levelText, pctText, ptsText } from "@/lib/tab-extras";
-import { ExtraTable, SourcesLine, useBoardItems, useEvery } from "@/components/market-extra";
+import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extra";
+import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
 
 const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
@@ -11,7 +12,9 @@ const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x)
 export function FuturesExtra({ board }: { board: Quote[] | null | undefined }) {
   const ask = useServerFn(loadFuturesExtraView);
   const { items, key } = useBoardItems(board, "futures");
-  const data = useEvery<Extra>(key, 5 * 60_000, () => ask({ data: { items } }));
+  // Every future on the list reaches the table, a page of 60 at a time in group order (src/lib/extra-pages.ts); it used to stop at 80.
+  const paged = usePagedExtra<Extra>(items, key, "futures", 5 * 60_000, (page) => ask({ data: { items: page } }));
+  const data = paged.data;
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Futures in context</h2>
@@ -49,6 +52,7 @@ export function FuturesExtra({ board }: { board: Quote[] | null | undefined }) {
           </p>
           {/* Positioning for every group is in the section below (CFTC TFF and Disaggregated), so the legacy column is not repeated here. */}
           <ExtraTable rows={data.rows} groups={FUTURES_GROUP_ORDER} hideCot />
+          <MorePages shown={paged.shown} total={paged.total} noun="futures" loading={paged.loading} more={paged.more} all={paged.all} />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing} hideCot />
         </>
       )}

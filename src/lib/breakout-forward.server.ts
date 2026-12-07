@@ -352,16 +352,23 @@ export type BreakoutRadarView = {
 
 export async function loadBreakoutRadar(sqlIn?: Sql, nowMs: number = Date.now()): Promise<BreakoutRadarView> {
   const sql = sqlIn ?? (await (await import("@/lib/db")).getSql());
-  const [counts] = await sql<{ written: number; skipped: number; graded: number }>`
+  // Two reads side by side (speed round 2026-12-07; it was five, one after another): the day counts, and the four kv rows.
+  const [[counts], kvRows] = await Promise.all([
+    sql<{ written: number; skipped: number; graded: number }>`
     select count(*) filter (where detail->>'skipped' is null)::int as written,
            count(*) filter (where detail->>'skipped' is not null)::int as skipped,
            count(*) filter (where graded_at is not null)::int as graded
-    from estimates where kind = ${DAY_KIND}`;
-  const stage = await kvGet<Stage>(sql, STAGE_KEY);
-  const refusal = await refusedNow(sql, nowMs);
+    from estimates where kind = ${DAY_KIND}`,
+    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[STAGE_KEY, REFUSAL_KEY, RADAR_KEY, TALLY_KEY]}::text[])`,
+  ]);
+  const by = new Map(kvRows.map((r) => [r.key, r.value]));
+  const read = <T,>(k: string): T | null => (by.has(k) ? asJson<T>(by.get(k)) : null);
+  const stage = read<Stage>(STAGE_KEY);
+  const r = read<Refusal>(REFUSAL_KEY);
+  const refusal = r && nowMs - Date.parse(r.at) < COOL_OFF_MS ? r : null;
   return {
-    radar: await kvGet<RadarStore>(sql, RADAR_KEY),
-    tally: await kvGet<ForwardTally>(sql, TALLY_KEY),
+    radar: read<RadarStore>(RADAR_KEY),
+    tally: read<ForwardTally>(TALLY_KEY),
     daysWritten: Number(counts?.written ?? 0),
     daysSkipped: Number(counts?.skipped ?? 0),
     daysGraded: Number(counts?.graded ?? 0),

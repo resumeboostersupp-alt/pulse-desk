@@ -170,6 +170,9 @@ const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "
 
 type Tab = "picks" | "today" | "board" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities";
 
+/** The Today market strip's yardsticks: always streamed, so they move pre-market even when their rows are off screen. */
+const TODAY_STRIP_IDS = ["SPY", "QQQ", "BTC-USD", "ZN=F", "DXY"] as const;
+
 export function Desk() {
   const fetchBoard = useServerFn(listBoard);
   const fetchSeries = useServerFn(loadSeries);
@@ -582,7 +585,7 @@ export function Desk() {
     return client.onStats(state);
   }, []);
   const { visible: visibleRows, track: trackRow } = useVisibleIds();
-  const watchList = boardWatchList(board ?? [], visibleRows, new Set(["SPY", "BTC-USD", ...(selected ? [selected.id] : [])]));
+  const watchList = boardWatchList(board ?? [], visibleRows, new Set([...TODAY_STRIP_IDS, ...(selected ? [selected.id] : [])]));
   const coinKey = watchList.coins.join(",");
   useEffect(() => {
     const client = sharedStreamClient();

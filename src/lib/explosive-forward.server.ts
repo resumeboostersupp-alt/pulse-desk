@@ -485,18 +485,25 @@ export function tallies(dayRecs: readonly DayRecord[], h3: H3Store, h8: H8Store,
 
 export async function loadExplosiveForward(sqlIn?: Sql, now: Date = new Date()): Promise<ExplosiveForwardView> {
   const sql = sqlIn ?? (await (await import("@/lib/db")).getSql());
+  // Two reads in all (speed round 2026-12-07; it was one read per stored day, one after another): the day list, then
+  // every day record, both stores and the three pause records together.
   const days = (await kvGet<string[]>(sql, DAYS_KEY)) ?? [];
+  const pauses = [[REFUSAL_KEY, "Yahoo"], [NASDAQ_REFUSAL_KEY, "Nasdaq"], [CRYPTO_REFUSAL_KEY, "Kraken/Deribit"]] as const;
+  const keys = [...days.map((d) => DAY_PREFIX + d), H3_KEY, H8_KEY, ...pauses.map(([k]) => k)];
+  const got = await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])`;
+  const by = new Map(got.map((r) => [r.key, r.value]));
+  const read = <T,>(k: string): T | null => (by.has(k) ? asJson<T>(by.get(k)) : null);
   const recs: DayRecord[] = [];
   for (const d of days) {
-    const r = await kvGet<DayRecord>(sql, DAY_PREFIX + d);
+    const r = read<DayRecord>(DAY_PREFIX + d);
     if (r) recs.push(r);
   }
-  const h3 = (await kvGet<H3Store>(sql, H3_KEY)) ?? { values: {}, rows: [] };
-  const h8 = (await kvGet<H8Store>(sql, H8_KEY)) ?? { days: {}, grades: {} };
+  const h3 = read<H3Store>(H3_KEY) ?? { values: {}, rows: [] };
+  const h8 = read<H8Store>(H8_KEY) ?? { days: {}, grades: {} };
   const notes: string[] = [];
-  for (const [k, label] of [[REFUSAL_KEY, "Yahoo"], [NASDAQ_REFUSAL_KEY, "Nasdaq"], [CRYPTO_REFUSAL_KEY, "Kraken/Deribit"]] as const) {
-    const r = await refusedNow(sql, k, now.getTime());
-    if (r) notes.push(`${label} reads paused after a ${r.status} at ${r.at.slice(0, 16)}Z.`);
+  for (const [k, label] of pauses) {
+    const r = read<Refusal>(k);
+    if (r && now.getTime() - Date.parse(r.at) < COOL_OFF_MS) notes.push(`${label} reads paused after a ${r.status} at ${r.at.slice(0, 16)}Z.`);
   }
   const written = recs.filter((r) => !r.skipped);
   return {

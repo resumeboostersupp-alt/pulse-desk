@@ -372,12 +372,19 @@ export async function loadCheapRecord(now: Date = new Date()): Promise<CheapBoar
   const day = now.toISOString().slice(0, 10);
   // The flags are small (at most 40 a session). The base rows are not: each carries every member and every return,
   // so only what the board needs is read from them, and the full returns only when the counts must be redone.
-  const flagRows = await sql<{ kind: string; subject: string; slot: string; detail: unknown; outcome: unknown }>`
-    select kind, subject, slot, detail, outcome from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B}) order by slot`;
-  const [latestRow] = await sql<{ slot: string; counted: unknown; members: number | null }>`
-    select slot, detail->'counted' as counted, jsonb_array_length(detail->'members') as members from estimates where kind = ${BASE_KIND} order by slot desc limit 1`;
-  const [fingerprint] = await sql<{ n: number; graded: number; last: string | null }>`
-    select count(*)::int as n, count(graded_at)::int as graded, max(graded_at)::text as last from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B}, ${BASE_KIND})`;
+  // The four reads are independent, so they go side by side (speed round 2026-12-07; they ran one after another, with
+  // the stage and pause rows read last); the kept tally, the stage and the pause come back in one kv read.
+  const [flagRows, [latestRow], [fingerprint], kvRows] = await Promise.all([
+    sql<{ kind: string; subject: string; slot: string; detail: unknown; outcome: unknown }>`
+    select kind, subject, slot, detail, outcome from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B}) order by slot`,
+    sql<{ slot: string; counted: unknown; members: number | null }>`
+    select slot, detail->'counted' as counted, jsonb_array_length(detail->'members') as members from estimates where kind = ${BASE_KIND} order by slot desc limit 1`,
+    sql<{ n: number; graded: number; last: string | null }>`
+    select count(*)::int as n, count(graded_at)::int as graded, max(graded_at)::text as last from estimates where kind in (${FORWARD_KINDS.A}, ${FORWARD_KINDS.B}, ${BASE_KIND})`,
+    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[TALLY_KEY, STAGE_KEY, REFUSAL_KEY]}::text[])`,
+  ]);
+  const kvBy = new Map(kvRows.map((r) => [r.key, r.value]));
+  const kvRead = <T,>(k: string): T | null => (kvBy.has(k) ? asJson<T>(kvBy.get(k)) : null);
   const key = `${day}|${fingerprint?.n ?? 0}|${fingerprint?.graded ?? 0}|${fingerprint?.last ?? ""}`;
 
   const flags: FlagRecord[] = [];
@@ -393,7 +400,7 @@ export async function loadCheapRecord(now: Date = new Date()): Promise<CheapBoar
     }
   }
 
-  let kept = (await readKv<KeptTally>(sql, TALLY_KEY))?.value ?? null;
+  let kept = kvRead<KeptTally>(TALLY_KEY);
   if (!kept || kept.key !== key) {
     const baseRows = await sql<{ slot: string; outcome: unknown }>`select slot, outcome from estimates where kind = ${BASE_KIND} order by slot`;
     const base: BaseRecord[] = baseRows.map((r) => {
@@ -404,8 +411,8 @@ export async function loadCheapRecord(now: Date = new Date()): Promise<CheapBoar
     await writeKv(sql, TALLY_KEY, kept).catch(() => undefined);
   }
   const counted = latestRow?.counted == null ? null : asJson<Partial<Record<ArmId, string[]>>>(latestRow.counted);
-  const stage = (await readKv<Stage>(sql, STAGE_KEY))?.value ?? null;
-  const refusal = (await readKv<{ status: number; at: string }>(sql, REFUSAL_KEY))?.value ?? null;
+  const stage = kvRead<Stage>(STAGE_KEY);
+  const refusal = kvRead<{ status: number; at: string }>(REFUSAL_KEY);
   return {
     day: latestRow?.slot ?? null,
     groupSize: Number(latestRow?.members ?? 0),

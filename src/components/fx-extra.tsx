@@ -2,7 +2,8 @@ import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functions";
 import { RATE_GAP_NOTE, ptsText } from "@/lib/tab-extras";
-import { ExtraTable, SourcesLine, useBoardItems, useEvery } from "@/components/market-extra";
+import { ExtraTable, SourcesLine, useBoardItems } from "@/components/market-extra";
+import { MorePages, usePagedExtra } from "@/components/extra-pages";
 import { ReadAt } from "@/components/ui/read-at";
 import { FxMacro } from "@/components/macro-markets";
 
@@ -15,7 +16,9 @@ const day = (d: string) => {
 export function FxExtra({ board }: { board: Quote[] | null | undefined }) {
   const ask = useServerFn(loadFxExtraView);
   const { items, key } = useBoardItems(board, "fx");
-  const data = useEvery<Extra>(key, 5 * 60_000, () => ask({ data: { items } }));
+  // Every pair on the list reaches the table, a page of 60 at a time (src/lib/extra-pages.ts); it used to stop at 80.
+  const paged = usePagedExtra<Extra>(items, key, "fx", 5 * 60_000, (page) => ask({ data: { items: page } }));
+  const data = paged.data;
   const rates = data?.rates?.value ?? {};
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
@@ -62,6 +65,7 @@ export function FxExtra({ board }: { board: Quote[] | null | undefined }) {
               ),
             }]}
           />
+          <MorePages shown={paged.shown} total={paged.total} noun="pairs" loading={paged.loading} more={paged.more} all={paged.all} />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing}>
             {" "}A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
           </SourcesLine>

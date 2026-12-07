@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadDriversForStock, loadDriversView, type DriversLoad, type DriversStockLoad } from "@/lib/drivers.functions";
+import { loadDriversForStock, loadDriversView, unpackDriversLoad, type DriversLoad, type DriversStockLoad } from "@/lib/drivers.functions";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
 import { driversHistory } from "@/lib/drivers-results";
 import { ENGINES, FEATURES, HISTORY_ID, FORWARD_ID, NOT_ADVICE, NO_EDGE_WORDS, UNTESTED, barFeatures, dash, inHundred, type DriversHistory, type FeatureId } from "@/lib/drivers";
@@ -49,7 +49,7 @@ function useDriversLoad(list: List): DriversLoad | null | undefined {
   useEffect(() => {
     let live = true;
     const kept = viewPromises.get(list);
-    const entry = kept && Date.now() - kept.at < 5 * 60_000 ? kept : { at: Date.now(), p: fetchView({ data: { list } }) };
+    const entry = kept && Date.now() - kept.at < 5 * 60_000 ? kept : { at: Date.now(), p: fetchView({ data: { list } }).then(unpackDriversLoad) };
     viewPromises.set(list, entry);
     entry.p.then((l) => live && setLoad(l)).catch(() => live && setLoad(null));
     return () => {

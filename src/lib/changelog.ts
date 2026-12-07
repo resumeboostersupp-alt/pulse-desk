@@ -15,6 +15,17 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "Stocks, funds, futures and currencies stream from Yahoo at up to 200 symbols a connection; a second connection opens only when the first is full (at most six). Symbols past that are priced by the poll, and the header says how many. All coins on screen share one Coinbase connection." },
       { kind: "feature", text: "Streamed prices, marked Live while the trade is under a minute old, now also show on: the Explosive tab's stock rows and asset cards, the Under $10 flagged rows, the Screener (price under each symbol), the Commodities cards, Today's readings table, Holdings futures and currencies, and Kalshi and Polymarket questions that name a market plainly (Bitcoin, Ether, the S&P 500, the Nasdaq-100, the Dow, gold, WTI crude, EUR/USD, USD/JPY). On the prediction-market rows the price is context only and is not used in any pick or score." },
       { kind: "feature", text: "The price list beside the chart and the Stocks, Futures, Crypto and Currencies tables ask the stream only for the rows on screen (plus the open chart, SPY and Bitcoin), so a long list no longer subscribes to every symbol at once. Rows off screen keep the 15-second poll." },
+      { kind: "fix", text: "Today tab, market strip: the Nasdaq 100, the 10-year note and the dollar were left to the 15-second poll once the stream followed only rows on screen, so before the open the Nasdaq 100 still showed Friday's 4:00 PM price. All five yardsticks now stream." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Faster Explosive, Today and Under $10 tabs, and every currency pair and future in the context panels",
+    changes: [
+      { kind: "fix", text: "Explosive and Under $10 tabs, \"What's pushing this stock\": the list's readings are now stored by the site's collector every twenty minutes, so the panel loads with one database read instead of being assembled on each visit (which also asked Yahoo for the sector funds when the kept copy was old). Every stock row used to carry its own copy of the market-wide dates (Fed, CPI, jobs, auctions); each is now sent once, which makes the panel's download about a third of its old size. The readings, their sources and their dates are the same." },
+      { kind: "fix", text: "Explosive tab, the forward tallies of the Explosive Moves program: read in two database reads instead of one per stored session; the breakout radar in two reads side by side instead of five one after another." },
+      { kind: "fix", text: "Today tab and the drivers panel, macro readings: kept for half an hour in the site's store, so a page served by a newly started server no longer reads Yahoo and FRED again. Today's track record and the Under $10 lists read the store side by side instead of one query after another, and the Screener reads the board, the pre-market scan and the wider scan together." },
+      { kind: "fix", text: "Futures and Currencies tabs, \"in context\" panels: they stopped at the first 80 markets of the price list, so 159 of the 239 currency pairs never appeared. Every market now reaches the table, 60 at a time, with \"Show 60 more\" and \"Show all\" buttons; futures come in their group order." },
     ],
   },
   {

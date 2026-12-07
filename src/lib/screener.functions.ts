@@ -23,13 +23,17 @@ export const loadScreener = createServerFn({ method: "GET" }).handler(async (): 
   const { universe } = await import("@/lib/universe-data");
   const size = { markets: universe.markets.length, listed: universe.listed, builtAt: universe.builtAt };
   try {
-    const { screenBoard } = await import("@/lib/ledger.server");
-    const board = await screenBoard();
-    const premarket = await (await import("@/lib/premarket.server")).loadPremarket().catch(() => ({ scan: null, connected: false }));
+    // The board, the pre-market scan and the wider scan are independent reads, so they go side by side (speed round
+    // 2026-12-07; they ran one after another).
+    const [board, premarket, wide] = await Promise.all([
+      import("@/lib/ledger.server").then((m) => m.screenBoard()),
+      import("@/lib/premarket.server").then((m) => m.loadPremarket()).catch(() => ({ scan: null, connected: false })),
+      wideWithNames(),
+    ]);
     const wanted = new Set([...board.rows.map((row) => row.symbol), ...(premarket.scan?.rows ?? []).map((row) => row.symbol)]);
     const names: Record<string, Found> = {};
     for (const market of universe.markets) if (wanted.has(market.s)) names[market.s] = market;
-    return { board, unavailable: null, names, universe: size, premarket, wide: await wideWithNames() };
+    return { board, unavailable: null, names, universe: size, premarket, wide };
   } catch (error) {
     return { board: null, unavailable: error instanceof Error ? error.message : "The database did not answer.", names: {}, universe: size, premarket: { scan: null, connected: false }, wide: null };
   }

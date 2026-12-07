@@ -1111,6 +1111,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // The drivers ensemble's forward record (drivers.server.ts, register 2026-12-07-drivers-ensemble-forward): from the
     // store only, after the board; graded 5 sessions later through the Explosive board's Yahoo spark reader.
     "drivers record": async () => (await import("@/lib/drivers.server")).collectDriversRecord(sql),
+    // The drivers panel's page copies (speed round 2026-12-07): both lists' views stored packed in kv so a page view is
+    // one read; rebuilt when older than twenty minutes, from the store only.
+    "drivers views": async () => (await import("@/lib/drivers.server")).collectDriversViews(sql),
     "grade drivers record": async (until) => (await import("@/lib/drivers.server")).gradeDriversRecord(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
     "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
@@ -1269,49 +1272,49 @@ export async function screenBoard(): Promise<ScreenBoard> {
 
 export async function trackRecord(): Promise<TrackRecord> {
   const sql = await getSql();
+  // Every read below is independent, so they go side by side (speed round 2026-12-07; they ran one after another).
   // Price-store totals come from kv (kept by the collector at most an hour old); the table is counted only when
   // nothing is kept yet (audit L17).
-  const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'store-stats'`;
-  const keptPrices = kept ? ((typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as { prices?: TrackRecord["prices"] | null }).prices : null;
-  const [counted] = keptPrices ? [null] : await sql<{ points: number; markets: number; first: string | null; last: string | null }>`select count(*)::int as points, count(distinct symbol)::int as markets, to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as first, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as last from price_points`;
-  const prices = keptPrices ?? counted;
-  const entry = await sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
+  const since = windowStart("collector_runs", Date.now()) ?? new Date(Date.now() - 7 * 86400000).toISOString();
+  const keptP = sql<{ value: unknown }>`select value from kv where key = 'store-stats'`;
+  const entryP = sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
     select detail->>'kind' as kind, quoted,
       count(*) filter (where hit is not null)::int as graded,
       count(*) filter (where hit)::int as hits,
       count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'entry' group by 1, 2 order by 1, 2 desc`;
-  const exit = await sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
+  const exitP = sql<{ kind: string; quoted: number; graded: number; hits: number; pending: number }>`
     select detail->>'kind' as kind, quoted,
       count(*) filter (where hit is not null)::int as graded,
       count(*) filter (where hit)::int as hits,
       count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'exit' group by 1, 2 order by 1, 2 desc`;
-  const [btc] = await sql<{ graded: number; hits: number; quoted: number | null; in_range: number; pending: number }>`
+  const btcP = sql<{ graded: number; hits: number; quoted: number | null; in_range: number; pending: number }>`
     select count(*) filter (where hit is not null)::int as graded,
       count(*) filter (where hit)::int as hits,
       avg(quoted) filter (where hit is not null) as quoted,
       count(*) filter (where (outcome->>'inRange')::boolean)::int as in_range,
       count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'btc15'`;
-  const nfl = await sql<{ slot: string; graded: number; hits: number; pending: number }>`
+  const nflP = sql<{ slot: string; graded: number; hits: number; pending: number }>`
     select slot,
       count(*) filter (where hit is not null)::int as graded,
       count(*) filter (where hit)::int as hits,
       count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'nfl-top' group by 1 order by 1`;
-  const [games] = await sql<{ graded: number; hits: number; quoted: number | null; pending: number }>`
+  const gamesP = sql<{ graded: number; hits: number; quoted: number | null; pending: number }>`
     select count(*) filter (where hit is not null)::int as graded,
       count(*) filter (where hit)::int as hits,
       avg(quoted) filter (where hit is not null) as quoted,
       count(*) filter (where graded_at is null)::int as pending
     from estimates where kind = 'game'`;
-  const kinds = await kindCounts(sql);
-  const crowdKind = kinds.find((k) => k.kind === "crowd");
-  const [bands, lastBands, paired] = [await crowdBandsDaily(sql), await crowdBandsLast(sql), await crowdPaired(sql)];
   // The last week of finished runs (retention.ts: collector_runs is kept whole, pages read a window of it).
-  const since = windowStart("collector_runs", Date.now()) ?? new Date(Date.now() - 7 * 86400000).toISOString();
-  const runs = await sql<{ id: number; at: string; ok: boolean; ms: number; note: string }>`select id, to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs where note <> 'started' and at > ${since}::timestamptz order by id desc limit 6`;
+  const runsP = sql<{ id: number; at: string; ok: boolean; ms: number; note: string }>`select id, to_char(at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as at, ok, ms, note from collector_runs where note <> 'started' and at > ${since}::timestamptz order by id desc limit 6`;
+  const [[kept], entry, exit, [btc], nfl, [games], kinds, bands, lastBands, paired, runs] = await Promise.all([keptP, entryP, exitP, btcP, nflP, gamesP, kindCounts(sql), crowdBandsDaily(sql), crowdBandsLast(sql), crowdPaired(sql), runsP]);
+  const keptPrices = kept ? ((typeof kept.value === "string" ? JSON.parse(kept.value) : kept.value) as { prices?: TrackRecord["prices"] | null }).prices : null;
+  const [counted] = keptPrices ? [null] : await sql<{ points: number; markets: number; first: string | null; last: string | null }>`select count(*)::int as points, count(distinct symbol)::int as markets, to_char(min(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as first, to_char(max(at) at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as last from price_points`;
+  const prices = keptPrices ?? counted;
+  const crowdKind = kinds.find((k) => k.kind === "crowd");
   const n = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? 0 : Number(v));
   const nOrNull = (v: unknown) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
   const row = (r: { kind: string; quoted: number; graded: number; hits: number; pending: number }) => ({ group: r.kind, label: `${Math.round(Number(r.quoted) * 100)}% level`, quoted: nOrNull(r.quoted), graded: n(r.graded), hits: n(r.hits), pending: n(r.pending) });

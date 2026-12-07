@@ -63,7 +63,7 @@ falls back to the close.
 - the VIX card and the growth card (`market.functions.ts`);
 - the board's batched quotes and single quotes (`quoteWide` with `checked`);
 - coin pages from Coinbase candles;
-- Macro (`macro.functions.ts`);
+- Macro (`macro.server.ts`, served by `macro.functions.ts`);
 - the Futures and Currency extras (`tab-extras.server.ts yahooCloses`).
 
 **Where it is not wired on purpose.** These readers feed a registered test or a scored collector, or must match a

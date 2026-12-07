@@ -10,13 +10,14 @@
 import type { Sql } from "./db.ts";
 import { catalystsFor, recordOfLite, sectorTag, type Catalyst } from "./catalysts.ts";
 import { pileDirection } from "./cash-pile.ts";
-import { addDays, lastClosedSession, newYorkNow, nextSession } from "./nyse-calendar.ts";
+import { addDays, isSession, lastClosedSession, newYorkNow, nextSession } from "./nyse-calendar.ts";
 import { afterClose, SETTLE_MINUTES } from "./collector-rules.ts";
 import { FEATURE_IDS, FORWARD_ID, VERSION, chanceWith, percentileRanksOf, type FeatureId } from "./drivers.ts";
 import { liveFeatures, type DriverInput, type Sourced } from "./drivers-live.ts";
 import type { BoardRow } from "./explosive-board.ts";
 import { LEAN_WORDS } from "./cheap-context.ts";
 import type { ExplosiveBoard as BoardT } from "./explosive-board.server.ts";
+import { packDriversView, type PackedDriversView } from "./drivers-pack.ts";
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 const src = <T,>(v: T | null | undefined, s: string, at: string | null): Sourced<T> | null => (v == null || (typeof v === "number" && !Number.isFinite(v)) ? null : { v, src: s, at });
@@ -244,6 +245,66 @@ export async function readDriversView(sql: Sql, list: DriversList, now = Date.no
   memo.set(list, { at: now, view });
   if (memo.size > 4) memo = new Map([...memo].slice(-2));
   return view;
+}
+
+// ------------------------------------------------------------------ the stored page copy (speed round 2026-12-07)
+
+/** kv rows the collector writes after the board: each list's view, packed (drivers-pack.ts), for one read per page. */
+export const VIEW_KEY_PREFIX = "drivers-view:";
+/** A stored copy older than this, or from an earlier New York day, is rebuilt on the page instead. */
+export const VIEW_FRESH_MS = 60 * 60_000;
+/** The collector rebuilds a list's copy when it is older than this (each copy is a few hundred KB, so not every pass). */
+export const VIEW_REBUILD_MS = 20 * 60_000;
+/** Outside 4 a.m. to 8 p.m. New York on a trading day the inputs barely move, so the copy is rebuilt less often (still inside VIEW_FRESH_MS, so the page keeps using it). */
+export const VIEW_REBUILD_QUIET_MS = 55 * 60_000;
+
+/** How old a stored copy may get before the collector rebuilds it, at this moment. */
+export function viewRebuildMs(now: number): number {
+  const { day, minute } = newYorkNow(now);
+  return isSession(day) && minute >= 4 * 60 && minute < 20 * 60 ? VIEW_REBUILD_MS : VIEW_REBUILD_QUIET_MS;
+}
+
+async function writeView(sql: Sql, list: DriversList, now: number): Promise<PackedDriversView> {
+  memo.delete(list);
+  const packed = packDriversView(await readDriversView(sql, list, now));
+  await sql`insert into kv (key, value, at) values (${VIEW_KEY_PREFIX + list}, ${JSON.stringify(packed)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return packed;
+}
+
+const freshFor = (v: PackedDriversView | null, now: number): v is PackedDriversView => {
+  const built = v?.builtAt ? Date.parse(v.builtAt) : NaN;
+  return Number.isFinite(built) && now - built >= 0 && now - built < VIEW_FRESH_MS && newYorkNow(built).day === newYorkNow(now).day;
+};
+
+/** Collector step "drivers views": both lists' page copies, rebuilt when older than twenty minutes in trading hours, fifty-five otherwise. No host of its own; the Live tab's sector-fund feed it reads keeps its own five-minute rule. */
+export async function collectDriversViews(sql: Sql, opts: { now?: number } = {}): Promise<string> {
+  const now = opts.now ?? Date.now();
+  const rows = await sql<{ key: string; value: unknown }>`select key, value->>'builtAt' as value from kv where key in (${VIEW_KEY_PREFIX + "explosive"}, ${VIEW_KEY_PREFIX + "under10"})`;
+  const builtAt = new Map(rows.map((r) => [r.key, typeof r.value === "string" ? Date.parse(r.value) : NaN]));
+  const out: string[] = [];
+  for (const list of ["explosive", "under10"] as const) {
+    const b = builtAt.get(VIEW_KEY_PREFIX + list);
+    if (b != null && Number.isFinite(b) && now - b < viewRebuildMs(now) && newYorkNow(b).day === newYorkNow(now).day) {
+      out.push(`${list} up to date`);
+      continue;
+    }
+    const v = await writeView(sql, list, now);
+    out.push(`${list} ${v.rows.length} rows`);
+  }
+  return `drivers views: ${out.join(", ")}`;
+}
+
+/**
+ * The page's read: the stored copy in one kv read when it is fresh (built this New York day, within the hour);
+ * otherwise the view is assembled here as before and stored for the next page.
+ */
+export async function loadDriversPage(sql: Sql, list: DriversList, now = Date.now()): Promise<{ view: PackedDriversView; stored: boolean }> {
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${VIEW_KEY_PREFIX + list}`;
+  const kept = row ? asJson<PackedDriversView>(row.value) : null;
+  if (freshFor(kept, now)) return { view: kept, stored: true };
+  const packed = packDriversView(await readDriversView(sql, list, now));
+  await sql`insert into kv (key, value, at) values (${VIEW_KEY_PREFIX + list}, ${JSON.stringify(packed)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
+  return { view: packed, stored: false };
 }
 
 /** One stock for its page: its list rows when it is on one, plus its own catalysts and options lean. */
