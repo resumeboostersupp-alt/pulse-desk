@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { parseGamesCsv, parseTeamWeekCsv } from "./nfl-game-model.ts";
 import { buildCore, depthSink, injurySink, rowsOfText, TEAMS, type DepthChart, type Injury, type TeamGameLine, type TeamView } from "./nfl-data.ts";
 import { nflGameResults } from "./nfl-game-results.ts";
-import { byDay, byeTeams, conferenceOf, DIVISIONS, divisionOf, favouriteRecord, marketTrack, orderTeams, plainAnswer, playoffPicture, recText, standings, type MarketBand } from "./nfl-standings.ts";
+import { byDay, byeTeams, conferenceOf, DIVISIONS, divisionOf, favouriteRecord, marketTrack, orderTeams, plainAnswer, playoffPicture, recText, standings, weekFavourites, type MarketBand } from "./nfl-standings.ts";
 
 const line = (week: number, opp: string, pts: number | null, oppPts: number | null, spread: number | null = null, type = "REG"): TeamGameLine => ({ gameId: `2026_${week}_${opp}`, week, type, opp, home: true, pts, oppPts, spread, eloAfter: null });
 const team = (abbr: string, games: TeamGameLine[]): TeamView => ({
@@ -132,4 +132,18 @@ test("on real nflverse rows: standings from the season read, byes, and the week 
   const days = byDay(core.matchups, (ms) => new Date(ms).toISOString().slice(0, 10));
   assert.equal(days.reduce((s, d) => s + d.games.length, 0), core.matchups.length);
   assert.equal(playoffPicture(core.teams).every((p) => p.seeds.length === 7), true);
+});
+
+test("the week so far: favourites' wins among finished games with a favourite; toss-ups and unplayed games kept apart (2026-12-07)", () => {
+  const g = (home: string, away: string, p: number | null, hs: number | null, as: number | null) => ({ home: { team: home }, away: { team: away }, market: { home: p, spread: null, total: null, homeMl: null, awayMl: null }, played: hs != null, homeScore: hs, awayScore: as }) as never;
+  const w = weekFavourites([
+    g("CLE", "CIN", 0.25, 27, 10), // CIN favoured at 75%, CLE won: an upset
+    g("ATL", "DET", 0.27, 12, 20), // DET favoured, DET won
+    g("LA", "KC", 0.505, 10, 17), // no clear favourite: not counted
+    g("SEA", "DAL", 0.7, null, null), // still to play
+  ], []);
+  assert.equal(w.games, 2);
+  assert.equal(w.won, 1);
+  assert.deepEqual(w.upsets, [{ winner: "CLE", favourite: "CIN", chance: 0.75 }]);
+  assert.equal(w.toPlay, 1);
 });

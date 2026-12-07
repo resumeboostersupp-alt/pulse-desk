@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { DfsSalaries } from "@/components/dfs-salaries";
 import { Fold } from "@/components/ui/fold";
+import { AnswerLine } from "@/components/ui/answer-line";
+import { nyTime } from "@/lib/feed-freshness";
 import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
 import { loadSportsSlateView, type FavScore, type FavTally, type NhlPrices, type NhlWeekGame, type SlateGame, type SportsSlateView } from "@/lib/sports-slate.functions";
@@ -82,6 +84,24 @@ function NhlWeek({ view }: { view: SportsSlateView }) {
     else days.push({ day, games: [g] });
   }
   const season = inSeason("NHL", view.now);
+  // Days whose games are all over go into one fold at the foot (tabs upgrade 2026-12-07): the week leads with what is
+  // still to play, and yesterday's finals with no stored price said nothing up top.
+  const done = (d: { games: NhlWeekGame[] }) => d.games.every((g) => nhlFinal(g));
+  const ahead = days.filter((d) => !done(d));
+  const past = days.filter(done);
+  // The oldest stored price on a game still to play: the collector reads Kalshi's long list in stretches, so a price
+  // can be hours older than the list's newest read, and the line above said "read 3 min ago" while rows said 3 hours.
+  const upcoming = shown.filter((g) => !nhlFinal(g));
+  const seen = (venue: "kalshi" | "polymarket") => upcoming.map((g) => Date.parse(view.nhlPrices[g.id]?.[venue]?.seenAt ?? "")).filter(Number.isFinite);
+  const oldest = (venue: "kalshi" | "polymarket") => (seen(venue).length ? Math.min(...seen(venue)) : null);
+  const dayBlock = (d: { day: string; games: NhlWeekGame[] }) => (
+    <div key={d.day} className="mt-2">
+      <p className="text-xs font-medium uppercase tracking-wider text-muted" suppressHydrationWarning>{d.day}</p>
+      <ul>
+        {d.games.map((g) => <NhlRow key={g.id} g={g} p={view.nhlPrices[g.id]} record={view.record} />)}
+      </ul>
+    </div>
+  );
   return (
     <section className="rounded-xl border border-border bg-surface px-4 py-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -89,7 +109,9 @@ function NhlWeek({ view }: { view: SportsSlateView }) {
         <Pill tone="muted" dot>exchange price, not a model</Pill>
       </div>
       <p className="text-xs text-muted" suppressHydrationWarning>
-        Schedule and scores from the NHL's own site <ReadAt at={view.nhl.readAt} every="30 min" />; times in your time zone. Prices are the site's stored Kalshi and Polymarket prices <ReadAt at={view.pricesAt} every="30 min" />.
+        Schedule and scores from the NHL's own site <ReadAt at={view.nhl.readAt} every="30 min" />; times in your time zone. Prices are the site's stored Kalshi and Polymarket prices; each game says when its own price was stored
+        {oldest("kalshi") != null ? `, the oldest Kalshi one at ${nyTime(oldest("kalshi"))}` : ""}
+        {oldest("polymarket") != null ? `, the oldest Polymarket one at ${nyTime(oldest("polymarket"))}` : ""}.
       </p>
       {view.nhl.note && <p className="mt-1 text-xs text-down">{view.nhl.note}</p>}
       {!view.nhl.data ? (
@@ -98,14 +120,12 @@ function NhlWeek({ view }: { view: SportsSlateView }) {
         <p className="mt-2 text-sm text-muted">{season === false ? "The NHL is in its off-season: no games are scheduled this week." : "No NHL games are scheduled in this week (a break in the schedule)."}</p>
       ) : (
         <div className="mt-1">
-          {days.map((d) => (
-            <div key={d.day} className="mt-2">
-              <p className="text-xs font-medium uppercase tracking-wider text-muted" suppressHydrationWarning>{d.day}</p>
-              <ul>
-                {d.games.map((g) => <NhlRow key={g.id} g={g} p={view.nhlPrices[g.id]} record={view.record} />)}
-              </ul>
-            </div>
-          ))}
+          {ahead.map(dayBlock)}
+          {past.length > 0 && (
+            <Fold summary="Earlier this week" hint={`${past.reduce((n, d) => n + d.games.length, 0)} finished games, with the favourite where a price was stored`} className="mt-3 rounded-xl border border-border">
+              {past.map(dayBlock)}
+            </Fold>
+          )}
         </div>
       )}
     </section>
@@ -251,6 +271,48 @@ function RecordCard({ view }: { view: SportsSlateView }) {
   );
 }
 
+/**
+ * The tab's lead (tabs upgrade 2026-12-07): no direction (no sports model, and the favourites' record starts on
+ * 2026-12-08 with no pass or fail), then the clearest favourites still to play in the next two days, by price.
+ */
+function SportsLead({ view }: { view: SportsSlateView }) {
+  const soon = (view.nhl.data?.games ?? [])
+    .filter((g) => !nhlFinal(g) && !nhlLive(g) && Date.parse(g.start) - view.now < 48 * 3600000)
+    .map((g) => {
+      const best = bestPrice(view.nhlPrices[g.id]);
+      if (!best || best.home === 0.5) return null;
+      const fav = best.home > 0.5 ? g.home : g.away;
+      return { g, fav, p: Math.max(best.home, 1 - best.home), venue: best.venue, seenAt: best.seenAt };
+    })
+    .filter((x): x is NonNullable<typeof x> => x != null)
+    .sort((a, b) => b.p - a.p || a.g.start.localeCompare(b.g.start))
+    .slice(0, 3);
+  const r = view.record;
+  return (
+    <AnswerLine
+      className="mt-3"
+      trust="untested"
+      sentence={`Each price is the exchanges' chance that side wins; this site has no model for these sports. ${r ? `${recordLine(r.kalshi, "Kalshi")}.` : ""}`}
+      source="Kalshi and Polymarket stored prices; NHL schedule from nhl.com"
+      asOf={view.nhl.readAt ? nyTime(Date.parse(view.nhl.readAt)) : null}
+      extra={
+        soon.length ? (
+          <>
+            <span className="font-medium text-fg">Clearest NHL favourites in the next two days</span>:{" "}
+            {soon.map((x, i) => (
+              <span key={x.g.id} suppressHydrationWarning>
+                {i ? "; " : ""}
+                {x.fav.place} {x.fav.common} {pct(x.p)} ({x.venue}, stored {nyTime(Date.parse(x.seenAt ?? ""))})
+              </span>
+            ))}
+            . The price is the chance, so even the clearest favourite here is priced to lose some of the time.
+          </>
+        ) : null
+      }
+    />
+  );
+}
+
 /** The Other sports tab: who is favoured in each game, with the exchanges' own record as the measure of trust. */
 export function SportsSlate() {
   const fetchView = useServerFn(loadSportsSlateView);
@@ -274,6 +336,7 @@ export function SportsSlate() {
         <p className="mt-2 max-w-3xl text-sm text-muted">
           Each game leads with the exchanges' favourite and its price: the crowd's chance that side wins. This site has no model of its own for these sports, so nothing here is a pick. How far to trust a favourite is the exchanges' own record, which the site keeps for NHL games from 2026-12-08. NFL games have their own tab.
         </p>
+        <SportsLead view={view} />
       </section>
       <NhlWeek view={view} />
       <RecordCard view={view} />

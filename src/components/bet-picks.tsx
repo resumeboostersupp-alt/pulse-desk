@@ -55,8 +55,8 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   if (board === undefined)
     return (
       <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-        <Panel label="Who to pick">
-          <Status kind="loading">Working out the likeliest winners…</Status>
+        <Panel label="The crowd's favourites">
+          <Status kind="loading">Working out the crowd's favourites…</Status>
         </Panel>
         <BetWrong key="wrong" only={only} />
       </section>
@@ -74,9 +74,9 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   const marks = typeof board.marks === "number" && Number.isFinite(board.marks) ? board.marks : null;
   return (
     <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
-      <Panel tone="accent" label="Who to pick">
-        <PanelHeader tone="accent" eyebrow="Who to pick" title="The likeliest winners, closing within a month">
-          The most traded questions with a clear favourite (60 to 95 in 100), surest first.
+      <Panel tone="accent" label="The crowd's favourites">
+        <PanelHeader tone="accent" eyebrow="The crowd's favourites" title="The likeliest winners by the price, closing within a month">
+          The most traded questions with a clear favourite (60 to 95 in 100), surest first. The favourite is the exchange's price, not a pick by this site: no test of picking favourites has passed here.
         </PanelHeader>
         {winners.length === 0 ? (
           <Status kind="empty">No heavily traded question closing within a month has a clear favourite right now.</Status>
@@ -98,7 +98,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                     <span className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
                         <span className="block text-sm text-muted">{w.title}</span>
-                        <span className="mt-0.5 block text-lg font-semibold leading-snug group-hover:text-primary">Pick: {p.pick.label}</span>
+                        <span className="mt-0.5 block text-lg font-semibold leading-snug group-hover:text-primary">Favourite: {p.pick.label}</span>
                         <span className="mt-0.5 block text-[13px] text-muted" suppressHydrationWarning>
                           {only ? "" : `${VENUE[w.venue]} · `}{closes(w.closesAt)}
                         </span>
@@ -109,7 +109,9 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                       <Pill tone={tier.tone} dot title={`${TIER_MEANING[p.tier]} Here: ${p.why.join("; ")}.`}>
                         {tier.label}
                       </Pill>
-                      {p.spread != null && p.evidence.some((e) => e.kind === "quote" && e.firmness === "firm") && <Pill>Firm quote</Pill>}
+                      {/* "Firm quote" beside "Thin or stale quote" read as a contradiction (tabs upgrade 2026-12-07): the narrow spread is
+                         only shown when the tier does not already say the quote is stored or loose. */}
+                      {p.tier !== "thin or stale" && p.spread != null && p.evidence.some((e) => e.kind === "quote" && e.firmness === "firm") && <Pill>Firm quote</Pill>}
                       {sources.map((x) => (
                         <span key={x.id} className="font-mono" suppressHydrationWarning>
                           {x.source}: {pts(x.chance as number)}{x.asOf ? ` (figure from ${stamp(x.asOf)})` : ""}
@@ -131,7 +133,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
           </ul>
         )}
         <p className="border-t border-border px-4 py-3 text-sm text-muted sm:px-5">
-          The return is what a dollar earns, after the fee (Polymarket's at its highest listed rate), if the pick is right; it is not what to expect.
+          The return is what a dollar earns, after {only === "kalshi" ? "Kalshi's taker fee" : only === "polymarket" ? "Polymarket's fee at its highest listed rate" : "each exchange's taker fee (Polymarket's at its highest listed rate)"}, if the favourite wins; it is not what to expect.
           {betsBacktest.paid.length === 0 ? ` Buying the likelier side a day before the close did not pay in a test here (${(betsBacktest.kalshi.markets + betsBacktest.polymarket.markets).toLocaleString()} bets, ${betsBacktest.polymarket.from ?? betsBacktest.kalshi.from} to ${betsBacktest.kalshi.to ?? betsBacktest.polymarket.to}): a likely winner is not a bet that pays.` : ""}
         </p>
         <Fold summary="The outside figures behind this board" hint={marks == null ? "the forward record" : `${marks.toLocaleString()} readings since ${board.since ?? "the first"}`} className="border-t border-border">

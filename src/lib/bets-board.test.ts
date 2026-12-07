@@ -86,6 +86,23 @@ test("lead lists: movers need two points and $500; new means opened in 3 days; c
   assert.ok(!lead.volume.some((r) => r.id === "PAST"));
 });
 
+test("lead lists (2026-12-07): a 65¢-wide quote is not a mover; closing and most traded set aside 98.5¢/1.5¢ markets and count them", () => {
+  const rows = [
+    bet({ id: "WIDE", changeDay: 0.7, volumeDay: 9000, price: 0.72, bid: 0.05, ask: 0.7 }),
+    bet({ id: "MOVE", changeDay: 0.2, volumeDay: 9000, price: 0.6, bid: 0.59, ask: 0.61 }),
+    bet({ id: "OVER", venue: "polymarket", volumeDay: 900000, price: 0.999, bid: null, ask: null, closesAt: at(2) }),
+    bet({ id: "GONE", venue: "polymarket", volumeDay: 800000, price: 0.001, bid: null, ask: null }),
+    bet({ id: "LIVE", venue: "polymarket", volumeDay: 50000, price: 0.31, closesAt: at(3) }),
+    bet({ id: "EDGE", venue: "polymarket", volumeDay: 40000, price: 0.985 }),
+  ];
+  const lead = leadLists(rows, NOW);
+  assert.deepEqual(lead.movers.map((r) => r.id), ["MOVE"]);
+  assert.deepEqual(lead.closing.map((r) => r.id), ["LIVE"]);
+  assert.equal(lead.volume[0].id, "LIVE");
+  assert.ok(!lead.volume.some((r) => ["OVER", "GONE", "EDGE"].includes(r.id)));
+  assert.equal(lead.setAside, 3);
+});
+
 test("filters and counts: spread, dollars, matched on both exchanges (one each), a site model", () => {
   const rows = [
     bet({ id: "K1", bid: 0.4, ask: 0.42, matchKey: "fed cut", category: "Economics", volumeDay: 5000, price: 0.41 }),

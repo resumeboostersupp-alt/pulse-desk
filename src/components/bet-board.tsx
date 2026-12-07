@@ -469,8 +469,24 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
             <LeadList title="Biggest movers" hint="24h move, with volume" rows={board.lead.movers} openId={openId} setOpen={setOpenId} empty="– No market moved two points or more on $500 or more of trading." extra={(r) => <span>24h <span className={`font-mono ${(r.changeDay ?? 0) > 0 ? "text-up" : "text-down"}`}>{pts(r.changeDay)}</span> · 1h <span className="font-mono">{pts(r.changeHour)}</span></span>} />
             <LeadList title="Newly listed" hint="opened in the last 3 days" rows={board.lead.fresh} openId={openId} setOpen={setOpenId} empty="– No market opened in the last 3 days, or the list has not yet stored opening times (filled from the next refresh)." extra={(r) => <span>listed {et(r.listedAt)}</span>} />
             <LeadList title="Closing in the next 24h" hint="most traded first" rows={board.lead.closing} openId={openId} setOpen={setOpenId} empty="– Nothing stored closes in the next 24 hours." extra={(r) => <span>closes {et(r.closesAt)}</span>} />
-            <LeadList title="Highest volume" hint="24h, in dollars" rows={board.lead.volume} openId={openId} setOpen={setOpenId} empty="–" extra={(r) => <span>spread {cents(r.spread, 1)}</span>} />
+            <LeadList title="Highest volume" hint="24h, in dollars" rows={board.lead.volume} openId={openId} setOpen={setOpenId} empty="–" extra={() => null} />
           </div>
+          {(() => {
+            // How old the rows above are: the list is re-read in stretches, so one row can be hours older than the list's
+            // newest read (tabs upgrade 2026-12-07). Said once here rather than left to the small print on each row.
+            const lead = [...board.lead.movers, ...board.lead.fresh, ...board.lead.closing, ...board.lead.volume];
+            const seen = lead.map((r) => Date.parse(r.seenAt ?? "")).filter(Number.isFinite);
+            const aside = Number(board.lead.setAside) || 0;
+            if (!seen.length && !aside) return null;
+            const oldest = seen.length ? new Date(Math.min(...seen)).toISOString() : null;
+            const newest = seen.length ? new Date(Math.max(...seen)).toISOString() : null;
+            return (
+              <p className="px-1 text-xs text-muted" suppressHydrationWarning>
+                {oldest && newest ? `The quotes in these four lists were stored between ${et(oldest)} and ${et(newest)}; press a market for its live quote. ` : ""}
+                {aside > 0 ? `${aside.toLocaleString("en-US")} open ${aside === 1 ? "market is" : "markets are"} left out of "Closing" and "Highest volume" because the price is 1.5¢ or less or 98.5¢ or more: usually a game already over and waiting to settle. They are still in the full list below.` : ""}
+              </p>
+            );
+          })()}
           {venue !== "both" && <div className="rounded-xl border border-border px-3 py-2 sm:px-4">
             <p className="text-sm font-semibold">The site's tested picks</p>
             {board.picks.rows.length ? (
@@ -562,7 +578,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           <Fold inset className="mt-3" summary="How this board works" hint="where each figure comes from">
             <div className="space-y-2 text-xs text-muted">
               <p>Every quote is {name}'s own, from the list this site stores every half hour (the time is on each line); the opened market adds what {name} answers at that moment. Volume is the last 24 hours: Kalshi counts contracts, shown beside their value at the price; Polymarket counts dollars. "–" means the figure is missing.</p>
-              <p>Biggest movers: the day's move by {name}'s own figure, at least {board.rule.moverMin * 100} points, on at least ${board.rule.moverMinDollars} of trading, leaving out questions all but decided (3¢ or less, 97¢ or more); the hour's move is Polymarket's own figure (Kalshi gives none). Newly listed: opened for trading in the last {board.rule.newHours} hours. Filters: closing within {board.rule.closingHours} hours; a spread of {board.rule.maxSpread * 100}¢ or less; ${board.rule.minDollarsDay.toLocaleString("en-US")} or more traded in a day; a market on the other exchange whose question and outcome match word for word; a site model (an outside source wrote a chance for it in the last 2 days, tested or not).</p>
+              <p>Biggest movers: the day's move by {name}'s own figure, at least {board.rule.moverMin * 100} points, on at least ${board.rule.moverMinDollars} of trading, leaving out questions all but decided (3¢ or less, 97¢ or more) and quotes more than 10¢ wide; the hour's move is Polymarket's own figure (Kalshi gives none). Newly listed: opened for trading in the last {board.rule.newHours} hours. Closing and Highest volume leave out markets priced 1.5¢ or less or 98.5¢ or more. Filters: closing within {board.rule.closingHours} hours; a spread of {board.rule.maxSpread * 100}¢ or less; ${board.rule.minDollarsDay.toLocaleString("en-US")} or more traded in a day; a market on the other exchange whose question and outcome match word for word; a site model (an outside source wrote a chance for it in the last 2 days, tested or not).</p>
               <p>Spread after fees is buying one Yes at the ask and selling it back at the bid with a one-contract taker fee each way. The gap to the other exchange holds both sides at the asking prices with a fee on each leg; the two exchanges' rules may differ, so a gap may not be the same bet.</p>
               <p>"Markets at this price came true N in 100" is descriptive: {venue === "kalshi" ? "the archive calibration atlas (register 2026-12-02-archive-calibration-atlas), Kalshi markets priced a day before close, every subject pooled" : "the site's accuracy audit (register 2026-12-01-accuracy-audit), Polymarket questions priced a day before close"}. It is shown as context and used in no score.</p>
               <p>Search keeps markets whose question, outcome, category or id hold every word typed. "Closes within" and "Traded in 24h" narrow the list; paging reaches every market they keep. The gap after fees is holding Yes on one exchange and No on the other at the asking prices with a one-contract taker fee on each leg; the match is word for word on question and outcome, and the two exchanges' settlement rules are not compared.</p>

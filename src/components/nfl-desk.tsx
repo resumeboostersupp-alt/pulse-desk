@@ -13,7 +13,8 @@ import { MARKET_RECORD, NflAnswer, shortAnswer } from "@/components/nfl-answer";
 import { NflGamePage } from "@/components/nfl-game";
 import { NflStandings } from "@/components/nfl-standings";
 import { Pill } from "@/components/ui/pill";
-import { byDay, byeTeams } from "@/lib/nfl-standings";
+import { byDay, byeTeams, weekFavourites } from "@/lib/nfl-standings";
+import { nyTime } from "@/lib/feed-freshness";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -533,7 +534,20 @@ export function NflDesk() {
           trust={MODEL_PASSED ? "passed" : "no edge"}
           sentence={<>Each card leads with the betting market's favourite and its chance, because nothing this site has built beats the market yet. {MODEL_PASSED ? nflGameResults.headline : "Our own models are shown underneath as \"being tested\" or \"lost to the market\", never as picks."}</>}
           source="the exchanges' prices and the site's game model"
-          asOf={core ? `${core.season} week ${core.week}` : null}
+          // A time, not a week number (tabs upgrade 2026-12-07): when the stored exchange prices were read, else the schedule.
+          asOf={view.exchanges.readAt ? nyTime(Date.parse(view.exchanges.readAt)) : view.core.readAt ? nyTime(Date.parse(view.core.readAt)) : null}
+          extra={(() => {
+            if (!core) return null;
+            const w = weekFavourites(core.matchups, nflGameResults.reliability.market);
+            if (!w.games) return null;
+            return (
+              <>
+                <span className="font-medium text-fg">Week {core.week} so far</span>: the market's favourite won {w.won} of {w.games} finished games
+                {w.upsets.length ? ` (upsets: ${w.upsets.map((u) => `${u.winner} over ${u.favourite}, priced ${Math.round(u.chance * 100)}%`).join("; ")})` : ""}
+                {w.toPlay ? `; ${w.toPlay} still to play` : ""}. Across {`${nflGameResults.test[0]}–${nflGameResults.test[1]}`} the favourite won {Math.round((MARKET_RECORD.games ? MARKET_RECORD.won / MARKET_RECORD.games : 0) * 100)}% of games, so one week says little.
+              </>
+            );
+          })()}
         />
         {[view.core.note, view.weather.note, view.exchanges.note].filter(Boolean).map((n) => (
           <p key={n!} className="mt-1 text-xs text-down">{n}</p>

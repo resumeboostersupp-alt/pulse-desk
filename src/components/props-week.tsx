@@ -2,6 +2,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
+import { AnswerLine } from "@/components/ui/answer-line";
+import { nyTime } from "@/lib/feed-freshness";
 import { ReadAt } from "@/components/ui/read-at";
 import { PROP_INFO } from "@/lib/props";
 import { shownGapPts } from "@/lib/desk-figures";
@@ -215,6 +217,20 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
     });
   }, [rows, stat, sort]);
   const stats = [...new Set(rows.map((r) => r.stat))];
+  // The Book column is shown only when the collector stored at least one sportsbook line at a listed number (tabs
+  // upgrade 2026-12-07: a column of dashes said nothing).
+  const hasBook = rows.some((r) => !!r.ctx.book);
+  // Biggest usage changes: last three games against the season, in share points, largest either way first. A fact
+  // about past games, not a projection; one line per player (his first listed stat).
+  const usageMoves = (() => {
+    const seen = new Set<string>();
+    return rows
+      .map((r) => ({ r, gap: trendGap(shareOf(r)) }))
+      .filter((x): x is { r: Row; gap: number } => ok(x.gap))
+      .sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap) || a.r.player.localeCompare(b.r.player))
+      .filter((x) => (seen.has(x.r.player) ? false : (seen.add(x.r.player), true)))
+      .slice(0, 5);
+  })();
   const agreeing = rows.filter((r) => r.ctx.side).length;
   const head = (key: SortKey, text: string, title?: string, right = true) => (
     <th className={`px-2 py-2 font-medium ${right ? "text-right" : ""}`} title={title} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
@@ -238,7 +254,30 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
         <p className="mt-2 max-w-3xl text-sm text-muted">
           The exchange's price on each player's line nearest even money, beside his usage lately, the opponent's defense against his position, kickoff weather and injuries. No line here is a pick.
         </p>
-        <ul className="mt-3 space-y-1 text-sm">
+        <AnswerLine
+          className="mt-3"
+          trust="no edge"
+          sentence={`Read each line's price as the exchange's chance. The site's own projection scored worse than it on ${propsResults.headToHead.n.toLocaleString("en-US")} settled lines, and the other three props tests have not reached a verdict, so nothing here is a call.`}
+          source="Kalshi player lines; usage from nflverse"
+          asOf={board?.readAt ? nyTime(Date.parse(board.readAt)) : null}
+          extra={
+            usageMoves.length ? (
+              <>
+                <span className="font-medium text-fg">Biggest usage changes, last 3 games against the season</span>
+                {view?.usageReadAt ? ` (nflverse, read ${nyTime(Date.parse(view.usageReadAt))}${view.usageWeek ? `, through week ${view.usageWeek}` : ""})` : ""}:{" "}
+                {usageMoves.map(({ r, gap }, i) => (
+                  <span key={`${r.player}-${r.stat}`}>
+                    {i ? "; " : ""}
+                    {r.player} ({r.ctx.team ?? "–"}) {SHARE_FOR[r.stat] === "tShare" ? "target" : "carry"} share {pct(shareOf(r)?.last3)} against {pct(shareOf(r)?.season)} ({gap > 0 ? "+" : "−"}{Math.abs(Math.round(gap * 100))} pts)
+                  </span>
+                ))}
+                . Context only: usage and matchup together are being recorded forward, untested.
+              </>
+            ) : null
+          }
+        />
+        <Fold summary="The four props tests" hint="what each found, in plain words" className="mt-3" inset>
+        <ul className="space-y-1 text-sm">
           <li>
             <span className="font-medium">Site projection: {label.short}.</span> <span className="text-muted">{label.long}</span>
           </li>
@@ -255,6 +294,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
             </span>
           </li>
         </ul>
+        </Fold>
         <p className="mt-3 text-xs text-muted">
           Prices from Kalshi {board?.readAt ? <ReadAt at={board.readAt} every="10 min" /> : "–"}. Usage and defenses from nflverse {view?.usageReadAt ? <ReadAt at={view.usageReadAt} every="12 hours" /> : "–"}
           {view?.usageWeek ? ` (through week ${view.usageWeek}${view.snapWeek && view.snapWeek !== view.usageWeek ? `; snap counts through week ${view.snapWeek}` : ""})` : ""}. Red-zone touches from this site's box scores{view?.boxThroughWeek ? ` through week ${view.boxThroughWeek}` : " –"}. Schedule and injuries from nflverse {view?.coreReadAt ? <ReadAt at={view.coreReadAt} every="6 hours" /> : "–"}. Kickoff weather from Open-Meteo {view?.weatherReadAt ? <ReadAt at={view.weatherReadAt} every="3 hours" /> : "–"}. Sportsbook lines only where the props-book collector stored one ({view ? view.book.length : "–"} upcoming).
@@ -311,7 +351,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                   {head("price", "Kalshi", "The middle of the exchange's buy and sell prices for reaching the line, in cents")}
                   {head("proj", "Projection", `The site's season-history model, recalibrated. ${label.short}: never a pick.`)}
                   {head("gap", "Gap", "Projection minus the exchange's price, in points")}
-                  <th className="px-2 py-2 text-right font-medium uppercase tracking-wider" title="The sportsbook's over chance with its margin removed, where the props-book collector stored a line at exactly this number">Book</th>
+                  {hasBook && <th className="px-2 py-2 text-right font-medium uppercase tracking-wider" title="The sportsbook's over chance with its margin removed, where the props-book collector stored a line at exactly this number">Book</th>}
                   {head("rank", "Matchup", "The opponent's rank in this stat given up to the player's position, per game this season; 1st = gave up the most")}
                   {head("trend", "Usage trend", "Target share (carry share for rushing) over the last 3 games against the season")}
                   <th className="px-2 py-2 font-medium uppercase tracking-wider">Context</th>
@@ -337,7 +377,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                         <td className="px-2 py-2 text-right text-primary">{cents(r.crowd)}</td>
                         <td className="px-2 py-2 text-right text-muted" title={label.long}>{r.ours == null ? "–" : pct(r.ours)}<span className="block font-sans text-[10px]">{label.short}</span></td>
                         <td className="px-2 py-2 text-right text-muted">{r.ours == null ? "–" : shownGapPts(r.ours, r.crowd)}</td>
-                        <td className="px-2 py-2 text-right text-muted" title={r.ctx.book ? `Line ${r.ctx.book.line ?? "–"}, over ${r.ctx.book.over ?? "–"}, under ${r.ctx.book.under ?? "–"}` : "No stored sportsbook line at this number"}>{r.ctx.book ? pct(r.ctx.book.book) : "–"}</td>
+                        {hasBook && <td className="px-2 py-2 text-right text-muted" title={r.ctx.book ? `Line ${r.ctx.book.line ?? "–"}, over ${r.ctx.book.over ?? "–"}, under ${r.ctx.book.under ?? "–"}` : "No stored sportsbook line at this number"}>{r.ctx.book ? pct(r.ctx.book.book) : "–"}</td>}
                         <td className="px-2 py-2 text-right">
                           {m ? (
                             <>
@@ -372,7 +412,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                       </tr>
                       {isOpen && (
                         <tr className="border-t border-border bg-bg">
-                          <td colSpan={10} className="p-0 font-sans">
+                          <td colSpan={hasBook ? 10 : 9} className="p-0 font-sans">
                             <PlayerCard row={r} view={view} />
                           </td>
                         </tr>

@@ -171,7 +171,7 @@ export type TestedPicks = {
 export type MarketBoard = {
   venue: string;
   asOf: string | null;
-  lead: { movers: BoardRowOut[]; fresh: BoardRowOut[]; closing: BoardRowOut[]; volume: BoardRowOut[] };
+  lead: { movers: BoardRowOut[]; fresh: BoardRowOut[]; closing: BoardRowOut[]; volume: BoardRowOut[]; /** Open markets set aside from closing and most traded as all but decided (absent from an older server). */ setAside?: number };
   subjects: SubjectCount[];
   rows: BoardRowOut[];
   total: number;
@@ -292,7 +292,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   return {
     venue: both ? "both" : venue,
     asOf: both ? [s.asOf.kalshi, s.asOf.polymarket].filter((x): x is string => !!x).sort()[0] ?? null : s.asOf[venue],
-    lead: { movers: await decorate(lead.movers, s), fresh: await decorate(lead.fresh, s), closing: await decorate(lead.closing, s), volume: await decorate(lead.volume, s) },
+    lead: { movers: await decorate(lead.movers, s), fresh: await decorate(lead.fresh, s), closing: await decorate(lead.closing, s), volume: await decorate(lead.volume, s), setAside: lead.setAside },
     subjects: subjectCounts(mine, now, s.matched, s.modelled),
     rows: await decorate(all.slice(offset, offset + PAGE), s),
     total: all.length,

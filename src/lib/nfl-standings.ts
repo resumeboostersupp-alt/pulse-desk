@@ -216,6 +216,29 @@ export function plainAnswer(m: Pick<Matchup, "home" | "away" | "market" | "playe
   return { favourite, underdog, chance, headline, strength, track: marketTrack(home, bands) };
 }
 
+/**
+ * This week so far (tabs upgrade 2026-12-07): of the finished games where the market had a favourite (52% or more),
+ * how many the favourite won, and the upsets by name. A count of what happened, not a test.
+ */
+export function weekFavourites(games: Array<Pick<Matchup, "home" | "away" | "market" | "played" | "homeScore" | "awayScore">>, bands: MarketBand[]): { games: number; won: number; upsets: Array<{ winner: string; favourite: string; chance: number }>; toPlay: number } {
+  let n = 0, won = 0, toPlay = 0;
+  const upsets: Array<{ winner: string; favourite: string; chance: number }> = [];
+  for (const m of games) {
+    const final = m.played && Number.isFinite(m.homeScore) && Number.isFinite(m.awayScore) && m.homeScore != null && m.awayScore != null;
+    if (!final) {
+      toPlay += 1;
+      continue;
+    }
+    const a = plainAnswer(m, bands);
+    if (!a.favourite || a.chance == null || m.homeScore === m.awayScore) continue;
+    const winner = (m.homeScore as number) > (m.awayScore as number) ? m.home.team : m.away.team;
+    n += 1;
+    if (winner === a.favourite) won += 1;
+    else upsets.push({ winner, favourite: a.favourite, chance: a.chance });
+  }
+  return { games: n, won, upsets: upsets.sort((x, y) => y.chance - x.chance), toPlay };
+}
+
 /** How often the market's favourite won across the whole tested history (bands are home-side chances split at 0.5). */
 export function favouriteRecord(bands: MarketBand[]): { games: number; won: number } {
   let games = 0, won = 0;

@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Bets and sports tabs: plain leads, finished games set aside, fixes",
+    changes: [
+      { kind: "fix", text: "Kalshi, Polymarket and Both exchanges: \"Closing in the next 24h\" and \"Highest volume\" no longer fill up with markets priced 1.5¢ or less or 98.5¢ or more (mostly games already over and waiting to settle); the board says how many it left out, and they are still in the full list. \"Biggest movers\" leaves out quotes more than 10¢ wide, where one stray trade looked like a 70-point move." },
+      { kind: "fix", text: "Kalshi, Polymarket and Both exchanges: the board says how old its quotes are (they are re-read in stretches, so a row can be hours older than the list's newest read), and the \"Highest volume\" rows no longer show the spread twice." },
+      { kind: "fix", text: "Kalshi, Polymarket and Both exchanges: \"Who to pick\" is now \"The crowd's favourites\", each row says \"Favourite\" rather than \"Pick\", since no test of picking favourites has passed. A row no longer shows \"Firm quote\" beside \"Thin or stale quote\", and the fee note names the right exchange (it said Polymarket's fee on the Kalshi tab)." },
+      { kind: "fix", text: "Weather: the station's recent forecast misses counted today, still under way, as a finished day, so a card could say \"22 of the last 21 days\"; only finished days are counted now. The small heading over each day's reading says \"What the record says\" instead of \"Recommendation\"." },
+      { kind: "feature", text: "Weather: a plain answer line at the top (read the price as the crowd's chance; our forecast lost its test against it), with the stations where our forecast and the crowd differ most on the next open day, as context." },
+      { kind: "feature", text: "Politics: a plain answer line at the top with the widest gaps between Kalshi and Polymarket right now. The same person spelled one letter apart on the two exchanges (Gadi Eisenkot and Gadi Eizenkot) is now paired, so the Israel pair shows its front-runner. A question with no outside figure shows one line (the crowd's favourite and its price) instead of three boxes that all said the same thing, and a listed close date that has passed says so." },
+      { kind: "feature", text: "NFL: the answer line gives a time instead of a week number, and counts the week so far: how many finished games the market's favourite won, with the upsets by name." },
+      { kind: "feature", text: "NFL props: a plain answer line at the top (read each price as the exchange's chance; the site's projection did worse), with the five biggest usage changes over the last three games. The four test results are folded under it, and the sportsbook column is hidden when no sportsbook line is stored." },
+      { kind: "feature", text: "Other sports: a plain answer line with the clearest NHL favourites in the next two days and when each price was stored. Finished days fold under \"Earlier this week\", and the line under the heading names the oldest stored price instead of the newest (it said \"read 3 min ago\" while games said 3 hours)." },
+      { kind: "fix", text: "A tie between the crowd's pick and ours no longer reads \"the pick shown on this page is ours\"; it says the rule names one on a tie and that a tie is not evidence either is better." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crypto: a ranking of who is building the most",
     changes: [
       { kind: "feature", text: "The Crypto tab's developer section now ranks the coins by how much work goes into their public code: overall (the coding activity score), commits, people coding, work done (pull requests merged and issues closed), or fastest growing. Each line shows the coin's rank, a bar and the figures behind it, and every row of the table carries its overall rank. It ranks the code, not the price: the registered test found coding activity does not reliably call the price." },

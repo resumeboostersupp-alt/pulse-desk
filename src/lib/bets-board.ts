@@ -114,7 +114,7 @@ export const FILTER_NAMES: Record<BoardFilter, string> = {
   model: "Has a site model",
 };
 /** The filters' thresholds, kept in one place so the page can state them. */
-export const BOARD_RULE = { closingHours: 24, maxSpread: 0.03, minDollarsDay: 1000, moverMin: 0.02, moverMinDollars: 500, /** Movers leave out questions all but decided (price at or beyond 3¢/97¢). */ moverDecided: 0.03, newHours: 72, lead: 6 } as const;
+export const BOARD_RULE = { closingHours: 24, maxSpread: 0.03, minDollarsDay: 1000, moverMin: 0.02, moverMinDollars: 500, /** Movers leave out questions all but decided (price at or beyond 3¢/97¢). */ moverDecided: 0.03, /** A mover's quote wider than this is not a move anyone could trade (tabs upgrade 2026-12-07). */ moverMaxSpread: 0.1, /** The closing and most-traded lists set aside markets priced at or beyond 1.5¢/98.5¢: a game already over, not yet settled. */ settled: 0.015, newHours: 72, lead: 6 } as const;
 
 /** A market can still be traded: a price, and a close in the future (or none given). */
 export const isOpen = (b: Pick<BoardBet, "price" | "closesAt">, now: number) => b.price != null && (hoursTo(b.closesAt, now) ?? 1) > 0;
@@ -153,22 +153,26 @@ export function matchedKeys(rows: Array<Pick<BoardBet, "venue" | "matchKey">>): 
   return new Set([...per].filter(([, m]) => m.get("kalshi") === 1 && m.get("polymarket") === 1).map(([k]) => k));
 }
 
-export type Lead = { movers: BoardBet[]; fresh: BoardBet[]; closing: BoardBet[]; volume: BoardBet[] };
+export type Lead = { movers: BoardBet[]; fresh: BoardBet[]; closing: BoardBet[]; volume: BoardBet[]; /** Open markets set aside from the closing and most-traded lists as all but decided. */ setAside: number };
+
+/** All but decided: the stored price is at or beyond 1.5¢ or 98.5¢ (a game that has ended and not yet settled). */
+export const allButDecided = (b: Pick<BoardBet, "price">): boolean => b.price != null && (b.price <= BOARD_RULE.settled + 1e-9 || b.price >= 1 - BOARD_RULE.settled - 1e-9);
 
 /**
  * The four lists each tab leads with, from open markets only:
  *  - movers: the largest day move (two points or more) on markets trading at least $500 a day, by the exchange's own figure,
- *    leaving out questions all but decided (priced 3¢ or less, or 97¢ or more);
+ *    leaving out questions all but decided (priced 3¢ or less, or 97¢ or more) and quotes wider than 10¢ (a 65¢-wide
+ *    quote "moving" 70 points is a stray trade, not a move);
  *  - fresh: opened for trading in the last three days, newest first;
- *  - closing: closing in the next 24 hours, most traded first;
- *  - volume: most traded in the last day, in dollars.
+ *  - closing: closing in the next 24 hours, most traded first, leaving out markets priced 1.5¢ or less or 98.5¢ or more;
+ *  - volume: most traded in the last day, in dollars, leaving out the same all-but-decided markets.
  * Ties fall back to the id so the lists never depend on the order the database returned.
  */
 export function leadLists(rows: BoardBet[], now: number, n: number = BOARD_RULE.lead): Lead {
   const open = rows.filter((b) => isOpen(b, now));
   const byId = (a: BoardBet, b: BoardBet) => (a.venue + a.id < b.venue + b.id ? -1 : a.venue + a.id > b.venue + b.id ? 1 : 0);
   const movers = open
-    .filter((b) => b.changeDay != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars && b.price != null && b.price > BOARD_RULE.moverDecided && b.price < 1 - BOARD_RULE.moverDecided)
+    .filter((b) => b.changeDay != null && Math.abs(b.changeDay) >= BOARD_RULE.moverMin - 1e-9 && dollarsDay(b) >= BOARD_RULE.moverMinDollars && b.price != null && b.price > BOARD_RULE.moverDecided && b.price < 1 - BOARD_RULE.moverDecided && (spreadOf(b.bid, b.ask) ?? 0) <= BOARD_RULE.moverMaxSpread + 1e-9)
     .sort((a, b) => Math.abs(b.changeDay as number) - Math.abs(a.changeDay as number) || byId(a, b))
     .slice(0, n);
   const fresh = open
@@ -178,12 +182,13 @@ export function leadLists(rows: BoardBet[], now: number, n: number = BOARD_RULE.
     })
     .sort((a, b) => Date.parse(b.listedAt as string) - Date.parse(a.listedAt as string) || byId(a, b))
     .slice(0, n);
-  const closing = open
+  const live = open.filter((b) => !allButDecided(b));
+  const closing = live
     .filter((b) => passes(b, "closing", now, new Set(), new Set()))
     .sort((a, b) => dollarsDay(b) - dollarsDay(a) || byId(a, b))
     .slice(0, n);
-  const volume = [...open].sort((a, b) => dollarsDay(b) - dollarsDay(a) || byId(a, b)).slice(0, n);
-  return { movers, fresh, closing, volume };
+  const volume = [...live].sort((a, b) => dollarsDay(b) - dollarsDay(a) || byId(a, b)).slice(0, n);
+  return { movers, fresh, closing, volume, setAside: open.length - live.length };
 }
 
 /** How many open markets each subject holds, and how many of those pass each filter. */

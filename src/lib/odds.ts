@@ -85,6 +85,51 @@ export function topicWords(title: string): Set<string> {
  * wording and the rules differ. Each event is used once, with the partner it
  * shares the most names with.
  */
+/** True when two words differ by at most one letter added, dropped or changed. */
+function oneEditApart(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {
+      i += 1;
+      j += 1;
+      continue;
+    }
+    edits += 1;
+    if (edits > 1) return false;
+    if (a.length > b.length) i += 1;
+    else if (b.length > a.length) j += 1;
+    else {
+      i += 1;
+      j += 1;
+    }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+/**
+ * The same person spelled two ways by the two venues ("Gadi Eisenkot" on one, "Gadi Eizenkot" on the other; tabs
+ * upgrade 2026-12-07): the same number of words, every word but the last identical, and the last words (five letters
+ * or more) one letter apart. Used only when the exact key finds nothing, and only when exactly one name qualifies.
+ */
+export function spellingTwin(key: string, keys: Iterable<string>): string | null {
+  const words = key.split(" ");
+  const last = words[words.length - 1] ?? "";
+  if (words.length < 2 || last.length < 5) return null;
+  const head = words.slice(0, -1).join(" ");
+  const hits: string[] = [];
+  for (const other of keys) {
+    const w = other.split(" ");
+    if (w.length !== words.length || w.slice(0, -1).join(" ") !== head) continue;
+    const l = w[w.length - 1] ?? "";
+    if (l.length >= 5 && l !== last && oneEditApart(l, last)) hits.push(other);
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+
 export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): FieldMatch[] {
   const found: FieldMatch[] = [];
   for (const k of kalshi) {
@@ -97,7 +142,8 @@ export function matchFields(kalshi: Field[], poly: Field[], minShared = 3): Fiel
       const shared: SharedName[] = [];
       for (const o of p.outcomes) {
         const key = nameKey(o.name);
-        const twin = key && !GENERIC.has(key) ? kNames.get(key) : undefined;
+        const near = key && !GENERIC.has(key) && !kNames.has(key) ? spellingTwin(key, kNames.keys()) : null;
+        const twin = key && !GENERIC.has(key) ? kNames.get(key) ?? (near ? kNames.get(near) : undefined) : undefined;
         if (twin) shared.push({ name: o.name, kalshi: twin.p, poly: o.p, gap: twin.p - o.p });
       }
       if (shared.length >= minShared) found.push({ kalshi: k, poly: p, shared: shared.sort((a, b) => Math.max(b.kalshi, b.poly) - Math.max(a.kalshi, a.poly)) });

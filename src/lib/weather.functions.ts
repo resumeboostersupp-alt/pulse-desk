@@ -125,7 +125,11 @@ async function stationMisses(lat: number, lon: number, station: string, kind: "h
       return byDay;
     });
     const misses: number[] = [];
+    // Today is still running: its "official" figure so far is not the day's figure, and counting it made the page say
+    // "22 of the last 21 days" (tabs upgrade 2026-12-07). Only finished standard-time days are counted.
+    const today = standardDay(stdOffset);
     for (const day of new Set(times.map((stamp) => stamp.slice(0, 10)))) {
+      if (day >= today) continue;
       const seen = official.get(day);
       const cells = perModel.map((byDay) => byDay.get(day));
       if (!seen || cells.some((cell) => !cell || cell.n < 24)) continue;

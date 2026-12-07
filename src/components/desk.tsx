@@ -158,6 +158,7 @@ import { weatherPick } from "@/lib/weather-pick-results";
 import { ReadAt } from "@/components/ui/read-at";
 import { EconomyExtras } from "@/components/economy-extras";
 import { WeatherOutlooks } from "@/components/weather-outlooks";
+import { PoliticsLead, WeatherLead } from "@/components/bet-tab-leads";
 import { CryptoSweep2Card, EconomySweep2Card, FuturesSweep2Card, FxSweep2Card, LiveSweep2Card, MacroSweep2Card, NflSweep2Card, OptionsSweep2Card, PoliticsSweep2Card, StocksSweep2Card, TodaySweep2Card, TrialsSweep2Card, WeatherSweep2Card } from "@/components/free-sweep-2";
 import { BetsStrategy } from "@/components/bets-strategy";
 import { CheapSweepCard, CryptoSweepCard, EconomySweepCard, FuturesSweepCard, FxSweepCard, NflSweepCard, OptionsSweepCard, PoliticsSweepCard, WeatherSweepCard } from "@/components/free-sweep";
@@ -1772,7 +1773,7 @@ function Badge({ tone, children }: { tone: "scored" | "none" | "pending"; childr
 }
 
 /** The recommendation field: what the scored evidence supports, and why. */
-function Recommend({ rec, compact = false }: { rec: Recommendation; compact?: boolean }) {
+function Recommend({ rec, compact = false, label = "Recommendation" }: { rec: Recommendation; compact?: boolean; /** The small heading; the bet tabs say "What the record says" (tabs upgrade 2026-12-07: no advice wording). */ label?: string }) {
   const edge = rec.tone === "act" ? "border-primary/50" : rec.tone === "caution" ? "border-down/50" : "border-border";
   const mark = rec.tone === "act" ? "text-primary" : rec.tone === "caution" ? "text-down" : "text-muted";
   const reasons = (
@@ -1785,7 +1786,7 @@ function Recommend({ rec, compact = false }: { rec: Recommendation; compact?: bo
   return (
     <div className={`${compact ? "mt-2" : "mt-4"} rounded-xl border ${edge} bg-surface-2 ${compact ? "px-3 py-2" : "p-4"}`}>
       <p className="flex flex-wrap items-center gap-2">
-        <span className={`text-xs font-semibold uppercase tracking-wider ${mark}`}>Recommendation</span>
+        <span className={`text-xs font-semibold uppercase tracking-wider ${mark}`}>{label}</span>
         <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold uppercase tracking-wider ${edge} ${mark}`}>{rec.headline}</span>
       </p>
       <p className={`mt-1 ${compact ? "text-sm" : "text-base"}`}>{rec.text}</p>
@@ -4516,6 +4517,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         </div>
         <h1 className="mt-1 text-2xl font-semibold">The next two days' highs and lows: the crowd's odds and ours</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">Each station's temperature ranges, with the crowd's odds next to ours. So far the crowd has been right more often.</p>
+        <WeatherLead cities={cities} />
         <Fold summary="How this works" hint="the model and its score" className="mt-3" inset>
           <p className="text-sm text-muted">
             For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model averages three separate weather models (the American GFS, the European ECMWF and the German ICON), moves that by how far the station's official reading has been from the same blend lately, and spreads it by how much those misses varied.
@@ -4637,6 +4639,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
                   </div>
                   <Recommend
                     compact
+                    label="What the record says"
                     rec={recommendEvent({
                       subject: `${city.place}'s ${city.kind} on ${forecast.day}`,
                       crowdFavorite: crowdTop ? { label: crowdTop.label, p: crowdTop.crowd } : null,
@@ -4692,6 +4695,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
         </Fold>
         <Recommend
           compact
+          label="What the record says"
           rec={{
             headline: "Crowd's price",
             tone: "none",
@@ -4879,7 +4883,7 @@ function PickScore({ group }: { group: string }) {
       )}
       <p className="mt-2 max-w-3xl text-sm text-muted">{pickLine(t)}</p>
       <p className="mt-2 max-w-3xl text-sm">
-        {t && t.differed > 0 && t.oursRightWhenDiffered === t.crowdRightWhenDiffered ? <>Neither pick has the better record here: they are level. The pick shown on this page is <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>.</> : <>Pick with the better record on this page: <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>.</>} <span className="text-muted">{betterPick(group, t).why.replace(/^./, (ch) => ch.toUpperCase())}. Each card shows both: our own call, and this one.</span>
+        {t && t.differed > 0 && t.oursRightWhenDiffered === t.crowdRightWhenDiffered ? <>Neither pick has the better record here: they are level. The site's rule names <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span> on a tie; a tie is not evidence that either is better.</> : <>Pick with the better record on this page: <span className="font-medium text-fg">{betterPick(group, t).side === "ours" ? "ours" : "the crowd's"}</span>.</>} <span className="text-muted">{betterPick(group, t).why.replace(/^./, (ch) => ch.toUpperCase())}. Each card shows both: our own call, and this one.</span>
       </p>
       <Fold summary="How this is counted" className="mt-2" inset>
         {t && t.events > 0 && (
@@ -5018,11 +5022,20 @@ function FieldCard({ field }: { field: Field }) {
         <h3 className="text-sm font-medium">{field.title}</h3>
         <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>
           {field.venue}
-          {field.closes ? ` · closes ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : ""}
+          {/* A listed close already past (Polymarket keeps trading some questions after their first end date; tabs upgrade
+              2026-12-07) is said as such rather than read as a date to come. */}
+          {field.closes && Number.isFinite(Date.parse(field.closes)) ? (Date.parse(field.closes) < Date.now() ? ` · listed close ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} has passed; still trading` : ` · closes ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`) : ""}
           {Number.isFinite(field.volume) && field.volume > 0 ? (field.venue === "Kalshi" ? ` · ${Math.round(field.volume).toLocaleString()} contracts traded in the last day` : ` · $${Math.round(field.volume).toLocaleString()} traded in the last day`) : ""}
         </p>
       </div>
-      {field.crowdPick && field.ourPick && (
+      {field.crowdPick && field.ourPick?.basis === "crowd" && (
+        // No outside source speaks on this question: one line, not three boxes that all name the crowd's favourite (tabs upgrade 2026-12-07).
+        <p className="px-4 pt-3 text-sm">
+          <span className="text-muted">Crowd's favourite:</span> <span className="font-medium">{field.crowdPick.label}</span> <span className="font-mono">{crowdPct(field.crowdPick.chance)}</span>
+          <span className="block text-xs text-muted">No outside source states a chance for this question right now, so this site has no view of its own here.</span>
+        </p>
+      )}
+      {field.crowdPick && field.ourPick && field.ourPick.basis !== "crowd" && (
         <div className="px-4 pt-3">
           <PickPair
             group="Politics"
@@ -5030,15 +5043,13 @@ function FieldCard({ field }: { field: Field }) {
             crowdSub={`${crowdPct(field.crowdPick.chance)} at today's prices`}
             ours={field.ourPick.label}
             oursSub={
-              field.ourPick.basis === "crowd" ? "the crowd's: we have no independent view" : (
-                <>
-                  {field.ourPick.partial ? "the crowd's; checked by " : `${crowdPct(field.ourPick.chance)}, from `}
-                  {field.ourPick.url ? <a href={field.ourPick.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{field.ourPick.source}</a> : field.ourPick.source}
-                </>
-              )
+              <>
+                {field.ourPick.partial ? "the crowd's; checked by " : `${crowdPct(field.ourPick.chance)}, from `}
+                {field.ourPick.url ? <a href={field.ourPick.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{field.ourPick.source}</a> : field.ourPick.source}
+              </>
             }
             differs={!field.ourPick.agrees}
-            note={field.ourPick.basis === "crowd" ? "No outside source states a chance for this question right now, so we have no independent view and show the crowd's pick." : field.ourPick.agrees ? "The outside source and the crowd favour the same outcome. The source has not been shown to beat the crowd here." : "We and the crowd differ: our pick is the outside source's call, whatever today's prices say. One other venue's word has not been shown to beat the crowd here."}
+            note={field.ourPick.agrees ? "The outside source and the crowd favour the same outcome. The source has not been shown to beat the crowd here." : "We and the crowd differ: our pick is the outside source's call, whatever today's prices say. One other venue's word has not been shown to beat the crowd here."}
           />
         </div>
       )}
@@ -5066,6 +5077,7 @@ function PoliticsPage({ data }: { data: Politics | null }) {
         </div>
         <h1 className="mt-1 text-2xl font-semibold">What two markets are paying on the same contests</h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">The busiest political questions on Kalshi and Polymarket, side by side.</p>
+        <PoliticsLead data={data} />
         <Fold summary="How this works" hint="where our pick comes from" className="mt-3" inset>
           <p className="text-sm text-muted">
             The busiest political markets on Kalshi and Polymarket. Where both list at least three of the same names under titles that share words, the prices are set side by side. Each card shows the crowd's pick and ours. Ours is an outside source's (another market, a poll average) where one states a chance for the question; where none does it is the crowd's. This desk has no model of its own for politics.

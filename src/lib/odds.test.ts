@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { impliedMiddle, matchFields, nameKey, withCursor, type Field } from "./odds.ts";
+import { impliedMiddle, matchFields, nameKey, spellingTwin, withCursor, type Field } from "./odds.ts";
 
 test("the middle of a ladder is where the price crosses 50%", () => {
   const middle = impliedMiddle([{ strike: 2.8, p: 0.95 }, { strike: 3.0, p: 0.7 }, { strike: 3.2, p: 0.3 }, { strike: 3.4, p: 0.05 }])!;
@@ -59,4 +59,17 @@ test("M7: Kalshi's place in the list is passed encoded", () => {
   assert.equal(withCursor("/events", "x"), "/events?cursor=x");
   assert.equal(withCursor("/events?limit=200", ""), "/events?limit=200");
   assert.equal(withCursor("/events?limit=200", null), "/events?limit=200");
+});
+
+test("the same person spelled one letter apart on the two venues is paired; a different surname is not (2026-12-07)", () => {
+  const k = [field("Kalshi", "k1", [["Gadi Eisenkot", 0.94], ["Avigdor Lieberman", 0.03], ["Israel Katz", 0.03], ["Yair Lapid", 0.01]], "Who will succeed Netanyahu as Prime Minister of Israel?")];
+  const p = [field("Polymarket", "p1", [["Gadi Eizenkot", 0.92], ["Avigdor Lieberman", 0.01], ["Israel Katz", 0.004], ["Yair Lapid", 0.004]], "Prime Minister of Israel after the next election?")];
+  const m = matchFields(k, p);
+  assert.equal(m.length, 1);
+  const gadi = m[0].shared.find((s) => s.name === "Gadi Eizenkot");
+  assert.ok(gadi, "the one-letter spelling is paired");
+  assert.equal(gadi.kalshi, 0.94);
+  assert.equal(spellingTwin("ann lee", ["ann lea"]), null, "a short surname is never stretched");
+  assert.equal(spellingTwin("john smith", ["jane smith"]), null, "a different first name is a different person");
+  assert.equal(spellingTwin("mark kellys", ["mark kelly", "mark kellyx"]), null, "two near names: neither is taken");
 });
