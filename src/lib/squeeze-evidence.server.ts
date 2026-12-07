@@ -102,7 +102,9 @@ export async function collectSqueezeEvidence(sql: Sql, opts: { now?: Date; budge
   const wantTh = wantedSessions(nowMs, 5);
   const nyseDay = wantTh.find((d) => !th.days.some((x) => x.day === d && x.nyse != null));
   if (nysePaused) notes.push(`NYSE lists paused (refused ${nyseRef!.status})`);
-  else if (nyseDay && nowMs - (state.nyseTriedAt ?? 0) >= HOUR && left() > 8_000) {
+  else if (nyseDay && nowMs - (state.nyseTriedAt ?? 0) < HOUR) notes.push(`NYSE lists ${nyseDay}: next try within the hour`);
+  else if (nyseDay && left() <= 5_000) notes.push(`NYSE lists ${nyseDay}: not enough time left this run`);
+  else if (nyseDay) {
     state.nyseTriedAt = nowMs;
     const got: string[] = [];
     let markets = 0;
