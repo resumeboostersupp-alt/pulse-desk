@@ -633,6 +633,7 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-catalyst-size-forward": { file: null, exportName: null, fields: [], name: "Whether the live catalyst size score, written before each report, ranks the size of the report move better than its parts", read: async () => ({ registerId: "2026-12-07-catalyst-size-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session every stock with an earnings report the next session is written down after the close with its size score, 20-day volatility, past report moves and any options-implied move, and graded on the close after the report. Judged once at 1,500 graded reports or on 2027-12-31; nothing has been judged yet." }) },
+  "2026-12-07-buying-windows-forward": { file: null, exportName: null, fields: [], name: "Whether the windows the Buying windows tab opens beat SPY from their anchor close to their scheduled end", read: async () => ({ registerId: "2026-12-07-buying-windows-forward", verdict: "running", said: "A forward record that fills over time in the database: every window the Buying windows tab opens is written down when it opens, before any outcome, and graded at its scheduled end against SPY over the same sessions; judged at 200 graded windows over 40 opening sessions or on 2027-12-31, and nothing has been judged yet." }) },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */

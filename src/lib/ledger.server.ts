@@ -1178,6 +1178,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     challenge: () => runChallenge(sql),
     // Today's board, alert events and forward scoreboard, from the stores above; at most every 20 minutes (board.server.ts).
     board: async (until) => (await import("@/lib/board.server")).collectBoard(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
+    // Buying windows (buying-windows.server.ts, 2026-12-07): windows from the board's passed signals, re-worked when the board
+    // changes or a session closes; writes and grades register 2026-12-07-buying-windows-forward. Yahoo spark only, shared refusal records.
+    "buying windows": async (until) => (await import("@/lib/buying-windows.server")).collectBuyingWindows(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now() - 2_000)) }),
     // Coin order flow (coin-desk.server.ts): one hourly summary per top coin (OKX taker volume, Coinbase book and
     // candles), written once between :02 and :55 after the hour for register 2026-12-07-crypto-orderflow-forward.
     "coin flow hour": async (until) => (await import("@/lib/coin-desk.server")).collectCoinFlowHour(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),

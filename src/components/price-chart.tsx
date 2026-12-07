@@ -155,6 +155,7 @@ export function PriceChart({
   loading,
   error,
   market,
+  windowZone,
 }: {
   bars: readonly ChartBar[];
   symbol: string;
@@ -169,6 +170,8 @@ export function PriceChart({
   error?: string | null;
   /** The market's id and stream symbol, for the intraday spans. Without it only the daily spans show. */
   market?: { id: string; feed?: string | null } | null;
+  /** A buying window's zone (buying-windows.ts), shaded on the daily spans. A description, not a tested level. */
+  windowZone?: { low: number; past: number; anchor: number; label: string } | null;
 }) {
   const [on, setOn] = useState<Set<OverlayId>>(() => new Set<OverlayId>(["sma20", "sma50", "catalysts"]));
   const [pane, setPane] = useState<PaneId | null>(kind === "crypto" ? "cvd" : null);
@@ -661,6 +664,8 @@ export function PriceChart({
             {drawCandles && <Line dataKey="h" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles && <Line dataKey="l" stroke="transparent" dot={false} activeDot={false} isAnimationActive={false} />}
             {drawCandles ? <Customized component={Candles} /> :<Line dataKey="c" stroke="var(--color-fg)" dot={false} strokeWidth={1.75} isAnimationActive={false} />}
+            {windowZone && !intra && <ReferenceArea y1={windowZone.low} y2={windowZone.past} ifOverflow="extendDomain" fill="var(--color-up)" fillOpacity={0.1} stroke="none" label={{ value: `${windowZone.label}: ${num(windowZone.low, digits)}–${num(windowZone.past, digits)}`, position: "insideTopRight", fontSize: 10, fill: "var(--color-muted)" }} />}
+            {windowZone && !intra && <ReferenceLine y={windowZone.anchor} stroke="var(--color-up)" strokeOpacity={0.6} strokeDasharray="4 3" />}
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.high} stroke="var(--color-up)" strokeDasharray="2 4" label={{ value: `${yearTag} high ${num(hl52.high, digits)}`, position: "insideTopLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("hl52") && hl52 && !intra && <ReferenceLine y={hl52.low} stroke="var(--color-down)" strokeDasharray="2 4" label={{ value: `${yearTag} low ${num(hl52.low, digits)}`, position: "insideBottomLeft", fontSize: 10, fill: "var(--color-muted)" }} />}
             {on.has("pivots") && pivots && (["r2", "r1", "p", "s1", "s2"] as const).map((k) => <ReferenceLine key={k} y={pivots[k]} stroke="#c98a6a" strokeOpacity={k === "p" ? 0.9 : 0.5} strokeDasharray="1 3" label={{ value: `${k.toUpperCase()} ${num(pivots[k], digits)}`, position: "insideRight", fontSize: 9, fill: "var(--color-muted)" }} />)}

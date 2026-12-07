@@ -42,7 +42,7 @@ export const TILT_REFUSAL_KEY = "factor-tilt-refusal";
 export const TILT_WANTED_KEY = "factor-tilt-wanted";
 export const TILT_HOST = "query1.finance.yahoo.com";
 /** Every Yahoo reader's refusal record; one within the day pauses the tilts too. */
-export const YAHOO_REFUSAL_KEYS = [TILT_REFUSAL_KEY, "cheap-refusal", "explosive-board-yahoo-refusal", "explosive-forward-refusal", "breakout-forward-refusal", "exploder-forward-refusal", "picks-refusal", "model-portfolio-refusal", "price-target-refusal"];
+export const YAHOO_REFUSAL_KEYS = [TILT_REFUSAL_KEY, "cheap-refusal", "explosive-board-yahoo-refusal", "explosive-forward-refusal", "breakout-forward-refusal", "exploder-forward-refusal", "picks-refusal", "model-portfolio-refusal", "price-target-refusal", "buying-windows-refusal"];
 const WANTED_CAP = 1500;
 const CHUNK = 20;
 

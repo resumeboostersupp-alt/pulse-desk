@@ -72,6 +72,7 @@ import { levelsWait } from "@/lib/levels-wait-results";
 import { levelsFill } from "@/lib/levels-fill-results";
 import { TodayReadings } from "@/components/today-readings";
 import { BoardTab, ForwardScoreboard } from "@/components/board";
+import { BuyingWindowsTab, BuyingWindowsToday, type WindowZone } from "@/components/buying-windows";
 import { AlertsPoller } from "@/components/alerts-poller";
 import { WATCH_EVENT } from "@/components/watch-star";
 import { BetsPage } from "@/components/bets";
@@ -175,7 +176,7 @@ const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
 
-type Tab = "picks" | "today" | "board" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities";
+type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities";
 
 /** The feeds refresh() loads at start, by name. */
 type FeedKey = "spy" | "btc" | "record" | "pulse" | "screener" | "nfl" | "economy" | "politics" | "macro" | "catalysts" | "context" | "events" | "plays" | "portfolio" | "weather" | "props" | "setups";
@@ -256,6 +257,8 @@ export function Desk() {
   boardRef.current = board;
   const [boardError, setBoardError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Quote | null>(null);
+  // The buying window a card was opened from, so the chart can shade its zone (cleared when another market is opened).
+  const [windowZone, setWindowZone] = useState<{ id: string; zone: WindowZone } | null>(null);
   const [series, setSeries] = useState<Series | null>(null);
   const [seriesError, setSeriesError] = useState<string | null>(null);
   const [news, setNews] = useState<CompanyNews | null>(null);
@@ -563,7 +566,13 @@ export function Desk() {
   };
   const openMarket = (quote: Quote) => {
     setSelected(board?.find((row) => row.id === quote.id) ?? quote);
+    setWindowZone(null);
     setTab("markets");
+  };
+  const openWindow = (symbol: string, name: string | null, kind: string, zone: WindowZone | null) => {
+    const k = (kind === "futures" || kind === "crypto" || kind === "fx" ? kind : "equity") as Quote["kind"];
+    openMarket({ id: symbol, symbol: k === "crypto" ? symbol.replace(/-USD$/, "") : symbol, name: name ?? symbol, kind: k, price: 0, change: 0 });
+    setWindowZone(zone ? { id: symbol, zone } : null);
   };
   const openBreakout = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) =>
     openMarket({ id: m.id, symbol: m.kind === "crypto" ? m.id.replace(/-USD$/, "") : m.id, name: m.name, kind: m.kind, price: 0, change: 0 });
@@ -1003,6 +1012,7 @@ export function Desk() {
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
           />
         )}
+        {tab === "today" && <div className="mt-4"><BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /></div>}
         {tab === "today" && <div className="mt-4"><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></div>}
         {tab === "today" && <div className="mt-4"><CatalystCalendar /></div>}
         {tab === "today" && <div className="mt-4"><TodaySweep2Card /></div>}
@@ -1228,6 +1238,8 @@ export function Desk() {
             }}
           />
           </>
+        ) : tab === "windows" ? (
+          <BuyingWindowsTab onOpen={openWindow} />
         ) : tab === "board" ? (
           <BoardTab onOpen={(symbol, name, kind) => openMarket({ id: symbol, symbol, name: name ?? symbol, kind: kind as Quote["kind"], price: 0, change: 0 })} />
         ) : tab === "report" ? (
@@ -1368,6 +1380,7 @@ export function Desk() {
                       loading={loadingSeries}
                       error={seriesError}
                       market={{ id: selected.id, feed: selected.feed }}
+                      windowZone={windowZone && windowZone.id === selected.id ? windowZone.zone : null}
                     />
                     {series && series.id === selected.id && <p className="mt-1 font-mono text-xs text-muted">Price: <PriceAt asOf={board?.find((q) => q.id === selected.id)?.asOf ?? series.asOf} kind={selected.kind} symbol={selected.id} />{series.timezone ? ` · exchange time zone ${series.timezone}` : ""}{series.badPrints ? ` · ${series.badPrints} bad print${series.badPrints === 1 ? "" : "s"} left out of the history` : ""}{series.unconfirmed?.length ? <span className="text-primary" title="A move of more than 40% in a day with no split or dividend on record is held as unconfirmed until a second read of the source gives the same close."> · unconfirmed: {series.unconfirmed.map((u) => `${new Date(u.t).toISOString().slice(0, 10)} ${u.move > 0 ? "+" : ""}${Math.round(u.move * 100)}%`).join(", ")} (waiting for a second read to agree)</span> : null}</p>}
                     {relWindow && (
@@ -1551,7 +1564,7 @@ function loadWatch(): WatchItem[] {
 const NAV: Array<{ label: string; /** A shorter name where space is tight. */ short?: string; items: Array<{ id: Tab; label: string }> }> = [
   { label: "", items: [{ id: "today", label: "Today" }, { id: "board", label: "Today's board" }] },
   { label: "Prediction markets", short: "Bets", items: [{ id: "kalshi", label: "Kalshi" }, { id: "polymarket", label: "Polymarket" }, { id: "bets", label: "Both exchanges" }] },
-  { label: "Markets", items: [{ id: "live", label: "Live" }, { id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "commodities", label: "Commodities" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
+  { label: "Markets", items: [{ id: "windows", label: "Buying windows" }, { id: "live", label: "Live" }, { id: "equity", label: "Stocks" }, { id: "futures", label: "Futures" }, { id: "commodities", label: "Commodities" }, { id: "crypto", label: "Crypto" }, { id: "fx", label: "Currencies" }, { id: "markets", label: "Chart" }] },
   { label: "Find", items: [{ id: "works", label: "What works" }, { id: "plays", label: "Strongest tenth" }, { id: "holdings", label: "Holdings" }, { id: "challenge", label: "$1K challenge" }, { id: "portfolio", label: "Portfolio" }, { id: "picks", label: "Picks" }, { id: "spikes", label: "Volume spikes" }, { id: "cheap", label: "Under $10" }, { id: "exploder", label: "Explosive stocks & assets" }, { id: "options", label: "Options" }] },
   { label: "Events", items: [{ id: "econ", label: "Economy" }, { id: "politics", label: "Politics" }, { id: "weather", label: "Weather" }, { id: "nfl", label: "NFL" }, { id: "props", label: "NFL props" }, { id: "events", label: "News" }] },
   { label: "Tested, nothing held", short: "Tested", items: [{ id: "screener", label: "Screener" }, { id: "setups", label: "Patterns" }, { id: "macro", label: "Macro tests" }] },
