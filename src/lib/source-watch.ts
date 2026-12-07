@@ -129,6 +129,7 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"] },
   "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
   "halts-state": { source: "Trading halts reader and the daily symbol files (Nasdaq Trader)", rule: "manual", connections: ["nasdaqtrader-halts"], field: "paused" },
+  "squeeze-nyse-refusal": { source: "NYSE Reg SHO threshold lists (squeeze evidence)", rule: "day", connections: ["nyse-regsho"] },
 };
 
 /** The newest time found anywhere in a stored record (ISO strings, or epoch milliseconds under a time-like name). */
@@ -385,6 +386,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:oecd-macro": D4, "feed:imf-portwatch": D4, "feed:jodi-oil": D4,
   // the picker chips' factor tilts, 2026-12-07: one cycle a day (collector step "factor tilts")
   "feed:factor-tilts": D4,
+  // squeeze-v2 evidence (2026-12-07): threshold lists and 20 sessions of FINRA short-sale volume, read each session
+  "feed:squeeze-threshold": D4, "feed:squeeze-shortvol": D4,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

@@ -550,6 +550,23 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
     },
   },
+  "2026-12-07-squeeze-v2-history": {
+    file: "src/lib/squeeze-v2-results.ts",
+    exportName: "squeezeV2History",
+    name: "Whether squeeze-v2 (short-interest change size, days-to-cover change and same-day ignition) gives better-calibrated chances of big moves than squeeze-v1 and the base rate",
+    fields: ["registerId", "status", "verdict", "headline", "targets.*.target", "targets.*.verdict"],
+    read: async () => {
+      const r = (await import("./squeeze-v2-results.ts")).squeezeV2History;
+      if (r.status === "pending") return { registerId: r.registerId, verdict: "running", said: r.headline };
+      const T = ["passed", "did not pass", "too few to tell", "void"];
+      for (const t of r.targets) if (!T.includes(t.verdict)) throw new Error(`squeeze-v2 target verdict "${String(t.verdict)}" is not one of the script's words`);
+      if (r.verdict === "too few to tell") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      if (r.verdict === "void") return { registerId: r.registerId, verdict: "void", said: r.headline };
+      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`squeeze-v2 verdict "${String(r.verdict)}" is not one of the script's words`);
+      return fromUnits(r.registerId, r.verdict !== "did not pass", r.targets.map((t) => ({ label: `squeeze-v2, ${t.target}`, ok: t.verdict === "passed", verdict: t.verdict })), r.headline);
+    },
+  },
+  "2026-12-07-squeeze-v2-forward": { file: null, exportName: null, fields: [], name: "Whether squeeze-v2's chances of +10% within 5 sessions score better than squeeze-v1's on the same live stocks", read: async () => ({ registerId: "2026-12-07-squeeze-v2-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session every stock scored by both versions is written down after the close with v1's and v2's frozen chances, before the next open, and graded 20 sessions later; v2 passes if its Brier score on +10% within 5 sessions beats v1's. Judged at 60 counted sessions or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-squeeze-watch-forward": { file: null, exportName: null, fields: [], name: "Whether stocks on the short squeeze watch reach +10% within 5 sessions more often than the other scored stocks", read: async () => ({ registerId: "2026-12-07-squeeze-watch-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session the scored stocks and the watch list are written down after the close, before the next open, and graded 20 sessions later; judged at 300 watch stock-sessions over 60 counted sessions or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-crypto-orderflow-forward": { file: null, exportName: null, fields: [], name: "Whether hourly order flow (taker buying against selling, and the order book within 1% of the price) tells the next 4 and 24 hours' direction of Bitcoin, Ether and Solana", read: async () => ({ registerId: "2026-12-07-crypto-orderflow-forward", verdict: "running", said: "A forward record that fills over time in the database: from the hour ending 2026-12-07 00:00 UTC each hour's OKX taker volume and Coinbase book imbalance are written down a few minutes after the hour closes, before any outcome, and graded 4 and 24 hours later against a coin flip and against the previous day's move by Brier score. Judged on 2027-03-07; nothing has been judged yet, so the coin pages show order flow as untested context." }) },
   "2026-12-07-after-hours-to-open-history": {

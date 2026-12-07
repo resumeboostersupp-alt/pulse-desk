@@ -1,0 +1,29 @@
+Symbol|Security Name|Market Category|Reg SHO Threshold Flag|Filler|Filler
+ASHR|Xtrackers Harvest CSI 300 China|NYSE Arca|Y||
+BMNZ|Defiance Daily Target 2X Short BMNR ETF|NYSE Arca|Y||
+CGMI|Capital Group Multi-Asset Income ETF|NYSE Arca|Y||
+CWEB|Direxion Daily CSI China Internet Index Bull 2X Shares|NYSE Arca|Y||
+DOG|ProShares Short Dow30|NYSE Arca|Y||
+ERY|Direxion Daily Energy Bear 2X Shares|NYSE Arca|Y||
+ETHT|ProShares Ultra Ether ETF|NYSE Arca|Y||
+FECM|First Eagle Core Municipal ETF|NYSE Arca|Y||
+FMIG|FMI Global Equity ETF|NYSE Arca|Y||
+GMIX|iShares Macro AlphaBeta Active ETF|NYSE Arca|Y||
+GQGG|GQG Global Equity ETF|NYSE Arca|Y||
+HDGE|AdvisorShares Active Bear ETF|NYSE Arca|Y||
+HYNX|T-REX 2X Long SKHY Daily Target ETF|NYSE Arca|Y||
+IRE|Defiance Daily Target 2X Long IREN ETF|NYSE Arca|Y||
+KORU|Direxion Daily MSCI South Korea Bull 3X ETF|NYSE Arca|Y||
+MINO|PIMCO Municipal Income Opportunities Active ETF|NYSE Arca|Y||
+MKTN|Federated Hermes MDT Market Neutral ETF|NYSE Arca|Y||
+MMHI|NYLIM MacKay Muni High Income ETF|NYSE Arca|Y||
+MUZ|Defiance Daily Target 2X Short MU ETF|NYSE Arca|Y||
+NVDB|ProShares Ultra NVDA|NYSE Arca|Y||
+POMG|PRIMECAP Odyssey Discovery ETF|NYSE Arca|Y||
+RIOX|Defiance Daily Target 2X Long RIOT ETF|NYSE Arca|Y||
+SDOW|ProShares UltraPro Short Dow 30|NYSE Arca|Y||
+SOXS|Direxion Daily Semiconductor Bear 3X ETF|NYSE Arca|Y||
+TBF|ProShares Short 20+ Year Treasury ETF|NYSE Arca|Y||
+XYLG|Global X S&P 500 Covered Call & Growth ETF|NYSE Arca|Y||
+YLDS|Harbor Arena Structured Income ETF|NYSE Arca|Y||
+20261204220201

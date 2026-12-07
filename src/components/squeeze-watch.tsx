@@ -3,6 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadSqueezeForStock, loadSqueezeWatchView, type SqueezeLoad, type SqueezeStockLoad, type SqueezeViewRow } from "@/lib/squeeze.functions";
 import { squeezeHistory } from "@/lib/squeeze-results";
+import { squeezeV2History } from "@/lib/squeeze-v2-results";
+import { BADGE_WORDS, PART_KEYS, PART_WORDS, V2_FORWARD_ID, V2_HISTORY_ID, evidenceLines, missingV2, v2Readings, type EvidenceLine, type StageBadge, type V2Facts, type V2Tally } from "@/lib/squeeze-v2";
+import type { SqueezeView } from "@/lib/squeeze.functions";
 import {
   BAND_A_WORDS,
   FRAME,
@@ -42,6 +45,71 @@ const signed = (x: number | null | undefined, d = 0) => (num(x) ? `${x >= 0 ? "+
 const sharesTxt = (x: number | null | undefined) => (!num(x) ? dash : x >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(0)}K` : String(Math.round(x)));
 const priceTxt = (x: number | null | undefined) => (num(x) ? `$${x >= 1 ? x.toFixed(2) : x.toFixed(4)}` : dash);
 const dayOf = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : dash);
+
+// ------------------------------------------------------------------ squeeze-v2 beside v1 (2026-12-07-squeeze-v2-history)
+
+/** The evidence facts of one row, from the stored view (the lines are written here, not stored). */
+function v2FactsOf(r: SqueezeViewRow, sources: SqueezeView["sources"] | null): V2Facts | null {
+  const v = r.v2;
+  if (!v) return null;
+  return {
+    parts: v.p,
+    si: r.si ? { shares: r.si.shares, previous: r.si.previous, daysToCover: r.si.daysToCover, dtcBefore: v.dtcBefore, settlement: r.si.settlement, priorSettlement: v.priorDate } : null,
+    chartDay: r.day,
+    chartSource: v.chart,
+    threshold: v.th,
+    thresholdWhy: sources?.threshold ? "(no list stored for a recent session)" : "(the lists have not been read yet)",
+    shortVol: v.sv,
+    shortVolWhy: sources?.shortVol ? "(fewer than 10 of the last 20 FINRA files hold this stock yet)" : "(the files have not been read yet)",
+    pauses: v.pz,
+    calls: r.inputs.optionsHot == null ? null : { topFifth: r.inputs.optionsHot },
+    catalyst: r.nextCatalyst,
+  };
+}
+
+const V2_PASSED = squeezeV2History.targets.filter((t) => t.verdict === "passed").map((t) => t.target);
+
+function BadgePill({ badge }: { badge: StageBadge | null | undefined }) {
+  if (!badge) return <span className="text-muted" title="A part the badge needs was not read.">{dash}</span>;
+  return (
+    <Pill tone={badge === "IGNITION" ? "up" : badge === "SETUP" ? "accent" : "muted"} dot={badge !== "NONE"} title={BADGE_WORDS[badge]}>
+      {badge === "IGNITION" ? "Ignition" : badge === "SETUP" ? "Setup" : "Neither"}
+    </Pill>
+  );
+}
+
+/** v2's chances: a probability only for the targets whose v2 history test passed; "untested" with the verdict otherwise. */
+function V2Chances({ r, compact = false }: { r: SqueezeViewRow; compact?: boolean }) {
+  const rs = v2Readings(r.v2?.p ?? null, squeezeV2History);
+  const miss = r.v2 ? missingV2(r.v2.p) : ["v2 not built for this row yet"];
+  return (
+    <ul className={compact ? "space-y-0.5" : "space-y-1"}>
+      {rs.map((x) => (
+        <li key={x.target} title={x.kind === "forecast" ? `Squeeze-v2 walk-forward fit (passed, ${V2_HISTORY_ID}).` : `${x.verdict === "pending" ? "Not scored yet" : `v2 ${x.verdict} for this target`}: ${UNTESTED}`}>
+          <span className="text-muted">{x.words}:</span>{" "}
+          {x.kind === "forecast" ? <span className="font-medium">{pct(x.p, 0)} chance</span> : <span className="text-muted">{miss.length && V2_PASSED.includes(x.target) ? `${dash} (not read: ${miss.join(", ")})` : `untested (${x.verdict})`}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function EvidenceTable({ lines }: { lines: EvidenceLine[] }) {
+  return (
+    <table className="w-full text-left text-[11px]">
+      <tbody>
+        {lines.map((l) => (
+          <tr key={l.key} className="border-t border-border align-top">
+            <td className="py-0.5 pr-2 text-muted">{l.label}</td>
+            <td className={`py-0.5 pr-2 ${l.tone === "for" ? "text-up" : l.tone === "missing" ? "text-muted" : ""}`}>{l.value}</td>
+            <td className="py-0.5 pr-2 text-muted">{l.source}{l.asOf ? `, ${l.asOf}` : ""}</td>
+            <td className="py-0.5 text-muted">{l.inScore ? "in v2 score" : "context, untested"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 
 // ------------------------------------------------------------------ one shared read per page
 
@@ -96,6 +164,8 @@ export function SqueezeChips({ symbol, map }: { symbol: string; map: Map<string,
       <span className={num(r.si?.change) ? (r.si!.change! > 0 ? "text-up" : "text-down") : "text-muted"}>SI {signed(r.si?.change)}</span>
       <span className="text-muted" title={MISSING_WHY.borrow}>borrow {dash}</span>
       <StageChips r={r} />
+      {r.v2?.badge && r.v2.badge !== "NONE" && <span title={`Squeeze-v2: ${BADGE_WORDS[r.v2.badge]}`} className={`rounded px-1 font-semibold uppercase ${r.v2.badge === "IGNITION" ? "bg-up/15 text-up" : "bg-primary/10 text-primary"}`}>{r.v2.badge === "IGNITION" ? "ignition" : "setup"}</span>}
+      {r.v2?.th?.on && <span className="text-muted" title={`On a Reg SHO threshold list (${r.v2.th.source}, ${r.v2.th.newest}): persistent fails to deliver. Context, untested.`}>Reg SHO</span>}
       {r.watch && <Pill tone="accent" title={`Setup score ${r.score?.toFixed(1)} (watch at ${WATCH_MIN} or more). ${UNTESTED}`}>squeeze watch</Pill>}
     </div>
   );
@@ -103,8 +173,14 @@ export function SqueezeChips({ symbol, map }: { symbol: string; map: Map<string,
 
 // ------------------------------------------------------------------ the section (both tabs)
 
-const SORTS: Array<[SqueezeSort, string]> = [
-  ["score", "Setup score"],
+type SortKey = SqueezeSort | "v2";
+const v2Key = (r: SqueezeViewRow) => {
+  const x = v2Readings(r.v2?.p ?? null, squeezeV2History).find((y) => y.target === "UP25_10");
+  return x?.p ?? -1;
+};
+const SORTS: Array<[SortKey, string]> = [
+  ["v2", "v2 chance of +25% in 10 sessions"],
+  ["score", "Setup score (v1)"],
   ["dtc", "Days to cover"],
   ["siChange", "Short interest change"],
   ["siPct", "Short interest / shares out"],
@@ -114,11 +190,16 @@ const SORTS: Array<[SqueezeSort, string]> = [
 
 export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) {
   const { load, loading, problem } = useSqueezeView();
-  const [sort, setSort] = useState<SqueezeSort>("score");
+  const [sort, setSort] = useState<SortKey>("score");
+  const [badgeOnly, setBadgeOnly] = useState<"all" | StageBadge>("all");
   const [onlyWatch, setOnlyWatch] = useState(true);
   const view = load?.view ?? null;
   const all = useMemo(() => (view ? view.rows.filter((r) => r.lists.includes(list)) : []), [view, list]);
-  const rows = useMemo(() => sortSqueeze(onlyWatch ? all.filter((r) => r.watch) : all, sort).slice(0, 150), [all, onlyWatch, sort]);
+  const rows = useMemo(() => {
+    const kept = (onlyWatch ? all.filter((r) => r.watch) : all).filter((r) => badgeOnly === "all" || r.v2?.badge === badgeOnly);
+    const sorted = sort === "v2" ? [...kept].sort((a, b) => v2Key(b) - v2Key(a) || (a.s < b.s ? -1 : 1)) : sortSqueeze(kept, sort);
+    return sorted.slice(0, 150);
+  }, [all, onlyWatch, sort, badgeOnly]);
   const passed = squeezeHistory.pairs.filter((p) => p.arm === "A" && p.verdict === "passed").map((p) => p.target);
   return (
     <Panel label="Short squeeze watch">
@@ -135,23 +216,35 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <label className="flex items-center gap-1 text-muted">
                 Sort
-                <select className="min-h-9 rounded-md border border-border bg-bg px-2 text-xs text-fg" value={sort} onChange={(e) => setSort(e.target.value as SqueezeSort)}>
+                <select className="min-h-9 rounded-md border border-border bg-bg px-2 text-xs text-fg" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
                   {SORTS.map(([k, label]) => (
                     <option key={k} value={k}>{label}</option>
                   ))}
                 </select>
               </label>
               <label className="flex min-h-9 items-center gap-1">
-                <input type="checkbox" checked={onlyWatch} onChange={(e) => setOnlyWatch(e.target.checked)} /> On the watch only (setup score {WATCH_MIN}+)
+                <input type="checkbox" checked={onlyWatch} onChange={(e) => setOnlyWatch(e.target.checked)} /> On the v1 watch only (setup score {WATCH_MIN}+)
+              </label>
+              <label className="flex items-center gap-1 text-muted">
+                v2 stage
+                <select className="min-h-9 rounded-md border border-border bg-bg px-2 text-xs text-fg" value={badgeOnly} onChange={(e) => setBadgeOnly(e.target.value as "all" | StageBadge)}>
+                  <option value="all">All</option>
+                  <option value="IGNITION">Ignition (move under way)</option>
+                  <option value="SETUP">Setup (fuel, no move yet)</option>
+                  <option value="NONE">Neither</option>
+                </select>
               </label>
               <AlertSwitches />
             </div>
             <p className="mt-2 text-xs text-muted">
               {all.filter((r) => r.watch).length} on the watch of {all.length} scored or read on this tab's list · FINRA short interest settled {view.siDate ?? dash} (reported figures, first seen here {dayOf(view.siFirstSeen)}) · built {dayOf(view.builtAt)}
             </p>
-            <SqueezeTable rows={rows} list={list} onOpen={onOpen} />
+            <SqueezeTable rows={rows} list={list} onOpen={onOpen} sources={view.sources} />
             <p className="mt-2 text-xs text-muted">
               History (2026-12-07-squeeze-setup-history, {squeezeHistory.verdict}): the setup score's calibrated chance passed for {passed.length ? passed.map((t) => TARGETS.find((x) => x.id === t)?.words).join(", ") : "no target"}; +10% within 5 sessions did not pass. It predicts bigger moves both ways — the −10% chance rises with the score too. A chance shown with "in 100" is a past rate for the band, description only.
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Squeeze-v2 ({V2_HISTORY_ID}, {squeezeV2History.verdict}): {squeezeV2History.status === "scored" ? <>v2 adds the size of the short-interest change, the days-to-cover change and same-day ignition (a breakout on 2x volume, a 10% gap, three up closes) and was judged against v1 on the same stock-dates. Passed for {V2_PASSED.length ? V2_PASSED.map((t) => TARGETS.find((x) => x.id === t)?.words).join(", ") : "no target"}; other targets show "untested".{V2_PASSED.includes("DOWN10_5") ? " It also passed for −10% within 5 sessions: v2 finds stocks about to move a lot, in either direction, not which way." : ""} v1 stays beside it until the v2 forward test is judged.</> : "registered, not scored yet."}
             </p>
           </>
         )}
@@ -164,6 +257,12 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
       </Fold>
       <Fold summary="The forward test" hint={load?.tally ? load.tally.verdict.toLowerCase() : "filling in from 2026-12-07"}>
         <ForwardTally tally={load?.tally ?? null} />
+      </Fold>
+      <Fold summary="Squeeze-v2: what the history test found" hint={`${squeezeV2History.verdict} · against v1 and the base rate`}>
+        <V2Findings />
+      </Fold>
+      <Fold summary="Squeeze-v2 forward test" hint={load?.v2tally ? load.v2tally.verdict.toLowerCase() : "filling in from 2026-12-08"}>
+        <V2ForwardTally tally={load?.v2tally ?? null} />
       </Fold>
     </Panel>
   );
@@ -185,12 +284,12 @@ function AlertSwitches() {
   return <span className="flex flex-wrap gap-2">{box("squeeze-watch")}{box("momentum-confirmed")}</span>;
 }
 
-function SqueezeTable({ rows, list, onOpen }: { rows: SqueezeViewRow[]; list: ListId; onOpen?: Open }) {
+function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[]; list: ListId; onOpen?: Open; sources: SqueezeView["sources"] | null }) {
   if (!rows.length) return <p className="mt-3 text-sm text-muted">No stock on this list is on the squeeze watch this session.</p>;
   const th = "py-1 pr-3 font-medium align-bottom";
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[1100px] text-left text-xs">
+      <table className="w-full min-w-[1320px] text-left text-xs">
         <thead className="text-muted">
           <tr>
             <th className={th} colSpan={2}>Stock</th>
@@ -203,7 +302,8 @@ function SqueezeTable({ rows, list, onOpen }: { rows: SqueezeViewRow[]; list: Li
             {list === "under10" && <th className={th} title="Shares outstanding (SEC) and its change over about a year; share-offering papers (S-1, S-3, 424B) in the last year. Dilution is the #1 risk for cheap stocks.">Shares out · dilution</th>}
             <th className={th}>Stages</th>
             <th className={th} title="Setup score 0–6 (history entry's ARM A); the 100-point stage weights are the builder's table, untested on their own.">Score</th>
-            <th className={th} title="Calibrated chance where the history test passed for the target; else the band's past rate (description).">Chances</th>
+            <th className={th} title="Calibrated chance where the history test passed for the target; else the band's past rate (description).">Chances (v1)</th>
+            <th className={th} title={`Squeeze-v2 (${V2_HISTORY_ID}): the stage badge, v2's chance for each target whose v2 history test passed ("untested" otherwise), and every evidence line with its source and date.`}>Squeeze-v2</th>
             <th className={th}>Next catalyst</th>
           </tr>
         </thead>
@@ -236,6 +336,19 @@ function SqueezeTable({ rows, list, onOpen }: { rows: SqueezeViewRow[]; list: Li
                 <div className="text-muted" title="This site's 100-point table built on the five squeeze stages; points whose data cannot be read (borrow fee, utilization, float) score 0.">{Math.round(r.points)} / 100 pts</div>
               </td>
               <td className="py-1.5 pr-3"><Chances score={r.score} compact /></td>
+              <td className="min-w-[220px] py-1.5 pr-3">
+                <BadgePill badge={r.v2?.badge} />
+                <div className="mt-1"><V2Chances r={r} compact /></div>
+                {(() => {
+                  const f = v2FactsOf(r, sources);
+                  return f ? (
+                    <details className="mt-1">
+                      <summary className="cursor-pointer text-muted">Evidence</summary>
+                      <div className="min-w-[520px]"><EvidenceTable lines={evidenceLines(f)} /></div>
+                    </details>
+                  ) : null;
+                })()}
+              </td>
               <td className="py-1.5 pr-3">{r.nextCatalyst ? `${r.nextCatalyst.what} ${r.nextCatalyst.date}` : dash}</td>
             </tr>
           ))}
@@ -368,6 +481,71 @@ function ForwardTally({ tally }: { tally: WatchTally | null }) {
   );
 }
 
+function V2Findings() {
+  const h = squeezeV2History;
+  if (h.status !== "scored") return <p className="text-muted">{h.headline}</p>;
+  const words = (t: string) => TARGETS.find((x) => x.id === t)?.words ?? t;
+  return (
+    <div className="space-y-2">
+      <p>{h.headline}</p>
+      <p className="text-muted">{h.answer}</p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[860px] text-left text-xs">
+          <thead className="text-muted">
+            <tr>
+              <th className="py-1 pr-3">Target</th>
+              <th className="py-1 pr-3">Brier: v2 · v1 · base rate</th>
+              <th className="py-1 pr-3">Gain vs v1 (t)</th>
+              <th className="py-1 pr-3">Gain vs base (t)</th>
+              <th className="py-1 pr-3">BH p</th>
+              <th className="py-1 pr-3">Calibration slope</th>
+              <th className="py-1 pr-3" title="Mean share of each date's 20 highest-ranked stocks that reached the target (precision), and the share of the date's hits they held (recall).">Top 20 a date: v2 · v1 · all (recall v2 · v1)</th>
+              <th className="py-1 pr-3">Verdict</th>
+            </tr>
+          </thead>
+          <tbody>
+            {h.targets.map((t) => (
+              <tr key={t.target} className="border-t border-border">
+                <td className="py-1 pr-3">{words(t.target)}</td>
+                <td className="py-1 pr-3 tabular-nums">{t.brier.v2?.toFixed(5)} · {t.brier.v1?.toFixed(5)} · {t.brier.base?.toFixed(5)}</td>
+                <td className="py-1 pr-3 tabular-nums">{t.gainV1.mean?.toExponential(1)} ({t.gainV1.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums">{t.gainBase.mean?.toExponential(1)} ({t.gainBase.t ?? dash})</td>
+                <td className="py-1 pr-3 tabular-nums">{t.bhP ?? dash}</td>
+                <td className="py-1 pr-3 tabular-nums">{t.calibration.slope ?? dash}</td>
+                <td className="py-1 pr-3 tabular-nums">{pct(t.top20.v2)} · {pct(t.top20.v1)} · {pct(t.top20.base)} ({pct(t.top20.recallV2)} · {pct(t.top20.recallV1)})</td>
+                <td className="py-1 pr-3" title={t.why}>{t.verdict}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-muted">Calibration of v2's +10% within 5 sessions (ten equal groups by v2's chance; out of sample): {h.targets.find((t) => t.target === "UP10_5")?.calTable.map((c) => `${pct(c.meanP, 0)}→${pct(c.rate, 0)}`).join(" · ")}.{h.targets.find((t) => t.target === "UP10_5")?.verdict === "did not pass" ? " In the upper groups v2's chance ran above what came true, so its calibration slope fell outside the registered range and that target did not pass." : ""}</p>
+      <p className="text-xs text-muted">Stage badge, all {h.coverage.stockDates.toLocaleString("en-US")} stock-dates (description): {h.badges.map((b) => `${b.badge.toLowerCase()} ${b.n.toLocaleString("en-US")} — ${TARGETS.map((t, k) => `${t.words} ${inHundred(b.rates[k])}`).join(", ")}`).join("; ")}.</p>
+      <p className="text-xs text-muted">Parts in the v2 score: {PART_KEYS.map((k) => PART_WORDS[k]).join("; ")}. Shown as context only (no history here, untested): Reg SHO threshold lists, the short-sale volume trend, volatility pauses, call volume. Missing on purpose: {MISSING_WHY.siFloat} {MISSING_WHY.borrow} {MISSING_WHY.utilization} {MISSING_WHY.ftd}</p>
+      <ul className="list-disc pl-5 text-xs text-muted">
+        {h.caveats.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function V2ForwardTally({ tally }: { tally: V2Tally | null }) {
+  if (!tally) return <p className="text-muted">Nothing graded yet. From the 2026-12-08 session, every stock scored by both versions is written down after the close with v1's and v2's frozen chances, and graded 20 sessions later; v2 passes if its +10%-in-5-sessions chances score better than v1's ({V2_FORWARD_ID}). Judged at 60 counted sessions or on 2027-12-31.</p>;
+  return (
+    <div className="space-y-1">
+      <p>{tally.verdict}: {tally.note}</p>
+      <p className="text-muted">{tally.written} sessions written, {tally.graded} graded, {tally.counted} counted.</p>
+      <ul className="text-xs text-muted">
+        {tally.targets.map((t) => (
+          <li key={t.target}>{TARGETS.find((x) => x.id === t.target)?.words}: v2 Brier gain over the session rate {t.gain == null ? dash : t.gain.toExponential(1)} · top 20 by v2 {inHundred(t.top20)} · all scored {inHundred(t.base)}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ the stock page
 
 export function StockSqueezeCard({ symbol }: { symbol: string }) {
@@ -430,7 +608,15 @@ export function StockSqueezeCard({ symbol }: { symbol: string }) {
                 <Pain r={r} />
               </div>
             )}
-            <p className="text-xs text-muted">{UNTESTED} Probabilities appear only for targets whose history test passed (2026-12-07-squeeze-setup-history); everything else is description.</p>
+            <div className="space-y-1 border-t border-border pt-2">
+              <p className="flex flex-wrap items-center gap-2 text-xs font-medium">Squeeze-v2 <BadgePill badge={r.v2?.badge} /> <span className="font-normal text-muted">{r.v2?.badge ? BADGE_WORDS[r.v2.badge] : "a part the badge needs was not read"}</span></p>
+              <V2Chances r={r} />
+              {(() => {
+                const f = v2FactsOf(r, null);
+                return f ? <div className="overflow-x-auto"><EvidenceTable lines={evidenceLines(f)} /></div> : <p className="text-xs text-muted">Squeeze-v2 has not read this stock yet (it is built after each session's close).</p>;
+              })()}
+            </div>
+            <p className="text-xs text-muted">{UNTESTED} Probabilities appear only for targets whose history test passed (2026-12-07-squeeze-setup-history for v1, {V2_HISTORY_ID} for v2); everything else is description.</p>
           </>
         )}
       </div>

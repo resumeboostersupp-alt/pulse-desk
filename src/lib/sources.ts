@@ -86,6 +86,7 @@ export const SOURCES_USED: Array<{ area: string; sources: SourceUse[] }> = [
       { name: "Polymarket politics trade tape (data API v2), data-api.polymarket.com", gives: "The last day's trades of $1,000 or more in the five busiest politics events", feeds: "Politics tab sweep card (context)", limit: "Traders are not named or kept. Not graded against outcomes." },
       { name: "nflverse ESPN Total QBR, github.com", gives: "Each quarterback's QBR per game and over the season", feeds: "NFL tab sweep card (context)", limit: "CC BY 4.0 via nflverse; QBR is ESPN's measure, credited. About 2.5 MB, read twice a day." },
       { name: "Nasdaq Reg SHO threshold list, www.nasdaqtrader.com", gives: "Nasdaq-listed stocks with persistent failures to deliver, and which joined or left since the day before", feeds: "Under $10 tab sweep card (context)", limit: "Regulatory list Nasdaq must publish. Nasdaq-listed stocks only." },
+      { name: "NYSE Reg SHO threshold lists (NYSE, NYSE American, NYSE Arca), www.nyse.com", gives: "NYSE-listed stocks and funds with persistent failures to deliver, each session", feeds: "Squeeze panels on the Explosive and Under $10 tabs and the stock page (squeeze-v2 context, untested, in no score)", limit: "Regulatory lists the exchange must publish; three small files a session, read once after the close." },
     ],
   },
   {

@@ -1123,8 +1123,15 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade explosive board": async (until) => (await import("@/lib/explosive-board.server")).gradeExplosiveBoard(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     // The short squeeze watch (squeeze.server.ts): built from the store only (no host), after the board; writes the
     // forward record 2026-12-07-squeeze-watch-forward once per session and the two squeeze alert kinds.
+    // Squeeze-v2 context feeds (squeeze-evidence.server.ts): NYSE threshold lists (www.nyse.com, one day a run, hourly),
+    // the Nasdaq list copied from the Under $10 sweep's own reader, and 20 sessions of FINRA short-sale volume (one file
+    // a run). Read before the watch so its v2 lines use them; context only, never in a score.
+    "squeeze evidence": async (until) => (await import("@/lib/squeeze-evidence.server")).collectSqueezeEvidence(sql, { budgetMs: Math.max(0, Math.min(12_000, until - Date.now() - 5_000)) }),
     "squeeze watch": async () => (await import("@/lib/squeeze.server")).collectSqueezeWatch(sql),
     "grade squeeze watch": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeWatch(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
+    // Squeeze-v2's forward record (2026-12-07-squeeze-v2-forward), written by "squeeze watch" from 2026-12-08; graded
+    // 20 sessions later through the same Yahoo spark reader.
+    "grade squeeze v2": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV2(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
     // The drivers ensemble's forward record (drivers.server.ts, register 2026-12-07-drivers-ensemble-forward): from the
     // store only, after the board; graded 5 sessions later through the Explosive board's Yahoo spark reader.
     "drivers record": async () => (await import("@/lib/drivers.server")).collectDriversRecord(sql),

@@ -5,6 +5,9 @@
 //
 //   node --max-old-space-size=8192 --experimental-strip-types scripts/backtest-squeeze.mjs
 //
+// Its loaders and walk-forward helpers are exported for scripts/backtest-squeeze-v2.mjs (squeeze-v2 compares itself
+// against v1 fitted by this very code); importing does not run main().
+//
 // Choices the entry left to the script, fixed before any outcome was computed:
 // - Symbols are matched across the FINRA rows, the price files and the calendar after upper-casing and turning '.', '/'
 //   and ' ' into '-'.
@@ -20,9 +23,9 @@ import { nextSession } from "../src/lib/nyse-calendar.ts";
 import * as Q from "../src/lib/squeeze.ts";
 
 const ID = Q.HISTORY_ID;
-const CUTOFF = "2026-12-01";
-const PUBLISH_LAG = 8;
-const MIN_TRAIN_MONTHS = 12;
+export const CUTOFF = "2026-12-01";
+export const PUBLISH_LAG = 8;
+export const MIN_TRAIN_MONTHS = 12;
 const at = (p) => fileURLToPath(new URL(p, import.meta.url));
 const CACHE = at("../data/cache/");
 const SQDIR = `${CACHE}squeeze/`;
@@ -34,7 +37,7 @@ const r6 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e6)
 const r4 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e4) / 1e4);
 const r3 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 1e3) / 1e3);
 const pct = (x, d = 1) => (x == null ? "–" : `${(x * 100).toFixed(d)}%`);
-const norm = (s) => String(s).trim().toUpperCase().replace(/[./ ]/g, "-");
+export const norm = (s) => String(s).trim().toUpperCase().replace(/[./ ]/g, "-");
 
 function guard() {
   const reg = JSON.parse(readFileSync(at("../research/register.json"), "utf8")).entries;
@@ -52,7 +55,7 @@ function guard() {
 
 // ------------------------------------------------------------------ stocks (as H1)
 
-function loadStocks() {
+export function loadStocks() {
   const files = readdirSync(CACHE).filter((f) => f.startsWith("cheap-stocks-yahoo-") && f.endsWith(".json"));
   const out = [];
   for (const f of files) {
@@ -87,7 +90,7 @@ function loadStocks() {
   return { listed: files.length, stocks: out };
 }
 
-const eligible = (s, i) => i >= 61 && s.b.close[i] >= 1 && s.dv20[i] >= 1e6;
+export const eligible = (s, i) => i >= 61 && s.b.close[i] >= 1 && s.dv20[i] >= 1e6;
 const exWithin = (s, i, h) => s.cumEx[Math.min(s.b.close.length, i + h + 1)] - s.cumEx[i + 1] > 0;
 const retH = (s, i, h) => s.b.close[i + h] / s.b.close[i] - 1;
 
@@ -103,7 +106,7 @@ function universeMean(stocks, day, h) {
   return n ? sum / n : null;
 }
 
-function addSessions(day, n) {
+export function addSessions(day, n) {
   let d = day;
   for (let k = 0; k < n; k++) d = nextSession(d);
   return d;
@@ -111,7 +114,7 @@ function addSessions(day, n) {
 
 // ------------------------------------------------------------------ calendar
 
-function loadCalendar(from) {
+export function loadCalendar(from) {
   const out = new Map();
   if (!existsSync(CAL_DIR)) return out;
   for (const f of readdirSync(CAL_DIR)) {
@@ -232,7 +235,7 @@ function buildObs(stocks, reports, cal) {
 // ------------------------------------------------------------------ walk-forward
 
 /** One arm's walk-forward for one target. Returns per-row predictions (NaN where not predicted) and the last fit. */
-function walk(obs, xs, k, months, firstPredIdx) {
+export function walk(obs, xs, k, months, firstPredIdx) {
   const pred = new Float64Array(obs.length).fill(NaN);
   let last = null;
   for (let mi = firstPredIdx; mi < months.length; mi++) {
@@ -246,7 +249,7 @@ function walk(obs, xs, k, months, firstPredIdx) {
   return { pred, last };
 }
 
-function baseWalk(obs, k, months, firstPredIdx) {
+export function baseWalk(obs, k, months, firstPredIdx) {
   const pred = new Float64Array(obs.length).fill(NaN);
   for (let mi = firstPredIdx; mi < months.length; mi++) {
     const M = months[mi];
@@ -263,7 +266,7 @@ function baseWalk(obs, k, months, firstPredIdx) {
   return pred;
 }
 
-function monthlyGains(obs, k, pArm, pRef) {
+export function monthlyGains(obs, k, pArm, pRef) {
   const m = new Map();
   for (let j = 0; j < obs.length; j++) {
     if (!Number.isFinite(pArm[j]) || !Number.isFinite(pRef[j])) continue;
@@ -277,13 +280,13 @@ function monthlyGains(obs, k, pArm, pRef) {
   return [...m.keys()].sort().map((month) => ({ month, v: m.get(month).s / m.get(month).n }));
 }
 
-function halves(series) {
+export function halves(series) {
   const h = Math.floor(series.length / 2);
   const part = (xs) => ({ from: xs[0]?.month ?? null, to: xs[xs.length - 1]?.month ?? null, months: xs.length, mean: Q.meanOf(xs.map((x) => x.v)) });
   return { early: part(series.slice(0, h)), late: part(series.slice(h)) };
 }
 
-function meanScore(obs, k, p, f) {
+export function meanScore(obs, k, p, f) {
   let s = 0;
   let n = 0;
   for (let j = 0; j < obs.length; j++) if (Number.isFinite(p[j])) {

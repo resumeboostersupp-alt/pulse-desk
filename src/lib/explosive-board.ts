@@ -18,6 +18,7 @@ import { readDay, type BreakoutBars } from "./breakout-rules.ts";
 import { explode1d, LABEL } from "./explosive-rules.ts";
 import { addDays, nextSession, previousSession } from "./nyse-calendar.ts";
 import { above20At, rvol2Within5, up5At } from "./squeeze.ts";
+import { brk20At, gap10At, up3At } from "./squeeze-v2.ts";
 
 export type { Ingredient } from "./explosion-ingredients.ts";
 
@@ -269,7 +270,14 @@ export type BarRead = {
 };
 
 /** Chart parts of the squeeze setup (2026-12-07-squeeze-setup-history) and the shorts' VWAP scenarios. */
-export type SqueezeChart = { above20: boolean | null; rvol2in5: boolean | null; up5: boolean | null; vwap: [number | null, number | null, number | null] };
+export type SqueezeChart = {
+  above20: boolean | null;
+  rvol2in5: boolean | null;
+  up5: boolean | null;
+  vwap: [number | null, number | null, number | null];
+  /** Squeeze-v2 ignition parts (2026-12-07-squeeze-v2-history): [close above the 20-session closing high on 2x volume, gap up 10%+, three up closes]. Absent on boards built before v2. */
+  v2?: [boolean | null, boolean | null, boolean | null];
+};
 
 function vwapOf(bars: BreakoutBars, t: number, w: number): number | null {
   if (!bars.volume || t - w + 1 < 0) return null;
@@ -283,7 +291,7 @@ function vwapOf(bars: BreakoutBars, t: number, w: number): number | null {
 }
 
 export function squeezeChart(bars: BreakoutBars, t: number): SqueezeChart {
-  return { above20: above20At(bars.close, t), rvol2in5: rvol2Within5(bars.volume, t), up5: up5At(bars.close, t), vwap: [vwapOf(bars, t, 20), vwapOf(bars, t, 50), vwapOf(bars, t, 100)] };
+  return { above20: above20At(bars.close, t), rvol2in5: rvol2Within5(bars.volume, t), up5: up5At(bars.close, t), vwap: [vwapOf(bars, t, 20), vwapOf(bars, t, 50), vwapOf(bars, t, 100)], v2: [brk20At(bars.close, bars.volume, t), gap10At(bars.open, bars.close, t), up3At(bars.close, t)] };
 }
 
 /** Reads one stock's daily chart for session `day`. Null when the chart has no bar on that day. */

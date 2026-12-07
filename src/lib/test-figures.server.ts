@@ -80,6 +80,7 @@ const FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/catalyst-range-results.ts": () => import("./catalyst-range-results.ts"),
   "src/lib/catalyst-size-results.ts": () => import("./catalyst-size-results.ts"),
   "src/lib/squeeze-results.ts": () => import("./squeeze-results.ts"),
+  "src/lib/squeeze-v2-results.ts": () => import("./squeeze-v2-results.ts"),
   "src/lib/after-hours-results.ts": () => import("./after-hours-results.ts"),
   "src/lib/drivers-results.ts": () => import("./drivers-results.ts"),
   "src/lib/crypto-drivers-results.ts": () => import("./crypto-drivers-results.ts"),
