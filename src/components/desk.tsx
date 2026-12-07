@@ -163,6 +163,8 @@ import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions"
 
 // The exploder study is large and only read when its tab opens (audit L15).
 const OptionsChain = lazy(() => import("@/components/options-chain").then((m) => ({ default: m.OptionsChain })));
+const UnusualOptions = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.UnusualOptions })));
+const OptionsCardPanel = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.OptionsCardPanel })));
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
 const ExplosionRadar = lazy(() => import("@/components/breakout").then((m) => ({ default: m.ExplosionRadar })));
@@ -1164,6 +1166,7 @@ export function Desk() {
           <><BackdropStrip /><CheapStocks /><div className="mt-4"><Suspense fallback={null}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
+            <Suspense fallback={null}><UnusualOptions /></Suspense>
             <BigCallsToday />
             <Suspense fallback={null}><OptionsChain pickable /></Suspense>
             <OptionsActivity />
@@ -1452,6 +1455,7 @@ export function Desk() {
                       </div>
                       <Suspense fallback={null}><OptionsChain symbol={selected.symbol} /></Suspense>
                       <OptionsFlowCard symbol={selected.symbol} />
+                      <Suspense fallback={null}><OptionsCardPanel symbol={selected.symbol} /></Suspense>
                       <OptionsLeanCard symbol={selected.symbol} />
                       <SentimentCard symbol={selected.symbol} />
                       <div className="mb-4">

@@ -166,7 +166,17 @@ export function focusList(awaiting: string[], board: OccBoard | null, extra: str
 
 // ------------------------------------------------------------------ the collector
 
-export type FlowDeps = { fetch?: Fetcher; pauseMs?: number; names?: Map<string, string>; alertSymbols?: string[] };
+export type FlowDeps = { fetch?: Fetcher; pauseMs?: number; names?: Map<string, string>; alertSymbols?: string[]; /** Tests: skip the options round 2 coverage reads. */ noExtras?: boolean };
+
+/** Hands every chain read this pass to the options cards and the unusual-trades detector; a failure there never fails the step. */
+async function takeExtras(sql: Sql, taken: Array<{ symbol: string; chain: NasdaqChain; kind: string }>, now: Date): Promise<string> {
+  if (!taken.length) return "";
+  try {
+    return await (await import("./options-unusual.server.ts")).takeChains(sql, taken, now);
+  } catch (error) {
+    return `options cards failed: ${error instanceof Error ? error.message : "unknown"}`;
+  }
+}
 
 const keepFlag = (f: FlaggedContract): StoredFlag => ({ id: f.id, volume: f.volume, oi: f.openInterest, premium: f.premium, otm: f.otm, daysLeft: f.daysLeft, flags: f.flags, test: isTestCall(f) });
 
@@ -316,7 +326,11 @@ export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?
   }
   const seen = new Set<string>();
   const todo = tasks.filter((t) => (seen.has(`${t.kind}${t.symbol}`) ? false : (seen.add(`${t.kind}${t.symbol}`), true))).slice(0, MAX_PER_PASS);
-  if (!todo.length) {
+  // Options round 2 (options-unusual.server.ts): hot-name snapshots and the coverage rotation, read AFTER the register's
+  // own reads with whatever time is left, by this same reader (same pacing and refusal rules). They never enter the
+  // big-calls day records or the table above.
+  const extras = deps.noExtras ? [] : await (await import("./options-unusual.server.ts")).extraTasks(sql, now, new Set(todo.map((t) => t.symbol)), extra).catch(() => []);
+  if (!todo.length && !extras.length) {
     await refreshQuality(sql, now).catch(() => undefined);
     return sDay || cDay || open ? "options flow: every focus chain is up to date" : "options flow waits for the next session";
   }
@@ -330,7 +344,9 @@ export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?
   let flaggedCount = 0;
   const touched = new Set<string>();
   const pending: Array<{ symbol: string; kind: TodayEntry["kind"]; chain: NasdaqChain; vDay: string }> = [];
-  for (const t of todo) {
+  const taken: Array<{ symbol: string; chain: NasdaqChain; kind: string }> = [];
+  let extraRead = 0;
+  for (const t of [...todo, ...extras]) {
     if (Date.now() >= until) break;
     if (read + failed) await sleep(pause);
     let chain: NasdaqChain | null;
@@ -341,6 +357,7 @@ export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?
         await noteNasdaqRefusal(sql, OWN_REFUSAL_KEY, e.status, now);
         if (sRec) await kvSet(sql, `${DAY_PREFIX}${sRec.day}`, sRec);
         if (cRec) await kvSet(sql, `${DAY_PREFIX}${cRec.day}`, cRec);
+        await takeExtras(sql, taken, now);
         return `options flow stopped: ${e.message} after ${read} read`;
       }
       chain = null;
@@ -352,6 +369,11 @@ export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?
       continue;
     }
     streak = 0;
+    taken.push({ symbol: t.symbol, chain, kind: t.kind });
+    if (t.kind === "rotation" || t.kind === "snapshot") {
+      extraRead++;
+      continue;
+    }
     read++;
     const at = now.toISOString();
     const vDay = t.kind === "session" ? sRec!.day : t.kind === "confirm" ? volumeDay(nowMs) : volumeDay(nowMs);
@@ -421,8 +443,9 @@ export async function collectOptionsFlow(sql: Sql, opts: { now?: Date; budgetMs?
   await kvSet(sql, TODAY_KEY, today);
   await sql`delete from kv where key like ${`${DAY_PREFIX}%`} and at < now() - interval '7 days'`;
   await refreshQuality(sql, now).catch(() => undefined);
-  const left = todo.length - read - failed;
-  return `options flow read ${read} chains${failed ? `, ${failed} not answered` : ""}${flaggedCount ? `, ${flaggedCount} flagged` : ""}${written ? `, wrote ${written} test rows` : ""}${left > 0 ? `, ${left} wait for the next pass` : ""}`;
+  const cards = await takeExtras(sql, taken, now);
+  const left = Math.max(0, todo.length - read) - failed;
+  return `options flow read ${read} chains${extraRead ? ` and ${extraRead} more for coverage` : ""}${failed ? `, ${failed} not answered` : ""}${flaggedCount ? `, ${flaggedCount} flagged` : ""}${written ? `, wrote ${written} test rows` : ""}${left > 0 ? `, ${left} wait for the next pass` : ""}${cards ? `; ${cards}` : ""}`;
 }
 
 /** The previous session's flagged rows with their next-morning verdicts, for the table. */
@@ -651,6 +674,7 @@ export async function loadStockFlow(sql: Sql, symbolIn: string, deps: { fetch?: 
     const summary = summarise(chain, vDay, board?.day === vDay ? (board.unusual ?? []).some((r) => r.symbol === symbol) : null);
     const fresh: SymStore = { readAt: now.toISOString(), day: vDay, kind: "page", summary };
     await kvSet(sql, `${SYM_PREFIX}${symbol}`, fresh);
+    await takeExtras(sql, [{ symbol, chain, kind: "page" }], now);
     return { symbol, stored: fresh, note: null, earnings, next };
   } catch (e) {
     if (e instanceof NasdaqRefused) {

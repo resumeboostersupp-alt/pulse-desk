@@ -441,8 +441,8 @@ export async function probeCboeShape(symbol = "AAPL"): Promise<{ ok: boolean; no
 
 type GradeStage = { days: string[]; todo: string[]; rets: Record<string, Record<string, number | null>> };
 
-/** Daily closes with dates from Yahoo's spark feed, twenty symbols a request, five requests at a time. Throws Refused. */
-export async function sparkSeries(symbols: string[]): Promise<Map<string, Series>> {
+/** Daily closes with dates from Yahoo's spark feed, twenty symbols a request, five requests at a time. Throws Refused. `range` (default 3mo) lets a grader that needs a longer look-back ask for 6mo. */
+export async function sparkSeries(symbols: string[], range: "3mo" | "6mo" = "3mo"): Promise<Map<string, Series>> {
   const out = new Map<string, Series>();
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
@@ -451,7 +451,7 @@ export async function sparkSeries(symbols: string[]): Promise<Map<string, Series
     await Promise.all(
       chunks.slice(i, i + 5).map(async (chunk) => {
         try {
-          const got = await fetchText(`https://${YAHOO_HOST}/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=3mo&interval=1d`, YAHOO_HOST, "application/json", 20_000);
+          const got = await fetchText(`https://${YAHOO_HOST}/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=${range}&interval=1d`, YAHOO_HOST, "application/json", 20_000);
           if (!got) return;
           const data = JSON.parse(got.text) as { spark?: { result?: Array<{ symbol?: string; response?: Array<{ timestamp?: number[]; indicators?: { quote?: Array<{ close?: Array<number | null> }> } }> }> } };
           for (const row of data.spark?.result ?? []) {

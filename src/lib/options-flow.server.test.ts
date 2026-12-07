@@ -66,7 +66,7 @@ test("session read after the close, next-morning check, the test rows, then grad
   const calls: Calls = { urls: [] };
   // Monday 2026-12-07 after the close: the session read.
   const note = await collectOptionsFlow(sql, { now: new Date("2026-12-07T22:00:00Z"), deps: deps(calls, () => json(chainWith(null))) });
-  assert.match(note, /^options flow read 15 chains, \d+ flagged$/);
+  assert.match(note, /^options flow read 15 chains, \d+ flagged(; options cards 15, .*)?$/);
   assert.equal(calls.urls.length, 15);
   assert.match(calls.urls[0], /\/api\/quote\/SOFI\/option-chain\?assetclass=stocks&limit=1000&offset=0&fromdate=all/);
   assert.ok(calls.urls.some((u) => /\/quote\/SPY\/option-chain\?assetclass=etf/.test(u)));

@@ -58,6 +58,9 @@ export const EXPIRY_RULES: ExpiryRule[] = [
   { prefix: "options-live:", why: "A delayed option chain read for a page. Older than 2 days.", by: "options-chain.server.ts" },
   { prefix: "options-oi:", why: "Open interest kept beside a delayed chain. Older than 2 days.", by: "options-chain.server.ts" },
   { prefix: "options-flow-day:", why: "One day's options flow. Older than 7 days.", by: "options-flow.server.ts" },
+  // Options round 2 (2026-12-07): the day's unusual prints across stocks are a page copy; the compact daily readings
+  // that the forward tests and IV rank need are kept for good in estimates ("options-card-day"), not here.
+  { prefix: "options-unusual-day:", why: "One day's unusual option prints across stocks (the Options tab's one read). Older than 7 days.", by: "options-unusual.server.ts" },
   { prefix: "short-interest:", why: "One settlement date's short interest; the newest dates are kept.", by: "short-interest.server.ts" },
   { prefix: "picks-monthly:", why: "Slices of a monthly picks run, removed when the run finishes.", by: "picks.server.ts" },
   { prefix: "exploder-forward-readings:", why: "Working readings of one forward pass, removed when it finishes.", by: "exploder-forward.server.ts" },
@@ -81,6 +84,9 @@ export const KEEP_FAMILIES: Array<{ prefix: string; bound: string }> = [
   { prefix: "sec-form4:", bound: "One key per stock read; overwritten in place." },
   { prefix: "board-quotes:", bound: "One key per board version; overwritten in place." },
   { prefix: "options-flow:", bound: "One key per stock in the options flow list; overwritten in place." },
+  // Options round 2 (2026-12-07): one key per optionable stock on the site's list (about 2,000 at most), each holding a
+  // compact card, today's snapshot volumes and 20 days of busy-contract volumes; whole chains are never kept.
+  { prefix: "options-card:", bound: "One key per optionable stock read (about 2,000 at most); overwritten in place, 20 days of compact volumes inside." },
   // media: grows with every question opened on a bet page (a 6-hour headline count per question), so it is the one
   // family here with no natural ceiling. Kept by the owner's rule; its key count is shown in the Database section, and
   // whether copies older than 30 days may go is an owner question (database health round 2026-12-07).

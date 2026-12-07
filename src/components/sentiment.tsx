@@ -8,6 +8,7 @@ import { Pill } from "@/components/ui/pill";
 import { ReadAt } from "@/components/ui/read-at";
 import { cellText, HEAVY_DTC, LIGHT_DTC, optionsStatus, SENTIMENT_RULE, SENTIMENT_TEST_ID, TWO_FACTORS, UNTESTED, USUAL_MIN_DAYS, type SentimentRow } from "@/lib/sentiment";
 import { matchText } from "@/lib/headline-tone-v2";
+import { OptionsChainReadings } from "@/components/options-unusual";
 import { loadSentimentBadgeSet, loadSentimentCardView, loadSentimentTodayView, type SentimentCardView, type SentimentEvidence, type SentimentSet, type SentimentTodayView } from "@/lib/sentiment.functions";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -152,6 +153,7 @@ export function SentimentCard({ symbol }: { symbol: string }) {
               status={UNTESTED}
             />
           </div>
+          <OptionsChainReadings symbol={symbol} />
           {row.media.readAt && (
             <p className="mt-2 text-xs text-muted">
               Headlines <ReadAt at={row.media.readAt} every="12 hours" />

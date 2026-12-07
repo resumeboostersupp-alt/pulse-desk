@@ -22,6 +22,10 @@ export const STORES: Array<{ id: string; name: string; limitHours: number; kv?: 
   { id: "halts", name: "Trading halts (Nasdaq Trader)", limitHours: 100, kv: "halts-feed" },
   { id: "analyst-insider", name: "Analyst forecasts and insider trades (Nasdaq)", limitHours: 100, kind: "analyst-insider" },
   { id: "options-chains", name: "Option chains (Alpaca, Cboe)", limitHours: 100, kv: "options-chains" },
+  // Options round 2 (2026-12-07): the coverage count is rewritten on every pass that reads a chain; the card rows are
+  // written once per session after the close. Optional until each has been written once.
+  { id: "options-coverage", name: "Option chain coverage and cards (Nasdaq)", limitHours: 100, kv: "options-coverage", optional: true },
+  { id: "options-card-day", name: "Options card daily readings (Nasdaq)", limitHours: 100, kind: "options-card-day", optional: true },
   { id: "premarket", name: "The pre-market scan (Alpaca)", limitHours: 100, kv: "premarket-scan" },
   { id: "short-interest", name: "Short interest (FINRA)", limitHours: 20 * 24, kv: "short-interest-index" },
   { id: "sec-facts", name: "Company filings (SEC)", limitHours: 9 * 24, kvLike: "sec-facts:%", optional: true },

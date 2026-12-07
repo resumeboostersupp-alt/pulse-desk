@@ -1166,6 +1166,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // 25 s and 40 chains a pass; the forward test 2026-12-07-big-calls-forward is written by the same step.
     "options flow": async (until) => (await import("@/lib/options-flow.server")).collectOptionsFlow(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now())) }),
     "grade options flow": async () => (await import("@/lib/options-flow.server")).gradeOptionsFlow(sql),
+    // Options round 2 (options-unusual.server.ts, 2026-12-07): the options flow step above also reads hot-name snapshots
+    // and the coverage rotation and stores each stock's options card and unusual prints; this grades the round's five
+    // forward records (one session of card rows and one cluster list a pass) through Yahoo's spark feed.
+    "grade options cards": async (until) => (await import("@/lib/options-unusual.server")).gradeOptionsCards(sql, { budgetMs: Math.max(0, Math.min(15_000, until - Date.now())) }),
     sentiment: async (until) => (await import("@/lib/sentiment.server")).collectSentiment(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "grade sentiment": async () => (await import("@/lib/sentiment.server")).gradeSentiment(sql),
     // Tone v2 and attention acceleration forward records (sentiment-v2.server.ts, store only), and the market-wide
