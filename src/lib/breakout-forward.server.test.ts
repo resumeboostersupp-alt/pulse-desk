@@ -194,3 +194,24 @@ test("the checklist: the stored row for a listed market, one read for a market o
   const [radar] = await sql<{ value: unknown }>`select value from kv where key = ${RADAR_KEY}`;
   assert.ok(radar);
 });
+
+test("explosive round 3: the finishing run stores each coin's and future's readings (coins with volume, futures without)", async () => {
+  const sql = await memoryDb();
+  const f = feed("2026-12-07");
+  await collectBreakoutForward(sql, { now: new Date("2026-12-07T22:00:00Z"), deps: deps(f.fetch) });
+  const view = await loadBreakoutRadar(sql, Date.parse("2026-12-07T23:00:00Z"));
+  assert.ok(view.assets, "the asset readings are stored with the radar");
+  assert.equal(view.assets!.day, "2026-12-07");
+  const ids = view.assets!.rows.map((r) => r.id).sort();
+  assert.deepEqual(ids, ["BTC-USD", "ES=F"], "stocks are left out");
+  const btc = view.assets!.rows.find((r) => r.id === "BTC-USD")!;
+  const es = view.assets!.rows.find((r) => r.id === "ES=F")!;
+  assert.equal(btc.group, "coin");
+  assert.equal(es.group, "index");
+  assert.notEqual(btc.reading.rvol, null, "coins carry volume");
+  assert.equal(es.reading.rvol, null, "futures carry none");
+  assert.equal(es.flags.A4, null);
+  assert.ok(Number.isFinite(btc.reading.r63 ?? NaN));
+  // One coin and one index future: classes under five markets leave the ranked readings empty.
+  assert.equal(btc.flags.A1, null);
+});

@@ -721,6 +721,57 @@ export const LEDGER: Record<string, LedgerSource> = {
       return { registerId: r.registerId, verdict: "descriptive record", said: `Of ${r.lead.starts.toLocaleString("en-US")} starts of a +25% move, ${Math.round((r.lead.ledShare ?? 0) * 1000) / 10}% were preceded by Accumulation or Pre-breakout, while ${Math.round((r.lead.stage23Share ?? 0) * 1000) / 10}% of all stock-sessions sit in those stages.` };
     },
   },
+  "2026-12-07-explosive-v3-history": {
+    file: "src/lib/explosive-v3-results.ts",
+    exportName: "explosiveV3Results",
+    name: "Whether twelve more signals (beating SPY and the sector, relative-strength and momentum acceleration, relative volume, money flow, a Keltner squeeze, higher lows, 12-1 momentum, an anomaly flag) added to the frozen exploder score predict sharp rises better than the score alone",
+    fields: ["registerId", "verdict", "headline", "targets.*.target", "targets.*.verdict"],
+    read: async () => {
+      const r = (await import("./explosive-v3-results.ts")).explosiveV3Results;
+      const words = ["PASSED", "NOT BETTER THAN V1", "NO NEW INGREDIENT", "TOO FEW TO TELL", "VOID"];
+      for (const t of r.targets) if (!words.includes(t.verdict)) throw new Error(`explosive-v3 target verdict "${String(t.verdict)}" is not one of the script's words`);
+      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`explosive-v3 verdict "${String(r.verdict)}" is not one of the script's words`);
+      const units = r.targets.map((t) => ({ label: `v3 for ${t.target}`, ok: t.verdict === "PASSED", verdict: t.verdict.toLowerCase() }));
+      return fromUnits(r.registerId, r.verdict !== "did not pass", units, "History only. The lists find stocks likely to move a lot either way; they cannot tell up from down (2026-12-07-explosive-downside-history).");
+    },
+  },
+  "2026-12-07-explosive-downside-history": {
+    file: "src/lib/explosive-v3-results.ts",
+    exportName: "explosiveDownsideResults",
+    name: "Whether a simple filter separates the exploder score's top-tenth stocks that rise sharply from the ones that fall sharply",
+    fields: ["registerId", "verdict", "candidates.*.verdict"],
+    read: async () => {
+      const d = (await import("./explosive-v3-results.ts")).explosiveDownsideResults;
+      if (!["PASSED", "DID NOT PASS", "NO FILTER", "TOO FEW TO TELL"].includes(d.verdict)) throw new Error(`downside verdict "${String(d.verdict)}" is not one of the script's words`);
+      const said = d.verdict === "NO FILTER" ? `No candidate carried and repeated (${d.candidates.map((c) => `${c.name}: ${c.verdict.toLowerCase()}`).join("; ")}): the lists cannot tell a coming rise from a coming fall.` : null;
+      return { registerId: d.registerId, verdict: d.verdict === "PASSED" ? "passed" : d.verdict === "TOO FEW TO TELL" ? "too few to tell" : "did not pass", said };
+    },
+  },
+  "2026-12-07-explosive-assets-history": {
+    file: "src/lib/explosive-v3-results.ts",
+    exportName: "explosiveAssetsResults",
+    name: "Whether the same signals, computed for coins and futures, flag markets that go on to rise sharply (and rise rather than fall) more often than the rest of their class",
+    fields: ["registerId", "verdict", "tests.*.id", "tests.*.verdict"],
+    read: async () => {
+      const a = (await import("./explosive-v3-results.ts")).explosiveAssetsResults;
+      const words = ["PASSED", "NOT CONFIRMED ON JUDGE", "NOT REPEATED", "NOT CARRIED", "TOO FEW"];
+      for (const t of a.tests) if (!words.includes(t.verdict)) throw new Error(`assets verdict "${String(t.verdict)}" is not one of the script's words`);
+      const units = a.tests.map((t) => ({ label: `${t.id} ${t.group} ${t.side === "UP" ? "rises" : "rises minus falls"}`, ok: t.verdict === "PASSED", verdict: t.verdict.toLowerCase() }));
+      return fromUnits(a.registerId, a.verdict !== "did not pass", units);
+    },
+  },
+  "2026-12-07-pead-history": {
+    file: "src/lib/explosive-v3-results.ts",
+    exportName: "peadResults",
+    name: "Whether the biggest earnings beats beat SPY over the next 20 sessions by more than the biggest misses (post-earnings drift)",
+    fields: ["registerId", "verdict", "spread20.mean", "spread20.t"],
+    read: async () => {
+      const p = (await import("./explosive-v3-results.ts")).peadResults;
+      if (!["PASSED", "DID NOT PASS", "TOO FEW TO TELL"].includes(p.verdict)) throw new Error(`pead verdict "${String(p.verdict)}" is not one of the script's words`);
+      const said = `${p.events} reports over ${p.months} months; top minus bottom fifth ${p.spread20.mean == null ? "–" : `${(p.spread20.mean * 100).toFixed(2)}%`} a month (t ${p.spread20.t ?? "–"}). Revenue confirmation not testable.`;
+      return { registerId: p.registerId, verdict: p.verdict === "PASSED" ? "passed" : p.verdict === "TOO FEW TO TELL" ? "too few to tell" : "did not pass", said };
+    },
+  },
   "2026-12-07-explosive-v2-forward": { file: null, exportName: null, fields: [], name: "Whether v2's weekly chances of a +50% rise, written down before the outcome, beat v1 and the base rate", read: async () => ({ registerId: "2026-12-07-explosive-v2-forward", verdict: "running", said: "A forward record that fills over time in the database: it rides the exploder forward test's weekly read, writes v1 and v2 chances for every eligible stock before the next open, and is graded from that test's own 60-session outcomes; judged at 26 graded weeks or on 2028-01-31, and nothing has been judged yet." }) },
   "2026-12-07-congress-trades-history": {
     file: "src/lib/congress-trades-results.ts",

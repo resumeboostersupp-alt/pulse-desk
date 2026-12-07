@@ -8,6 +8,7 @@ import { squeezeHistory } from "./squeeze-results.ts";
 import { explosiveV2Results } from "./explosive-v2-results.ts";
 import { squeezeV2History } from "./squeeze-v2-results.ts";
 import { catalystSizeResults } from "./catalyst-size-results.ts";
+import { explosiveV3Results } from "./explosive-v3-results.ts";
 
 export type IngredientRow = {
   /** Plain-words ingredient. */
@@ -142,6 +143,61 @@ export function ingredientTable(): IngredientRow[] {
         inV2: used,
       });
     }
+  }
+  // Explosive round 3 (stocks), matched on v1 like v2's: plain name first, the technical name in brackets.
+  for (const ing of explosiveV3Results.ingredients) {
+    for (const p of ing.perTarget) {
+      out.push({
+        name: `${ing.name} (${ing.tech}; v3 candidate ${ing.id})`,
+        registerId: explosiveV3Results.registerId,
+        state: p.verdict === "CONFIRMED" ? "carried" : p.verdict === "TOO FEW" ? "open" : "failed",
+        verdict: p.verdict,
+        event: p.target,
+        effect: `beyond v1: ${signed(p.check.mean)} (t ${p.check.t ?? "–"}) on the check years; falls 25%/10 sessions too: ${signed(ing.down.check.mean)} (t ${ing.down.check.t ?? "–"})`,
+        n: p.search.n + p.check.n,
+        inV2: false,
+      });
+    }
+  }
+  // Round 3's downside filters (can a filter tell rises from falls inside v1's top tenth?).
+  for (const c of explosiveV3Results.downside.candidates) {
+    out.push({
+      name: `Downside filter: ${c.name}`,
+      registerId: explosiveV3Results.downside.registerId,
+      state: c.verdict === "CONFIRMED" ? "carried" : c.verdict === "TOO FEW" ? "open" : "failed",
+      verdict: c.verdict,
+      event: "rise share minus fall share (25% within 10 sessions), v1's top tenth",
+      effect: `early years: with it ${pct(c.search.flaggedUp)} up / ${pct(c.search.flaggedDown)} down; without ${pct(c.search.unflaggedUp)} / ${pct(c.search.unflaggedDown)}`,
+      n: c.search.n + c.check.n,
+      inV2: false,
+    });
+  }
+  // Coins and futures (no v1 exists for them): flagged against the rest of their class on the same day.
+  for (const t of explosiveV3Results.assets.tests) {
+    out.push({
+      name: `${t.group === "coins" ? "Coins" : "Futures"}: ${t.name} (${t.tech})${t.side === "DIRECTION" ? ", rises minus falls" : ""}`,
+      registerId: explosiveV3Results.assets.registerId,
+      state: t.verdict === "PASSED" ? "carried" : t.verdict === "TOO FEW" ? "open" : "failed",
+      verdict: t.verdict,
+      event: t.group === "coins" ? "+25% within 10 days (coins)" : "class move within 10 sessions (commodities 7%, indexes 5%, currencies and rates 2 sd)",
+      effect: `held-out: with it ${pct(t.judge.flaggedUp)} up / ${pct(t.judge.flaggedDown)} down; others ${pct(t.judge.unflaggedUp)} / ${pct(t.judge.unflaggedDown)}`,
+      n: t.search.n + t.check.n + t.judge.n,
+      inV2: false,
+    });
+  }
+  // Post-earnings drift.
+  {
+    const p = explosiveV3Results.pead;
+    out.push({
+      name: "Post-earnings drift (biggest profit beats vs biggest misses)",
+      registerId: p.registerId,
+      state: p.verdict === "PASSED" ? "carried" : p.verdict === "TOO FEW TO TELL" ? "open" : "failed",
+      verdict: p.verdict,
+      event: "20-session return over SPY after the report",
+      effect: `top minus bottom fifth ${signed(p.spread20.mean)} a month (t ${p.spread20.t ?? "–"}); revenue confirmation not testable`,
+      n: p.events,
+      inV2: false,
+    });
   }
   return out;
 }

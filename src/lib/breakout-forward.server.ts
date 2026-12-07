@@ -47,6 +47,7 @@ import {
   type RadarRow,
 } from "./breakout-forward.ts";
 import { lastClosedSession, nextSession, previousSession } from "./nyse-calendar.ts";
+import { ASSET_READINGS_KEY, assetRowsOf, readingFromBars, type AssetStore } from "./explosive-v3.ts";
 
 export const DAY_KIND = "breakout-day";
 const HOST = "query1.finance.yahoo.com";
@@ -121,7 +122,19 @@ export async function readChart(fetcher: Fetcher, yahoo: string, kind: ListKind,
     await res.body?.cancel().catch(() => undefined);
     throw new Error(`status ${res.status}`);
   }
-  return parseYahooBars(await res.json(), kind, through);
+  const json = await res.json();
+  const bars = parseYahooBars(json, kind, through);
+  // Coins: the breakout rules use no coin volume (VOLUME_KINDS), but explosive round 3's tested coin reading (relative
+  // volume, 2026-12-07-explosive-assets-history A4) needs it; the same answer's volume column, aligned by day.
+  if (bars && kind === "crypto") {
+    const eq = parseYahooBars(json, "equity", through);
+    if (eq?.volume) {
+      const byDay = new Map(eq.days.map((d, k) => [d, eq.volume![k]]));
+      const vol = bars.days.map((d) => byDay.get(d) ?? NaN);
+      if (vol.every((x) => Number.isFinite(x))) return Object.assign(bars, { coinVolume: vol });
+    }
+  }
+  return bars;
 }
 
 /** The last bar day a market's read may keep for session D: D for stocks and futures; the UTC day before `now` for coins. */
@@ -226,6 +239,13 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
       const bars = await readChart(fetcher, yahoo, kind, throughFor(kind, stage.day, nowMs));
       if (bars) {
         const r = readMarket(id, name, kind, bars);
+        if (r && kind !== "equity") {
+          try {
+            r.x3 = readingFromBars(bars as typeof bars & { coinVolume?: number[] }, kind);
+          } catch {
+            r.x3 = null; // display only: a failed reading never stops the test
+          }
+        }
         if (r) reads[id] = r;
         gradeWith(id, bars);
       } else {
@@ -269,6 +289,7 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
   const rec = dayRecord(stage.day, rows, markets.length, stage.failed);
   await writeDay(sql, rec);
   await kvSet(sql, RADAR_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), listed: markets.length, failed: stage.failed, rows } satisfies RadarStore);
+  await kvSet(sql, ASSET_READINGS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), rows: assetRowsOf(values) } satisfies AssetStore).catch(() => undefined);
   await kvDel(sql, READS_PREFIX + stage.day);
   await kvSet(sql, STAGE_KEY, { ...stage, note: "written" });
 
@@ -340,6 +361,8 @@ export type RadarStore = { day: string; at: string; listed: number; failed: stri
 
 export type BreakoutRadarView = {
   radar: RadarStore | null;
+  /** Coins' and futures' explosive round-3 readings from the same session's reads (display only). */
+  assets: AssetStore | null;
   tally: ForwardTally | null;
   daysWritten: number;
   daysSkipped: number;
@@ -359,7 +382,7 @@ export async function loadBreakoutRadar(sqlIn?: Sql, nowMs: number = Date.now())
            count(*) filter (where detail->>'skipped' is not null)::int as skipped,
            count(*) filter (where graded_at is not null)::int as graded
     from estimates where kind = ${DAY_KIND}`,
-    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[STAGE_KEY, REFUSAL_KEY, RADAR_KEY, TALLY_KEY]}::text[])`,
+    sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${[STAGE_KEY, REFUSAL_KEY, RADAR_KEY, TALLY_KEY, ASSET_READINGS_KEY]}::text[])`,
   ]);
   const by = new Map(kvRows.map((r) => [r.key, r.value]));
   const read = <T,>(k: string): T | null => (by.has(k) ? asJson<T>(by.get(k)) : null);
@@ -368,6 +391,7 @@ export async function loadBreakoutRadar(sqlIn?: Sql, nowMs: number = Date.now())
   const refusal = r && nowMs - Date.parse(r.at) < COOL_OFF_MS ? r : null;
   return {
     radar: read<RadarStore>(RADAR_KEY),
+    assets: read<AssetStore>(ASSET_READINGS_KEY),
     tally: read<ForwardTally>(TALLY_KEY),
     daysWritten: Number(counts?.written ?? 0),
     daysSkipped: Number(counts?.skipped ?? 0),

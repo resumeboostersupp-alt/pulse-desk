@@ -30,6 +30,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Explosive tab: coins and futures get their own answers, and every list says whether it can tell up from down",
+    changes: [
+      { kind: "feature", text: "The coins, commodities, currencies, stock-index and rate futures section now opens with two plain answers, one for coins and one for futures, each marked \"passed a registered test\", \"tested, no edge\" or \"untested\". Every row's first column says \"Bigger jump odds\", \"Bigger rise odds\" or \"Can't tell\", with the reason on hover. By default it shows markets that are unusual today or carry a tested signal; filters and the readings legend are folded away." },
+      { kind: "model", text: "Coins and futures were tested on the same ideas as stocks: beating their class, pulling ahead faster, speeding up, unusually heavy trading, coiled tight, higher lows under a ceiling, the year's big winner and several things abnormal at once (2026-12-07-explosive-assets-history, written down first). One passed: coins trading unusually heavily rose 25% within 10 days 28 times in 100 on the held-out months, against 7 in 100 for other coins, and fell as far about as often (3.5 against 3.7 in 100). The test of rises against falls did not hold on earlier years, so it means \"more likely to jump\", not \"will go up\". Nothing passed for futures." },
+      { kind: "model", text: "Stocks, round 3 (2026-12-07-explosive-v3-history): beating the S&P 500, beating the stock's own sector and unusually heavy trading improved the two-week list. Of the 20 stocks ranked highest on 35 held-out dates, 20 in 100 rose 25% within two weeks (the old list: 17; any stock: 3). But 12 in 100 also fell 25%, so the list still finds big movers, not risers. The 20-day and 60-day lists did not improve. Boosted trees beat a plain model in history but have no live list." },
+      { kind: "model", text: "A filter to separate the stocks that jump up from those that crash was tested (above its 200-day average, beating the S&P 500 over 3 months, not in a slide, has not already run, a calm market, up over the month): none separated them (2026-12-07-explosive-downside-history). Rising after a big earnings beat was also tested and did not pass (2026-12-07-pead-history)." },
+      { kind: "fix", text: "The v2 list, the drivers board and the short-squeeze watch now say \"Stocks only\" in their headings, and the v2 list's title says it cannot tell up from down." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Drivers, short-squeeze and style labels in plain words",
     changes: [
       { kind: "fix", text: "The Drivers line on stock rows was green when most signals pointed up, which read like a buy call. Counting signals has not passed a test, so the line is now neutral: \"▲ 6 up · ▼ 1 down (signals point up; 1 passed a test of its own; the count itself does not predict)\"." },

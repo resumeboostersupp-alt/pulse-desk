@@ -10,6 +10,7 @@
 // Nothing here ranks for a list that is graded, and nothing is a forecast.
 import type { ExtraRow } from "./tab-extras.server.ts";
 import type { BoardRow } from "./outside/exchange-board.ts";
+import type { AssetLiveRow } from "./explosive-v3.ts";
 
 export type AssetClass = "coin" | "commodity" | "currency" | "index" | "rates";
 export const CLASS_WORDS: Record<AssetClass, string> = { coin: "Coins", commodity: "Commodities", currency: "Currencies", index: "Stock indexes", rates: "Interest rates" };
@@ -21,6 +22,8 @@ export type AssetRow = {
   /** Display symbol and name. */
   symbol: string;
   name: string;
+  /** The Yahoo feed of a future or currency ("CL=F"), the key the breakout collector reads it under. */
+  feed?: string | null;
   /** How to open its chart: a coin id ("SOL-USD") or the price board's id. */
   open: { kind: "crypto"; id: string } | { kind: "board"; id: string };
   price: number | null;
@@ -39,6 +42,8 @@ export type AssetRow = {
   leanWhy: string | null;
   /** The futures trend template (passed on history) at the last radar check: true, false, or null when not checked. */
   tested: boolean | null;
+  /** Explosive round 3's readings at the last close (breakout collector), or null when not read. */
+  x3?: AssetLiveRow | null;
 };
 
 const fin = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -69,6 +74,7 @@ export function fromExtra(rows: readonly ExtraRow[], cls: ((r: ExtraRow) => Asse
         cls: c,
         symbol: r.symbol,
         name: r.name,
+        feed: r.feed ?? null,
         open: { kind: "board", id: r.id },
         price: r.changes.price,
         d1: r.changes.d1,
@@ -166,4 +172,23 @@ export function assetSentence(r: AssetRow): string {
 /** Rows that look unusual right now: at least twice the usual move or volume, or at the year's edge. */
 export function isUnusual(r: AssetRow): boolean {
   return (r.unusual != null && r.unusual >= 2) || (fin(r.place52) && (r.place52 >= 0.98 || r.place52 <= 0.02));
+}
+
+/** Joins the collector's round-3 readings onto the rows: coins by id ("SOL-USD"), futures by feed ("CL=F"). */
+export function withReadings(rows: readonly AssetRow[], live: readonly AssetLiveRow[] | null | undefined): AssetRow[] {
+  if (!live?.length) return [...rows];
+  const by = new Map(live.map((x) => [x.id.toUpperCase(), x]));
+  return rows.map((r) => {
+    const id = r.open.id.toUpperCase();
+    const hit = by.get(id) ?? (r.feed ? by.get(r.feed.toUpperCase()) : undefined) ?? null;
+    return hit ? { ...r, x3: hit } : r;
+  });
+}
+
+/** A row with a reading that passed its test, or the futures trend template: shown even when the day is quiet. */
+export function hasTestedSignal(r: AssetRow, passed: (id: string, row: AssetRow) => boolean): boolean {
+  if (r.tested === true) return true;
+  const f = r.x3?.flags;
+  if (!f) return false;
+  return Object.entries(f).some(([id, on]) => on === true && passed(id, r));
 }

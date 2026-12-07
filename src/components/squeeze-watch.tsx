@@ -203,7 +203,7 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
   const passed = squeezeHistory.pairs.filter((p) => p.arm === "A" && p.verdict === "passed").map((p) => p.target);
   return (
     <Panel label="Short squeeze watch">
-      <PanelHeader eyebrow={list === "explosive" ? "Explosive stocks · short squeezes" : "Under $10 · short squeezes"} title="Short squeeze watch" aside={view?.day ? <Pill tone="muted">Session {view.day}</Pill> : null}>
+      <PanelHeader eyebrow={list === "explosive" ? "Stocks only · short squeezes (short interest is reported for stocks, not coins or futures)" : "Under $10 · short squeezes"} title="Short squeeze watch" aside={view?.day ? <Pill tone="muted">Session {view.day}</Pill> : null}>
         Setups where short sellers could be forced to buy, read from FINRA short interest, the daily chart and dated catalysts. {FRAME} {NOT_ADVICE}
       </PanelHeader>
       <div className="px-4 py-3 sm:px-5">

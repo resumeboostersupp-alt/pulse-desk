@@ -148,7 +148,10 @@ export function registerFields(entry: Record<string, unknown>): RegisterField[] 
   const add = (key: string, label: string, amendment: boolean) => {
     const v = entry[key];
     if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) return;
-    out.push({ key, label, amendment, value: trimFigures(v, MAX_ROWS, 20_000).figures });
+    // Register prose may name NaN as a word (e.g. "a missing day gives NaN"); people read "not a number". Figures are
+    // not touched here: a NaN in a figure is still refused by trimFigures and by the test-figures guard.
+    const shown = typeof v === "string" ? v.replace(/\bNaN\b/g, "not a number") : v;
+    out.push({ key, label, amendment, value: trimFigures(shown, MAX_ROWS, 20_000).figures });
   };
   const named = new Set(REGISTER_LABELS.map(([k]) => k));
   for (const [key, label] of REGISTER_LABELS) add(key, label, false);

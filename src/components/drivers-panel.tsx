@@ -483,7 +483,7 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
   );
   return (
     <Panel label="What's pushing these stocks">
-      <PanelHeader eyebrow={under10 ? "Under $10 · twelve driver engines" : "Explosive · twelve driver engines"} title="What's pushing these stocks" aside={view?.day ? <Pill tone="muted">Session {view.day}</Pill> : null}>
+      <PanelHeader eyebrow={under10 ? "Under $10 · twelve driver engines" : "Stocks only · twelve driver engines (coins and futures: first section of this tab)"} title="What's pushing these stocks" aside={view?.day ? <Pill tone="muted">Session {view.day}</Pill> : null}>
         Each row: independent signals agreeing, bullish against bearish forces, the next catalyst, the squeeze stage and the outlook per its test{under10 ? ", with dilution, liquidity, halts and reverse splits up front" : ""}. Open a row for all twelve engines. {NOT_ADVICE}
       </PanelHeader>
       <div className="px-4 py-3 sm:px-5">

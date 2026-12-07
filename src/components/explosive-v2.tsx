@@ -263,7 +263,7 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
   const t = view?.tally ?? null;
   return (
     <Panel id="explosive-v2" label="Explosive v2">
-      <PanelHeader eyebrow="Explosive v2 · v1 beside it until v2's forward test settles" title="About to explode? What carried, what failed, and this week's list" aside={<Pill tone="muted">history verdict: {R.verdict}</Pill>}>
+      <PanelHeader eyebrow="Stocks only · explosive v2 · v1 beside it until v2's forward test settles" title="This week's stock list: about to move? (it cannot tell up from down)" aside={<Pill tone="muted">history verdict: {R.verdict}</Pill>}>
         <p className="mt-1 text-xs text-muted">{NOT_ADVICE}</p>
       </PanelHeader>
       <div className="space-y-4 px-4 py-3 sm:px-5">
