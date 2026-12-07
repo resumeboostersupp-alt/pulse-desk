@@ -35,7 +35,8 @@ const VIEW_KEY = "squeeze-watch";
 export const THRESHOLD_KEEP = 10;
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
-const UA = { "User-Agent": "PulseDesk/1.0", Accept: "text/plain" };
+// NYSE answers 406 to "Accept: text/plain" (checked 2026-12-07) though it serves text/plain; ask for anything.
+const UA = { "User-Agent": "PulseDesk/1.0", Accept: "*/*" };
 
 type State = { nyseTriedAt?: number; finraTriedAt?: number };
 type Fetcher = (url: string, init: { headers: Record<string, string>; signal: AbortSignal; redirect?: RequestRedirect }) => Promise<Response>;
