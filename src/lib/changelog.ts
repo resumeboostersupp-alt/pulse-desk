@@ -9,6 +9,20 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Row labels say whether a price is live, streaming, delayed by the exchange, or closed",
+    changes: [
+      { kind: "fix", text: "Stocks, Futures, Crypto and Currencies: every row on the live stream that had not traded in the last minute used to say \"Last print\", which read as not live. Checked on the live site at 10:58 ET: 116 of 260 stocks, 189 of 234 currencies and all 134 futures and indexes said \"Last print\" though they were on the stream. The label now says which it is: \"Live · 12s\" (a trade in the last minute), \"Streaming · last trade 10:57 AM ET\" (connected, no trade since: thin currency pairs and quiet names), \"Delayed by the exchange\" (futures and non-US indexes reach the site 10 to 20 minutes late, which no free feed avoids), \"Closed\" (the market is shut), and \"Last print\" only for a row the stream does not carry. The price column is headed \"Price\"." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Pages open faster: the open tab's data loads first",
+    changes: [
+      { kind: "fix", text: "On first load the site used to ask for all 17 of its start-up feeds at once (weather, politics, the economy, NFL props and the rest), whichever tab was open, and the slowest took up to 8 seconds. Now the feeds the open tab shows load first; the others follow a moment later, three at a time, and opening another tab starts its own feeds at once. Measured before the change on the Live tab: the page itself arrived in 1.5 seconds while weather took 8.2, politics 5.3 and the economy 4.0 seconds in the background." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "World economy, oil supply and demand, and shipping chokepoints",
     changes: [
       { kind: "data", text: "Economy tab, new \"World economy\" section: the OECD's leading indicators for the G7, China, India and the G20, each with its latest month, its change on one and three months, a twelve-month line and plain words (above or below its long-run trend of 100, rising or falling); beside them the harmonised unemployment rate and consumer prices on a year earlier. Read from the OECD's own data API once a day at most. The OECD no longer publishes an \"OECD total\" leading indicator, so the G20 is shown in its place." },

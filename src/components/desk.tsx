@@ -116,6 +116,7 @@ import { NflDesk } from "@/components/nfl-desk";
 import { PriceAt } from "@/components/ui/price-at";
 import { LiveQuote, StreamStatusLine } from "@/components/ui/live-quote";
 import { boardWatchList } from "@/lib/use-visible-ids";
+import { rowStatus } from "@/lib/row-status";
 import { sharedStreamClient } from "@/lib/stream-client";
 import { nyTime } from "@/lib/feed-freshness";
 import { AttentionCard } from "@/components/attention-card";
@@ -171,6 +172,33 @@ const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
 
 type Tab = "picks" | "today" | "board" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities";
+
+/** The feeds refresh() loads at start, by name. */
+type FeedKey = "spy" | "btc" | "record" | "pulse" | "screener" | "nfl" | "economy" | "politics" | "macro" | "catalysts" | "context" | "events" | "plays" | "portfolio" | "weather" | "props" | "setups";
+/** What each tab shows from those feeds, so the open tab's feeds load first (the rest follow, a few at a time). */
+const TAB_FEEDS: Partial<Record<Tab, readonly FeedKey[]>> = {
+  today: ["nfl", "macro", "catalysts", "pulse", "context", "plays", "portfolio", "screener", "record", "spy", "btc"],
+  markets: ["catalysts", "events", "portfolio", "record", "pulse"],
+  equity: ["catalysts"],
+  futures: ["catalysts"],
+  crypto: ["catalysts", "pulse"],
+  fx: ["catalysts"],
+  events: ["events"],
+  macro: ["macro"],
+  nfl: ["nfl"],
+  plays: ["plays"],
+  holdings: ["plays"],
+  portfolio: ["portfolio"],
+  works: ["portfolio"],
+  weather: ["weather"],
+  props: ["props"],
+  econ: ["economy", "events"],
+  politics: ["politics"],
+  live: ["screener"],
+  record: ["record"],
+  setups: ["setups", "spy"],
+  report: ["nfl", "screener", "record"],
+};
 
 /** The Today market strip's yardsticks: always streamed, so they move pre-market even when their rows are off screen. */
 
@@ -272,6 +300,12 @@ export function Desk() {
   }
   const [span, setSpan] = useState<60 | 120 | 250 | 500 | 1260 | 2520>(1260);
 
+  /** Starts the named start-up feeds now if they have not started (set by refresh()). */
+  const startFeeds = useRef<(keys: readonly FeedKey[]) => void>(() => {});
+  useEffect(() => {
+    startFeeds.current(TAB_FEEDS[tab] ?? []);
+  }, [tab]);
+
   async function refresh() {
     setBusy(true);
     setBoardError(null);
@@ -294,9 +328,11 @@ export function Desk() {
     } finally {
       setBusy(false);
     }
-    // The rest do not depend on each other, so they load side by side.
-    await Promise.all([
-      fetchSeries({ data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" } })
+    // The rest do not depend on each other. The open tab's own feeds load first; every other feed follows a moment
+    // later, three at a time, so the page the visitor is looking at is never waiting behind feeds for other tabs
+    // (owner 2026-12-07: "This takes a really long time to load").
+    const tasks: Record<FeedKey, () => Promise<unknown>> = {
+      spy: () => fetchSeries({ data: { id: "SPY", kind: "equity", symbol: "SPY", name: "S&P 500 ETF" } })
         .then((spy) => {
           setSpyBars(spy.bars);
           setSpyFailed(false);
@@ -305,23 +341,23 @@ export function Desk() {
           setSpyBars(null);
           setSpyFailed(true);
         }),
-      fetchSeries({ data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" } }).then((btc) => setBtcBars(btc.bars)).catch(() => setBtcBars(null)),
-      fetchRecord().then((result) => {
+      btc: () => fetchSeries({ data: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" } }).then((btc) => setBtcBars(btc.bars)).catch(() => setBtcBars(null)),
+      record: () => fetchRecord().then((result) => {
         setRecord(result);
         note(result.record ? "Record" : "Record: no database");
       }).catch(() => note("Record failed")),
-      fetchPulse().then((row) => {
+      pulse: () => fetchPulse().then((row) => {
         setPulse(row);
         note("Bitcoin 15m");
       }).catch(() => {
         setPulse(null);
         note("Bitcoin 15m failed");
       }),
-      fetchScreener().then((found) => {
+      screener: () => fetchScreener().then((found) => {
         setScreener(found);
         note(found.board ? `Screener ${found.board.scanned}` : "Screener: no database");
       }).catch(() => note("Screener failed")),
-      (async () => {
+      nfl: () => (async () => {
         try {
           setNflError(null);
           const slate = await fetchNfl();
@@ -332,74 +368,74 @@ export function Desk() {
           note("NFL failed");
         }
       })(),
-      fetchEconomy().then((rows) => {
+      economy: () => fetchEconomy().then((rows) => {
         setEconomy(rows);
         note(`Economy ${rows.length}`);
       }).catch(() => {
         setEconomy([]);
         note("Economy failed");
       }),
-      fetchPolitics().then((data) => {
+      politics: () => fetchPolitics().then((data) => {
         setPolitics(data);
         note(`Politics ${data.kalshi.length + data.poly.length}`);
       }).catch(() => {
         setPolitics({ kalshi: [], poly: [], matches: [] });
         note("Politics failed");
       }),
-      fetchMacro().then((readings) => {
+      macro: () => fetchMacro().then((readings) => {
         setMacro(readings);
         note(`Macro ${readings.length}`);
       }).catch(() => {
         setMacro([]);
         note("Macro failed");
       }),
-      fetchCatalysts().then((upcoming) => {
+      catalysts: () => fetchCatalysts().then((upcoming) => {
         setCatalysts(upcoming);
         note(`Catalysts ${upcoming.length}`);
       }).catch(() => {
         setCatalysts([]);
         note("Catalysts failed");
       }),
-      fetchContext().then((strip) => {
+      context: () => fetchContext().then((strip) => {
         setContext(strip);
         note(`Context ${strip.length}`);
       }).catch(() => {
         setContext([]);
         note("Context failed");
       }),
-      fetchEvents().then((headlines) => {
+      events: () => fetchEvents().then((headlines) => {
         setEvents(headlines);
         note(`News ${headlines.length}`);
       }).catch(() => {
         setEvents([]);
         note("News failed");
       }),
-      fetchPlays().then((result) => {
+      plays: () => fetchPlays().then((result) => {
         setPlays(result);
         note(result.plays ? `Plays ${result.plays.stocks}` : "Plays: none yet");
       }).catch(() => note("Plays failed")),
-      fetchPortfolio().then((now) => {
+      portfolio: () => fetchPortfolio().then((now) => {
         setPortfolio(now);
         note(now ? "Portfolio" : "Portfolio failed");
       }).catch(() => {
         setPortfolio(null);
         note("Portfolio failed");
       }),
-      fetchWeather().then((cities) => {
+      weather: () => fetchWeather().then((cities) => {
         setWeather(cities);
         note(`Weather ${cities.filter((city) => city.days.length).length}`);
       }).catch(() => {
         setWeather([]);
         note("Weather failed");
       }),
-      fetchProps().then((board) => {
+      props: () => fetchProps().then((board) => {
         setProps(board);
         note(`Props ${board.contracts}`);
       }).catch(() => {
         setProps({ games: [], contracts: 0, throughWeek: 0 });
         note("Props failed");
       }),
-      (async () => {
+      setups: () => (async () => {
         try {
           setSetupError(null);
           const scanned = await fetchSetups();
@@ -410,7 +446,32 @@ export function Desk() {
           note("Scan failed");
         }
       })(),
-    ]);
+    };
+    // The open tab, from the address bar (it always carries the open tab; on first load the tab state is still the
+    // default when this runs).
+    const linkedTab = new URLSearchParams(window.location.search).get("tab");
+    const open: Tab = linkedTab && (TAB_IDS as string[]).includes(linkedTab) ? (linkedTab as Tab) : "today";
+    const first = new Set<FeedKey>(TAB_FEEDS[open] ?? []);
+    const later = (Object.keys(tasks) as FeedKey[]).filter((k) => !first.has(k));
+    const started = new Set<FeedKey>();
+    // Opening another tab while feeds are still queued starts that tab's feeds at once (the effect below).
+    const run = (k: FeedKey): Promise<unknown> => {
+      if (started.has(k)) return Promise.resolve();
+      started.add(k);
+      return tasks[k]();
+    };
+    startFeeds.current = (keys) => keys.forEach((k) => void run(k));
+    await Promise.all([...first].map(run));
+    await new Promise<void>((resolve) => {
+      const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+      if (idle) idle(() => resolve(), { timeout: 1500 });
+      else window.setTimeout(resolve, 300);
+    });
+    let next = 0;
+    const lane = async () => {
+      while (next < later.length) await run(later[next++]);
+    };
+    await Promise.all([lane(), lane(), lane()]);
   }
 
   // The address bar carries the open tab and market, so a page can be linked to and Back works.
@@ -2330,7 +2391,7 @@ function PriceBook({
                   {head("symbol", "Symbol")}
                   <th className="hidden px-4 py-2 font-medium sm:table-cell">Name</th>
                   {head("age", "Status", "hidden sm:table-cell")}
-                  <th className="px-4 py-2 text-right font-medium">Last print</th>
+                  <th className="px-4 py-2 text-right font-medium">Price</th>
                   {head("change", kind === "crypto" ? "Since 00:00 UTC (Coinbase-only coins: 24 hours)" : "Vs prior close", "text-right")}
                   {showTrend && head("ret5", "5 days", "hidden text-right md:table-cell")}
                   {showTrend && head("ret20", "20 days", "hidden text-right md:table-cell")}
@@ -2357,7 +2418,10 @@ function PriceBook({
                         {/* Coins: the ten-driver strip from the last daily snapshot (coin-drivers.tsx), display only. */}
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
                       </td>
-                      <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{live ? <span className="text-primary">Live · {Math.max(0, Math.round((now - quote.asOf!) / 1000))}s</span> : <span className="text-muted">Last print · {quote.asOf ? nyTime(quote.asOf) : "no print"}</span>}</td>
+                      <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{(() => {
+                        const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? socket === "live" : !!quote.feed && tape === "live", now });
+                        return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
+                      })()}</td>
                       <td className="px-4 py-2 text-right font-mono">
                         {quote.price > 0 ? fmt(quote.price) : "–"}
                         {/* The status column is hidden on a phone, so the print's age rides under the price. */}
