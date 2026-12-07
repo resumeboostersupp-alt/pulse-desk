@@ -108,10 +108,25 @@ async function rosterStatus(teamId: string, into: Map<string, string>): Promise<
   } catch { /* without the roster the game-day list is still used */ }
 }
 
-let cache: { at: number; board: NflBoard } | null = null;
+/**
+ * The NFL slate from its stored copy (stored-answer.server.ts, latency round 2026-12-07; about 1.2 s inline). The copy
+ * keeps its first read time. Game states, betting lines and injury lists move on game days, so it is served only
+ * inside the five minutes the in-memory copy was kept before (priced), with the refresh starting at half that.
+ */
+export const nflAnswer = {
+  name: "nfl",
+  refreshMs: 5 * 60 * 1000,
+  priced: true,
+  compute: () => readNfl(),
+  keep: (board: NflBoard) => board.games.length > 0,
+};
 
 export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promise<NflBoard> => {
-  if (cache && Date.now() - cache.at < 5 * 60 * 1000) return cache.board;
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  return storedAnswer(nflAnswer);
+});
+
+async function readNfl(): Promise<NflBoard> {
   const readAt = new Date().toISOString();
   // The season file is large and only the server needs it.
   const { nflSeason } = await import("@/lib/nfl-season");
@@ -235,6 +250,5 @@ export const loadNfl = createServerFn({ method: "GET" }).handler(async (): Promi
     scores: nflSeason.scores,
     games,
   };
-  cache = { at: Date.now(), board };
   return board;
-});
+}

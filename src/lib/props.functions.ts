@@ -36,10 +36,27 @@ export type PropBoard = {
 
 type KMarket = { ticker?: string; event_ticker?: string; title?: string; yes_sub_title?: string; yes_bid_dollars?: string; yes_ask_dollars?: string; close_time?: string };
 
-let cache: { at: number; keepMs: number; board: PropBoard } | null = null;
+/**
+ * The props board from its stored copy (stored-answer.server.ts, latency round 2026-12-07; about 3.3 s inline). The
+ * copy keeps its first read time and carries Kalshi's prices, so it is never served past the ten minutes (one minute
+ * after a partial read) the in-memory copy was kept before. Games that have kicked off are dropped at every answer.
+ */
+export const propsAnswer = {
+  name: "props",
+  refreshMs: 10 * 60 * 1000,
+  priced: true,
+  compute: () => readProps(),
+  keep: (board: PropBoard) => board.games.length > 0,
+  // A read where a stat's list stopped part way is kept for a minute only, so truncated ladders are not served for ten (audit H3).
+  refreshFor: (board: PropBoard) => (board.partial?.length ? 60 * 1000 : 10 * 60 * 1000),
+};
 
 export const loadProps = createServerFn({ method: "GET" }).handler(async (): Promise<PropBoard> => {
-  if (cache && Date.now() - cache.at < cache.keepMs) return notStarted(cache.board);
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  return notStarted(await storedAnswer(propsAnswer));
+});
+
+async function readProps(): Promise<PropBoard> {
   const readAt = new Date().toISOString();
   const { nflSeason } = await import("@/lib/nfl-season");
   // Every player's earlier games, by player id, and the ids that go by each name. Only finished games are in the season file.
@@ -138,7 +155,5 @@ export const loadProps = createServerFn({ method: "GET" }).handler(async (): Pro
     readAt,
     partial,
   };
-  // A read where a stat's list stopped part way is kept for a minute only, so truncated ladders are not served for ten (audit H3).
-  if (board.games.length) cache = { at: Date.now(), keepMs: partial.length ? 60 * 1000 : 10 * 60 * 1000, board };
-  return notStarted(board);
-});
+  return board;
+}

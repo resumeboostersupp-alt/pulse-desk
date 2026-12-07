@@ -1167,6 +1167,14 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // Global macro (global-macro.server.ts, 2026-12-07): OECD leading indicators, IMF PortWatch chokepoints and JODI oil;
     // each asks its host only when its kept copy is stale (OECD and JODI daily at most, PortWatch every 12 hours).
     "global macro": async (until) => (await import("@/lib/global-macro.server")).collectGlobalMacro({ sql, budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 2_000)) }),
+    // The shown-price audit (price-audit.server.ts): once a US session day, Yahoo's spark against Coinbase, Pyth Pro,
+    // the ECB fix and the stored Treasury curve; the daily health check lists it.
+    "price audit": async () => (await import("@/lib/price-audit.server")).collectPriceAudit(sql),
+    // Spot gold and silver's day-change base (metal-base.ts): Pyth's close, read in the 17:00-18:00 ET break.
+    "metal base": async () => (await import("@/lib/metal-base.server")).collectMetalBase(sql),
+    // The stored page answers (latency round 2026-12-07, page-answers.server.ts): weather, economy, politics, props,
+    // NFL, context, catalysts and plays read here when due, so a visitor is answered from the store at once.
+    "page answers": async (until) => (await import("@/lib/page-answers.server")).warmPageAnswers(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 2_000)) }),
   };
   const step = async (name: string, work: (until: number) => Promise<string>) => {
     const plan = planStep(name, Date.now(), deadline);

@@ -70,6 +70,13 @@ export const SECTORS: ReadonlyArray<{ id: string; label: string }> = [
   { id: "XLRE", label: "Real estate" },
 ];
 
+/** A yield's day change in basis points, from its level and its fractional change; null when either is missing. */
+export function yieldChangeBp(level: number | null, change: number | null): number | null {
+  if (level == null || change == null || !Number.isFinite(level) || !Number.isFinite(change) || change <= -1) return null;
+  const base = level / (1 + change);
+  return Math.round((level - base) * 1000) / 10;
+}
+
 /** A tiny sparkline path (0..w, 0..h) through the values seen; null with fewer than two. */
 export function sparkPath(values: readonly number[], w = 60, h = 18): string | null {
   const v = values.filter(Number.isFinite);

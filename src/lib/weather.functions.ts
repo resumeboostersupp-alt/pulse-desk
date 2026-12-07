@@ -149,7 +149,6 @@ function priceOf(m: KMarket): { p: number; mid: number; loose: boolean } | null 
 
 const strikeOrder = (m: KMarket) => m.floor_strike ?? (m.cap_strike != null ? m.cap_strike - 100 : 0);
 
-let cache: { at: number; keepMs: number; rows: WeatherCity[] } | null = null;
 
 /** One city: its forecast inputs, its open contracts for the next two days, and the Weather Service's figure. */
 async function readCity(c: number, readAt: string, ask: (path: string) => Promise<unknown>): Promise<WeatherCity> {
@@ -202,8 +201,26 @@ async function readCity(c: number, readAt: string, ask: (path: string) => Promis
   return city;
 }
 
+/**
+ * The weather board, answered from its stored copy (stored-answer.server.ts, latency round 2026-12-07): a full read
+ * took about 8 s on a cold server. Each city keeps its own read time, so a stored copy never looks newer than it is.
+ */
+export const weatherAnswer = {
+  name: "weather",
+  refreshMs: FULL_KEEP_MS,
+  compute: () => readWeather(),
+  // Each row carries Kalshi's price: never served past the ten minutes (one minute after a partial read) it was kept before.
+  priced: true,
+  keep: (rows: WeatherCity[]) => rows.some((city) => city.days.length > 0),
+  refreshFor: (rows: WeatherCity[]) => (rows.some((city) => city.failed) ? PARTIAL_KEEP_MS : FULL_KEEP_MS),
+};
+
 export const loadWeather = createServerFn({ method: "GET" }).handler(async (): Promise<WeatherCity[]> => {
-  if (cache && Date.now() - cache.at < cache.keepMs) return cache.rows;
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  return storedAnswer(weatherAnswer);
+});
+
+async function readWeather(): Promise<WeatherCity[]> {
   const readAt = new Date().toISOString();
   // Every city at once. Kalshi's requests still go one after another (a refusal-safe queue that never waits long
   // enough to be turned away as "full"); the forecast and Weather Service reads run meanwhile.
@@ -214,6 +231,5 @@ export const loadWeather = createServerFn({ method: "GET" }).handler(async (): P
     return turn;
   };
   const out = await Promise.all(CITIES.map((_, c) => readCity(c, readAt, ask)));
-  if (out.some((city) => city.days.length)) cache = { at: Date.now(), keepMs: out.some((city) => city.failed) ? PARTIAL_KEEP_MS : FULL_KEEP_MS, rows: out };
   return out;
-});
+}

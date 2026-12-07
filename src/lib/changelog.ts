@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Slow context feeds answer from a stored copy; prices stay live",
+    changes: [
+      { kind: "feature", text: "Weather, Economy, Politics, Props, the NFL slate, the context strip, upcoming catalysts and Plays used to ask their outside sources while you waited: 1 to 8 seconds each on a cold server. Each now answers from the last good read kept in the database, and a newer read runs in the background after the page has its answer, one at a time however many people are looking. The collector also refreshes them every half hour. Every one still shows the time its figures were read, so a kept copy never looks newer than it is." },
+      { kind: "data", text: "Prices are not stored this way. Live prices on every tab, the board, the charts and the streams are read exactly as before. The boards that show an exchange price beside their context (weather, economy, politics, props) are never shown older than before: past their usual 10 to 15 minutes they are read again while you wait. The VIX card on the context strip is read on every visit." },
+      { kind: "feature", text: "Spot gold and silver (Pyth) now show a day change, measured from Pyth's 5 PM New York close (the daily break in metals trading), kept once a day." },
+      { kind: "fix", text: "Live tab: the 10-year yield's tile showed its change as a percent of the yield (-0.40%); it now shows basis points (-2.0 bp)." },
+      { kind: "feature", text: "The daily health check now lists how long each of these page functions takes on the server (amber over 1.5 s for the slowest 5% of visits, red over 5 s) and a daily comparison of what the price tabs show against a second source: Coinbase for coins, Pyth for funds and EUR/USD, the ECB's reference rate at its fix, and the Treasury's 10-year at the close." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Live intraday charts: 1 day, 5 days and 1 month",
     changes: [
       { kind: "feature", text: "Every stock, fund, future, currency and coin chart now has 1D, 5D and 1M buttons before the daily 3M to 10Y ones. 1D is one-minute bars; for stocks and funds it includes pre-market (from 4 AM ET) and after hours (to 8 PM ET), shaded and labelled, with the previous close as a dashed line. 5D is five-minute bars with a dotted line between days; 1M is 30-minute bars (hourly for coins, as Coinbase has no 30-minute candles). Stocks, funds, futures and currencies are read from Yahoo with times in US Eastern (or the market's own zone); coins from Coinbase, in UTC, with the price 24 hours ago as the dashed line." },

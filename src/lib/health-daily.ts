@@ -8,9 +8,11 @@ import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
 import type { Pause, SourceWatch } from "./source-watch.ts";
 import { priceAge, thinFxPair, type PriceKind } from "./feed-freshness.ts";
+import { judgeLatency, type LatencyRow } from "./latency.ts";
+import { judgeAudit, type PriceAudit } from "./price-audit.ts";
 
 export type Level = "green" | "amber" | "red";
-export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs";
+export type ItemGroup = "collector" | "stores" | "forward" | "sources" | "feeds" | "results" | "tabs" | "speed" | "audit";
 export type DailyItem = { id: string; group: ItemGroup; level: Level; text: string };
 export type DailyHealth = { at: string; level: Level; ok: boolean; counts: Record<Level, number>; items: DailyItem[] };
 /** One day's summary in the 90-day log: enough to see when an item first went red. */
@@ -24,6 +26,8 @@ export const GROUP_TITLE: Record<ItemGroup, string> = {
   feeds: "Price feeds",
   results: "Results files and copy",
   tabs: "Tabs",
+  speed: "Server times",
+  audit: "Shown prices against a second source",
 };
 
 export type CollectorRun = { at: string; ms: number | null; ok: boolean; note: string };
@@ -76,6 +80,10 @@ export type DailyFacts = {
   feeds?: FeedFacts;
   /** The data-quality findings (data-quality.ts judgeQuality): amber or green only, never red. Absent: not checked. */
   quality?: Array<{ id: string; level: "green" | "amber"; text: string }>;
+  /** Each page function's server times over the last two UTC days (latency.ts). Absent: the section is left out. */
+  latency?: LatencyRow[];
+  /** The stored shown-price audit (price-audit.ts); null when none is stored. Absent: the section is left out. */
+  audit?: PriceAudit | null;
 };
 
 /** One quote as the board stored it: the source's own trade time (ms), null when it gave none. */
@@ -392,6 +400,12 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
 
   // 8. Data quality: cross-source agreement, split adjustment, stale financials. Amber at worst, never red.
   for (const q of f.quality ?? []) add("feeds", q.id, q.level === "amber" ? "amber" : "green", q.text);
+
+  // 9. Server times of the page functions (latency round 2026-12-07): p95 over 1.5 s amber, over 5 s red.
+  if (f.latency !== undefined) for (const l of judgeLatency(f.latency)) add("speed", l.id, l.level, l.text);
+
+  // 10. What the pages show against a second source (price-audit.ts). Amber at worst.
+  if (f.audit !== undefined) for (const a of judgeAudit(f.audit, f.now)) add("audit", a.id, a.level, a.text);
 
   const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
   for (const i of items) counts[i.level]++;

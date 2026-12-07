@@ -849,7 +849,25 @@ async function fredLatest(id: string): Promise<{ date: string; value: number } |
   }
 }
 
+/**
+ * The context strip (latency round 2026-12-07; about 3 s inline). The slow cards (the Weather Service forecast and the
+ * weekly and monthly official prints) come from a stored copy kept twenty minutes, under the forecast's own hourly
+ * update; the VIX card is a price, so it is read on every request as before and never stored.
+ */
+export const contextAnswer = {
+  name: "context",
+  refreshMs: 20 * 60 * 1000,
+  compute: () => slowContextCards(),
+  keep: (cards: ContextCard[]) => cards.length > 0,
+};
+
 export const loadContext = createServerFn({ method: "GET" }).handler(async (): Promise<ContextCard[]> => {
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  const [slow, vix] = await Promise.all([storedAnswer(contextAnswer).catch(() => [] as ContextCard[]), vixCard().catch(() => null)]);
+  return vix ? [...slow, vix] : slow;
+});
+
+async function slowContextCards(): Promise<ContextCard[]> {
   const cards: ContextCard[] = [];
   try {
     const headers = { "User-Agent": "PulseDesk/1.0 (research; pulse-desk@example.com)", Accept: "application/geo+json" };
@@ -874,6 +892,11 @@ export const loadContext = createServerFn({ method: "GET" }).handler(async (): P
     const unrate = await fredLatest("UNRATE");
     if (unrate) cards.push({ label: "Unemployment", value: `${unrate.value.toFixed(1)}%`, detail: `Latest official print ${unrate.date.slice(0, 7)}` });
   } catch { /* skip */ }
+  return cards;
+}
+
+/** The VIX card: a price, read on every request (never stored). */
+async function vixCard(): Promise<ContextCard | null> {
   try {
     const parsed = yahooBars(await getJson("https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&range=1y"));
     if (parsed && parsed.bars.length > 50) {
@@ -885,15 +908,15 @@ export const loadContext = createServerFn({ method: "GET" }).handler(async (): P
       const barDay = new Date(parsed.asOf).toISOString().slice(0, 10);
       const closedDay = closedThrough(Date.now());
       const when = barDay <= closedDay ? `Close of ${barDay}` : `Today's level so far (read ${nyTime(Date.now())}; Cboe's index, Yahoo's copy)`;
-      cards.push({
+      return {
         label: "VIX sentiment",
         value: level.toFixed(1),
         detail: `${when}. ${ordinal(pctile)} percentile of the past year. The Tests tab scores what the S&P did after a reading of 25 or more. A level is not an entry.`,
-      });
+      };
     }
   } catch { /* skip */ }
-  return cards;
-});
+  return null;
+}
 
 const FILINGS: Array<[string, string, string]> = [
   ["NVDA", "NVIDIA", "0001045810"],
@@ -1386,7 +1409,24 @@ async function nextFomc(): Promise<Catalyst | null> {
   return null;
 }
 
+/**
+ * Upcoming catalysts from a stored copy kept thirty minutes (latency round 2026-12-07; about 1.5 s inline): dated
+ * events, no prices. A date that has passed by the time a copy is served is dropped.
+ */
+export const catalystsAnswer = {
+  name: "catalysts",
+  refreshMs: 30 * 60 * 1000,
+  compute: () => readCatalysts(),
+  keep: (rows: Catalyst[]) => rows.length > 0,
+};
+
 export const loadCatalysts = createServerFn({ method: "GET" }).handler(async (): Promise<Catalyst[]> => {
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  const today = nyDate(0).iso;
+  return (await storedAnswer(catalystsAnswer)).filter((row) => !(/^\d{4}-\d{2}-\d{2}/.test(row.when) && row.when.slice(0, 10) < today));
+});
+
+async function readCatalysts(): Promise<Catalyst[]> {
   const days: string[] = [];
   for (let i = 0; i < 16 && days.length < 8; i++) {
     const { iso, weekday } = nyDate(i);
@@ -1400,7 +1440,7 @@ export const loadCatalysts = createServerFn({ method: "GET" }).handler(async ():
     rows.push(...chunk.flat());
   }
   return rows;
-});
+}
 
 export const loadBoard = createServerFn({ method: "GET" }).handler(async (): Promise<BoardCard[]> => {
   const cards: BoardCard[] = [...(await climateCards()), ...(await predictItCards().catch(() => []))];

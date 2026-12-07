@@ -48,7 +48,7 @@ export type LivePrice = {
   asOf: number | null;
   /** Fraction (0.012 is +1.2%). From the previous close for stocks, funds, futures and currencies; over 24 hours for coins. */
   change: number | null;
-  changeBasis: "previous close" | "24 hours";
+  changeBasis: "previous close" | "24 hours" | "the 5 PM ET close";
   status: LiveStatus;
   source: "stream" | "poll";
   kind: LiveKind;
@@ -121,6 +121,8 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
   const windows = useRef(new Map<string, { list: Window[]; fetchedAt: number }>());
   const meta = useRef(new Map<string, { type: string | null; name: string | null }>());
   const lastPolled = useRef(new Map<string, number>());
+  /** Day-change bases for symbols whose source sends none (spot gold and silver: the 5 PM ET close), from the poll. */
+  const fixedBases = useRef(new Map<string, number>());
   const refused = useRef(false);
   const viaAlpaca = useRef(0);
   const dirty = useRef(true);
@@ -180,6 +182,7 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
         // later, not after the 30-second wait: on 12-07 the Live tab's futures, VIX, yield, oil and gold tiles sat on
         // "no price yet" for 30 s after every load.
         if (!snap.refused) for (const id of snap.failed ?? []) lastPolled.current.delete(id);
+        for (const b of snap.bases ?? []) fixedBases.current.set(b.id, b.base);
         for (const q of snap.quotes) {
           meta.current.set(q.id, { type: q.type, name: q.name });
           if (q.windows.length) windows.current.set(q.id, { list: q.windows, fetchedAt: snap.fetchedAt });
@@ -277,10 +280,13 @@ export function useLivePrices(symbols: readonly string[], coinIds: readonly stri
       last = statuses;
       const prices = new Map<string, LivePrice>();
       for (const { id, kind } of entries) {
-        const s = states.current.get(id);
-        if (!s) continue;
+        const held = states.current.get(id);
+        if (!held) continue;
+        // A source with no previous close of its own (Pyth's spot metals) is measured from the kept 5 PM ET close.
+        const fixed = held.base == null ? fixedBases.current.get(id) : undefined;
+        const s = fixed != null ? { ...held, base: fixed } : held;
         const m = meta.current.get(id);
-        prices.set(id, { price: s.price, asOf: s.asOf, change: changeOf(s), changeBasis: kind === "coin" ? "24 hours" : "previous close", status: statuses.get(id) ?? "waiting", source: s.source, kind, instrumentType: m?.type ?? null, name: m?.name ?? null });
+        prices.set(id, { price: s.price, asOf: s.asOf, change: changeOf(s), changeBasis: kind === "coin" ? "24 hours" : fixed != null ? "the 5 PM ET close" : "previous close", status: statuses.get(id) ?? "waiting", source: s.source, kind, instrumentType: m?.type ?? null, name: m?.name ?? null });
       }
       const cov = coverage(entries, states.current, (id) => statuses.get(id) ?? "waiting");
       const client = sharedStreamClient();

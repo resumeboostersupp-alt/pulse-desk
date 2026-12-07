@@ -102,7 +102,6 @@ async function econReads(question: { title: string; closesAt: string | null; rul
   }
 }
 
-let econCache: { at: number; keepMs: number; rows: EconEvent[] } | null = null;
 
 /** One series' soonest event as a card, or null when it has none priced. Throws when Kalshi did not answer. */
 async function econSeries(series: string, readAt: string): Promise<EconEvent | null> {
@@ -150,8 +149,28 @@ async function econSeries(series: string, readAt: string): Promise<EconEvent | n
   };
 }
 
+/**
+ * The economy board from its stored copy (stored-answer.server.ts, latency round 2026-12-07; about 4 s inline). Each
+ * event keeps its own read time; the copy carries Kalshi's prices, so it is never served past the fifteen minutes (one
+ * minute after a partial read) the in-memory copy was kept before.
+ */
+let lastEconFailed = 0;
+export const economyAnswer = {
+  name: "economy",
+  refreshMs: FULL_KEEP_MS,
+  priced: true,
+  compute: () => readEconomy(),
+  keep: (rows: EconEvent[]) => rows.length > 0,
+  // Read right after readEconomy on the same server: whether a series failed or ran out of time in that read.
+  refreshFor: () => (lastEconFailed ? PARTIAL_KEEP_MS : FULL_KEEP_MS),
+};
+
 export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): Promise<EconEvent[]> => {
-  if (econCache && Date.now() - econCache.at < econCache.keepMs) return econCache.rows;
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  return storedAnswer(economyAnswer);
+});
+
+async function readEconomy(): Promise<EconEvent[]> {
   const readAt = new Date().toISOString();
   // Every series at once (audit H7): Kalshi's own queue paces the requests, and the whole read is capped so a slow
   // source cannot make the page wait. A series that failed or ran out of time is left out of this read.
@@ -178,10 +197,10 @@ export const loadEconomy = createServerFn({ method: "GET" }).handler(async (): P
   );
   const out = settled.filter((e): e is EconEvent => e != null);
   out.sort((a, b) => (a.when ?? "9").localeCompare(b.when ?? "9"));
-  // A read with a series missing because Kalshi did not answer is kept for a minute only, so the next visit tries again.
-  if (out.length) econCache = { at: Date.now(), keepMs: failed ? PARTIAL_KEEP_MS : FULL_KEEP_MS, rows: out };
+  // A read with a series missing because Kalshi did not answer is kept for a minute only (economyAnswer.refreshFor).
+  lastEconFailed = failed;
   return out;
-});
+}
 
 export type Politics = {
   kalshi: Field[];
@@ -270,10 +289,27 @@ async function polyPolitics(): Promise<Field[]> {
   return fields;
 }
 
-let politicsCache: { at: number; keepMs: number; data: Politics } | null = null;
+
+/**
+ * The politics lists from their stored copy (stored-answer.server.ts, latency round 2026-12-07; about 5 s inline). The
+ * copy keeps its first read time and carries both venues' prices, so it is never served past the ten minutes (one
+ * minute when a venue failed) the in-memory copy was kept before.
+ */
+export const politicsAnswer = {
+  name: "politics",
+  refreshMs: 10 * 60 * 1000,
+  priced: true,
+  compute: () => readPolitics(),
+  keep: (data: Politics) => data.kalshi.length > 0 || data.poly.length > 0,
+  refreshFor: (data: Politics) => (data.failed?.length ? PARTIAL_KEEP_MS : 10 * 60 * 1000),
+};
 
 export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): Promise<Politics> => {
-  if (politicsCache && Date.now() - politicsCache.at < politicsCache.keepMs) return politicsCache.data;
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  return storedAnswer(politicsAnswer);
+});
+
+async function readPolitics(): Promise<Politics> {
   const readAt = new Date().toISOString();
   const failed: Politics["failed"] = [];
   const [kalshiRead, polyAll] = await Promise.all([
@@ -324,6 +360,5 @@ export const loadPolitics = createServerFn({ method: "GET" }).handler(async (): 
   };
   // A read where one venue failed or stopped part way is kept for a minute only (audit H3).
   // A full read is kept ten minutes (it was twenty): these markets trade around the clock; the page shows the read time.
-  if (kalshiAll.length || polyAll.length) politicsCache = { at: Date.now(), keepMs: failed.length ? PARTIAL_KEEP_MS : 10 * 60 * 1000, data };
   return data;
-});
+}

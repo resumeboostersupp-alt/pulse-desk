@@ -14,7 +14,7 @@ import { readWatch } from "@/components/watch-star";
 import { fmt, pct } from "@/lib/signals";
 import { ageText, type LiveKind } from "@/lib/live-hub";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
-import { countdown, marketClock, PULSE, SECTORS, sparkPath } from "@/lib/live-top";
+import { countdown, marketClock, PULSE, SECTORS, sparkPath, yieldChangeBp } from "@/lib/live-top";
 import { SESSION_WORD } from "@/lib/desk-figures";
 import { loadLiveTopFn, type LiveTop } from "@/lib/live-top.functions";
 import { loadNewsBoard, type NewsBoard } from "@/lib/news-board.functions";
@@ -81,14 +81,16 @@ function ClockLine({ now }: { now: number }) {
 
 const KIND_OF: Record<string, LiveKind> = Object.fromEntries([...PULSE.map((p) => [p.id, p.kind === "coin" ? "coin" : p.kind === "future" ? "future" : p.id === "DX-Y.NYB" || p.kind === "fx" ? "fx" : "fund"]), ...SECTORS.map((s) => [s.id, "fund"])]);
 
-function Tile({ label, p, trail, now }: { label: string; p: LivePrice | undefined; trail: number[] | undefined; now: number }) {
+function Tile({ id, label, p, trail, now }: { id: string; label: string; p: LivePrice | undefined; trail: number[] | undefined; now: number }) {
+  // A yield's day change is in basis points (5.02% from 5.04% is -2 bp, not -0.4%): accuracy audit 2026-12-07.
+  const bp = id === "^TNX" ? yieldChangeBp(p?.price ?? null, p?.change ?? null) : null;
   return (
     <div className="min-w-0 bg-surface px-3 py-2">
       <p className="truncate text-[11px] uppercase tracking-wider text-muted">{label}</p>
       <div className="flex items-end justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-mono text-sm tabular-nums">{p ? (p.price < 10 ? p.price.toFixed(2) : fmt(p.price)) : "–"}</p>
-          <p className={`text-xs tabular-nums ${tone(p?.change)}`}>{pct(p?.change ?? null)}</p>
+          <p className={`text-xs tabular-nums ${tone(p?.change)}`} title={p ? `Change from ${p.changeBasis}` : undefined}>{id === "^TNX" ? (bp == null ? "–" : `${bp > 0 ? "+" : ""}${bp.toFixed(1)} bp`) : pct(p?.change ?? null)}</p>
         </div>
         <Spark values={trail} up={(p?.change ?? 0) >= 0} />
       </div>
@@ -215,11 +217,11 @@ export function LiveTopBlocks({ universe = [] }: { universe?: readonly Px[] }) {
         <ClockLine now={now} />
         <div className="grid grid-cols-2 gap-px border-t border-border bg-border sm:grid-cols-3 lg:grid-cols-5">
           {PULSE.map((p) => (
-            <Tile key={p.id} label={p.label} p={live.prices.get(p.id)} trail={(day?.sparks[p.id]?.closes.length ?? 0) > 1 ? day?.sparks[p.id]?.closes : trail.get(p.id)} now={now} />
+            <Tile key={p.id} id={p.id} label={p.label} p={live.prices.get(p.id)} trail={(day?.sparks[p.id]?.closes.length ?? 0) > 1 ? day?.sparks[p.id]?.closes : trail.get(p.id)} now={now} />
           ))}
         </div>
         <Fold summary="How the pulse strip is read" hint="feeds and sparklines" className="border-t border-border">
-          <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours. The sparkline is today's chart in 5-minute closes from one batched Yahoo read a minute (for futures and coins, the trading day so far as Yahoo counts it); where Yahoo has none (spot gold), it is the prices seen since you opened this page, one point every 30 seconds.{day?.error ? ` The day read failed: ${day.error}.` : ""} A tile with no price shows –.</p>
+          <p className="text-sm text-muted">Prices come from the same free feeds as the monitor below (Yahoo's stream and poll; Coinbase for coins). Day change is from the previous close; for coins, over 24 hours; for spot gold (Pyth), from Pyth's 5 PM ET close (its daily break, New York time), shown – until one is stored; the 10-year yield's change is in basis points. Futures are delayed 10 minutes by the exchange and Cboe's VIX and 10-year index 15 minutes, so their tiles say Delayed. The sparkline is today's chart in 5-minute closes from one batched Yahoo read a minute (for futures and coins, the trading day so far as Yahoo counts it); where Yahoo has none (spot gold), it is the prices seen since you opened this page, one point every 30 seconds.{day?.error ? ` The day read failed: ${day.error}.` : ""} A tile with no price shows –.</p>
         </Fold>
       </Panel>
 

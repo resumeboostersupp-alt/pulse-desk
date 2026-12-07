@@ -212,6 +212,12 @@ export async function gatherFacts(sql: Sql, deps: Deps, now: Date = new Date()):
         return undefined;
       }
     })(),
+    latency: await safe(async () => {
+      const { readLatency } = await import("./stored-answer.server.ts");
+      const { latencyDay, latencyRows } = await import("./latency.ts");
+      return latencyRows(await readLatency(sql, [latencyDay(at), latencyDay(at - 86400_000)]));
+    }, []),
+    audit: await safe(async () => (await import("./price-audit.server.ts")).loadPriceAudit(sql), null),
     keysSet,
   };
 }

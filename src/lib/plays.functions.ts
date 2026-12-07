@@ -12,7 +12,23 @@ export type PlayLists = {
 export type FactorRecord = { months: number; beat: number; top: number | null; all: number | null; pending: number };
 export type PlaysResult = { plays: PlayLists | null; updatedAt: string | null; record: FactorRecord | null; unavailable: string | null };
 
+/**
+ * The plays lists and their record from a stored copy kept ten minutes (latency round 2026-12-07; about 0.9 s inline,
+ * a whole-table count of the record). The lists change once a month; updatedAt is the lists' own stored time.
+ */
+export const playsAnswer = {
+  name: "plays",
+  refreshMs: 10 * 60 * 1000,
+  compute: () => readPlays(),
+  keep: (r: PlaysResult) => r.unavailable == null,
+};
+
 export const loadPlays = createServerFn({ method: "GET" }).handler(async (): Promise<PlaysResult> => {
+  const { storedAnswer } = await import("@/lib/stored-answer.server");
+  return storedAnswer(playsAnswer).catch((error) => ({ plays: null, updatedAt: null, record: null, unavailable: error instanceof Error ? error.message : "The database did not answer." }));
+});
+
+async function readPlays(): Promise<PlaysResult> {
   try {
     const { getSql } = await import("@/lib/db");
     const sql = await getSql();
@@ -29,4 +45,4 @@ export const loadPlays = createServerFn({ method: "GET" }).handler(async (): Pro
   } catch (error) {
     return { plays: null, updatedAt: null, record: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
   }
-});
+}

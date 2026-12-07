@@ -36,7 +36,11 @@ export type SnapshotQuote = {
 
 /** missing: Yahoo answered but does not know these symbols. failed: no answer came back for these (asked again later). */
 /** viaAlpaca: how many of these prices came from Alpaca's IEX feed because Yahoo gave no answer. */
-export type Snapshot = { quotes: SnapshotQuote[]; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean; viaAlpaca?: number };
+/**
+ * bases: a day-change base for a symbol whose live source sends none (spot gold and silver from Pyth): the price at the
+ * last 5 PM ET close and that close's own time (metal-base.ts). Never a price to show, only what the change is from.
+ */
+export type Snapshot = { quotes: SnapshotQuote[]; fetchedAt: number; missing: string[]; failed: string[]; refused: boolean; viaAlpaca?: number; bases?: Array<{ id: string; base: number; at: number }> };
 
 export type CoinProduct = { id: string; symbol: string; name: string; volumeUsd24h: number };
 export type CoinProducts = { products: CoinProduct[]; fetchedAt: number | null; refused: boolean; error: string | null };
@@ -322,11 +326,29 @@ export const loadLiveSnapshot = createServerFn({ method: "POST" })
       void pool(tasks, SPARK_PARALLEL);
     }
     await Promise.all(waits);
-    const viaAlpaca = await alpacaFallback(data.symbols, now);
+    const [viaAlpaca, bases] = await Promise.all([alpacaFallback(data.symbols, now), metalBases(data.symbols, now)]);
     // Forget answers no page has asked for in a while, so the memory stays bounded.
     if (held.size > MAX_SYMBOLS * 3) for (const [k, v] of held) if (now - v.at > 10 * 60_000) held.delete(k);
-    return { ...answersFor(data.symbols, held), fetchedAt: Date.now(), refused: hostRefused("query1.finance.yahoo.com"), viaAlpaca };
+    return { ...answersFor(data.symbols, held), fetchedAt: Date.now(), refused: hostRefused("query1.finance.yahoo.com"), viaAlpaca, ...(bases.length ? { bases } : {}) };
   });
+
+/** The 5 PM ET close of each asked metal (spot gold, silver), from kv; empty when none is asked or none is kept. */
+async function metalBases(symbols: readonly string[], now: number): Promise<Array<{ id: string; base: number; at: number }>> {
+  const { METAL_SYMBOL, baseFor } = await import("@/lib/metal-base");
+  const asked = symbols.filter((s) => METAL_SYMBOL[s]);
+  if (!asked.length) return [];
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { metalBasesForSnapshot } = await import("@/lib/metal-base.server");
+    const kept = await metalBasesForSnapshot(await getSql(), now);
+    return asked.flatMap((id) => {
+      const b = baseFor(kept, id, now);
+      return b ? [{ id, base: b.base, at: b.at }] : [];
+    });
+  } catch {
+    return [];
+  }
+}
 
 /** Symbols whose held price is Alpaca's, and when each symbol was last asked of Alpaca. */
 const fromAlpaca = new Set<string>();
