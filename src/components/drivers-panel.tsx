@@ -147,14 +147,19 @@ function passedCount(s: Strip): number {
 }
 
 function AgreeText({ s }: { s: Strip }) {
-  if (s.direction === "none") return <span className="text-muted">no force read</span>;
-  const n = Math.max(s.bull, s.bear);
-  const dir = s.direction === "mixed" ? "mixed" : s.direction;
+  if (s.direction === "none") return <span className="text-muted">nothing read</span>;
+  const passed = s.detail ? passedCount(s) : 0;
+  // Plain words, in the page's normal colour: a count of signals is a description, not a call (the count has not passed
+  // a test; the bracket names how many of its signals passed a test of their own).
+  const lean = s.direction === "mixed" ? "pull both ways" : s.direction === "bullish" ? "point up" : "point down";
   return (
-    <span className={s.direction === "bullish" ? "text-up" : s.direction === "bearish" ? "text-down" : ""} title="Independent signals: readings that move together across stocks (|rho| 0.5 or more on history) count once. The count itself is a description, not a forecast; the bracket says how many of those signals passed a test of their own.">
-      {s.direction === "mixed" ? `${s.bull} bullish · ${s.bear} bearish` : `${n} independent ${dir}`}
-      {s.direction !== "mixed" && s.detail ? <span className={passedCount(s) ? "" : "text-muted"}> ({passedCount(s)} passed a test)</span> : null}
-      {s.direction !== "mixed" && (s.direction === "bullish" ? s.bear : s.bull) > 0 ? <span className="text-muted"> · {s.direction === "bullish" ? s.bear : s.bull} against</span> : null}
+    <span title="Independent signals: readings that move together across stocks (|rho| 0.5 or more on history) count once. The count is a description, not a forecast: counting signals has not passed a test. The bracket says how many of them passed a test of their own.">
+      <span className="text-up">▲ {s.bull} up</span> · <span className="text-down">▼ {s.bear} down</span>
+      <span className="text-muted">
+        {" "}
+        (signals {lean}
+        {passed ? `; ${passed} passed a test of its own` : "; none passed a test"}; the count itself does not predict)
+      </span>
     </span>
   );
 }
@@ -313,16 +318,16 @@ function DriversInfo({ s }: { s: Strip }) {
 export function DriversStrip({ symbol, map }: { symbol: string; map: Map<string, Strip> | null }) {
   if (!map) return null;
   const s = map.get(symbol.toUpperCase());
-  if (!s) return <div className="mt-0.5 text-[10px] text-muted">drivers {dash}</div>;
+  if (!s) return <div className="mt-0.5 text-xs text-muted">Drivers: not read</div>;
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px]">
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
       <span className="inline-flex items-center gap-1 text-muted">
-        Drivers <DriversInfo s={s} />
+        Drivers: <DriversInfo s={s} />
       </span>
       <AgreeText s={s} />
-      {s.nextCatalyst && <span>{s.nextCatalyst.what} {s.nextCatalyst.date}</span>}
-      {s.squeezeStage != null && <span className="text-muted">squeeze {s.squeezeStage}/5</span>}
-      {s.dilution90 === true && <span className="text-down">dilution seen</span>}
+      {s.nextCatalyst && <span>Next event: {s.nextCatalyst.what} {s.nextCatalyst.date}</span>}
+      {s.squeezeStage != null && <span className="text-muted">squeeze stage {s.squeezeStage} of 5</span>}
+      {s.dilution90 === true && <span className="text-down">sold new shares in the last 90 days</span>}
       <OutlookText s={s} />
     </div>
   );

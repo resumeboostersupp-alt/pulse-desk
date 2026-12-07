@@ -155,14 +155,14 @@ function StageChips({ r }: { r: SqueezeViewRow }) {
 export function SqueezeChips({ symbol, map }: { symbol: string; map: Map<string, SqueezeViewRow> | null }) {
   const r = map?.get(symbol.toUpperCase());
   if (!map) return null;
-  if (!r) return <div className="mt-0.5 text-[10px] text-muted" title="Not scored by the squeeze watch this session (no FINRA row or no chart read).">squeeze {dash}</div>;
+  if (!r) return <div className="mt-0.5 text-xs text-muted" title="Not scored by the squeeze watch this session (no FINRA row or no chart read).">Short squeeze: not scored</div>;
+  // Plain words; fields the site never reads (short interest over float, borrow cost) are left out, not shown as dashes.
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px]" title={`${FRAME} ${UNTESTED}`}>
-      <span className="text-muted" title={MISSING_WHY.siFloat}>SI/float {dash}</span>
-      <span title={r.siPctOut != null ? `Shares short over SEC shares outstanding (${r.sharesOut?.asOf ?? "date unknown"})` : "Shares outstanding not read for this stock"}>SI/out {pct(r.siPctOut, 0)}</span>
-      <span title={r.si ? `FINRA, settled ${r.si.settlement}: reported, not estimated` : "No FINRA row"}>DTC {num(r.si?.daysToCover) ? r.si!.daysToCover!.toFixed(1) : dash}</span>
-      <span className={num(r.si?.change) ? (r.si!.change! > 0 ? "text-up" : "text-down") : "text-muted"}>SI {signed(r.si?.change)}</span>
-      <span className="text-muted" title={MISSING_WHY.borrow}>borrow {dash}</span>
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs" title={`${FRAME} ${UNTESTED}`}>
+      <span className="text-muted">Short sellers:</span>
+      {r.siPctOut != null && <span title={`Shares sold short over SEC shares outstanding (${r.sharesOut?.asOf ?? "date unknown"})`}>{pct(r.siPctOut, 0)} of shares sold short</span>}
+      {num(r.si?.daysToCover) && <span title={r.si ? `FINRA, settled ${r.si.settlement}: reported, not estimated. Days of normal trading it would take short sellers to buy back.` : ""}>· {r.si!.daysToCover!.toFixed(1)} days to buy back</span>}
+      {num(r.si?.change) && <span className={r.si!.change! > 0 ? "text-up" : "text-down"} title="Change in shares sold short since the previous FINRA report">· {r.si!.change! > 0 ? "more" : "fewer"} short than last report ({signed(r.si?.change)})</span>}
       <StageChips r={r} />
       {r.v2?.badge && r.v2.badge !== "NONE" && <span title={`Squeeze-v2: ${BADGE_WORDS[r.v2.badge]}`} className={`rounded px-1 font-semibold uppercase ${r.v2.badge === "IGNITION" ? "bg-up/15 text-up" : "bg-primary/10 text-primary"}`}>{r.v2.badge === "IGNITION" ? "ignition" : "setup"}</span>}
       {r.v2?.th?.on && <span className="text-muted" title={`On a Reg SHO threshold list (${r.v2.th.source}, ${r.v2.th.newest}): persistent fails to deliver. Context, untested.`}>Reg SHO</span>}

@@ -116,7 +116,7 @@ test("words, chip and hover: plain leans, every figure, the window and the untes
   const row = tiltRow(factorTilt(closesFrom(factors, KNOWN), factors)!);
   assert.equal(tiltWords(row), "Moves 1.3x the market; leans small-company, growth and high-momentum.");
   assert.deepEqual(tiltLeans(row).map((l) => l.id), ["SMB", "HML", "Mom"]);
-  assert.equal(tiltChipText(row), "1.3x mkt · small · growth");
+  assert.equal(tiltChipText(row), "moves 1.3× the market · small company · growth");
   const title = tiltTitle(row, "2026-12-07");
   assert.match(title, /Market beta 1\.30, size \(small less big\) \+0\.55, value \(cheap less dear\) −0\.40, momentum \+0\.35, profitability \+0\.20, investment −0\.15\./);
   assert.match(title, /R² 1\.00/);

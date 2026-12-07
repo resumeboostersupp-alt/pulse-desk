@@ -39,12 +39,12 @@ export function TiltChipView({ row, at, className = "", focusable = true }: { ro
   const title = tiltTitle(row, at ?? null);
   return (
     <span
-      className={`inline-flex items-center rounded border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted ${className}`}
+      className={`inline-flex items-center rounded border border-border px-1.5 py-0.5 text-xs text-muted ${className}`}
       title={title}
       aria-label={`Factor tilt: ${title}`}
       tabIndex={focusable ? 0 : undefined}
     >
-      tilt {tiltChipText(row)}
+      <span className="mr-1 text-fg/80">Style:</span>{tiltChipText(row)}
     </span>
   );
 }

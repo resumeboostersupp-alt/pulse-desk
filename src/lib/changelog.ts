@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Drivers, short-squeeze and style labels in plain words",
+    changes: [
+      { kind: "fix", text: "The Drivers line on stock rows was green when most signals pointed up, which read like a buy call. Counting signals has not passed a test, so the line is now neutral: \"▲ 6 up · ▼ 1 down (signals point up; 1 passed a test of its own; the count itself does not predict)\"." },
+      { kind: "feature", text: "Short-squeeze lines say \"Short sellers: 12% of shares sold short · 5.6 days to buy back · more short than last report\" instead of SI/out, DTC and SI codes, and fields the site never reads (short interest over float, borrow cost) are left out instead of showing dashes. The style chip says \"Style: moves 2.0× the market · small company · rising trend\" instead of \"tilt 2.0x mkt · small · mom+\"." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Easier to read everywhere",
     changes: [
       { kind: "feature", text: "Small print across the whole site is one step larger (13px on a 20px line instead of 12px), nothing is drawn smaller than 11px any more, and grey helper text is brighter so it reads easily on the dark cards (and darker on the light theme)." },

@@ -137,19 +137,19 @@ export function tiltRow(t: Tilt): TiltRow {
 }
 
 /** The leans worth naming: a slope of a quarter or more either way (a fifth for momentum, whose slopes run smaller). */
-export function tiltLeans(row: Pick<TiltRow, "b">): Array<{ id: FactorId; word: string; short: string }> {
+export function tiltLeans(row: Pick<TiltRow, "b">): Array<{ id: FactorId; word: string; short: string; plain: string }> {
   const [, smb, hml, rmw, cma, mom] = row.b;
-  const out: Array<{ id: FactorId; word: string; short: string }> = [];
-  if (smb >= 0.25) out.push({ id: "SMB", word: "small-company", short: "small" });
-  else if (smb <= -0.25) out.push({ id: "SMB", word: "large-company", short: "large" });
-  if (hml >= 0.25) out.push({ id: "HML", word: "value", short: "value" });
-  else if (hml <= -0.25) out.push({ id: "HML", word: "growth", short: "growth" });
-  if (mom >= 0.2) out.push({ id: "Mom", word: "high-momentum", short: "mom+" });
-  else if (mom <= -0.2) out.push({ id: "Mom", word: "low-momentum (recent losers)", short: "mom−" });
-  if (rmw != null && rmw >= 0.25) out.push({ id: "RMW", word: "high-profit", short: "profit+" });
-  else if (rmw != null && rmw <= -0.25) out.push({ id: "RMW", word: "low-profit", short: "profit−" });
-  if (cma != null && cma >= 0.25) out.push({ id: "CMA", word: "slow-investing", short: "cautious" });
-  else if (cma != null && cma <= -0.25) out.push({ id: "CMA", word: "fast-investing", short: "aggressive" });
+  const out: Array<{ id: FactorId; word: string; short: string; plain: string }> = [];
+  if (smb >= 0.25) out.push({ id: "SMB", word: "small-company", short: "small", plain: "small company" });
+  else if (smb <= -0.25) out.push({ id: "SMB", word: "large-company", short: "large", plain: "large company" });
+  if (hml >= 0.25) out.push({ id: "HML", word: "value", short: "value", plain: "cheap (value)" });
+  else if (hml <= -0.25) out.push({ id: "HML", word: "growth", short: "growth", plain: "growth" });
+  if (mom >= 0.2) out.push({ id: "Mom", word: "high-momentum", short: "mom+", plain: "rising trend" });
+  else if (mom <= -0.2) out.push({ id: "Mom", word: "low-momentum (recent losers)", short: "mom−", plain: "falling trend" });
+  if (rmw != null && rmw >= 0.25) out.push({ id: "RMW", word: "high-profit", short: "profit+", plain: "profitable" });
+  else if (rmw != null && rmw <= -0.25) out.push({ id: "RMW", word: "low-profit", short: "profit−", plain: "low profit" });
+  if (cma != null && cma >= 0.25) out.push({ id: "CMA", word: "slow-investing", short: "cautious", plain: "invests cautiously" });
+  else if (cma != null && cma <= -0.25) out.push({ id: "CMA", word: "fast-investing", short: "aggressive", plain: "invests heavily" });
   return out;
 }
 
@@ -165,9 +165,11 @@ export function tiltWords(row: Pick<TiltRow, "b">): string {
   return `${first}; leans ${list}.`;
 }
 
-/** The chip's short text, e.g. "1.3x mkt · small · mom+". */
+/** The chip's short text in plain words, e.g. "moves 1.3× the market · small company · rising trend". */
 export function tiltChipText(row: Pick<TiltRow, "b">): string {
-  return [`${row.b[0].toFixed(1)}x mkt`, ...tiltLeans(row).slice(0, 2).map((l) => l.short)].join(" · ");
+  const mkt = row.b[0];
+  const first = mkt < 0 ? "moves against the market" : mkt < 0.2 ? "barely follows the market" : `moves ${mkt.toFixed(1)}× the market`;
+  return [first, ...tiltLeans(row).slice(0, 2).map((l) => l.plain)].join(" · ");
 }
 
 /** The chip's hover text: every figure, the window and the as-of, and the untested line. */
