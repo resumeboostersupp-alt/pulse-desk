@@ -1148,6 +1148,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade cheap growth": async () => (await import("@/lib/cheap-growth.server")).gradeCheapGrowth(sql),
     "cheap context": async (until) => (await import("@/lib/cheap-context.server")).collectCheapContext(sql, until),
     "analyst insider": async () => (await import("@/lib/analyst-insider.server")).collectAnalystInsider(sql),
+    // Politicians' trades (congress-trades.server.ts, 2026-12-07): the House Clerk's index once a day, at most 6 new
+    // report PDFs a run (each read once, newest first), members and seats from congress-legislators once a day, and
+    // the prices each trade needs once (Yahoo spark). House only; the Senate waits for the owner's OK on its terms.
+    "congress trades": async (until) => (await import("@/lib/congress-trades.server")).collectCongressTrades(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 3_000)) }),
     // Upcoming catalysts (api.nasdaq.com one stock at a time, after the other Nasdaq readers; agency calendars once a day).
     catalysts: async (until) => (await import("@/lib/catalysts.server")).collectCatalysts(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     // Data-quality cross-checks, once a day (data-quality.server.ts): two sources per number, split adjustment, stale financials.

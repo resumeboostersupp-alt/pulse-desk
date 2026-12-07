@@ -1,3 +1,4 @@
+import { CongressChip } from "@/components/congress-trades";
 // Buying windows: one card per instrument with an open window from a signal whose registered test passed, sorted by
 // tested evidence; filters, a calendar strip of windows by week, the forward record's tally, and the tests that are
 // shown only as context. Everything comes from the collector's "buying windows" row (src/lib/buying-windows.server.ts);
@@ -193,6 +194,7 @@ function WindowCard({ card, today, price, evidence, onOpen }: { card: Card; toda
           {card.legs.length > 1 && <p className="text-xs text-muted">No registered test covered these signals together, so they are listed side by side with no combined score.</p>}
         </div>
         {card.kind === "stock" && left > 0 && <EarningsWindowChip symbol={card.symbol} sessions={left} />}
+        {card.kind === "stock" && <CongressChip symbol={card.symbol} />}
         <Fold summary="What would close it" className="-mx-4 sm:-mx-5">
           <ul className="list-disc space-y-0.5 pl-5 text-muted">
             {closesWhen(head).map((x) => (

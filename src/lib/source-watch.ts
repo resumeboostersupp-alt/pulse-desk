@@ -395,6 +395,9 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:sentiment-vix": H72, "feed:sentiment-sce": D40, "feed:sentiment-mastodon": H72,
   // the news pipeline's four groups (2026-12-07): a group's row moves when any of its feeds read something
   "feed:news-press": H72, "feed:news-markets": H72, "feed:news-crypto": H48, "feed:news-regulator": D4,
+  // politicians' trades (2026-12-07): the House index is read daily but reports arrive in bursts, so three days; the
+  // members and seats file daily, ten days before it is called stale
+  "feed:congress-house-index": H72, "feed:congress-legislators": D10,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

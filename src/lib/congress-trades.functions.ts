@@ -1,0 +1,62 @@
+import { createServerFn } from "@tanstack/react-start";
+import type { CongressBuy, CongressFilters, CongressPage } from "@/lib/congress-trades.server";
+
+export type { CongressBuy, CongressFilters, CongressPage, TradeView, SeatView, ScannedView, CongressMeta } from "@/lib/congress-trades.server";
+
+/**
+ * Politicians' trades (House): the stored rows, filtered on the server (congress-trades.server.ts). Never reads the
+ * House or GitHub itself; the collector does. No database on this host: the reason is returned.
+ */
+export type CongressLoad = { page: CongressPage; unavailable: null } | { page: null; unavailable: string };
+
+const str = (v: unknown, max = 80) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+export const loadCongressTrades = createServerFn({ method: "GET" })
+  .validator((input: CongressFilters | undefined): CongressFilters => ({
+    party: str(input?.party, 2),
+    committee: str(input?.committee, 12),
+    member: str(input?.member, 12),
+    buysOnly: input?.buysOnly === true,
+    overlapOnly: input?.overlapOnly === true,
+    ticker: str(input?.ticker, 12),
+    amountMin: typeof input?.amountMin === "number" && Number.isFinite(input.amountMin) ? input.amountMin : null,
+    from: day(input?.from),
+    to: day(input?.to),
+    q: str(input?.q, 60),
+    offset: typeof input?.offset === "number" ? Math.max(0, Math.trunc(input.offset)) : 0,
+    limit: typeof input?.limit === "number" ? Math.min(200, Math.max(1, Math.trunc(input.limit))) : 60,
+  }))
+  .handler(async ({ data }): Promise<CongressLoad> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { loadCongressPageFrom } = await import("@/lib/congress-trades.server");
+      return { page: await loadCongressPageFrom(await getSql(), data), unavailable: null };
+    } catch (error) {
+      return { page: null, unavailable: error instanceof Error ? error.message : "The database did not answer." };
+    }
+  });
+
+/** Per stock: members' buys disclosed in the last 90 days (null when none), for chips on stock rows. */
+export const loadCongressBuys = createServerFn({ method: "GET" })
+  .validator((input: { symbols: string[] }) => ({ symbols: Array.isArray(input?.symbols) ? input.symbols.map(String).filter((s) => /^[A-Za-z0-9.\-]{1,12}$/.test(s)).slice(0, 300) : [] }))
+  .handler(async ({ data }): Promise<Record<string, CongressBuy | null>> => {
+    try {
+      const { getSql } = await import("@/lib/db");
+      const { congressBuysFrom } = await import("@/lib/congress-trades.server");
+      return await congressBuysFrom(await getSql(), data.symbols);
+    } catch {
+      return Object.fromEntries(data.symbols.map((s) => [s.toUpperCase(), null]));
+    }
+  });
+
+/** The forward record's tally (register 2026-12-07-congress-trades-forward). */
+export const loadCongressForward = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const { getSql } = await import("@/lib/db");
+    const { forwardTally } = await import("@/lib/congress-trades.server");
+    return await forwardTally(await getSql());
+  } catch {
+    return null;
+  }
+});

@@ -52,6 +52,7 @@ const FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/sentiment-gauges-results.ts": () => import("./sentiment-gauges-results.ts"),
   "src/lib/explosive-results.ts": () => import("./explosive-results.ts"),
   "src/lib/explosive-v2-results.ts": () => import("./explosive-v2-results.ts"),
+  "src/lib/congress-trades-results.ts": () => import("./congress-trades-results.ts"),
   "src/lib/explosive-lifecycle-results.ts": () => import("./explosive-lifecycle-results.ts"),
   "src/lib/breakout-results.ts": () => import("./breakout-results.ts"),
   "src/lib/nfl-game-results.ts": () => import("./nfl-game-results.ts"),

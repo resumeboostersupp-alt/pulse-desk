@@ -2,6 +2,7 @@ import { pctPlace } from "@/lib/ordinal";
 import { useEffect, useMemo, useState } from "react";
 import { CashPileLine, NewerQuarterLabel } from "@/components/cash-pile";
 import { TiltChip } from "@/components/tilt-chip";
+import { CongressChip } from "@/components/congress-trades";
 import { CoinRowExtras } from "@/components/coin-desk";
 import { CoinDriverStrip } from "@/components/coin-drivers";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
@@ -251,6 +252,7 @@ function StockTable({ rows, onOpen }: { rows: BoardRow[]; onOpen?: Open }) {
                 <AfterHoursChip symbol={r.s} map={ahMap} />
                 <DriversStrip symbol={r.s} map={drvMap} />
                 <TiltChip symbol={r.s} className="mt-0.5" />
+                <CongressChip symbol={r.s} className="mt-0.5" />
               </td>
               <td className="max-w-[260px] py-1.5 pr-3"><Health r={r} /></td>
               <td className="py-1.5 pr-3"><Sentiment r={r} /></td>

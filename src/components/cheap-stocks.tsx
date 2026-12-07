@@ -14,6 +14,7 @@ import { Fold } from "@/components/ui/fold";
 import { readSavedUnder10, savedLabel } from "@/lib/saved-under-10";
 import { StockFactsFor } from "@/components/stock-facts";
 import { TiltChip } from "@/components/tilt-chip";
+import { CongressChip } from "@/components/congress-trades";
 import { SqueezeChips, useSqueezeMap } from "@/components/squeeze-watch";
 import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { DriversStrip, useDriversMap } from "@/components/drivers-panel";
@@ -108,6 +109,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
             <AfterHoursChip symbol={r.symbol} map={ahMap} />
             <DriversStrip symbol={r.symbol} map={drvMap} />
             <TiltChip symbol={r.symbol} className="mt-1" />
+            <CongressChip symbol={r.symbol} className="mt-1" />
           </li>
         ))}
       </ul>
@@ -142,7 +144,7 @@ function FlagTable({ arm, rows, live, day, kit }: { arm: ArmId; rows: CheapRow[]
                   {r.symbol}
                   <UnusualOptionsMark flag={flagOf(r.symbol)} />
                   {!compact && <StockFactsFor symbol={r.symbol} className="mt-1 max-w-[18rem] whitespace-normal font-sans" />}
-                  <span className="block max-w-[20rem] whitespace-normal font-sans"><SqueezeChips symbol={r.symbol} map={sqMap} /><AfterHoursChip symbol={r.symbol} map={ahMap} /><DriversStrip symbol={r.symbol} map={drvMap} /><TiltChip symbol={r.symbol} className="mt-0.5" /></span>
+                  <span className="block max-w-[20rem] whitespace-normal font-sans"><SqueezeChips symbol={r.symbol} map={sqMap} /><AfterHoursChip symbol={r.symbol} map={ahMap} /><DriversStrip symbol={r.symbol} map={drvMap} /><TiltChip symbol={r.symbol} className="mt-0.5" /><CongressChip symbol={r.symbol} className="mt-0.5" /></span>
                   {!compact && kit && <span className="block max-w-[20rem]"><ContextLines c={ctx ?? undefined} today={today} /></span>}
                 </td>
                 <td className="max-w-[14rem] truncate py-1.5 pr-3" title={r.name}>
