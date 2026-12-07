@@ -359,7 +359,7 @@ export function engineCards(d: DriverInput, macro: MacroInput | null): EngineCar
 
 // ------------------------------------------------------------------ independence
 
-export type Agreement = { bull: number; bear: number; bullClusters: string[][]; bearClusters: string[][]; direction: "bullish" | "bearish" | "mixed" | "none" };
+export type Agreement = { bull: number; bear: number; bullClusters: string[][]; bearClusters: string[][]; direction: "bullish" | "bearish" | "mixed" | "none"; bullGroups: Reading[][]; bearGroups: Reading[][] };
 
 /**
  * Agreeing signals counted by cluster, not by reading: readings whose history features correlate at |rho| >= 0.5 across
@@ -381,15 +381,23 @@ export function agreement(cards: readonly EngineCard[], clusters: ReadonlyArray<
   }
   const bullClusters: string[][] = [];
   const bearClusters: string[][] = [];
+  const bullGroups: Reading[][] = [];
+  const bearGroups: Reading[][] = [];
   for (const rs of groups.values()) {
     const up = rs.some((r) => r.lean > 0);
     const down = rs.some((r) => r.lean < 0);
-    if (up && !down) bullClusters.push(rs.map((r) => r.label));
-    if (down && !up) bearClusters.push(rs.map((r) => r.label));
+    if (up && !down) {
+      bullClusters.push(rs.map((r) => r.label));
+      bullGroups.push(rs);
+    }
+    if (down && !up) {
+      bearClusters.push(rs.map((r) => r.label));
+      bearGroups.push(rs);
+    }
   }
   const bull = bullClusters.length;
   const bear = bearClusters.length;
-  return { bull, bear, bullClusters, bearClusters, direction: bull === 0 && bear === 0 ? "none" : bull > bear ? "bullish" : bear > bull ? "bearish" : "mixed" };
+  return { bull, bear, bullClusters, bearClusters, bullGroups, bearGroups, direction: bull === 0 && bear === 0 ? "none" : bull > bear ? "bullish" : bear > bull ? "bearish" : "mixed" };
 }
 
 // ------------------------------------------------------------------ the outlook
@@ -463,6 +471,9 @@ export type Strip = {
   squeezeScore: number | null;
   dilution90: boolean | null;
   outlook5: OutlookLine | null;
+  /** The readings behind the counts, for the hover card: one group per independent signal (readings that move together
+   *  count once), and the market-wide readings that are shown but never counted. */
+  detail: { bull: Reading[][]; bear: Reading[][]; marketWide: Reading[]; mixed: Reading[][] };
 };
 
 export function stripOf(d: DriverInput, cards: readonly EngineCard[], h: DriversHistory | null): Strip {
@@ -479,7 +490,21 @@ export function stripOf(d: DriverInput, cards: readonly EngineCard[], h: Drivers
     squeezeScore: d.squeeze?.score ?? null,
     dilution90: offer,
     outlook5: outlook(d, h).find((o) => o.h === 5) ?? null,
+    detail: { bull: ag.bullGroups, bear: ag.bearGroups, marketWide: cards.filter((c) => MARKET_WIDE.has(c.id)).flatMap((c) => c.readings.filter((r) => r.lean !== 0)), mixed: mixedGroups(cards, h?.clusters ?? []) },
   };
+}
+
+/** Clusters whose readings lean both ways: they count for neither side, and the hover card says so. */
+function mixedGroups(cards: readonly EngineCard[], clusters: ReadonlyArray<readonly FeatureId[]>): Reading[][] {
+  const clusterOf = new Map<FeatureId, number>();
+  clusters.forEach((c, i) => c.forEach((f) => clusterOf.set(f, i)));
+  const groups = new Map<string, Reading[]>();
+  for (const c of cards) for (const r of c.readings) {
+    if (r.lean === 0 || MARKET_WIDE.has(c.id)) continue;
+    const k = r.feature != null && clusterOf.has(r.feature) ? `c${clusterOf.get(r.feature)}` : `r:${r.key}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  return [...groups.values()].filter((rs) => rs.some((r) => r.lean > 0) && rs.some((r) => r.lean < 0));
 }
 
 export type DriverFilters = { squeezeStage2: boolean; catalyst10: boolean; independent3: boolean; noDilution: boolean };

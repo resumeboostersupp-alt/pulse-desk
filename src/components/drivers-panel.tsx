@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDriversForStock, loadDriversView, unpackDriversLoad, type DriversLoad, type DriversStockLoad } from "@/lib/drivers.functions";
 import { loadMacro, type MacroReading } from "@/lib/macro.functions";
@@ -131,14 +131,116 @@ function OutlookText({ s }: { s: Strip }) {
   );
 }
 
+function ReadingLine({ r }: { r: Reading }) {
+  return (
+    <li className="flex flex-wrap items-baseline gap-x-1.5">
+      <span className="font-medium">{r.label}</span>
+      <span>{r.value}</span>
+      <TagPill r={r} />
+      <span className="text-muted">
+        {r.src}
+        {r.at ? `, ${r.at}` : ""}
+      </span>
+    </li>
+  );
+}
+
+function GroupList({ title, groups, tone }: { title: string; groups: Reading[][]; tone: string }) {
+  if (!groups.length) return null;
+  return (
+    <div className="mt-1.5">
+      <div className={`font-semibold ${tone}`}>
+        {title} ({groups.length})
+      </div>
+      <ol className="mt-0.5 list-decimal space-y-1 pl-4">
+        {groups.map((g, i) => (
+          <li key={i}>
+            <ul className="space-y-0.5">
+              {g.map((r) => (
+                <ReadingLine key={r.key} r={r} />
+              ))}
+            </ul>
+            {g.length > 1 ? <div className="text-muted">These {g.length} move together on history, so they count as one.</div> : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** The ⓘ beside "Drivers": every reading behind the counts, with value, source, as-of and test status. Opens on hover,
+ *  keyboard focus or tap; Escape closes it. */
+function DriversInfo({ s }: { s: Strip }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const d = s.detail;
+  return (
+    <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        aria-label={`What the drivers for ${s.symbol} are`}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen((o) => !o)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-border text-[9px] leading-none text-muted hover:border-primary hover:text-primary focus:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+      >
+        i
+      </button>
+      {open ? (
+        <div id={id} role="tooltip" className="absolute left-0 top-full z-40 mt-1 w-[min(24rem,88vw)] rounded-lg border border-border bg-bg p-2.5 text-[11px] leading-snug text-fg shadow-lg">
+          <div className="font-semibold">What is pushing {s.symbol}</div>
+          <div className="text-muted">Each numbered item is one independent signal: readings that moved together across stocks on history (|rho| 0.5 or more) count once.</div>
+          <GroupList title="Bullish forces" groups={d.bull} tone="text-up" />
+          <GroupList title="Bearish forces" groups={d.bear} tone="text-down" />
+          {d.mixed.length ? <GroupList title="Pulling both ways (not counted)" groups={d.mixed} tone="text-muted" /> : null}
+          {d.marketWide.length ? (
+            <div className="mt-1.5">
+              <div className="font-semibold text-muted">Market-wide (same for every stock, not counted)</div>
+              <ul className="mt-0.5 space-y-0.5">
+                {d.marketWide.map((r) => (
+                  <ReadingLine key={r.key} r={r} />
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <div className="mt-1.5 space-y-0.5 border-t border-border pt-1.5">
+            <div>
+              <span className="text-muted">Next catalyst: </span>
+              {s.nextCatalyst ? `${s.nextCatalyst.what} ${s.nextCatalyst.date} (${s.nextCatalyst.days === 0 ? "today" : `in ${s.nextCatalyst.days} day${s.nextCatalyst.days === 1 ? "" : "s"}`})` : dash}
+            </div>
+            <div>
+              <span className="text-muted">Squeeze: </span>
+              {s.squeezeStage != null ? `stage ${s.squeezeStage} of 5${s.squeezeScore != null ? `, score ${s.squeezeScore.toFixed(2)}` : ""}` : dash}
+            </div>
+            <div>
+              <span className="text-muted">Dilution: </span>
+              {s.dilution90 === true ? <span className="text-down">an offering or a 20%+ rise in shares seen</span> : s.dilution90 === false ? "none seen" : dash}
+            </div>
+            <div>
+              <span className="text-muted">Outlook (5 sessions): </span>
+              {s.outlook5 ? s.outlook5.words : dash}
+            </div>
+          </div>
+          <div className="mt-1.5 text-muted">Counting the forces is a description, not a forecast. {UNTESTED}</div>
+        </div>
+      ) : null}
+    </span>
+  );
+}
+
 /** One line under a row of the Explosive or Under $10 table. */
 export function DriversStrip({ symbol, map }: { symbol: string; map: Map<string, Strip> | null }) {
   if (!map) return null;
   const s = map.get(symbol.toUpperCase());
   if (!s) return <div className="mt-0.5 text-[10px] text-muted">drivers {dash}</div>;
   return (
-    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px]" title={`What's pushing this stock: independent signals, next catalyst, squeeze stage and the outlook per its test. ${UNTESTED}`}>
-      <span className="text-muted">Drivers</span>
+    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px]">
+      <span className="inline-flex items-center gap-1 text-muted">
+        Drivers <DriversInfo s={s} />
+      </span>
       <AgreeText s={s} />
       {s.nextCatalyst && <span>{s.nextCatalyst.what} {s.nextCatalyst.date}</span>}
       {s.squeezeStage != null && <span className="text-muted">squeeze {s.squeezeStage}/5</span>}

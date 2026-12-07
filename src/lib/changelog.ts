@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Drivers line: an (i) to see every signal behind the count",
+    changes: [
+      { kind: "feature", text: "The \"Drivers\" line under each Explosive and Under $10 row has a small (i). Hover it, tab to it or tap it to see each independent bullish and bearish signal with its value, source, date and test status; readings that move together are listed under one number because they count once. It also shows readings that pull both ways, market-wide readings (shown, never counted), the next catalyst, squeeze stage, dilution and the 5-session outlook with its test status. Counting the signals describes the stock; it is not a forecast." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Under $10: the \"is the business growing?\" rows show much more at a glance",
     changes: [
       { kind: "feature", text: "Each company in the growing-revenue, early-revenue and good-news lists keeps its one plain sentence, and under it now shows: revenue bars for up to eight quarters with each quarter's change on a year earlier (a quarter the source rounds to a whole million is drawn as a range), a \"speeding up\" marker when that change rose two quarters in a row beyond what rounding could explain (for example \"speeding up: 8% → 13% → 21%\"), gross margin and cash from the business quarter by quarter, the cash runway as a filled bar (\"no burn\" in green), how much the share count grew in a year (a big rise is a warning for under-$10 names), the next report date with its usual move size, and the squeeze badges." },
