@@ -13,7 +13,7 @@
 // Display only: nothing here feeds a prediction, pick or ranking.
 //
 // This module imports only relative files at load time, so its test runs it with fake readers and no network.
-import { CFTC_PAGE, cotRequestUrl, marketFor, parseCotRows } from "./outside/cftc.ts";
+import { CFTC_LEGACY_DATASET, CFTC_PAGE, marketFor, parseCotRows } from "./outside/cftc.ts";
 import { cleanBars } from "./price-quality.ts";
 import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, type BankData } from "./outside/central-banks.ts";
@@ -61,6 +61,10 @@ export type Deps = {
   /** Policy rates beyond the three banks and the Fed (CHF, NOK, SEK, AUD), from macro-markets.server.ts. */
   moreRates?: (now: number) => Promise<Partial<Record<string, PolicyRate>>>;
   now?: () => number;
+  /** Many Yahoo symbols' year of closes in batched reads (the default when `closes` is not given). */
+  closesMany?: (feeds: string[]) => Promise<Map<string, Close[]>>;
+  /** Many CFTC contract codes' weeks in one read (the default when `cot` is not given). */
+  cotMany?: (codes: string[], now: number) => Promise<Map<string, ReturnType<typeof parseCotRows>>>;
 };
 
 const MIN = 60_000;
@@ -122,13 +126,67 @@ const realCloses = async (feed: string): Promise<Close[] | null> => {
   }
 };
 
-const realCot = async (code: string, now: number) => {
+
+// ------------------------------------------------------------------ batched readers (tabs upgrade 2026-12-07)
+// The Futures and Currencies sections used to ask Yahoo once per market four at a time, after which the CFTC was asked
+// once per contract three at a time (5.2 s and 8.0 s for 60 markets, measured 2026-12-07; the sweep saw 5.8 s and 8.1 s).
+// Now the year of closes is asked eight markets at a time (as the Patterns scan already does on the same host) while the
+// CFTC is asked ONCE for every contract on the page. Yahoo's batched spark answer was tried and refused for this: it
+// rounds closes to four decimals (an IDR or JPY pair reads 0.0001), so each market keeps its own chart answer.
+
+const CHART_AT_ONCE = 8;
+
+const realClosesMany = async (feeds: string[]): Promise<Map<string, Close[]>> => {
+  const out = new Map<string, Close[]>();
+  await pool(feeds, CHART_AT_ONCE, async (feed) => {
+    const closes = await realCloses(feed);
+    if (closes) out.set(feed, closes);
+  });
+  return out;
+};
+
+/** One CFTC request for every contract code on the page (the legacy report, about a year of weeks each). */
+export function cotManyUrl(codes: readonly string[], now: number, years = 1): string {
+  const clean = [...new Set(codes.map((c) => c.replace(/[^A-Za-z0-9]/g, "")).filter(Boolean))];
+  const from = new Date(now - (years * 365.25 + 21) * 86400000).toISOString().slice(0, 10);
+  const params = new URLSearchParams({
+    $select: [
+      "cftc_contract_market_code", "report_date_as_yyyy_mm_dd", "market_and_exchange_names", "open_interest_all",
+      "noncomm_positions_long_all", "noncomm_positions_short_all", "comm_positions_long_all", "comm_positions_short_all",
+    ].join(","),
+    $where: `cftc_contract_market_code in(${clean.map((c) => `'${c}'`).join(",")}) AND report_date_as_yyyy_mm_dd>='${from}'`,
+    $order: "report_date_as_yyyy_mm_dd DESC",
+    $limit: String(clean.length * (Math.ceil(years * 53) + 10)),
+  });
+  return `https://publicreporting.cftc.gov/resource/${CFTC_LEGACY_DATASET}.json?${params.toString()}`;
+}
+
+/** The CFTC rows of many contracts split by contract code, each to weeks oldest first. */
+export function cotRowsByCode(rows: unknown): Map<string, ReturnType<typeof parseCotRows>> {
+  const groups = new Map<string, unknown[]>();
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      const code = (r as { cftc_contract_market_code?: unknown } | null)?.cftc_contract_market_code;
+      if (typeof code !== "string" || !code) continue;
+      const list = groups.get(code) ?? [];
+      list.push(r);
+      groups.set(code, list);
+    }
+  }
+  return new Map([...groups].map(([code, list]) => [code, parseCotRows(list)]));
+}
+
+const realCotMany = async (codes: string[], now: number): Promise<Map<string, ReturnType<typeof parseCotRows>>> => {
+  if (!codes.length) return new Map();
   try {
-    const res = await fetch(cotRequestUrl(code, now, 1), { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
-    if (res.status !== 200) return [];
-    return parseCotRows(await res.json());
+    const res = await fetch(cotManyUrl(codes, now), { headers: { "User-Agent": "PulseDesk/1.0", Accept: "application/json" }, signal: AbortSignal.timeout(10_000) });
+    if (res.status !== 200) {
+      await res.body?.cancel().catch(() => undefined);
+      return new Map();
+    }
+    return cotRowsByCode(await res.json());
   } catch {
-    return [];
+    return new Map();
   }
 };
 
@@ -197,15 +255,42 @@ async function pool<T, R>(list: T[], width: number, work: (x: T) => Promise<R>):
   return out;
 }
 
-async function section(items: BoardItem[], kind: "futures" | "fx", deps: Required<Pick<Deps, "closes" | "cot">>, now: number): Promise<Section> {
-  const histories = await pool(items, 4, (item) => memo(`closes:${item.feed}`, PRICE_MS, now, () => deps.closes(item.feed)).catch(() => ({ value: null, at: now })));
+/**
+ * Fills the memory for every key not fresh in it with ONE batched read, then answers each key from the memory. A key
+ * the batch did not return is kept as null for a minute, as a failed single read was.
+ */
+async function memoMany<T>(prefix: string, keys: string[], ttl: number, now: number, work: (missing: string[]) => Promise<Map<string, T>>): Promise<Array<{ value: T | null; at: number }>> {
+  const missing = keys.filter((k) => {
+    const hit = kept.get(prefix + k);
+    return !(hit && now - hit.at < hit.ttl);
+  });
+  if (missing.length) {
+    const batch = work(missing).catch(() => new Map<string, T>());
+    for (const k of missing) memo(prefix + k, ttl, now, async () => (await batch).get(k) ?? null);
+  }
+  return Promise.all(keys.map((k) => (kept.get(prefix + k)!.p as Promise<{ value: T | null; at: number }>).catch(() => ({ value: null, at: now }))));
+}
+
+async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<Deps, "closes" | "cot" | "closesMany" | "cotMany">, now: number): Promise<Section> {
   const markets = items.map((item) => marketFor(cftcKey(item.feed, kind)));
   const codes = [...new Set(markets.filter((m) => m != null).map((m) => m!.code))];
   const cotByCode = new Map<string, { weeks: ReturnType<typeof parseCotRows>; at: number }>();
-  await pool(codes, 3, async (code) => {
-    const r = await memo(`cot:${code}`, DAY_MS, now, () => deps.cot(code, now)).catch(() => ({ value: [], at: now }));
-    cotByCode.set(code, { weeks: r.value ?? [], at: r.at });
-  });
+  const one = deps.closes;
+  const oneCot = deps.cot;
+  // Prices and positioning are read at the same time (they used to wait on one another).
+  const [histories] = await Promise.all([
+    one
+      ? pool(items, 4, (item) => memo(`closes:${item.feed}`, PRICE_MS, now, () => one(item.feed)).catch(() => ({ value: null, at: now })))
+      : memoMany<Close[]>("closes:", items.map((i) => i.feed), PRICE_MS, now, deps.closesMany ?? realClosesMany),
+    oneCot
+      ? pool(codes, 3, async (code) => {
+          const r = await memo(`cot:${code}`, DAY_MS, now, () => oneCot(code, now)).catch(() => ({ value: [], at: now }));
+          cotByCode.set(code, { weeks: r.value ?? [], at: r.at });
+        })
+      : memoMany<ReturnType<typeof parseCotRows>>("cot:", codes, DAY_MS, now, (missing) => (deps.cotMany ?? realCotMany)(missing, now)).then((list) =>
+          list.forEach((r, i) => cotByCode.set(codes[i], { weeks: r.value ?? [], at: r.at })),
+        ),
+  ]);
   const rows: ExtraRow[] = items.map((item, i) => {
     const m = markets[i];
     const cot = m ? cotByCode.get(m.code) : undefined;
@@ -234,7 +319,7 @@ export async function loadFuturesExtra(input: { items: unknown }, deps: Deps = {
   const now = (deps.now ?? Date.now)();
   const items = clean(input?.items, "futures");
   const [base, yields, vix] = await Promise.all([
-    section(items, "futures", { closes: deps.closes ?? realCloses, cot: deps.cot ?? realCot }, now),
+    section(items, "futures", deps, now),
     memo("yields", HOUR_MS, now, () => (deps.yields ?? realYields)(now)).catch(() => null),
     memo("vix", HOUR_MS, now, async (): Promise<Close[]> => (deps.vixCsv ? parseCboeCloses((await deps.vixCsv()) ?? "") : ((await (deps.closes ?? realCloses)("^VIX")) ?? []))).catch(() => null),
   ]);
@@ -256,7 +341,7 @@ export async function loadFxExtra(input: { items: unknown }, deps: Deps = {}): P
   const items = clean(input?.items, "fx");
   const bank = deps.bank ?? realBank;
   const [base, rates] = await Promise.all([
-    section(items, "fx", { closes: deps.closes ?? realCloses, cot: deps.cot ?? realCot }, now),
+    section(items, "fx", deps, now),
     memo("rates", DAY_MS, now, async () => {
       const [boc, ecb, boe, fed, more] = await Promise.all([bank("boc", now).catch(() => null), bank("ecb", now).catch(() => null), bank("boe", now).catch(() => null), (deps.fed ?? realFed)().catch(() => null), (deps.moreRates ?? realMoreRates)(now).catch(() => ({}) as Partial<Record<string, PolicyRate>>)]);
       const out: Partial<Record<string, PolicyRate>> = {};

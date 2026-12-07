@@ -47,7 +47,7 @@ export function usDate(s: string): string | null {
 
 /** The yearly index's TXT (tab-separated, header row first). */
 export function parseHouseIndex(txt: string): IndexFiling[] {
-  const lines = txt.replace(/^﻿/, "").split(/\r?\n/);
+  const lines = txt.replace(/^\uFEFF/, "").split(/\r?\n/);
   const head = (lines.shift() ?? "").split("\t").map((h) => h.trim());
   const col = (n: string) => head.indexOf(n);
   const c = { prefix: col("Prefix"), last: col("Last"), first: col("First"), suffix: col("Suffix"), type: col("FilingType"), sd: col("StateDst"), year: col("Year"), date: col("FilingDate"), doc: col("DocID") };

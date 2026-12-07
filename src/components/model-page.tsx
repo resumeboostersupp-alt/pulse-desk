@@ -904,7 +904,7 @@ function Connections() {
       <p className="text-sm">
         <span className="font-medium">{c.ok} of {c.total} sources connected.</span>{" "}
         <span className="text-muted">
-          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour. {report.fresh ? "These answers were asked for just now." : "These answers were read back from the last check, not asked again for this page."}
+          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour; an older copy is shown at once while a new check runs, so reload in a minute for it. {report.fresh ? "These answers were asked for just now." : "These answers were read back from the last check, not asked again for this page."}
         </span>
       </p>
       {trouble.length > 0 && (

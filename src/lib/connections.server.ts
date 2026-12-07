@@ -16,6 +16,7 @@ import {
   KEYED,
   isConnReport,
   mayReuse,
+  pageConnectionPlan,
   probeUrl,
   runPool,
   stateFor,
@@ -128,3 +129,39 @@ export async function checkConnections(sql: Sql): Promise<ConnReport> {
     return report;
   });
 }
+
+/** A page's copy is served up to a day old while a fresh check runs after the answer (tabs upgrade 2026-12-07). */
+export const PAGE_SERVE_MINUTES = 24 * 60;
+
+export type PageDeps = {
+  /** Runs the refresh after the answer is sent (the host's waitUntil); default hostDefer from stored-answer.server. */
+  defer?: (p: Promise<unknown>) => void;
+  /** Takes the cross-instance refresh lock; default takeAnswerLock from stored-answer.server. */
+  lock?: (sql: Sql, name: string, now: number) => Promise<boolean>;
+  check?: (sql: Sql) => Promise<ConnReport>;
+  now?: () => number;
+};
+
+/**
+ * The Model page's connection report without the wait (the page used to run every probe inline when the kept copy
+ * was past 30 minutes: 9.3 s in the 2026-12-07 sweep). A kept report under a day old is returned at once, marked
+ * fresh: false with its own check time (`at`), and when it is past 30 minutes ONE fresh check runs after the answer,
+ * single-flight across instances by a kv lock. No kept copy, or a key set since, is checked inline as before. This is a
+ * status report (which hosts answer), not a price; the source watch keeps calling checkConnections for a fresh one.
+ */
+export async function connectionsForPage(sql: Sql, deps: PageDeps = {}): Promise<ConnReport> {
+  const [kept] = await sql<{ value: unknown; age: number }>`select value, extract(epoch from (now() - at)) / 60 as age from kv where key = ${KV_KEY}`;
+  const old = parseKept(kept?.value, isConnReport);
+  const age = Number(kept?.age);
+  const check = deps.check ?? checkConnections;
+  const plan = pageConnectionPlan({ hasCopy: old != null, ageMinutes: age, keyAdded: old != null && keyAdded(old), running: fills.has(KV_KEY), keepMinutes: KEEP_MINUTES, serveMinutes: PAGE_SERVE_MINUTES });
+  if (plan === "inline" || !old) return check(sql);
+  if (plan === "serve+refresh") {
+    const sa = deps.lock && deps.defer ? null : await import("@/lib/stored-answer.server");
+    const lock = deps.lock ?? sa!.takeAnswerLock;
+    const defer = deps.defer ?? sa!.hostDefer;
+    if (await lock(sql, "connections", (deps.now ?? Date.now)())) defer(check(sql).catch(() => undefined));
+  }
+  return { ...old, fresh: false, keyed: keyedNow() };
+}
+

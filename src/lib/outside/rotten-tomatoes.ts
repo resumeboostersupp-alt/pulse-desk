@@ -89,7 +89,7 @@ export function parseSearch(html: string): SearchHit[] {
   const seg = html.slice(start, end > 0 ? end : start + 60000);
   const out: SearchHit[] = [];
   for (const row of seg.split(/<search-page-media-row/).slice(1)) {
-    const href = row.match(/href="https:\/\/www\.rottentomatoes\.com(\/m\/[a-z0-9_\-]+)"[^>]*data-qa="info-name"/i)?.[1];
+    const href = row.match(/href="https:\/\/www\.rottentomatoes\.com(\/m\/[a-z0-9_-]+)"[^>]*data-qa="info-name"/i)?.[1];
     const name = htmlText(row.match(/data-qa="info-name"[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? "");
     if (!href || !name) continue;
     const year = Number(row.match(/release-?year="(\d{4})"/)?.[1]);

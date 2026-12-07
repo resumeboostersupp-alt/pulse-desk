@@ -57,7 +57,7 @@ async function getJson(get: Getter, url: string, headers?: Record<string, string
   const t = await getText(get, url, { Accept: "application/json", ...(headers ?? {}) });
   if (t == null) return null;
   try {
-    return JSON.parse(t.replace(/^﻿/, "")) as unknown;
+    return JSON.parse(t.replace(/^\uFEFF/, "")) as unknown;
   } catch {
     return null;
   }

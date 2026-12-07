@@ -37,6 +37,7 @@ export const WORDS = {
   exploderCandidate: ["CONFIRMED", "NOT REPEATED", "NOT CARRIED", "VOID", "DROPPED"],
   entrySpread: ["PASSES", "DOES NOT PASS", "TOO FEW TO TELL", "VOID"],
   h9Cell: ["PASSES", "LOSES", "NO USABLE LEAN", "VOID"],
+  pmLadderArm: ["EDGE FOUND", "NO EDGE", "NOT ENOUGH DATA", "VOID"],
 } as const;
 
 export const LEADS = {

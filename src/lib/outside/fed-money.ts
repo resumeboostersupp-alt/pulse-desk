@@ -130,7 +130,7 @@ export type DdpSeries = { id: string; desc: string; mult: number; points: Array<
  */
 export function parseDdp(text: unknown): Map<string, DdpSeries> | null {
   if (typeof text !== "string" || !text.trim()) return null;
-  const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
   const rows = lines.map((l) => csvLine(l).map((c) => c.trim()));
   const find = (re: RegExp) => rows.find((r) => re.test(r[0] ?? ""));
   const desc = find(/^Series Description/i);

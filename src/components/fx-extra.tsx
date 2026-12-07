@@ -13,7 +13,7 @@ const day = (d: string) => {
 };
 
 /** Under the currency price list: policy rates, then each pair's changes, 52-week place, CFTC positioning where it maps and the rate gap. */
-export function FxExtra({ board }: { board: Quote[] | null | undefined }) {
+export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; onOpen?: (id: string) => void }) {
   const ask = useServerFn(loadFxExtraView);
   const { items, key } = useBoardItems(board, "fx");
   // Every pair on the list reaches the table, a page of 60 at a time (src/lib/extra-pages.ts); it used to stop at 80.
@@ -46,6 +46,8 @@ export function FxExtra({ board }: { board: Quote[] | null | undefined }) {
           <ExtraTable
             rows={data.rows}
             groups={["Currencies"]}
+            name="fx"
+            onOpen={onOpen ? (r) => onOpen(r.id) : undefined}
             extra={[{
               head: "Rate gap",
               cell: (r) =>

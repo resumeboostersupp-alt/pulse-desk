@@ -698,6 +698,20 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-congress-trades-forward": { file: null, exportName: null, fields: [], name: "Whether House members' disclosed stock buys, entered at the first close after this site stored the report, beat SPY over 60 sessions", read: async () => ({ registerId: "2026-12-07-congress-trades-forward", verdict: "running", said: "A forward record that fills over time in the database: every disclosed House stock buy in a report the collector first reads from 2026-12-08 is written down with the first close after the read and SPY's, and graded 60 sessions later; judged at 300 graded events or on 2027-12-31, and nothing has been judged yet." }) },
+  "2026-12-07-pm-price-ladder-history": {
+    file: "src/lib/pm-fair-value-results.ts",
+    exportName: "pmPriceLadder",
+    name: "A chance from the site's own coin, S&P 500, 10-year yield and claims data against Kalshi's price-ladder price a day out",
+    fields: ["registerId", "headline", "arms.*.label", "arms.*.verdict", "arms.*.said"],
+    read: async () => {
+      const r = (await import("./pm-fair-value-results.ts")).pmPriceLadder;
+      const units = r.arms.map((a) => ({ label: a.label, ok: readWord(a.verdict, "pmLadderArm") === "EDGE FOUND", verdict: a.verdict.toLowerCase() }));
+      if (r.arms.every((a) => a.verdict === "VOID")) return { registerId: r.registerId, verdict: "void", said: r.headline };
+      if (!units.some((u) => u.ok) && r.arms.every((a) => a.verdict === "NOT ENOUGH DATA" || a.verdict === "VOID")) return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, r.headline);
+    },
+  },
+  "2026-12-07-pm-source-vs-mid-forward": { ...running("2026-12-07-pm-source-vs-mid-forward"), name: "Whether any source the site reads beats the quote's middle a day before the close, after fees (forward)" },
 };
 
 /** The value at a dotted path, or every value when the path walks an array with "*"; undefined marks a missing field. */

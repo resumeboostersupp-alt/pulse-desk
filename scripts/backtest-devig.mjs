@@ -290,7 +290,7 @@ async function fetchAll(log) {
     }
     fl.requests++;
     const buf = Buffer.from(await res.arrayBuffer());
-    const head = buf.subarray(0, 400).toString("latin1").replace(/^﻿|^ï»¿/, "");
+    const head = buf.subarray(0, 400).toString("latin1").replace(/^\uFEFF|^ï»¿/, "");
     if (res.status === 429 || res.status === 403 || (res.status >= 300 && res.status < 400) || (res.status === 200 && t.csv && !/^Div,/i.test(head)) || /<html|captcha|challenge/i.test(res.status === 200 && t.csv ? head : "")) {
       fl.refused = { host: "football-data.co.uk", key: t.key, status: res.status, location: res.headers.get("location"), start: head.slice(0, 80), at: new Date().toISOString() };
       writeFileSync(FETCH_LOG, JSON.stringify(fl, null, 1));
@@ -346,7 +346,7 @@ async function main() {
   const mapping = [];
   for (const f of files) {
     const lines = readLines(f.file);
-    const head = csvCells(lines[0]).map((h) => h.replace(/^﻿/, ""));
+    const head = csvCells(lines[0]).map((h) => h.replace(/^\uFEFF/, ""));
     const has = (p) => ["H", "D", "A"].every((x) => head.includes(`${p}${x}`));
     const dp = decidingPrefix(f.season);
     const row = {
@@ -439,7 +439,7 @@ async function main() {
   // The first record ever written is kept: a re-run (after results were read once) must reproduce it, not replace it.
   const PRE_FIRST = `${CACHE}devig-preresult-first.json`;
   let firstPre = null;
-  try { firstPre = JSON.parse(readFileSync(PRE_FIRST, "utf8")); } catch {}
+  try { firstPre = JSON.parse(readFileSync(PRE_FIRST, "utf8")); } catch { /* ignored */ }
   if (!firstPre) { firstPre = { sha256: preSha, writtenAt: new Date().toISOString() }; writeFileSync(PRE_FIRST, JSON.stringify(firstPre, null, 1)); }
   const preMatchesFirst = firstPre.sha256 === preSha;
   writeFileSync(PRE, preText);
@@ -452,7 +452,7 @@ async function main() {
   const games = [];
   for (const [file, gs] of byFile) {
     const lines = readLines(file);
-    const head = csvCells(lines[0]).map((h) => h.replace(/^﻿/, ""));
+    const head = csvCells(lines[0]).map((h) => h.replace(/^\uFEFF/, ""));
     const iR = head.indexOf("FTR") >= 0 ? head.indexOf("FTR") : head.indexOf("Res");
     for (const g of gs) {
       const r = iR >= 0 ? csvCells(lines[g.line])[iR] : "";

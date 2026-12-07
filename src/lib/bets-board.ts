@@ -209,6 +209,53 @@ export function subjectRows(rows: BoardBet[], q: { subject?: string | null; filt
     .sort((a, b) => dollarsDay(b) - dollarsDay(a) || (a.id < b.id ? -1 : 1));
 }
 
+/** "Closes within" choices, in hours (0 = any), and "traded at least" choices, in dollars a day (0 = any). */
+export const WITHIN_HOURS = [0, 6, 24, 168, 720] as const;
+export const MIN_DOLLARS = [0, 1000, 10000, 100000] as const;
+export const SORTS = ["volume", "closing", "gap"] as const;
+export type BoardSort = (typeof SORTS)[number];
+export const SORT_NAMES: Record<BoardSort, string> = { volume: "Most traded", closing: "Closing soonest", gap: "Widest gap to the other exchange" };
+export type Narrow = { q?: string | null; within?: number | null; minDollars?: number | null };
+
+/** The words of a search, lower-cased; at most 8, each at most 40 characters. */
+export const searchWords = (q: string | null | undefined): string[] =>
+  String(q ?? "")
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w) => w.trim().slice(0, 40))
+    .filter(Boolean)
+    .slice(0, 8);
+
+/** Rows matching every search word (in the question, outcome, category or id), closing within the hours, trading at least the dollars. */
+export function narrowRows<T extends BoardBet>(rows: T[], n: Narrow, now: number): T[] {
+  const words = searchWords(n.q);
+  const within = Number(n.within) > 0 ? Number(n.within) : 0;
+  const minDollars = Number(n.minDollars) > 0 ? Number(n.minDollars) : 0;
+  if (!words.length && !within && !minDollars) return rows;
+  return rows.filter((b) => {
+    if (within) {
+      const h = hoursTo(b.closesAt, now);
+      if (h == null || h <= 0 || h > within) return false;
+    }
+    if (minDollars && dollarsDay(b) < minDollars) return false;
+    if (words.length) {
+      const text = `${b.event} ${b.outcome} ${b.category} ${b.id}`.toLowerCase();
+      if (!words.every((w) => text.includes(w))) return false;
+    }
+    return true;
+  });
+}
+
+/** Rows in the chosen order: most traded (the default), closing soonest, or widest after-fee gap (rows with no gap last). */
+export function sortRows<T extends BoardBet>(rows: T[], sort: string | null | undefined, gapOf: (r: T) => number | null): T[] {
+  if (sort === "closing") return [...rows].sort((a, b) => (Date.parse(a.closesAt ?? "") || Infinity) - (Date.parse(b.closesAt ?? "") || Infinity) || dollarsDay(b) - dollarsDay(a));
+  if (sort === "gap") {
+    const g = new Map(rows.map((r) => [r, gapOf(r)]));
+    return [...rows].sort((a, b) => (g.get(b) ?? -Infinity) - (g.get(a) ?? -Infinity) || dollarsDay(b) - dollarsDay(a));
+  }
+  return rows;
+}
+
 // ------------------------------------------------------------------ the other exchange
 
 export type OtherSide = { venue: string; id: string; bid: number | null; ask: number | null; price: number | null; feeRate: number | null; url: string; seenAt: string | null };

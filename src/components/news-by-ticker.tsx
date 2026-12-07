@@ -5,15 +5,18 @@ import { loadNewsQuotesFn } from "@/lib/news-moves.functions";
 import { HEADLINE_ONLY, groupByTicker, moveSince, quoteSymbols } from "@/lib/news-moves";
 import { dash, useFeed } from "@/components/feed-panel";
 import { ReadAt } from "@/components/ui/read-at";
+import { showingLine } from "@/lib/tabs-upgrade";
 
 const SHOWN = 5;
+/** Groups shown before "Show every group" (it used to stop at 12 with no word of the rest). */
+const GROUPS_SHOWN = 12;
 const nyTime = (iso: string | null) => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) : dash;
 };
 
 /** News tab: headlines grouped by the company or market they name, with the price move since each was published. */
-export function NewsByTicker() {
+export function NewsByTicker({ onOpen }: { onOpen?: (symbol: string) => void } = {}) {
   const readBoard = useServerFn(loadNewsBoard);
   const readQuotes = useServerFn(loadNewsQuotesFn);
   const board = useFeed(readBoard, 10 * 60_000);
@@ -22,6 +25,8 @@ export function NewsByTicker() {
   const key = symbols.join(",");
   const [quotes, setQuotes] = useState<Awaited<ReturnType<typeof readQuotes>> | undefined>(undefined);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [allGroups, setAllGroups] = useState(false);
+  const groupsShown = allGroups ? groups : groups.slice(0, GROUPS_SHOWN);
   const ask = useCallback(() => (symbols.length ? readQuotes({ data: { symbols } }) : Promise.resolve(null)), [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let alive = true;
@@ -44,7 +49,7 @@ export function NewsByTicker() {
       {board === null && <p className="mt-2 text-sm text-muted">– The news could not be read just now.</p>}
       {board && groups.length === 0 && <p className="mt-2 text-sm text-muted">– No headline names a listed company or a market just now.</p>}
       <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {groups.slice(0, 12).map((g) => {
+        {groupsShown.map((g) => {
           const b = bars[g.key] ?? [];
           const all = open[g.key];
           const shown = all ? g.items : g.items.slice(0, SHOWN);
@@ -52,6 +57,11 @@ export function NewsByTicker() {
             <div key={g.key} className="min-w-0 rounded-lg border border-border px-3 py-2">
               <h3 className="text-sm font-medium">
                 {g.label} {g.kind === "market" ? <span className="font-mono text-xs text-muted">{g.key}</span> : null} <span className="font-normal text-muted">({g.items.length})</span>
+                {onOpen && g.kind !== "market" ? (
+                  <button type="button" onClick={() => onOpen(g.key)} className="ml-2 text-xs font-normal text-primary hover:underline" title={`Open ${g.key} on the Chart`}>
+                    Chart →
+                  </button>
+                ) : null}
               </h3>
               {!b.length && <p className="text-xs text-muted">– No quote read for {g.key}{quotes === undefined ? " yet" : ""}, so no move is shown.</p>}
               <ul className="mt-1 divide-y divide-border">
@@ -75,6 +85,16 @@ export function NewsByTicker() {
           );
         })}
       </div>
+      {groups.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
+          <span>{showingLine(groupsShown.length, groups.length, "companies and markets")}</span>
+          {groups.length > GROUPS_SHOWN && (
+            <button type="button" className="min-h-9 text-primary hover:underline" onClick={() => setAllGroups((v) => !v)}>
+              {allGroups ? `Show the first ${GROUPS_SHOWN}` : `Show every group (${groups.length})`}
+            </button>
+          )}
+        </p>
+      )}
     </section>
   );
 }

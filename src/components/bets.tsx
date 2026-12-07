@@ -393,7 +393,7 @@ export function BetsPage({ only, onOpenTests }: { only?: "kalshi" | "polymarket"
       </header>
 
       {/* Each exchange's tab leads with its markets: movers, new, closing, most traded, subjects and filters (bet-board.tsx). */}
-      {only && <MarketBoard venue={only} />}
+      <MarketBoard venue={only ?? "both"} />
 
       <BetPicks only={only} />
 

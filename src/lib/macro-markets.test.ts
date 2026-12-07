@@ -34,7 +34,7 @@ import { collectMacroMarkets, loadMacro } from "./macro-markets.server.ts";
 
 const F = new URL("./__fixtures__/macro-markets/", import.meta.url);
 const text = (n: string) => readFileSync(new URL(n, F), "utf8");
-const json = (n: string) => JSON.parse(text(n).replace(/^﻿/, "")) as unknown;
+const json = (n: string) => JSON.parse(text(n).replace(/^\uFEFF/, "")) as unknown;
 
 // Sunday 2026-12-06, 12:00 New York (17:00 UTC).
 const NOW = Date.UTC(2026, 11, 6, 17, 0, 0);

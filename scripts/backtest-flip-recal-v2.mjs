@@ -193,7 +193,7 @@ function fitK(c) {
   const curve = K_GRID.map((k) => ({ k, J: J((rec, i) => cl(normCdf(zOf(rec, i) / k))) }));
   let best = null;
   let bj = Infinity;
-  for (const p of curve) if (p.J <= bj) ((bj = p.J), (best = p.k)); // tie: the larger k
+  for (const p of curve) if (p.J <= bj) { bj = p.J; best = p.k; } // tie: the larger k
   return { clip: c, kStar: best, J: bj, J1: curve.find((p) => p.k === 1).J, curve };
 }
 const fits = [0.01, 0.003, 0.001, 0.0001].map(fitK);
@@ -214,7 +214,7 @@ for (const c of Tcells) c.rate = clip(c.sessions ? c.flips / c.sessions : 0.5);
 const muCurve = MU_GRID.map((mu) => ({ mu, J: J((rec, i) => clip(normCdf((rec.lnLP[i] - mu * rec.left[i]) / (rec.s60[i] * Math.sqrt(rec.left[i]))))) }));
 let muStar = null;
 let bestMu = Infinity;
-for (const p of muCurve) if (p.J <= bestMu) ((bestMu = p.J), (muStar = p.mu));
+for (const p of muCurve) if (p.J <= bestMu) { bestMu = p.J; muStar = p.mu; }
 const logit = (p) => Math.log(p / (1 - p));
 function fitLogistic() {
   let a = 0;
@@ -479,7 +479,7 @@ function calibDense(use, p, y, sel) {
   const bv = [];
   const yv = [];
   const pv = [];
-  for (let m = 0; m < NMON; m++) if (n[m]) (av.push(a[m]), bv.push(b[m]), yv.push(Ys[m]), pv.push(Ps[m]));
+  for (let m = 0; m < NMON; m++) if (n[m]) { av.push(a[m]); bv.push(b[m]); yv.push(Ys[m]); pv.push(Ps[m]); }
   const M = av.length;
   if (M < 2) return { z: null, zL: null, R: null, seR: null, within: false };
   const z = av.reduce((s, x) => s + x, 0) / (Math.sqrt(M) * sdOf(av));
@@ -752,7 +752,7 @@ function byMonthSum(idx, val) {
   for (const i of idx) {
     const x = map.get(S[i].m);
     const v = val(i);
-    if (x) ((x.s += v), x.n++);
+    if (x) { x.s += v; x.n++; }
     else map.set(S[i].m, { s: v, n: 1 });
   }
   return map;
@@ -924,7 +924,7 @@ const Fshuf = new Float64Array(N);
   }
   let k = 0;
   const start = new Map();
-  for (let hid = 0; hid < HM.length; hid++) ((start.set(hid, k)), (k += HM[hid].sessions.length));
+  for (let hid = 0; hid < HM.length; hid++) { start.set(hid, k); k += HM[hid].sessions.length; }
   for (const hid of scoredHM) {
     const hm = HM[hid];
     const grp = groups.get(`${hm.ri}:${hm.mCheck < SPLIT_M ? 0 : 1}`);

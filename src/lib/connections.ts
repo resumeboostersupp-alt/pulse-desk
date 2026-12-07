@@ -515,3 +515,15 @@ export function isConnReport(x: unknown): x is ConnReport {
   if (!isObj(x) || typeof x.at !== "string" || !Array.isArray(x.results) || !isObj(x.counts) || !Array.isArray(x.keyed)) return false;
   return x.results.every((r) => isObj(r) && typeof r.id === "string" && typeof r.at === "string" && typeof r.state === "string" && STATES.has(r.state) && typeof r.ok === "boolean");
 }
+
+/**
+ * What the Model page does with the kept connection report (tabs upgrade 2026-12-07): "inline" checks now (no copy,
+ * a copy past `serveMinutes`, or a key set since), "serve" answers the copy, "serve+refresh" answers the copy and starts
+ * one fresh check after the answer (copy past `keepMinutes`, no check already running here).
+ */
+export function pageConnectionPlan(input: { hasCopy: boolean; ageMinutes: number; keyAdded: boolean; running: boolean; keepMinutes: number; serveMinutes: number }): "inline" | "serve" | "serve+refresh" {
+  const { hasCopy, ageMinutes, keyAdded, running, keepMinutes, serveMinutes } = input;
+  if (!hasCopy || !Number.isFinite(ageMinutes) || ageMinutes < 0 || ageMinutes >= serveMinutes || keyAdded) return "inline";
+  return ageMinutes >= keepMinutes && !running ? "serve+refresh" : "serve";
+}
+

@@ -99,7 +99,7 @@ for (const f of pFiles) {
   for (const r of await readColumns(POLY + "markets/" + f, ["slug", "question", "outcomes", "end_date"])) {
     nPm++;
     const g = parsePolyGameSlug(r.slug); if (!g || !POLY_LEAGUES.has(g.league)) continue;
-    let outs = []; try { outs = JSON.parse(r.outcomes || "[]"); } catch {}
+    let outs = []; try { outs = JSON.parse(r.outcomes || "[]"); } catch { /* ignored */ }
     const [cat] = classify(r.question, r.slug, outs);
     if (!cat.startsWith("sports")) continue;
     nGameRows++;

@@ -80,7 +80,7 @@ export function parseBars(json: unknown): TiingoBar[] {
 /** Whether a ticker looks like one Tiingo knows (letters, digits, dot or dash), so nothing odd reaches the URL. */
 export function cleanTicker(t: string): string | null {
   const s = String(t ?? "").trim().toUpperCase();
-  return /^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(s) ? s : null;
+  return /^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(s) ? s : null;
 }
 
 // ---- budget, cache and the stop switch (all in memory; nothing is written to disk) ----

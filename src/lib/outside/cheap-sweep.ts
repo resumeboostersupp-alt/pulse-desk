@@ -25,7 +25,7 @@ export function parseRegSho(text: unknown, day: string): ThresholdList | null {
   const rows: ThresholdRow[] = [];
   for (const l of lines) {
     const c = l.split("|");
-    if (c.length < 4 || !/^[A-Z][A-Z0-9.\-]{0,9}$/.test(c[0]) || c[3] !== "Y") continue;
+    if (c.length < 4 || !/^[A-Z][A-Z0-9.-]{0,9}$/.test(c[0]) || c[3] !== "Y") continue;
     rows.push({ symbol: c[0], name: c[1].trim(), tier: CATEGORY[c[2]] ?? c[2], rule3210: c[4] === "Y" });
   }
   return { day, rows };

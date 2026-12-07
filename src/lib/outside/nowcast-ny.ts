@@ -62,7 +62,7 @@ export function updateDay(update: string, year: string): string | null {
 /** The newest weekly estimate in a quarter's CSV (and the one before it), or null when the file is not that shape. */
 export function parseNyNowcast(csv: string): NyNowcast | null {
   if (typeof csv !== "string") return null;
-  const lines = csv.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return null;
   const head = splitCsvLine(lines[0]).map((h) => h.trim());
   const col = (name: string) => head.indexOf(name);

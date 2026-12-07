@@ -89,11 +89,14 @@ export const loadSourceWatchView = createServerFn({ method: "GET" }).handler(asy
   }
 });
 
-/** Which outside sources answer right now, which refuse, and which free keys are set. Kept 30 minutes; null with no database. */
+/**
+ * Which outside sources answer, which refuse, and which free keys are set. The kept report (with its check time) is
+ * answered at once; past 30 minutes a fresh check runs after the answer (connectionsForPage). Null with no database.
+ */
 export const loadConnections = createServerFn({ method: "GET" }).handler(async (): Promise<import("@/lib/connections").ConnReport | null> => {
   try {
-    const [{ getSql }, { checkConnections }] = await Promise.all([import("@/lib/db"), import("@/lib/connections.server")]);
-    return await checkConnections(await getSql());
+    const [{ getSql }, { connectionsForPage }] = await Promise.all([import("@/lib/db"), import("@/lib/connections.server")]);
+    return await connectionsForPage(await getSql());
   } catch {
     return null;
   }

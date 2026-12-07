@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment -- test-only loader, deliberately unchecked */
 // @ts-nocheck
 // Test-only: see outside-prefilter.hooks.mjs.
 import { appendFileSync } from "node:fs";

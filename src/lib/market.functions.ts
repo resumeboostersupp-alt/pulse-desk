@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { analyze, finishedBars as finishedDailyBars, type Bar, type Pattern } from "@/lib/signals";
 import { lastClosedSession } from "@/lib/nyse-calendar";
 import { ordinal } from "@/lib/ordinal";
+import { thumbCloses } from "@/lib/tabs-upgrade";
 import { stampReaderLater } from "@/lib/reader-stamp";
 import { fitBtc, type Bar5, type BtcModel } from "@/lib/btc-estimate";
 import { crowdResults } from "@/lib/crowd-results";
@@ -83,6 +84,8 @@ export type Setup = {
   vs20?: number | null;
   vs50?: number | null;
   atrPct?: number | null;
+  /** About three months of the finished daily closes the row was read on, for its Patterns thumbnail (tabs-upgrade.ts thumbCloses). */
+  thumb?: number[];
 };
 
 export type BoardRow = {
@@ -640,6 +643,8 @@ async function readSetups(): Promise<Setup[]> {
           vs50: signal.smaSlow ? signal.last / signal.smaSlow - 1 : null,
           // The bands are last ± 1.5 and 2.2 average moves, so their width over 3.7 is one average move.
           atrPct: signal.stop != null && signal.target != null && signal.last > 0 ? (signal.target - signal.stop) / 3.7 / signal.last : null,
+          // The thumbnail comes from the same finished bars, so the page needs no second read of Yahoo for it.
+          thumb: thumbCloses(kept.bars),
         });
       } catch { /* one name can fail */ }
     }));

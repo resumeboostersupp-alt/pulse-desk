@@ -335,9 +335,17 @@ export async function takeChains(sql: Sql, got: TakenChain[], now: Date = new Da
   cov.days = cov.days.sort((a, b) => (a.day < b.day ? -1 : 1)).slice(-30);
   cov.at = at;
   await kvSet(sql, COVERAGE_KEY, cov);
+  // The chain explorer's compact chains and the unusual feed's archive (options round 3); failure-silent.
+  const ex = await import("./options-explorer.server.ts")
+    .then(async (m) => {
+      const kept = await m.storeExplorerChains(sql, got, now);
+      const archived = await m.archiveUnusual(sql, vDay);
+      return `${kept ? `${kept} explorer chains` : ""}${archived ? `${kept ? ", " : ""}${archived} days archived` : ""}`;
+    })
+    .catch(() => "");
   // The clusters test's daily list, once, after 22:30 UTC on the session's day.
   const cl = await writeClusterDay(sql, now).catch(() => "");
-  return `options cards ${got.length}${unusual ? `, ${unusual} unusual prints` : ""}${cardRows ? `, ${cardRows} card rows` : ""}${cl ? `, ${cl}` : ""}`;
+  return `options cards ${got.length}${unusual ? `, ${unusual} unusual prints` : ""}${cardRows ? `, ${cardRows} card rows` : ""}${cl ? `, ${cl}` : ""}${ex ? `, ${ex}` : ""}`;
 }
 
 /** Writes session D's top bought-side call clusters once, from the first pass at or after 22:30 UTC on D. */

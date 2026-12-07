@@ -561,7 +561,7 @@ export function extractPdfText(input: Uint8Array): PdfPage[] {
             out += cmap?.map.get(code) ?? WIN_EXTRA[code] ?? String.fromCharCode(code);
           }
         }
-        return out.replace(/\u0000/g, "");
+        return out.split("\u0000").join("");
       },
     };
     fontCache.set(key, font);

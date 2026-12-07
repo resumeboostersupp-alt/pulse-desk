@@ -9,7 +9,7 @@ import { ReadAt } from "@/components/ui/read-at";
 const tone = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 
 /** Under the futures price list: Treasury yields and the VIX, then each future's changes and 52-week place, by kind (positioning: FuturesMacro). */
-export function FuturesExtra({ board }: { board: Quote[] | null | undefined }) {
+export function FuturesExtra({ board, onOpen }: { board: Quote[] | null | undefined; onOpen?: (id: string) => void }) {
   const ask = useServerFn(loadFuturesExtraView);
   const { items, key } = useBoardItems(board, "futures");
   // Every future on the list reaches the table, a page of 60 at a time in group order (src/lib/extra-pages.ts); it used to stop at 80.
@@ -51,7 +51,7 @@ export function FuturesExtra({ board }: { board: Quote[] | null | undefined }) {
             Yields: US Treasury par yield curve{data.yields ? `, ${data.yields.value[0]?.date ?? "–"}` : ""}; changes in percentage points over five and twenty-one published days <ReadAt at={data.yields?.at} every="1 hour" />. VIX: its daily close on Yahoo Finance (^VIX){data.vix ? ` of ${data.vix.value.date}` : ""} <ReadAt at={data.vix?.at} every="1 hour" />.
           </p>
           {/* Positioning for every group is in the section below (CFTC TFF and Disaggregated), so the legacy column is not repeated here. */}
-          <ExtraTable rows={data.rows} groups={FUTURES_GROUP_ORDER} hideCot />
+          <ExtraTable rows={data.rows} groups={FUTURES_GROUP_ORDER} hideCot name="futures" onOpen={onOpen ? (r) => onOpen(r.id) : undefined} />
           <MorePages shown={paged.shown} total={paged.total} noun="futures" loading={paged.loading} more={paged.more} all={paged.all} />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing} hideCot />
         </>

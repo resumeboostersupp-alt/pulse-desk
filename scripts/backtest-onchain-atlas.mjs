@@ -293,7 +293,7 @@ async function main() {
     const rows = await parquetReadObjects({ file: await asyncBufferFromFile(POLY + "markets/" + f), compressors, columns: ["id", "condition_id", "clob_token_ids", "slug"] });
     for (const r of rows) {
       const id = String(r.id);
-      let toks = []; try { toks = JSON.parse(r.clob_token_ids || "[]").map(String); } catch {}
+      let toks = []; try { toks = JSON.parse(r.clob_token_ids || "[]").map(String); } catch { /* ignored */ }
       for (const t of toks) tokenToId.set(t, id);
       if (r.slug) slugToId.set(String(r.slug), id);
       if (!want.has(id)) continue;
@@ -414,7 +414,7 @@ async function main() {
 
   // ============================================================ 7. chain payouts (non-reserved closed only)
   const cache = new Map();
-  if (existsSync(FILES.payouts)) for (const l of readFileSync(FILES.payouts, "utf8").split("\n")) { if (!l) continue; try { const o = JSON.parse(l); cache.set(o.c, o); } catch {} }
+  if (existsSync(FILES.payouts)) for (const l of readFileSync(FILES.payouts, "utf8").split("\n")) { if (!l) continue; try { const o = JSON.parse(l); cache.set(o.c, o); } catch { /* ignored */ } }
   let refused = existsSync(FILES.refused) ? JSON.parse(readFileSync(FILES.refused, "utf8")) : null;
   const limArg = process.argv.find((a) => a.startsWith("--fetch-limit="));
   const todo = universe.map((m) => condOf.get(m)).filter((c) => !cache.has(c)).slice(0, limArg ? +limArg.split("=")[1] : Infinity);

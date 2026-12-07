@@ -126,6 +126,7 @@ const FIELDS: Array<{ id: string; path: string; words?: WordList; leads?: LeadLi
   { id: "2026-12-02-earnings-beat", path: "verdict", words: "passNoEdgeTooFew" },
   { id: "2026-12-02-rule-sweep", path: "rules.*.verdict", words: "passNoEdgeVoid" },
   { id: "2026-12-06-h9-maker-taker-split", path: "cells.*.verdict", words: "h9Cell" },
+  { id: "2026-12-07-pm-price-ladder-history", path: "arms.*.verdict", words: "pmLadderArm" },
   { id: "2026-12-06-indicator-direction-baselines", path: "models.*.verdict", words: "passNoEdgeVoid" },
 ];
 

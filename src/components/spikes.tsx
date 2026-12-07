@@ -123,6 +123,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
   const fetchSpikes = useServerFn(loadSpikes);
   const [result, setResult] = useState<SpikesResult | null>(null);
   const [more, setMore] = useState(false);
+  const [allPrevious, setAllPrevious] = useState(false);
   const follow = useSpikeFollow();
   useEffect(() => {
     let alive = true;
@@ -201,7 +202,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
             <p className="text-xs text-muted">Each name's move on the spike day and over the next stored session, from the daily scan. A description of what happened, not a tested pattern: the table below is what was scored.</p>
           </div>
           <ul className="divide-y divide-border font-mono text-xs">
-            {result.previous.rows.slice(0, 30).map((r) => (
+            {(allPrevious ? result.previous.rows : result.previous.rows.slice(0, 30)).map((r) => (
               <li key={r.symbol} className="flex items-center justify-between gap-3 px-4 py-2">
                 <button type="button" onClick={() => onOpen(r)} className="min-w-0 truncate text-left hover:text-primary">{r.symbol} <span className="font-sans text-muted">{r.name}</span></button>
                 <span className="shrink-0">
@@ -212,6 +213,11 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
               </li>
             ))}
           </ul>
+          {result.previous.rows.length > 30 && (
+            <button type="button" onClick={() => setAllPrevious((open) => !open)} className="w-full px-4 py-2 text-left text-xs text-primary hover:bg-surface-2">
+              {allPrevious ? "Show the first 30" : `Showing 30 of ${result.previous.rows.length}: show all`}
+            </button>
+          )}
         </section>
       )}
 

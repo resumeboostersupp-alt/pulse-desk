@@ -523,7 +523,7 @@ export function armStats(rows: readonly StockDay[], means: ReadonlyMap<string, n
         a.rev += -g - r.cost;
         a.n++;
         members[i]++;
-        if (r.session !== 0) (moved[i]++, g > 0 && same[i]++);
+        if (r.session !== 0) { moved[i]++; if (g > 0) same[i]++; }
       }
     }
   }
@@ -658,7 +658,7 @@ export function gapStats(rows: readonly StockDay[], signal: Signal): GapStat {
     ba.xy += x * r.gap;
     ba.xx += x * x;
     ba.n++;
-    if (r.gap !== 0) (ba.nz++, Math.sign(r.gap) === Math.sign(x) && ba.hit++);
+    if (r.gap !== 0) { ba.nz++; if (Math.sign(r.gap) === Math.sign(x)) ba.hit++; }
     bandAcc.set(band, ba);
     if (band === "quiet") continue;
     n++;
@@ -702,8 +702,8 @@ export function descriptive(rows: readonly StockDay[], means: ReadonlyMap<string
           gap += r.gap;
           ses += r.session;
           e += s * (r.session - (means.get(r.d) ?? 0));
-          if (r.gap !== 0) (gn++, Math.sign(r.gap) === s && gs++);
-          if (r.session !== 0) (sn++, Math.sign(r.session) === s && ss++);
+          if (r.gap !== 0) { gn++; if (Math.sign(r.gap) === s) gs++; }
+          if (r.session !== 0) { sn++; if (Math.sign(r.session) === s) ss++; }
         }
         out.push({ signal, band, side, n, gapSame: gn ? gs / gn : null, sessionSame: sn ? ss / sn : null, gap: n ? gap / n : null, session: n ? ses / n : null, e: n ? e / n : null });
       }

@@ -39,7 +39,7 @@ export const loadCongressTrades = createServerFn({ method: "GET" })
 
 /** Per stock: members' buys disclosed in the last 90 days (null when none), for chips on stock rows. */
 export const loadCongressBuys = createServerFn({ method: "GET" })
-  .validator((input: { symbols: string[] }) => ({ symbols: Array.isArray(input?.symbols) ? input.symbols.map(String).filter((s) => /^[A-Za-z0-9.\-]{1,12}$/.test(s)).slice(0, 300) : [] }))
+  .validator((input: { symbols: string[] }) => ({ symbols: Array.isArray(input?.symbols) ? input.symbols.map(String).filter((s) => /^[A-Za-z0-9.-]{1,12}$/.test(s)).slice(0, 300) : [] }))
   .handler(async ({ data }): Promise<Record<string, CongressBuy | null>> => {
     try {
       const { getSql } = await import("@/lib/db");

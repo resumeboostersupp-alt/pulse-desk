@@ -79,7 +79,7 @@ if (mode === "kalshi") {
   const all = [];
   for (const f of readdirSync(POLY + "markets/").filter((x) => x.endsWith(".parquet")).sort()) {
     for (const r of await readColumns(POLY + "markets/" + f, ["question", "slug", "outcomes", "end_date", "created_at"])) {
-      let outs = []; try { outs = JSON.parse(r.outcomes || "[]"); } catch {}
+      let outs = []; try { outs = JSON.parse(r.outcomes || "[]"); } catch { /* ignored */ }
       if (outs.length !== 2) continue; // entry 1 excludes the 3-7 outcome markets
       const [cat, sub] = classify(r.question, r.slug, outs);
       const key = cat === "crypto up/down" ? `${cat} ${sub}` : cat;

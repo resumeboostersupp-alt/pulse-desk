@@ -10,7 +10,7 @@ import { STAGE6_WORDS, type Stage6 } from "@/lib/explosive-lifecycle";
 import type { GrowthRow } from "@/lib/cheap-growth.functions";
 import { GROWTH_RULE } from "@/lib/cheap-growth";
 import { nextReport, UNTESTED, type RowHeadline, type RowTrend } from "@/lib/growth-row";
-import { readHeadline, summarise, summaryWords, type HeadlineRead } from "@/lib/headline-relevance";
+import { nameForms, readHeadline, summarise, summaryWords, type HeadlineRead } from "@/lib/headline-relevance";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { SqueezeChips } from "@/components/squeeze-watch";
 import type { SqueezeViewRow } from "@/lib/squeeze.functions";
@@ -160,10 +160,11 @@ export function DilutionLine({ t }: { t: RowTrend }) {
 
 const READ_LOOK: Record<NonNullable<HeadlineRead["lean"]>, string> = { good: "text-up", bad: "text-down", neutral: "text-muted" };
 
-/** The company's short name for "none about Cronos": its first word, or the ticker. */
+/** The company's short name for "none about Cronos". */
 const shortName = (name: string, symbol: string): string => {
-  const w = name.replace(/[,.]/g, " ").split(/\s+/).filter(Boolean)[0];
-  return w && w.length >= 3 ? w : symbol;
+  // The shortest way a headline names it ("Cronos"), never a lone ordinary word ("Digital" stays "Digital Ally").
+  const n = nameForms(symbol, name).names;
+  return n.length ? n[n.length - 1] : symbol;
 };
 
 function HeadlineItem({ x, read }: { x: RowHeadline; read: HeadlineRead }) {

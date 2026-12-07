@@ -571,7 +571,7 @@ function polyUniverse(L) {
   if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
   const rows = [];
   for (const m of Object.values(L.markets)) {
-    let outs = [], toks = []; try { outs = JSON.parse(m.outcomes || "[]"); toks = JSON.parse(m.clobTokenIds || "[]"); } catch {}
+    let outs = [], toks = []; try { outs = JSON.parse(m.outcomes || "[]"); toks = JSON.parse(m.clobTokenIds || "[]"); } catch { /* ignored */ }
     const end = Date.parse(m.endDate), start = Date.parse(m.startDate);
     if (outs.length !== 2 || toks.length !== 2 || !Number.isFinite(end) || !Number.isFinite(start)) continue;
     if (end - start < POLY_MIN_LIFE_DAYS * DAY || nyDate(end) < POLY_FIRST_END) continue;

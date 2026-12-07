@@ -69,7 +69,7 @@ const byNum = (a, b) => +a.split("_")[1] - +b.split("_")[1];
   const tokenOf = new Map();
   for (const f of readdirSync(POLY + "markets/").filter((x) => x.endsWith(".parquet"))) {
     for (const [slug, q, outs, ids, end, cr] of await readRows(POLY + "markets/" + f, ["slug", "question", "outcomes", "clob_token_ids", "end_date", "created_at"])) {
-      let tok = []; try { tok = JSON.parse(ids || "[]"); } catch {}
+      let tok = []; try { tok = JSON.parse(ids || "[]"); } catch { /* ignored */ }
       for (let k = 0; k < tok.length; k++) if (fills.has(String(tok[k]))) tokenOf.set(String(tok[k]), { k, slug, q, outs, end: ms(end), created: ms(cr) });
     }
   }
@@ -81,7 +81,7 @@ const byNum = (a, b) => +a.split("_")[1] - +b.split("_")[1];
   }
   const mdeRows = [];
   for (const { m, fills: fl } of perMarket.values()) {
-    let outs = []; try { outs = JSON.parse(m.outs || "[]"); } catch {}
+    let outs = []; try { outs = JSON.parse(m.outs || "[]"); } catch { /* ignored */ }
     if (outs.length !== POLYMARKET.outcomesRequired) { bump(S.excluded, "not 2 outcomes"); continue; }
     if (!Number.isFinite(m.end)) { bump(S.excluded, "null end_date"); continue; }
     const [c0, sub] = classify(m.q, m.slug, outs); const cat = polymarketCategory(c0, sub); bump(S.cats, cat);

@@ -1,7 +1,7 @@
 // Options round 2 (2026-12-07): the Options tab's "Unusual options" view (the round's centrepiece), the index and crypto
 // options strip, the per-stock options card with its unusual trades (asset panel), and the compact chain readings the
 // Sentiment card shows. Display only: every reading here is untested or collecting, and none feeds a pick or a score.
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
@@ -12,6 +12,8 @@ import { useLivePrices } from "@/lib/use-live-prices";
 import { GEX_ASSUMPTION, GEX_LABEL, IV_RANK_MIN_DAYS, UNUSUAL_STRIKE } from "@/lib/options-card";
 import { applyFilters, CLUSTER_TEST, EXCLUSION_WORDS, PAID_TAPES, RANKING_NOTE, SIDE_NOTE, UNUSUAL_RULE, type Filters, type UnusualRow } from "@/lib/options-unusual";
 import { CARD_TESTS, TEST_IDS } from "@/lib/options-tests";
+import { decodePrefs, encodePrefs, whyParts, AFTER_SESSIONS, type FeedPrefs } from "@/lib/options-explorer";
+import { loadUnusualAfter, type PastView } from "@/lib/options-explorer.functions";
 import { loadCryptoOptionsMarket, loadOptionsCard, loadUnusualOptions, type StockCardView, type TestsTally, type UnusualView } from "@/lib/options-unusual.functions";
 
 const UNTESTED = "Untested — shown as context, not used in any score.";
@@ -82,8 +84,42 @@ const EXPIRIES = [
   { v: 30, label: "≤ 30 days" },
 ];
 
-function UnusualTable({ rows, view, live, sortBy }: { rows: UnusualRow[]; view: UnusualView; live: ReadonlyMap<string, number>; sortBy: "time" | "score" }) {
+const PART_WORDS: Record<keyof UnusualRow["parts"], string> = {
+  volOi: "Volume against open interest",
+  ownAvg: "Volume against the contract's own average",
+  premium: "Estimated premium",
+  shortDated: "Short-dated",
+  otm: "Out of the money",
+  share: "Share of the stock's option volume",
+  side: "Side hint",
+};
+
+/** The "why unusual" breakdown: each part's points out of the score, largest first. */
+function WhyRow({ r }: { r: UnusualRow }) {
+  const parts = whyParts(r, UNUSUAL_RULE.weights);
+  return (
+    <div className="grid gap-1 py-2 text-xs sm:grid-cols-2">
+      {parts.map((p) => (
+        <div key={p.part} className="flex items-center gap-2">
+          <span className="w-56 shrink-0 text-muted">{PART_WORDS[p.part]}</span>
+          <span className="h-2 flex-1 rounded bg-surface-2" aria-hidden>
+            <span className="block h-2 rounded bg-primary" style={{ width: `${Math.round(p.value * 100)}%` }} />
+          </span>
+          <span className="w-28 shrink-0 text-right font-mono" title={`part ${p.value.toFixed(2)} x weight ${p.weight}`}>
+            {p.points.toFixed(1)} of {Math.round(p.weight * 100)} pts
+          </span>
+        </div>
+      ))}
+      <p className="text-muted sm:col-span-2">
+        Score {r.score.toFixed(1)} of 100 = the sum of the points. {RANKING_NOTE} {UNTESTED}
+      </p>
+    </div>
+  );
+}
+
+function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: UnusualRow[]; view: UnusualView; live: ReadonlyMap<string, number>; sortBy: "time" | "score"; fresh?: string | null; onName?: (symbol: string) => void }) {
   const sorted = useMemo(() => [...rows].sort((a, b) => (sortBy === "time" ? b.to.localeCompare(a.to) || b.score - a.score : b.score - a.score || b.premium - a.premium)), [rows, sortBy]);
+  const [open, setOpen] = useState<string | null>(null);
   if (!sorted.length) return <p className="mt-2 text-sm text-muted">No print passes these filters.</p>;
   return (
     <div className="mt-2 overflow-x-auto">
@@ -101,75 +137,165 @@ function UnusualTable({ rows, view, live, sortBy }: { rows: UnusualRow[]; view: 
             <th className="py-1 pr-2 text-right font-normal">Days</th>
             <th className="py-1 pr-2 text-right font-normal">OTM</th>
             <th className="py-1 pr-2 font-normal">Side</th>
-            <th className="py-1 pr-2 text-right font-normal" title={RANKING_NOTE}>Rank score</th>
+            <th className="py-1 pr-2 text-right font-normal" title={`${RANKING_NOTE} Click a row for why.`}>Rank score</th>
             <th className="py-1 pr-2 font-normal">Chips</th>
           </tr>
         </thead>
         <tbody>
-          {sorted.slice(0, 150).map((r) => (
-            <tr key={`${r.id}${r.to}`} className="border-t border-border align-top">
-              <td className="py-1 pr-2 text-xs text-muted">{r.from ? `${when(r.from)}–` : "open–"}{when(r.to)}</td>
-              <td className="py-1 pr-2">
-                <span className="font-mono font-semibold">{r.symbol}</span>
-                {view.names[r.symbol] && <span className="ml-1 text-xs text-muted">{view.names[r.symbol].length > 20 ? `${view.names[r.symbol].slice(0, 20)}…` : view.names[r.symbol]}</span>}
-              </td>
-              <td className="py-1 pr-2 text-right font-mono">
-                {price(live.get(r.symbol) ?? null)}
-                <div className="text-[11px] text-muted">{price(r.spot)} at read</div>
-              </td>
-              <td className="py-1 pr-2 whitespace-nowrap">{contractText(r)}</td>
-              <td className="py-1 pr-2 text-right font-mono">{whole(r.print)}</td>
-              <td className="py-1 pr-2 text-right font-mono">{money(r.premium)}</td>
-              <td className="py-1 pr-2 text-right font-mono">{ratio(r.volOi, 1)}</td>
-              <td className="py-1 pr-2 text-right font-mono">{ok(r.ownMean) && r.ownMean > 0 ? `${(r.dayVolume / r.ownMean).toFixed(1)}x` : "–"}</td>
-              <td className="py-1 pr-2 text-right font-mono">{r.dte}</td>
-              <td className="py-1 pr-2 text-right font-mono">{ok(r.otm) ? (r.otm >= 0 ? pct(r.otm, 0) : `ITM ${pct(-r.otm, 0)}`) : "–"}</td>
-              <td className="py-1 pr-2">
-                <SideCell r={r} />
-              </td>
-              <td className="py-1 pr-2 text-right font-mono" title={partsTitle(r)}>
-                {r.score.toFixed(1)}
-              </td>
-              <td className="py-1 pr-2">
-                {r.excluded ? (
-                  <Pill tone="muted" title={r.why ?? ""}>
-                    {EXCLUSION_WORDS[r.excluded]}
-                  </Pill>
-                ) : (
-                  <Chips r={r} chips={view.chips[r.symbol] ?? []} />
+          {sorted.slice(0, 150).map((r) => {
+            const key = `${r.id}${r.to}`;
+            const isNew = fresh != null && r.to > fresh;
+            return (
+              <Fragment key={key}>
+                <tr className={`cursor-pointer border-t border-border align-top hover:bg-surface-2 ${isNew ? "bg-primary/10" : ""}`} onClick={() => setOpen((o) => (o === key ? null : key))} aria-expanded={open === key}>
+                  <td className="py-1 pr-2 text-xs text-muted">
+                    {isNew && <span className="mr-1 font-semibold text-primary">new</span>}
+                    {r.from ? `${when(r.from)}–` : "open–"}
+                    {when(r.to)}
+                  </td>
+                  <td className="py-1 pr-2">
+                    <button
+                      type="button"
+                      className="font-mono font-semibold hover:underline"
+                      title={`Only ${r.symbol}'s prints`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onName?.(r.symbol);
+                      }}
+                    >
+                      {r.symbol}
+                    </button>
+                    {view.names[r.symbol] && <span className="ml-1 text-xs text-muted">{view.names[r.symbol].length > 20 ? `${view.names[r.symbol].slice(0, 20)}…` : view.names[r.symbol]}</span>}
+                  </td>
+                  <td className="py-1 pr-2 text-right font-mono">
+                    {price(live.get(r.symbol) ?? null)}
+                    <div className="text-[11px] text-muted">{price(r.spot)} at read</div>
+                  </td>
+                  <td className="py-1 pr-2 whitespace-nowrap">{contractText(r)}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{whole(r.print)}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{money(r.premium)}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{ratio(r.volOi, 1)}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{ok(r.ownMean) && r.ownMean > 0 ? `${(r.dayVolume / r.ownMean).toFixed(1)}x` : "–"}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{r.dte}</td>
+                  <td className="py-1 pr-2 text-right font-mono">{ok(r.otm) ? (r.otm >= 0 ? pct(r.otm, 0) : `ITM ${pct(-r.otm, 0)}`) : "–"}</td>
+                  <td className="py-1 pr-2">
+                    <SideCell r={r} />
+                  </td>
+                  <td className="py-1 pr-2 text-right font-mono" title={partsTitle(r)}>
+                    {r.score.toFixed(1)} <span className="text-muted">{open === key ? "▴" : "▾"}</span>
+                  </td>
+                  <td className="py-1 pr-2">
+                    {r.excluded ? (
+                      <Pill tone="muted" title={r.why ?? ""}>
+                        {EXCLUSION_WORDS[r.excluded]}
+                      </Pill>
+                    ) : (
+                      <Chips r={r} chips={view.chips[r.symbol] ?? []} />
+                    )}
+                  </td>
+                </tr>
+                {open === key && (
+                  <tr className="border-t border-border/50 bg-bg">
+                    <td colSpan={13} className="px-2">
+                      <WhyRow r={r} />
+                    </td>
+                  </tr>
                 )}
-              </td>
-            </tr>
-          ))}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
     </div>
   );
 }
 
+const PREFS_KEY = "pd-unusual-filters";
+/** How often the tape asks the server again while it is on screen and the tab is visible. */
+const TAPE_MS = 60_000;
+
 /** The Options tab's lead: unusual option prints from free data, ranked, with filters, clusters and exclusions. */
 export function UnusualOptions() {
   const fetchView = useServerFn(loadUnusualOptions);
   const [view, setView] = useState<UnusualView | null | undefined>(undefined);
-  const [f, setF] = useState<Filters>({ type: "both", minPremium: 0, maxDte: null });
-  const [sortBy, setSortBy] = useState<"time" | "score">("time");
+  const [prefs, setPrefs] = useState<FeedPrefs>({ type: "both", minPremium: 0, maxDte: null });
+  const [loadedAt, setLoadedAt] = useState<number | null>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
+  const newest = useRef<string | null>(null);
   const [showPrev, setShowPrev] = useState(false);
+  const ready = useRef(false);
+  const f: Filters = prefs;
+  const sortBy = prefs.sort ?? "time";
+  const setF = (fn: (x: FeedPrefs) => FeedPrefs) => setPrefs(fn);
+  const setSortBy = (v: "time" | "score") => setPrefs((x) => ({ ...x, sort: v }));
+
+  // Sticky filters: the address (?uf=) first, then this browser's last choice.
+  useEffect(() => {
+    try {
+      const fromUrl = new URLSearchParams(window.location.search).get("uf");
+      const kept = fromUrl ?? window.localStorage.getItem(PREFS_KEY);
+      if (kept) setPrefs(decodePrefs(kept));
+    } catch {
+      /* storage off */
+    }
+    ready.current = true;
+  }, []);
+  useEffect(() => {
+    if (!ready.current) return;
+    try {
+      const enc = encodePrefs(prefs);
+      window.localStorage.setItem(PREFS_KEY, enc);
+      const u = new URL(window.location.href);
+      if (u.searchParams.get("tab") === "options") {
+        if (enc) u.searchParams.set("uf", enc);
+        else u.searchParams.delete("uf");
+        window.history.replaceState(window.history.state, "", u.toString());
+      }
+    } catch {
+      /* storage off */
+    }
+  }, [prefs]);
+
+  // The tape: asks again every minute while the page is visible; prints newer than the last load are marked "new".
   useEffect(() => {
     let alive = true;
-    const load = () =>
-      fetchView()
-        .then((v) => alive && setView(v))
-        .catch(() => alive && setView(null));
-    load();
-    const t = setInterval(load, 5 * 60_000);
+    let timer = 0;
+    const load = async () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+        timer = window.setTimeout(load, TAPE_MS);
+        return;
+      }
+      try {
+        const v = await fetchView();
+        if (!alive) return;
+        const top = v?.today?.rows.reduce<string | null>((m, r) => (m == null || r.to > m ? r.to : m), null) ?? null;
+        setFresh(newest.current != null && top != null && top > newest.current ? newest.current : (cur) => cur);
+        if (top != null) newest.current = top;
+        setView(v);
+        setLoadedAt(Date.now());
+      } catch {
+        if (alive) setView((cur) => cur ?? null);
+      }
+      if (alive) timer = window.setTimeout(load, TAPE_MS);
+    };
+    void load();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        window.clearTimeout(timer);
+        void load();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
-      clearInterval(t);
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [fetchView]);
   const agg = showPrev ? (view?.previous ?? null) : (view?.today ?? null);
-  const rows = useMemo(() => (agg ? applyFilters(agg.rows, f, view?.sectors ?? {}) : []), [agg, f, view?.sectors]);
-  const excluded = useMemo(() => (agg ? applyFilters(agg.excluded, { ...f, showExcluded: true }, view?.sectors ?? {}) : []), [agg, f, view?.sectors]);
+  const byName = (rs: UnusualRow[]) => (prefs.symbol ? rs.filter((r) => r.symbol === prefs.symbol) : rs);
+  const rows = useMemo(() => (agg ? byName(applyFilters(agg.rows, f, view?.sectors ?? {})) : []), [agg, f, view?.sectors, prefs.symbol]); // eslint-disable-line react-hooks/exhaustive-deps
+  const excluded = useMemo(() => (agg ? byName(applyFilters(agg.excluded, { ...f, showExcluded: true }, view?.sectors ?? {})) : []), [agg, f, view?.sectors, prefs.symbol]); // eslint-disable-line react-hooks/exhaustive-deps
   const symbols = useMemo(() => [...new Set(rows.slice(0, 60).map((r) => r.symbol))], [rows]);
   const live = useLivePrices(symbols, []);
   const livePrices = useMemo(() => new Map([...live.prices].map(([s, p]) => [s, p.price])), [live.prices]);
@@ -177,8 +303,13 @@ export function UnusualOptions() {
   const cov = view?.coverage;
   const covToday = cov?.days[cov.days.length - 1];
   const toggle = (k: keyof Filters) => setF((x) => ({ ...x, [k]: !x[k] }));
+  const nameCluster = prefs.symbol ? (view?.clusters ?? []).filter((c) => c.symbol === prefs.symbol) : [];
+  const openExplorer = (s: string) => {
+    window.dispatchEvent(new CustomEvent("pd-options-explorer", { detail: s }));
+    document.getElementById("options-explorer")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   const Check = ({ k, label, title }: { k: keyof Filters; label: string; title: string }) => (
-    <label className="inline-flex items-center gap-1 text-xs" title={title}>
+    <label className="inline-flex min-h-9 items-center gap-1 text-xs" title={title}>
       <input type="checkbox" checked={!!f[k]} onChange={() => toggle(k)} /> {label}
     </label>
   );
@@ -188,12 +319,13 @@ export function UnusualOptions() {
         <h2 className="text-lg font-semibold">Unusual options</h2>
         {agg && (
           <span className="text-xs text-muted">
-            {day(agg.day)}: {whole(agg.rows.length)} prints ranked, {whole(agg.excluded.length)} set aside, {whole(agg.symbols)} stocks · <ReadAt at={agg.at} every="30 minutes" />
+            {day(agg.day)}: {whole(agg.rows.length)} prints ranked, {whole(agg.excluded.length)} set aside, {whole(agg.symbols)} stocks · newest stored <ReadAt at={agg.at} every="30 minutes" />
+            {loadedAt != null && <> · page checked {nyTime(loadedAt)}, again every minute while open</>}
           </span>
         )}
       </div>
       <p className="mt-1 text-xs text-muted">
-        Prints are the contracts a chain ADDED between two snapshots (hot names every 75 minutes in market hours, every listed stock in turn); at least {UNUSUAL_RULE.minPrint} contracts and {money(UNUSUAL_RULE.minPremium)} estimated premium. {RANKING_NOTE} {SIDE_NOTE} {UNTESTED}
+        Prints are the contracts a chain ADDED between two snapshots (hot names every 75 minutes in market hours, every listed stock in turn); at least {UNUSUAL_RULE.minPrint} contracts and {money(UNUSUAL_RULE.minPremium)} estimated premium. Newest first; click a row for why it ranks where it does, a stock for only its prints. {RANKING_NOTE} {SIDE_NOTE} {UNTESTED}
       </p>
       {view === undefined && <p className="mt-2 text-sm text-muted">Reading the prints…</p>}
       {view === null && <p className="mt-2 text-sm text-muted">The unusual options view did not load.</p>}
@@ -201,26 +333,26 @@ export function UnusualOptions() {
       {view && (view.today || view.previous) && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <select className="rounded border border-border bg-bg px-1 py-0.5" value={f.type} onChange={(e) => setF((x) => ({ ...x, type: e.target.value as Filters["type"] }))} aria-label="Calls or puts">
+            <select className="min-h-9 rounded border border-border bg-bg px-1 py-0.5" value={f.type} onChange={(e) => setF((x) => ({ ...x, type: e.target.value as Filters["type"] }))} aria-label="Calls or puts">
               <option value="both">Calls and puts</option>
               <option value="C">Calls</option>
               <option value="P">Puts</option>
             </select>
-            <select className="rounded border border-border bg-bg px-1 py-0.5" value={String(f.minPremium ?? 0)} onChange={(e) => setF((x) => ({ ...x, minPremium: Number(e.target.value) }))} aria-label="Minimum premium">
+            <select className="min-h-9 rounded border border-border bg-bg px-1 py-0.5" value={String(f.minPremium ?? 0)} onChange={(e) => setF((x) => ({ ...x, minPremium: Number(e.target.value) }))} aria-label="Minimum premium">
               {PREMIUMS.map((p) => (
                 <option key={p.v} value={p.v}>
                   {p.label}
                 </option>
               ))}
             </select>
-            <select className="rounded border border-border bg-bg px-1 py-0.5" value={String(f.maxDte ?? "")} onChange={(e) => setF((x) => ({ ...x, maxDte: e.target.value ? Number(e.target.value) : null }))} aria-label="Days to expiry">
+            <select className="min-h-9 rounded border border-border bg-bg px-1 py-0.5" value={String(f.maxDte ?? "")} onChange={(e) => setF((x) => ({ ...x, maxDte: e.target.value ? Number(e.target.value) : null }))} aria-label="Days to expiry">
               {EXPIRIES.map((p) => (
                 <option key={String(p.v)} value={p.v ?? ""}>
                   {p.label}
                 </option>
               ))}
             </select>
-            <select className="rounded border border-border bg-bg px-1 py-0.5" value={f.sector ?? ""} onChange={(e) => setF((x) => ({ ...x, sector: e.target.value || null }))} aria-label="Sector">
+            <select className="min-h-9 rounded border border-border bg-bg px-1 py-0.5" value={f.sector ?? ""} onChange={(e) => setF((x) => ({ ...x, sector: e.target.value || null }))} aria-label="Sector">
               <option value="">Every sector</option>
               {sectors.map((s) => (
                 <option key={s} value={s}>
@@ -233,13 +365,18 @@ export function UnusualOptions() {
             <Check k="boughtOnly" label="Bought-side hint" title={SIDE_NOTE} />
             <Check k="under10" label="Under $10" title="Stock price under $10 at read" />
             <Check k="beforeEarnings" label="Earnings before expiry" title="The stock's next earnings date (catalysts row) falls before the contract's expiry" />
+            {prefs.symbol && (
+              <button type="button" className="min-h-9 rounded border border-primary px-2 text-primary" onClick={() => setF((x) => ({ ...x, symbol: null }))} title="Show every stock again">
+                Only {prefs.symbol} ✕
+              </button>
+            )}
             <span className="ml-auto flex items-center gap-2">
-              <select className="rounded border border-border bg-bg px-1 py-0.5" value={sortBy} onChange={(e) => setSortBy(e.target.value as "time" | "score")} aria-label="Sort">
+              <select className="min-h-9 rounded border border-border bg-bg px-1 py-0.5" value={sortBy} onChange={(e) => setSortBy(e.target.value as "time" | "score")} aria-label="Sort">
                 <option value="time">Newest first</option>
                 <option value="score">Rank score</option>
               </select>
               {view.previous && (
-                <button type="button" className="rounded border border-border px-2 py-0.5" onClick={() => setShowPrev((x) => !x)}>
+                <button type="button" className="min-h-9 rounded border border-border px-2 py-0.5" onClick={() => setShowPrev((x) => !x)}>
                   {showPrev ? "Show today" : `Show ${day(view.previous.day)}`}
                 </button>
               )}
@@ -247,23 +384,53 @@ export function UnusualOptions() {
           </div>
           {!showPrev && view.clusters.length > 0 && (
             <div className="mt-3">
-              <p className="text-xs text-muted">Clusters: one stock with several unusual prints the same day on one side (excluded prints left out). "Repeated buying" = {UNUSUAL_RULE.repeated}+ bought-side hints.</p>
+              <p className="text-xs text-muted">Clusters: one stock with several unusual prints the same day on one side (excluded prints left out). "Repeated buying" = {UNUSUAL_RULE.repeated}+ bought-side hints. Click one to see only that stock.</p>
               <div className="mt-1 flex flex-wrap gap-1">
                 {view.clusters.slice(0, 16).map((c) => (
-                  <Pill key={`${c.symbol}${c.direction}`} tone={c.direction === "calls" ? "up" : "down"} title={`${c.rows} prints, ${c.bought} bought-side hints, ${whole(c.contracts)} contracts, ${money(c.premium)} est. premium; cluster rank ${c.score} (sum of its top three scores). ${UNTESTED}`}>
-                    {c.symbol} {c.direction}
-                    {c.repeated ? " · repeated buying" : ""}
-                    {c.lateDay ? " · late day" : ""}
-                  </Pill>
+                  <button key={`${c.symbol}${c.direction}`} type="button" className="min-h-9" onClick={() => setF((x) => ({ ...x, symbol: x.symbol === c.symbol && x.type === (c.direction === "calls" ? "C" : "P") ? null : c.symbol, type: x.symbol === c.symbol && x.type === (c.direction === "calls" ? "C" : "P") ? "both" : c.direction === "calls" ? "C" : "P" }))}>
+                    <Pill tone={c.direction === "calls" ? "up" : "down"} title={`${c.rows} prints, ${c.bought} bought-side hints, ${whole(c.contracts)} contracts, ${money(c.premium)} est. premium; cluster rank ${c.score} (sum of its top three scores). ${UNTESTED}`}>
+                      {c.symbol} {c.direction}
+                      {c.repeated ? " · repeated buying" : ""}
+                      {c.lateDay ? " · late day" : ""}
+                    </Pill>
+                  </button>
                 ))}
               </div>
             </div>
           )}
-          <UnusualTable rows={rows} view={view} live={livePrices} sortBy={sortBy} />
+          {prefs.symbol && (
+            <div className="mt-3 rounded-lg border border-border p-3 text-xs">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-sm font-semibold">
+                  {prefs.symbol}
+                  {view.names[prefs.symbol] ? <span className="ml-1 font-normal text-muted">{view.names[prefs.symbol]}</span> : null}
+                </p>
+                <button type="button" className="min-h-9 rounded border border-border px-2 hover:bg-surface-2" onClick={() => openExplorer(prefs.symbol!)}>
+                  Open its chain in the explorer
+                </button>
+              </div>
+              {nameCluster.length ? (
+                <ul className="mt-1 space-y-0.5">
+                  {nameCluster.map((c) => (
+                    <li key={c.direction}>
+                      {c.direction}: {c.rows} prints ({c.bought} bought-side hints), {whole(c.contracts)} contracts, {money(c.premium)} est. premium, cluster rank {c.score}
+                      {c.repeated ? ", repeated buying" : ""}
+                      {c.lateDay ? ", late day" : ""}.
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-muted">No cluster for {prefs.symbol} {showPrev ? "on this day" : "today"}; its single prints are below.</p>
+              )}
+              <p className="mt-1 text-muted">{(view.chips[prefs.symbol] ?? []).join(" · ") || "No other list on the site names this stock now."}</p>
+            </div>
+          )}
+          <UnusualTable rows={rows} view={view} live={livePrices} sortBy={sortBy} fresh={showPrev ? null : fresh} onName={(s) => setF((x) => ({ ...x, symbol: s }))} />
           <Fold summary={`Set aside (${excluded.length})`} hint="likely spreads, closes, rolls, dividend plays — shown, not hidden" className="mt-3" inset>
             <p className="text-xs text-muted">Each line says why it was set aside; hover the label. These are left out of the ranking and the clusters, not deleted.</p>
-            <UnusualTable rows={excluded} view={view} live={livePrices} sortBy="score" />
+            <UnusualTable rows={excluded} view={view} live={livePrices} sortBy="score" onName={(s) => setF((x) => ({ ...x, symbol: s }))} />
           </Fold>
+          <AfterFold prefs={prefs} />
         </>
       )}
       {view && (
@@ -275,6 +442,75 @@ export function UnusualOptions() {
       {view && <IndexStrip view={view} />}
       {view && <TestsFold tally={view.tally} />}
     </section>
+  );
+}
+
+/** Earlier days' top prints with the stock's raw move 1, 5 and 20 sessions after the print day. Loads when opened. */
+function AfterFold({ prefs }: { prefs: FeedPrefs }) {
+  const fetchPast = useServerFn(loadUnusualAfter);
+  const [open, setOpen] = useState(false);
+  const [past, setPast] = useState<PastView | null | undefined>(undefined);
+  useEffect(() => {
+    if (!open || past !== undefined) return;
+    let alive = true;
+    fetchPast()
+      .then((v) => alive && setPast(v))
+      .catch(() => alive && setPast(null));
+    return () => {
+      alive = false;
+    };
+  }, [open, past, fetchPast]);
+  const rows = (past?.days ?? []).flatMap((d) => d.rows.map((r) => ({ ...r, day: d.day }))).filter((r) => (!prefs.symbol || r.s === prefs.symbol) && (!prefs.type || prefs.type === "both" || r.t === prefs.type) && (!prefs.boughtOnly || r.sd === "bought") && (!prefs.minPremium || r.pr >= prefs.minPremium));
+  const move = (x: number | null) => (ok(x) ? <span className={x >= 0 ? "text-up" : "text-down"}>{signedPct(x, 1)}</span> : <span className="text-muted">–</span>);
+  return (
+    <Fold summary="What happened after" hint="earlier days' top prints and the stock's move 1, 5 and 20 sessions later" className="mt-3" inset open={open} onToggle={setOpen}>
+      <div className="px-1 pb-2">
+        <p className="text-xs text-muted">
+          Raw outcome only: the stock's close N sessions after the print day against its close on the print day (stored daily closes{past?.closesThrough ? `, through ${day(past.closesThrough)}` : ""}). A dash means that many sessions have not passed yet or no close is stored. It says nothing about whether prints like these pay: that is what the registered clusters test (2026-12-07-unusual-clusters-forward) decides, under the tests below. Filters above apply. Top {80} prints a day by rank score, kept 40 days, from Dec 7, 2026.
+        </p>
+        {past === undefined && open && <p className="mt-2 text-sm text-muted">Reading…</p>}
+        {past === null && <p className="mt-2 text-sm text-muted">Did not load.</p>}
+        {past && !rows.length && <p className="mt-2 text-sm text-muted">{past.days.length ? "No earlier print passes these filters." : "Nothing archived yet: a day's prints are copied here after that day ends (the first is Dec 7, 2026)."}</p>}
+        {rows.length > 0 && (
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="text-xs text-muted">
+                <tr>
+                  <th className="py-1 pr-2 font-normal">Print day</th>
+                  <th className="py-1 pr-2 font-normal">Stock</th>
+                  <th className="py-1 pr-2 font-normal">Contract</th>
+                  <th className="py-1 pr-2 text-right font-normal">Est. premium</th>
+                  <th className="py-1 pr-2 font-normal">Side</th>
+                  <th className="py-1 pr-2 text-right font-normal">Rank score</th>
+                  {AFTER_SESSIONS.map((n) => (
+                    <th key={n} className="py-1 pr-2 text-right font-normal">
+                      +{n} session{n === 1 ? "" : "s"}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.slice(0, 200).map((r) => (
+                  <tr key={`${r.day}${r.s}${r.t}${r.k}${r.e}${r.to}`} className="border-t border-border">
+                    <td className="py-1 pr-2 text-xs">{day(r.day)}</td>
+                    <td className="py-1 pr-2 font-mono font-semibold">{r.s}</td>
+                    <td className="py-1 pr-2 whitespace-nowrap">{contractText({ strike: r.k, type: r.t, expiry: r.e })}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{money(r.pr)}</td>
+                    <td className="py-1 pr-2 text-xs">{r.sd === "unknown" ? "Unknown" : `${r.sd === "bought" ? "Bought" : "Sold"} (hint)`}</td>
+                    <td className="py-1 pr-2 text-right font-mono">{r.sc.toFixed(1)}</td>
+                    {AFTER_SESSIONS.map((n) => (
+                      <td key={n} className="py-1 pr-2 text-right font-mono">
+                        {move(r.after[n])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </Fold>
   );
 }
 

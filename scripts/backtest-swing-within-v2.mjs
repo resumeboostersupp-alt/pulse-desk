@@ -82,7 +82,7 @@ for (let s = LO; s <= HI + 1; s++) {
   let before = 0;
   for (const m of sortedM) if (m < s) before++;
   const g = Math.abs(before - (sortedM.length - before));
-  if (g < bestGap) ((bestGap = g), (bestSplit = s));
+  if (g < bestGap) { bestGap = g; bestSplit = s; }
 }
 log(`  ${sortedM.length} series-months in all; the median series-month is ${monthStr(medianMonth)}; the balancing month boundary is ${monthStr(bestSplit)}.`);
 if (bestSplit !== SPLIT_M) throw new Error(`The split recomputed from dates is ${monthStr(bestSplit)}, not 2009-07. Stop.`);

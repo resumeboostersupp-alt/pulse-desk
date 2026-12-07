@@ -41,6 +41,8 @@ import { Halts } from "@/components/halts";
 import { ShortInterestSection } from "@/components/short-interest";
 import { AnalystInsider } from "@/components/analyst-insider";
 import { LiveMonitorPage } from "@/components/live-monitor";
+import { FeedFailedNote } from "@/components/tabs-upgrade";
+import { findBoardRow, liveKindToQuoteKind, readSavedView, showingLine, type FeedFailures } from "@/lib/tabs-upgrade";
 import { pickLine } from "@/lib/pick-record";
 import { loadEconomy, loadPolitics, type CardReadFull, type EconEvent, type Field, type Politics } from "@/lib/odds.functions";
 import { FACTORS } from "@/lib/factors";
@@ -130,6 +132,7 @@ import { ImpliedMove } from "@/components/implied-move";
 import { CompanyFundamentals } from "@/components/company-fundamentals";
 import { InsiderFilings } from "@/components/insider-filings";
 import { CongressChip, CongressLine, CongressToday, CongressTradesTab } from "@/components/congress-trades";
+import { PmEdgeTable } from "@/components/pm-edge";
 import { NflverseUsage } from "@/components/nflverse-usage";
 import { WeatherNormals } from "@/components/weather-normals";
 import { FuturesExtra } from "@/components/futures-extra";
@@ -165,6 +168,7 @@ import { loadRecordExtra, type RecordExtra } from "@/lib/record-extra.functions"
 // The exploder study is large and only read when its tab opens (audit L15).
 const OptionsChain = lazy(() => import("@/components/options-chain").then((m) => ({ default: m.OptionsChain })));
 const UnusualOptions = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.UnusualOptions })));
+const OptionsExplorer = lazy(() => import("@/components/options-explorer").then((m) => ({ default: m.OptionsExplorer })));
 const OptionsCardPanel = lazy(() => import("@/components/options-unusual").then((m) => ({ default: m.OptionsCardPanel })));
 const ExploderStudy = lazy(() => import("@/components/exploder-study").then((m) => ({ default: m.ExploderStudy })));
 const BreakoutChecklist = lazy(() => import("@/components/breakout").then((m) => ({ default: m.BreakoutChecklist })));
@@ -320,6 +324,13 @@ export function Desk() {
   useEffect(() => {
     startFeeds.current(TAB_FEEDS[tab] ?? []);
   }, [tab]);
+  /**
+   * Feeds whose last read failed, with when and why, so a page can say "this did not load" instead of showing an empty
+   * list as if there were nothing (tabs upgrade 2026-12-07). Cleared when the feed next answers.
+   */
+  const [feedFailed, setFeedFailed] = useState<FeedFailures>({});
+  /** Reads one start-up feed again (set by refresh()). */
+  const retryFeed = useRef<(key: FeedKey) => void>(() => {});
 
   async function refresh() {
     setBusy(true);
@@ -331,6 +342,8 @@ export function Desk() {
       setHealth([...notes]);
     };
     setHealth([]);
+    const failed = (key: FeedKey) => (err: unknown) => setFeedFailed((cur) => ({ ...cur, [key]: { at: Date.now(), why: err instanceof Error && err.message ? err.message.slice(0, 160) : "no answer" } }));
+    const answered = (key: FeedKey) => setFeedFailed((cur) => (cur[key] ? Object.fromEntries(Object.entries(cur).filter(([k]) => k !== key)) : cur));
     // Prices come first: every other screen opens faster once the board is in.
     try {
       const rows = await fetchBoard();
@@ -393,29 +406,37 @@ export function Desk() {
       })(),
       economy: () => fetchEconomy().then((rows) => {
         setEconomy(rows);
+        answered("economy");
         note(`Economy ${rows.length}`);
-      }).catch(() => {
+      }).catch((err) => {
+        failed("economy")(err);
         setEconomy([]);
         note("Economy failed");
       }),
       politics: () => fetchPolitics().then((data) => {
         setPolitics(data);
+        answered("politics");
         note(`Politics ${data.kalshi.length + data.poly.length}`);
-      }).catch(() => {
+      }).catch((err) => {
+        failed("politics")(err);
         setPolitics({ kalshi: [], poly: [], matches: [] });
         note("Politics failed");
       }),
       macro: () => fetchMacro().then((readings) => {
         setMacro(readings);
+        answered("macro");
         note(`Macro ${readings.length}`);
-      }).catch(() => {
+      }).catch((err) => {
+        failed("macro")(err);
         setMacro([]);
         note("Macro failed");
       }),
       catalysts: () => fetchCatalysts().then((upcoming) => {
         setCatalysts(upcoming);
+        answered("catalysts");
         note(`Catalysts ${upcoming.length}`);
-      }).catch(() => {
+      }).catch((err) => {
+        failed("catalysts")(err);
         setCatalysts([]);
         note("Catalysts failed");
       }),
@@ -428,8 +449,10 @@ export function Desk() {
       }),
       events: () => fetchEvents().then((headlines) => {
         setEvents(headlines);
+        answered("events");
         note(`News ${headlines.length}`);
-      }).catch(() => {
+      }).catch((err) => {
+        failed("events")(err);
         setEvents([]);
         note("News failed");
       }),
@@ -446,8 +469,10 @@ export function Desk() {
       }),
       weather: () => fetchWeather().then((cities) => {
         setWeather(cities);
+        answered("weather");
         note(`Weather ${cities.filter((city) => city.days.length).length}`);
-      }).catch(() => {
+      }).catch((err) => {
+        failed("weather")(err);
         setWeather([]);
         note("Weather failed");
       }),
@@ -487,6 +512,7 @@ export function Desk() {
       return tasks[k]();
     };
     startFeeds.current = (keys) => keys.forEach((k) => void run(k));
+    retryFeed.current = (k) => void tasks[k]();
     await Promise.all([...first].map(run));
     await new Promise<void>((resolve) => {
       const idle = (window as { requestIdleCallback?: (fn: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
@@ -577,6 +603,19 @@ export function Desk() {
     setWindowZone(null);
     setTab("markets");
   };
+  // The Live page's rows open the Chart; stable so its memoised rows do not redraw on every board poll.
+  const openFromLive = useRef((row: { id: string; symbol: string; name: string; kind: string }) => {
+    const onBoard = findBoardRow(boardRef.current, row.id);
+    setSelected(onBoard ?? { id: row.id, symbol: row.symbol, name: row.name, kind: liveKindToQuoteKind(row.kind), price: 0, change: 0 });
+    setWindowZone(null);
+    setTab("markets");
+  }).current;
+  /** Opens a board market by its id (the Futures and Currencies tables' rows). */
+  const openBoardId = (id: string) => {
+    const row = findBoardRow(board, id);
+    if (row) openMarket(row);
+  };
+  const failedNote = (feeds: ReadonlyArray<readonly [FeedKey, string]>) => <FeedFailedNote failures={feedFailed} feeds={feeds} onRetry={(key) => retryFeed.current(key as FeedKey)} />;
   const openWindow = (symbol: string, name: string | null, kind: string, zone: WindowZone | null) => {
     const k = (kind === "futures" || kind === "crypto" || kind === "fx" ? kind : "equity") as Quote["kind"];
     openMarket({ id: symbol, symbol: k === "crypto" ? symbol.replace(/-USD$/, "") : symbol, name: name ?? symbol, kind: k, price: 0, change: 0 });
@@ -1070,7 +1109,7 @@ export function Desk() {
             )}
             {tab === "futures" && (
               <div className="space-y-4">
-                <FuturesExtra board={board} />
+                <FuturesExtra board={board} onOpen={openBoardId} />
                 <FuturesMacro board={board} />
                 <FuturesSweep2Card />
                 <Fold summary="More data" hint="crop progress and fund positioning" className="rounded-xl border border-border bg-surface">
@@ -1081,9 +1120,10 @@ export function Desk() {
                 </Fold>
               </div>
             )}
-            {tab === "fx" && (<div className="space-y-4"><FxExtra board={board} /><FxSweep2Card /><FxSweepCard /></div>)}
+            {tab === "fx" && (<div className="space-y-4"><FxExtra board={board} onOpen={openBoardId} /><FxSweep2Card /><FxSweepCard /></div>)}
             {tab === "equity" && (
               <>
+                {failedNote([["catalysts", "earnings and events calendar"]])}
                 <CatalystList rows={catalysts} />
                 <div className="mt-4"><StocksSweep2Card /></div>
                 <ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} />
@@ -1097,15 +1137,16 @@ export function Desk() {
           <Commodities />
         ) : tab === "events" ? (
           <div className="space-y-4">
+            {failedNote([["events", "headline feed"]])}
             <NewsStream />
-            <NewsByTicker />
+            <NewsByTicker onOpen={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} />
             <NewsBoard />
             <AiAttention />
             <HealthSignals />
             <FilmCalendar />
           </div>
         ) : tab === "macro" ? (
-          <><Macro readings={macro} /><div className="mt-4"><MacroSweep2Card /></div></>
+          <>{failedNote([["macro", "macro readings"]])}<Macro readings={macro} /><div className="mt-4"><MacroSweep2Card /></div></>
         ) : tab === "nfl" ? (
           <>
             <NflDesk />
@@ -1127,9 +1168,10 @@ export function Desk() {
             onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })}
           />
         ) : tab === "portfolio" ? (
-          <PortfolioPage now={portfolio} />
+          <PortfolioPage now={portfolio} onOpen={(symbol, name) => openMarket({ id: symbol, symbol, name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "weather" ? (
           <>
+            {failedNote([["weather", "weather contracts and forecasts"]])}
             <WeatherPage cities={weather} />
             <div className="mt-4"><WeatherToday cities={weather} /></div>
             <div className="mt-4"><BetsStrategy tab="weather" onOpenTests={() => go("report")} /></div>
@@ -1141,12 +1183,13 @@ export function Desk() {
           </>
         ) : tab === "econ" ? (
           <>
+            {failedNote([["economy", "economic calendar"], ["events", "headline feed"]])}
             <Economy events={economy} />
             <div className="mt-4"><EconCalendar events={economy} /></div>
             <div className="mt-4"><BetsStrategy tab="economy" onOpenTests={() => go("report")} /></div>
           </>
         ) : tab === "politics" ? (
-          <><PoliticsPage data={politics} /><div className="mt-4"><PoliticsGroups data={politics} /></div><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><PoliticsSweep2Card /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
+          <>{failedNote([["politics", "politics markets"]])}<PoliticsPage data={politics} /><div className="mt-4"><PoliticsGroups data={politics} /></div><div className="mt-4"><PoliticsSweepCard /></div><div className="mt-4"><PoliticsSweep2Card /></div><div className="mt-4"><BetsStrategy tab="politics" onOpenTests={() => go("report")} /></div></>
         ) : tab === "picks" ? (
           <>
             <BackdropStrip />
@@ -1169,6 +1212,7 @@ export function Desk() {
         ) : tab === "options" ? (
           <>
             <Suspense fallback={null}><UnusualOptions /></Suspense>
+            <Suspense fallback={null}><OptionsExplorer /></Suspense>
             <BigCallsToday />
             <Suspense fallback={null}><OptionsChain pickable /></Suspense>
             <OptionsActivity />
@@ -1512,7 +1556,7 @@ export function Desk() {
         {/* Live stays mounted once opened, hidden on other tabs, so its connections survive a tab switch (audit M23). */}
         {liveSeen && (
           <div hidden={tab !== "live"}>
-            <LiveMonitorPage />
+            <LiveMonitorPage onOpen={openFromLive} />
             <div className="mt-4"><LiveSweep2Card /></div>
           </div>
         )}
@@ -2361,6 +2405,9 @@ function PriceAlerts({ quotes }: { quotes: Quote[] }) {
   );
 }
 
+/** The price lists' sort keys, for reading a saved view back. */
+const BOOK_SORTS: readonly SortKey[] = ["symbol", "age", "change", "ret5", "ret20"];
+
 function PriceBook({
   title,
   blurb,
@@ -2425,7 +2472,26 @@ function PriceBook({
   }, [stockSymbols]);
   const extra = trends?.rows ?? {};
   const showTrend = kind === "equity";
-  const pick = (key: SortKey) => setSort((cur) => (cur.key === key ? { key, desc: !cur.desc } : { key, desc: key !== "symbol" }));
+  // The sort is kept in this browser per page (tabs upgrade 2026-12-07), so Stocks, Futures and Currencies open the way they were left.
+  const viewKey = `pulse-desk-view:book:${kind}`;
+  useEffect(() => {
+    try {
+      const saved = readSavedView<SortKey>(window.localStorage.getItem(viewKey), BOOK_SORTS, { key: "symbol", dir: "asc" });
+      setSort({ key: saved.key, desc: saved.dir === "desc" });
+    } catch {
+      /* a private window: the default order */
+    }
+  }, [viewKey]);
+  const pick = (key: SortKey) =>
+    setSort((cur) => {
+      const next = cur.key === key ? { key, desc: !cur.desc } : { key, desc: key !== "symbol" };
+      try {
+        window.localStorage.setItem(viewKey, JSON.stringify({ key: next.key, dir: next.desc ? "desc" : "asc" }));
+      } catch {
+        /* not kept */
+      }
+      return next;
+    });
   const sorted = groups.map(([label, rows]) => [label, sortQuotes(rows, sort.key, sort.desc, extra)] as [string, Quote[]]);
   const ordered: Array<[string, Quote[], number | null]> = showTrend && bySector
     ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => quote.group?.replace(/^US stocks: /, "") ?? extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
@@ -2555,7 +2621,15 @@ function PriceBook({
               </tbody>
             </table>
           </div>
-          {!rows.length && <p className="px-4 py-3 text-sm text-muted">Nothing matches.</p>}
+          {!rows.length && (
+            <p className="px-4 py-3 text-sm text-muted">
+              {query.trim() ? <>Nothing on this list matches “{query.trim()}”. </> : "Nothing on this list yet. "}
+              {query.trim() && (
+                <button type="button" className="text-primary hover:underline" onClick={() => onQuery("")}>Clear the filter</button>
+              )}
+              {query.trim() ? " · " : ""}Find (Ctrl or ⌘ K) searches every market the site carries.
+            </p>
+          )}
         </div>
       ))}
     </section>
@@ -3346,6 +3420,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   const [only, setOnly] = useState(false);
   const [strong, setStrong] = useState(true);
   const [more, setMore] = useState(false);
+  const [allLeft, setAllLeft] = useState(false);
   const [shown, setShown] = useState("reversal");
   const [fresh, setFresh] = useState(false);
   const [lastMonth, setLastMonth] = useState<"any" | "up" | "down">("any");
@@ -3594,12 +3669,16 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             <p className="text-xs text-muted">{left.length} names were on last month's list and are not on this one. Under the list's rule, this is where a name stops being a candidate. Largest first.</p>
           </div>
           <div className="flex flex-wrap gap-1.5 px-4 py-3">
-            {left.slice(0, 40).map((pick) => (
+            {(allLeft ? left : left.slice(0, 40)).map((pick) => (
               <button key={pick.symbol} type="button" onClick={() => onOpen(pick)} title={pick.name} className="rounded-full border border-down/40 px-2.5 py-1 font-mono text-xs text-down hover:bg-surface-2">
                 {pick.symbol}
               </button>
             ))}
-            {left.length > 40 && <span className="px-2 py-1 text-xs text-muted">and {left.length - 40} more</span>}
+            {left.length > 40 && (
+              <button type="button" onClick={() => setAllLeft((v) => !v)} className="min-h-8 px-2 py-1 text-xs text-primary hover:underline">
+                {allLeft ? "Show the first 40" : `and ${left.length - 40} more: show all ${left.length}`}
+              </button>
+            )}
           </div>
         </section>
       )}
@@ -4079,7 +4158,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
   );
 }
 
-function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
+function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; onOpen?: (symbol: string, name: string) => void }) {
   const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(digits)}%`);
   // The gap between two yearly figures shown to one decimal, from the figures as shown, in percentage points and said by its sign.
   const givenUp = (base: number, other: number) => {
@@ -4127,7 +4206,13 @@ function PortfolioPage({ now }: { now: PortfolioNow | null | undefined }) {
                   return (
                   <tr key={fund.symbol} className="border-t border-border">
                     <td className="sticky left-0 z-10 bg-surface px-4 py-2 font-sans">
-                      <span className="font-mono">{fund.symbol}</span>
+                      {onOpen ? (
+                        <button type="button" onClick={() => onOpen(fund.symbol, PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1] ?? fund.symbol)} title={`Open ${fund.symbol} on the Chart`} className="font-mono text-primary hover:underline">
+                          {fund.symbol}
+                        </button>
+                      ) : (
+                        <span className="font-mono">{fund.symbol}</span>
+                      )}
                       <span className="ml-2 hidden text-xs text-muted sm:inline">{PORTFOLIO_ASSETS.find(([s]) => s === fund.symbol)?.[1]}</span>
                     </td>
                     <td className={`px-2 py-2 font-sans ${fund.up === false ? "text-down" : fund.up ? "text-up" : "text-muted"}`}>{fund.up == null ? "—" : fund.up ? "up" : "down"}</td>
@@ -4326,6 +4411,11 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
         <WeatherModelVsMarket />
       </Fold>
       {!cities && <p className="text-sm text-muted">Loading forecasts and contracts for seven stations…</p>}
+      {cities && !cities.some((city) => city.days.length) && (
+        <p className="rounded-xl border border-border bg-surface px-4 py-3 text-sm text-muted">
+          {cities.length ? "No station has an open contract right now; this fills in once the exchange posts the next days' highs and lows." : "No stations came back from the weather feed this time; see the note above for the reason when it failed."}
+        </p>
+      )}
       {cities && cities.length > 0 && (
         <p className="text-xs text-muted">
           Prices <ReadAt at={cities[0]?.readAt} every="10 min" />
@@ -4526,7 +4616,10 @@ function Economy({ events }: { events: EconEvent[] | null }) {
     return `in ${Math.round(min / 1440)} days`;
   };
   const weekEnd = now + 7 * 86_400_000;
-  const shown = (events ?? []).filter((event) => !week || (event.when != null && Date.parse(event.when) <= weekEnd));
+  // A find box over the release names, e.g. "CPI" or "jobs" (tabs upgrade 2026-12-07).
+  const [find, setFind] = useState("");
+  const findWords = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = (events ?? []).filter((event) => (!week || (event.when != null && Date.parse(event.when) <= weekEnd)) && findWords.every((w) => event.title.toLowerCase().includes(w)));
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -4550,13 +4643,21 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           <span>
             Prices <ReadAt at={events[0]?.readAt} every="15 min" />
           </span>
-          <button type="button" onClick={() => setWeek((on) => !on)} aria-pressed={week} className={`ml-auto min-h-9 rounded-full border px-3 ${week ? "border-primary text-primary" : "border-border"}`}>
+          <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a release, e.g. CPI" aria-label="Find an economic release by name" className="ml-auto min-h-9 w-44 rounded-full border border-border bg-bg px-3 text-xs" />
+          <button type="button" onClick={() => setWeek((on) => !on)} aria-pressed={week} className={`min-h-9 rounded-full border px-3 ${week ? "border-primary text-primary" : "border-border"}`}>
             {week ? `Releases in the next 7 days (${shown.length})` : "Only the next 7 days"}
           </button>
+          <span className="w-full">{showingLine(shown.length, events.length, "releases")}</span>
         </div>
       )}
+      {findWords.length > 0 && events && events.length > 0 && !shown.length && (
+        <p className="text-sm text-muted">
+          No release{week ? " in the next seven days" : ""} matches “{find.trim()}”.{" "}
+          <button type="button" className="text-primary hover:underline" onClick={() => setFind("")}>Clear</button>
+        </p>
+      )}
       {!events && <p className="text-sm text-muted">Loading the next releases…</p>}
-      {events && !events.length && <p className="text-sm text-down">No economic contracts loaded.</p>}
+      {events && !events.length && <p className="text-sm text-muted">No economic release is open for trading right now, or the calendar did not load (a note above says so when it failed).</p>}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {shown.map((event) => (
           <section key={event.id} className="rounded-xl border border-border bg-surface">
@@ -4581,7 +4682,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           </section>
         ))}
       </div>
-      {week && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
+      {week && !findWords.length && events && events.length > 0 && !shown.length && <p className="text-sm text-muted">No release with a posted time falls in the next seven days.</p>}
       <PickScore group="Economy" />
       <EconomyExtras />
       <FedMoneyCard />
@@ -5175,6 +5276,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
           </p>
         )}
       </section>
+      <PmEdgeTable />
 
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Metric
@@ -5871,7 +5973,12 @@ function Setups({
 }) {
   // Which kinds of market the lists below show (a display filter; the scan itself is unchanged).
   const [kinds, setKinds] = useState<"all" | "equity" | "crypto" | "other">("all");
-  const keep = (s: Setup) => kinds === "all" || (kinds === "other" ? s.kind === "fx" || s.kind === "futures" : s.kind === kinds);
+  // A find box over symbol and name (tabs upgrade 2026-12-07); display only, like the kind chips.
+  const [find, setFind] = useState("");
+  const findWords = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const keep = (s: Setup) =>
+    (kinds === "all" || (kinds === "other" ? s.kind === "fx" || s.kind === "futures" : s.kind === kinds)) &&
+    findWords.every((w) => `${s.symbol} ${s.name} ${s.id}`.toLowerCase().includes(w));
   // analyze() never returns stance "enter", so there is no entry list to show (audit M28).
   const blocked = (setups ?? []).filter((s) => s.pattern === "pullback" && s.kind !== "crypto");
   const coinsBlocked = (setups ?? []).filter((s) => s.pattern === "pullback" && s.kind === "crypto");
@@ -5879,9 +5986,12 @@ function Setups({
   const waits = (setups ?? []).filter((s) => s.stance === "wait" && s.pattern !== "pullback" && keep(s));
   const market = marketState(spyCloses);
   // Thumbnails for the matches shown first: the blocked pullbacks and coins, then trend breaks, then stand-asides.
-  const thumbIds = [...blocked, ...coinsBlocked, ...exits, ...waits].map((s) => s.id);
+  const shownRows = [...blocked, ...coinsBlocked, ...exits, ...waits];
+  const thumbIds = useMemo(() => shownRows.map((s) => s.id), [shownRows.map((s) => s.id).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each scanned row carries its own thumbnail closes (market.functions.ts readSetups), so no second read is needed.
+  const carried = useMemo(() => Object.fromEntries((setups ?? []).filter((s) => s.thumb?.length).map((s) => [s.id, s.thumb!])), [setups]);
   return (
-    <PatternThumbs ids={thumbIds}>
+    <PatternThumbs ids={thumbIds} carried={carried}>
     <div className="space-y-4">
       <Conviction />
       <BuyStatus market={market} failed={spyFailed} blocked={blocked} onOpen={onOpen} />
@@ -5924,7 +6034,14 @@ function Setups({
         {([["all", "All"], ["equity", "Stocks and funds"], ["crypto", "Coins"], ["other", "Futures and currencies"]] as const).map(([id, label]) => (
           <button key={id} type="button" onClick={() => setKinds(id)} aria-pressed={kinds === id} className={`min-h-9 shrink-0 rounded-full border px-3 text-xs ${kinds === id ? "border-primary text-primary" : "border-border text-muted"}`}>{label}</button>
         ))}
+        <input type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find a name" aria-label="Find a name in these lists" className="min-h-9 w-36 shrink-0 rounded-full border border-border bg-bg px-3 text-xs sm:w-48" />
       </div>
+      {findWords.length > 0 && !exits.length && !waits.length && (
+        <p className="text-sm text-muted">
+          No scored name matches “{find.trim()}” here: the scan covers the board&apos;s stocks, funds and coins. Find (Ctrl or ⌘ K) opens any market on the Chart.{" "}
+          <button type="button" className="text-primary hover:underline" onClick={() => setFind("")}>Clear</button>
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <SetupGroup title={`Trend break (${exits.length})`} hint="A description, not a sell. Each row shows how often a break was followed by a drop, against any day." rows={exits} onOpen={onOpen} />
         <SetupGroup title={`Stand aside (${waits.length})`} hint="No entry and no exit" rows={waits} onOpen={onOpen} />

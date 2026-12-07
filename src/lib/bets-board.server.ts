@@ -20,6 +20,8 @@ import {
   kalshiFeeCents,
   leadLists,
   matchedKeys,
+  narrowRows,
+  sortRows,
   parseBigTrades,
   parseClosedMarkets,
   parseKalshiBook,
@@ -175,20 +177,34 @@ export type MarketBoard = {
   total: number;
   offset: number;
   picks: TestedPicks;
+  /** The search, closes-within, volume floor and order the rows were picked with, as the server understood them. */
+  query: { q: string; within: number; minDollars: number; sort: string };
+  /** Rows on this page: shown = offset+1 .. offset+rows.length of total. */
+  pageSize: number;
   /** How many stored markets the board read, and whether that was the cap. */
   read: number;
   capped: boolean;
   rule: typeof BOARD_RULE;
 };
-export type BoardQuery = { venue?: string; subject?: string; filter?: string; offset?: number };
+export type BoardQuery = { venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing or gap. */ sort?: string };
+
+const matchIndex = new WeakMap<Stored, Map<string, BoardBet>>();
+/** The same bet on the other exchange, by the strict match key, or null. */
+function otherSide(r: BoardBet, s: Stored): OtherSide | null {
+  let byKey = matchIndex.get(s);
+  if (!byKey) {
+    byKey = new Map<string, BoardBet>();
+    for (const x of s.rows) if (x.matchKey && s.matched.has(x.matchKey)) byKey.set(`${x.venue}|${x.matchKey}`, x);
+    matchIndex.set(s, byKey);
+  }
+  const there = r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
+  return there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt } : null;
+}
 
 async function decorate(rows: BoardBet[], s: Stored): Promise<BoardRowOut[]> {
-  const byKey = new Map<string, BoardBet>();
-  for (const r of s.rows) if (r.matchKey && s.matched.has(r.matchKey)) byKey.set(`${r.venue}|${r.matchKey}`, r);
   const out: BoardRowOut[] = [];
   for (const r of rows) {
-    const there = r.matchKey && s.matched.has(r.matchKey) ? byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`) : undefined;
-    const side: OtherSide | null = there ? { venue: there.venue, id: there.id, bid: there.bid, ask: there.ask, price: there.price, feeRate: there.feeRate, url: there.url, seenAt: there.seenAt } : null;
+    const side = otherSide(r, s);
     out.push({
       ...r,
       subject: subjectOf(r.category, r.event),
@@ -234,6 +250,16 @@ async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: 
     }
   }
   tests.push({ id: "2026-12-06-cross-venue-lead-lag", name: "Whether one exchange moves first", verdict: "running", said: "A forward record filling in; it decides nothing until its count is reached." });
+  if (venue === "kalshi") {
+    try {
+      const l = (await import("./pm-fair-value-results.ts")).pmPriceLadder;
+      const found = l.arms.filter((a) => a.verdict === "EDGE FOUND");
+      tests.push({ id: l.registerId, name: "The site's own coin, S&P 500, 10-year and claims data against the price a day out", verdict: found.length ? "passed" : "did not pass", said: l.headline });
+    } catch {
+      /* left out */
+    }
+  }
+  tests.push({ id: "2026-12-07-pm-source-vs-mid-forward", name: "Every outside source against the quote a day before the close", verdict: "running", said: "A forward record from 2026-12-08; it decides nothing until a source has 100 settled questions." });
   // Picks only from a band that passed: the likelier side priced inside it, with a two-sided quote.
   const picked = paidBands.length
     ? open.filter((b) => {
@@ -247,22 +273,33 @@ async function testedPicks(venue: "kalshi" | "polymarket", open: BoardBet[], s: 
 
 /** The board for one exchange tab: the lead lists, the subjects with counts, one page of a subject and filter, and the tested picks. */
 export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Promise<MarketBoard> {
+  // "both": the Both-exchanges tab. Its rows are the Kalshi side of every question stored on both exchanges by the
+  // strict match key, each with the Polymarket side and the gap after fees.
+  const both = q.venue === "both";
   const venue = q.venue === "polymarket" ? "polymarket" : "kalshi";
   const s = await storedBoard(sql, now);
-  const mine = s.rows.filter((r) => r.venue === venue);
+  const mine = both ? s.rows.filter((r) => r.venue === "kalshi" && !!r.matchKey && s.matched.has(r.matchKey)) : s.rows.filter((r) => r.venue === venue);
   const lead = leadLists(mine, now);
-  const all = subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled);
-  const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), 2000));
+  const query = { q: String(q.q ?? "").slice(0, 200), within: Math.max(0, Number(q.within) || 0), minDollars: Math.max(0, Number(q.minDollars) || 0), sort: ["closing", "gap"].includes(String(q.sort)) ? String(q.sort) : both ? "gap" : "volume" };
+  const gapOf = (r: BoardBet) => {
+    const side = otherSide(r, s);
+    return side ? crossGap(r, side).afterFees : null;
+  };
+  const all = sortRows(narrowRows(subjectRows(mine, { subject: q.subject, filter: q.filter }, now, s.matched, s.modelled), query, now), query.sort, gapOf);
+  // Paging is never capped: every open market a filter keeps can be reached.
+  const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, all.length - 1)));
   const open = mine.filter((b) => b.price != null && (!b.closesAt || Date.parse(b.closesAt) > now));
   return {
-    venue,
-    asOf: s.asOf[venue],
+    venue: both ? "both" : venue,
+    asOf: both ? [s.asOf.kalshi, s.asOf.polymarket].filter((x): x is string => !!x).sort()[0] ?? null : s.asOf[venue],
     lead: { movers: await decorate(lead.movers, s), fresh: await decorate(lead.fresh, s), closing: await decorate(lead.closing, s), volume: await decorate(lead.volume, s) },
     subjects: subjectCounts(mine, now, s.matched, s.modelled),
     rows: await decorate(all.slice(offset, offset + PAGE), s),
     total: all.length,
     offset,
-    picks: await testedPicks(venue, open, s),
+    picks: both ? { rows: [], tests: [] } : await testedPicks(venue, open, s),
+    query,
+    pageSize: PAGE,
     read: s.rows.length,
     capped: s.rows.length >= BOARD_ROW_LIMIT,
     rule: BOARD_RULE,

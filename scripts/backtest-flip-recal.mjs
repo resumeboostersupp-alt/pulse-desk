@@ -182,7 +182,7 @@ const J = (pf) => 0.5 * meanLL(seen[0].rec, (i) => pf(seen[0].rec, i)) + 0.5 * m
 const jCurve = K_GRID.map((k) => ({ k, J: J((rec, i) => clip(normCdf(zOf(rec, i) / k))) }));
 let kStar = null;
 let bestJ = Infinity;
-for (const p of jCurve) if (p.J <= bestJ) ((bestJ = p.J), (kStar = p.k)); // tie: the larger k
+for (const p of jCurve) if (p.J <= bestJ) { bestJ = p.J; kStar = p.k; } // tie: the larger k
 const kAtEdge = kStar === K_GRID[0] || kStar === K_GRID.at(-1);
 
 // Frozen band table T over S1 and S2 together.
@@ -198,7 +198,7 @@ for (const c of Tcells) c.rate = clip(c.sessions ? c.flips / c.sessions : 0.5);
 const muCurve = MU_GRID.map((mu) => ({ mu, J: J((rec, i) => clip(normCdf((rec.lnLP[i] - mu * rec.left[i]) / (rec.s60[i] * Math.sqrt(rec.left[i]))))) }));
 let muStar = null;
 let bestMu = Infinity;
-for (const p of muCurve) if (p.J <= bestMu) ((bestMu = p.J), (muStar = p.mu));
+for (const p of muCurve) if (p.J <= bestMu) { bestMu = p.J; muStar = p.mu; }
 const logit = (p) => Math.log(p / (1 - p));
 function fitLogistic() {
   let a = 0;

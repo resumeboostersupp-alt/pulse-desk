@@ -115,7 +115,7 @@ function main() {
       }
       let dv = 0;
       let k = 0;
-      for (let q = Math.max(0, i - 20); q < i; q++) if (days[q].c > 0) (dv += days[q].c * (days[q].v ?? 0), k++);
+      for (let q = Math.max(0, i - 20); q < i; q++) if (days[q].c > 0) { dv += days[q].c * (days[q].v ?? 0); k++; }
       dv = k === 20 ? dv / 20 : NaN;
       if (!(dv >= 1e6)) {
         dropped.dollarVolumeUnder1m++;

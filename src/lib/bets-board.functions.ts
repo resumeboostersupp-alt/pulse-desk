@@ -9,14 +9,14 @@ const failedWith = (error: unknown, what: string): Failed => {
   return { failed: /timeout|timed out|abort/i.test(message) ? `${what} took too long to answer.` : `${what} could not be read just now.` };
 };
 
-/** The market board at the top of the Kalshi and Polymarket tabs. Reads the stored list, shared for five minutes. */
+/** The market board at the top of the Kalshi, Polymarket and Both-exchanges tabs, with search, closes-within, volume and order. Reads the stored list, shared for five minutes. */
 export const loadMarketBoard = createServerFn({ method: "POST" })
   .validator((input: BoardQuery) => input)
   .handler(async ({ data }): Promise<MarketBoard | Failed> => {
     try {
       const { getSql } = await import("@/lib/db");
       const { marketBoard } = await import("@/lib/bets-board.server");
-      return await marketBoard(await getSql(), { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), filter: String(data?.filter ?? ""), offset: Number(data?.offset ?? 0) });
+      return await marketBoard(await getSql(), { venue: String(data?.venue ?? ""), subject: String(data?.subject ?? ""), filter: String(data?.filter ?? ""), offset: Number(data?.offset ?? 0), q: String(data?.q ?? ""), within: Number(data?.within ?? 0), minDollars: Number(data?.minDollars ?? 0), sort: String(data?.sort ?? "") });
     } catch (error) {
       return failedWith(error, "The market board");
     }

@@ -149,7 +149,7 @@ export function makeSample(base, tables, m0, m1, labelOk = null) {
     for (const c of code) count[c]++;
     const enters = new Uint8Array(nIdx);
     let K = 0;
-    for (let i = 0; i < nIdx; i++) if (count[2 * i] >= 12 && count[2 * i + 1] >= 12) ((enters[i] = 1), K++);
+    for (let i = 0; i < nIdx; i++) if (count[2 * i] >= 12 && count[2 * i + 1] >= 12) { enters[i] = 1; K++; }
     return { s, idx: Int32Array.from(idx), code: Int32Array.from(code), count, enters, K };
   }
   const sums = new Float64Array(nIdx * 2);

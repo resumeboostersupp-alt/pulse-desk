@@ -72,7 +72,7 @@ function readWatch(): Set<string> {
   }
 }
 
-const GridLine = memo(function GridLine({ row, now, pinned = false }: { row: Row; now: number; pinned?: boolean }) {
+const GridLine = memo(function GridLine({ row, now, pinned = false, onOpen }: { row: Row; now: number; pinned?: boolean; onOpen?: (row: GridRow) => void }) {
   const [flash, setFlash] = useState<"" | "up" | "down">("");
   const prev = useRef(row.price);
   useEffect(() => {
@@ -87,7 +87,12 @@ const GridLine = memo(function GridLine({ row, now, pinned = false }: { row: Row
   return (
     <div
       role="row"
-      className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b border-border px-4 py-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)_7rem_5.5rem_5.5rem] sm:px-5 ${flash === "up" ? "bg-up/15" : flash === "down" ? "bg-down/15" : ""}`}
+      // Every row opens the Chart and the asset panel, by click or Enter (tabs upgrade 2026-12-07).
+      tabIndex={onOpen ? 0 : undefined}
+      onClick={onOpen ? () => onOpen(row) : undefined}
+      onKeyDown={onOpen ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(row); } } : undefined}
+      title={onOpen ? `Open ${row.symbol} on the Chart` : undefined}
+      className={`grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-b border-border px-4 py-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)_7rem_5.5rem_5.5rem] sm:px-5 ${onOpen ? "cursor-pointer hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" : ""} ${flash === "up" ? "bg-up/15" : flash === "down" ? "bg-down/15" : ""}`}
       style={{ transition: flash ? "none" : "background-color 700ms ease-out" }}
     >
       <div role="cell" className="min-w-0 sm:contents">
@@ -122,7 +127,7 @@ function SortButton({ id, label, sort, onSort, className = "" }: { id: SortKey; 
  * The Live page: every market the site watches, with how fresh each price is. extra adds symbols to watch (the
  * cheap-stock list); they get a streaming socket ahead of the universe's long tail.
  */
-export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
+export function LiveMonitorPage({ extra, onOpen }: { extra?: Extra[]; onOpen?: (row: GridRow) => void }) {
   const fetchList = useServerFn(loadMonitorList);
   const fetchCoins = useServerFn(loadCoinProducts);
   const extraKey = JSON.stringify(extra ?? []);
@@ -336,7 +341,7 @@ export function LiveMonitorPage({ extra }: { extra?: Extra[] }) {
             <SortButton id="age" label="Age" sort={sort} onSort={onSort} className="text-right" />
           </div>
           {view.map((row) => (
-            <GridLine key={row.id} row={row} now={now} pinned={watchIds.has(row.id)} />
+            <GridLine key={row.id} row={row} now={now} pinned={watchIds.has(row.id)} onOpen={onOpen} />
           ))}
           {!view.length && <p className="px-4 py-6 text-sm text-muted sm:px-5">{loading ? "Loading…" : query ? "Nothing matches that search." : "Nothing in this group yet."}</p>}
         </div>

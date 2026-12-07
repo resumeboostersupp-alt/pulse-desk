@@ -7,7 +7,7 @@ import type { Follow } from "@/lib/daily-tabs";
 // 30 minutes per market on the server. On a 403/418/429/451 or an HTML answer the reader pauses Yahoo spark for the
 // day on this server and never switches hosts.
 
-const SYMBOL = /^[A-Z][A-Z0-9.\-]{0,9}$/;
+const SYMBOL = /^[A-Z][A-Z0-9.-]{0,9}$/;
 
 export type StockExtra = {
   pile: "growing" | "shrinking" | "flat" | null;
@@ -116,25 +116,39 @@ export const loadThumbs = createServerFn({ method: "POST" })
       else want.push(id);
     }
     if (sparkPausedDay === today) return { closes, at: new Date(now).toISOString(), paused: "Yahoo refused this site today; thumbnails pause until tomorrow." };
-    for (let i = 0; i < want.length; i += 20) {
-      const chunk = want.slice(i, i + 20);
+    // A board id is not always Yahoo's symbol (a few coins carry a number on Yahoo); the answer is keyed back by board id.
+    const { yahooCoin } = await import("@/lib/market.functions");
+    const yahooOf = new Map(want.map((id) => [yahooCoin(id), id]));
+    const { sparkCloses } = await import("@/lib/daily-tabs");
+    // The batches of 20 are asked together (they used to wait on one another, up to 12 s each: 11.5 s in the
+    // 2026-12-07 sweep), from the same reader and host, with an 8-second limit each.
+    const symbols = [...yahooOf.keys()];
+    const chunks: string[][] = [];
+    for (let i = 0; i < symbols.length; i += 20) chunks.push(symbols.slice(i, i + 20));
+    let refused: number | null = null;
+    await Promise.all(chunks.map(async (chunk) => {
       try {
         const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=3mo&interval=1d`, {
           headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(8000),
         });
         const type = res.headers.get("content-type") ?? "";
         if ([403, 418, 429, 451].includes(res.status) || /text\/html/i.test(type)) {
-          sparkPausedDay = today;
-          return { closes, at: new Date(now).toISOString(), paused: `Yahoo answered ${res.status}; thumbnails pause until tomorrow.` };
+          refused = res.status;
+          await res.body?.cancel().catch(() => undefined);
+          return;
         }
-        if (!res.ok) continue;
-        const { sparkCloses } = await import("@/lib/daily-tabs");
-        for (const [id, list] of sparkCloses(await res.json())) {
+        if (!res.ok) return;
+        for (const [sym, list] of sparkCloses(await res.json())) {
+          const id = yahooOf.get(sym) ?? sym;
           closes[id] = list;
           thumbKept.set(id, { at: now, closes: list });
         }
       } catch { /* one batch can fail; its markets show "–" */ }
+    }));
+    if (refused != null) {
+      sparkPausedDay = today;
+      return { closes, at: new Date(now).toISOString(), paused: `Yahoo answered ${refused}; thumbnails pause until tomorrow.` };
     }
     return { closes, at: new Date(now).toISOString(), paused: null };
   });

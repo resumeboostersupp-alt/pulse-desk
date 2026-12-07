@@ -61,6 +61,8 @@ export const EXPIRY_RULES: ExpiryRule[] = [
   // Options round 2 (2026-12-07): the day's unusual prints across stocks are a page copy; the compact daily readings
   // that the forward tests and IV rank need are kept for good in estimates ("options-card-day"), not here.
   { prefix: "options-unusual-day:", why: "One day's unusual option prints across stocks (the Options tab's one read). Older than 7 days.", by: "options-unusual.server.ts" },
+  // Options round 3 (2026-12-07 late): the chain explorer's compact chains; the always-kept liquid names are overwritten in place.
+  { prefix: "options-explorer:", why: "A compact option chain kept for the Options tab's explorer. Older than 3 days, except the always-kept liquid names.", by: "options-explorer.server.ts" },
   { prefix: "short-interest:", why: "One settlement date's short interest; the newest dates are kept.", by: "short-interest.server.ts" },
   { prefix: "picks-monthly:", why: "Slices of a monthly picks run, removed when the run finishes.", by: "picks.server.ts" },
   { prefix: "exploder-forward-readings:", why: "Working readings of one forward pass, removed when it finishes.", by: "exploder-forward.server.ts" },

@@ -12,7 +12,7 @@ const DAYS = 30;
 
 const TRIGGER = String.raw`(?:earnings|revenue|acquire[sd]?|acquisition|merger|merge|CEO|chief executive|IPO|go public|bankruptcy|Chapter 11|stock|shares|share price|market cap(?:italization)?|layoffs|dividend|buyback)`;
 const BRIDGE = String.raw`(?:(?:to|report|reports|announce|announces|beat|beats|miss|misses|complete|completes|file|files|for|close|closes|its|a|an|the|new|Q[1-4]|\d{4})\s+){0,3}`;
-const WORD = String.raw`(?:[A-Z][A-Za-z0-9&.\-]*|[0-9][A-Za-z][A-Za-z0-9]*)`;
+const WORD = String.raw`(?:[A-Z][A-Za-z0-9&.-]*|[0-9][A-Za-z][A-Za-z0-9]*)`;
 const NAME = String.raw`(${WORD}(?:\s+(?:${WORD}|&)){0,3})`;
 
 const LEAD = new Set("Will Would Who What Which When Where How Does Do Did Is Are Can Could Should The A An Before After By In On At Of For To And Or Next New Yes No If".split(" "));
@@ -73,8 +73,8 @@ export function parseEfts(json: unknown): { documents: number; filings: Filing[]
     if (!s || typeof s.adsh !== "string" || typeof s.file_date !== "string" || !Array.isArray(s.ciks) || !s.ciks.length) continue;
     if (by.has(s.adsh)) continue;
     const display = Array.isArray(s.display_names) && typeof s.display_names[0] === "string" ? (s.display_names[0] as string) : "";
-    const filer = display.replace(/\s*\(CIK \d+\)\s*$/, "").replace(/\s*\([A-Z0-9 ,.\-]+\)\s*$/, "").replace(/\s+/g, " ").trim();
-    const tickers = (display.match(/\(([A-Z0-9 ,.\-]+)\)\s*\(CIK/)?.[1] ?? "").split(/,\s*/).filter(Boolean);
+    const filer = display.replace(/\s*\(CIK \d+\)\s*$/, "").replace(/\s*\([A-Z0-9 ,.-]+\)\s*$/, "").replace(/\s+/g, " ").trim();
+    const tickers = (display.match(/\(([A-Z0-9 ,.-]+)\)\s*\(CIK/)?.[1] ?? "").split(/,\s*/).filter(Boolean);
     const cik = String(s.ciks[0]);
     by.set(s.adsh, {
       adsh: s.adsh,

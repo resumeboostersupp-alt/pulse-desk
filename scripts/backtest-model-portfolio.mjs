@@ -353,7 +353,10 @@ export function missingMonths(byMonth, calendar) {
 export function keepComplete(raw, calendar) {
   const kept = new Map();
   const left = [];
-  for (const [symbol, byMonth] of raw) (missingMonths(byMonth, calendar) ? left.push(symbol) : kept.set(symbol, byMonth));
+  for (const [symbol, byMonth] of raw) {
+    if (missingMonths(byMonth, calendar)) left.push(symbol);
+    else kept.set(symbol, byMonth);
+  }
   return { kept, left };
 }
 

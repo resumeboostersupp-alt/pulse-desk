@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment -- test-only loader, deliberately unchecked */
 // @ts-nocheck
 // Test-only. Loaded with `node --import` by outside-prefilter.test.ts around each outside reader's own test file:
 // every function a reader module exports is wrapped so that each call whose first argument is a question, and whose

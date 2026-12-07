@@ -77,5 +77,5 @@ export function moveSince(bars: Bar[], published: string | null): MoveSince | nu
 
 /** The symbols worth a quote: the groups with the most headlines first, at most `max`. */
 export function quoteSymbols<T extends NewsLike>(groups: Array<TickerGroup<T>>, max = 10): string[] {
-  return groups.slice(0, max).map((g) => g.key).filter((k) => /^[A-Z0-9^=.\-]{1,12}$/.test(k));
+  return groups.slice(0, max).map((g) => g.key).filter((k) => /^[A-Z0-9^=.-]{1,12}$/.test(k));
 }

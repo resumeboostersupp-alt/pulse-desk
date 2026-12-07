@@ -35,7 +35,7 @@ for (const f of readdirSync(KDIR + "markets/").filter((x) => x.endsWith(".parque
 }
 for (const f of readdirSync(POLY + "markets/").filter((x) => x.endsWith(".parquet")).sort()) {
   for (const [slug, q, outs, end, cr] of await readRows(POLY + "markets/" + f, ["slug", "question", "outcomes", "end_date", "created_at"])) {
-    let o = []; try { o = JSON.parse(outs || "[]"); } catch {}
+    let o = []; try { o = JSON.parse(outs || "[]"); } catch { /* ignored */ }
     const [c0, sub] = classify(q, slug, o); const cat = polymarketCategory(c0, sub);
     const C = cell("polymarket", cat); C.markets++;
     if (o.length !== 2) { bump(C.excluded, o.length >= 3 && o.length <= 7 ? "3-7 outcomes" : `outcomes ${o.length}`); continue; }

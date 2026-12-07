@@ -6,9 +6,12 @@ import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { useWatchSymbols } from "@/components/watch-star";
+import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
+import { flagReasons, likelyTypes, needsOf, SIDE_HONESTY, sortValue, spreadSide, summaryLine, TYPE_RULES, type FlowSort, type PrintMatch } from "@/lib/options-flow-detail";
+import { greeks } from "@/lib/options-explorer";
 import { nyTime } from "@/lib/feed-freshness";
 import { eventBeforeExpiry, FLAG_WORDS, FLOW_REGISTER_ID, FLOW_RULE, FLOW_TEST, UNTESTED, type CryptoTrade, type FlowEvent } from "@/lib/options-flow";
-import { loadCryptoBigTrades, loadOptionsFlow, loadStockOptionsFlow, type FlowRow, type FlowView, type StockFlowView } from "@/lib/options-flow.functions";
+import { loadCryptoBigTrades, loadOptionsFlow, loadStockOptionsFlow, type FlowContext, type FlowRow, type FlowView, type StockFlowView } from "@/lib/options-flow.functions";
 import type { FeedView } from "@/lib/feed-cache.server";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
@@ -55,55 +58,165 @@ function EventPill({ next, before, earningsBefore, earningsDate }: { next: FlowE
 
 type Kind = "C" | "P" | "both";
 
-function FlowTable({ rows, showConfirm, empty }: { rows: FlowRow[]; showConfirm: boolean; empty: string }) {
+/** Everything the specific table shows for one row, worked out once. */
+type Worked = {
+  r: FlowRow;
+  match: PrintMatch | null;
+  reasons: ReturnType<typeof flagReasons>;
+  side: ReturnType<typeof spreadSide>;
+  needs: ReturnType<typeof needsOf>;
+  types: ReturnType<typeof likelyTypes>;
+  delta: number | null;
+  live: LivePrice | null;
+  card: FlowContext["cards"][string] | null;
+};
+
+function work(r: FlowRow, ctx: FlowContext | null | undefined, live: ReadonlyMap<string, LivePrice>, stockVolume: Map<string, number>): Worked {
+  const match = ctx?.prints[r.id] ?? null;
+  const q = r.last != null || r.bid != null || r.ask != null ? r : match;
+  const lp = live.get(r.symbol) ?? null;
+  const card = ctx?.cards[r.symbol] ?? null;
+  const g = ok(r.iv) && r.iv > 0 ? greeks(r.type, r.spot, r.strike, Math.max(r.daysLeft, 1), r.iv, FLOW_RULE.rate) : null;
+  return {
+    r,
+    match,
+    reasons: flagReasons(r, match, stockVolume.get(r.symbol) ?? null),
+    side: spreadSide(q ?? {}),
+    needs: needsOf(r, lp?.price ?? null, card?.iv30 ?? null),
+    types: likelyTypes(r, match, g?.delta ?? null),
+    delta: g?.delta ?? null,
+    live: lp,
+    card,
+  };
+}
+
+const signedPct = (x: number | null | undefined, d = 1) => (ok(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%` : "–");
+
+function SidePill({ w }: { w: Worked }) {
+  if (w.side.bought) return <Pill tone="accent" title={w.side.title}>Bought-side likely (at ask)</Pill>;
+  return <span className="text-xs text-muted" title={w.side.title}>{w.side.label}</span>;
+}
+
+function FlowTable({ rows, showConfirm, empty }: { rows: Worked[]; showConfirm: boolean; empty: string }) {
   if (!rows.length) return <p className="mt-2 text-sm text-muted">{empty}</p>;
   return (
-    <div className="mt-2 overflow-x-auto">
-      <table className="w-full min-w-[980px] text-left text-sm">
-        <thead className="text-xs text-muted">
-          <tr>
-            <th className="py-1 pr-2 font-normal">Stock</th>
-            <th className="py-1 pr-2 font-normal">Contract</th>
-            <th className="py-1 pr-2 text-right font-normal">Volume</th>
-            <th className="py-1 pr-2 text-right font-normal">Open int.</th>
-            <th className="py-1 pr-2 text-right font-normal">Vol / OI</th>
-            <th className="py-1 pr-2 text-right font-normal" title="Volume x mid (or last) x 100: an estimate, not traded value">Est. premium</th>
-            <th className="py-1 pr-2 text-right font-normal">OTM</th>
-            <th className="py-1 pr-2 text-right font-normal">Days left</th>
-            <th className="py-1 pr-2 font-normal">Side guess</th>
-            {showConfirm && <th className="py-1 pr-2 font-normal">Next-day check</th>}
-            <th className="py-1 pr-2 font-normal">Why flagged</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={`${r.id}`} className="border-t border-border">
-              <td className="py-1 pr-2">
-                <span className="font-mono font-semibold">{r.symbol}</span>
-                {r.name && <span className="ml-1 text-xs text-muted">{r.name.length > 24 ? `${r.name.slice(0, 24)}…` : r.name}</span>}
-              </td>
-              <td className="py-1 pr-2">
-                {contract(r)}
-                <EventPill next={r.next} before={r.nextBefore} earningsBefore={r.earningsBefore} earningsDate={r.earningsDate} />
-              </td>
-              <td className="py-1 pr-2 text-right font-mono">{whole(r.volume)}</td>
-              <td className="py-1 pr-2 text-right font-mono">{whole(r.openInterest)}</td>
-              <td className="py-1 pr-2 text-right font-mono">{ratio(r.volOi)}</td>
-              <td className="py-1 pr-2 text-right font-mono" title={r.priceFrom ? `Estimated from the ${r.priceFrom}` : "Estimated"}>{money(r.premium)}</td>
-              <td className="py-1 pr-2 text-right font-mono">{ok(r.otm) ? (r.otm >= 0 ? pct(r.otm) : `ITM ${pct(-r.otm)}`) : "–"}</td>
-              <td className="py-1 pr-2 text-right font-mono">{r.daysLeft}</td>
-              <td className="py-1 pr-2 text-xs">{r.side === "bought-side likely" ? <Pill tone="accent" title="The last trade printed at or above the ask. There is no trade tape, so this is a guess.">Bought-side likely</Pill> : <span className="text-muted">Unknown</span>}</td>
-              {showConfirm && (
-                <td className="py-1 pr-2">
-                  <ConfirmBadge r={r} />
-                </td>
-              )}
-              <td className="py-1 pr-2 text-xs text-muted">{r.flags.map((f) => FLAG_WORDS[f]).join(", ")}</td>
+    <>
+      {/* Phones: one plain line per row. */}
+      <ul className="mt-2 space-y-2 sm:hidden">
+        {rows.map((w) => (
+          <li key={w.r.id} className="rounded-md border border-border p-2 text-xs">
+            <p>{summaryLine({ symbol: w.r.symbol, r: w.r, side: w.side, needs: w.needs, types: w.types })}</p>
+            <p className="mt-1 text-muted">{w.reasons.map((x) => x.text).join(" · ")}</p>
+            {showConfirm && (
+              <p className="mt-1">
+                <ConfirmBadge r={w.r} />
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-2 hidden overflow-x-auto sm:block">
+        <table className="w-full min-w-[1280px] text-left text-sm">
+          <thead className="text-xs text-muted">
+            <tr>
+              <th className="py-1 pr-2 font-normal">Stock</th>
+              <th className="py-1 pr-2 font-normal">Contract</th>
+              <th className="py-1 pr-2 font-normal" title="Each reason with its numbers; hover for the rule's threshold">Why flagged</th>
+              <th className="py-1 pr-2 font-normal" title={SIDE_HONESTY}>Where it traded</th>
+              <th className="py-1 pr-2 font-normal" title="Breakeven at expiry for a buyer and the move from the price needed to reach it, against the move the options price by then (our IV)">What it needs</th>
+              <th className="py-1 pr-2 font-normal" title={`Fixed rules: deep in the money (delta beyond ${TYPE_RULES.deepItmDelta} or ITM > ${TYPE_RULES.deepItm * 100}%), spread leg / roll / dividend play (options round 2 rules), closing (open interest fell next day), long-dated (> ${TYPE_RULES.leapsDays} days)`}>Likely type</th>
+              <th className="py-1 pr-2 text-right font-normal" title="Our implied volatility from the mid; the stock's 30-day IV rank beneath (its own stored days)">IV / rank</th>
+              <th className="py-1 pr-2 text-right font-normal" title="Our delta from that IV (4% rate, no dividends)">Delta</th>
+              <th className="py-1 pr-2 text-right font-normal" title="The stock's move today from the previous close (live stream or poll)">Stock today</th>
+              {showConfirm && <th className="py-1 pr-2 font-normal">Next-day check</th>}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.map((w) => {
+              const r = w.r;
+              return (
+                <tr key={r.id} className="border-t border-border align-top">
+                  <td className="py-1 pr-2">
+                    <span className="font-mono font-semibold">{r.symbol}</span>
+                    {r.name && <div className="text-xs text-muted">{r.name.length > 22 ? `${r.name.slice(0, 22)}…` : r.name}</div>}
+                  </td>
+                  <td className="py-1 pr-2 whitespace-nowrap">
+                    {contract(r)}
+                    <div className="text-xs text-muted">
+                      {ok(r.otm) ? (r.otm >= 0 ? `${pct(r.otm)} out of the money` : `${pct(-r.otm)} in the money`) : "–"} · {r.daysLeft} days
+                    </div>
+                    <EventPill next={r.next} before={r.nextBefore} earningsBefore={r.earningsBefore} earningsDate={r.earningsDate} />
+                  </td>
+                  <td className="py-1 pr-2 text-xs">
+                    <ul className="space-y-0.5">
+                      {w.reasons.map((x) => (
+                        <li key={x.text} title={x.title}>
+                          {x.text}
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td className="py-1 pr-2 text-xs">
+                    <SidePill w={w} />
+                  </td>
+                  <td className="py-1 pr-2 text-xs" title={w.needs?.title}>
+                    {w.needs ? (
+                      <>
+                        <span className="font-mono">breakeven ${w.needs.breakeven.toFixed(2)}</span>
+                        <div>{w.needs.text}</div>
+                      </>
+                    ) : (
+                      "–"
+                    )}
+                  </td>
+                  <td className="py-1 pr-2 text-xs">
+                    {w.types.map((t) => (
+                      <div key={t.label} title={t.title} className={t.directional ? "text-muted" : ""}>
+                        {t.label}
+                      </div>
+                    ))}
+                  </td>
+                  <td className="py-1 pr-2 text-right font-mono text-xs">
+                    {pct(r.iv)}
+                    <div className="text-muted" title={w.card ? `30-day IV ${pct(w.card.iv30)}; rank against ${w.card.ivDays} stored days (needs 20)` : "No options card stored for this stock"}>
+                      {ok(w.card?.ivRank) ? `rank ${Math.round(w.card!.ivRank! * 100)}` : w.card ? `rank – (${w.card.ivDays}d)` : "rank –"}
+                    </div>
+                  </td>
+                  <td className="py-1 pr-2 text-right font-mono text-xs">{ok(w.delta) ? w.delta.toFixed(2) : "–"}</td>
+                  <td className="py-1 pr-2 text-right font-mono text-xs" title={w.live ? `${w.live.source === "stream" ? "Live stream" : "Poll"}, from the ${w.live.changeBasis}` : "No live price"}>
+                    {signedPct(w.live?.change ?? null)}
+                  </td>
+                  {showConfirm && (
+                    <td className="py-1 pr-2">
+                      <ConfirmBadge r={r} />
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function TestsLine({ ctx }: { ctx: FlowContext | null | undefined }) {
+  if (!ctx?.tests.length) return null;
+  return (
+    <p className="mt-1 text-xs text-muted">
+      {UNTESTED} Registered tests of unusual options:{" "}
+      {ctx.tests.map((t, i) => (
+        <span key={t.id} title={t.note}>
+          {i ? "; " : ""}
+          <a className="underline" href="?tab=record">
+            {t.id}
+          </a>{" "}
+          — {t.status}
+        </span>
+      ))}
+      .
+    </p>
   );
 }
 
@@ -115,6 +228,9 @@ export function BigCallsToday() {
   const [minPremium, setMinPremium] = useState(0);
   const [maxDays, setMaxDays] = useState(9999);
   const [watchOnly, setWatchOnly] = useState(false);
+  const [sort, setSort] = useState<FlowSort>("premium");
+  const [typeOnly, setTypeOnly] = useState<"all" | "directional" | "not">("all");
+  const [sideOnly, setSideOnly] = useState<"all" | "ask" | "known">("all");
   const watch = useWatchSymbols();
   useEffect(() => {
     let alive = true;
@@ -128,13 +244,22 @@ export function BigCallsToday() {
   const entries = useMemo(() => Object.values(view?.today?.symbols ?? {}), [view]);
   const latestDay = useMemo(() => entries.map((e) => e.day).sort().pop() ?? null, [entries]);
   const keep = (r: FlowRow) => (kind === "both" || r.type === kind) && (r.premium ?? 0) >= minPremium && r.daysLeft <= maxDays && (!watchOnly || watch.has(r.symbol));
-  const rows = useMemo(
+  const rawRows = useMemo(
     () => entries.filter((e) => e.day === latestDay).flatMap((e) => e.rows).filter(keep).sort((a, b) => (b.premium ?? 0) - (a.premium ?? 0) || b.volume - a.volume).slice(0, 150),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [entries, latestDay, kind, minPremium, maxDays, watchOnly, watch],
   );
   const confirmed = view?.today?.confirmed ?? null;
-  const confirmedRows = (confirmed?.rows ?? []).filter(keep);
+  const liveSymbols = useMemo(() => [...new Set([...rawRows, ...(confirmed?.rows ?? [])].map((r) => r.symbol))].slice(0, 60), [rawRows, confirmed]);
+  const live = useLivePrices(liveSymbols, []);
+  const stockVolume = useMemo(() => new Map(entries.map((e) => [e.symbol, e.callVolume + e.putVolume])), [entries]);
+  const shape = (list: FlowRow[]) =>
+    list
+      .map((r) => work(r, view?.context, live.prices, stockVolume))
+      .filter((w) => (typeOnly === "all" ? true : typeOnly === "directional" ? w.types[0]?.directional : !w.types[0]?.directional) && (sideOnly === "all" ? true : sideOnly === "ask" ? w.side.bought : w.side.pos != null))
+      .sort((a, b) => sortValue(sort, a.r, a.needs) - sortValue(sort, b.r, b.needs) || (b.r.premium ?? 0) - (a.r.premium ?? 0));
+  const rows = shape(rawRows);
+  const confirmedRows = shape((confirmed?.rows ?? []).filter(keep));
   const read = entries.filter((e) => e.day === latestDay);
   const stamp = read.map((e) => e.readAt).sort().pop() ?? null;
   const intraday = read.some((e) => e.kind === "intraday");
@@ -173,12 +298,29 @@ export function BigCallsToday() {
               <option value={30}>Within 30 days</option>
               <option value={90}>Within 90 days</option>
             </select>
-            <label className="flex items-center gap-1">
+            <select className={sel} value={typeOnly} onChange={(e) => setTypeOnly(e.target.value as typeof typeOnly)} aria-label="Likely type">
+              <option value="all">Every type</option>
+              <option value="directional">No rule matched (could be directional)</option>
+              <option value="not">Stock substitute, spread, roll, dividend, closing or long-dated</option>
+            </select>
+            <select className={sel} value={sideOnly} onChange={(e) => setSideOnly(e.target.value as typeof sideOnly)} aria-label="Where it traded">
+              <option value="all">Any side</option>
+              <option value="ask">At the ask (bought-side likely)</option>
+              <option value="known">Placed in the spread (quote known)</option>
+            </select>
+            <select className={sel} value={sort} onChange={(e) => setSort(e.target.value as FlowSort)} aria-label="Sort">
+              <option value="premium">Largest premium</option>
+              <option value="ratio">Highest volume / open interest</option>
+              <option value="days">Fewest days left</option>
+              <option value="need">Smallest move needed</option>
+            </select>
+            <label className="flex min-h-9 items-center gap-1">
               <input type="checkbox" checked={watchOnly} onChange={(e) => setWatchOnly(e.target.checked)} /> Watchlist only{watch.size ? ` (${watch.size})` : ""}
             </label>
           </div>
           <FlowTable rows={rows} showConfirm={false} empty={latestDay ? "No contract meets these filters today." : "Nothing read yet."} />
-          <p className="mt-1 text-xs text-muted">Side guess: there is no trade tape here, so "bought-side likely" only means the last trade printed at or above the ask; everything else is "unknown". Premium is estimated from the mid (or the last price), not traded value. Whether the positions were opened is checked the next morning against the open interest.</p>
+          <p className="mt-1 text-xs text-muted">Where it traded: where the last trade sat between the bid and the ask when the chain was read; "bought-side likely" only at or above the ask. There is no trade tape here, so it is a guess. Premium is estimated from the mid (or the last price), not traded value. "What it needs" is the buyer's breakeven at expiry; a seller wins where the buyer loses. Whether the positions were opened is checked the next morning against the open interest. Rows stored before this upgrade carry no quote of their own and use the matching ranked print's, else "no quote at the time".</p>
+          <TestsLine ctx={view.context} />
           {confirmed && (
             <div className="mt-4">
               <h3 className="text-sm font-semibold">Flagged out-of-the-money calls of {day(confirmed.day)}, checked against the next morning's open interest</h3>

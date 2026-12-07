@@ -139,7 +139,7 @@ export async function scanSymbols(sql: Sql): Promise<{ symbols: string[]; lists:
   const lists = { board: onBoard.filter(plain), explosive, under10, largest: largest.filter(plain) };
   const seen = new Set<string>();
   const symbols: string[] = [];
-  for (const l of [lists.board, lists.explosive, lists.under10, lists.largest]) for (const s of l) if (!seen.has(s)) (seen.add(s), symbols.push(s));
+  for (const l of [lists.board, lists.explosive, lists.under10, lists.largest]) for (const s of l) if (!seen.has(s)) { seen.add(s); symbols.push(s); }
   return { symbols, lists };
 }
 
@@ -411,7 +411,7 @@ export function dailyOf(json: unknown, d: string): [number, number, number] | nu
     if (day === d) {
       od = typeof o === "number" ? o : null;
       cd = typeof cl === "number" ? cl : null;
-    } else if (day < d && typeof cl === "number" && typeof v === "number") (dv += cl * v, k++);
+    } else if (day < d && typeof cl === "number" && typeof v === "number") { dv += cl * v; k++; }
   }
   return od != null && cd != null && od > 0 && cd > 0 ? [od, cd, k ? dv / k : NaN] : null;
 }

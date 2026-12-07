@@ -116,6 +116,11 @@ export type FlowRow = {
   /** Set on the previous session's rows once the next-morning open interest is in. */
   confirmation: Confirmation | null;
   oiAfter: number | null;
+  /** The quote and last trade at read, and the burst rule's neighbour mean (absent on rows stored before 2026-12-07 late). */
+  bid?: number | null;
+  ask?: number | null;
+  last?: number | null;
+  areaMean?: number | null;
 };
 
 export type TodayEntry = { symbol: string; readAt: string; day: string; kind: "session" | "confirm" | "intraday" | "page"; spot: number; callPremium: number; putPremium: number; callVolume: number; putVolume: number; callHeavyUnusual: boolean | null; occMultiple: number | null; rows: FlowRow[] };
@@ -214,6 +219,10 @@ function rowsOf(summary: FlowSummary, name: string | null, ev: StockEvents | nul
     nextBefore: eventBeforeExpiry(ev?.next ?? null, f.expiry),
     confirmation: null,
     oiAfter: null,
+    bid: f.bid,
+    ask: f.ask,
+    last: f.last,
+    areaMean: f.areaMean,
   }));
 }
 
@@ -631,7 +640,14 @@ async function buildTally(sql: Sql, now: Date): Promise<FlowTallyView> {
 
 // ------------------------------------------------------------------ the page loaders
 
-export type FlowView = { today: TodayCache | null; quality: FlowQuality | null; tally: FlowTallyView | null; refused: string | null; rule: typeof FLOW_RULE };
+/** Store-only context for the big-trades table (options round 3): the options card, today's matching ranked prints, ex-dividend dates, the related tests' status. */
+export type FlowContext = {
+  cards: Record<string, { iv30: number | null; ivRank: number | null; ivDays: number; day: string }>;
+  prints: Record<string, { ownMean: number | null; share: number | null; excluded: "spread" | "closing" | "dividend" | null; why: string | null; last: number | null; bid: number | null; ask: number | null }>;
+  exDividend: Record<string, string | null>;
+  tests: Array<{ id: string; status: string; note: string }>;
+};
+export type FlowView = { today: TodayCache | null; quality: FlowQuality | null; tally: FlowTallyView | null; refused: string | null; rule: typeof FLOW_RULE; context?: FlowContext | null };
 
 /** The Options tab's table: one small query for the three stored values. */
 export async function loadFlowView(sql: Sql): Promise<FlowView> {
@@ -641,14 +657,101 @@ export async function loadFlowView(sql: Sql): Promise<FlowView> {
     return r ? asJson<T>(r.value) : null;
   };
   const own = get<{ status?: number; at?: string }>(OWN_REFUSAL_KEY);
-  return { today: get<TodayCache>(TODAY_KEY), quality: get<FlowQuality>(QUALITY_KEY), tally: get<FlowTallyView>(TALLY_KEY), refused: own?.at ? `${NASDAQ_HOST} refused this reader (${own.status ?? "?"}) on ${own.at.slice(0, 10)}` : null, rule: FLOW_RULE };
+  const today = get<TodayCache>(TODAY_KEY);
+  const context = await flowContext(sql, today).catch(() => null);
+  return { today, quality: get<FlowQuality>(QUALITY_KEY), tally: get<FlowTallyView>(TALLY_KEY), refused: own?.at ? `${NASDAQ_HOST} refused this reader (${own.status ?? "?"}) on ${own.at.slice(0, 10)}` : null, rule: FLOW_RULE, context };
+}
+
+/** The table's context, from the store only: one read of the cards, the day's ranked prints, catalysts and two tallies. */
+async function flowContext(sql: Sql, today: TodayCache | null): Promise<FlowContext> {
+  const rows = [...Object.values(today?.symbols ?? {}).flatMap((e) => e.rows), ...(today?.confirmed?.rows ?? [])];
+  const symbols = [...new Set(rows.map((r) => r.symbol))];
+  const days = [...new Set(Object.values(today?.symbols ?? {}).map((e) => e.day))];
+  const keys = [...symbols.flatMap((s) => [`options-card:${s}`, `catalysts:${s}`]), ...days.map((d) => `options-unusual-day:${d}`), "options-tally", "options-tests-tally"];
+  const got = keys.length ? await sql<{ key: string; value: unknown }>`select key, value from kv where key = any(${keys}::text[])` : [];
+  const out: FlowContext = { cards: {}, prints: {}, exDividend: {}, tests: [] };
+  const want = new Set(rows.map((r) => r.id));
+  for (const r of got) {
+    const v = asJson<Record<string, unknown>>(r.value);
+    if (!v) continue;
+    if (r.key.startsWith("options-card:")) {
+      const c = (v as { card?: { iv30?: number | null; ivRank?: { rank?: number | null; days?: number } }; day?: string }).card;
+      out.cards[r.key.slice(13)] = { iv30: c?.iv30 ?? null, ivRank: c?.ivRank?.rank ?? null, ivDays: c?.ivRank?.days ?? 0, day: String((v as { day?: string }).day ?? "") };
+    } else if (r.key.startsWith("catalysts:")) {
+      out.exDividend[r.key.slice(10)] = (v as { dividends?: { exDate?: string | null } | null }).dividends?.exDate ?? null;
+    } else if (r.key.startsWith("options-unusual-day:")) {
+      const agg = v as { rows?: Array<Record<string, unknown>>; excluded?: Array<Record<string, unknown>> };
+      for (const u of [...(agg.rows ?? []), ...(agg.excluded ?? [])].sort((a, b) => String(a.to ?? "").localeCompare(String(b.to ?? "")))) {
+        const id = String(u.id ?? "");
+        if (!want.has(id)) continue;
+        const prev = out.prints[id];
+        const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+        // The newest window wins; a set-aside reason, once seen, is kept.
+        out.prints[id] = { ownMean: num(u.ownMean) ?? prev?.ownMean ?? null, share: num(u.share) ?? prev?.share ?? null, excluded: (u.excluded as FlowContext["prints"][string]["excluded"]) ?? prev?.excluded ?? null, why: (u.why as string | null) ?? prev?.why ?? null, last: num(u.last), bid: num(u.bid), ask: num(u.ask) };
+      }
+    } else if (r.key === "options-tally") {
+      for (const a of ((v as { arms?: Array<{ arm?: string; status?: string; note?: string; graded?: number }> }).arms ?? [])) out.tests.push({ id: `2026-12-02-options-unusual-forward (${a.arm ?? "?"} arm)`, status: String(a.status ?? "running"), note: `${a.graded ?? 0} graded. ${a.note ?? ""}`.trim() });
+    } else if (r.key === "options-tests-tally") {
+      const c = (v as { clusters?: { verdict?: string; note?: string } }).clusters;
+      if (c) out.tests.push({ id: "2026-12-07-unusual-clusters-forward", status: String(c.verdict ?? "collecting"), note: String(c.note ?? "") });
+    }
+  }
+  if (!out.tests.some((t) => t.id.startsWith("2026-12-02"))) out.tests.unshift({ id: "2026-12-02-options-unusual-forward", status: "running", note: "No tally stored yet." });
+  if (!out.tests.some((t) => t.id.startsWith("2026-12-07-unusual"))) out.tests.push({ id: "2026-12-07-unusual-clusters-forward", status: "collecting", note: "No tally stored yet." });
+  return out;
 }
 
 export type StockFlowView = { symbol: string; stored: SymStore | null; note: string | null; earnings: { date: string; timing: string | null } | null; next?: FlowEvent | null };
 
+/** On-demand reads (stock pages and the Options tab's chain explorer) across every stock: at most this many an hour. */
+export const ON_DEMAND_HOURLY_MAX = 40;
+const ON_DEMAND_BUDGET_KEY = "options-flow-ondemand";
+const ON_DEMAND_LAST_KEY = "options-flow-ondemand-last";
+
+export type OnDemandRead = { chain: NasdaqChain | null; note: string | null };
+
 /**
- * One stock's flow card: the stored summary, or, when none is younger than an hour, one read of that stock's chain
- * (the same refusal rules as the collector; at most once an hour per stock, recorded before the read).
+ * One on-demand read of one stock's chain by THIS reader (the same refusal rules as the collector): at most once an
+ * hour per stock (kv "options-flow-try:<SYM>", recorded before the read and shared by every caller), at most
+ * ON_DEMAND_HOURLY_MAX an hour across stocks, and at least GAP_MS after the previous on-demand request. The chain is
+ * handed to the options cards (and the explorer's store) like any other read. `chain` is null when nothing was read;
+ * `note` then says why in plain words.
+ */
+export async function readChainOnDemand(sql: Sql, symbol: string, deps: { fetch?: Fetcher; now?: Date; kind?: string } = {}): Promise<OnDemandRead> {
+  const now = deps.now ?? new Date();
+  if (!SYMBOL.test(symbol)) return { chain: null, note: "Not a stock symbol this reader reads." };
+  const own = await kvGet<{ status?: number; at?: string }>(sql, OWN_REFUSAL_KEY);
+  const stop = own?.at ? `${NASDAQ_HOST} refused the option-chain reader on ${own.at.slice(0, 10)}` : await nasdaqStop(sql, now.getTime());
+  if (stop) return { chain: null, note: `Not read now: ${stop}.` };
+  const tryKey = `options-flow-try:${symbol}`;
+  const tried = await kvGet<{ at: string }>(sql, tryKey);
+  if (tried && now.getTime() - Date.parse(tried.at) < ON_DEMAND_MS) return { chain: null, note: "This stock's chain was asked for within the hour; it is read again after an hour." };
+  const hour = now.toISOString().slice(0, 13);
+  const budget = await kvGet<{ hour: string; n: number }>(sql, ON_DEMAND_BUDGET_KEY);
+  const used = budget?.hour === hour ? budget.n : 0;
+  if (used >= ON_DEMAND_HOURLY_MAX) return { chain: null, note: `The reader's on-demand allowance (${ON_DEMAND_HOURLY_MAX} chains an hour across every stock) is used up; it opens again on the hour.` };
+  await kvSet(sql, ON_DEMAND_BUDGET_KEY, { hour, n: used + 1 });
+  await kvSet(sql, tryKey, { at: now.toISOString() });
+  const last = await kvGet<{ at: number }>(sql, ON_DEMAND_LAST_KEY);
+  if (last && !deps.now) await sleep(Math.min(GAP_MS, GAP_MS - (Date.now() - last.at)));
+  await kvSet(sql, ON_DEMAND_LAST_KEY, { at: Date.now() });
+  try {
+    const chain = await readChain(deps.fetch ?? ((url, init) => fetch(url, init)), symbol, deps.now ? 0 : GAP_MS);
+    if (!chain) return { chain: null, note: "Nasdaq has no option chain for this stock, or it could not be read just now." };
+    await takeExtras(sql, [{ symbol, chain, kind: deps.kind ?? "page" }], now);
+    return { chain, note: null };
+  } catch (e) {
+    if (e instanceof NasdaqRefused) {
+      await noteNasdaqRefusal(sql, OWN_REFUSAL_KEY, e.status, now);
+      return { chain: null, note: `${NASDAQ_HOST} turned the request down (${e.status}); no Nasdaq reader asks again until someone has checked.` };
+    }
+    return { chain: null, note: "The chain could not be read just now." };
+  }
+}
+
+/**
+ * One stock's flow card: the stored summary, or, when none is younger than an hour, one on-demand read of that stock's
+ * chain (readChainOnDemand: the collector's refusal rules, at most once an hour per stock).
  */
 export async function loadStockFlow(sql: Sql, symbolIn: string, deps: { fetch?: Fetcher; now?: Date } = {}): Promise<StockFlowView> {
   const symbol = symbolIn.trim().toUpperCase();
@@ -659,28 +762,16 @@ export async function loadStockFlow(sql: Sql, symbolIn: string, deps: { fetch?: 
   const earnings = ev?.earnings ?? null;
   const next = ev?.next ?? null;
   if (stored && now.getTime() - Date.parse(stored.readAt) < ON_DEMAND_MS) return { symbol, stored, note: null, earnings, next };
-  const own = await kvGet<{ status?: number; at?: string }>(sql, OWN_REFUSAL_KEY);
-  const stop = own?.at ? `${NASDAQ_HOST} refused the option-chain reader on ${own.at.slice(0, 10)}` : await nasdaqStop(sql, now.getTime());
-  if (stop) return { symbol, stored, note: `Not read now: ${stop}. ${stored ? "The figures below are the last ones read." : ""}`.trim(), earnings, next };
-  const tryKey = `options-flow-try:${symbol}`;
-  const tried = await kvGet<{ at: string }>(sql, tryKey);
-  if (tried && now.getTime() - Date.parse(tried.at) < ON_DEMAND_MS) return { symbol, stored, note: stored ? null : "This stock's chain was asked for within the hour and did not read; it is tried again later.", earnings, next };
-  await kvSet(sql, tryKey, { at: now.toISOString() });
-  try {
-    const chain = await readChain(deps.fetch ?? ((url, init) => fetch(url, init)), symbol, GAP_MS);
-    if (!chain) return { symbol, stored, note: stored ? "The chain could not be read just now; the figures below are the last ones read." : "Nasdaq has no option chain for this stock, or it could not be read just now.", earnings, next };
-    const board = await kvGet<OccBoard>(sql, "options-board");
-    const vDay = volumeDay(now.getTime());
-    const summary = summarise(chain, vDay, board?.day === vDay ? (board.unusual ?? []).some((r) => r.symbol === symbol) : null);
-    const fresh: SymStore = { readAt: now.toISOString(), day: vDay, kind: "page", summary };
-    await kvSet(sql, `${SYM_PREFIX}${symbol}`, fresh);
-    await takeExtras(sql, [{ symbol, chain, kind: "page" }], now);
-    return { symbol, stored: fresh, note: null, earnings, next };
-  } catch (e) {
-    if (e instanceof NasdaqRefused) {
-      await noteNasdaqRefusal(sql, OWN_REFUSAL_KEY, e.status, now);
-      return { symbol, stored, note: `${NASDAQ_HOST} turned the request down (${e.status}); no Nasdaq reader asks again until someone has checked.`, earnings, next };
-    }
-    return { symbol, stored, note: stored ? "The chain could not be read just now; the figures below are the last ones read." : "The chain could not be read just now.", earnings, next };
+  const got = await readChainOnDemand(sql, symbol, { ...deps, now, kind: "page" });
+  if (!got.chain) {
+    const withinHour = /within the hour/.test(got.note ?? "");
+    const note = withinHour ? (stored ? null : "This stock's chain was asked for within the hour and did not read; it is tried again later.") : stored && /^Not read now/.test(got.note ?? "") ? `${got.note} The figures below are the last ones read.` : stored && /could not be read/.test(got.note ?? "") ? "The chain could not be read just now; the figures below are the last ones read." : got.note;
+    return { symbol, stored, note, earnings, next };
   }
+  const board = await kvGet<OccBoard>(sql, "options-board");
+  const vDay = volumeDay(now.getTime());
+  const summary = summarise(got.chain, vDay, board?.day === vDay ? (board.unusual ?? []).some((r) => r.symbol === symbol) : null);
+  const fresh: SymStore = { readAt: now.toISOString(), day: vDay, kind: "page", summary };
+  await kvSet(sql, `${SYM_PREFIX}${symbol}`, fresh);
+  return { symbol, stored: fresh, note: null, earnings, next };
 }

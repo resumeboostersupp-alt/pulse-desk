@@ -37,7 +37,7 @@ export type DriversStockLoad = { input: DriverInput | null; notes: string[]; una
 
 /** One stock's page: its list rows when it is on one, plus its own catalysts and options lean. */
 export const loadDriversForStock = createServerFn({ method: "POST" })
-  .validator((input: { symbol: string }) => ({ symbol: typeof input?.symbol === "string" && /^[A-Za-z][A-Za-z0-9.\-]{0,9}$/.test(input.symbol) ? input.symbol.toUpperCase() : "" }))
+  .validator((input: { symbol: string }) => ({ symbol: typeof input?.symbol === "string" && /^[A-Za-z][A-Za-z0-9.-]{0,9}$/.test(input.symbol) ? input.symbol.toUpperCase() : "" }))
   .handler(async ({ data }): Promise<DriversStockLoad> => {
     if (!data.symbol) return { input: null, notes: [], unavailable: "Not a stock symbol." };
     try {

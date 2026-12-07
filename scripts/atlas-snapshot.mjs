@@ -158,8 +158,8 @@ const tokMap = new Map(); // token -> market*8 + k
 const pSlotsStd = slotTable(1 << 20);
 for (const f of pMarketFiles) {
   for (const [id, slug, q, outsJ, idsJ, end, cr] of await readRows(POLY + "markets/" + f, ["id", "slug", "question", "outcomes", "clob_token_ids", "end_date", "created_at"])) {
-    let outs = []; try { outs = JSON.parse(outsJ || "[]"); } catch {}
-    let toks = []; try { toks = JSON.parse(idsJ || "[]"); } catch {}
+    let outs = []; try { outs = JSON.parse(outsJ || "[]"); } catch { /* ignored */ }
+    let toks = []; try { toks = JSON.parse(idsJ || "[]"); } catch { /* ignored */ }
     const [c0, sub] = classify(q, slug, outs); const cat = polymarketCategory(c0, sub);
     const i = P.id.length;
     P.id.push(String(id)); P.slug.push(slug ?? ""); P.q.push(q ?? ""); P.outs.push(outs); P.cat.push(cat); P.top.push(c0);

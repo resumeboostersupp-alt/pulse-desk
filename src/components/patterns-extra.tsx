@@ -1,8 +1,9 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { backtest } from "@/lib/backtest-results";
 import { DASH, patternEvidence } from "@/lib/daily-tabs";
 import { loadThumbs, type Thumbs } from "@/lib/daily-tabs.functions";
+import { thumbsToAsk } from "@/lib/tabs-upgrade";
 
 // Patterns: beside every match, the scored record of its pattern (the repeat group's result from the backtest, in
 // N-in-100 words, with its verdict as written) and a three-month chart thumbnail. Display only; no list changes.
@@ -10,18 +11,26 @@ import { loadThumbs, type Thumbs } from "@/lib/daily-tabs.functions";
 const ThumbsContext = createContext<Thumbs | null | undefined>(undefined);
 const MAX_THUMBS = 60;
 
-export function PatternThumbs({ ids, children }: { ids: readonly string[]; children: ReactNode }) {
+export function PatternThumbs({ ids, carried = {}, children }: { ids: readonly string[]; carried?: Readonly<Record<string, readonly number[] | undefined>>; children: ReactNode }) {
   const fetchThumbs = useServerFn(loadThumbs);
-  const [thumbs, setThumbs] = useState<Thumbs | null | undefined>(undefined);
-  const key = ids.slice(0, MAX_THUMBS).join(",");
+  // Rows read by the stored scan carry their own three months of closes (tabs upgrade 2026-12-07); only rows from an
+  // older stored scan are asked for, at most 60 of them.
+  const { have, ask } = useMemo(() => thumbsToAsk(ids, carried, MAX_THUMBS), [ids, carried]);
+  const [asked, setAsked] = useState<Thumbs | null | undefined>(undefined);
+  const key = ask.join(",");
   useEffect(() => {
     if (!key) return;
     let live = true;
-    fetchThumbs({ data: { ids: key.split(",") } }).then((t) => live && setThumbs(t)).catch(() => live && setThumbs(null));
+    fetchThumbs({ data: { ids: key.split(",") } }).then((t) => live && setAsked(t)).catch(() => live && setAsked(null));
     return () => {
       live = false;
     };
   }, [fetchThumbs, key]);
+  const thumbs = useMemo<Thumbs | null | undefined>(() => {
+    if (!key) return { closes: have, at: "", paused: null };
+    if (asked === undefined) return Object.keys(have).length ? { closes: have, at: "", paused: null } : undefined;
+    return { closes: { ...(asked?.closes ?? {}), ...have }, at: asked?.at ?? "", paused: asked?.paused ?? null };
+  }, [asked, have, key]);
   return <ThumbsContext.Provider value={thumbs}>{children}</ThumbsContext.Provider>;
 }
 
@@ -48,7 +57,7 @@ export function PatternMatchLine({ s }: { s: { id: string; pattern: string; stan
       {closes && closes.length >= 2 ? (
         <Spark closes={closes} />
       ) : (
-        <span className="w-24 shrink-0 text-[10px] text-muted" title={thumbs === undefined ? "Loading the chart." : thumbs?.paused ?? "No chart: only the first 60 matches get a thumbnail, or Yahoo gave no closes for this market."}>
+        <span className="w-24 shrink-0 text-[10px] text-muted" title={thumbs === undefined ? "Loading the chart." : thumbs?.paused ?? "No chart: Yahoo gave no closes for this market."}>
           chart {thumbs === undefined ? "…" : DASH}
         </span>
       )}

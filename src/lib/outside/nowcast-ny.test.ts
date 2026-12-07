@@ -5,7 +5,7 @@ import { parseGdpNowFeed } from "./gdpnow.ts";
 import type { OutsideQuestion } from "./types.ts";
 
 // Trimmed from https://www.newyorkfed.org/medialibrary/Research/Interactives/Data/NowCast/data/2026Q4.csv (2026-12-02).
-const CSV = `﻿Update,Release Date,RGB,Data Series,Reference Period,Units,Forecast,Actual,Weight,Impact,Nowcast,80_lb,80_ub,70_lb,70_ub,60_lb,60_ub,50_lb,50_ub,Description,Source,Note,Year
+const CSV = `\uFEFFUpdate,Release Date,RGB,Data Series,Reference Period,Units,Forecast,Actual,Weight,Impact,Nowcast,80_lb,80_ub,70_lb,70_ub,60_lb,60_ub,50_lb,50_ub,Description,Source,Note,Year
 20-Nov,,205-205-209,Parameter revisions,,,,,,-0.002,2.849,0.12,5.43,0.61,4.92,1.05,4.54,1.41,4.17,Model parameter updates,Model Evaluation,,2026
 20-Nov,,205-205-209,Data revisions,,,,,,0.005,2.849,0.12,5.43,0.61,4.92,1.05,4.54,1.41,4.17,Revisions of historical values of any data series,Model Evaluation,,2026
 20-Nov,,,,,,,,,,2.849,0.12,5.43,0.61,4.92,1.05,4.54,1.41,4.17,,,,2026

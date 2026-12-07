@@ -18,6 +18,8 @@ import { Fold } from "@/components/ui/fold";
 import { HoldingsTogether } from "@/components/holdings-together";
 import { HoldingsGlance } from "@/components/holdings-glance";
 import { MarketCard, type CardMarket } from "@/components/market-card";
+import { SortChips, useSavedView } from "@/components/tabs-upgrade";
+import { showingLine, sortBy } from "@/lib/tabs-upgrade";
 import { fundCardLine } from "@/lib/together";
 import { changeSince, exportHoldings, holdingValues, importHoldingsText, signedPct } from "@/lib/desk-figures";
 import { MAX_HOLDINGS, parseHoldings } from "@/lib/holdings";
@@ -351,6 +353,18 @@ export function HoldingsPage({
     setFileNote(`Read ${list.length} holding${list.length === 1 ? "" : "s"} from the file${raw.length > list.length ? `; ${raw.length - list.length} could not be read or were past the ${MAX_HOLDINGS} limit` : ""}.`);
   };
   const livePrice = (id: string) => liveQuote(id)?.price ?? null;
+  // The card list's sort and filter, kept in this browser (tabs upgrade 2026-12-07). "Added" is the order typed in.
+  const { view, sortOn, setQuery } = useSavedView("holdings", HOLDING_SORTS.map((o) => o.key), { key: "added", dir: "asc" });
+  const words = view.query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matching = holdings.filter((h) => words.every((w) => `${h.symbol} ${h.name} ${h.kind}`.toLowerCase().includes(w)));
+  const sinceBought = (h: Holding) => {
+    const price = priceOf(h.id);
+    return price != null && h.paid > 0 ? price / h.paid - 1 : null;
+  };
+  const shown =
+    view.key === "added"
+      ? view.dir === "asc" ? matching : [...matching].reverse()
+      : sortBy(matching, (h) => (view.key === "symbol" ? h.symbol : view.key === "today" ? liveQuote(h.id)?.change ?? null : view.key === "gain" ? sinceBought(h) : valueOf(h.id).value), view.dir);
   const offered = suggestions.filter((item) => !holdings.some((h) => h.id === item.id)).slice(0, 12);
   const rule = playsCompare.holds.find((row) => row.id === "monthly" && row.holds);
   return (
@@ -434,8 +448,29 @@ export function HoldingsPage({
 
       <HoldingsTogether holdings={holdings} series={series} />
 
+      {holdings.length > 1 && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <input
+            type="search"
+            value={view.query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter your holdings"
+            aria-label="Filter your holdings by symbol or name"
+            className="min-h-9 w-full rounded-lg border border-border bg-bg px-3 text-sm sm:w-56"
+          />
+          <SortChips options={HOLDING_SORTS} view={view} onSort={sortOn} />
+          <span className="text-xs text-muted">{showingLine(shown.length, holdings.length, "holdings")}</span>
+        </div>
+      )}
+      {holdings.length > 0 && !shown.length && (
+        <p className="text-sm text-muted">
+          None of your holdings matches “{view.query}”.{" "}
+          <button type="button" className="text-primary underline" onClick={() => setQuery("")}>Clear the filter</button>
+        </p>
+      )}
+
       <ul className="grid min-w-0 gap-4 xl:grid-cols-2">
-        {holdings.map((holding) => (
+        {shown.map((holding) => (
           <HoldingCard
             key={holding.id}
             holding={holding}
@@ -456,3 +491,12 @@ export function HoldingsPage({
     </div>
   );
 }
+
+/** The Holdings card list's sorts (display only). */
+const HOLDING_SORTS = [
+  { key: "added", label: "Added", first: "asc" },
+  { key: "symbol", label: "Symbol", first: "asc" },
+  { key: "today", label: "Today", first: "desc" },
+  { key: "gain", label: "Since bought", first: "desc" },
+  { key: "value", label: "Value", first: "desc" },
+] as const satisfies ReadonlyArray<{ key: string; label: string; first: "asc" | "desc" }>;

@@ -15,7 +15,7 @@ function boardEquity() {
   const src = readFileSync(at("../src/lib/live-monitor.functions.ts"), "utf8");
   const start = src.indexOf("const BOARD_EQUITY");
   const body = src.slice(start, src.indexOf("];", start));
-  return [...body.matchAll(/\["([A-Z.\-]+)",/g)].map((m) => m[1]);
+  return [...body.matchAll(/\["([A-Z.-]+)",/g)].map((m) => m[1]);
 }
 
 function under10() {

@@ -4,18 +4,22 @@
 // market opening in place with its quote, spread after fees, depth, open interest, rules, a week's chart with the
 // outside view, how often markets at its price came true and the same bet on the other exchange. Method is folded.
 // Display only: nothing here places an order, sizes a stake or advises anyone. Missing figures show "–".
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadBigTrades, loadEventView, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
-import { FILTERS, FILTER_NAMES, SUBJECTS, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, type BoardFilter, type Depth } from "@/lib/bets-board";
+import { loadSeries } from "@/lib/market.functions";
+import { ladderFor, liveLadderChance, sigmaFromCloses, type LadderArm, type LadderInput } from "@/lib/pm-edge";
+import { pmPriceLadder } from "@/lib/pm-fair-value-results";
+import { EdgeChip } from "@/components/pm-edge";
 import { ProbChart } from "@/components/polymarket-history";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 
-const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
+const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
 const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
 
 const et = (iso: string | null | undefined) => {
@@ -219,6 +223,41 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
   );
 }
 
+// ------------------------------------------------------------------ the tested fair value beside a price-ladder price
+
+/** The underlying each price-ladder arm is read from, through the site's own daily history (loadSeries). */
+const LADDER_SERIES: Record<LadderArm, { id: string; kind: "crypto" | "equity"; symbol: string; name: string }> = {
+  btc: { id: "BTC-USD", kind: "crypto", symbol: "BTC", name: "Bitcoin" },
+  eth: { id: "ETH-USD", kind: "crypto", symbol: "ETH", name: "Ether" },
+  spx: { id: "^GSPC", kind: "equity", symbol: "^GSPC", name: "S&P 500" },
+};
+const LADDER_ARM_ID: Record<LadderArm, string> = { btc: "btc", eth: "eth", spx: "spx" };
+type LadderInputs = Partial<Record<LadderArm, LadderInput | null>>;
+const LadderContext = createContext<LadderInputs>({});
+
+/** The history test's verdict for an arm, as a chip word: read from the results file, never typed in. */
+function armWord(arm: LadderArm): "passed" | "failed" | "too few to tell" | "void" {
+  const a = pmPriceLadder.arms.find((x) => x.id === LADDER_ARM_ID[arm]);
+  return a?.verdict === "EDGE FOUND" ? "passed" : a?.verdict === "NO EDGE" ? "failed" : a?.verdict === "NOT ENOUGH DATA" ? "too few to tell" : "void";
+}
+
+/** "Site's bell curve 43¢" with the history test's chip, on price-ladder questions only; nothing elsewhere. */
+function FairLine({ row }: { row: BoardRowOut }) {
+  const inputs = useContext(LadderContext);
+  const m = ladderFor(row);
+  if (!m) return null;
+  const p = liveLadderChance(m, inputs[m.arm], row.closesAt, Date.now());
+  if (p == null) return null;
+  const arm = pmPriceLadder.arms.find((x) => x.id === LADDER_ARM_ID[m.arm]);
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" title={`A bell curve from the ${LADDER_SERIES[m.arm].name} price and its last 60 days' swing, with no drift. Tested ${pmPriceLadder.registered} on ${arm?.rows ?? "–"} past Kalshi questions: ${arm?.said ?? ""}`}>
+      Site's bell curve <span className="font-mono text-fg">{cents(p)}</span> vs price <span className="font-mono">{cents(row.price)}</span>
+      <EdgeChip word={armWord(m.arm)} />
+      <span>context only</span>
+    </span>
+  );
+}
+
 /** One market on one line; pressing it opens the detail in place. */
 function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: boolean; onToggle: () => void; extra?: ReactNode }) {
   return (
@@ -228,8 +267,10 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
           <span className="block text-sm leading-snug">{label(row)}</span>
           <span className="mt-0.5 block text-xs text-muted">
             {extra ? <>{extra} · </> : null}
-            {volText(row)} 24h · <span suppressHydrationWarning>{closesText(row.closesAt)}</span>
+            {volText(row)} 24h · spread {cents(row.spread, 1)} · <span suppressHydrationWarning>{closesText(row.closesAt)}</span>
+            {row.other ? <> · gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : `${row.other.afterFees > 0 ? "+" : "−"}${Math.abs(row.other.afterFees * 100).toFixed(1)}¢`}</span></> : null}
           </span>
+          <FairLine row={row} />
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-mono text-sm">Yes {cents(row.price)}</span>
@@ -332,11 +373,27 @@ function BigTradesFold() {
 }
 
 /** The board at the top of one exchange's tab. Reads the stored list (shared five minutes on the server); never polls. */
-export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
+export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both" }) {
   const read = useServerFn(loadMarketBoard);
+  const readSeries = useServerFn(loadSeries);
   const [subject, setSubject] = useState("");
   const [filter, setFilter] = useState<BoardFilter | "">("");
   const [offset, setOffset] = useState(0);
+  const [q, setQ] = useState("");
+  const [qSent, setQSent] = useState("");
+  const [within, setWithin] = useState(0);
+  const [minDollars, setMinDollars] = useState(0);
+  const [sort, setSort] = useState<string>(venue === "both" ? "gap" : "volume");
+  const [inputs, setInputs] = useState<LadderInputs>({});
+  const [asked] = useState(() => new Set<LadderArm>());
+  // The search is sent a moment after typing stops, and starts again from the first page.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setQSent(q.trim());
+      setOffset(0);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [q]);
   const [board, setBoard] = useState<Board | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -345,7 +402,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
   useEffect(() => {
     let live = true;
     setBusy(true);
-    read({ data: { venue, subject, filter, offset } })
+    read({ data: { venue, subject, filter, offset, q: qSent, within, minDollars, sort } })
       .then((b) => {
         if (!live) return;
         if (isFailed(b)) setFailed(b.failed);
@@ -359,15 +416,35 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
     return () => {
       live = false;
     };
-  }, [read, venue, subject, filter, offset, attempt]);
+  }, [read, venue, subject, filter, offset, qSent, within, minDollars, sort, attempt]);
+  // The underlyings of any price-ladder question on screen, read once each through the site's own daily history.
+  useEffect(() => {
+    if (!board) return;
+    const rows = [...board.rows, ...board.lead.movers, ...board.lead.fresh, ...board.lead.closing, ...board.lead.volume, ...board.picks.rows];
+    for (const r of rows) {
+      const m = ladderFor(r);
+      if (!m || asked.has(m.arm)) continue;
+      const arm = m.arm;
+      asked.add(arm);
+      readSeries({ data: LADDER_SERIES[arm] })
+        .then((series) => {
+          const sigmaDay = sigmaFromCloses(series.bars.map((b) => b.c));
+          setInputs((prev) => ({ ...prev, [arm]: sigmaDay && series.price > 0 ? { spot: series.price, sigmaDay, asOf: series.asOf ?? null } : null }));
+        })
+        .catch(() => setInputs((prev) => ({ ...prev, [arm]: null })));
+    }
+  }, [board, asked, readSeries]);
   const name = VENUE[venue];
   const shown = subject ? board?.subjects.find((s) => s.subject === subject) : null;
   const allN = board?.subjects.reduce((s, c) => s + c.n, 0) ?? 0;
   const filterN = (f: BoardFilter) => (shown ? shown.filters[f] : board?.subjects.reduce((s, c) => s + c.filters[f], 0) ?? 0);
   return (
+    <LadderContext.Provider value={inputs}>
     <Panel label={`${name} markets now`}>
-      <PanelHeader eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title={`${name} markets now`}>
-        What moved, what is new, what closes today and what trades most, read from {name}'s own list. Press a market for its quote, costs, chart and the same bet elsewhere.
+      <PanelHeader eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title={venue === "both" ? "The same question on both exchanges" : `${name} markets now`}>
+        {venue === "both"
+          ? "Every question stored on Kalshi and Polymarket whose question and outcome match word for word, widest gap after fees first. The two exchanges' rules are not compared here: open a market and read both before treating them as one bet."
+          : <>What moved, what is new, what closes today and what trades most, read from {name}'s own list. Press a market for its quote, costs, chart and the same bet elsewhere.</>}
       </PanelHeader>
       {failed && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pr-4">
@@ -384,7 +461,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
             <LeadList title="Closing in the next 24h" hint="most traded first" rows={board.lead.closing} openId={openId} setOpen={setOpenId} empty="– Nothing stored closes in the next 24 hours." extra={(r) => <span>closes {et(r.closesAt)}</span>} />
             <LeadList title="Highest volume" hint="24h, in dollars" rows={board.lead.volume} openId={openId} setOpen={setOpenId} empty="–" extra={(r) => <span>spread {cents(r.spread, 1)}</span>} />
           </div>
-          <div className="rounded-xl border border-border px-3 py-2 sm:px-4">
+          {venue !== "both" && <div className="rounded-xl border border-border px-3 py-2 sm:px-4">
             <p className="text-sm font-semibold">The site's tested picks</p>
             {board.picks.rows.length ? (
               <ul className="divide-y divide-border">
@@ -400,7 +477,8 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
                 <li key={t.id}><span className={t.verdict === "passed" ? "text-up" : "text-fg/80"}>{t.verdict === "passed" ? "Passed" : t.verdict === "running" ? "Running" : "Did not pass"}</span>: {t.name}. {t.said}</li>
               ))}
             </ul>
-          </div>
+            <p className="mt-1 text-xs text-muted">Every prediction-market test, including the ones that failed, is on the Record tab under "Do we have an edge?".</p>
+          </div>}
           <div>
             <div role="group" aria-label="Subject" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
               <button type="button" aria-pressed={!subject} onClick={() => { setSubject(""); setOffset(0); }} className={chip(!subject)}>All <span className="ml-1 font-mono text-xs opacity-70">{allN.toLocaleString("en-US")}</span></button>
@@ -422,9 +500,33 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
               ))}
             </div>
           </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex min-w-0 flex-1 flex-col text-xs text-muted sm:max-w-xs">
+              Search
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Words in the question or outcome" className="mt-0.5 min-h-11 rounded-md border border-border bg-bg px-3 text-sm text-fg" />
+            </label>
+            <label className="flex flex-col text-xs text-muted">
+              Closes within
+              <select value={within} onChange={(e) => { setWithin(Number(e.target.value)); setOffset(0); }} className="mt-0.5 min-h-11 rounded-md border border-border bg-bg px-2 text-sm text-fg">
+                {WITHIN_HOURS.map((h) => <option key={h} value={h}>{h === 0 ? "any time" : h < 48 ? `${h} hours` : `${h / 24} days`}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col text-xs text-muted">
+              Traded in 24h
+              <select value={minDollars} onChange={(e) => { setMinDollars(Number(e.target.value)); setOffset(0); }} className="mt-0.5 min-h-11 rounded-md border border-border bg-bg px-2 text-sm text-fg">
+                {MIN_DOLLARS.map((d) => <option key={d} value={d}>{d === 0 ? "any amount" : `${usd(d)} or more`}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col text-xs text-muted">
+              Order
+              <select value={sort} onChange={(e) => { setSort(e.target.value); setOffset(0); }} className="mt-0.5 min-h-11 rounded-md border border-border bg-bg px-2 text-sm text-fg">
+                {SORTS.map((o) => <option key={o} value={o}>{SORT_NAMES[o]}</option>)}
+              </select>
+            </label>
+          </div>
           <div className="rounded-xl border border-border">
             <p className="border-b border-border px-3 py-2 text-sm text-muted sm:px-4" aria-live="polite">
-              {subject || "Every subject"}{filter ? ` · ${FILTER_NAMES[filter]}` : ""} · {board.total.toLocaleString("en-US")} open markets, most traded first
+              {subject || "Every subject"}{filter ? ` · ${FILTER_NAMES[filter]}` : ""}{board.query.q ? ` · "${board.query.q}"` : ""} · showing {board.total ? `${(board.offset + 1).toLocaleString("en-US")}–${(board.offset + board.rows.length).toLocaleString("en-US")}` : "0"} of {board.total.toLocaleString("en-US")} open markets, {SORT_NAMES[(SORTS as readonly string[]).includes(board.query.sort) ? (board.query.sort as (typeof SORTS)[number]) : "volume"].toLowerCase()} first
             </p>
             {board.rows.length ? (
               <ul className="divide-y divide-border">
@@ -435,17 +537,17 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
             ) : (
               <p className="px-4 py-3 text-sm text-muted">– No open market here passes this filter.</p>
             )}
-            {board.total > 30 && (
+            {board.total > board.pageSize && (
               <div className="flex items-center justify-between gap-2 border-t border-border px-4 py-1 text-sm text-muted">
-                <span>{board.offset + 1}–{Math.min(board.offset + 30, board.total)} of {board.total.toLocaleString("en-US")}</span>
+                <span>{(board.offset + 1).toLocaleString("en-US")}–{Math.min(board.offset + board.pageSize, board.total).toLocaleString("en-US")} of {board.total.toLocaleString("en-US")}</span>
                 <span className="flex gap-3">
-                  <button type="button" disabled={board.offset === 0} onClick={() => setOffset(Math.max(0, board.offset - 30))} className="min-h-11 px-2 text-primary disabled:text-muted">← Earlier</button>
-                  <button type="button" disabled={board.offset + 30 >= board.total || board.offset >= 1970} onClick={() => setOffset(board.offset + 30)} className="min-h-11 px-2 text-primary disabled:text-muted">More →</button>
+                  <button type="button" disabled={board.offset === 0} onClick={() => setOffset(Math.max(0, board.offset - board.pageSize))} className="min-h-11 px-2 text-primary disabled:text-muted">← Earlier</button>
+                  <button type="button" disabled={board.offset + board.pageSize >= board.total} onClick={() => setOffset(board.offset + board.pageSize)} className="min-h-11 px-2 text-primary disabled:text-muted">More →</button>
                 </span>
               </div>
             )}
           </div>
-          <ResolvedFold venue={venue} />
+          {venue !== "both" && <ResolvedFold venue={venue} />}
           {venue === "polymarket" && <BigTradesFold />}
           <Fold inset className="mt-3" summary="How this board works" hint="where each figure comes from">
             <div className="space-y-2 text-xs text-muted">
@@ -453,11 +555,14 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" }) {
               <p>Biggest movers: the day's move by {name}'s own figure, at least {board.rule.moverMin * 100} points, on at least ${board.rule.moverMinDollars} of trading, leaving out questions all but decided (3¢ or less, 97¢ or more); the hour's move is Polymarket's own figure (Kalshi gives none). Newly listed: opened for trading in the last {board.rule.newHours} hours. Filters: closing within {board.rule.closingHours} hours; a spread of {board.rule.maxSpread * 100}¢ or less; ${board.rule.minDollarsDay.toLocaleString("en-US")} or more traded in a day; a market on the other exchange whose question and outcome match word for word; a site model (an outside source wrote a chance for it in the last 2 days, tested or not).</p>
               <p>Spread after fees is buying one Yes at the ask and selling it back at the bid with a one-contract taker fee each way. The gap to the other exchange holds both sides at the asking prices with a fee on each leg; the two exchanges' rules may differ, so a gap may not be the same bet.</p>
               <p>"Markets at this price came true N in 100" is descriptive: {venue === "kalshi" ? "the archive calibration atlas (register 2026-12-02-archive-calibration-atlas), Kalshi markets priced a day before close, every subject pooled" : "the site's accuracy audit (register 2026-12-01-accuracy-audit), Polymarket questions priced a day before close"}. It is shown as context and used in no score.</p>
+              <p>Search keeps markets whose question, outcome, category or id hold every word typed. "Closes within" and "Traded in 24h" narrow the list; paging reaches every market they keep. The gap after fees is holding Yes on one exchange and No on the other at the asking prices with a one-contract taker fee on each leg; the match is word for word on question and outcome, and the two exchanges' settlement rules are not compared.</p>
+              <p>"Site's bell curve" appears only on Bitcoin, Ether and S&P 500 price-ladder questions: the chance that the price ends inside the question's band, from the last price and its last 60 days' daily swing (coins spread over 24 hours, the S&P 500 over its trading sessions), with no drift. The same curve, from the site's own data a day before the close, was tested against Kalshi's price on {pmPriceLadder.arms.reduce((n, a) => n + a.rows, 0).toLocaleString("en-US")} past questions (register {pmPriceLadder.registerId}); its chip is that test's verdict. {pmPriceLadder.headline} It is shown as context only and never as a pick.</p>
               <p>The board reads {board.read.toLocaleString("en-US")} stored markets{board.capped ? ", the most traded (the cap); quieter ones are in the full list below" : ""}. Nothing here places an order, sizes a stake or advises anyone.</p>
             </div>
           </Fold>
         </div>
       )}
     </Panel>
+    </LadderContext.Provider>
   );
 }

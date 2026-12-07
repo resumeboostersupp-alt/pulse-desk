@@ -359,7 +359,7 @@ export function sentimentEvents(today: SentimentLists | null, before: SentimentL
 export function mergeEvents(groups: ReadonlyArray<readonly AlertEvent[]>, cap = 400): AlertEvent[] {
   const seen = new Set<string>();
   const out: AlertEvent[] = [];
-  for (const g of groups) for (const e of g) if (!seen.has(e.id)) (seen.add(e.id), out.push(e));
+  for (const g of groups) for (const e of g) if (!seen.has(e.id)) { seen.add(e.id); out.push(e); }
   return out.slice(0, cap);
 }
 

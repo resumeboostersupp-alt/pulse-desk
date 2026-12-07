@@ -292,7 +292,7 @@ export type CurveRow = { date: string; m3: number | null; y2: number | null; y10
 /** The 3-month, 2-year and 10-year columns of a Treasury par-yield CSV, oldest first; null when it is not that file. */
 export function parseCurveCsv(csv: unknown): CurveRow[] | null {
   if (typeof csv !== "string" || /^\s*</.test(csv)) return null;
-  const lines = csv.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return null;
   const head = lines[0].split(",").map((h) => h.replace(/"/g, "").trim());
   if (head[0] !== "Date") return null;
@@ -419,7 +419,7 @@ export function parseSnb(csv: unknown): RateRead | null {
 /** Norges Bank SDMX CSV (semicolon; TIME_PERIOD and OBS_VALUE columns): the newest key policy rate. */
 export function parseNorges(csv: unknown): RateRead | null {
   if (typeof csv !== "string") return null;
-  const lines = csv.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return null;
   const head = lines[0].split(";");
   const ti = head.indexOf("TIME_PERIOD");
@@ -448,7 +448,7 @@ const MON: Record<string, string> = { Jan: "01", Feb: "02", Mar: "03", Apr: "04"
 /** RBA table F1 CSV: the newest row with a "Cash Rate Target" figure (dates "03-Dec-2026"). */
 export function parseRba(csv: unknown): RateRead | null {
   if (typeof csv !== "string") return null;
-  const lines = csv.replace(/^﻿/, "").split(/\r?\n/);
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/);
   const title = lines.find((l) => l.startsWith("Title,"));
   if (!title) return null;
   const col = title.split(",").indexOf("Cash Rate Target");

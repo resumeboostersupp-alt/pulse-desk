@@ -11,7 +11,7 @@ const chartUrl = (s: string) => `https://query1.finance.yahoo.com/v8/finance/cha
 export type NewsQuotes = { bars: Record<string, Bar[]> };
 
 export function loadNewsQuotes(symbols: string[], deps: FeedDeps = {}): Promise<FeedView<NewsQuotes>> {
-  const list = [...new Set(symbols.map((s) => String(s).toUpperCase()).filter((s) => /^[A-Z0-9^=.\-]{1,12}$/.test(s)))].slice(0, 10);
+  const list = [...new Set(symbols.map((s) => String(s).toUpperCase()).filter((s) => /^[A-Z0-9^=.-]{1,12}$/.test(s)))].slice(0, 10);
   return safeFeed(loadFeed<NewsQuotes>({
     key: "feed:news-moves", source: "Yahoo Finance (15-minute prices)", refreshMs: 30 * MIN, budgetMs: 12000,
     off: list.length ? null : "No headline names a quoted company or market just now, so no price is read.",

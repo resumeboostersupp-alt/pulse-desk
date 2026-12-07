@@ -3,6 +3,12 @@ import type { Quote } from "@/lib/market.functions";
 import type { ExtraRow } from "@/lib/tab-extras.functions";
 import { countText, levelText, pctText } from "@/lib/tab-extras";
 import { ReadAt } from "@/components/ui/read-at";
+import { useSavedView } from "@/components/tabs-upgrade";
+import { sortBy } from "@/lib/tabs-upgrade";
+
+/** The columns the extra tables sort on (tabs upgrade 2026-12-07); "group" keeps the board's order within each group. */
+const EXTRA_SORTS = ["group", "symbol", "price", "d1", "w1", "m1", "y1"] as const;
+type ExtraSort = (typeof EXTRA_SORTS)[number];
 
 /** The board's rows of one kind, as the server batch takes them; a stable key so a price tick does not re-ask. */
 export function useBoardItems(board: Quote[] | null | undefined, kind: Quote["kind"]) {
@@ -61,26 +67,51 @@ function Cot({ row }: { row: ExtraRow }) {
 }
 
 /** The change and range table, one block per group. `extra` adds columns per row (the rate gap on the Currencies tab). */
-export function ExtraTable({ rows, groups, extra, hideCot = false }: { rows: ExtraRow[]; groups: string[]; extra?: { head: string; cell: (row: ExtraRow) => ReactNode } | Array<{ head: string; cell: (row: ExtraRow) => ReactNode }>; hideCot?: boolean }) {
+export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra", onOpen }: { rows: ExtraRow[]; groups: string[]; extra?: { head: string; cell: (row: ExtraRow) => ReactNode } | Array<{ head: string; cell: (row: ExtraRow) => ReactNode }>; hideCot?: boolean; /** The saved-view name for this table's sort. */ name?: string; /** Opens a row's market on the Chart. */ onOpen?: (row: ExtraRow) => void }) {
   const extras = extra == null ? [] : Array.isArray(extra) ? extra : [extra];
   const span = 7 + (hideCot ? 0 : 1) + extras.length;
   const [find, setFind] = useState("");
   const q = find.trim().toUpperCase();
-  const shown = rows.filter((r) => !q || r.symbol.toUpperCase().includes(q) || r.name.toUpperCase().includes(q));
+  const { view, sortOn } = useSavedView<ExtraSort>(`extra:${name}`, EXTRA_SORTS, { key: "group", dir: "asc" });
+  const found = rows.filter((r) => !q || r.symbol.toUpperCase().includes(q) || r.name.toUpperCase().includes(q));
+  // Sorted within each group; missing figures go last whichever way.
+  const shown = view.key === "group" ? found : sortBy(found, (r) => (view.key === "symbol" ? r.symbol : view.key === "group" ? null : r.changes[view.key]), view.dir);
   const present = groups.filter((g) => shown.some((r) => r.group === g));
+  const head = (id: ExtraSort, label: string, right = true) => {
+    const on = view.key === id;
+    return (
+      <th key={id} className={`py-1.5 pr-3 font-medium ${right ? "text-right" : ""}`} aria-sort={on ? (view.dir === "asc" ? "ascending" : "descending") : "none"}>
+        <button type="button" onClick={() => sortOn(id, id === "symbol" ? "asc" : "desc")} className={`hover:text-fg ${on ? "text-primary" : ""}`} title="Sort by this column; again to flip">
+          {label}
+          {on ? (view.dir === "asc" ? " ↑" : " ↓") : ""}
+        </button>
+      </th>
+    );
+  };
   return (
     <>
-      {rows.length > 8 && <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find, e.g. gold" aria-label="Find a market" className="mt-3 w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />}
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {rows.length > 8 && <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Find, e.g. gold" aria-label="Find a market" className="w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />}
+        <span className="text-xs text-muted">
+          {q ? `${shown.length} of ${rows.length} markets match` : `All ${rows.length} markets`}
+          {view.key !== "group" && (
+            <>
+              {" · "}
+              <button type="button" className="text-primary hover:underline" onClick={() => sortOn("group", "asc")}>back to the board&apos;s order</button>
+            </>
+          )}
+        </span>
+      </div>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th className="py-1.5 pr-3 font-medium">Market</th>
-              <th className="py-1.5 pr-3 text-right font-medium">Last close</th>
-              <th className="py-1.5 pr-3 text-right font-medium">1 day</th>
-              <th className="py-1.5 pr-3 text-right font-medium">1 week</th>
-              <th className="py-1.5 pr-3 text-right font-medium">1 month</th>
-              <th className="py-1.5 pr-3 text-right font-medium">1 year</th>
+              {head("symbol", "Market", false)}
+              {head("price", "Last close")}
+              {head("d1", "1 day")}
+              {head("w1", "1 week")}
+              {head("m1", "1 month")}
+              {head("y1", "1 year")}
               <th className="py-1.5 pr-3 font-medium">Place in 52 weeks</th>
               {!hideCot && <th className="py-1.5 pr-3 font-medium">Large speculators, net</th>}
               {extras.map((e) => (
@@ -98,7 +129,15 @@ export function ExtraTable({ rows, groups, extra, hideCot = false }: { rows: Ext
               {shown.filter((r) => r.group === g).map((r) => (
                 <tr key={r.feed} className="border-b border-border/60">
                   <td className="py-1.5 pr-3">
-                    <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
+                    {onOpen ? (
+                      <button type="button" onClick={() => onOpen(r)} className="text-left hover:text-primary" title={`Open ${r.symbol} on the Chart`}>
+                        <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
+                      </button>
+                    ) : (
+                      <>
+                        <span className="font-medium">{r.symbol}</span> <span className="text-xs text-muted">{r.name}</span>
+                      </>
+                    )}
                   </td>
                   <td className="py-1.5 pr-3 text-right font-mono">{levelText(r.changes.price)}</td>
                   {[r.changes.d1, r.changes.w1, r.changes.m1, r.changes.y1].map((x, i) => (
@@ -115,7 +154,12 @@ export function ExtraTable({ rows, groups, extra, hideCot = false }: { rows: Ext
           ))}
         </table>
       </div>
-      {q && !shown.length && <p className="mt-2 text-sm text-muted">Nothing matches “{find.trim()}”.</p>}
+      {q && !shown.length && (
+        <p className="mt-2 text-sm text-muted">
+          Nothing matches “{find.trim()}”.{" "}
+          <button type="button" className="text-primary hover:underline" onClick={() => setFind("")}>Clear</button>
+        </p>
+      )}
     </>
   );
 }

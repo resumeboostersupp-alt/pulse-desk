@@ -3,7 +3,7 @@ import type { FlowView, StockFlowView } from "@/lib/options-flow.server";
 import type { CryptoTrade } from "@/lib/options-flow";
 import type { FeedView } from "@/lib/feed-cache.server";
 
-export type { FlowView, StockFlowView, FlowRow, TodayCache, TodayEntry, FlowQuality, FlowTallyView, SymStore } from "@/lib/options-flow.server";
+export type { FlowView, FlowContext, StockFlowView, FlowRow, TodayCache, TodayEntry, FlowQuality, FlowTallyView, SymStore } from "@/lib/options-flow.server";
 
 /** The Options tab's "Big and unusual calls today" table, from three stored values. Null when the database did not answer. */
 export const loadOptionsFlow = createServerFn({ method: "GET" }).handler(async (): Promise<FlowView | null> => {
