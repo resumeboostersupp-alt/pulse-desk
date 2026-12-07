@@ -1,4 +1,5 @@
 import { Fold } from "@/components/ui/fold";
+import { AnswerLine } from "@/components/ui/answer-line";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCompanyNews, type CompanyNews } from "@/lib/market.functions";
@@ -76,7 +77,7 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
           {week && month
             ? large
               ? ` Among large stocks, of ${week.n.toLocaleString()} ${up ? "jumps" : "drops"} like this, ${share(week.rate)} still held at least half the move a week later and ${share(month.rate)} a month later.`
-              : ` The history rates were measured on large stocks only (${volumeResults.names} of the 400 largest on the list); this one is smaller, so they are not shown for it.`
+              : " A smaller company: the history rates (large stocks only) do not describe it."
             : ""}
         </p>
         {kinds.length > 0 && (
@@ -153,8 +154,28 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
     const pooled = (id: string) => keptRate(id, 5)?.rate ?? 0;
     return Math.abs(pooled("up-strong") - pooled("up-faded")) >= 0.05;
   })();
+  // The lead (tabs upgrade 2026-12-07): how many, which way, the biggest, and what the history test says.
+  const ups = allRows.filter((r) => r.ret1 >= 0).length;
+  const biggest = [...allRows].sort((a, b) => b.volumeRatio - a.volumeRatio)[0];
   return (
     <div className="space-y-4">
+      {result?.day && (
+        <AnswerLine
+          trust={carries ? "passed" : "no edge"}
+          sentence={
+            biggest ? (
+              <>
+                {allRows.length} heavy-volume {allRows.length === 1 ? "day" : "days"} at the {result.day} close: {ups} up, {allRows.length - ups} down. Heaviest: {biggest.symbol} {signed(biggest.ret1)} on {Number.isFinite(biggest.volumeRatio) ? `${biggest.volumeRatio.toFixed(1)}×` : "–"} its usual volume.{" "}
+                {carries ? "Some kinds of these days were followed by a further move the same way on history; see the table below." : `On ${volumeResults.names} large stocks' history, no kind of heavy-volume day was followed by a further move the same way, so none of these says where the price goes next.`}
+              </>
+            ) : (
+              <>No stock met both tests (a move of {SPIKE_MOVE}× its usual on {SPIKE_VOLUME}× its usual volume) at the {result.day} close.</>
+            )
+          }
+          source={`The daily scan of ${result.scanned != null ? result.scanned.toLocaleString() : "–"} US stocks (Yahoo daily volume); history test on ${volumeResults.names} large stocks, ${volumeResults.from} to ${volumeResults.to}`}
+          asOf={`the ${result.day} close`}
+        />
+      )}
       <section className="rounded-xl border border-primary/40 bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Heavy-volume days{result?.day ? `, ${result.day} session` : ""}</h2>

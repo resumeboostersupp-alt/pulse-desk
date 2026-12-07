@@ -1,5 +1,7 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arrowOf } from "@/components/ui/answer-line-text";
+import { AnswerLine } from "@/components/ui/answer-line";
+import { bookLead } from "@/lib/markets-lead";
 import { PatternMatchLine, PatternThumbs } from "@/components/patterns-extra";
 import { ScreenerTable } from "@/components/screener-table";
 import { ScreenAll } from "@/components/screen-all";
@@ -296,6 +298,8 @@ export function Desk() {
   const [quoteQuery, setQuoteQuery] = useState("");
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const priorClose = useRef(new Map<string, number>());
+  /** Each non-coin row's prior close as the 15-second poll gives it (the close before the last regular session). */
+  const pollPrior = useRef(new Map<string, number>());
   const liveTicks = useRef(new Map<string, { price: number; asOf: number }>());
   const [liveIds, setLiveIds] = useState<string[]>([]);
   const [socket, setSocket] = useState<"connecting" | "live" | "down">("connecting");
@@ -311,8 +315,12 @@ export function Desk() {
     const got = new Set(fresh.map((row) => row.id));
     const rows = keepMissing ? [...fresh, ...(boardRef.current ?? []).filter((row) => !got.has(row.id))].sort((a, b) => a.symbol.localeCompare(b.symbol)) : fresh;
     for (const row of rows) {
-      if (row.kind !== "crypto") continue;
       const prev = priorCloseOf(row);
+      if (row.kind !== "crypto") {
+        // The poll's own prior close, kept for after-hours ticks (see the Yahoo watch below).
+        if (prev && got.has(row.id)) pollPrior.current.set(row.id, prev);
+        continue;
+      }
       if (prev) priorClose.current.set(row.id, prev);
     }
     setBoard(rows.map((row) => {
@@ -784,7 +792,14 @@ export function Desk() {
     let flush = 0;
     const stops = [...byFeed].map(([feed, id]) => client.watch("yahoo", feed, (q) => {
       liveTicks.current.set(id, { price: q.price, asOf: q.asOf });
-      if (q.change != null && q.change > -0.999) {
+      // After the close (session 2) and overnight (3) Yahoo measures its change from the session's own close, so the
+      // board's "vs prior close" column read the after-hours move for streamed rows and the day's move for the rest
+      // (2026-12-07: AAPL showed −0.08% on Stocks and +1.04% on Live). Out of hours a streamed row keeps the poll's prior
+      // close, so every row in the column is measured from the same close.
+      const outOfHours = q.session === 2 || q.session === 3;
+      const polled = pollPrior.current.get(id);
+      if (outOfHours && polled) priorClose.current.set(id, polled);
+      else if (!outOfHours && q.change != null && q.change > -0.999) {
         const prev = q.price / (1 + q.change);
         if (Number.isFinite(prev) && prev > 0) priorClose.current.set(id, prev);
       }
@@ -922,6 +937,8 @@ export function Desk() {
   const compareSeries = useCompareBars(compare);
   const chartFlags = useMemo(() => [...newsFlags, ...profileFlags(tickerProfile)], [newsFlags, tickerProfile]);
   const seriesHere = series && selected && series.id === selected.id ? series : null;
+  /** The open market is a listed fund (Yahoo's chart answer says ETF): the company-only cards are skipped for it. */
+  const fundHere = selected?.kind === "equity" && (seriesHere?.meta?.type ?? "").toUpperCase() === "ETF";
 
   const needle = quoteQuery.trim().toLowerCase();
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
@@ -1336,7 +1353,9 @@ export function Desk() {
           <BoardTab onOpen={(symbol, name, kind) => openMarket({ id: symbol, symbol, name: name ?? symbol, kind: kind as Quote["kind"], price: 0, change: 0 })} />
         ) : tab === "report" ? (
           <Report record={record} screener={screener} nfl={nfl} checkedAt={checkedAt} />
-        ) : (
+        ) : tab === "today" ? null : (
+          // Only the Chart tab falls through to here (tabs upgrade 2026-12-07: Today used to draw the whole chart page and
+          // its 1,384-row price list under its own content, about 18,000 pixels of a page nobody asked for).
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
             <aside className="order-2 min-w-0 rounded-xl border border-border bg-surface lg:order-1">
               <p className="border-b border-border px-4 py-3 text-xs font-medium uppercase tracking-wider text-muted">
@@ -1510,12 +1529,19 @@ export function Desk() {
                       onGo={(to) => setTab(to)}
                     />
                   </div>
-                  {selected.kind === "equity" && (
+                  {/* A fund (Yahoo calls it an ETF) has no earnings, filings, insiders, analysts' targets or company
+                      dates: those cards only said "–" for it (tabs upgrade 2026-12-07), so a fund's page skips them. */}
+                  {fundHere && (
+                    <p className="mb-4 rounded-lg border border-border bg-bg px-3 py-2 text-sm text-muted">
+                      {selected.symbol} is a fund, so this page leaves out the company cards (earnings, analysts&apos; price targets, filings, insiders and company dates); its options, after-hours trading and backdrop are below. Fund type from Yahoo&apos;s chart answer.
+                    </p>
+                  )}
+                  {selected.kind === "equity" && !fundHere && (
                     <div className="mb-4">
                       <StockCatalystsCard symbol={selected.symbol} />
                     </div>
                   )}
-                  {selected.kind === "equity" && (
+                  {selected.kind === "equity" && !fundHere && (
                     <div className="mb-4">
                       <PriceTarget symbol={selected.symbol} price={headPrice} />
                     </div>
@@ -1528,9 +1554,9 @@ export function Desk() {
                       <div className="mb-4"><CoinDevCard id={selected.id} name={selected.name} /></div>
                     </>
                   ) : (
-                    <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
+                    fundHere ? null : <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
                   )}
-                  {selected.kind === "equity" && (
+                  {selected.kind === "equity" && !fundHere && (
                     <div className="mb-4">
                       <StockFactsCard symbol={selected.symbol} />
                     </div>
@@ -1556,12 +1582,16 @@ export function Desk() {
                       <Suspense fallback={null}><OptionsCardPanel symbol={selected.symbol} /></Suspense>
                       <OptionsLeanCard symbol={selected.symbol} />
                       <SentimentCard symbol={selected.symbol} />
-                      <div className="mb-4">
-                        <CompanyFundamentals symbol={selected.symbol} price={headPrice} />
-                      </div>
-                      <div className="mb-4">
-                        <InsiderFilings symbol={selected.symbol} />
-                      </div>
+                      {!fundHere && (
+                        <>
+                          <div className="mb-4">
+                            <CompanyFundamentals symbol={selected.symbol} price={headPrice} />
+                          </div>
+                          <div className="mb-4">
+                            <InsiderFilings symbol={selected.symbol} />
+                          </div>
+                        </>
+                      )}
                       <div className="mb-4">
                         <CongressLine symbol={selected.symbol} />
                       </div>
@@ -2637,6 +2667,29 @@ function PriceBook({
             {loading ? "Loading the latest print for each name…" : `${total} names. ${blurb}`}
           </p>
           {!loading && streamNote ? <p className="mt-1 max-w-3xl text-xs text-muted">{streamNote}</p> : null}
+          {!loading && (() => {
+            // The lead (tabs upgrade 2026-12-07): up against down and the biggest moves each way, from the rows as they
+            // stand. Outside crypto only rows printed within 20 hours of the newest print count, so a row still
+            // holding an older session's move does not lead.
+            const mine = allQuotes.filter((quote) => quote.kind === kind);
+            const newest = Math.max(0, ...mine.map((quote) => quote.asOf ?? 0));
+            const lead = bookLead(mine, 3, kind === "crypto" || !newest ? null : newest - 20 * 3600_000);
+            if (!lead.counted) return null;
+            const name = (quote: Quote) => (
+              <button key={quote.id} type="button" onClick={() => onOpen(quote)} className="font-mono text-primary hover:underline">
+                {quote.symbol} <span className={quote.change >= 0 ? "text-up" : "text-down"}>{pct(quote.change)}</span>
+              </button>
+            );
+            const join = (list: Quote[]) => list.map((quote, i) => <span key={quote.id}>{i ? ", " : ""}{name(quote)}</span>);
+            return (
+              <p className="mt-2 max-w-3xl text-sm">
+                {lead.up.toLocaleString("en-US")} up and {lead.down.toLocaleString("en-US")} down of {lead.counted.toLocaleString("en-US")} priced{kind === "crypto" ? " since 00:00 UTC" : " against the prior close"}.
+                {lead.top.length ? <> Biggest rises: {join(lead.top)}.</> : null}
+                {lead.bottom.length ? <> Biggest falls: {join(lead.bottom)}.</> : null}
+                <span className="block text-xs text-muted">Source: this page&apos;s live board (Yahoo{kind === "crypto" ? ", Coinbase" : ""}) · as of {checkedAt ? new Date(checkedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "–"}. What happened, not a forecast.</span>
+              </p>
+            );
+          })()}
         </div>
         <div className="flex max-w-full gap-2 overflow-x-auto">
           {sortChips.map(([key, label]) => (
@@ -2670,6 +2723,7 @@ function PriceBook({
         {showTrend && (
           <p className="mt-2 text-xs text-muted">
             {trends?.day ? `The 5- and 20-day columns are the daily scan's stored change to the ${trends.day} close, not live. Sectors are from the stock list; funds have none.` : trends?.unavailable ? "The 5- and 20-day columns need the stored scan, which did not answer; they show –." : "Reading the stored 5- and 20-day changes…"}
+            {trends?.others ? ` Rows the scan does not cover (mostly funds and Toronto listings): ${trends.others.count.toLocaleString("en-US")} filled from Yahoo Finance's daily closes${trends.others.day ? ` to the ${trends.others.day} close` : ""}, marked with a dot.${trends.others.paused ? ` ${trends.others.paused}` : ""}` : ""}
           </p>
         )}
       </Fold>
@@ -2737,7 +2791,7 @@ function PriceBook({
                       </td>
                       <td className={`px-4 py-2 text-right font-mono ${quote.change >= 0 ? "text-up" : "text-down"}`}>{quote.price > 0 ? pct(quote.change) : "–"}</td>
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret5 == null ? "text-muted" : t.ret5 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret5)}</td>}
-                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret20 == null ? "text-muted" : t.ret20 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret20)}</td>}
+                      {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret20 == null ? "text-muted" : t.ret20 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
                     </tr>
                   );
                 })}
@@ -5999,7 +6053,7 @@ function SetupFacts({ s, className = "pb-2" }: { s: Setup; className?: string })
         {s.day ? <span> Read at the close of {s.day}.</span> : null}
       </p>
       <p className="mt-1 font-mono">
-        checklist {Number.isFinite(s.score) ? s.score : "–"} of 6 · lower band {n(s.stop)} · upper band {n(s.target)} · higher five sessions later {s.upOdds != null && Number.isFinite(s.upOdds) ? `${Math.round(s.upOdds * 100)}%` : "–"}
+        checklist {Number.isFinite(s.score) ? s.score : "–"} of 6 · lower band {n(s.stop)} · upper band {n(s.target)}{s.upOdds != null && Number.isFinite(s.upOdds) ? ` · higher five sessions later ${Math.round(s.upOdds * 100)}%` : ""}
       </p>
       <p className="mt-1 flex flex-wrap gap-1 font-mono text-[11px]">
         <span className="rounded border border-border px-1">RSI {s.rsi != null && Number.isFinite(s.rsi) ? Math.round(s.rsi) : "–"}</span>
@@ -6129,6 +6183,19 @@ function Setups({
   return (
     <PatternThumbs ids={thumbIds} carried={carried}>
     <div className="space-y-4">
+      {/* The tab's lead (tabs upgrade 2026-12-07): it had no heading, and opened on the conviction box. */}
+      <div>
+        <h1 className="text-xl font-semibold">Chart patterns</h1>
+        <p className="mt-1 max-w-3xl text-sm text-muted">Which markets on the board match a pullback, a trend break or neither, read at each daily close. None of these patterns beat its own base rate when it was tested, so they describe a chart; they do not say what it does next.</p>
+      </div>
+      {setups && (
+        <AnswerLine
+          trust={[testRow("pullTarget", "B")?.verdict, testRow("breakDrop", "B")?.verdict].every((v) => v === "no edge") ? "no edge" : "untested"}
+          sentence={`${setups.length.toLocaleString("en-US")} markets scored: ${blocked.length + coinsBlocked.length} match the pullback pattern, ${(setups ?? []).filter((s) => s.stance === "exit").length} show a trend break and ${(setups ?? []).filter((s) => s.stance === "wait" && s.pattern !== "pullback").length} match neither. On names the rules were not built on, the pullback test read "${testRow("pullTarget", "B")?.verdict ?? "–"}" and the trend-break test "${testRow("breakDrop", "B")?.verdict ?? "–"}" against any day, so none of these is an up or down call.`}
+          source="The site's daily pattern scan (Yahoo Finance daily closes); tests on ten years of daily prices"
+          asOf={(() => { const d = (setups ?? []).map((s) => s.day).filter((x): x is string => !!x).sort().pop(); return d ? `the ${d} close` : null; })()}
+        />
+      )}
       <Conviction />
       <BuyStatus market={market} failed={spyFailed} blocked={blocked} onOpen={onOpen} />
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -6185,7 +6252,7 @@ function Setups({
     </div>
       <Fold summary="How to read these lists" inset>
         <p className="text-xs text-muted">
-          Under each name is what the scan stored for it. The sentence is the scan's own reason. "Checklist" is points out of 6 for trend conditions being met: 1 for a close above the 50-day average, 2 for a rising 20-day average above the 50-day, 3 for a pullback to the 20-day or 2 for a close through the prior 20-day high; for a trend break it is counted the other way round. The two bands are the last close minus 1.5 and plus 2.2 of the market's average daily moves: they show how far the price usually swings, and are not a tested stop or a price target. "Higher five sessions later" is how often this market closed higher five sessions after sitting above its 50-day average, on the later part of its own history; a dash means that rate did not clear the any-day rate, so it is not used.
+          Under each name is what the scan stored for it. The sentence is the scan's own reason. "Checklist" is points out of 6 for trend conditions being met: 1 for a close above the 50-day average, 2 for a rising 20-day average above the 50-day, 3 for a pullback to the 20-day or 2 for a close through the prior 20-day high; for a trend break it is counted the other way round. The two bands are the last close minus 1.5 and plus 2.2 of the market's average daily moves: they show how far the price usually swings, and are not a tested stop or a price target. "Higher five sessions later" is how often this market closed higher five sessions after sitting above its 50-day average, on the later part of its own history; it is left off a row when that rate did not clear the any-day rate.
         </p>
       </Fold>
       {setups && (

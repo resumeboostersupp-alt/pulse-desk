@@ -115,7 +115,7 @@ export function yahooCloses(raw: unknown): Close[] | null {
 
 const realCloses = async (feed: string): Promise<Close[] | null> => {
   try {
-    const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(feed)}?interval=1d&range=1y`, {
+    const res = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(feed)}?interval=1d&range=2y`, {
       headers: { Accept: "application/json", "User-Agent": YAHOO_UA },
       signal: AbortSignal.timeout(10_000),
     });

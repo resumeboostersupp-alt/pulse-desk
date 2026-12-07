@@ -5,6 +5,9 @@ import { loadExchangeBoard, type BoardRow, type ExchangeBoard } from "@/lib/exch
 import { nyTime } from "@/lib/feed-freshness";
 import { Fold } from "@/components/ui/fold";
 import { SectorHeatmap } from "@/components/crypto-dev";
+import { moversOf as moversFrom, PEGGED } from "@/lib/markets-lead";
+
+const moversOf = (rows: readonly BoardRow[]) => moversFrom(rows, move);
 
 const usd = (x: number | null | undefined) => {
   if (x == null) return "–";
@@ -23,13 +26,13 @@ const SORTS: Array<[Sort, string]> = [["traded", "Most traded"], ["up", "Biggest
 const WHERES: Array<[Where, string]> = [["all", "Either exchange"], ["both", "On both"], ["coinbase", "Coinbase"], ["binance", "Binance"]];
 const move = (r: BoardRow) => r.changeCoinbase ?? r.changeBinance;
 const STEP = 50;
-
 /** Every coin Coinbase and Binance trade against the dollar, side by side. Facts from the two exchanges; not a forecast. */
 export function CryptoBoard() {
   const fetchBoard = useServerFn(loadExchangeBoard);
   const [board, setBoard] = useState<ExchangeBoard | null | undefined>(undefined);
   const [sort, setSort] = useState<Sort>("traded");
   const [where, setWhere] = useState<Where>("all");
+  const [showPegged, setShowPegged] = useState(false);
   const [find, setFind] = useState("");
   const [shown, setShown] = useState(STEP);
   useEffect(() => {
@@ -48,7 +51,7 @@ export function CryptoBoard() {
   }, [fetchBoard]);
   const rows = useMemo(() => {
     const q = find.trim().toUpperCase();
-    const list = (board?.rows ?? []).filter((r) => (where === "all" ? true : where === "both" ? r.coinbase && r.binance : where === "coinbase" ? r.coinbase : r.binance)).filter((r) => !q || r.coin.includes(q));
+    const list = (board?.rows ?? []).filter((r) => (where === "all" ? true : where === "both" ? r.coinbase && r.binance : where === "coinbase" ? r.coinbase : r.binance)).filter((r) => !q || r.coin.includes(q)).filter((r) => showPegged || q || !PEGGED.has(r.coin));
     const by: Record<Sort, (a: BoardRow, b: BoardRow) => number> = {
       traded: (a, b) => (b.traded ?? 0) - (a.traded ?? 0),
       up: (a, b) => (move(b) ?? -Infinity) - (move(a) ?? -Infinity),
@@ -57,7 +60,9 @@ export function CryptoBoard() {
       name: (a, b) => a.coin.localeCompare(b.coin),
     };
     return [...list].sort(by[sort]);
-  }, [board, sort, where, find]);
+  }, [board, sort, where, find, showPegged]);
+  const pegged = (board?.rows ?? []).filter((r) => PEGGED.has(r.coin)).length;
+  const movers = useMemo(() => moversOf(board?.rows ?? []), [board]);
   const heat = useMemo(() => (board?.rows ?? []).map((r) => ({ coin: r.coin, change: move(r), traded: r.traded ?? null })), [board]);
   const hasBinance = (board?.rows ?? []).some((r) => r.binance);
   const hasCoinbase = (board?.rows ?? []).some((r) => r.coinbase);
@@ -81,11 +86,25 @@ export function CryptoBoard() {
           <p className="mt-3 text-sm">
             {board.rows.length} coins traded against the dollar in the last 24 hours: {board.counts.coinbase} on Coinbase (<span className="font-mono">{big(board.totals.coinbase)}</span> traded), {board.counts.binance} on Binance (<span className="font-mono">{big(board.totals.binance)}</span>), {board.counts.both} on both.
           </p>
+          {(movers.up || movers.down) && (
+            <p className="mt-2 text-sm">
+              Biggest 24-hour moves among the {movers.counted} coins with $1 million or more traded:{" "}
+              {movers.up && <><span className="font-mono">{movers.up.coin}</span> <span className={`font-mono ${tone(move(movers.up))}`}>{pct(move(movers.up), 1)}</span></>}
+              {movers.up && movers.down ? "; " : ""}
+              {movers.down && <><span className="font-mono">{movers.down.coin}</span> <span className={`font-mono ${tone(move(movers.down))}`}>{pct(move(movers.down), 1)}</span></>}
+              . <span className="text-xs text-muted">Coinbase where it trades the coin, else Binance; read {nyTime(Date.parse(board.at))}.</span>
+            </p>
+          )}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input value={find} onChange={(e) => { setFind(e.target.value); setShown(STEP); }} placeholder="Find a coin, e.g. SOL" aria-label="Find a coin" className="w-44 rounded-md border border-border bg-bg px-2 py-1 text-sm" />
             {SORTS.map(([k, label]) => (
               <button key={k} type="button" className={chip(sort === k)} onClick={() => { setSort(k); setShown(STEP); }}>{label}</button>
             ))}
+            {pegged > 0 && (
+              <button type="button" className={chip(showPegged)} aria-pressed={showPegged} onClick={() => { setShowPegged((on) => !on); setShown(STEP); }} title="Dollar, euro and pound coins and gold tokens, which are meant to hold a fixed price">
+                {showPegged ? "Hide" : "Show"} {pegged} fixed-price coins
+              </button>
+            )}
             <span className="text-xs text-muted">Showing {Math.min(shown, rows.length)} of {rows.length} {rows.length === board.rows.length ? "coins" : `matching (${board.rows.length} in all)`}</span>
           </div>
           <Fold summary="Filter by exchange" hint={where === "all" ? "either exchange" : WHERES.find(([k]) => k === where)?.[1]} className="mt-2 rounded-lg border border-border">

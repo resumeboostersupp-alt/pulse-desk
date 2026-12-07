@@ -34,6 +34,26 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Market pages: fixes and a one-line summary at the top of the price lists",
+    changes: [
+      { kind: "fix", text: "Today: the page no longer shows the whole Chart page and an 18,000-pixel price list under its own content." },
+      { kind: "fix", text: "Stocks: after the close, the change against the prior close no longer mixes in after-hours moves; it matches the day's move on the Live page." },
+      { kind: "data", text: "Stocks: the 5-day and 20-day columns are now filled for funds, Toronto listings and newer names the daily scan does not cover (336 of 1,132 rows were empty), from Yahoo Finance's daily closes and marked with a dot." },
+      { kind: "feature", text: "Stocks, Futures, Currencies and Crypto: a line above each price list says how many are up and down against the prior close, names the three biggest rises and falls (click to open), and gives its source and time. It describes what happened; it is not a forecast." },
+      { kind: "fix", text: "Futures: the 1-year change column was empty for every row; it now reads two years of daily closes, so most rows have it (57 of 68 on 2026-12-07)." },
+      { kind: "data", text: "Live: the breadth panel's empty \"Above 50-day\" cell now falls back to the share of stocks up over 20 sessions when the 50-day figure is missing." },
+      { kind: "fix", text: "Today's board: the breakout lists now say the radar is still reading the session (and how far it has got), or that its price source paused it, instead of \"no stored session yet\"." },
+      { kind: "fix", text: "Chart: fund pages no longer show company-only cards (analyst targets, earnings, company facts, insider filings), and the Pyth line says plainly that no tick arrives while the instrument is closed." },
+      { kind: "feature", text: "Patterns: a heading and an answer line give the day's counts and say that both pattern tests found no edge; the empty \"higher five sessions later –\" line is gone from each card." },
+      { kind: "feature", text: "Volume spikes: an answer line gives the day's spikes up and down and the heaviest one, with the history test's result; the always-empty \"Time of day\" figure was removed." },
+      { kind: "fix", text: "Currencies: the large-speculators column, filled for only 1 of 59 rows, is replaced by a line under the table naming the few figures there are." },
+      { kind: "fix", text: "The VIX gauges now refresh every 90 minutes instead of every 6 hours (the VIX read was 5 hours old after the close)." },
+      { kind: "feature", text: "Crypto: the price board hides dollar, euro and gold coins by default (one chip shows them), and a line names the biggest 24-hour rise and fall among coins with $1 million or more traded." },
+      { kind: "feature", text: "Commodities: a line above the table says how many rose and fell over the last daily close and names the biggest of each, with its source and time." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Crypto: a ranking of who is building the most",
     changes: [
       { kind: "feature", text: "The Crypto tab's developer section now ranks the coins by how much work goes into their public code: overall (the coding activity score), commits, people coding, work done (pull requests merged and issues closed), or fastest growing. Each line shows the coin's rank, a bar and the figures behind it, and every row of the table carries its overall rank. It ranks the code, not the price: the registered test found coding activity does not reliably call the price." },

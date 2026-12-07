@@ -48,6 +48,8 @@ export const KEEP_EVENTS = 2000;
  */
 export const STORE_KEYS = {
   radar: "breakout-radar",
+  /** The radar's reading stage (day, markets read so far, a refusal note), for the empty lists' line. */
+  radarStage: "breakout-forward-stage",
   breakoutTally: "breakout-forward-tally",
   cheapTally: "cheap-tally",
   optionsTally: "options-tally",
@@ -200,6 +202,19 @@ async function passedLine(def: SignalDef): Promise<{ line: string; caveat: strin
   return { line: "–", caveat: null };
 }
 
+/**
+ * Why a breakout list is empty before the radar has stored a session: it reads every market once a day, a few a run,
+ * and writes its list only when all are read (tabs upgrade 2026-12-07: the line used to say "no stored session yet"
+ * while the day's read was part way through, which read as broken).
+ */
+export function radarWaitNote(stageValue: unknown): string {
+  const stage = (typeof stageValue === "string" ? JSON.parse(stageValue) : stageValue) as { day?: string; cursor?: number; note?: string | null } | null | undefined;
+  if (!stage?.day) return "The Explosion radar has not stored a session yet.";
+  if (stage.note && /^refused/.test(stage.note)) return `The Explosion radar's read of the ${stage.day} session is paused: its price source ${stage.note}. The list appears once that read finishes.`;
+  const read = typeof stage.cursor === "number" && stage.cursor > 0 ? `${stage.cursor.toLocaleString("en-US")} markets read so far` : "starting";
+  return `The Explosion radar is still reading the ${stage.day} session (${read}); its list appears once every market has been read.`;
+}
+
 // ------------------------------------------------------------------ today's lists
 
 type Lists = Record<string, { firings: Firing[]; total: number | null; asOf: string | null; emptyNote: string | null; /** Every symbol named, when the page keeps only a share. */ all?: string[] }>;
@@ -265,7 +280,7 @@ async function readLists(sql: Sql, kv: Map<string, { value: unknown; at: string 
   for (const def of SIGNALS.filter((d) => d.source === "breakout")) {
     const key = `breakout:${def.arg!.rule}:${def.arg!.kind}`;
     if (!radar?.rows) {
-      lists[key] = none("The Explosion radar has no stored session yet (its first is 2026-12-07).");
+      lists[key] = none(radarWaitNote(kv.get(STORE_KEYS.radarStage)?.value));
       continue;
     }
     const hit = radar.rows.filter((r) => r.kind === def.arg!.kind && r.flags?.[def.arg!.rule!] === true);

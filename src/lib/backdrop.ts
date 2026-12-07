@@ -416,7 +416,7 @@ export const LIVE_PAIR_MS = 120_000;
 export function liveItems(a: { kind: string; symbol: string; pythCarries: boolean; pyth: LiveTick | null; venue: LiveTick | null; spot: LiveTick | null; spotName: string | null; future: number | null }): BackdropItem[] {
   const out: BackdropItem[] = [];
   if (a.pythCarries) {
-    out.push({ label: "Pyth live price", value: a.pyth ? priceText(a.pyth.price) : DASH, detail: a.pyth ? "The same instrument from Pyth Pro's stream." : "Waiting for Pyth's stream (it signs in only when the site has its key).", source: PYTH_SOURCE, url: PYTH_PAGE, asOf: a.pyth ? timeText(a.pyth.asOf) : null });
+    out.push({ label: "Pyth live price", value: a.pyth ? priceText(a.pyth.price) : DASH, detail: a.pyth ? "The same instrument from Pyth Pro's stream." : "No Pyth tick for this one since the page opened: Pyth sends a price only while the instrument trades, so outside its hours this stays –.", source: PYTH_SOURCE, url: PYTH_PAGE, asOf: a.pyth ? timeText(a.pyth.asOf) : null });
   }
   if (a.kind === "crypto" && a.pythCarries) {
     const both = a.pyth && a.venue && Math.abs(a.pyth.asOf - a.venue.asOf) <= LIVE_PAIR_MS;

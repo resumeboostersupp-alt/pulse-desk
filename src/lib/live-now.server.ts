@@ -14,7 +14,7 @@ import { FORWARD_KINDS, BASE_KIND } from "./cheap-forward.ts";
 import { HALT_KIND, reasonWords, nyClock } from "./halts.ts";
 import { PREMARKET_KEY, type PremarketScan } from "./premarket.ts";
 import { SECTORS } from "./live-top.ts";
-import { parseIntraday, parseSpark, putCallOf, squeezeStage, storedBreadth, type BreadthInput, type Intraday, type StoredBreadth } from "./live-now.ts";
+import { parseIntraday, parseSpark, putCallOf, squeezeStage, storedBreadth, up20Of, type BreadthInput, type Intraday, type StoredBreadth } from "./live-now.ts";
 import { loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 
 export const BREADTH_KEY = "live-now-breadth";
@@ -51,14 +51,15 @@ export type IntradayData = { charts: Intraday[]; sectors: Record<string, { last:
 export async function computeBreadth(sql: Sql): Promise<StoredBreadth | null> {
   const [top] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
   if (!top?.day) return null;
-  const rows = await sql<{ symbol: string; close: number; ret1: number | null; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number; today: boolean; h63: boolean | null; l63: boolean | null }>`
+  const rows = await sql<{ symbol: string; close: number; ret1: number | null; ret20: number | null; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number; today: boolean; h63: boolean | null; l63: boolean | null }>`
     with w as (
-      select symbol, day, close, ret1, high63, low63, row_number() over (partition by symbol order by day desc) as rn
+      select symbol, day, close, ret1, ret20, high63, low63, row_number() over (partition by symbol order by day desc) as rn
       from screen_days where day > ${top.day}::date - 366 and day <= ${top.day}::date
     )
     select symbol,
       max(close) filter (where rn = 1) as close,
       max(ret1) filter (where rn = 1 and day = ${top.day}::date) as ret1,
+      max(ret20) filter (where rn = 1 and day = ${top.day}::date) as ret20,
       avg(close) filter (where rn <= 50) as ma50,
       (count(*) filter (where rn <= 50))::int as n50,
       max(close) filter (where rn > 1) as hi,
@@ -69,7 +70,7 @@ export async function computeBreadth(sql: Sql): Promise<StoredBreadth | null> {
       bool_or(rn = 1 and low63) as l63
     from w group by symbol`;
   const inputs: BreadthInput[] = rows.filter((r) => r.today).map((r) => ({ symbol: r.symbol, close: Number(r.close), ret1: r.ret1 == null ? null : Number(r.ret1), ma50: r.ma50 == null ? null : Number(r.ma50), n50: Number(r.n50), hi: r.hi == null ? null : Number(r.hi), lo: r.lo == null ? null : Number(r.lo), n: Number(r.n) }));
-  const out = storedBreadth(top.day, inputs);
+  const out = { ...storedBreadth(top.day, inputs), ...up20Of(rows.filter((r) => r.today).map((r) => (r.ret20 == null ? null : Number(r.ret20)))) };
   // screen_days keeps only the last few sessions per stock, so a year is rarely there: fall back to the scan's own
   // 63-session high/low flags for the same session and say so.
   if (out.counted52 === 0) {

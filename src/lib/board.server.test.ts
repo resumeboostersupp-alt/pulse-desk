@@ -177,6 +177,7 @@ test("an empty database gives an empty board, dashes and notes, never a throw", 
 
 test("the store keys match the modules that own them", () => {
   assert.equal(STORE_KEYS.radar, breakoutServer.RADAR_KEY);
+  assert.equal(STORE_KEYS.radarStage, breakoutServer.STAGE_KEY);
   assert.equal(STORE_KEYS.breakoutTally, breakoutServer.TALLY_KEY);
   assert.equal(STORE_KEYS.sentimentToday, sentimentServer.TODAY_KEY);
   assert.equal(STORE_KEYS.sentimentTally, sentimentServer.TALLY_KEY);

@@ -5,7 +5,7 @@
 //
 // NEW READS (2026-12-07; each host's robots.txt and terms checked first, see SOURCE_DECISIONS):
 //   feed:sentiment-vix        Yahoo daily closes of ^VIX ^VIX3M ^VIX9D ^SKEW ^VVIX for 4 years (query1.finance.yahoo.com,
-//                             the host the site already reads for charts): 5 requests, every 6 hours.
+//                             the host the site already reads for charts): 5 requests, every 90 minutes.
 //   feed:sentiment-sce        New York Fed Survey of Consumer Expectations workbook (www.newyorkfed.org, already read for
 //                             the Nowcast): one 1.3 MB request a day at most; only the "Stock Prices" sheet is kept.
 //   feed:sentiment-mastodon   mastodon.social public tag timelines: counts of posts in the last 24 hours for a fixed tag
@@ -45,7 +45,9 @@ export const yahooDailyUrl = (sym: string, now: number) => `https://query1.finan
 export function loadVixFamily(deps: FeedDeps = {}): Promise<FeedView<VixFamily>> {
   const now = deps.now ?? Date.now();
   return loadFeed<VixFamily>({
-    key: "feed:sentiment-vix", source: "Yahoo Finance (Cboe indexes)", refreshMs: 6 * HOUR, budgetMs: 20_000,
+    // Every 90 minutes (was 6 hours; tabs upgrade 2026-12-07): at 5:40 PM ET the gauges still showed a 12:40 PM read
+    // as the day's VIX. Five requests a read to the host the site already reads for charts.
+    key: "feed:sentiment-vix", source: "Yahoo Finance (Cboe indexes)", refreshMs: 90 * MIN, budgetMs: 20_000,
     read: async (get) => {
       const out = {} as VixFamily;
       for (const s of VIX_SYMBOLS) out[s] = parseYahooCloses(await get(yahooDailyUrl(s, now), { headers: { "User-Agent": MOZ } }));

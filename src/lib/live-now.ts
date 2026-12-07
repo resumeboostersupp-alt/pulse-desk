@@ -149,7 +149,17 @@ export function rotation(sectors: ReadonlyArray<{ id: string; label: string; tod
 
 /** One stock's last stored sessions, newest first in `closes`, for the stored breadth. */
 export type BreadthInput = { symbol: string; ret1: number | null; close: number; ma50: number | null; n50: number; hi: number | null; lo: number | null; n: number };
-export type StoredBreadth = { day: string; stocks: number; up: number; down: number; flat: number; above50: number | null; counted50: number; highs: number; lows: number; counted52: number; /** "252" = a year of stored closes; "63" = the scan's 63-session flags. */ highWindow?: "252" | "63" };
+export type StoredBreadth = { day: string; stocks: number; up: number; down: number; flat: number; above50: number | null; counted50: number; highs: number; lows: number; counted52: number; /** "252" = a year of stored closes; "63" = the scan's 63-session flags. */ highWindow?: "252" | "63"; /** Share of the session's stocks up over the scan's 20 sessions (its stored ret20), and how many had one. */ up20?: number | null; counted20?: number };
+
+/**
+ * The share of stocks up over the last 20 sessions, from the scan's stored 20-session change (screen_days.ret20).
+ * screen_days keeps only a few sessions per stock, so the share above a 50-session average cannot be worked out there
+ * (tabs upgrade 2026-12-07: that cell had said "–" since it was added); this is the breadth figure the store can give.
+ */
+export function up20Of(ret20: ReadonlyArray<number | null>): { up20: number | null; counted20: number } {
+  const ok = ret20.filter((x): x is number => x != null && Number.isFinite(x));
+  return { up20: ok.length ? ok.filter((x) => x > 0).length / ok.length : null, counted20: ok.length };
+}
 
 /**
  * Breadth on the site's stored universe for the last stored session: advancers and decliners by that day's return, the

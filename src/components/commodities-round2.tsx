@@ -6,6 +6,7 @@ import { useStreamPrice } from "@/lib/use-stream-price";
 import type { CommoditiesView } from "@/lib/commodities.functions";
 import type { CommodityDef } from "@/lib/outside/commodities";
 import { DASH, pctText } from "@/lib/commodity-reads";
+import { dayLead } from "@/lib/markets-lead";
 import { basis, columnMax, frontContract, gasDemandWords, heatLevel, outlookTally, overviewRows, sortRows, type OverviewRow, type SortKey } from "@/lib/commodity-overview";
 import { easternWhen, nextReleases } from "@/lib/commodity-calendar";
 import { FAO_CREDIT, FAO_PAGE, PINK_CREDIT, PINK_PAGE, monthWords, type WorldSeries } from "@/lib/outside/world-prices";
@@ -64,6 +65,20 @@ function Cell({ r, k, max, centre }: { r: OverviewRow; k: Exclude<SortKey, "name
   return <td className={`whitespace-nowrap px-2 py-1 text-right font-mono ${heat}`}>{body}</td>;
 }
 
+/** The day in one line (tabs upgrade 2026-12-07); the counting is dayLead in markets-lead.ts. */
+function DayLead({ rows, readAt }: { rows: OverviewRow[]; readAt: string | null }) {
+  const d = dayLead(rows);
+  if (!d.up && !d.down) return null;
+  return (
+    <p className="mt-1 text-sm">
+      Over the last daily close: {d.up} of {rows.length} up, {d.down} down.
+      {d.top ? <> Biggest rise: {d.top.name} <span className={`font-mono ${tone(d.top.d1)}`}>{pctText(d.top.d1)}</span>.</> : null}
+      {d.bottom ? <> Biggest fall: {d.bottom.name} <span className={`font-mono ${tone(d.bottom.d1)}`}>{pctText(d.bottom.d1)}</span>.</> : null}
+      <span className="block text-xs text-muted">Source: Yahoo Finance daily closes of each front-month future · as of {when(readAt)}. A description, not a forecast.</span>
+    </p>
+  );
+}
+
 /** One sortable table of every commodity; a row click scrolls to its card. */
 export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: (id: string) => void }) {
   const now = Date.parse(v.at) || Date.now();
@@ -83,6 +98,7 @@ export function CommodityOverview({ v, onPick }: { v: CommoditiesView; onPick?: 
   return (
     <section className="rounded-xl border border-border bg-surface p-3">
       <h3 className="text-sm font-medium">Every market at a glance</h3>
+      <DayLead rows={rows} readAt={v.prices.readAt} />
       <p className="text-xs text-muted">
         Click a heading to sort, a row to jump to its card. Colour shows each column&apos;s biggest moves (green up, red down). Prices follow the live stream while a market trades; the changes are from daily closes.
       </p>

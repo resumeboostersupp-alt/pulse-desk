@@ -280,7 +280,7 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
       line={<>Live breadth from the monitor's stocks; stored breadth {sb ? `for ${sb.day}, worked out ${stamp(Date.parse(sb.at), now)}` : "–"}.</>}
       method={
         <>
-          <p>Live advancers and decliners: every stock the monitor below carries with a price, by its day change on the live feed. Stored breadth: the site's screened universe (table screen_days) for its last stored session: up and down by that day's return, the share closing above its own 50-session average (stocks with 50 sessions only), and new 52-week closing highs and lows (a close above or below every close in the year before; stocks with at least 240 earlier sessions). A split can show as a false new low. Worked out at most once an hour.</p>
+          <p>Live advancers and decliners: every stock the monitor below carries with a price, by its day change on the live feed. Stored breadth: the site's screened universe (table screen_days) for its last stored session: up and down by that day's return, the share closing above its own 50-session average (stocks with 50 sessions only; the store keeps only a few sessions per stock, so where none has 50 the cell shows the share up over the scan's stored 20-session change instead), and new 52-week closing highs and lows (a close above or below every close in the year before; stocks with at least 240 earlier sessions). A split can show as a false new low. Worked out at most once an hour.</p>
           <p>VIX against VIX3M: both from Yahoo's stream. Under 1 is the usual shape (3-month fear above 30-day); over 1 means near-term fear is higher. Put/call: puts against calls by estimated premium and by volume, summed over the option chains the options-flow collector read today (about 60 stocks), not the whole market.</p>
           <p>Sector rotation: each Select Sector SPDR fund's change minus SPY's, today (live) and over five sessions (daily closes from Yahoo's charts, kept five minutes). Context only; none of it is a tested signal.</p>
         </>
@@ -289,7 +289,9 @@ function Internals({ now, data, universe, prices }: { now: number; data: LiveNow
       <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
         {cell("Advancers / decliners (live)", lb.counted ? `${lb.up} / ${lb.down}` : "–", lb.counted ? `${p2(lb.shareUp, 0).replace("+", "")} up of ${lb.counted}` : "no prices yet")}
         {cell("Advancers / decliners (stored)", sb ? `${sb.up} / ${sb.down}` : "–", sb ? `${sb.stocks} stocks, ${sb.day}` : "–")}
-        {cell("Above 50-day average", sb?.above50 != null ? `${(sb.above50 * 100).toFixed(0)}%` : "–", sb ? (sb.counted50 ? `of ${sb.counted50} stocks` : "needs 50 stored sessions per stock; not kept yet") : "–")}
+        {sb?.above50 == null && sb?.up20 != null
+          ? cell("Up over 20 sessions", `${(sb.up20 * 100).toFixed(0)}%`, `of ${sb.counted20 ?? 0} stocks, to ${sb.day}`)
+          : cell("Above 50-day average", sb?.above50 != null ? `${(sb.above50 * 100).toFixed(0)}%` : "–", sb ? (sb.counted50 ? `of ${sb.counted50} stocks` : "needs 50 stored sessions per stock; not kept yet") : "–")}
         {sb?.highWindow === "63"
           ? cell("New 3-month highs / lows", `${sb.highs} / ${sb.lows}`, `of ${sb.counted52} stocks, 63-session closes (a year is not stored)`)
           : cell("New 52-week highs / lows", sb ? `${sb.highs} / ${sb.lows}` : "–", sb ? `of ${sb.counted52} with a year` : "–")}

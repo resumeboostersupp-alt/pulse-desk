@@ -59,7 +59,7 @@ function GaugeCard({ g }: { g: GaugeReading }) {
       <p className="mt-1 text-[11px] text-muted">{g.verdict.line}</p>
       <p className="mt-1 text-[11px] text-muted">
         <a href={g.page} target="_blank" rel="noreferrer noopener" className="hover:text-primary hover:underline">{g.source}</a>
-        {g.readAt ? <> · <ReadAt at={g.readAt} every={g.unit === "percent" || g.id === "umich" ? "1 day" : "6 hours"} /></> : null}
+        {g.readAt ? <> · <ReadAt at={g.readAt} every={g.unit === "percent" || g.id === "umich" ? "1 day" : ["vix", "vix-term", "vix9d-ratio", "skew", "vvix"].includes(g.id) ? "90 min" : "6 hours"} /></> : null}
         {g.note ? ` · ${g.note}` : ""}
       </p>
     </div>

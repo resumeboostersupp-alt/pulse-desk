@@ -68,8 +68,14 @@ function Cot({ row }: { row: ExtraRow }) {
 
 /** The change and range table, one block per group. `extra` adds columns per row (the rate gap on the Currencies tab). */
 export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra", onOpen }: { rows: ExtraRow[]; groups: string[]; extra?: { head: string; cell: (row: ExtraRow) => ReactNode } | Array<{ head: string; cell: (row: ExtraRow) => ReactNode }>; hideCot?: boolean; /** The saved-view name for this table's sort. */ name?: string; /** Opens a row's market on the Chart. */ onOpen?: (row: ExtraRow) => void }) {
-  const extras = extra == null ? [] : Array.isArray(extra) ? extra : [extra];
-  const span = 7 + (hideCot ? 0 : 1) + extras.length;
+  const allExtras = extra == null ? [] : Array.isArray(extra) ? extra : [extra];
+  // A column that would be nearly all "–" is left out (tabs upgrade 2026-12-07: on Currencies, 1 of 59 rows had a
+  // large-speculator figure); the few figures it had are listed under the table instead.
+  const cotRows = rows.filter((r) => r.cot);
+  const cotThin = !hideCot && cotRows.length < Math.max(3, Math.ceil(rows.length / 10));
+  const noCot = hideCot || cotThin;
+  const extras = allExtras;
+  const span = 7 + (noCot ? 0 : 1) + extras.length;
   const [find, setFind] = useState("");
   const q = find.trim().toUpperCase();
   const { view, sortOn } = useSavedView<ExtraSort>(`extra:${name}`, EXTRA_SORTS, { key: "group", dir: "asc" });
@@ -113,7 +119,7 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
               {head("m1", "1 month")}
               {head("y1", "1 year")}
               <th className="py-1.5 pr-3 font-medium">Place in 52 weeks</th>
-              {!hideCot && <th className="py-1.5 pr-3 font-medium">Large speculators, net</th>}
+              {!noCot && <th className="py-1.5 pr-3 font-medium">Large speculators, net</th>}
               {extras.map((e) => (
                 <th key={e.head} className="py-1.5 pr-3 font-medium">{e.head}</th>
               ))}
@@ -144,7 +150,7 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
                     <td key={i} className={`py-1.5 pr-3 text-right font-mono ${tone(x)}`}>{pctText(x)}</td>
                   ))}
                   <td className="py-1.5 pr-3"><Place row={r} /></td>
-                  {!hideCot && <td className="py-1.5 pr-3"><Cot row={r} /></td>}
+                  {!noCot && <td className="py-1.5 pr-3"><Cot row={r} /></td>}
                   {extras.map((e) => (
                     <td key={e.head} className="py-1.5 pr-3">{e.cell(r)}</td>
                   ))}
@@ -154,6 +160,18 @@ export function ExtraTable({ rows, groups, extra, hideCot = false, name = "extra
           ))}
         </table>
       </div>
+      {cotThin && cotRows.length > 0 && (
+        <p className="mt-2 text-xs text-muted">
+          Large speculators, net (CFTC), for the only {cotRows.length === 1 ? "market here that has" : `${cotRows.length} markets here that have`} a matching contract:{" "}
+          {cotRows.map((r, i) => (
+            <span key={r.feed}>
+              {i ? " · " : ""}
+              {r.symbol} <Cot row={r} />
+            </span>
+          ))}
+          .
+        </p>
+      )}
       {q && !shown.length && (
         <p className="mt-2 text-sm text-muted">
           Nothing matches “{find.trim()}”.{" "}

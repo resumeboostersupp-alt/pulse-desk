@@ -36,7 +36,7 @@ export function SpikeExtras({ item, follow }: { item: SpikeItem; follow: SpikeFo
   return (
     <div className="mt-2 space-y-1 text-xs">
       <p className="text-muted">
-        Relative volume: {Number.isFinite(item.volumeRatio) ? `${item.volumeRatio.toFixed(1)}×` : DASH} the average of the 20 sessions before (daily volume, Yahoo, read after the close). <span title={TIME_OF_DAY}>Time of day: {DASH}</span>
+        Relative volume: {Number.isFinite(item.volumeRatio) ? `${item.volumeRatio.toFixed(1)}×` : DASH} the average of the 20 sessions before <span title={TIME_OF_DAY}>(daily volume, Yahoo, read after the close)</span>.
       </p>
       <p className="flex flex-wrap items-center gap-1 text-muted">Known reason on the calendar: <CatalystChip symbol={item.symbol} /></p>
       {label && (

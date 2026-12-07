@@ -5,8 +5,68 @@ import { createServerFn } from "@tanstack/react-start";
 // One read of the newest stored day, kept in this server's memory for ten minutes, so a page view makes no outside
 // request and the table is not read again on every 15-second board poll.
 
-export type BoardTrend = { ret5: number | null; ret20: number | null; sec: string | null };
-export type BoardTrends = { day: string | null; rows: Record<string, BoardTrend>; unavailable: string | null };
+export type BoardTrend = { ret5: number | null; ret20: number | null; sec: string | null; /** "yahoo" when the figures are from Yahoo's daily closes (a row the scan does not cover). */ from?: "yahoo" };
+export type BoardTrends = {
+  day: string | null;
+  rows: Record<string, BoardTrend>;
+  unavailable: string | null;
+  /** The rows the scan does not cover (mostly funds), filled from Yahoo's daily closes: how many, to which close, and a pause note. */
+  others?: { count: number; day: string | null; paused: string | null };
+};
+
+// Rows the scan does not cover (tabs upgrade 2026-12-07): Yahoo's batched spark answer (query1.finance.yahoo.com, the
+// host the site already reads for charts and thumbnails), three months of daily closes, 20 symbols a request, four
+// requests at a time, kept six hours per symbol on this server. A 403/418/429/451 or an HTML answer pauses this reader
+// for the day on this server; it never switches hosts.
+const OTHER_KEEP_MS = 6 * 3600_000;
+const OTHER_MAX = 600;
+const otherKept = new Map<string, { at: number; trend: import("@/lib/fund-trends").FundTrend }>();
+let otherPausedDay: string | null = null;
+
+async function otherTrends(symbols: string[], now: number): Promise<{ trends: Map<string, import("@/lib/fund-trends").FundTrend>; paused: string | null }> {
+  const { sparkDaily, fundTrend } = await import("@/lib/fund-trends");
+  const today = new Date(now).toISOString().slice(0, 10);
+  const trends = new Map<string, import("@/lib/fund-trends").FundTrend>();
+  const want: string[] = [];
+  for (const s of symbols.slice(0, OTHER_MAX)) {
+    const hit = otherKept.get(s);
+    if (hit && now - hit.at < OTHER_KEEP_MS) trends.set(s, hit.trend);
+    else want.push(s);
+  }
+  if (otherPausedDay === today) return { trends, paused: "Yahoo refused this read today; the rest show – until tomorrow." };
+  const chunks: string[][] = [];
+  for (let i = 0; i < want.length; i += 20) chunks.push(want.slice(i, i + 20));
+  let refused: number | null = null;
+  // At most about eight seconds of reading a call; a symbol not reached is read on the next call.
+  const until = Date.now() + 8000;
+  for (let i = 0; i < chunks.length && refused == null && Date.now() < until; i += 4) {
+    await Promise.all(chunks.slice(i, i + 4).map(async (chunk) => {
+      try {
+        const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=3mo&interval=1d`, {
+          headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
+          signal: AbortSignal.timeout(6000),
+        });
+        const type = res.headers.get("content-type") ?? "";
+        if ([403, 418, 429, 451].includes(res.status) || /text\/html/i.test(type)) {
+          refused = res.status;
+          await res.body?.cancel().catch(() => undefined);
+          return;
+        }
+        if (!res.ok) return;
+        for (const [sym, closes] of sparkDaily(await res.json())) {
+          const trend = fundTrend(closes);
+          trends.set(sym, trend);
+          otherKept.set(sym, { at: now, trend });
+        }
+      } catch { /* one batch can fail; its rows show "–" */ }
+    }));
+  }
+  if (refused != null) {
+    otherPausedDay = today;
+    return { trends, paused: `Yahoo answered ${refused}; the rest show – until tomorrow.` };
+  }
+  return { trends, paused: null };
+}
 
 const KEEP_MS = 10 * 60_000;
 let kept: { at: number; day: string | null; rows: Map<string, { ret5: number | null; ret20: number | null }> } | null = null;
@@ -30,12 +90,26 @@ export const loadBoardTrends = createServerFn({ method: "POST" })
       const sectors = new Map<string, string>();
       for (const market of universe.markets) if (wanted.has(market.s)) sectors.set(market.s, market.sec);
       const out: Record<string, BoardTrend> = {};
+      const uncovered: string[] = [];
       for (const symbol of data.symbols) {
         const r = kept.rows.get(symbol);
         const sec = sectors.get(symbol) ?? null;
         if (r || sec) out[symbol] = { ret5: r?.ret5 ?? null, ret20: r?.ret20 ?? null, sec };
+        if (!r || (r.ret5 == null && r.ret20 == null)) uncovered.push(symbol);
       }
-      return { day: kept.day, rows: out, unavailable: null };
+      let others: BoardTrends["others"] = undefined;
+      if (uncovered.length) {
+        const { newestDay } = await import("@/lib/fund-trends");
+        const got = await otherTrends(uncovered, Date.now()).catch(() => ({ trends: new Map(), paused: "The Yahoo read failed." }));
+        let count = 0;
+        for (const [symbol, t] of got.trends) {
+          if (t.ret5 == null && t.ret20 == null) continue;
+          out[symbol] = { ret5: t.ret5, ret20: t.ret20, sec: out[symbol]?.sec ?? sectors.get(symbol) ?? null, from: "yahoo" };
+          count++;
+        }
+        others = { count, day: newestDay(got.trends.values()), paused: got.paused };
+      }
+      return { day: kept.day, rows: out, unavailable: null, others };
     } catch (error) {
       return { day: null, rows: {}, unavailable: error instanceof Error ? error.message : "The database did not answer." };
     }
