@@ -23,6 +23,11 @@ const weekday = (d: string) => {
 };
 const kick = (ms: number | null) => (ms == null ? "" : new Date(ms).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET");
 
+/** Fold-title status: reserve codes stay upper case (IR, PUP, NFI), game statuses read lower case ("out"). */
+export function statusWord(status: string): string {
+  return /^(ir|pup|nfi)\b/i.test(status) ? status.toUpperCase() : status.toLowerCase();
+}
+
 /** "Wed DNP · Thu Limited · Fri Full" from the days the site read the report. */
 export function trailWords(trail: TrailStep[], practice: string): string {
   const steps = trail.filter((s) => s.p);
@@ -143,7 +148,7 @@ function TeamBlock({ t }: { t: TeamInjuries }) {
     </>
   );
   const hint = sure.length || maybe.length
-    ? [sure.length ? `${sure.map((c) => `${c.starter.name} ${c.starter.status.toLowerCase()}`).join(", ")}` : "", maybe.length ? `${maybe.length} starter${maybe.length === 1 ? "" : "s"} if he sits` : ""].filter(Boolean).join("; ")
+    ? [sure.length ? `${sure.map((c) => `${c.starter.name} ${statusWord(c.starter.status)}`).join(", ")}` : "", maybe.length ? (maybe.length === 1 ? "1 starter who may sit" : `${maybe.length} starters who may sit`) : ""].filter(Boolean).join("; ")
     : `${listed.length} listed, ${t.rows.length} on the report`;
   return (
     <Fold summary={summary} hint={hint} inset className="mt-2">
