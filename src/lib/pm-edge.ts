@@ -267,11 +267,22 @@ export const feeNote = (venue: string, price: number) => feeAt(venue, price);
 /** The underlying's last price and its swing per day (standard deviation of the last 60 daily log returns). */
 export type LadderInput = { spot: number; sigmaDay: number; asOf: number | null };
 
-/** Sessions of New York stock trading (09:30-16:00 on weekdays) between two instants, in whole sessions (390 minutes each). */
+/**
+ * Sessions of New York stock trading (09:30-16:00 on weekdays) between two instants, in whole sessions (390 minutes
+ * each). Holidays are not taken out. Every whole week holds exactly five sessions; the part left over (under a week)
+ * is walked in five-minute steps. Before the math audit of 2026-12-07 anything over three days was counted as
+ * calendar days x 5/7, which spread the swing over nights and weekends and jumped at the three-day mark: Thursday
+ * 16:00 to Sunday 16:01 (one session, Friday) was counted as 2.1.
+ */
 export function sessionsBetween(from: number, to: number): number {
   if (!(to > from)) return 0;
-  // Beyond three days, weekdays are counted (5 sessions a week) instead of walking every five minutes.
-  if (to - from > 3 * 86_400_000) return ((to - from) / 86_400_000) * (5 / 7);
+  const WEEK = 7 * 86_400_000;
+  const weeks = Math.floor((to - from) / WEEK);
+  return weeks * 5 + walkedSessions(from + weeks * WEEK, to);
+}
+
+function walkedSessions(from: number, to: number): number {
+  if (!(to > from)) return 0;
   const fmt = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   let minutes = 0;
   const step = 5 * 60_000;

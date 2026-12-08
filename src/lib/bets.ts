@@ -349,7 +349,11 @@ export type SureBand = {
   /** Average cost of a share of the likelier side, and the average result per share, before fees. */
   cost: number;
   result: number;
-  /** The result in standard errors from zero. Above +2 the likelier side has paid; below -2 it has cost. */
+  /**
+   * The result in standard errors from zero, each settled bet one independent draw. Outcomes of one question (one wins,
+   * the rest lose) and bets settling on the same day are not independent, so this overstates how sure a band's result
+   * is; a standard error grouped by question would be the sound one. Read +2 or -2 as a lean, not as proof.
+   */
   t: number;
 };
 

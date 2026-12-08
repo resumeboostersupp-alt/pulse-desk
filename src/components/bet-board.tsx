@@ -251,7 +251,7 @@ function FairLine({ row }: { row: BoardRowOut }) {
   if (p == null) return null;
   const arm = pmPriceLadder.arms.find((x) => x.id === LADDER_ARM_ID[m.arm]);
   return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" title={`A bell curve from the ${LADDER_SERIES[m.arm].name} price and its last 60 days' swing, with no drift. Tested ${pmPriceLadder.registered} on ${arm?.rows ?? "–"} past Kalshi questions: ${arm?.said ?? ""}`}>
+    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted" title={`A bell curve from the ${LADDER_SERIES[m.arm].name} price and its last 60 days' swing, with no drift.${m.arm === "spx" ? "" : " The test measured the swing from the last 30 days of hourly prices; this line uses 60 daily closes, so it is close to the tested curve, not the same one."} Tested ${pmPriceLadder.registered} on ${arm?.rows ?? "–"} past Kalshi questions: ${arm?.said ?? ""}`}>
       Site's bell curve <span className="font-mono text-fg">{cents(p)}</span> vs price <span className="font-mono">{cents(row.price)}</span>
       <EdgeChip word={armWord(m.arm)} />
       <span>context only</span>

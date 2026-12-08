@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Bets and sports: a check of the arithmetic",
+    changes: [
+      { kind: "fix", text: "Other sports: in the record of how often the exchanges' favourite wins, a favourite priced at exactly 60 or 70 cents was counted in the band below (50 to 60, or 60 to 70) because of a rounding slip. It now counts in its own band. No game had been graded yet, so no figure shown changes." },
+      { kind: "fix", text: "Markets: the \"Site's bell curve\" on S&P 500 questions that close more than three days away counted nights and weekends as trading time, which made the curve too wide (Thursday's close to Sunday counted as about two sessions, not one). Trading sessions are now counted, five to a week." },
+      { kind: "fix", text: "Markets: the \"Site's bell curve\" on Bitcoin and Ether questions now says that it reads the swing from 60 daily closes, while the test it shows measured it from 30 days of hourly prices, so the line is close to the tested curve but not the same one." },
+      { kind: "fix", text: "Events pages: the note on how many disagreements are needed to tell a 55-to-45 edge from luck (620 to 780) now says it counts only the disagreements where exactly one of the two picks was right; where both were wrong, an event says nothing about which is better." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Under $10 opens with \"is the business growing?\"",
     changes: [
       { kind: "feature", text: "The Under $10 page now starts with the \"is the business growing?\" lists (revenue over eight quarters, cash runway, headlines), then the backdrop and the lists of stocks that tend to jump. Nothing in either list changed, only the order." },

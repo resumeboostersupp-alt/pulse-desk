@@ -132,7 +132,11 @@ export function pickRecord(rows: PickRow[]): PickTally[] {
   return [...out.values()].sort((a, b) => b.events - a.events);
 }
 
-/** One plain sentence for a page: who has been right more often, and how much there is to go on. */
+/**
+ * One plain sentence for a page: who has been right more often, and how much there is to go on. The 620 to 780 is the
+ * sign-test sample for 80% power to tell 55% from 50% (one-sided 5%: 615; two-sided: 782), counted on decisive
+ * disagreements only: where both picks were wrong the event says nothing about which is better.
+ */
 export function pickLine(t: PickTally | undefined): string {
   if (!t || t.events === 0) return "No event with both picks has settled yet, so there is no score to show.";
   const unit = t.group === "Props" ? "lines" : "events";
@@ -140,7 +144,7 @@ export function pickLine(t: PickTally | undefined): string {
   const rule = t.deferred > 0 ? ` On ${t.deferred.toLocaleString()} of them the pick shown as ours at the time was the crowd's; those are scored here by what our own forecast said.` : "";
   if (t.differed === 0) return `${base} The two never picked differently.${rule}`;
   const lead = t.oursRightWhenDiffered > t.crowdRightWhenDiffered ? "ours has been right more often" : t.oursRightWhenDiffered < t.crowdRightWhenDiffered ? "the crowd has been right more often" : "they are level";
-  return `${base} They picked differently ${t.differed.toLocaleString()} times: the crowd was right on ${t.crowdRightWhenDiffered.toLocaleString()} of those and ours on ${t.oursRightWhenDiffered.toLocaleString()}, so where they disagree ${lead}. About 620 to 780 such disagreements are needed to tell a 55-to-45 edge from luck.${rule}`;
+  return `${base} They picked differently ${t.differed.toLocaleString()} times: the crowd was right on ${t.crowdRightWhenDiffered.toLocaleString()} of those and ours on ${t.oursRightWhenDiffered.toLocaleString()}, so where they disagree ${lead}. About 620 to 780 disagreements where exactly one of the two was right are needed to tell a 55-to-45 edge from luck.${rule}`;
 }
 
 /** Disagreements needed on a page before our own call can be named the pick with the better record (register: 2026-12-02-our-pick-rule, amendment 2). */

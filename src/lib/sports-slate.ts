@@ -268,6 +268,12 @@ export type FavTally = {
 };
 
 const clamp = (p: number) => Math.min(0.999, Math.max(0.001, p));
+/**
+ * The 10-point band (0 = 50-60, ..., 4 = 90-100) a favourite's chance falls in. A hair is added before rounding down
+ * because (0.6 - 0.5) * 10 is 0.9999999999999998 in floating point, which put a 60-cent favourite in the 50-60 band
+ * and a 70-cent one in 60-70 (math audit 2026-12-07).
+ */
+export const favBandIndex = (favP: number) => Math.max(0, Math.min(4, Math.floor((favP - 0.5) * 10 + 1e-9)));
 const ll = (p: number, y: number) => -(y * Math.log(clamp(p)) + (1 - y) * Math.log(1 - clamp(p)));
 
 /** The record of one exchange's chances on graded rows: favourites, log loss, Brier, and 10-point bands from the priced side. */
@@ -285,7 +291,7 @@ export function favScore(graded: Array<{ p: number | null; y: number }>): FavSco
     const favP = p > 0.5 ? p : 1 - p;
     const favY = p > 0.5 ? y : 1 - y;
     favouriteWon += favY;
-    const i = Math.min(4, Math.floor((favP - 0.5) * 10));
+    const i = favBandIndex(favP);
     bands[i].n++;
     sums[i].said += favP;
     sums[i].won += favY;
@@ -342,6 +348,6 @@ export function keepFinals(kept: Record<string, { home: number; away: number }>,
 /** The band of the record that holds a favourite's chance, when it has enough graded games to quote. */
 export function bandFor(score: FavScore, favP: number): FavBand | null {
   if (!(favP >= 0.5)) return null;
-  const b = score.bands[Math.min(4, Math.floor((favP - 0.5) * 10))];
+  const b = score.bands[favBandIndex(favP)];
   return b && b.n >= FAV_BAND_MIN ? b : null;
 }
