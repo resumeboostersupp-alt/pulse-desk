@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Under $10 opens with \"is the business growing?\"",
+    changes: [
+      { kind: "feature", text: "The Under $10 page now starts with the \"is the business growing?\" lists (revenue over eight quarters, cash runway, headlines), then the backdrop and the lists of stocks that tend to jump. Nothing in either list changed, only the order." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "A calmer, more professional look across the desk",
     changes: [
       { kind: "feature", text: "A new header on every page: where you are (group, then page), the search, whether the US stock market is open (and when it next opens), how fresh the figures are or how many prices are streaming, and how many feeds loaded. Tap the feed count to see each feed. The refresh button sits at the end." },

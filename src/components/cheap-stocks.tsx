@@ -317,7 +317,7 @@ function underTenHeadline(forwardPassed: boolean, passed: boolean, scored: boole
         : "Neither rule has passed any test yet.";
 }
 
-export function CheapStocks({ live }: { live?: LivePrices }) {
+export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGrowth?: ReactNode }) {
   const fetchBoard = useServerFn(loadCheapBoard);
   const [load, setLoad] = useState<CheapLoad | null | undefined>(undefined);
   useEffect(() => {
@@ -366,6 +366,9 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
 
   return (
     <div className="space-y-4">
+      {/* Owner 2026-12-07: "is the business growing?" leads the Under $10 tab. */}
+      <CheapGrowthLists live={liveMap} load={growth} kit={kit} />
+      {afterGrowth}
       <div className="rounded-xl border border-border bg-surface p-4">
         <h2 className="text-lg font-semibold">Stocks under $10: which ones tend to jump</h2>
         <p className="mt-1 text-sm text-muted">Today's flagged US stocks from $1 to under $10. A few jump, most drift down.</p>
@@ -418,7 +421,6 @@ export function CheapStocks({ live }: { live?: LivePrices }) {
       {ctxView && <RunningFlags view={ctxView} live={liveMap} outcomes={outcomes} />}
       {ctxView && <CheapBreakoutChecklist view={ctxView} kit={kit} load={breakoutLoad} />}
       {ctxView && <ContextSources view={ctxView} />}
-      <CheapGrowthLists live={liveMap} load={growth} kit={kit} />
       {history && (
         <p className="text-xs text-muted">
           Test registered {history.registerId.slice(0, 10)} before any cheap-stock history was read. History: {history.listed.toLocaleString()} listed stocks, {history.noHistory.toLocaleString()} with no usable history; {history.source}. Run {history.generatedAt.slice(0, 10)}.

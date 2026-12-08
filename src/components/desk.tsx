@@ -1574,7 +1574,7 @@ export function Desk() {
             <div className="mt-4"><TrialsSweep2Card /></div>
           </Suspense>
         ) : tab === "cheap" ? (
-          <><BackdropStrip /><CheapStocks /><div className="mt-4"><Suspense fallback={null}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
+          <><CheapStocks afterGrowth={<BackdropStrip />} /><div className="mt-4"><Suspense fallback={null}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
             <Suspense fallback={null}><UnusualOptions /></Suspense>
