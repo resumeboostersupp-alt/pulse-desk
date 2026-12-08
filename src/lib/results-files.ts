@@ -58,6 +58,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/explosive-lifecycle-results.ts": () => import("./explosive-lifecycle-results.ts"),
   "src/lib/explosive-v3-results.ts": () => import("./explosive-v3-results.ts"),
   "src/lib/explosive-direction-results.ts": () => import("./explosive-direction-results.ts"),
+  "src/lib/explosive-direction-trend-results.ts": () => import("./explosive-direction-trend-results.ts"),
   "src/lib/breakout-results.ts": () => import("./breakout-results.ts"),
   "src/lib/nfl-game-results.ts": () => import("./nfl-game-results.ts"),
   "src/lib/options-swing-results.ts": () => import("./options-swing-results.ts"),

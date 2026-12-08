@@ -6,9 +6,9 @@ import { CongressChip } from "@/components/congress-trades";
 // context. Everything comes from the collector's "buying windows" row (src/lib/buying-windows.server.ts);
 // the live price comes from the tab's shared stream and is never stored. Not advice: no orders, no sizes.
 import { AnswerLine } from "@/components/ui/answer-line";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadBuyingWindowsView, type WindowsLoad, type WindowsStore } from "@/lib/buying-windows.functions";
+import { loadBuyingWindowsView, type WindowFacts, type WindowsLoad, type WindowsStore } from "@/lib/buying-windows.functions";
 import {
   CLOSE_WORDS,
   COST,
@@ -47,7 +47,10 @@ import {
   type Position,
   type WindowKind,
   type Zone,
+  closeReasons,
+  zoneWords,
 } from "@/lib/buying-windows";
+import { baseWords, statusLabel, whyLines, windowRecordWords, type WhyLine } from "@/lib/buying-windows-why";
 import { sessionsBetween } from "@/lib/nyse-calendar";
 import { useLivePrices } from "@/lib/use-live-prices";
 import { Panel, PanelHeader, PanelLink } from "@/components/ui/panel";
@@ -66,7 +69,8 @@ const KIND_WORDS: Record<WindowKind, string> = { stock: "Stock", fund: "Fund (ET
 const LEAN_TONE: Record<Answer["lean"], PillTone> = { up: "up", swings: "accent", none: "muted" };
 const TRUST_TONE: Record<Trust, PillTone> = { passed: "up", "no edge": "down", untested: "muted" };
 const POS_TONE: Record<Position, PillTone> = { inside: "up", "near the top": "accent", past: "muted", below: "muted" };
-const POS_WORDS: Record<Position, string> = { inside: "Inside the zone", "near the top": "Near the top of the zone", past: "Past the zone", below: "Below the zone" };
+// The bar's bands, named the same everywhere: inside (green), getting stretched (the second colour), run past, below.
+const POS_WORDS: Record<Position, string> = { inside: "Inside the window", "near the top": "Getting stretched", past: "Run past", below: "Below the zone" };
 const PAGE = 24;
 
 const money = (x: number | null | undefined) => {
@@ -120,6 +124,13 @@ function ZoneBar({ price, zone, compact = false }: { price: number | null; zone:
         <span>{money(zone.top)}</span>
         <span>{money(zone.past)}</span>
       </div>}
+      {!compact && (
+        <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted">
+          <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2 w-3 rounded-sm bg-up/35" />Inside the window: <span className="font-mono">{money(zone.low)}–{money(zone.top)}</span></span>
+          <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2 w-3 rounded-sm bg-primary/30" />Getting stretched: <span className="font-mono">{money(zone.top)}–{money(zone.past)}</span></span>
+          <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="inline-block h-2 w-3 rounded-sm border border-border" />Run past: above <span className="font-mono">{money(zone.past)}</span></span>
+        </p>
+      )}
     </div>
   );
 }
@@ -144,11 +155,11 @@ function MiniChart({ closes, zone, price, w = 160, h = 48 }: { closes: readonly 
 
 
 /** The plain answer and how far to trust it, as two pills with hovers. */
-function AnswerPills({ a }: { a: Answer }) {
+function AnswerPills({ a, e }: { a: Answer; e?: Evidence }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
       <Pill tone={LEAN_TONE[a.lean]} dot title={a.detail}>{a.head}</Pill>
-      <Pill tone={TRUST_TONE[a.trust]} title={TRUST_HOVER[a.trust]}>{TRUST_WORDS[a.trust]}</Pill>
+      <Pill tone={TRUST_TONE[a.trust]} title={`${TRUST_HOVER[a.trust]}${e ? ` Register ${e.registerId}, read through the site's test ledger.` : ""}`}>{e ? statusLabel(e) : TRUST_WORDS[a.trust]}</Pill>
     </span>
   );
 }
@@ -164,8 +175,8 @@ function EvidenceLine({ e }: { e: Evidence | undefined }) {
     <div className="text-sm">
       <p className="flex flex-wrap items-center gap-1.5">
         <span className="font-medium">{e.name}</span>
-        <TrustPill t={t} />
-        <span className="text-xs text-muted" title={`Register entry ${e.registerId}, read through the site's test ledger`}>({e.verdict})</span>
+        {/* One status only, from the ledger: a part pass says so, never "passed" beside "(passed in part)". */}
+        <Pill tone={TRUST_TONE[t]} title={`${TRUST_HOVER[t]} Register entry ${e.registerId}, read through the site's test ledger.`}>{statusLabel(e)}</Pill>
       </p>
       <p className="mt-0.5 text-muted">What the past shows: {e.plain}</p>
       {e.base && <p className="mt-0.5 text-xs text-muted">Usual for this kind: {e.base}</p>}
@@ -175,30 +186,55 @@ function EvidenceLine({ e }: { e: Evidence | undefined }) {
   );
 }
 
-function closesWhen(l: Leg): string[] {
-  const def = signalDef(l.signalId);
-  const out = [`${shortDate(l.endsOn)}, when ${def?.monthly ? "the month the rule was tested over" : "the test's horizon"} ends`, `a close above ${money(l.zone.past)} (it has run past)`];
-  if (def?.closesBelow) out.push(`a close below ${money(l.zone.low)} (the breakout has failed)`);
-  if (def?.offGrace != null) out.push(`the signal stops naming it for more than ${def.offGrace} sessions`);
-  out.push("its test stops passing on the ledger");
-  return out;
+/** Figures inside a line in the mono number style: prices, percentages, multiples and counts. */
+function Figures({ text }: { text: string }) {
+  const parts = text.split(/([+−-]?\$?\d[\d,]*(?:\.\d+)?(?:[%xBMK])?)/);
+  return <>{parts.map((p, i) => (i % 2 ? <span key={i} className="font-mono">{p}</span> : p))}</>;
 }
 
-/** "3 of 12 rose more than the 0.5% cost (usual for these stocks: 48%)" for one signal's windows so far. */
-function signalRecordWords(c: RecordCell | undefined): string {
-  if (!c || !c.opened) return "None of this signal's windows has been recorded yet.";
-  if (!c.graded) return `${c.opened} of this signal's windows recorded; none has reached its end yet, so there is no result.`;
-  const rose = c.hit != null ? Math.round(c.hit * c.graded) : null;
-  return `${c.opened} recorded, ${c.graded} ended: ${rose ?? MISSING} of ${c.graded} rose by more than the ${(COST * 100).toFixed(1)}% cost (usual for the same instruments over the same length: ${shareWords(c.base)}); ${shareWords(c.beatSpy)} beat SPY after cost. Raw results, not yet enough to judge.`;
+/** "Why it's here": five labelled lines, each from stored data with its date or source; details in a fold. */
+function WhyBlock({ lines, open, extra }: { lines: WhyLine[]; open: boolean; extra?: Partial<Record<WhyLine["key"], ReactNode>> }) {
+  return (
+    <Fold summary="Why it's here" hint="the trigger, the record, the company, the risks" open={open} className="-mx-4 sm:-mx-5">
+      <dl className="space-y-2">
+        {lines.map((l) => (
+          <div key={l.key}>
+            <dt className="text-xs font-medium text-muted">{l.label}</dt>
+            <dd className="text-sm"><Figures text={l.text} /></dd>
+            {extra?.[l.key]}
+            {l.details.length > 0 && (
+              <details className="mt-0.5 text-xs text-muted">
+                <summary className="cursor-pointer select-none">Details</summary>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                  {l.details.map((d) => (
+                    <li key={d}><Figures text={d} /></li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        ))}
+      </dl>
+      <p className="mt-2 text-xs text-muted">An explanation of why the window opened and what the stored evidence says, not a reason to buy. "Not read" means the site has no stored figure for it.</p>
+    </Fold>
+  );
 }
 
-function WindowCard({ card, today, price, store, onOpen }: { card: Card; today: string; price: number | null; store: WindowsStore; onOpen?: OpenWindow }) {
+function WindowCard({ card, today, price, store, why, first, onOpen }: { card: Card; today: string; price: number | null; store: WindowsStore; why: WindowFacts | null | undefined; first: boolean; onOpen?: OpenWindow }) {
   const evidence = store.evidence;
   const head = card.legs[0];
   const pos = positionIn(price ?? head.last, head.zone);
   const left = sessionsBetween(today, head.endsOn);
   const open = () => onOpen?.(card.symbol, card.name, WATCH_KIND[card.kind], zoneOfLeg(head));
   const a = answerOf(evidence[head.signalId]);
+  const idx = useCatalystIndex();
+  const rec = idx?.index ? idx.index.recs[card.symbol] : undefined;
+  const earnings = !idx?.index ? undefined : rec?.e ? { date: rec.e[0], confirmed: rec.e[2] === 1 } : null;
+  const lines = whyLines(
+    { leg: head, evidence: evidence[head.signalId], windowRecord: store.record?.signals[head.signalId], facts: why === undefined || why === null ? undefined : (why.facts[card.symbol] ?? null), armForward: why?.armForward[head.signalId] ?? null, earnings, today },
+    card.kind,
+  );
+  const base = baseWords(head, card.kind);
   return (
     <Panel>
       <div className="flex items-start gap-2 px-4 pt-3 sm:px-5">
@@ -221,20 +257,18 @@ function WindowCard({ card, today, price, store, onOpen }: { card: Card; today: 
       <div className="space-y-3 px-4 py-3 sm:px-5">
         <div className="rounded-lg border border-border bg-bg px-3 py-2">
           <p className="text-xs font-medium text-muted">Up or down?</p>
-          <div className="mt-1"><AnswerPills a={a} /></div>
+          <div className="mt-1"><AnswerPills a={a} e={evidence[head.signalId]} /></div>
           <p className="mt-1 text-sm">{a.detail}</p>
         </div>
         <p className="text-sm">
           <span className="font-medium">Opened {shortDate(head.opened)}</span> · ends {shortDate(head.endsOn)} ({timeLeftWords(today, head.endsOn)})
           {head.conditionSince && head.conditionSince < head.opened ? ` · condition held since ${shortDate(head.conditionSince)}` : ""}
-          <span className="block text-xs text-muted">What opened it: {evidence[head.signalId]?.name ?? MISSING} named it on Today's board.</span>
+          <span className="block text-xs text-muted">What opened it: {evidence[head.signalId]?.name ?? MISSING} named it on Today's board. <Figures text={lines[0].text} /></span>
         </p>
         <div>
           <div className="mb-1 flex flex-wrap items-center gap-2 text-xs">
             {pos && <Pill tone={POS_TONE[pos]} dot>{POS_WORDS[pos]}</Pill>}
-            <span className="text-muted">
-              Under {money(head.zone.top)} is inside the window; above {money(head.zone.past)} it has run past.
-            </span>
+            <span className="text-muted">{zoneWords(head.zone, signalDef(head.signalId)?.closesBelow ?? false)}</span>
           </div>
           <ZoneBar price={price ?? head.last} zone={head.zone} />
         </div>
@@ -251,26 +285,23 @@ function WindowCard({ card, today, price, store, onOpen }: { card: Card; today: 
             </div>
           ))}
           {card.legs.length > 1 && <p className="text-xs text-muted">No registered test covered these signals together, so they are listed side by side with no combined score.</p>}
-          {head.baseUp != null && (
-            <p className="text-xs text-muted">This {card.kind === "coin" ? "coin" : card.kind === "future" ? "future" : "stock"}'s own usual: over the year before it opened, {shareWords(head.baseUp)} of stretches this long rose by more than {(COST * 100).toFixed(1)}% (average {pctWords(head.baseR ?? null, 1)}).</p>
-          )}
-          <p className="text-xs text-muted">This signal's own forward record: {signalRecordWords(store.record?.signals[head.signalId])}</p>
-          {card.kind === "stock" && (
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-              <span>Context, never used to rank:</span>
-              {left > 0 && <EarningsWindowChip symbol={card.symbol} sessions={left} />}
-              <CongressChip symbol={card.symbol} />
-            </div>
-          )}
+          {base && <p className="text-xs text-muted"><Figures text={base} /></p>}
+          <p className="text-xs text-muted">This signal's windows on this page so far: {windowRecordWords(store.record?.signals[head.signalId])}</p>
         </div>
-        <Fold summary="What would close it" className="-mx-4 sm:-mx-5">
-          <ul className="list-disc space-y-0.5 pl-5 text-muted">
-            {closesWhen(head).map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-muted">The zone is a description, not a tested level: the close the window opened at, plus or minus two typical daily moves ({pctWords(head.zone.move, 1)} a day over the 20 sessions before). The test bought at the close after the signal; the later in the window, the less a buy resembles what was tested.</p>
-        </Fold>
+        <WhyBlock
+          lines={lines}
+          open={first}
+          extra={{
+            // Untested context chips beside the company line; each renders only when it has something to say.
+            company: card.kind === "stock" ? (
+              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                {left > 0 && <EarningsWindowChip symbol={card.symbol} sessions={left} />}
+                <CongressChip symbol={card.symbol} />
+              </span>
+            ) : undefined,
+            close: <p className="mt-0.5 text-xs text-muted">The zone is a description, not a tested level: the close the window opened at, two typical daily moves below it and one and two above ({pctWords(head.zone.move, 1)} a day over the 20 sessions before). The test bought at the close after the signal; the later in the window, the less a buy resembles what was tested.</p>,
+          }}
+        />
       </div>
     </Panel>
   );
@@ -712,8 +743,8 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
         ) : (
           <>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {cards.slice(0, shown).map((c) => (
-                <WindowCard key={c.symbol} card={c} today={today} price={prices.get(c.symbol) ?? null} store={store} onOpen={onOpen} />
+              {cards.slice(0, shown).map((c, i) => (
+                <WindowCard key={c.symbol} card={c} today={today} price={prices.get(c.symbol) ?? null} store={store} why={load?.why} first={i === 0} onOpen={onOpen} />
               ))}
             </div>
             {cards.length > shown && (
@@ -753,7 +784,7 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
                       <tr key={s.id} className="align-top">
                         <td className="py-1.5 pr-2">{s.name}{e && <span className="block text-muted" title={`Register ${e.registerId}`}>{e.verdict}{e.strength != null ? ` (weaker half t ${e.strength.toFixed(1)}, ${e.cases?.toLocaleString("en-US") ?? MISSING} cases)` : ""}</span>}</td>
                         <td className="py-1.5 pr-2">{s.on ? <span title={e ? TIER_HOVER[e.tier] : undefined}>{e ? TIER_NAME[e.tier] : MISSING}</span> : <span className="text-muted">{a.head}</span>}</td>
-                        <td className="py-1.5 pr-2"><TrustPill t={a.trust} /></td>
+                        <td className="py-1.5 pr-2">{e ? <Pill tone={TRUST_TONE[a.trust]} title={TRUST_HOVER[a.trust]}>{statusLabel(e)}</Pill> : <TrustPill t={a.trust} />}</td>
                         <td className="py-1.5 pr-2 text-muted">{e?.horizonWords ?? MISSING}</td>
                         <td className="py-1.5 text-muted">{s.on ? "Yes" : `No: ${s.why}`}</td>
                       </tr>

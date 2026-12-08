@@ -10,6 +10,10 @@ import { percentileOf } from "./sentiment-gauges.ts";
 
 export const VOTE_ID = "2026-12-07-explosive-direction-vote-history";
 export const LOGIT_ID = "2026-12-07-explosive-direction-logit-history";
+/** 2026-12-07-explosive-direction-trend-agree-history: call only when the 3-month trend and the 12-1 momentum agree. */
+export const TREND_ID = "2026-12-07-explosive-direction-trend-agree-history";
+/** That entry's horizons (bars after the event). */
+export const TREND_HORIZONS = [10, 20] as const;
 
 /** The registered lines. A test checks the register text names them. */
 export const DIR_RULE = Object.freeze({
@@ -226,6 +230,18 @@ export function liveInputs(cls: DirClass, d1: number | null, place52: number | n
   };
 }
 
+/**
+ * The trend-agreement call (TREND_ID): the sign of the 3-month trend when the 12-1 month momentum has the same sign,
+ * else no call (0). Time-series momentum: a market's own 1-12 month trend tends to persist for weeks. No fitted weight;
+ * the day's move is not an input.
+ */
+export function trendAgreeCall(x: Pick<DirInputs, "r63" | "mom12">): Vote {
+  if (!fin(x.r63) || !fin(x.mom12)) return 0;
+  const a = x.r63 > 0 ? 1 : x.r63 < 0 ? -1 : 0;
+  const b = x.mom12 > 0 ? 1 : x.mom12 < 0 ? -1 : 0;
+  return a !== 0 && a === b ? a : 0;
+}
+
 // ------------------------------------------------------------------ the logistic (walk-forward, L2)
 
 export type Fit = { mean: number[]; sd: number[]; beta: number[]; n: number; base: number };
@@ -364,6 +380,21 @@ export type DirResults = {
   caveats: string[];
 };
 
+/** One (class, horizon) cell of TREND_ID: the earlier cells' figures at 10 or 20 bars, with 'always up' in the pass rule. */
+export type TrendCell = Omit<DirCell, "h" | "brier" | "alwaysUp"> & { h: (typeof TREND_HORIZONS)[number]; alwaysUp: SideStats };
+export type TrendResults = {
+  registerId: string;
+  generatedAt: string;
+  entrySha256: string;
+  cutoff: string;
+  verdict: "passed in part" | "did not pass";
+  headline: string;
+  markets: Array<{ id: string; cls: DirClass; from: string; bars: number; events: number }>;
+  development: TrendCell[];
+  judge: TrendCell[];
+  caveats: string[];
+};
+
 // ------------------------------------------------------------------ page words
 
 export const in100 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${Math.round(x * 100)} in 100`);
@@ -374,7 +405,19 @@ export function shownCell(cells: readonly DirCell[], cls: DirClass): DirCell | n
   return mine.find((c) => c.verdict === "PASSED" && c.h === DIR_RULE.shownHorizon) ?? mine.find((c) => c.verdict === "PASSED") ?? mine.find((c) => c.h === DIR_RULE.shownHorizon) ?? null;
 }
 
-export type RowLead = { word: string; tone: "up" | "down" | "muted"; trust: "passed" | "no edge" | "untested"; line: string };
+/** Why a row has, or has not, a tested lean: one short reason per row (the long explanation is said once, above the list). */
+export type LeadReason = "passed" | "no-event" | "too-new" | "off-list" | "not-read" | "failed" | "untested";
+export const REASON_WORDS: Record<LeadReason, string> = {
+  passed: "tested lean",
+  "no-event": "no unusual move today",
+  "too-new": "too new to read",
+  "off-list": "outside the tested list",
+  "not-read": "readings not read yet",
+  failed: "readings failed their test",
+  untested: "not tested yet",
+};
+
+export type RowLead = { word: string; tone: "up" | "down" | "muted"; trust: "passed" | "no edge" | "untested"; line: string; reason: LeadReason; short: string };
 
 const days = (cls: DirClass, h: number) => `${h} ${cls === "coin" ? (h === 1 ? "day" : "days") : h === 1 ? "session" : "sessions"}`;
 
@@ -386,6 +429,24 @@ export function tallyWords(t: Tally): string {
   return parts.join(", ");
 }
 
+const CLASS_PLURAL: Record<DirClass, string> = { coin: "coins", commodity: "commodities", currency: "currencies", index: "stock indexes", rates: "rates" };
+
+/**
+ * The header's one explanation of the failed tests, from the results files (never typed in): the classes no direction
+ * test passed for, the vote's 5-day hit rates on them, and the trend-agreement test's verdict.
+ */
+export function failedTestsLine(vote: DirModelResults | null, logit: DirModelResults | null, trend: Pick<TrendResults, "judge" | "verdict"> | null): string {
+  const passedFor = (cls: DirClass) => [vote?.judge, logit?.judge, trend?.judge].some((cells) => (cells ?? []).some((c) => c.cls === cls && c.verdict === "PASSED"));
+  const none = DIR_CLASSES.filter((c) => !passedFor(c));
+  if (!none.length) return "";
+  const names = none.map((c) => CLASS_PLURAL[c]);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+  const hits = (vote?.judge ?? []).filter((c) => none.includes(c.cls) && c.h === DIR_RULE.shownHorizon && c.model.hit != null).map((c) => c.model.hit as number);
+  const span = hits.length ? `; the vote was right ${Math.round(Math.min(...hits) * 100)} to ${Math.round(Math.max(...hits) * 100)} in 100 over 5 days` : "";
+  const tr = trend && trend.verdict === "did not pass" ? "; the trend-agreement test (10 and 20 days) did not pass either" : "";
+  return `for ${list} no direction test has passed${span}${tr}`;
+}
+
 /** A passed logistic cell for the class, with its final fit (null when none passed or no fit was stored). */
 export function passedLogit(logit: DirModelResults | null | undefined, cls: DirClass): { cell: DirCell; fit: Pick<Fit, "mean" | "sd" | "beta"> } | null {
   if (!logit) return null;
@@ -395,20 +456,35 @@ export function passedLogit(logit: DirModelResults | null | undefined, cls: DirC
   return fit ? { cell, fit } : null;
 }
 
+/** Where a row stands against the registered tests' universe (2026-12-07-explosive-direction-*). */
+export type LeadScope = {
+  /** On the list the tests were scored on (the frozen breakout list's coins and futures); a passed model speaks only there. */
+  inScope?: boolean;
+  /** Daily bars of history behind the readings (null: unknown). Fewer than DIR_RULE.minBars is "too new". */
+  bars?: number | null;
+  /** Coins count days, futures and currencies sessions. */
+  coin?: boolean;
+};
+
 /**
  * The lead column for one row. Up or Down only for a class whose cell PASSED (the logistic's call first, then the
- * vote's), with its held-out hit rate; otherwise "Can't tell" with the plain tally and the failed vote's own hit rate.
- * A row not after an unusual move is outside both tests. The logistic needs the row's collector reading (its trend
- * and the usual swing); without one it does not call.
+ * vote's), on a market inside the list it was scored on, with its held-out hit rate; otherwise "Can't tell" with one
+ * short reason. A row not after an unusual move is outside both tests. The logistic needs the row's trend and usual
+ * swing; without them it does not call.
  */
-export function rowLead(cls: DirClass, t: Tally, isEvent: boolean, vote: DirModelResults | null, logit: DirModelResults | null = null, x: DirInputs | null = null): RowLead {
-  if (!vote) return { word: "Can't tell", tone: "muted", trust: "untested", line: `Readings: ${tallyWords(t)}. The direction test has not been scored.` };
+export function rowLead(cls: DirClass, t: Tally, isEvent: boolean, vote: DirModelResults | null, logit: DirModelResults | null = null, x: DirInputs | null = null, scope: LeadScope = {}): RowLead {
+  const inScope = scope.inScope ?? true;
+  const cant = (reason: LeadReason, line: string, trust: RowLead["trust"], short: string = REASON_WORDS[reason]): RowLead => ({ word: "Can't tell", tone: "muted", trust, line, reason, short });
+  if (!vote) return cant("untested", `Readings: ${tallyWords(t)}. The direction test has not been scored.`, "untested");
   const cell = shownCell(vote.judge, cls);
   const lean = t.call > 0 ? `lean up ${t.up} to ${t.down}` : t.call < 0 ? `lean down ${t.down} to ${t.up}` : t.up + t.down ? `are split ${t.up} to ${t.down}` : "point neither way";
   const lg = passedLogit(logit, cls);
-  if (!isEvent) return { word: "Can't tell", tone: "muted", trust: "untested", line: `Readings ${lean}. Not after an unusual move today, and the direction tests cover only the days after one.` };
+  const tooNew = scope.bars != null && scope.bars < DIR_RULE.minBars;
+  // Too new says more than "no unusual move": a coin listed weeks ago has no usual volume to be unusual against, and
+  // no test reads it either way.
+  if (!isEvent && !tooNew) return cant("no-event", `Readings ${lean}. Not after an unusual move today, and the direction tests cover only the days after one.`, "untested");
   const s = x && fin(x.r1) && x.r1 !== 0 ? (x.r1 > 0 ? 1 : -1) : 0;
-  if (lg && x && s && fin(x.r63) && fin(x.sd250)) {
+  if (lg && inScope && !tooNew && x && s && fin(x.r63) && fin(x.sd250)) {
     const p = predictLogit(lg.fit, featuresOf(x));
     if (p !== 0.5) {
       const call = p > 0.5 ? s : -s;
@@ -418,19 +494,30 @@ export function rowLead(cls: DirClass, t: Tally, isEvent: boolean, vote: DirMode
         tone: call > 0 ? "up" : "down",
         trust: "passed",
         line: `${p > 0.5 ? "The move is more likely to carry on" : "The move is more likely to turn back"} over the next ${days(cls, lg.cell.h)} (chance it carries on ${Math.round(p * 100)} in 100). This model was right ${in100(lg.cell.model.hit)} on held-out months${always != null ? ` ('always up' was right ${in100(always)})` : ""} (${LOGIT_ID}). A small edge, not a promise.`,
+        reason: "passed",
+        short: `right ${in100(lg.cell.model.hit)} on held-out months, ${days(cls, lg.cell.h)}`,
       };
     }
   }
-  if (cell && cell.verdict === "PASSED" && t.call !== 0) {
+  if (cell && cell.verdict === "PASSED" && t.call !== 0 && inScope && !tooNew) {
     return {
       word: t.call > 0 ? "Up" : "Down",
       tone: t.call > 0 ? "up" : "down",
       trust: "passed",
       line: `Readings ${lean}. After moves like this, the vote was right ${in100(cell.model.hit)} on held-out months over the next ${days(cls, cell.h)} (${VOTE_ID}). Not a promise.`,
+      reason: "passed",
+      short: `right ${in100(cell.model.hit)} on held-out months, ${days(cls, cell.h)}`,
     };
   }
   const hit = cell ? ` (right ${in100(cell.model.hit)} over ${days(cls, cell.h)})` : "";
-  const notRead = lg && !(x && fin(x.r63) && fin(x.sd250)) ? " The tested model for this class needs the after-close readings, not written yet." : "";
-  if (t.call === 0) return { word: "Can't tell", tone: "muted", trust: cell ? "no edge" : "untested", line: `Readings ${lean}${cell ? `; the vote failed its test${hit}` : ""}.${notRead}` };
-  return { word: "Can't tell", tone: "muted", trust: cell ? "no edge" : "untested", line: `Readings ${lean}, but that lean failed its test${hit}.${notRead}` };
+  const trust: RowLead["trust"] = cell ? "no edge" : "untested";
+  if (tooNew) {
+    const n = scope.bars as number;
+    const unit = scope.coin ? (n === 1 ? "day" : "days") : n === 1 ? "session" : "sessions";
+    return cant("too-new", `Readings ${lean}. Only ${n} ${unit} of daily history; the direction tests read markets with at least ${DIR_RULE.minBars}.`, isEvent ? trust : "untested", `too new: ${n} ${unit} of history, needs ${DIR_RULE.minBars}`);
+  }
+  if (lg && !inScope) return cant("off-list", `Readings ${lean}. The model that passed for this kind was scored on the futures of the frozen breakout list; this market was not on it, so it does not speak here.`, "untested");
+  if (lg && !(x && fin(x.r63) && fin(x.sd250))) return cant("not-read", `Readings ${lean}. The tested model for this class needs the 3-month trend and the usual swing, not read for it yet.`, "untested");
+  if (t.call === 0) return cant("failed", `Readings ${lean}${cell ? `; the vote failed its test${hit}` : ""}.`, trust);
+  return cant("failed", `Readings ${lean}, but that lean failed its test${hit}.`, trust);
 }

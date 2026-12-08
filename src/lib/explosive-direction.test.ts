@@ -148,7 +148,8 @@ test("the passed logistic cell leads a commodity row after an event, with its hi
     assert.ok(lead.line.includes(LOGIT_ID) && lead.line.includes(`right ${Math.round((passed.model.hit ?? 0) * 100)} in 100`));
     const none = rowLead("commodity", t, true, vote, logit, { ...x, r63: null });
     assert.equal(none.word, "Can't tell");
-    assert.match(none.line, /after-close readings, not written yet/);
+    assert.match(none.line, /needs the 3-month trend and the usual swing, not read for it yet/);
+    assert.equal(none.reason, "not-read");
   } else assert.equal(lead.word, "Can't tell");
   // Classes with no passed cell never lead with a direction.
   for (const cls of ["coin", "currency", "index", "rates"] as const) {

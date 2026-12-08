@@ -8,10 +8,12 @@ import { loadBreakoutRadarBoard, type RadarLoad } from "@/lib/breakout.functions
 import { breakoutResults } from "@/lib/breakout-results";
 import { useBoardItems } from "@/components/market-extra";
 import { Fold } from "@/components/ui/fold";
-import { CLASS_ONE, CLASS_WORDS, assetSentence, directionOf, futuresClass, fromCoins, fromExtra, hasTestedSignal, isUnusual, readingsAgree, sortAssets, sortByTally, withReadings, type AssetClass, type AssetRow, type StripLike } from "@/lib/explosive-assets";
+import { CLASS_ONE, CLASS_WORDS, assetSentence, directionOf, futuresClass, fromCoins, fromExtra, hasTestedSignal, isUnusual, leadOrder, notReadWhy, readingsAgree, reasonCounts, sortAssets, sortByTally, withHistories, withReadings, type AssetClass, type AssetRow, type StripLike } from "@/lib/explosive-assets";
+import { loadExplosiveCoinHistories, type CoinHist } from "@/lib/explosive-coin-history.functions";
 import { loadSentimentDashboardView, type SentimentDashboard } from "@/lib/sentiment-gauges.functions";
-import { DIR_CLASSES, applies, LOGIT_ID, READING_IDS, READING_WORDS, VOTE_ID, in100, passedLogit, rowLead, shownCell, tallyWords, type RId, type RowLead, type Tally, type Vote, type Votes } from "@/lib/explosive-direction";
+import { DIR_CLASSES, DIR_RULE, applies, failedTestsLine, LOGIT_ID, READING_IDS, READING_WORDS, VOTE_ID, in100, passedLogit, rowLead, shownCell, tallyWords, type RId, type RowLead, type Tally, type Vote, type Votes } from "@/lib/explosive-direction";
 import { explosiveDirectionResults } from "@/lib/explosive-direction-results";
+import { explosiveDirectionTrend } from "@/lib/explosive-direction-trend-results";
 import { INVENTORY, INVENTORY_CHECKED } from "@/lib/explosive-direction-inventory";
 import { A_WORDS, type AId, type AssetGroup } from "@/lib/explosive-v3";
 import { AnswerLine } from "@/components/ui/answer-line";
@@ -143,14 +145,21 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
   const radarDay = radar?.view?.radar?.day ?? null;
   const live = radar?.view?.assets ?? null;
 
-  const rows = useMemo(() => {
+  const base = useMemo(() => {
     const out: AssetRow[] = [];
     if (coins?.rows) out.push(...fromCoins(coins.rows, (strip?.coins as StripLike | undefined) ?? null));
     // Crypto futures are left out: the coins themselves are listed from the exchanges.
-    if (futData?.rows) out.push(...fromExtra(futData.rows, (r) => futuresClass(r.group), tested).filter((r) => r.cls !== "coin"));
+    if (futData?.rows) out.push(...fromExtra(futData.rows, (r) => futuresClass(r.group, r.feed), tested).filter((r) => r.cls !== "coin"));
     if (fxData?.rows) out.push(...fromExtra(fxData.rows, "currency", null));
-    return sortAssets(withReadings(out, live?.rows));
+    return withReadings(out, live?.rows);
   }, [coins, strip, futData, fxData, tested, live]);
+  // Coins the collector does not read get their own Coinbase daily history (the Crypto tab's 6-hour feed): the ones
+  // unusual by Coinbase's 30-day figure, most unusual first, at most 40.
+  const askHist = useServerFn(loadExplosiveCoinHistories);
+  const wantHist = useMemo(() => base.filter((r) => r.cls === "coin" && !r.x3 && r.open.kind === "crypto" && (r.unusual ?? 0) >= 2).sort((a, b) => (b.unusual ?? 0) - (a.unusual ?? 0)).slice(0, 40).map((r) => r.symbol), [base]);
+  const coinHists = useOnce<CoinHist[]>(wantHist.length ? [...wantHist].sort().join(",") : "", () => askHist({ data: { coins: wantHist } }));
+  const rows = useMemo(() => sortAssets(withHistories(base, coinHists ?? null)), [base, coinHists]);
+  const tooNewCoins = rows.filter((r) => r.volumeDays != null).length;
 
   const [cls, setCls] = useState<AssetClass | "all">("all");
   const [onlyUnusual, setOnlyUnusual] = useState(true);
@@ -163,7 +172,7 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
     const m = new Map<string, ReturnType<typeof directionOf> & { lead: RowLead }>();
     for (const r of rows) {
       const d = directionOf(r, vix?.pct ?? null);
-      m.set(r.key, { ...d, lead: rowLead(r.cls, d.tally, d.isEvent, DIR.vote, DIR.logit, d.x) });
+      m.set(r.key, { ...d, lead: rowLead(r.cls, d.tally, d.isEvent, DIR.vote, DIR.logit, d.x, d.scope) });
     }
     return m;
   }, [rows, vix]);
@@ -172,40 +181,112 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
   // Default view: unusual today, or carrying a reading that passed its test.
   const unusualOnly = onlyUnusual ? inClass.filter((r) => isUnusual(r) || hasTestedSignal(r, passed)) : inClass;
   const filtered = onlyAgree ? unusualOnly.filter((r) => readingsAgree(tallyOf(r))) : unusualOnly;
+  // Rows with a tested lean first; then unusual rows without one; then the rest (owner 2026-12-07: "too many can't tells").
   const ordered = useMemo(
-    () => (byTally ? sortByTally(filtered, tallyOf) : [...filtered].sort((a, b) => Number(dir.get(b.key)?.lead.trust === "passed") - Number(dir.get(a.key)?.lead.trust === "passed") || Number(hasTestedSignal(b, passed)) - Number(hasTestedSignal(a, passed)))),
+    () => (byTally ? sortByTally(filtered, tallyOf) : leadOrder(filtered, (r) => dir.get(r.key)?.lead)),
     [filtered, byTally, dir], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const anyPassedLead = ordered.some((r) => dir.get(r.key)?.lead.trust === "passed");
+  const leaning = ordered.filter((r) => dir.get(r.key)?.lead.trust === "passed");
+  const noLean = ordered.filter((r) => dir.get(r.key)?.lead.trust !== "passed");
+  const reasons = reasonCounts(noLean.map((r) => dir.get(r.key)?.lead));
+  const anyPassedLead = leaning.length > 0;
+  const failedLine = failedTestsLine(DIR.vote, DIR.logit, explosiveDirectionTrend);
   const dirA = directionAnswer();
   // The answer lines' as-of: when the readings were read (the collector's store), else when the test was scored.
   const readAt = live?.at ? `${clock(live.at)} (after the ${live.day} close)` : null;
   const scored = `test scored ${clock(explosiveV3Results.generatedAt)}; per-asset readings not written yet${radarDay ? ` (radar last written after the ${radarDay} close)` : ""}`;
-  const shown = all ? ordered : ordered.slice(0, SHOW);
+  const shown = leaning;
+  const shownRest = all ? noLean : noLean.slice(0, SHOW);
   const counts = useMemo(() => Object.fromEntries(CLASSES.map((c) => [c, rows.filter((r) => r.cls === c).length])) as Record<AssetClass, number>, [rows]);
   const loading = coins === undefined || (fut.key !== "" && futData === undefined);
   const failed = [coins === null ? "coins (exchange board)" : null, futData === null ? "futures" : null, fxData === null ? "currencies" : null].filter(Boolean);
   const coinA = coinAnswer();
   const futA = futuresAnswer();
   // Hide a column no shown row has.
-  const hasWeek = shown.some((r) => num(r.w1));
-  const hasMonth = shown.some((r) => num(r.m1));
+  const hasWeek = [...shown, ...shownRest].some((r) => num(r.w1));
+  const hasMonth = [...shown, ...shownRest].some((r) => num(r.m1));
 
   const open = (r: AssetRow) => (r.open.kind === "crypto" ? onOpenCoin({ id: r.open.id, name: r.name, kind: "crypto" }) : onOpenBoard(r.open.id));
   /** The row's six readings as chips, each with its as-of; a reading that does not apply to the class is left out. */
   const chipsFor = (r: AssetRow, v: Votes): ChipInfo[] => {
-    const collector = r.x3 ? `${clock(live?.at)} (${r.x3.barDay} bar)` : null;
+    const collector = r.x3 ? `${clock(live?.at)} (${r.x3.barDay} bar)` : r.hist?.lastDay ? `the ${r.hist.lastDay} bar (${r.hist.source === "coinbase" ? "Coinbase daily candles" : "Yahoo daily closes"}, ${r.hist.bars} bars)` : null;
     const priceAt = r.cls === "coin" ? clock(coins?.at) : clock(r.cls === "currency" && !r.feed?.endsWith("=F") ? fxData?.pricesAt : futData?.pricesAt);
     const out: ChipInfo[] = [];
     for (const id of READING_IDS) {
       if (!applies(r.cls, id)) continue;
       const fromCollector = id === "trend3m" || id === "year12" || id === "volume";
       const asOf = fromCollector ? collector : id === "fear" ? (vix?.asOf ?? null) : id === "stretch" ? collector && priceAt : priceAt;
-      const why = fromCollector || id === "stretch" ? (r.x3 ? "too little history" : "the after-close readings are not written for it yet") : id === "fear" ? "the VIX reading did not load" : "no year of closes";
+      const why = notReadWhy(r, id);
       out.push({ id, vote: v[id], asOf, why });
     }
     return out;
   };
+
+  /** One table of rows: a tested lean shows its full test line, a "Can't tell" a short reason (the full line on hover). */
+  const assetTable = (list: AssetRow[]) => (
+    <WideTable className="overflow-x-auto px-2 sm:px-0">
+      <table className="w-full min-w-[40rem] text-sm">
+        <thead>
+          <tr className="border-b border-border text-left text-muted">
+            <th scope="col" className="px-3 py-2 font-medium" title="Up or Down only where a registered test passed, with its measured hit rate. 'Can't tell' means nothing tested says which way; the readings are shown anyway.">
+              Up or down?{!anyPassedLead && <span className="block text-xs font-normal">none tested passed</span>}
+            </th>
+            <th scope="col" className="px-2 py-2 font-medium">Asset and what happened</th>
+            <th scope="col" className="px-2 py-2 text-right font-medium" title="The last price on the site's board or the coin exchange list">Price</th>
+            <th scope="col" className="px-2 py-2 text-right font-medium" title="Coins: last 24 hours on the busier venue. Futures: close to close. Currencies: the last full day.">Today</th>
+            {hasWeek && <th scope="col" className="px-2 py-2 text-right font-medium" title="Change over the last 5 sessions">Past week</th>}
+            {hasMonth && <th scope="col" className="px-2 py-2 text-right font-medium" title="Change over the last 21 sessions">Past month</th>}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {list.map((r) => {
+            const a = assetRowAnswer(groupOf(r), r.x3?.flags ?? null, r.tested, !r.x3 && !!live?.rows?.length);
+            const d = dir.get(r.key);
+            const lead: RowLead = d?.lead ?? { word: "Can't tell", tone: "muted", trust: "untested", line: "", reason: "untested", short: "not tested yet" };
+            const chips = d ? chipsFor(r, d.votes) : [];
+            const status = readingStatus(r.cls);
+            return (
+              <tr key={r.key} className="align-top hover:bg-surface-2">
+                <td className="px-3 py-1.5" title={lead.line}>
+                  <span className={`font-medium ${lead.tone === "up" ? "text-up" : lead.tone === "down" ? "text-down" : "text-muted"}`}>
+                    {lead.tone === "up" ? "▲ " : lead.tone === "down" ? "▼ " : ""}
+                    {lead.word}
+                  </span>
+                  {lead.trust === "passed" && <span className="ml-1 whitespace-nowrap rounded border border-up/50 px-1 text-xs text-up">passed a test</span>}
+                  <span className="mt-0.5 block max-w-[22rem] text-xs text-muted">{lead.trust === "passed" ? lead.line : lead.short}</span>
+                </td>
+                <td className="px-2 py-1.5" data-card="wide">
+                  <button type="button" className="min-h-11 text-left" onClick={() => open(r)} title="Open the chart">
+                    <span className="font-mono font-semibold">{r.symbol}</span>{r.name !== r.symbol && <span className="text-muted"> {r.name.slice(0, 30)}</span>}
+                    <span className="ml-1 rounded border border-border px-1 text-xs text-muted">{CLASS_ONE[r.cls]}</span>
+                  </button>
+                  <span className="block text-xs">{assetSentence(r)}</span>
+                  {d && <span className="mt-0.5 block text-xs text-muted">Readings: {tallyWords(d.tally)}</span>}
+                  {chips.length > 0 && (
+                    <>
+                      <span className="mt-1 hidden flex-wrap gap-1 sm:flex">{chips.map((c) => <Chip key={c.id} c={c} status={status} />)}</span>
+                      <details className="mt-1 sm:hidden">
+                        <summary className="min-h-9 cursor-pointer text-xs text-muted">Show the {chips.length} readings</summary>
+                        <span className="mt-1 flex flex-wrap gap-1">{chips.map((c) => <Chip key={c.id} c={c} status={status} />)}</span>
+                      </details>
+                    </>
+                  )}
+                  <span className="mt-0.5 block text-xs text-muted" title={a.why}>
+                    Also shown, not used for up or down: {a.trust === "passed" ? `${a.word.toLowerCase()} (size, passed a test)` : `round-3 signals ${r.x3 ? "read" : "not read yet"}`}
+                    {r.lean ? `; driver strip ${r.lean === "mixed" ? "mixed" : `leans ${r.lean}`} (untested${strip?.at ? `, ${clock(strip.at)}` : ""})` : ""}. {readingsLine(r)}
+                  </span>
+                </td>
+                <td className="px-2 py-1.5 text-right font-mono">{money(r.price)}</td>
+                <td className={`px-2 py-1.5 text-right font-mono ${tone(r.d1)}`}>{signed(r.d1)}</td>
+                {hasWeek && <td className={`px-2 py-1.5 text-right font-mono ${tone(r.w1)}`}>{signed(r.w1)}</td>}
+                {hasMonth && <td className={`px-2 py-1.5 text-right font-mono ${tone(r.m1)}`}>{signed(r.m1, 0)}</td>}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </WideTable>
+  );
 
   return (
     <section className="rounded-xl border border-border bg-surface">
@@ -242,85 +323,29 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
       </div>
       {loading && <p className="px-4 py-3 text-sm text-muted">Reading coins, futures and currencies…</p>}
       {failed.length > 0 && <p className="px-4 pt-3 text-xs text-muted">Did not load just now: {failed.join(", ")}. The rest is shown.</p>}
-      {!loading && !shown.length && (
+      {!loading && !ordered.length && (
         <p className="px-4 py-4 text-sm text-muted">
           {onlyUnusual ? `Nothing ${cls === "all" ? "here" : `in ${CLASS_WORDS[cls].toLowerCase()}`} is moving unusually or carrying a tested signal right now. ` : "Nothing to show. "}
           {onlyUnusual && inClass.length > 0 && <button type="button" className="underline" onClick={() => setOnlyUnusual(false)}>Show all {inClass.length}</button>}
         </p>
       )}
-      {shown.length > 0 && (
-        <WideTable className="overflow-x-auto px-2 sm:px-0">
-          <table className="w-full min-w-[40rem] text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-muted">
-                <th scope="col" className="px-3 py-2 font-medium" title="Up or Down only where a registered test passed, with its measured hit rate. 'Can't tell' means nothing tested says which way; the readings are shown anyway.">
-                  Up or down?{!anyPassedLead && <span className="block text-xs font-normal">none tested passed</span>}
-                </th>
-                <th scope="col" className="px-2 py-2 font-medium">Asset and what happened</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium" title="The last price on the site's board or the coin exchange list">Price</th>
-                <th scope="col" className="px-2 py-2 text-right font-medium" title="Coins: last 24 hours. Futures and currencies: close to close.">Today</th>
-                {hasWeek && <th scope="col" className="px-2 py-2 text-right font-medium" title="Change over the last 5 sessions">Past week</th>}
-                {hasMonth && <th scope="col" className="px-2 py-2 text-right font-medium" title="Change over the last 21 sessions">Past month</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {shown.map((r) => {
-                const a = assetRowAnswer(groupOf(r), r.x3?.flags ?? null, r.tested, !r.x3 && !!live?.rows?.length);
-                const d = dir.get(r.key);
-                const lead = d?.lead ?? { word: "Can't tell", tone: "muted" as const, trust: "untested" as const, line: "" };
-                const chips = d ? chipsFor(r, d.votes) : [];
-                const status = readingStatus(r.cls);
-                return (
-                  <tr key={r.key} className="align-top hover:bg-surface-2">
-                    <td className="px-3 py-1.5" title={lead.line}>
-                      <span className={`font-medium ${lead.tone === "up" ? "text-up" : lead.tone === "down" ? "text-down" : "text-muted"}`}>
-                        {lead.tone === "up" ? "▲ " : lead.tone === "down" ? "▼ " : ""}
-                        {lead.word}
-                      </span>
-                      {lead.trust === "passed" && <span className="ml-1 whitespace-nowrap rounded border border-up/50 px-1 text-xs text-up">passed a test</span>}
-                      <span className="mt-0.5 block max-w-[22rem] text-xs text-muted">{lead.line}</span>
-                    </td>
-                    <td className="px-2 py-1.5" data-card="wide">
-                      <button type="button" className="min-h-11 text-left" onClick={() => open(r)} title="Open the chart">
-                        <span className="font-mono font-semibold">{r.symbol}</span>{r.name !== r.symbol && <span className="text-muted"> {r.name.slice(0, 30)}</span>}
-                        <span className="ml-1 rounded border border-border px-1 text-xs text-muted">{CLASS_ONE[r.cls]}</span>
-                      </button>
-                      <span className="block text-xs">{assetSentence(r)}</span>
-                      {d && (
-                        <span className="mt-0.5 block text-xs text-muted">
-                          Readings: {tallyWords(d.tally)}
-                          {d.isEvent ? "" : " (not after an unusual move)"}
-                        </span>
-                      )}
-                      {chips.length > 0 && (
-                        <>
-                          <span className="mt-1 hidden flex-wrap gap-1 sm:flex">{chips.map((c) => <Chip key={c.id} c={c} status={status} />)}</span>
-                          <details className="mt-1 sm:hidden">
-                            <summary className="min-h-9 cursor-pointer text-xs text-muted">Show the {chips.length} readings</summary>
-                            <span className="mt-1 flex flex-wrap gap-1">{chips.map((c) => <Chip key={c.id} c={c} status={status} />)}</span>
-                          </details>
-                        </>
-                      )}
-                      <span className="mt-0.5 block text-xs text-muted" title={a.why}>
-                        Also shown, not used for up or down: {a.trust === "passed" ? `${a.word.toLowerCase()} (size, passed a test)` : `round-3 signals ${r.x3 ? "read" : "not read yet"}`}
-                        {r.lean ? `; driver strip ${r.lean === "mixed" ? "mixed" : `leans ${r.lean}`} (untested${strip?.at ? `, ${clock(strip.at)}` : ""})` : ""}. {readingsLine(r)}
-                      </span>
-                    </td>
-                    <td className="px-2 py-1.5 text-right font-mono">{money(r.price)}</td>
-                    <td className={`px-2 py-1.5 text-right font-mono ${tone(r.d1)}`}>{signed(r.d1)}</td>
-                    {hasWeek && <td className={`px-2 py-1.5 text-right font-mono ${tone(r.w1)}`}>{signed(r.w1)}</td>}
-                    {hasMonth && <td className={`px-2 py-1.5 text-right font-mono ${tone(r.m1)}`}>{signed(r.m1, 0)}</td>}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </WideTable>
-      )}
-      {ordered.length > SHOW && (
-        <p className="px-4 py-2 text-xs">
-          <button type="button" className="min-h-8 underline" onClick={() => setAll((v) => !v)}>{all ? `Show the first ${SHOW}` : `Show all ${ordered.length}`}</button>
+      {!loading && ordered.length > 0 && (
+        <p className="px-4 pt-3 text-xs text-muted">
+          Up or Down shows only where a registered test passed for that kind of asset and the market was on the list it was tested on, with the test&apos;s measured hit rate. Every other row says &quot;Can&apos;t tell&quot; and why in a few words: no unusual move today (the tests cover only the days after one), too new to read ({DIR_RULE.minBars} days of history needed), outside the tested list, or readings that failed their test{failedLine ? ` (${failedLine})` : ""}.
+          {tooNewCoins > 0 ? ` ${tooNewCoins} coin${tooNewCoins === 1 ? " has" : "s have"} fewer than 30 days of trading, too few for a usual volume, so ${tooNewCoins === 1 ? "it is" : "they are"} not counted as unusual.` : ""}
         </p>
+      )}
+      {!loading && ordered.length > 0 && !shown.length && <p className="px-4 py-2 text-sm text-muted">No row has a tested lean right now.</p>}
+      {shown.length > 0 && assetTable(shown)}
+      {noLean.length > 0 && (
+        <Fold summary={`No tested lean (${noLean.length})`} hint={reasons.map((x) => x.words).join(", ")} className="border-t border-border">
+          {assetTable(shownRest)}
+          {noLean.length > SHOW && (
+            <p className="px-4 py-2 text-xs">
+              <button type="button" className="min-h-8 underline" onClick={() => setAll((v) => !v)}>{all ? `Show the first ${SHOW}` : `Show all ${noLean.length}`}</button>
+            </p>
+          )}
+        </Fold>
       )}
       <Fold summary="Filters and what the readings are">
         <div className="space-y-2 px-4 pb-3 text-xs">

@@ -59,7 +59,7 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
   for (const def of WINDOW_SIGNALS) {
     const registerId = REGISTER_OF[def.id];
     const v = verdicts[registerId];
-    const base = { signalId: def.id, name: def.name, registerId, verdict: v?.verdict ?? "see results file", tier: def.tier, horizonWords: def.horizonWords };
+    const base = { signalId: def.id, name: def.name, registerId, verdict: v?.verdict ?? "see results file", tier: def.tier, horizonWords: def.horizonWords, part: PART_OF[def.id] ?? null };
     try {
       if (def.id === "options-calls-top-fifth") {
         const r = optionsLeanResults;
@@ -121,6 +121,7 @@ export function evidenceFor(verdicts: Readonly<Record<string, VerdictLite | unde
           costWords: "Its pass was about how often a 30% jump came within 20 sessions; it had no cost check.",
           base: `Any stock from $1 to under $10: about ${shareWords(num(arm.first?.baseRate))}–${shareWords(num(arm.second?.baseRate))} jumped 30% within 20 sessions (the two halves of history).`,
           caveat: `${shareWords(num(f?.dropRate))} fell 30% too, and the typical (median) flag returned ${pctWords(num(f?.median), 1)}. History is flattered by missing dead companies; the forward record is the final word.`,
+          figures: { n: num(f?.n), jumpRate: num(f?.jumpRate), baseJump: num(cheapStocksResults.base?.whole?.jumpRate), dropRate: num(f?.dropRate), baseDrop: num(cheapStocksResults.base?.whole?.dropRate), median: num(f?.median) },
         };
       } else if (def.id.startsWith("rule-sweep-buy:")) {
         const ruleId = def.id.split(":")[1];

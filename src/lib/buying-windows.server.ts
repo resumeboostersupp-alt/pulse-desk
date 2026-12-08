@@ -18,6 +18,7 @@
 // the record panel and the closed-windows history are read from these rows.
 import type { Sql } from "./db.ts";
 import {
+  BASE_CLOSES,
   COST,
   FORWARD_ID,
   FORWARD_KIND,
@@ -51,6 +52,8 @@ import {
 import { contextLines, evidenceFor, REGISTER_OF, type ContextLine, type VerdictLite } from "./buying-windows-evidence.ts";
 import { lastClosedSession, sessionsBetween } from "./nyse-calendar.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
+import { CHEAP_RULE } from "./cheap-screen.ts";
+import { armForwardOf, contextOf, growthOf, squeezeOf, triggerOf, type ArmForward, type WhyFacts } from "./buying-windows-why.ts";
 
 export const WINDOWS_KEY = "buying-windows";
 export const CLOSES_KEY = "buying-windows-closes";
@@ -58,8 +61,8 @@ export const REFUSAL_KEY = "buying-windows-refusal";
 const BOARD_KEY = "board-today";
 const HOST = "query1.finance.yahoo.com";
 const DAY_MS = 86_400_000;
-/** Closes kept per symbol: enough for a 60-session base rate and the mini chart. */
-const KEEP_CLOSES = 140;
+/** Closes kept per symbol: enough for a 60-session base rate and the mini chart. The base rate covers these, not a year. */
+const KEEP_CLOSES = BASE_CLOSES;
 /** A window whose instrument has no close this many sessions after its end is graded as missing. */
 const MISSING_AFTER = 10;
 const BENCH = "SPY";
@@ -397,4 +400,74 @@ export async function collectBuyingWindows(sql: Sql, opts: { now?: number; budge
 /** The page's read: one row. */
 export async function loadBuyingWindows(sql: Sql): Promise<WindowsStore | null> {
   return kvGet<WindowsStore>(sql, WINDOWS_KEY);
+}
+
+export type WindowFacts = { facts: Record<string, WhyFacts>; armForward: Record<string, ArmForward>; notes: string[] };
+
+/**
+ * The stored figures the cards' "Why it's here" lines read, for the open windows' stocks only: the Under $10 flag row
+ * of the day each window opened (and that day's group size), the newest growth row's facts and headline lean, the
+ * Under $10 context view's row, the Short squeeze watch row, and the Under $10 arms' kept forward tally. Read-only,
+ * every read cut down to these symbols in the database; a part that fails is left out and its lines say "not read".
+ */
+export async function loadWindowFacts(sql: Sql, store: Pick<WindowsStore, "legs">): Promise<WindowFacts> {
+  const open = store.legs.filter((l) => !l.closedOn && l.kind === "stock");
+  const syms = [...new Set(open.map((l) => l.symbol))];
+  const facts: Record<string, WhyFacts> = Object.fromEntries(syms.map((s) => [s, {} as WhyFacts]));
+  const armForward: Record<string, ArmForward> = {};
+  const notes: string[] = [];
+  if (!syms.length) return { facts, armForward, notes };
+  const symJson = JSON.stringify(syms);
+  const cheapLegs = open.filter((l) => l.signalId === "cheap-arm-a" || l.signalId === "cheap-arm-b");
+  const days = [...new Set(cheapLegs.map((l) => l.opened))];
+  const part = async <T,>(what: string, run: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await run();
+    } catch {
+      notes.push(`${what} not read`);
+      return null;
+    }
+  };
+  const [flags, groups, growth, ctx, sq, tally] = await Promise.all([
+    days.length ? part("Under $10 flags", () => sql<{ kind: string; subject: string; slot: string; detail: unknown }>`select kind, subject, slot, detail from estimates where kind in ('cheap-a', 'cheap-b') and subject = any(${syms}::text[]) and slot = any(${days}::text[])`) : Promise.resolve([]),
+    days.length ? part("Under $10 group sizes", () => sql<{ slot: string; members: number | null; raw: unknown; counted: unknown }>`select slot, jsonb_array_length(detail->'members') as members, detail->'raw' as raw, detail->'counted' as counted from estimates where kind = 'cheap-base' and subject = 'group' and slot = any(${days}::text[])`) : Promise.resolve([]),
+    part("growth rows", () => sql<{ slot: string; facts: unknown; news: unknown }>`
+      select slot,
+        (select jsonb_object_agg(k, e.detail->'facts'->k) from jsonb_array_elements_text(${symJson}::jsonb) k where e.detail->'facts' ? k) as facts,
+        (select jsonb_object_agg(k, e.detail->'news'->k) from jsonb_array_elements_text(${symJson}::jsonb) k where e.detail->'news' ? k) as news
+      from estimates e where e.kind = 'cheap-growth-base' order by e.slot desc limit 1`),
+    part("Under $10 context", () => sql<{ rows: unknown }>`select (select jsonb_object_agg(k, kv.value->'view'->'rows'->k) from jsonb_array_elements_text(${symJson}::jsonb) k where kv.value->'view'->'rows' ? k) as rows from kv where kv.key = 'cheap-context-view'`),
+    part("short squeeze watch", () => sql<{ day: string | null; rows: unknown }>`select kv.value->>'day' as day, (select jsonb_agg(r) from jsonb_array_elements(kv.value->'rows') r where r->>'s' = any(${syms}::text[])) as rows from kv where kv.key = 'squeeze-watch'`),
+    part("Under $10 forward tally", () => sql<{ arms: unknown }>`select value->'arms' as arms from kv where key = 'cheap-tally'`),
+  ]);
+  const group = new Map((groups ?? []).map((g) => [g.slot, g]));
+  for (const l of cheapLegs) {
+    const arm = l.signalId === "cheap-arm-a" ? "A" : "B";
+    const kind = arm === "A" ? "cheap-a" : "cheap-b";
+    const row = (flags ?? []).find((f) => f.kind === kind && f.subject === l.symbol && f.slot === l.opened);
+    const g = group.get(l.opened);
+    const raw = g ? asJson<Record<string, unknown> | null>(g.raw) : null;
+    const counted = g ? asJson<Record<string, unknown> | null>(g.counted) : null;
+    const picked = typeof raw?.[arm] === "number" ? (raw[arm] as number) : null;
+    // The list is cut to the arm's first 20 new names (rankArm's limit), so "listed" is the smaller of the two.
+    const listed = Array.isArray(counted?.[arm]) ? Math.min((counted[arm] as unknown[]).length, CHEAP_RULE.perArm) : null;
+    const t = row ? triggerOf(l.opened, asJson(row.detail), g?.members == null ? null : Number(g.members), { picked, listed }) : null;
+    if (t) facts[l.symbol].triggers = { ...(facts[l.symbol].triggers ?? {}), [l.signalId]: t };
+  }
+  const g = growth?.[0];
+  const gf = g ? asJson<Record<string, unknown> | null>(g.facts) ?? {} : {};
+  const gn = g ? asJson<Record<string, unknown> | null>(g.news) ?? {} : {};
+  const cr = ctx?.[0] ? asJson<Record<string, unknown> | null>(ctx[0].rows) ?? {} : {};
+  const sr = sq?.[0] ? asJson<Array<Record<string, unknown>> | null>(sq[0].rows) ?? [] : [];
+  for (const s of syms) {
+    if (g) facts[s].growth = growthOf(g.slot, gf[s], gn[s]);
+    if (ctx?.[0]) facts[s].context = contextOf(cr[s]);
+    if (sq?.[0]) facts[s].squeeze = squeezeOf(sr.find((r) => r.s === s), sq[0]?.day ?? null);
+  }
+  const arms = tally?.[0] ? asJson<Record<string, unknown> | null>(tally[0].arms) : null;
+  for (const [id, arm] of [["cheap-arm-a", "A"], ["cheap-arm-b", "B"]] as const) {
+    const a = armForwardOf(arms?.[arm]);
+    if (a) armForward[id] = a;
+  }
+  return { facts, armForward, notes };
 }

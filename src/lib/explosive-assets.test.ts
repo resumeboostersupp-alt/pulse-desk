@@ -17,8 +17,8 @@ test("futures groups map to asset classes", () => {
 });
 
 test("a day's move in typical daily moves", () => {
-  // 16% a year is about 1% a day; a 3% day is about 3 typical moves.
-  assert.ok(Math.abs((moveMultiple(0.03, 0.16) ?? 0) - 2.98) < 0.01);
+  // 16% a year is about 1% a day; a 3% day (ln 1.03 = 2.96%) is about 2.9 typical moves (the registered log line).
+  assert.ok(Math.abs((moveMultiple(0.03, 0.16) ?? 0) - 2.933) < 0.01);
   assert.equal(moveMultiple(null, 0.16), null);
   assert.equal(moveMultiple(0.03, 0), null);
 });
@@ -28,7 +28,7 @@ test("futures rows carry the tested trend template from the radar by feed", () =
   assert.equal(rows[0].tested, true);
   assert.equal(rows[1].tested, null);
   assert.equal(rows[0].unusualKind, "move");
-  assert.equal(assetSentence(rows[0]), "Up 3.0% on the day, 3.0 times its usual daily move.");
+  assert.equal(assetSentence(rows[0]), "Up 3.0% on the day, 2.9 times its usual daily move.");
 });
 
 const coin = (o: Partial<BoardRow>): BoardRow => ({ id: "SOL-USD", coin: "SOL", coinbase: { last: 100, open: 90, high: 101, low: 89, traded: 50_000_000, trades: null, volume30d: 3_000_000 }, binance: null, changeCoinbase: 0.111, changeBinance: null, gap: null, inRange: 0.9, traded: 50_000_000, ...o });

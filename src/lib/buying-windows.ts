@@ -27,6 +27,11 @@ export const MISSING = "–";
 export const ZONE_MOVES = 2;
 /** Sessions of daily changes the typical move is the mean of. */
 export const MOVE_SESSIONS = 20;
+/**
+ * Daily closes the step keeps per instrument (buying-windows.server.ts). The stock's own base rate (baseR, baseUp) is
+ * worked out over these when a window opens, so it covers up to about 7 months before the window, not a year.
+ */
+export const BASE_CLOSES = 140;
 
 export type WindowKind = "stock" | "fund" | "future" | "coin";
 
@@ -115,6 +120,10 @@ export type Evidence = {
   costWords?: string | null;
   /** The base rate for this kind of instrument, from the same test (what any instrument of the kind did). */
   base?: string | null;
+  /** The board part this signal is ("B on history"), for a test that passed in part. */
+  part?: string | null;
+  /** The jump test's own figures (Under $10 arms), as fractions: flags, jump and 30%-fall rates against any cheap stock, median return. */
+  figures?: { n: number | null; jumpRate: number | null; baseJump: number | null; dropRate: number | null; baseDrop: number | null; median: number | null } | null;
 };
 
 /** THE GATE. Only evidence whose registered test passed (or whose own part passed) may open a window or rank. */
@@ -234,6 +243,23 @@ export function positionIn(price: number | null | undefined, z: Zone | null | un
   if (price < z.low) return "below";
   if (price > z.top) return "near the top";
   return "inside";
+}
+
+/** The zone's bands in plain words, matching the bar's two colours: inside (green), getting stretched (the second colour), then run past. */
+export function zoneWords(z: Zone, closesBelow: boolean): string {
+  const m = (x: number) => `$${x.toFixed(x >= 10 ? 2 : x >= 1 ? 2 : 4)}`;
+  return `${m(z.low)} to ${m(z.top)} is inside the window; ${m(z.top)} to ${m(z.past)} is getting stretched; above ${m(z.past)} it has run past and the window closes; below ${m(z.low)} ${closesBelow ? "the breakout has failed and the window closes" : "it is under the zone (the window stays open)"}.`;
+}
+
+/** What closes a window, in plain words (the step's rules in stepWindows). */
+export function closeReasons(l: Pick<Leg, "signalId" | "endsOn" | "zone">): string[] {
+  const def = signalDef(l.signalId);
+  const m = (x: number) => `$${x.toFixed(x >= 1 ? 2 : 4)}`;
+  const out = [`${shortDate(l.endsOn)}, when ${def?.monthly ? "the month the rule was tested over" : "the test's horizon"} ends`, `a close above ${m(l.zone.past)} (it has run past)`];
+  if (def?.closesBelow) out.push(`a close below ${m(l.zone.low)} (the breakout has failed)`);
+  if (def?.offGrace != null) out.push(`the signal stops naming it for more than ${def.offGrace} sessions`);
+  out.push("its test stops passing on the ledger");
+  return out;
 }
 
 /** 0 at the zone's low, 1 at `past`, clamped; for the coloured bar. */

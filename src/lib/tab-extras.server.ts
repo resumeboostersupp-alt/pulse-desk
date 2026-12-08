@@ -10,7 +10,8 @@
 //                and Australian policy rates from each bank's own service (macro-markets.server.ts, kept in kv), a day's memory.
 // Which markets are shown is whatever the price board lists (market.functions.ts); the page hands over the board's
 // own rows, so this file keeps no copy of that list. Never throws: a part that fails is absent and the page says so.
-// Display only: nothing here feeds a prediction, pick or ranking.
+// Display only, except that the Explosive tab's assets list reads its direction readings and event rule from these rows
+// (explosive-assets.ts) and the commodity direction record writes from them (explosive-direction-forward.server.ts).
 //
 // This module imports only relative files at load time, so its test runs it with fake readers and no network.
 import { CFTC_LEGACY_DATASET, CFTC_PAGE, marketFor, parseCotRows } from "./outside/cftc.ts";
@@ -19,6 +20,7 @@ import { fetchYieldYear, mergeRows, nyDay } from "./outside/treasury-yields.ts";
 import { BANK_NAME, fetchBank, type BankData } from "./outside/central-banks.ts";
 import { cftcKey, changesFrom, cotLine, futuresGroup, parseCboeCloses, rateGap, yieldCards, type Changes, type Close, type CotLine, type PolicyRate, type RateGap, type YieldCard } from "./tab-extras.ts";
 import { realizedVol } from "./macro-markets.ts";
+import { histReadings, type HistReadings } from "./explosive-history.ts";
 
 export type BoardItem = { id: string; symbol: string; name: string; feed: string };
 export type ExtraRow = BoardItem & {
@@ -29,6 +31,16 @@ export type ExtraRow = BoardItem & {
   /** Annualised realized volatility of the last 20 and 60 daily changes (macro-markets.ts realizedVol), or null. */
   vol20?: number | null;
   vol60?: number | null;
+  /** The Explosive tab's direction readings from the same closes (explosive-history.ts), so a market off the breakout
+   *  collector's list is still read (2026-12-07). */
+  hist?: HistReadings | null;
+  /** Currencies: when the last close is today's unfinished UTC day, the same figures without it (the last FULL day);
+   *  otherwise null. Thin pairs' early quotes can sit several percent from the history (USDBSD=X read 1.0000 at 03:51
+   *  UTC on 2026-12-08 against a 0.965 close: a +3.6% "move" of a currency fixed to the dollar), so the Explosive tab
+   *  tests an unusual move on full days only. */
+  closed?: Changes | null;
+  /** The same 20-day realized volatility on the full days (with `closed`). */
+  closedVol20?: number | null;
 };
 type Part<T> = { value: T; at: string } | null;
 export type Section = {
@@ -298,7 +310,25 @@ async function section(items: BoardItem[], kind: "futures" | "fx", deps: Pick<De
     // A report more than five weeks old means the market stopped reporting or its code changed: say nothing.
     const fresh = line && now - Date.parse(`${line.reportDate}T00:00:00Z`) <= 35 * 86400_000 ? line : null;
     const closes = histories[i]?.value ?? [];
-    return { ...item, changes: changesFrom(closes), group: kind === "futures" ? futuresGroup(item.feed) : "Currencies", cot: fresh, vol20: realizedVol(closes, 20), vol60: realizedVol(closes, 60) };
+    const sorted = [...closes].sort((a, b) => a.t - b.t);
+    const lastDay = sorted.length ? new Date(sorted[sorted.length - 1].t).toISOString().slice(0, 10) : null;
+    const hist = sorted.length ? histReadings(sorted.map((b) => b.c), null, "yahoo", lastDay) : null;
+    const n = sorted.length;
+    // A daily bar that opened less than a day ago is unfinished. By elapsed time, not by the UTC date: in British
+    // summer time Yahoo stamps a currency's day at 23:00 UTC the evening before, so a date match would miss it.
+    const partial = kind === "fx" && n >= 3 && now - sorted[n - 1].t >= 0 && now - sorted[n - 1].t < 86400_000;
+    const full = partial ? sorted.slice(0, -1) : null;
+    return {
+      ...item,
+      changes: changesFrom(closes),
+      group: kind === "futures" ? futuresGroup(item.feed) : "Currencies",
+      cot: fresh,
+      vol20: realizedVol(closes, 20),
+      vol60: realizedVol(closes, 60),
+      hist: full ? histReadings(full.map((b) => b.c), null, "yahoo", new Date(full[full.length - 1].t).toISOString().slice(0, 10)) : hist,
+      closed: full ? changesFrom(full) : null,
+      closedVol20: full ? realizedVol(full, 20) : null,
+    };
   });
   const readAts = histories.filter((h) => h?.value).map((h) => h.at);
   const cotAts = [...cotByCode.values()].filter((c) => c.weeks.length).map((c) => c.at);
