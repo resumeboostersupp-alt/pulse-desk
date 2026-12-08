@@ -4,13 +4,17 @@
 //
 // What is computed here, for one stock:
 //   ladder        calls and puts side by side per strike for one expiry: bid, ask, last, volume, open interest and OUR
-//                 implied volatility, delta and gamma (Black-Scholes from the quoted mid, no dividends, the rate from
-//                 the New York Fed's SOFR when the site holds it, else 4% and the page says so). Nasdaq's chain carries
-//                 no IV or greeks.
+//                 implied volatility (from the quoted mid with early exercise priced in: a 200-step Cox-Ross-Rubinstein
+//                 tree for US stock options, which are American; European Black-Scholes for cash-settled index options
+//                 such as SPX; american-option.ts), delta and gamma (Black-Scholes at that IV), no dividend yield (the
+//                 site holds none), the rate from the New York Fed's SOFR when the site holds it, else 4% and the page
+//                 says so. Nasdaq's chain carries no IV or greeks.
 //   unusual       a strike is marked when its volume is at least 500 contracts and 3x its open interest (the options
 //                 card's UNUSUAL_STRIKE rule) or when it is one of the stock's ranked unusual prints today.
 //   max pain      per expiry (options-flow.ts maxPain).
-//   expected move the at-the-money straddle (call mid + put mid) per expiry, as a band around the price.
+//   expected move the straddle (call mid + put mid) priced AT the spot: interpolated between the two strikes either side
+//                 of the price, else the nearest strike's straddle less the in-the-money leg's exercise value |S - K|
+//                 (options-chain.ts spotStraddle), as a band around the price.
 //   term / smile  ATM IV by expiry; IV by strike for one expiry (out-of-the-money puts below the price, calls above).
 //   OI by strike  calls and puts per strike for one expiry.
 //   earnings      the straddle to the first expiry on or after the next report against the stock's own past report
@@ -18,7 +22,9 @@
 //   after         "what happened after" for an unusual print: the stock's raw close-to-close move 1, 5 and 20 sessions
 //                 after the print day. Raw outcome only; the registered tests decide what (if anything) it means.
 // Display only: nothing here feeds a pick, a score or a registered test.
-import { bsPrice, daysBetween, impliedVol, maxPain, midOf, type FlowContract } from "./options-flow.ts";
+import { daysBetween, maxPain, midOf, type FlowContract } from "./options-flow.ts";
+import { impliedVolStyled, optionPrice, type ExerciseStyle } from "./american-option.ts";
+import { OI_MIN_SHARE, spotStraddle } from "./options-chain.ts";
 import type { Filters, UnusualRow } from "./options-unusual.ts";
 import { UNUSUAL_STRIKE } from "./options-card.ts";
 
@@ -96,23 +102,23 @@ export function greeks(type: "C" | "P", spot: number, strike: number, days: numb
   const d1 = (Math.log(spot / strike) + (rate + (vol * vol) / 2) * years) / sq;
   return { delta: type === "C" ? cdf(d1) : cdf(d1) - 1, gamma: pdf(d1) / (spot * sq) };
 }
-/** Re-export for tests: our price at a volatility (the inverse of ivOf). */
-export const priceAt = (type: "C" | "P", spot: number, strike: number, days: number, vol: number, rate: number) => bsPrice(type, spot, strike, days / 365, vol, rate);
+/** Our price at a volatility under the exercise style (the inverse of the ladder's IV; for tests). */
+export const priceAt = (type: "C" | "P", spot: number, strike: number, days: number, vol: number, rate: number, style: ExerciseStyle = "american") => optionPrice(type, spot, strike, days / 365, vol, rate, 0, style);
 
 // ------------------------------------------------------------------ the ladder
 
 export type Leg = { bid: number | null; ask: number | null; last: number | null; volume: number; oi: number | null; iv: number | null; delta: number | null; gamma: number | null; unusual: "rule" | "print" | null };
 export type Rung = { strike: number; call: Leg | null; put: Leg | null };
 
-export type LadderInput = { contracts: readonly FlowContract[]; expiry: string; spot: number; today: string; rate: number; printIds?: ReadonlySet<string> };
+export type LadderInput = { contracts: readonly FlowContract[]; expiry: string; spot: number; today: string; rate: number; printIds?: ReadonlySet<string>; style?: ExerciseStyle };
 
 /** The id an unusual print row carries for a contract, as the ladder matches it: side, expiry, strike. */
 export const legKey = (type: "C" | "P", expiry: string, strike: number) => `${type}|${expiry}|${strike}`;
 export const printKeys = (rows: ReadonlyArray<Pick<UnusualRow, "type" | "expiry" | "strike">>) => new Set(rows.map((r) => legKey(r.type, r.expiry, r.strike)));
 
-function legOf(c: FlowContract, spot: number, days: number, rate: number, prints: ReadonlySet<string> | undefined): Leg {
+function legOf(c: FlowContract, spot: number, days: number, rate: number, prints: ReadonlySet<string> | undefined, style: ExerciseStyle): Leg {
   const m = midOf(c);
-  const iv = m != null && m > 0 && days >= 1 ? impliedVol(c.type, m, spot, c.strike, days, rate) : null;
+  const iv = m != null && m > 0 && days >= 1 ? impliedVolStyled(c.type, m, spot, c.strike, days, rate, 0, style) : null;
   const g = iv != null ? greeks(c.type, spot, c.strike, days, iv, rate) : null;
   const rule = c.volume >= UNUSUAL_STRIKE.minVolume && c.openInterest != null && c.volume >= UNUSUAL_STRIKE.volOi * Math.max(c.openInterest, 1);
   const print = prints?.has(legKey(c.type, c.expiry, c.strike)) ?? false;
@@ -125,8 +131,8 @@ export function ladderOf(p: LadderInput): Rung[] {
   for (const c of p.contracts) {
     if (c.expiry !== p.expiry) continue;
     const r = by.get(c.strike) ?? { strike: c.strike, call: null, put: null };
-    if (c.type === "C") r.call = legOf(c, p.spot, days, p.rate, p.printIds);
-    else r.put = legOf(c, p.spot, days, p.rate, p.printIds);
+    if (c.type === "C") r.call = legOf(c, p.spot, days, p.rate, p.printIds, p.style ?? "american");
+    else r.put = legOf(c, p.spot, days, p.rate, p.printIds, p.style ?? "american");
     by.set(c.strike, r);
   }
   return [...by.values()].sort((a, b) => a.strike - b.strike);
@@ -147,17 +153,27 @@ export type ExpiryStat = {
   contracts: number;
   callVolume: number;
   putVolume: number;
-  callOi: number;
-  putOi: number;
+  /** Open interest by side; null unless at least OI_MIN_SHARE (80%) of the expiry's contracts carry it (missing is missing, never 0). */
+  callOi: number | null;
+  putOi: number | null;
+  /** Share of the expiry's contracts with open interest read. */
+  oiCoverage: number;
   atmStrike: number | null;
   /** Mean of the ATM call's and put's IV (either alone when one is missing). */
   atmIv: number | null;
-  /** ATM call mid + put mid, dollars; null without two-sided quotes on both. */
+  /**
+   * The straddle (call mid + put mid) priced at the spot, dollars: interpolated between the strikes either side of the
+   * price, else the nearest strike's straddle less |spot - strike| (options-chain.ts spotStraddle). Null without
+   * two-sided quotes on both legs.
+   */
   straddle: number | null;
+  /** The nearest strike's raw straddle (call mid + put mid), before the adjustment to the spot. */
+  straddleAtStrike: number | null;
+  straddleMethod: "at the strike" | "interpolated" | "less exercise value" | null;
   maxPain: number | null;
 };
 
-export function expiryStats(contracts: readonly FlowContract[], spot: number, today: string, rate: number): ExpiryStat[] {
+export function expiryStats(contracts: readonly FlowContract[], spot: number, today: string, rate: number, style: ExerciseStyle = "american"): ExpiryStat[] {
   const by = new Map<string, FlowContract[]>();
   for (const c of contracts) by.set(c.expiry, [...(by.get(c.expiry) ?? []), c]);
   const out: ExpiryStat[] = [];
@@ -167,7 +183,7 @@ export function expiryStats(contracts: readonly FlowContract[], spot: number, to
     const strikes = [...new Set(list.map((c) => c.strike))].sort((a, b) => Math.abs(a - spot) - Math.abs(b - spot) || a - b);
     let atmStrike: number | null = null;
     let iv: number | null = null;
-    let straddle: number | null = null;
+    let straddleAtStrike: number | null = null;
     for (const k of strikes.slice(0, 3)) {
       const call = list.find((c) => c.strike === k && c.type === "C");
       const put = list.find((c) => c.strike === k && c.type === "P");
@@ -175,13 +191,27 @@ export function expiryStats(contracts: readonly FlowContract[], spot: number, to
       const pm = put ? midOf(put) : null;
       if (cm == null && pm == null) continue;
       atmStrike = k;
-      const ivs = [cm != null && cm > 0 && dte >= 1 ? impliedVol("C", cm, spot, k, dte, rate) : null, pm != null && pm > 0 && dte >= 1 ? impliedVol("P", pm, spot, k, dte, rate) : null].filter((x): x is number => x != null);
+      const ivs = [cm != null && cm > 0 && dte >= 1 ? impliedVolStyled("C", cm, spot, k, dte, rate, 0, style) : null, pm != null && pm > 0 && dte >= 1 ? impliedVolStyled("P", pm, spot, k, dte, rate, 0, style) : null].filter((x): x is number => x != null);
       iv = ivs.length ? ivs.reduce((a, b) => a + b, 0) / ivs.length : null;
-      straddle = cm != null && pm != null ? cm + pm : null;
+      straddleAtStrike = cm != null && pm != null ? cm + pm : null;
       break;
     }
+    // The straddle at the spot, not at the nearest strike: off the strike the in-the-money leg carries |S - K| of
+    // exercise value that is not an expected move.
+    const points = strikes.map((k) => {
+      const call = list.find((c) => c.strike === k && c.type === "C");
+      const put = list.find((c) => c.strike === k && c.type === "P");
+      const cm = call ? midOf(call) : null;
+      const pm = put ? midOf(put) : null;
+      return { strike: k, straddle: cm != null && pm != null ? cm + pm : null };
+    });
+    const atSpot = spotStraddle(points, spot);
     const sum = (t: "C" | "P", f: (c: FlowContract) => number) => list.filter((c) => c.type === t).reduce((a, c) => a + f(c), 0);
-    out.push({ expiry, dte, contracts: list.length, callVolume: sum("C", (c) => c.volume), putVolume: sum("P", (c) => c.volume), callOi: sum("C", (c) => c.openInterest ?? 0), putOi: sum("P", (c) => c.openInterest ?? 0), atmStrike, atmIv: iv, straddle, maxPain: maxPain(list) });
+    // Open interest only when at least 80% of the expiry's contracts carry it (the options chain's rule): a missing
+    // figure is missing, not 0, so a put/call ratio from a half-read expiry is not shown.
+    const oiCoverage = list.length ? list.filter((c) => c.openInterest != null).length / list.length : 0;
+    const oiOk = list.length > 0 && oiCoverage >= OI_MIN_SHARE;
+    out.push({ expiry, dte, contracts: list.length, callVolume: sum("C", (c) => c.volume), putVolume: sum("P", (c) => c.volume), callOi: oiOk ? sum("C", (c) => c.openInterest ?? 0) : null, putOi: oiOk ? sum("P", (c) => c.openInterest ?? 0) : null, oiCoverage, atmStrike, atmIv: iv, straddle: atSpot?.dollars ?? null, straddleAtStrike, straddleMethod: atSpot?.method ?? null, maxPain: maxPain(list) });
   }
   return out;
 }

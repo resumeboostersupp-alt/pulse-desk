@@ -8,7 +8,12 @@ const KEEP_TRADES = 300;
 
 export type PaperTrade = { month: string; side: "buy" | "sell"; symbol: string; dollars: number; reason: string };
 export type PaperPosition = { symbol: string; dollars: number; close: number | null };
-export type PaperMonth = { month: string; balance: number; yard: number };
+/**
+ * One month-end. `measured` is false when the yardstick's return for the month just ended could not be measured: the
+ * yardstick is then left where it was (not grown by a pretend 0%) and the month is left out of the rule-against-yardstick
+ * comparison (paperComparison). Absent on months written before 2026-12-07 and on the first month.
+ */
+export type PaperMonth = { month: string; balance: number; yard: number; measured?: boolean };
 export type PaperAccount = {
   start: number;
   /** Month-end the fake money was first put in, "YYYY-MM". */
@@ -46,7 +51,10 @@ export function stepPaper(prev: PaperAccount | null, s: PaperStep): PaperAccount
   const before = prev ? prev.balance * (1 + s.gross) : PAPER_START;
   const fee = before * s.cost;
   const balance = before - fee;
-  const yard = prev ? prev.yard * (1 + (s.yardReturn ?? 0)) : PAPER_START;
+  // A month with no measured yardstick return leaves the yardstick unchanged and is marked "not measured", so the
+  // comparison can leave it out instead of scoring the rule against a made-up 0% month.
+  const measured = !prev || (s.yardReturn != null && Number.isFinite(s.yardReturn));
+  const yard = prev ? (measured ? prev.yard * (1 + (s.yardReturn as number)) : prev.yard) : PAPER_START;
   const movedTotal = s.moved.reduce((a, h) => a + h.weight, 0) || 1;
   const heldTotal = s.holdings.reduce((a, h) => a + h.weight, 0) || 1;
   const movedOf = new Map(s.moved.map((h) => [h.symbol, h.weight / movedTotal]));
@@ -63,7 +71,7 @@ export function stepPaper(prev: PaperAccount | null, s: PaperStep): PaperAccount
     yard,
     costPaid: (prev?.costPaid ?? 0) + fee,
     positions: s.holdings.map((h) => ({ symbol: h.symbol, dollars: balance * (h.weight / heldTotal), close: h.close })),
-    months: [...(prev?.months ?? []), { month: s.month, balance, yard }],
+    months: [...(prev?.months ?? []), { month: s.month, balance, yard, ...(prev ? { measured } : {}) }],
     trades: [...trades, ...(prev?.trades ?? [])].slice(0, KEEP_TRADES),
   };
 }
@@ -82,4 +90,30 @@ export function paperNow(account: PaperAccount, priceOf: (symbol: string) => num
     balance += v;
   }
   return { balance, priced, bySymbol };
+}
+
+/**
+ * The rule against the yardstick over the months both were measured. Both start at the same money; each month the
+ * yardstick's return was measured compounds the rule's month (after cost) and the yardstick's month; a month it was not
+ * measured is skipped for both and listed. Months written before the flag existed count as not measured when the
+ * yardstick did not move at all (the old code grew it by exactly 0% on such a month; a real 0.0000% average month of
+ * every stock does not happen). `rows` is the running comparison at each month-end.
+ */
+export type PaperComparison = { balance: number; yard: number; gap: number; skipped: string[]; rows: Array<{ month: string; measured: boolean; balance: number; yard: number }> };
+export function paperComparison(account: Pick<PaperAccount, "start" | "months">): PaperComparison {
+  const start = account.start || PAPER_START;
+  let balance = start;
+  let yard = start;
+  const skipped: string[] = [];
+  const rows: PaperComparison["rows"] = [];
+  account.months.forEach((m, k) => {
+    const prev = k > 0 ? account.months[k - 1] : null;
+    const measured = !prev ? true : (m.measured ?? m.yard !== prev.yard);
+    if (prev && measured && prev.balance > 0 && prev.yard > 0) {
+      balance *= m.balance / prev.balance;
+      yard *= m.yard / prev.yard;
+    } else if (prev && !measured) skipped.push(m.month);
+    rows.push({ month: m.month, measured, balance, yard });
+  });
+  return { balance, yard, gap: balance - yard, skipped, rows };
 }

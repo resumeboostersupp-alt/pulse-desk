@@ -215,9 +215,24 @@ export type SharesDigest = {
   nowAsOf: string | null;
   yearAgo: number | null;
   yearAgoAsOf: string | null;
-  /** now ÷ yearAgo − 1. Null when either is missing, or when the count fell by half or more (almost always a reverse split, which makes the change meaningless). */
+  /**
+   * now ÷ yearAgo − 1. Null when either is missing, when the count fell by half or more (almost always a reverse split),
+   * or when a split falls between the two counts (`split`), which makes the change meaningless.
+   */
   growth: number | null;
   shrankByHalf: boolean;
+  /**
+   * A split between the year-ago count and the newest: one from the stock's chart (Yahoo's split events), or, when no
+   * chart was read, a ratio within 1.5% of a common split factor (3:2, 2:1 to 50:1, or their reverses), marked
+   * `suspected`. The page says "split, can't compare" instead of a share change. Absent on digests stored before
+   * 2026-12-07.
+   */
+  split?: { day: string | null; ratio: string; suspected: boolean } | null;
+  /**
+   * now ÷ yearAgo − 1 with only the half-or-more fall removed, as stored before 2026-12-07: the input the forward record
+   * 2026-12-07-cheap-accel-forward registered (symbols.<S>.shares.data.growth), kept so that record's input does not change.
+   */
+  growthAsRegistered?: number | null;
   /** Cash and its date; quarterly cash used by operations (positive when cash went out), and cash ÷ that, in quarters. */
   cash: number | null;
   cashAsOf: string | null;
@@ -228,7 +243,39 @@ export type SharesDigest = {
   noBurn: boolean;
 };
 
-export function digestShares(f: FactsLike | null | undefined): SharesDigest | null {
+/** Common split factors (new shares per old): 3:2 and 2:1 to 50:1. A count ratio near one of them, or its reverse, reads as a split. */
+export const SPLIT_FACTORS: readonly number[] = [1.5, ...Array.from({ length: 49 }, (_, i) => i + 2)];
+const SPLIT_TOLERANCE = 0.015;
+
+/**
+ * Whether a split separates a year-ago share count (as of `from`) and a newer one (as of `to`): a chart split dated after
+ * `from` and on or before `to` when the chart's splits are known (`splits` given, even empty), else a count ratio within
+ * 1.5% of a common split factor or its reverse. A share count moved by a split is not dilution: a 2-for-1 split would
+ * otherwise read "+100% in a year".
+ */
+export function splitBetween(from: string | null, to: string | null, ratio: number | null, splits?: readonly Split[] | null): SharesDigest["split"] {
+  if (!from || !to || ratio == null || !(ratio > 0)) return null;
+  if (splits) {
+    const hit = [...splits].reverse().find((s) => s.day > from && s.day <= to);
+    return hit ? { day: hit.day, ratio: `${hit.numerator}:${hit.denominator}`, suspected: false } : null;
+  }
+  for (const k of SPLIT_FACTORS) {
+    if (Math.abs(ratio / k - 1) <= SPLIT_TOLERANCE) return { day: null, ratio: k === 1.5 ? "3:2" : `${k}:1`, suspected: true };
+    if (Math.abs(ratio * k - 1) <= SPLIT_TOLERANCE) return { day: null, ratio: k === 1.5 ? "2:3" : `1:${k}`, suspected: true };
+  }
+  return null;
+}
+
+/** A stored digest re-checked against the chart's split list (the page holds both); unchanged when nothing is known. */
+export function sharesWithSplits(d: SharesDigest | null, splits?: readonly Split[] | null): SharesDigest | null {
+  if (!d || d.now == null || d.yearAgo == null || !d.yearAgo) return d;
+  if (!splits && d.split && !d.split.suspected) return d;
+  const split = splitBetween(d.yearAgoAsOf, d.nowAsOf, d.now / d.yearAgo, splits);
+  const registered = d.growthAsRegistered !== undefined ? d.growthAsRegistered : d.split ? null : d.growth;
+  return { ...d, split, growth: split || d.shrankByHalf ? null : d.now / d.yearAgo - 1, growthAsRegistered: registered };
+}
+
+export function digestShares(f: FactsLike | null | undefined, splits?: readonly Split[] | null): SharesDigest | null {
   if (!f) return null;
   const qs = (f.quarters ?? []).filter((q) => q && typeof q.end === "string");
   const counts = qs.filter((q) => pos(q.sharesOutstanding)).map((q) => ({ end: q.end, v: q.sharesOutstanding as number }));
@@ -240,6 +287,7 @@ export function digestShares(f: FactsLike | null | undefined): SharesDigest | nu
   }
   const ratio = nowC && yearAgo ? nowC.v / yearAgo.v : null;
   const shrankByHalf = ratio != null && ratio <= 0.5;
+  const split = splitBetween(yearAgo?.end ?? null, nowC?.end ?? null, ratio, splits);
   const lastQ = [...qs].reverse().find((q) => ok(q.operatingCashFlow)) ?? null;
   const cash = f.latest && ok(f.latest.cash) ? f.latest.cash : null;
   const burn = lastQ && ok(lastQ.operatingCashFlow) && lastQ.operatingCashFlow < 0 ? -lastQ.operatingCashFlow : null;
@@ -248,8 +296,10 @@ export function digestShares(f: FactsLike | null | undefined): SharesDigest | nu
     nowAsOf: nowC?.end ?? null,
     yearAgo: yearAgo?.v ?? null,
     yearAgoAsOf: yearAgo?.end ?? null,
-    growth: ratio != null && !shrankByHalf ? ratio - 1 : null,
+    growth: ratio != null && !shrankByHalf && !split ? ratio - 1 : null,
     shrankByHalf,
+    split,
+    growthAsRegistered: ratio != null && !shrankByHalf ? ratio - 1 : null,
     cash,
     cashAsOf: cash != null ? (f.latest?.end ?? null) : null,
     burn,
@@ -529,7 +579,8 @@ export function contextRow(
   today: string,
 ): ContextRow {
   const chart = stored?.chart?.data ?? null;
-  const shares = stored?.shares?.data ?? null;
+  // The stored share digest re-checked against the chart's splits, so a split between the two counts is never dilution.
+  const shares = sharesWithSplits(stored?.shares?.data ?? null, chart?.splits ?? null);
   const filings = stored?.filings?.data ?? null;
   const last = chart?.last ?? null;
   const rs = lastReverseSplit(chart);
@@ -659,6 +710,7 @@ export function contextLines(c: ContextRow, today: string): string[] {
     out.push(`${c.filings.offerings365} offering paper${c.filings.offerings365 === 1 ? "" : "s"} filed in a year (newest ${o.form}, ${o.date})`);
   }
   if (c.shares?.growth != null && c.shares.yearAgoAsOf && c.shares.nowAsOf) out.push(`Shares on file ${pct(c.shares.growth)} from ${c.shares.yearAgoAsOf} to ${c.shares.nowAsOf}`);
+  else if (c.shares?.split) out.push(`Shares on file: split, can't compare (${c.shares.split.suspected ? `the count moved by about ${c.shares.split.ratio}, a common split ratio` : `a ${c.shares.split.ratio} split on ${c.shares.split.day}`})`);
   else if (c.shares?.shrankByHalf) out.push("Share count fell by half or more in a year (usually a reverse split)");
   if (c.shares?.runwayQuarters != null) out.push(`Cash ${usd(c.shares.cash)} is about ${c.shares.runwayQuarters.toFixed(1)} quarters at the cash used in the quarter to ${c.shares.burnQuarter}`);
   else if (c.shares?.noBurn && c.shares.cash != null) out.push(`Cash ${usd(c.shares.cash)}; operations brought cash in, last quarter`);

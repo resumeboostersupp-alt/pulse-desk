@@ -10,6 +10,7 @@
 // - "Training rows' share with the label" counts rows whose outcome window ended before the month (as squeeze-v2).
 // - Halves split the qualifying dates by count (first floor(n/2) dates EARLY), not by month.
 // - The Brier gain per half is the mean of monthly mean gains over the months whose dates fall in that half.
+// - (2026-12-08) The helpers below are exported, unchanged, for scripts/backtest-squeeze-rebuilt-placebo.mjs.
 // - The entry's SHA-256 is written to data/cache/squeeze/register-hash-rebuilt.json at the first scoring run; a later
 //   run with a different entry refuses to score.
 import { createHash } from "node:crypto";
@@ -57,7 +58,7 @@ const prevDays = (t, n) => {
   return out;
 };
 
-function loadSv() {
+export function loadSv() {
   const byDay = new Map();
   if (!existsSync(SV_DIR)) return { byDay, files: 0 };
   let files = 0;
@@ -70,7 +71,7 @@ function loadSv() {
   return { byDay, files };
 }
 
-function buildObs(stocks, reports, sv) {
+export function buildObs(stocks, reports, sv) {
   const obs = [];
   let formations = 0;
   let svRead = 0;
@@ -106,7 +107,7 @@ function buildObs(stocks, reports, sv) {
 }
 
 /** Walk-forward: per month M, fit on rows of earlier months whose window ended before M. Returns predictions and base rates. */
-function walk(obs, xs, months, firstIdx) {
+export function walk(obs, xs, months, firstIdx) {
   const pred = new Float64Array(obs.length).fill(Number.NaN);
   const base = new Float64Array(obs.length).fill(Number.NaN);
   const ys = obs.map((o) => o.y);
@@ -129,7 +130,7 @@ function walk(obs, xs, months, firstIdx) {
   return { pred, base, last };
 }
 
-function nwT(xs, lags) {
+export function nwT(xs, lags) {
   const n = xs.length;
   if (n < 3) return { mean: n ? Q.meanOf(xs) : null, t: null };
   const m = xs.reduce((a, x) => a + x, 0) / n;
@@ -138,7 +139,7 @@ function nwT(xs, lags) {
 }
 
 /** Per qualifying date: E_d, the likely group's and everyone's hit rates, and the down rates. */
-function perDate(obs, pred, base) {
+export function perDate(obs, pred, base) {
   const byDay = new Map();
   for (let j = 0; j < obs.length; j++) {
     if (!Number.isFinite(pred[j])) continue;
@@ -159,7 +160,7 @@ function perDate(obs, pred, base) {
   return out;
 }
 
-function monthlyBrierGain(obs, pred, base) {
+export function monthlyBrierGain(obs, pred, base) {
   const by = new Map();
   for (let j = 0; j < obs.length; j++) {
     if (!Number.isFinite(pred[j])) continue;
@@ -172,7 +173,7 @@ function monthlyBrierGain(obs, pred, base) {
   return new Map([...by].map(([m, a]) => [m, a.s / a.n]));
 }
 
-function halvesOf(dates, gains) {
+export function halvesOf(dates, gains) {
   const h = Math.floor(dates.length / 2);
   const parts = [dates.slice(0, h), dates.slice(h)];
   return parts.map((ds) => {
@@ -211,7 +212,7 @@ function shuffled(obs, xs, seed) {
   return out;
 }
 
-const halfPass = (h) => h.meanE != null && h.meanE > 0 && h.t != null && h.t >= L.passT;
+export const halfPass = (h) => h.meanE != null && h.meanE > 0 && h.t != null && h.t >= L.passT;
 
 async function main() {
   const hash = guard();

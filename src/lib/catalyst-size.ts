@@ -334,3 +334,29 @@ export function forwardTally(rows: readonly ForwardRow[], today: string): Forwar
     note,
   };
 }
+
+// ------------------------------------------------------------------ the two parts in plain words (math fix 2026-12-07)
+
+export const SIZE_NET_ID = "2026-12-07-catalyst-size-partb-net";
+type PartRes = { main: { rho: { score: number; vol: number; m8: number }; vsVol: { mean: number | null; t: number | null }; vsM8: { mean: number | null; t: number | null } }; parts: ReadonlyArray<{ id: string; ok: boolean }>; placebo: { vsM8: { mean: number | null; t: number | null } } };
+type NetRes = { verdict: string; net: { mean: number | null; t: number | null }; gainReport: { mean: number | null }; gainNoReport: { mean: number | null }; groups: number; p: number | null; bhP: number | null } | null;
+
+/**
+ * The size score's standing, one line per part, for the visible part of the Catalysts tab (owner 2026-12-07: show both
+ * parts; Part B with its caveat beside it and the net check beside that). Part A: beats 20-day volatility. Part B:
+ * beats the stock's median past report move, but by more in no-report weeks, so it mostly measures general swing; the
+ * net check (report-week gain minus no-report-week gain) is its own registered entry.
+ */
+export function sizePartLines(r: PartRes, net: NetRes): { partA: string; partB: string; caveat: string; net: string | null } {
+  const f = (x: number | null | undefined) => (x == null ? "–" : x.toFixed(3));
+  const t = (x: number | null | undefined) => (x == null ? "–" : x.toFixed(1));
+  const ok = (id: string) => r.parts.find((p) => p.id === id)?.ok === true;
+  return {
+    partA: `Part A, ${ok("A") ? "passed" : "did not pass"}: the size score ranks report moves better than 20-day volatility alone (rank correlation ${f(r.main.rho.score)} against ${f(r.main.rho.vol)}; gain ${f(r.main.vsVol.mean)}, t ${t(r.main.vsVol.t)}).`,
+    partB: `Part B, ${ok("B") ? "passed" : "did not pass"}: it also ranks them better than the stock's median past report move alone (${f(r.main.rho.score)} against ${f(r.main.rho.m8)}; gain ${f(r.main.vsM8.mean)}, t ${t(r.main.vsM8.t)}).`,
+    caveat: `But the same score beats the median past move by even more in weeks with no report (gain ${f(r.placebo.vsM8.mean)}, t ${t(r.placebo.vsM8.t)}), so Part B mostly measures how much a stock swings in general, not the report.`,
+    net: net
+      ? `Net check (${SIZE_NET_ID}), ${net.verdict}: report-week gain ${f(net.gainReport.mean)} minus no-report-week gain ${f(net.gainNoReport.mean)} = ${f(net.net.mean)} (t ${t(net.net.t)}, ${net.groups} quarters${net.p != null ? `, randomization p ${net.p >= 0.9995 ? "1.00" : net.p.toFixed(3)}` : ""}). ${net.verdict === "passed" ? "The edge over past report moves belongs to report weeks." : "So the size ranking's tested edge is Part A's: it beats 20-day volatility."}`
+      : null,
+  };
+}

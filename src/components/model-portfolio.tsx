@@ -4,7 +4,7 @@ import { useLivePrices } from "@/lib/use-live-prices";
 import { Fold } from "@/components/ui/fold";
 import { loadModelBoard, type LiveBuy, type LiveSell, type ModelBoard, type ModelLoad } from "@/lib/model-portfolio.functions";
 import { MODEL_RULE, type Block, type ModelPortfolioResults } from "@/lib/model-portfolio";
-import { PAPER_START, paperNow, type PaperAccount } from "@/lib/paper-account";
+import { PAPER_START, paperComparison, paperNow, type PaperAccount } from "@/lib/paper-account";
 import { Pill } from "@/components/ui/pill";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { moversSince } from "@/lib/proof-tabs";
@@ -38,6 +38,9 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
   const now = paperNow(paper, (s) => live?.[s]?.price);
   const gain = now.balance - paper.start;
   const sinceMonthEnd = now.balance - paper.balance;
+  // Rule against yardstick over the months the yardstick was measured only (a month it was not is left out, not 0%).
+  const cmp = paperComparison(paper);
+  const measuredOf = new Map(cmp.rows.map((r) => [r.month, r]));
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -61,7 +64,8 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
         <div>
           <p className="text-xs uppercase tracking-wider text-muted">Same money in every stock</p>
           <p className="font-mono text-2xl">{dollars(paper.yard)}</p>
-          <p className="text-xs text-muted">At the {monthName(paper.asOf)} month-end; it is updated once a month, not live. Rule {dollarGap(paper.balance - paper.yard)} against it then.</p>
+          <p className="text-xs text-muted">At the {monthName(paper.asOf)} month-end; it is updated once a month, not live. Rule {dollarGap(cmp.gap)} against it then{cmp.skipped.length ? ", counting only the months both were measured" : ""}.</p>
+          {cmp.skipped.length > 0 && <p className="text-xs text-muted">Not measured: {cmp.skipped.map(monthName).join(", ")}. The average of every stock could not be worked out for {cmp.skipped.length === 1 ? "that month" : "those months"}, so the yardstick is left where it was and {cmp.skipped.length === 1 ? "the month is" : "they are"} left out of the comparison rather than counted as 0%.</p>}
         </div>
       </div>
       {paper.months.length > 1 && (
@@ -72,7 +76,7 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
                 <th className="py-1 pr-3 font-sans font-medium">Month-end</th>
                 <th className="py-1 pr-3 text-right font-sans font-medium">The rule</th>
                 <th className="py-1 pr-3 text-right font-sans font-medium">Every stock</th>
-                <th className="py-1 text-right font-sans font-medium">Ahead or behind</th>
+                <th className="py-1 text-right font-sans font-medium" title="The rule against every stock over the months both were measured.">Ahead or behind</th>
               </tr>
             </thead>
             <tbody>
@@ -80,8 +84,12 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
                 <tr key={m.month} className="border-t border-border">
                   <td className="py-1 pr-3 font-sans">{monthName(m.month)}</td>
                   <td className="py-1 pr-3 text-right">{dollars(m.balance)}</td>
-                  <td className="py-1 pr-3 text-right">{dollars(m.yard)}</td>
-                  <td className={`py-1 text-right ${m.balance >= m.yard ? "text-up" : "text-down"}`}>{dollarGap(m.balance - m.yard)}</td>
+                  <td className="py-1 pr-3 text-right">{measuredOf.get(m.month)?.measured === false ? <span className="font-sans text-muted" title="The average of every stock could not be worked out for this month; the yardstick is left where it was.">{dollars(m.yard)}, not measured</span> : dollars(m.yard)}</td>
+                  {(() => {
+                    const r = measuredOf.get(m.month);
+                    const gap = r ? r.balance - r.yard : m.balance - m.yard;
+                    return <td className={`py-1 text-right ${gap >= 0 ? "text-up" : "text-down"}`}>{dollarGap(gap)}</td>;
+                  })()}
                 </tr>
               ))}
             </tbody>

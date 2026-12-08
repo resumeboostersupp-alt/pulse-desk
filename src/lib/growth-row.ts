@@ -22,7 +22,7 @@ import { revenueAcceleration, yoySeries, type Accel, type YoyPoint } from "./rev
 export const UNTESTED = "Untested — shown as context";
 
 export type FlowLike = { end: string; cash: number | null; shortTerm: number | null; ocf: number | null; grossProfit?: number | null };
-export type SharesLike = { growth: number | null; now: number | null; nowAsOf: string | null; yearAgoAsOf: string | null; shrankByHalf?: boolean } | null;
+export type SharesLike = { growth: number | null; now: number | null; nowAsOf: string | null; yearAgoAsOf: string | null; shrankByHalf?: boolean; split?: { day: string | null; ratio: string; suspected: boolean } | null } | null;
 
 export type RowHeadline = { title: string; url: string; date: string; source: string; score: number; lean: "positive" | "negative" | "even" };
 
@@ -80,6 +80,7 @@ export function marginSeries(quarters: readonly QuarterFig[], flows: readonly Fl
 /** "shares +38% in a year". A count that fell by half or more is almost always a reverse split and is not a change. */
 export function dilutionOf(s: SharesLike): RowTrend["dilution"] {
   if (!s) return null;
+  if (s.split) return { growth: null, asOf: s.nowAsOf, yearAgoAsOf: s.yearAgoAsOf, note: "split, can't compare" };
   if (s.shrankByHalf) return { growth: null, asOf: s.nowAsOf, yearAgoAsOf: s.yearAgoAsOf, note: "share count fell by half or more (a reverse split), so no change is given" };
   if (!finite(s.growth)) return { growth: null, asOf: s.nowAsOf, yearAgoAsOf: s.yearAgoAsOf, note: "no share count a year earlier on file" };
   const g = s.growth;

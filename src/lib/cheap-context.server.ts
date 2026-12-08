@@ -272,7 +272,7 @@ export async function collectCheapContext(sqlIn: Sql | null = null, until: numbe
           return factsJson(c);
         } });
         if (facts.paused) throw new Paused();
-        p.shares = { at: nowMs, data: digestShares(facts.data), note: facts.data ? null : facts.note };
+        p.shares = { at: nowMs, data: digestShares(facts.data, p.chart?.data?.splits ?? null), note: facts.data ? null : facts.note };
         if (!p.concern || nowMs - p.concern.at >= CONCERN_EVERY_MS) {
           await pace();
           const raw = await concernRead(concernSearchUrl(cik, today));

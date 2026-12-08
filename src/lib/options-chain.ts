@@ -61,6 +61,12 @@ export function atmIv(row: LadderRow | null): number | null {
  * deviation (ivMove) for a normal move; it is not a one-standard-deviation band. When the strike is off the spot the
  * in-the-money leg adds about |spot - strike|, so it reads slightly high.
  */
+/** The expected move from the whole ladder: the straddle priced at the spot (spotStraddle), not at the nearest strike. */
+export function expectedMoveAtSpot(rows: readonly LadderRow[], spot: number): { dollars: number; fraction: number; strike: number; method: "at the strike" | "interpolated" | "less exercise value" } | null {
+  const at = spotStraddle(rows.map((r) => { const c = mid(r.call); const p = mid(r.put); return { strike: r.strike, straddle: c != null && p != null ? c + p : null }; }), spot);
+  return at ? { dollars: at.dollars, fraction: at.dollars / spot, strike: at.strike, method: at.method } : null;
+}
+
 export function expectedMove(row: LadderRow | null, spot: number): { dollars: number; fraction: number; strike: number } | null {
   if (!row || !(spot > 0)) return null;
   const c = mid(row.call);
@@ -68,6 +74,50 @@ export function expectedMove(row: LadderRow | null, spot: number): { dollars: nu
   if (c == null || p == null) return null;
   const dollars = c + p;
   return { dollars, fraction: dollars / spot, strike: row.strike };
+}
+
+/**
+ * The straddle priced AT the spot from per-strike straddles (call mid + put mid; null when either leg lacks a two-sided
+ * quote). Off the strike, the in-the-money leg carries |spot - strike| of exercise value that is not an expected move,
+ * so the nearest strike's straddle reads high by about that much far from the strike. Near the money the straddle is
+ * close to its minimum (its slope in strike, e^(-rT)(1 - 2N(d2)), is near 0), so a straight line between the two
+ * strikes either side overstates it by the curvature. So: with three strikes around the spot (the two either side
+ * plus the next nearest) a quadratic through them is read at the spot (error third order in the strike gap); with only
+ * the two either side, the straight line; with the spot outside every strike, the nearest strike's straddle less
+ * |spot - strike| (its time value: deep in or out of the money the in-the-money leg is about its exercise value).
+ * Null when nothing is left.
+ */
+export function spotStraddle(points: ReadonlyArray<{ strike: number; straddle: number | null }>, spot: number): { dollars: number; method: "at the strike" | "interpolated" | "less exercise value"; strike: number } | null {
+  if (!(spot > 0)) return null;
+  const ok = points.filter((p) => p.straddle != null && p.straddle > 0 && p.strike > 0).sort((a, b) => a.strike - b.strike) as Array<{ strike: number; straddle: number }>;
+  if (!ok.length) return null;
+  const exact = ok.find((p) => p.strike === spot);
+  if (exact) return { dollars: exact.straddle, method: "at the strike", strike: exact.strike };
+  const below = [...ok].reverse().find((p) => p.strike < spot);
+  const above = ok.find((p) => p.strike > spot);
+  if (below && above) {
+    const near = Math.abs(spot - below.strike) <= Math.abs(above.strike - spot) ? below.strike : above.strike;
+    // The third point: the next strike out on the nearer side when there is one, else on the other side.
+    const lower = [...ok].reverse().find((p) => p.strike < below.strike);
+    const upper = ok.find((p) => p.strike > above.strike);
+    const third = near === below.strike ? (lower ?? upper) : (upper ?? lower);
+    if (third) {
+      const pts = [below, above, third];
+      let v = 0;
+      for (let i = 0; i < 3; i++) {
+        let l = pts[i].straddle;
+        for (let j = 0; j < 3; j++) if (j !== i) l *= (spot - pts[j].strike) / (pts[i].strike - pts[j].strike);
+        v += l;
+      }
+      // Noisy quotes can make the curve dip to 0 or below; then the straight line is used.
+      if (v > 0) return { dollars: v, method: "interpolated", strike: near };
+    }
+    const w = (spot - below.strike) / (above.strike - below.strike);
+    return { dollars: below.straddle + w * (above.straddle - below.straddle), method: "interpolated", strike: Math.abs(spot - below.strike) <= Math.abs(above.strike - spot) ? below.strike : above.strike };
+  }
+  const near = ok.reduce((a, b) => (Math.abs(b.strike - spot) < Math.abs(a.strike - spot) ? b : a));
+  const left = near.straddle - Math.abs(spot - near.strike);
+  return left > 0 ? { dollars: left, method: "less exercise value", strike: near.strike } : null;
 }
 
 /** The one-standard-deviation move implied by an IV over `dte` calendar days (spot x IV x sqrt(days/365)): IV is a
@@ -114,8 +164,9 @@ export type TermPoint = { expiry: string; dte: number; atmStrike: number | null;
 /** At-the-money IV and straddle move for every expiry, nearest first. */
 export function termStructure(contracts: readonly LiveContract[], spot: number, today: string): TermPoint[] {
   return expiriesOf(contracts, today).map(({ expiry, dte }) => {
-    const row = atmRow(ladder(contracts, expiry), spot);
-    const move = expectedMove(row, spot);
+    const rows = ladder(contracts, expiry);
+    const row = atmRow(rows, spot);
+    const move = expectedMoveAtSpot(rows, spot);
     return { expiry, dte, atmStrike: row?.strike ?? null, atmIv: atmIv(row), move: move?.dollars ?? null, moveFraction: move?.fraction ?? null };
   });
 }

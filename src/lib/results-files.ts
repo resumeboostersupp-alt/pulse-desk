@@ -44,6 +44,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/levels-wait-results.ts": () => import("./levels-wait-results.ts"),
   "src/lib/lowvar-results.ts": () => import("./lowvar-results.ts"),
   "src/lib/matched-risk-results.ts": () => import("./matched-risk-results.ts"),
+  "src/lib/mathfix-a-results.ts": () => import("./mathfix-a-results.ts"),
   "src/lib/model-portfolio-monthly-results.ts": () => import("./model-portfolio-monthly-results.ts"),
   "src/lib/onchain-atlas-results.ts": () => import("./onchain-atlas-results.ts"),
   "src/lib/options-lean-results.ts": () => import("./options-lean-results.ts"),

@@ -85,7 +85,8 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 /**
  * One symbol's spark answer (range 1d or 2d, interval 5m, includePrePost=true) to its extended readings for sessions
  * p and d. The reference close is the official close of p: regularMarketPrice when Yahoo's regular-market time is on
- * p, else the chart's previous close when the series is d's. Null when neither can be told.
+ * p, else Yahoo's previous close when its regular-market day is d, else the chart's previous close when the series
+ * holds only d (never on a two-day series, where it is the close before p). Null when none can be told.
  */
 export function readExtended(symbol: string, r: { timestamp?: unknown; meta?: Record<string, unknown>; indicators?: { quote?: Array<{ close?: unknown }> } } | null | undefined, p: string, d: string, nowMs: number): ExtReading | null {
   if (!r || !Array.isArray(r.timestamp)) return null;
@@ -104,6 +105,7 @@ export function readExtended(symbol: string, r: { timestamp?: unknown; meta?: Re
   let preAt: number | null = null;
   let preBars = 0;
   let sawD = false;
+  let sawP = false;
   for (let i = 0; i < r.timestamp.length; i++) {
     const t = num(r.timestamp[i]);
     const c = num(closes[i]);
@@ -112,6 +114,7 @@ export function readExtended(symbol: string, r: { timestamp?: unknown; meta?: Re
     if (ms > nowMs) continue;
     const at = newYorkNow(ms);
     if (at.day === d) sawD = true;
+    if (at.day === p) sawP = true;
     if (c == null || !(c > 0)) continue;
     if (at.day === p && at.minute >= pClose && at.minute < POST_END) {
       post = c;
@@ -124,8 +127,14 @@ export function readExtended(symbol: string, r: { timestamp?: unknown; meta?: Re
     }
   }
   if (ref == null && sawD) {
-    const prev = num(meta.chartPreviousClose) ?? num(meta.previousClose);
-    if (prev != null && prev > 0) ref = prev;
+    // p's official close when Yahoo's regular price is not on p. `previousClose` is the close of the session before
+    // Yahoo's regular-market day, so it is p's close when that day is d. `chartPreviousClose` is the close before the
+    // FIRST day of the series: p's close only for a d-only series (range=1d); on a range=2d series that also holds p
+    // (SPY and QQQ are read that way) it is the close two sessions back, so it is not used then.
+    const prevClose = num(meta.previousClose);
+    const chartPrev = num(meta.chartPreviousClose);
+    if (rmDay === d && prevClose != null && prevClose > 0) ref = prevClose;
+    else if (!sawP && chartPrev != null && chartPrev > 0) ref = chartPrev;
   }
   if (ref == null) return null;
   return { symbol, ref, refDay: p, post, postAt, postBars, pre, preAt, preBars };

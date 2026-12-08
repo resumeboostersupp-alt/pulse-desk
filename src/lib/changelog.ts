@@ -30,6 +30,22 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Stocks and markets: the math fixes",
+    changes: [
+      { kind: "fix", text: "Stock pages: while the market is open, \"Volume vs usual\" now says \"so far today\", and the up-or-down line no longer puts the stock in the tested volume group. A part of a day's volume is always low against a full day's average, so at 11am almost every stock looked like it traded half its usual volume; the test that line rests on used full days." },
+      { kind: "fix", text: "Picks and the model portfolio: in the pretend-money accounts, a month when the average of every stock could not be measured used to count as a 0% month for the yardstick, which made the list look ahead or behind by that month's whole move. Such a month is now marked \"not measured\", the yardstick is left where it was, and the rule-against-yardstick figure leaves the month out and says so." },
+      { kind: "fix", text: "After hours: when the S&P 500 and Nasdaq-100 funds' reference close had to come from the fallback, it could be the close two sessions back instead of the last one, so the after-hours move was measured from the wrong day. The fallback is now the previous session's close, or nothing when that cannot be told." },
+      { kind: "fix", text: "Under $10: \"shares +N% in a year\" no longer counts a stock split as new shares. A 2-for-1 split read as \"+100% in a year\" and as dilution; when a split falls between the two share counts (from the stock's own split list, or a count that moved by a common split ratio when the chart was not read) the page now says \"split, can't compare\"." },
+      { kind: "fix", text: "Options explorer: the put/call open-interest ratio is shown only when at least 80% of the expiry's contracts carry an open-interest figure, the option chain's rule; before, a missing figure counted as 0. Below that it says \"not enough open-interest data\"." },
+      { kind: "fix", text: "Stock pages: the header's range is now labelled \"52-week range (intraday)\" (lowest low to highest high) and the figures under the chart \"52-week high (closes)\" and \"52-week low (closes)\", so the two no longer look like they disagree." },
+      { kind: "fix", text: "Options explorer: implied volatility now prices in early exercise. US stock options can be exercised any day, and the old European formula read that extra value as extra volatility, so deep in-the-money puts showed too high an IV. It now uses a 200-step binomial tree for stock options and keeps the European formula for cash-settled index options such as SPX. The option-card figures that feed a running forward test keep their old method." },
+      { kind: "fix", text: "Option chain and options explorer: the expected move is now the straddle priced at the share price (between the strikes either side of it), not at the nearest strike. Off the strike, part of the straddle is the in-the-money leg's exercise value, which is not a move, so the old figure read high." },
+      { kind: "model", text: "Catalysts: both parts of the size score's test are on the tab. Part A (it beats 20-day volatility) passed. Part B (it beats the stock's past report moves) passed, but the same score beats them by even more in weeks with no report, so Part B mostly measures how much a stock swings in general; that caveat is now beside it. A new registered check (2026-12-07-catalyst-size-partb-net) took the report-week gain minus the no-report-week gain: -0.031 (t -4.5), did not pass. Part B's own verdict is unchanged." },
+      { kind: "model", text: "Short squeeze: the rebuilt score's test had a placebo that could never fail (with its inputs shuffled the model had nothing to learn and never named a likely group). A new registered placebo (2026-12-07-squeeze-rebuilt-placebo-v2) compares the likely group with random groups of the same size on the same dates: it passed (the weaker half's t 5.064 beat all 2,000 shuffles, p 0.0005). It also finds 25% falls more often than chance (p 0.0005), so it marks big moves both ways. The page shows it beside the old result." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Bets and sports: a check of the arithmetic",
     changes: [
       { kind: "fix", text: "Other sports: in the record of how often the exchanges' favourite wins, a favourite priced at exactly 60 or 70 cents was counted in the band below (50 to 60, or 60 to 70) because of a rounding slip. It now counts in its own band. No game had been graded yet, so no figure shown changes." },

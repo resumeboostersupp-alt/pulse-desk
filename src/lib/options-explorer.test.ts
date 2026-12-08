@@ -71,8 +71,8 @@ test("per expiry: max pain matches the shared function; the band is price ± str
 
 test("earnings context: the first expiry after the report (an after-close report on an expiry day needs the next one)", () => {
   const stats = [
-    { expiry: "2026-12-11", dte: 4, contracts: 2, callVolume: 0, putVolume: 0, callOi: 0, putOi: 0, atmStrike: 10, atmIv: 0.5, straddle: 0.5, maxPain: 10 },
-    { expiry: "2026-12-18", dte: 11, contracts: 2, callVolume: 0, putVolume: 0, callOi: 0, putOi: 0, atmStrike: 10, atmIv: 0.5, straddle: 0.8, maxPain: 10 },
+    { expiry: "2026-12-11", dte: 4, contracts: 2, callVolume: 0, putVolume: 0, callOi: 0, putOi: 0, oiCoverage: 1, atmStrike: 10, atmIv: 0.5, straddle: 0.5, straddleAtStrike: 0.5, straddleMethod: "at the strike" as const, maxPain: 10 },
+    { expiry: "2026-12-18", dte: 11, contracts: 2, callVolume: 0, putVolume: 0, callOi: 0, putOi: 0, oiCoverage: 1, atmStrike: 10, atmIv: 0.5, straddle: 0.8, straddleAtStrike: 0.8, straddleMethod: "at the strike" as const, maxPain: 10 },
   ];
   const before = earningsContext(stats, 10, { date: "2026-12-11", timing: "before the open" }, [0.05, 0.1, 0.02]);
   assert.equal(before.implied?.expiry, "2026-12-11");

@@ -769,6 +769,30 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, v !== "did not pass", r.parts.map((p) => ({ label: p.label, ok: p.ok as boolean, verdict: p.verdict as string })), `${r.headline}${bNote}`);
     },
   },
+  "2026-12-07-catalyst-size-partb-net": {
+    file: "src/lib/mathfix-a-results.ts",
+    exportName: "catalystSizeNetResults",
+    name: "Whether the catalyst size score's edge over the stock's past report moves (Part B of the size test) is larger in report weeks than in the same stocks' weeks with no report",
+    fields: ["registerId", "verdict", "net.mean", "net.t", "p", "bhP"],
+    read: async () => {
+      const r = (await import("./mathfix-a-results.ts")).catalystSizeNetResults;
+      const v: string = r.verdict;
+      if (!["passed", "did not pass", "too few to tell"].includes(v)) throw new Error(`catalyst size net verdict "${v}" is not one of the script's words`);
+      return fromPass(r.registerId, v === "passed", `${v === "too few to tell" ? "Too few quarters. " : ""}Report-week gain over the median past report move ${r.gainReport.mean} minus the same gain in a no-report window ten sessions later ${r.gainNoReport.mean} = ${r.net.mean} (Newey-West t ${r.net.t}, ${r.groups} quarters, ${r.events.toLocaleString("en-US")} reports; randomization p ${r.p}, ${r.bhP} after Benjamini-Hochberg over the round). A no-report control window gave ${r.control.mean}. Part B of 2026-12-07-catalyst-size-history keeps its own verdict.`);
+    },
+  },
+  "2026-12-07-squeeze-rebuilt-placebo-v2": {
+    file: "src/lib/mathfix-a-results.ts",
+    exportName: "squeezePlaceboV2Results",
+    name: "Whether the rebuilt squeeze score's likely group reaches +25% within 10 sessions more often than random groups of the same size on the same dates (a placebo that can fail)",
+    fields: ["registerId", "verdict", "S", "p", "bhP", "down.p"],
+    read: async () => {
+      const r = (await import("./mathfix-a-results.ts")).squeezePlaceboV2Results;
+      const v: string = r.verdict;
+      if (!["passed", "did not pass", "too few to tell"].includes(v)) throw new Error(`squeeze placebo v2 verdict "${v}" is not one of the script's words`);
+      return fromPass(r.registerId, v === "passed", `${v === "too few to tell" ? "Too few dates. " : ""}The likely group's weaker half had Newey-West t ${r.S}; in ${r.rule.perms.toLocaleString("en-US")} shuffles of the outcomes within each date (same group sizes) 97.5% stayed below t ${r.perm.q975}: p ${r.p}, ${r.bhP} after Benjamini-Hochberg over the round. 25% falls: p ${r.down.p}, so it marks big moves both ways. 2026-12-07-squeeze-rebuilt-history keeps its own verdict.`);
+    },
+  },
   "2026-12-07-news-press-events-forward": { file: null, exportName: null, fields: [], name: "Whether press-release and regulator news of three kinds (contract or award, FDA, offering) is followed by different 1, 5 and 20-session returns than the stock's usual", read: async () => ({ registerId: "2026-12-07-news-press-events-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session every high-confidence ticker on a press-release or regulator item of those kinds is written down after the close of the session it appeared in, before any later price exists, and graded 1, 5 and 20 sessions later from the site's stored closes against the stock's own average move; judged per kind at 100 graded rows or on 2027-12-31, and nothing has been judged yet, so the News tab's event chips are labels only." }) },
   "2026-12-07-catalyst-size-forward": { file: null, exportName: null, fields: [], name: "Whether the live catalyst size score, written before each report, ranks the size of the report move better than its parts", read: async () => ({ registerId: "2026-12-07-catalyst-size-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session every stock with an earnings report the next session is written down after the close with its size score, 20-day volatility, past report moves and any options-implied move, and graded on the close after the report. Judged once at 1,500 graded reports or on 2027-12-31; nothing has been judged yet." }) },
   "2026-12-07-buying-windows-forward": { file: null, exportName: null, fields: [], name: "Whether the windows the Buying windows tab opens beat SPY from their anchor close to their scheduled end", read: async () => ({ registerId: "2026-12-07-buying-windows-forward", verdict: "running", said: "A forward record that fills over time in the database: every window the Buying windows tab opens is written down when it opens, before any outcome, and graded at its scheduled end against SPY over the same sessions; judged at 200 graded windows over 40 opening sessions or on 2027-12-31, and nothing has been judged yet." }) },

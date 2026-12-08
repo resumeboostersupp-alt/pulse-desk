@@ -28,7 +28,8 @@ import {
 import { loadCatalystIndexFn, loadCatalystSizeTallyFn, loadStockCatalystsFn, type CatalystIndexLoad, type StockCatalystsLoad } from "@/lib/catalysts.functions";
 import { catalystRangeResults } from "@/lib/catalyst-range-results";
 import { catalystSizeResults } from "@/lib/catalyst-size-results";
-import { SIZE_FORWARD_ID, SIZE_HISTORY_ID, SIZE_UNTESTED, expectedSize, impliedRatio, pctMove, rankBySize, type ForwardTally, type SizedEvent } from "@/lib/catalyst-size";
+import { mathfixA } from "@/lib/mathfix-a-results";
+import { SIZE_FORWARD_ID, SIZE_HISTORY_ID, SIZE_UNTESTED, sizePartLines, expectedSize, impliedRatio, pctMove, rankBySize, type ForwardTally, type SizedEvent } from "@/lib/catalyst-size";
 import type { CatalystIndex } from "@/lib/catalysts.server";
 
 // ------------------------------------------------------------------ the size score's standing
@@ -38,10 +39,12 @@ const r3 = (x: number | null) => (x == null ? "–" : x.toFixed(2));
 /** Whether the history test passed (fully or in part) — then the size figures say so instead of "untested". */
 export const SIZE_TESTED: boolean = String(sizeRes.verdict) !== "did not pass";
 /** The short label beside every size figure. */
-export const SIZE_LABEL = SIZE_TESTED ? `Size score ${String(sizeRes.verdict)} its history test; options-implied moves untested` : SIZE_UNTESTED;
+export const SIZE_LABEL = SIZE_TESTED ? `Size score beat 20-day volatility on history (Part A); its edge over past report moves mostly reflects general swing (Part B, see the note); options-implied moves untested` : SIZE_UNTESTED;
+/** Part A, Part B with its caveat, and Part B's net check, in plain words (owner 2026-12-07: both parts visible). */
+export const SIZE_PARTS = sizePartLines(sizeRes, mathfixA.catalystNet);
 /** The long label, for tooltips and method folds. */
 export const SIZE_NOTE = SIZE_TESTED
-  ? `The size score ${String(sizeRes.verdict)} its registered history test (${SIZE_HISTORY_ID}): over ${sizeRes.main.events.toLocaleString("en-US")} earnings reports in ${sizeRes.main.groups} quarters (2010 to 2026) it ranked the size of the report move with an average rank correlation of ${r3(sizeRes.main.rho.score)}, against ${r3(sizeRes.main.rho.vol)} for 20-day volatility alone and ${r3(sizeRes.main.rho.m8)} for the stock's median past report move alone. It says how big, never which way. The options-implied move is shown as context and is untested. The live record (${SIZE_FORWARD_ID}) is running.`
+  ? `The size score ${String(sizeRes.verdict)} its registered history test (${SIZE_HISTORY_ID}): over ${sizeRes.main.events.toLocaleString("en-US")} earnings reports in ${sizeRes.main.groups} quarters (2010 to 2026) it ranked the size of the report move with an average rank correlation of ${r3(sizeRes.main.rho.score)}, against ${r3(sizeRes.main.rho.vol)} for 20-day volatility alone and ${r3(sizeRes.main.rho.m8)} for the stock's median past report move alone. It says how big, never which way. ${SIZE_PARTS.caveat} ${SIZE_PARTS.net ?? ""} The options-implied move is shown as context and is untested. The live record (${SIZE_FORWARD_ID}) is running.`
   : `${SIZE_UNTESTED}: the size score did not pass its history test (${SIZE_HISTORY_ID}). ${sizeRes.headline}`;
 
 // ------------------------------------------------------------------ the shared index read
@@ -176,6 +179,20 @@ function SizeTallyLine() {
   );
 }
 
+/** The size score's two tested parts, visible: Part A; Part B with its caveat beside it; Part B's net check beside that. */
+function SizeParts({ className = "" }: { className?: string }) {
+  if (!SIZE_TESTED) return null;
+  return (
+    <div className={`space-y-0.5 text-xs text-muted ${className}`}>
+      <p>{SIZE_PARTS.partA}</p>
+      <p>
+        {SIZE_PARTS.partB} <span className="text-fg">{SIZE_PARTS.caveat}</span>
+      </p>
+      {SIZE_PARTS.net && <p>{SIZE_PARTS.net}</p>}
+    </div>
+  );
+}
+
 function MethodFold() {
   const r = catalystRangeResults;
   const p = (x: number | null | undefined) => (x == null ? "–" : `${(x * 100).toFixed(1)}%`);
@@ -239,6 +256,7 @@ export function StockCatalystsCard({ symbol }: { symbol: string }) {
             </div>
           </div>
           <p className="px-4 pb-2 text-xs text-muted sm:px-5">{UNTESTED} Earnings sizes: {SIZE_LABEL}.</p>
+          <SizeParts className="px-4 pb-2 sm:px-5" />
         </>
       )}
       <MethodFold />
@@ -425,7 +443,8 @@ export function CatalystCalendar({ days = 7, symbols, title = "Catalysts this we
               Market-wide in these days: {ranked.wide.slice(0, 10).map((c) => chipText(c, idx.day)).join("; ")}.
             </p>
           ) : null}
-          <p className="mt-1 text-xs text-muted">Size = expected move either way on the report, never a direction. Under $10 uses the last stored close. {SIZE_LABEL}.</p>
+          <p className="mt-1 text-xs text-muted">Size = expected move either way on the report, never a direction. Under $10 uses the last stored close.</p>
+          <SizeParts className="mt-1" />
         </div>
       )}
       {idx && view === "date" && (

@@ -150,3 +150,22 @@ export function stagePlain(stages: readonly StageLike[]): string {
   if (!on.length) return `stage 0 of ${stages.length}${tail}`;
   return `stage ${on.length} of ${stages.length}: ${on.map((s) => STAGE_PLAIN[s.id] ?? s.id).join(", ")}${tail}`;
 }
+
+// ------------------------------------------------------------------ the placebo that can fire (math fix 2026-12-07)
+
+export const REBUILT_PLACEBO_ID = "2026-12-07-squeeze-rebuilt-placebo-v2";
+type PlaceboV2 = { verdict: string; p: number | null; bhP: number | null; S: number | null; perm: { q975: number | null }; rule: { perms: number }; down: { p: number | null } } | null;
+
+/**
+ * One line for the squeeze sections: the original test's placebo (inputs shuffled, model refitted) could never form a
+ * likely group, so it produced no statistic and could not fail; the registered replacement compares the likely group
+ * with random groups of the same size on the same dates.
+ */
+export function placeboLine(h: Pick<RebuiltHistory, "placebo">, v2: PlaceboV2): string {
+  const empty = h.placebo.early.t == null && h.placebo.late.t == null;
+  const old = empty ? "The test's own placebo could not run: with its inputs shuffled the model had nothing to learn and never named a likely group, so it produced no figure (it could not have failed)." : `The test's own placebo: early t ${h.placebo.early.t ?? "–"}, late t ${h.placebo.late.t ?? "–"}.`;
+  if (!v2) return old;
+  const p = (x: number | null) => (x == null ? "–" : x < 0.001 ? x.toFixed(4) : x.toFixed(3));
+  const every = v2.p != null && v2.p <= 1 / (v2.rule.perms + 1) + 1e-9;
+  return `${old} A placebo that can fail, registered afterwards (${REBUILT_PLACEBO_ID}): against random groups of the same size from the same dates (${v2.rule.perms.toLocaleString("en-US")} shuffles), the likely group's weaker half (t ${v2.S ?? "–"}) ${every ? "beat every shuffle" : "was compared with the shuffles"} (97.5% of shuffles stayed below t ${v2.perm.q975 ?? "–"}): p ${p(v2.p)}, ${p(v2.bhP)} after adjusting for the round's two tests; ${v2.verdict}.${v2.down.p != null && v2.down.p <= 0.025 ? ` The same holds for 25% falls (p ${p(v2.down.p)}): it finds big moves both ways.` : ""}`;
+}

@@ -9,6 +9,7 @@ import { Fold } from "@/components/ui/fold";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { nyTime } from "@/lib/feed-freshness";
 import { loadOptionsExplorer, searchOptionNames, type ExplorerView } from "@/lib/options-explorer.functions";
+import { styleOf } from "@/lib/american-option";
 import { atmIndex, expiryStats, ladderOf, moveBand, NEAR_STRIKES, oiBars, printKeys, smileOf, unpack, UNTESTED_CONTEXT, type Leg } from "@/lib/options-explorer";
 import { IV_RANK_MIN_DAYS, UNUSUAL_STRIKE } from "@/lib/options-card";
 
@@ -115,11 +116,13 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
   const today = nyToday();
   const rate = view?.rate.value ?? 0.04;
   const contracts = useMemo(() => (chain ? unpack(chain) : []), [chain]);
-  const stats = useMemo(() => (chain ? expiryStats(contracts, chain.spot, today, rate) : []), [chain, contracts, today, rate]);
+  // US stock options are American (early exercise priced in by a binomial tree); cash-settled index options are European.
+  const style = styleOf(chain?.symbol);
+  const stats = useMemo(() => (chain ? expiryStats(contracts, chain.spot, today, rate, style) : []), [chain, contracts, today, rate, style]);
   const chosen = expiry && stats.some((s) => s.expiry === expiry) ? expiry : (stats.find((s) => s.dte >= 1)?.expiry ?? stats[0]?.expiry ?? null);
   const stat = stats.find((s) => s.expiry === chosen) ?? null;
   const prints = useMemo(() => printKeys(view?.prints ?? []), [view?.prints]);
-  const rungs = useMemo(() => (chain && chosen ? ladderOf({ contracts, expiry: chosen, spot: chain.spot, today, rate, printIds: prints }) : []), [chain, contracts, chosen, today, rate, prints]);
+  const rungs = useMemo(() => (chain && chosen ? ladderOf({ contracts, expiry: chosen, spot: chain.spot, today, rate, printIds: prints, style }) : []), [chain, contracts, chosen, today, rate, prints, style]);
   const atm = chain ? atmIndex(rungs, chain.spot) : -1;
   const shown = showAll || atm < 0 ? rungs : rungs.slice(Math.max(0, atm - NEAR_STRIKES), atm + NEAR_STRIKES + 1);
   const band = stat && chain ? moveBand(stat, chain.spot) : null;
@@ -169,7 +172,7 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
         </form>
       </div>
       <p className="mt-1 text-xs text-muted">
-        Nasdaq's delayed option chain, read by the site's one Nasdaq option reader (at most once an hour per stock, never faster than its pacing). Implied volatility, delta and gamma are our own Black-Scholes estimates from each quote's mid (no dividends); Nasdaq gives none. Rate {pct(view?.rate.value, 2)}: {view?.rate.source ?? "–"}{view?.rate.asOf ? `, ${day(view.rate.asOf)}` : ""}. Not advice and not a trade signal.
+        Nasdaq's delayed option chain, read by the site's one Nasdaq option reader (at most once an hour per stock, never faster than its pacing). Implied volatility is our own estimate from each quote's mid with early exercise priced in ({style === "european" ? "European-style index options: Black-Scholes" : "American-style: a 200-step binomial tree"}; no dividend yield, which the site does not hold), and delta and gamma are Black-Scholes at that volatility; Nasdaq gives none. Rate {pct(view?.rate.value, 2)}: {view?.rate.source ?? "–"}{view?.rate.asOf ? `, ${day(view.rate.asOf)}` : ""}. Not advice and not a trade signal.
       </p>
 
       {view === undefined && <p className="mt-3 text-sm text-muted">{busy ? `Reading ${symbol}… a chain not stored in the last hour is read now, which can take a few seconds.` : "Loading…"}</p>}
@@ -193,7 +196,7 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
               <span className="text-muted">ATM IV </span>
               <span className="font-mono">{pct(stat?.atmIv)}</span>
             </span>
-            <span title="At-the-money call mid + put mid: the move to expiry the straddle prices, either way">
+            <span title={`Call mid + put mid priced at the share price: the move to expiry the straddle prices, either way. ${stat?.straddleMethod === "interpolated" ? "Interpolated between the strikes either side of the price" : stat?.straddleMethod === "less exercise value" ? "The nearest strike's straddle less its in-the-money leg's exercise value" : "At the strike"}${stat?.straddleAtStrike != null && stat.atmStrike != null ? `; the ${stat.atmStrike} straddle itself costs ${usd(stat.straddleAtStrike)}` : ""}.`}>
               <span className="text-muted">Expected move </span>
               <span className="font-mono">{band ? `±${usd(stat?.straddle)} (±${pct(band.fraction)}) → ${usd(band.low)}–${usd(band.high)}` : "–"}</span>
             </span>
@@ -205,7 +208,11 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
               <span className="text-muted">Put/call volume </span>
               <span className="font-mono">{stat && stat.callVolume > 0 ? (stat.putVolume / stat.callVolume).toFixed(2) : "–"}</span>
               <span className="text-muted"> · OI </span>
-              <span className="font-mono">{stat && stat.callOi > 0 ? (stat.putOi / stat.callOi).toFixed(2) : "–"}</span>
+              {stat && stat.callOi != null && stat.putOi != null ? (
+                <span className="font-mono">{stat.callOi > 0 ? (stat.putOi / stat.callOi).toFixed(2) : "–"}</span>
+              ) : (
+                <span className="text-muted" title={stat ? `Open interest is read for ${Math.round(stat.oiCoverage * 100)}% of this expiry's contracts; a ratio needs at least 80%.` : undefined}>not enough open-interest data</span>
+              )}
             </span>
           </div>
 
@@ -351,7 +358,7 @@ export function OptionsExplorer({ initial }: { initial?: string }) {
             <div className="space-y-2 px-4 pb-3 text-xs text-muted">
               <p>Chain: Nasdaq's public option chain (api.nasdaq.com), the same reader the options flow step uses: one request at a time, at least 1.1 seconds apart, a refusal (403, 418, 429, 451 or a web page) stops every Nasdaq reader until a person checks. A name not stored in the last hour is read when you open it, at most once an hour per stock and at most 40 such reads an hour across the site; otherwise the stored read is shown with its time. SPY, QQQ, IWM and the liquid list are kept from the collector's own reads.</p>
               <p>Quotes are delayed. Open interest is the previous day's (OCC updates it overnight). IV is solved from the mid of bid and ask; a wide or stale quote gives a poor estimate, and a contract without both a bid and an ask has none. Delta and gamma use that IV and the rate shown.</p>
-              <p>Expected move: the at-the-money straddle (call mid + put mid) to the chosen expiry. Max pain: the strike where the expiry's options would pay holders least, from open interest. Neither is a forecast that has been tested here.</p>
+              <p>Expected move: the straddle (call mid + put mid) to the chosen expiry, priced at the share price: interpolated between the strikes either side of it, or the nearest strike's straddle less the in-the-money leg's exercise value |price − strike|, which is not a move. Put/call open interest is shown only when at least 80% of the expiry's contracts carry it. Max pain: the strike where the expiry's options would pay holders least, from open interest. Neither is a forecast that has been tested here.</p>
             </div>
           </Fold>
         </>

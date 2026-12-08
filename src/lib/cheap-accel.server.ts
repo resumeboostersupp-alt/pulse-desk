@@ -62,7 +62,7 @@ async function loadPrefixed<T>(sql: Sql, prefix: string, only: Set<string>): Pro
 const ACCEL_VERDICTS_KEY = "cheap-accel-verdicts";
 const accelArmOf = (kind: string): AccelArm => (kind === ACCEL_KINDS.ACCP ? "ACCP" : "ACC");
 
-type SharesLite = { growth: number | null; now: number | null; nowAsOf: string | null; yearAgoAsOf: string | null; shrankByHalf?: boolean };
+type SharesLite = { growth: number | null; now: number | null; nowAsOf: string | null; yearAgoAsOf: string | null; shrankByHalf?: boolean; growthAsRegistered?: number | null };
 
 /** The SEC share-count digests the Under $10 context stores, for the symbols asked. A store that cannot be read gives none. */
 export async function sharesFor(sql: Sql, symbols: string[]): Promise<Map<string, SharesLite>> {
@@ -108,7 +108,10 @@ export async function writeAccelSessionWith(sql: Sql, now: Date, deps: { windowO
   const checks = new Map<string, ReturnType<typeof accelCheck>>();
   for (const s of symbols) {
     const sh = shares.get(s);
-    const growth = sh && !sh.shrankByHalf && typeof sh.growth === "number" && Number.isFinite(sh.growth) ? sh.growth : null;
+    // The registered input: the share change with only the half-or-more fall removed (growthAsRegistered when the digest
+    // carries it, so the 2026-12-07 split check on the page does not change this record's input).
+    const g0 = sh ? (sh.growthAsRegistered !== undefined ? sh.growthAsRegistered : sh.growth) : null;
+    const growth = sh && !sh.shrankByHalf && typeof g0 === "number" && Number.isFinite(g0) ? g0 : null;
     const c = accelCheck(figs.get(s)?.figures ?? null, day, growth);
     checks.set(s, c);
     if (c.usable) cov.usable += 1;

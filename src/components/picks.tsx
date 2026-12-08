@@ -10,7 +10,7 @@ import { TiltChip } from "@/components/tilt-chip";
 import { loadPicksBoard, type AvoidPick, type BuyPick, type PickReading, type PicksBoard, type PicksLoad } from "@/lib/picks.functions";
 import { PICKS_RULE, READINGS, VERDICT_WORDS, type ListEntry, type PicksResults } from "@/lib/picks-engine";
 import { picksEngineResults } from "@/lib/picks-engine-results";
-import { PAPER_START, type PaperAccount } from "@/lib/paper-account";
+import { PAPER_START, paperComparison, type PaperAccount } from "@/lib/paper-account";
 import { loadSinceDay, type SinceDay } from "@/lib/board-trends.functions";
 import { lastSessionOfMonth } from "@/lib/nyse-calendar";
 import { CalibrationCharts, HistoryMonths, LiveRecordMonthly, ModelUpgrades, PicksAnswer, WhyCard } from "@/components/picks-models";
@@ -305,10 +305,14 @@ function Balances({ plain, stops }: { plain: PaperAccount | null; stops: PaperAc
       </section>
     );
   }
+  // A month the average of every stock could not be measured leaves that account where it was and is named here, not counted as 0%.
+  const skipped = paperComparison(plain).skipped;
+  const skippedOf = new Set(skipped);
+  const skippedNote = skipped.length ? ` Not measured: ${skipped.map((m) => monthName(m)).join(", ")}; it is left where it was for ${skipped.length === 1 ? "that month" : "those months"} rather than grown by 0%, so compare the lists with it over the other months only.` : "";
   const tiles: Array<[string, number, string]> = [
     ["The list, with stops", stops.balance, `A stock that closes at or below its stop is sold at that close, and its money sits in cash until the month-end. ${dollars(stops.costPaid)} of pretend cost paid so far.`],
     ["The list, no stops", plain.balance, `Follows the list exactly, paying 0.10% of every amount traded. ${dollars(plain.costPaid)} of pretend cost paid so far.`],
-    ["The same money in every stock", plain.yard, "Every stock in the site's list in equal amounts, rebalanced each month, no cost."],
+    ["The same money in every stock", plain.yard, `Every stock in the site's list in equal amounts, rebalanced each month, no cost.${skippedNote}`],
   ];
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
@@ -374,7 +378,7 @@ function Balances({ plain, stops }: { plain: PaperAccount | null; stops: PaperAc
                       <td className="py-1 pr-3 font-sans">{monthName(month)}</td>
                       <td className="py-1 pr-3 text-right">{a ? dollars(a.balance) : "–"}</td>
                       <td className="py-1 pr-3 text-right">{b ? dollars(b.balance) : "–"}</td>
-                      <td className="py-1 text-right">{b ? dollars(b.yard) : a ? dollars(a.yard) : "–"}</td>
+                      <td className="py-1 text-right">{b ? dollars(b.yard) : a ? dollars(a.yard) : "–"}{skippedOf.has(month) ? <span className="font-sans text-muted">, not measured</span> : null}</td>
                     </tr>
                   );
                 })}

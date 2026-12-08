@@ -5,7 +5,7 @@ import { Fold } from "@/components/ui/fold";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { nyTime } from "@/lib/feed-freshness";
 import { loadOptionChain, type ChainLoad } from "@/lib/options-chain.functions";
-import { atmIv, atmRow, expectedMove, ivMove, ladder, newestQuote, ratios, unusualActivity, UNUSUAL_MIN_VOLUME } from "@/lib/options-chain";
+import { atmIv, atmRow, expectedMoveAtSpot, ivMove, ladder, newestQuote, ratios, unusualActivity, UNUSUAL_MIN_VOLUME } from "@/lib/options-chain";
 import type { LiveContract } from "@/lib/outside/alpaca-options";
 import { useOnScreen } from "@/lib/use-stream-price";
 
@@ -83,7 +83,7 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
   const view = load?.view ?? null;
   const rows = useMemo(() => (view && view.expiry ? ladder(view.contracts, view.expiry) : []), [view]);
   const atm = useMemo(() => (view ? atmRow(rows, view.spot) : null), [rows, view]);
-  const move = view ? expectedMove(atm, view.spot) : null;
+  const move = view ? expectedMoveAtSpot(rows, view.spot) : null;
   const iv = atmIv(atm);
   const dte = view?.expiries.find((e) => e.expiry === view.expiry)?.dte ?? null;
   const r = useMemo(() => (view ? ratios(view.contracts) : null), [view]);
@@ -134,7 +134,7 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
               <span className="text-muted">ATM IV </span>
               <span className="font-mono">{pct(iv)}</span>
             </span>
-            <span title="At-the-money call mid + put mid: the move to expiry the straddle prices, either way">
+            <span title={`Call mid + put mid priced at the share price: the move to expiry the straddle prices, either way. ${move?.method === "interpolated" ? "Interpolated between the strikes either side of the price" : move?.method === "less exercise value" ? `The ${move.strike} straddle less its in-the-money leg's exercise value` : "At the strike"}, so the part of an off-price straddle that is exercise value, not expected move, is left out.`}>
               <span className="text-muted">Expected move </span>
               <span className="font-mono">{move ? `±${usd(move.dollars)} (±${pct(move.fraction)})` : "–"}</span>
               {dte != null && <span className="text-muted"> by {view.expiry ? day(view.expiry) : ""} ({dte}d)</span>}
@@ -271,7 +271,7 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
             <div className="space-y-2 px-4 pb-3 text-xs text-muted">
               <p>Source: Alpaca market data, option chain snapshots (data.alpaca.markets/v1beta1/options/snapshots) on the free plan's indicative feed. Alpaca's docs call it "a free derivative of the original OPRA feed": its quotes are not actual OPRA quotes and its trades are 15 minutes late. So no figure here is real time, and a bid or ask may differ from what a broker shows.</p>
               <p>The server reads the chain with its own keys (never sent to this page), keeps each answer 15 seconds while the market is open (5 minutes when shut) so every viewer shares one read, and pauses every Alpaca read for an hour after a 429 or six hours after a 401/403. Open interest is the previous trading day's, from Alpaca's contracts list, read at most every six hours.</p>
-              <p>Expected move: at-the-money call mid plus put mid, the price of a bet on a move either way to expiry. ATM IV: the mean of that strike's call and put IV. Put/call ratios count the strikes read (within 20% of the price). Unusual activity: today's volume above the previous day's open interest; it often means new positions, but a single trade can be opening or closing.</p>
+              <p>Expected move: call mid plus put mid, the price of a bet on a move either way to expiry, priced at the share price (interpolated between the strikes either side of it, or the nearest strike's straddle less the in-the-money leg's exercise value |price − strike|, which is not a move). ATM IV: the mean of that strike's call and put IV. Put/call ratios count the strikes read (within 20% of the price). Unusual activity: today's volume above the previous day's open interest; it often means new positions, but a single trade can be opening or closing.</p>
               <p>Not on the free plan: the OPRA feed (consolidated real-time quotes and trades), which Alpaca sells as Algo Trader Plus. Nothing here is advice or an order.</p>
             </div>
           </Fold>

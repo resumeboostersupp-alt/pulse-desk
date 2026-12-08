@@ -15,7 +15,7 @@ import { loadTickerProfile, type TickerProfile } from "@/lib/ticker-profile.func
 import { loadCompanyFundamentals, type FundamentalsView } from "@/lib/company-fundamentals.functions";
 import { sessionLabel } from "@/lib/stream-hub";
 import { streamSourceOf, useStreamPrice } from "@/lib/use-stream-price";
-import { READING_WORDS, bigWords, bucketsOf, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
+import { READING_WORDS, bigWords, bucketReadings, bucketsOf, volumeSoFar, headerFigures, headerLead, shareUrl, type HeaderBar, type ReadingId } from "@/lib/ticker-header";
 import { tickerHeaderResults } from "@/lib/ticker-header-results";
 
 type Kind = "equity" | "crypto" | "fx" | "futures";
@@ -166,7 +166,10 @@ export function TickerStrip({ market, bars, meta, livePrice, profile, compare, o
   const isStock = market.kind === "equity";
   const isFund = (meta?.type ?? "").toUpperCase() === "ETF";
   // The test scored stocks only; other kinds get no up-or-down line from it.
-  const buckets = useMemo(() => (isStock && !isFund ? bucketsOf({ dayRange: f.dayRange, volume: f.volVsAvg, dayChange: f.dayChange, yearRange: f.yearBars >= 252 ? f.yearRange : null }) : []), [isStock, isFund, f]);
+  // While the session runs, the newest bar's volume is the day so far: show it, labelled, but keep it out of the
+  // registered volume bucket (the test scored full-day volumes). Re-checked whenever the bars or the live price move.
+  const soFar = isStock && volumeSoFar(f.day, Date.now());
+  const buckets = useMemo(() => (isStock && !isFund ? bucketsOf(bucketReadings(f, Date.now())) : []), [isStock, isFund, f]);
   const lead = useMemo(() => (isStock && !isFund ? headerLead(tickerHeaderResults, buckets) : null), [isStock, isFund, buckets]);
   const cat = useStockCatalystList(isStock ? market.symbol : "");
   const chips = useMemo(() => {
@@ -193,10 +196,10 @@ export function TickerStrip({ market, bars, meta, livePrice, profile, compare, o
   const volNote = f.avgVolume30 != null ? `usual: ${bigWords(f.avgVolume30)} a day (30 sessions)` : "no 30-session average";
   const cells: ReactElement[] = [
     <RangeBar key="day" label="Today's range" hover={READING_WORDS.dayRange.hover + " The day's low and high so far, from the newest daily bar (Yahoo; a coin: Coinbase or Yahoo)."} low={f.dayLow} high={f.dayHigh} pos={f.dayRange} note={f.dayHigh == null ? "no high and low for this bar" : "low to high"} />,
-    <RangeBar key="year" label={f.yearBars >= yearN ? "52-week range" : `${f.yearBars}-bar range`} hover={READING_WORDS.yearRange.hover + " Lowest low and highest high of the loaded daily bars."} low={f.yearLow} high={f.yearHigh} pos={f.yearRange} note={f.yearBars >= yearN ? "a year of daily bars" : "less than a year of history"} />,
+    <RangeBar key="year" label={f.yearBars >= yearN ? "52-week range (intraday)" : `${f.yearBars}-bar range (intraday)`} hover={READING_WORDS.yearRange.hover + " Lowest intraday low and highest intraday high of the loaded daily bars, so it can be wider than the 52-week high and low of closes shown below the chart."} low={f.yearLow} high={f.yearHigh} pos={f.yearRange} note={f.yearBars >= yearN ? "a year of daily bars" : "less than a year of history"} />,
   ];
   if (f.volVsAvg != null || f.volume != null)
-    cells.push(<Cell key="vol" label="Volume vs usual" hover={READING_WORDS.volume.hover} value={f.volVsAvg != null ? `${f.volVsAvg.toFixed(2)}×` : DASH} note={`${bigWords(f.volume)} today · ${volNote}`} />);
+    cells.push(<Cell key="vol" label={soFar ? "Volume vs usual, so far today" : "Volume vs usual"} hover={READING_WORDS.volume.hover + (soFar ? " The session is still running, so today's volume is only part of a day and this reads low until the close; the tested volume reading is left out until the day is complete." : "")} value={f.volVsAvg != null ? `${f.volVsAvg.toFixed(2)}×` : DASH} note={`${bigWords(f.volume)} ${soFar ? "so far today" : "today"} · ${volNote}`} />);
   if (f.ytd != null) cells.push(<Cell key="ytd" label="This year" hover="The change since the last close of last year." value={pctTxt(f.ytd, 1)} note="since Dec 31 close" />);
   if (isStock && capNow != null) cells.push(<Cell key="cap" label="Company value" hover="Market value: share price times shares. Nasdaq's figure on the stock list's build day, moved with the price since." value={money(capNow)} note={`Nasdaq ${dayTxt(profile?.capAt)}, moved with price`} />);
 

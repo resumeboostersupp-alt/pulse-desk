@@ -3,6 +3,8 @@
 // the page and by scripts/backtest-ticker-header.mjs (register 2026-12-07-ticker-header-readings-history), so the
 // bucket a stock shows today is the bucket the test scored. No imports with side effects; node-testable.
 
+import { closeMinuteOf, newYorkNow } from "./nyse-calendar.ts";
+
 /** One daily bar as the page holds it (src/lib/signals.ts Bar). */
 export type HeaderBar = { t: number; c: number; h?: number; l?: number; o?: number; v?: number };
 
@@ -44,6 +46,25 @@ export function yearRangePos(close: number, highs: readonly number[], lows: read
   lo = Math.min(lo, close);
   if (!(hi > lo)) return null;
   return { pos: (close - lo) / (hi - lo), high: hi, low: lo };
+}
+
+/**
+ * Whether the newest daily bar is a US session still under way (or not yet settled) at `nowMs`, so its volume is the day
+ * so far, not a full day. The registered test scored full-day volumes, so a partial day must not be put in a volume
+ * bucket: at 11am almost every stock would read "half its usual volume or less". A bar dated after New York's today is
+ * treated as partial too; 15 minutes after the close the bar counts as final (nyse-calendar.ts lastClosedSession's rule).
+ */
+export function volumeSoFar(day: string | null, nowMs: number): boolean {
+  if (!day) return false;
+  const ny = newYorkNow(nowMs);
+  if (day !== ny.day) return day > ny.day;
+  const close = closeMinuteOf(day);
+  return close != null && ny.minute < close + 15;
+}
+
+/** The readings the header may bucket at `nowMs`: the volume reading is withheld while the session's volume is partial. */
+export function bucketReadings(f: Pick<HeaderFigures, "dayRange" | "volVsAvg" | "dayChange" | "yearBars" | "yearRange" | "day">, nowMs: number) {
+  return { dayRange: f.dayRange, volume: volumeSoFar(f.day, nowMs) ? null : f.volVsAvg, dayChange: f.dayChange, yearRange: f.yearBars >= 252 ? f.yearRange : null };
 }
 
 /** The bucket rules, exactly as registered. */
