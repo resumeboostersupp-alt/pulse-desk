@@ -21,6 +21,17 @@ async function storedDatabase(sql: Awaited<ReturnType<typeof import("@/lib/db").
   }
 }
 
+/** Every kept feed's state against its own cadence: a sentence, the counts and the late, failing or empty ones. */
+async function feedCheck(sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>): Promise<{ text: string; counts: Record<string, number>; problems: Array<{ key: string; state: string; text: string }> } | null> {
+  try {
+    const { FEED_ROWS_SQL, feedsSentence, judgeFeeds } = await import("@/lib/feed-cadence");
+    const v = judgeFeeds(await sql.query<{ key: string; value: unknown }>(FEED_ROWS_SQL), Date.now());
+    return { text: feedsSentence(v), counts: v.counts, problems: v.problems.map((p) => ({ key: p.key, state: p.state, text: p.text })) };
+  } catch {
+    return null;
+  }
+}
+
 export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
@@ -50,7 +61,8 @@ export const Route = createFileRoute("/api/health")({
           });
           // Each exchange's own list age. The combined "bets" check above stays for compatibility; either exchange
           // past the same limit now makes the whole answer not ok.
-          const picture = await betsPicture(sql);
+          // Kept two minutes (bets-picture-cache.server.ts): the picture's full pass over the bets table ran on every call.
+          const picture = await (await import("@/lib/bets-picture-cache.server")).cachedBetsPicture(sql, betsPicture);
           const findings = judgeBets(picture);
           const exchanges = Object.fromEntries(
             VENUES.map((venue) => {
@@ -77,7 +89,10 @@ export const Route = createFileRoute("/api/health")({
           const quality = { level: qualityFindings.some((q) => q.level === "amber") ? "amber" : "green", findings: qualityFindings, ...(detail ? { report } : {}) };
           // The daily check's Database section as last stored (one kv read, detail only): no catalog read on a public route.
           const database = detail ? await storedDatabase(sql) : undefined;
-          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}) };
+          // Each kept feed against its own cadence (feed-cadence.ts, 2026-12-08: late = past twice its refresh time),
+          // detail only, never part of "ok": a feed read only when a tab opens can be late because nobody opened it.
+          const feeds = detail ? await feedCheck(sql) : undefined;
+          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}) };
           return Response.json(body, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {
           return Response.json({ ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, headers: { "cache-control": "no-store" } });

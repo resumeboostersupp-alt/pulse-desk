@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { basisCentsLb, cashRefreshMs, cashUrl, CASH_REPORTS, num, parseBeef, parseDairy, parseHogs, parsePork, parseSteers, parseXml, reportDays } from "./mars-cash.ts";
+import { basisCentsLb, basisFuture, livestockLastTrade, cashRefreshMs, cashUrl, CASH_REPORTS, num, parseBeef, parseDairy, parseHogs, parsePork, parseSteers, parseXml, reportDays } from "./mars-cash.ts";
 import { readCash } from "./mars-cash.server.ts";
 import { FeedRefused, loadFeed, makeGetter, type Getter } from "./feed-cache.server.ts";
 import { COMMODITIES } from "./outside/commodities.ts";
@@ -164,4 +164,33 @@ test("feed: a 403 pauses the feed for a day and the paused feed asks nothing", a
   const v2 = await loadFeed(spec(NOW + 3600_000), { sql, fetch: f, now: NOW + 3600_000 });
   assert.match(v2.note ?? "", /not asking it again for a day/);
   assert.equal(asked.length, 1, "no request while paused");
+});
+
+test("basis month (2026-12-08): the nearest unexpired curve month, named; Yahoo's continuous symbol only as a labelled fallback", () => {
+  // CME: lean hogs stop on the 10th business day of the month, live cattle on the last business day.
+  assert.equal(livestockLastTrade("HE", "2026-12"), "2026-12-14");
+  assert.equal(livestockLastTrade("LE", "2026-12"), "2026-12-31");
+  assert.equal(livestockLastTrade("HE", "2027-02"), "2027-02-12", "Presidents' Day (Feb 15) is after the 10th business day");
+  assert.equal(livestockLastTrade("LE", "2027-04"), "2027-04-30");
+  assert.equal(livestockLastTrade("DC", "2026-12"), null);
+  // The live case of 2026-12-07: HE=F already showed Feb 2027 at 59.200 while Dec 2026 still traded at 54.350.
+  const dec7 = Date.parse("2026-12-08T15:00:00Z");
+  const hogCurve = { points: [
+    { symbol: "HEZ26.CME", label: "Dec 2026", price: 54.35, date: "2026-12-07", month: "2026-12" },
+    { symbol: "HEG27.CME", label: "Feb 2027", price: 59.2, date: "2026-12-07", month: "2027-02" },
+  ] };
+  const f = basisFuture("HE", hogCurve, { price: 59.2, asOf: dec7 }, dec7)!;
+  assert.deepEqual([f.label, f.price, f.named], ["Dec 2026", 54.35, true]);
+  assert.equal(basisCentsLb(52.89, f.price, "cents a pound"), -1.46, "cash 52.89 against Dec 54.35, not Feb 59.20 (which gave -6.31)");
+  // After Dec's last trading day (Dec 14 close), February is the nearest.
+  const dec15 = Date.parse("2026-12-15T15:00:00Z");
+  assert.equal(basisFuture("HE", hogCurve, { price: 59.2, asOf: dec15 }, dec15)!.label, "Feb 2027");
+  // Live cattle: December trades to Dec 31.
+  const cattle = { points: [{ symbol: "LEZ26.CME", label: "Dec 2026", price: 215.1, date: "2026-12-07", month: "2026-12" }, { symbol: "LEG27.CME", label: "Feb 2027", price: 217.4, date: "2026-12-07", month: "2027-02" }] };
+  assert.equal(basisFuture("LE", cattle, { price: 217.4, asOf: dec7 }, dec7)!.label, "Dec 2026");
+  // No curve: the continuous price, said to be an unnamed front month; nothing at all: null.
+  const fallback = basisFuture("HE", null, { price: 59.2, asOf: dec7 }, dec7)!;
+  assert.equal(fallback.named, false);
+  assert.match(fallback.label, /continuous front month/);
+  assert.equal(basisFuture("HE", { points: [] }, { price: null, asOf: null }, dec7), null);
 });

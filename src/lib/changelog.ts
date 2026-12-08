@@ -9,6 +9,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Steadier outside feeds: FINRA read ahead of visitors, the hog and cattle basis against the right month",
+    changes: [
+      { kind: "fix", text: "FINRA's dark-pool figures are now read by the site's own schedule, not on the first page view of the day. Before, the first visitor after FINRA was due got no dark-pool line at all while the read ran; now every visitor is shown the stored figures at once, with a note if they are older than planned." },
+      { kind: "fix", text: "Commodities: the lean hog and live cattle cash lines set the cash price against the nearest contract month that is still trading, and name it (for example \"Cash − Dec 2026 future\"). Before, they used Yahoo's continuous symbol, which on Dec 7 already pointed at February 2027 (59.20) while December still traded at 54.35, so the hog basis read about 5 cents too low. Lean hogs stop trading on the 10th business day of the month and live cattle on the last; Class III milk shows no basis, as before." },
+      { kind: "data", text: "Every outside feed now asks its source the same careful way: one request at a time per source, one more try only after a network error or a server error, never after a refusal or a bot check, and a failed read is not tried again on every page view for 15 minutes. Each kept feed records how often it should be read, so the site's health check can list any feed past twice its schedule, failing, or answering with nothing." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Census retail sales and housing, and USDA crop progress, now shown with no key",
     changes: [
       { kind: "data", text: "The Macro tab's Census panel now shows retail and food services sales, housing starts, building permits and new single-family home sales: the latest month, the month before, the change on the month and on a year earlier, and the date the Census Bureau updated the figures. They come from the Census Bureau's public \"Download all data\" files, read every 12 hours. Context only, in no score." },

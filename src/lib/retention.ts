@@ -94,6 +94,12 @@ export const KEEP_FAMILIES: Array<{ prefix: string; bound: string }> = [
   // whether copies older than 30 days may go is an owner question (database health round 2026-12-07).
   { prefix: "media:", bound: "One key per bet question opened (a 6-hour headline count); grows with the questions opened. Kept." },
   { prefix: "implied-move:", bound: "One key per stock whose implied move was opened (an hourly copy); overwritten in place." },
+  // Platform health round 2026-12-08: the two families the daily Database section listed amber ("growing with no keep
+  // or expiry rule": sec-history 120 -> 375 keys, catalysts 213 -> 390). Both are one key per company, overwritten in
+  // place; sec-history is the research store "score sec history" grades (judged at 1,000 companies), so it is never
+  // trimmed.
+  { prefix: "sec-history:", bound: "One key per company in the SEC history study (aimed at 1,000); overwritten in place. Research store: kept." },
+  { prefix: "catalysts:", bound: "One key per stock with a catalysts read (the listed stocks, a few thousand at most); overwritten in place." },
 ];
 
 /** The rule that covers a kv family (a prefix ending in ":"), or null when none does. */

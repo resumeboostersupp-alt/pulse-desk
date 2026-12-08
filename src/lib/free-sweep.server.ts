@@ -114,7 +114,7 @@ export type WeatherSweep = { nino: FeedView<NinoView>; drought: FeedView<Drought
 export async function loadWeatherSweep(deps: SweepDeps = {}): Promise<WeatherSweep> {
   const now = nowOf(deps);
   const [nino, drought] = await Promise.all([
-    safeFeed(loadFeed<NinoView>({ key: "feed:sweep-cpc-nino", source: "NOAA Climate Prediction Center", refreshMs: 12 * HOUR, read: async (get) => parseNinoWeekly(await get(NINO_URL, { as: "text" })) }, deps), "NOAA Climate Prediction Center"),
+    safeFeed(loadFeed<NinoView>({ key: "feed:sweep-cpc-nino", source: "NOAA Climate Prediction Center", refreshMs: 12 * HOUR, conditional: true /* one static file; CPC answers If-Modified-Since with 304 (checked 2026-12-08) */, read: async (get) => parseNinoWeekly(await get(NINO_URL, { as: "text" })) }, deps), "NOAA Climate Prediction Center"),
     safeFeed(loadFeed<DroughtView>({ key: "feed:sweep-usdm", source: "US Drought Monitor", refreshMs: 12 * HOUR, read: async (get) => parseDrought(await get(usdmUrl(isoDay(now - 120 * DAY), isoDay(now)), { as: "text" })) }, deps), "US Drought Monitor"),
   ]);
   return { nino, drought };

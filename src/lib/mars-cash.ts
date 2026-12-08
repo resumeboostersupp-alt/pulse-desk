@@ -15,6 +15,8 @@
 //
 // Every figure is context only: no lean, no score, never tested as a predictor.
 
+import { NYSE_HOLIDAYS } from "./nyse-calendar.ts";
+
 export const DATAMART = "https://mpr.datamart.ams.usda.gov";
 export const DATAMART_HOST = "mpr.datamart.ams.usda.gov";
 /** The data mart's own web service guide (USDA AMS, v2.1, May 2024). */
@@ -273,4 +275,68 @@ export function basisCentsLb(cashPerCwt: number | null | undefined, futures: num
   if (futuresUnit !== "cents a pound") return null;
   if (typeof cashPerCwt !== "number" || typeof futures !== "number" || !(cashPerCwt > 0) || !(futures > 0)) return null;
   return Math.round((cashPerCwt - futures) * 100) / 100;
+}
+
+// ------------------------------------------------------------------ which contract the basis uses (2026-12-08)
+
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Weekdays of a month that are not NYSE holidays (CME's livestock holidays match them closely). */
+function businessDaysOf(month: string): string[] {
+  const [y, m] = month.split("-").map(Number);
+  const out: string[] = [];
+  for (let d = 1; d <= 31; d++) {
+    const t = Date.UTC(y, m - 1, d);
+    const day = new Date(t);
+    if (day.getUTCMonth() !== m - 1) break;
+    const iso = day.toISOString().slice(0, 10);
+    const wd = day.getUTCDay();
+    if (wd !== 0 && wd !== 6 && !NYSE_HOLIDAYS.has(iso)) out.push(iso);
+  }
+  return out;
+}
+
+/**
+ * The last trading day of a livestock contract month (CME rules): lean hogs on the 10th business day of the contract
+ * month, live cattle on the last business day. Null for any other market (no rule kept here). `month` is "YYYY-MM".
+ */
+export function livestockLastTrade(id: string, month: string): string | null {
+  if (!/^\d{4}-\d{2}$/.test(month)) return null;
+  const days = businessDaysOf(month);
+  if (id === "HE") return days[9] ?? null;
+  if (id === "LE") return days[days.length - 1] ?? null;
+  return null;
+}
+
+export type BasisFuture = { price: number; asOf: number | null; label: string; named: boolean };
+
+/**
+ * The future the cash line is set against: the nearest contract month on the curve that has not expired (its last
+ * trading day not yet past, CME's livestock rules above), with its month named. Yahoo's continuous symbol (HE=F, LE=F)
+ * can already point at a later month (on 2026-12-07 HE=F was Feb 2027 at 59.200 while Dec 2026 still traded at
+ * 54.350), so it is used only when no curve month answered, and then labelled as an unnamed front month.
+ */
+export function basisFuture(
+  id: string,
+  curve: { points: Array<{ price: number; date: string; label: string; month?: string }> } | null | undefined,
+  continuous: { price: number | null; asOf: number | null },
+  now: number,
+): BasisFuture | null {
+  const today = new Date(now).toISOString().slice(0, 10);
+  const nowMonth = today.slice(0, 7);
+  const live = (curve?.points ?? [])
+    .filter((p) => typeof p.price === "number" && p.price > 0 && typeof p.month === "string")
+    .filter((p) => {
+      const last = livestockLastTrade(id, p.month!);
+      // Past its last trading day (after that day's close, 18:00 UTC): expired. Without a rule, a past month is.
+      return last ? Date.parse(`${last}T18:00:00Z`) > now : p.month! >= nowMonth;
+    })
+    .sort((a, b) => (a.month! < b.month! ? -1 : a.month! > b.month! ? 1 : 0));
+  const p = live[0];
+  if (p) {
+    const [y, m] = p.month!.split("-").map(Number);
+    return { price: p.price, asOf: Date.parse(`${p.date}T00:00:00Z`), label: `${MONTH_NAMES[m - 1]} ${y}`, named: true };
+  }
+  if (typeof continuous.price === "number" && continuous.price > 0) return { price: continuous.price, asOf: continuous.asOf, label: "the continuous front month (Yahoo does not say which)", named: false };
+  return null;
 }

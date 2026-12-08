@@ -1262,6 +1262,10 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // The stored page answers (latency round 2026-12-07, page-answers.server.ts): weather, economy, politics, props,
     // NFL, context, catalysts and plays read here when due, so a visitor is answered from the store at once.
     "page answers": async (until) => (await import("@/lib/page-answers.server")).warmPageAnswers(sql, { budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 2_000)) }),
+    // FINRA's weekly ATS store, the Census indicators and USDA crop progress (keyed-sources.server.ts, 2026-12-08): read
+    // here when due (last among the collecting steps: it uses the time left and starts a reader only when that reader's
+    // whole budget fits, so it never starves the steps before it), so a page view only reads the store (FINRA's page reads never ask FINRA at all).
+    "keyless feeds": async (until) => (await import("@/lib/keyed-sources.server")).warmKeylessFeeds(until),
   };
   const step = async (name: string, work: (until: number) => Promise<string>) => {
     const plan = planStep(name, Date.now(), deadline);

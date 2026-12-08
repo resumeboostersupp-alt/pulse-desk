@@ -1,4 +1,6 @@
 import type { Sql } from "@/lib/db";
+import { collectorStats, COLLECTOR_ROWS_SQL, type RunRow } from "./collector-stats.ts";
+import { FEED_ROWS_SQL, judgeFeeds, type FeedRow } from "./feed-cadence.ts";
 
 /**
  * A read-only health picture of the database for the owner's audit (2026-12-05): size, the biggest tables with their
@@ -36,6 +38,20 @@ export async function auditDatabase(sql: Sql): Promise<Record<string, unknown>> 
   await run("kvCount", "select count(*)::int as keys, sum(pg_column_size(value))::bigint as bytes from kv");
   await run("kvPrefixes", KV_PREFIXES_SQL);
   await run("growth", GROWTH_SQL);
+  // Platform health round 2026-12-08: which statements spill sorts to disk, the migrations the database has applied
+  // (compare with `ls migrations` in the repo), each kept feed against its own cadence, and the collector's last seven
+  // days measured (starved runs, killed runs, step times).
+  await run("statementsTemp", "select left(regexp_replace(query, '\\s+', ' ', 'g'), 220) as query, calls, temp_blks_written, round(temp_blks_written * 8 / 1024.0, 1) as temp_mb, round(total_exec_time) as total_ms from pg_stat_statements where dbid = (select oid from pg_database where datname = current_database()) and temp_blks_written > 0 order by temp_blks_written desc limit 10");
+  await run("migrationsApplied", "select count(*)::int as n, max(name) as newest, array_agg(name order by name) as names from _migrations");
+  await run("feedRows", FEED_ROWS_SQL);
+  if (Array.isArray(out.feedRows)) {
+    const v = judgeFeeds(out.feedRows as FeedRow[], Date.now());
+    out.feeds = { counts: v.counts, total: v.total, problems: v.problems };
+  }
+  delete out.feedRows;
+  await run("collectorRows", COLLECTOR_ROWS_SQL);
+  if (Array.isArray(out.collectorRows)) out.collectorStats = collectorStats(out.collectorRows as RunRow[]);
+  delete out.collectorRows;
   out.summary = judgeDatabase(out);
   return out;
 }
@@ -59,7 +75,8 @@ export type DbVerdict = { ok: boolean; problems: string[]; sizeMb: number | null
 /**
  * A yes-or-no on the database's health from the audit's own reads, for the daily watch job (db-health.yml):
  * size under 2 GB, at least 95% of reads served from memory, no table over 25% dead rows (with at least 10,000 of
- * them), no connection idle inside a transaction, and no statement averaging over 3 s across 20+ calls.
+ * them), no connection idle inside a transaction, no statement averaging over 3 s across 20+ calls, no more than 5%
+ * of a week's collector runs starved and none killed before the end.
  */
 export function judgeDatabase(out: Record<string, unknown>): DbVerdict {
   const problems: string[] = [];
@@ -79,5 +96,10 @@ export function judgeDatabase(out: Record<string, unknown>): DbVerdict {
   const statements = first("statementsSlowest").filter((r) => (num(r.calls) ?? 0) >= 20);
   const slowestMeanMs = statements.length ? Math.max(...statements.map((r) => num(r.mean_ms) ?? 0)) : null;
   for (const r of statements) if ((num(r.mean_ms) ?? 0) > 3000) problems.push(`a statement averages ${r.mean_ms} ms over ${r.calls} calls: ${String(r.query).slice(0, 90)}`);
+  // The collector over the last seven days: more than 5% of runs starved (a step skipped for want of time), or any run
+  // killed by the host before it finished, needs a look (2026-12-08).
+  const stats = out.collectorStats as { runs?: number; starved?: number; starvedPct?: number | null; unfinished?: number } | undefined;
+  if (stats && (stats.runs ?? 0) >= 50 && (stats.starvedPct ?? 0) > 5) problems.push(`${stats.starvedPct}% of the last week's collector runs skipped a step for want of time (${stats.starved} of ${stats.runs})`);
+  if (stats && (stats.unfinished ?? 0) > 0) problems.push(`${stats.unfinished} collector run(s) in the last week started and never finished (stopped by the host)`);
   return { ok: problems.length === 0, problems, sizeMb, cacheHitPct, worstDeadPct, slowestMeanMs };
 }

@@ -73,5 +73,5 @@ test("mempool loader and the panel: three requests; one host failing leaves the 
   assert.equal(p.flows.data, null);
   assert.match(p.flows.note!, /could not be read/);
   assert.ok(p.network.data, "network kept from the store");
-  assert.equal(ff.calls.length, 4, "network not asked again inside 15 minutes");
+  assert.equal(ff.calls.length, 5, "network not asked again inside 15 minutes (the flows host's 503 is asked once more, polite-fetch.ts)");
 });

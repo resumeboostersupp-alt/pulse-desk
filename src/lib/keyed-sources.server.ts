@@ -168,9 +168,13 @@ export function loadFinraAts(deps: KeyedDeps & { gapMs?: number } = {}): Promise
   }, deps);
 }
 
-/** The Stocks tab's list: the newest week's most-traded stocks on ATSs. The per-stock store stays on the server. */
+/**
+ * The Stocks tab's list: the newest week's most-traded stocks on ATSs. The per-stock store stays on the server.
+ * Page views read the kept store only (storeOnly, 2026-12-08): the collector's "keyless feeds" step reads FINRA, so
+ * no visitor waits on about 21 requests, and none is shown an empty line while the read runs.
+ */
 export async function loadFinraOtc(deps: KeyedDeps & { gapMs?: number } = {}): Promise<FeedView<FinraWeek>> {
-  const v = await loadFinraAts(deps);
+  const v = await loadFinraAts({ storeOnly: true, ...deps });
   const tier: Tier | undefined = v.data?.tiers.T1 ? "T1" : v.data?.tiers.T2 ? "T2" : undefined;
   const w = tier ? (v.data!.tiers[tier] as TierStore).weeks[0] : null;
   return { ...v, data: w && v.data ? { week: w.week, published: w.published, tierWords: TIER_WORDS[tier as Tier], rows: v.data.top } : null };
@@ -179,13 +183,16 @@ export async function loadFinraOtc(deps: KeyedDeps & { gapMs?: number } = {}): P
 let memo: { at: number; view: FeedView<FinraAtsStore> } | null = null;
 const MEMO_MS = 5 * 60_000;
 
-/** Each stock's FINRA weeks (small enough to send to a page). The store is read once per five minutes per server. */
+/**
+ * Each stock's FINRA weeks (small enough to send to a page). The store is read once per five minutes per server, and
+ * only read: FINRA itself is asked by the collector's "keyless feeds" step (storeOnly, 2026-12-08).
+ */
 export async function finraWeeksFor(symbols: readonly string[], deps: KeyedDeps & { gapMs?: number } = {}): Promise<{ weeks: Record<string, SymbolWeeks>; note: string | null; readAt: string | null }> {
   const now = deps.now ?? Date.now();
   let view: FeedView<FinraAtsStore>;
   if (!deps.sql && memo && now - memo.at < MEMO_MS) view = memo.view;
   else {
-    view = await loadFinraAts(deps);
+    view = await loadFinraAts({ storeOnly: true, ...deps });
     if (!deps.sql) memo = { at: now, view };
   }
   const weeks: Record<string, SymbolWeeks> = {};
@@ -194,6 +201,48 @@ export async function finraWeeksFor(symbols: readonly string[], deps: KeyedDeps 
     if (w) weeks[w.symbol] = w;
   }
   return { weeks, note: view.note, readAt: view.readAt };
+}
+
+/**
+ * The collector's "keyless feeds" step (2026-12-08): FINRA's weekly ATS store first, then the Census indicators and
+ * USDA crop progress, each only when its kept copy is due (loadFeed asks nothing otherwise) and only when the step's
+ * deadline leaves room for that reader's whole budget. Page views of FINRA read the store only; Census and crops still
+ * read on a page view when stale, which this step makes rare. Returns the step's note.
+ */
+export async function warmKeylessFeeds(until: number, deps: KeyedDeps & { gapMs?: number } = {}): Promise<string> {
+  const clock = () => Date.now();
+  const parts: string[] = [];
+  type Job = { name: string; budgetMs: number; refreshMs: number; run: (d: KeyedDeps & { gapMs?: number }) => Promise<FeedView<unknown>> };
+  const jobs: Job[] = [
+    { name: "FINRA weekly", budgetMs: 31_000, refreshMs: 24 * HOUR, run: (d) => loadFinraAts(d) as Promise<FeedView<unknown>> },
+    { name: "Census indicators", budgetMs: 21_000, refreshMs: 12 * HOUR, run: (d) => loadCensusIndicators(d) as Promise<FeedView<unknown>> },
+    { name: "crop progress", budgetMs: 16_000, refreshMs: 12 * HOUR, run: (d) => loadCropProgress(d) as Promise<FeedView<unknown>> },
+  ];
+  let short = false;
+  for (const job of jobs) {
+    const started = clock();
+    const at = deps.now ?? started;
+    // A look at the kept copy first (no request): a reader that is not due needs no time at all.
+    const kept = await safeFeed(job.run({ ...deps, storeOnly: true }), job.name);
+    if (kept.readAt && at - Date.parse(kept.readAt) < job.refreshMs && !/turned a request down/.test(kept.note ?? "")) {
+      parts.push(`${job.name} up to date`);
+      continue;
+    }
+    if (until - started < job.budgetMs + 2_000) {
+      parts.push(`${job.name} waits its turn`);
+      short = true;
+      continue;
+    }
+    const v = await safeFeed(job.run(deps), job.name);
+    const readNow = v.readAt != null && Date.parse(v.readAt) >= at - 1_000;
+    if (v.note && /turned a request down/.test(v.note)) parts.push(`${job.name} paused after a refusal`);
+    else if (v.note) parts.push(`${job.name} not read this time (kept figures from ${v.readAt ? v.readAt.slice(0, 16).replace("T", " ") + " UTC" : "no earlier read"})`);
+    else parts.push(readNow ? `${job.name} read` : `${job.name} up to date`);
+    if (v.note) short = true;
+  }
+  // "partial" marks the run degraded (collector-budget.ts noteState), never failed: one context feed missing a read
+  // is shown on its own panel and in the feed check, and does not fail the whole collector run.
+  return `keyless feeds${short ? " partial" : ""}: ${parts.join("; ")}`;
 }
 
 export type KeyedSources = { census: FeedView<CensusRead[]>; crops: FeedView<CropRead[]>; films: FeedView<FilmLists>; football: FeedView<CollegeFootball>; finra: FeedView<FinraWeek> };

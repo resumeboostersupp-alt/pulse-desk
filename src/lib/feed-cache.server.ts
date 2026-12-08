@@ -8,14 +8,20 @@
 //    whole read has a time budget; a read that runs over is treated as failed;
 //  - a host that answers 403, 418, 429 or 451 is not asked again for a day (the pause is kept in kv). The site never
 //    retries a refusing host, never switches client or host to get around it;
-//  - a failed read keeps the last figures read and says so;
+//  - every request goes through polite-fetch.ts (2026-12-08): one at a time per host, one retry after a network error
+//    or a 5xx when the budget allows, never after a refusal or a challenge page; conditional where a feed says so;
+//  - a failed read keeps the last figures read and says so, and is not tried again for 15 minutes;
+//  - each kept copy records its refresh time ("every") and any failed or empty reads, for the feed check
+//    (feed-cadence.ts: late = past twice the refresh time);
 //  - a feed that is switched off (no key set, or a host known to refuse) makes no request and no database read.
 // Nothing here is a forecast. Every feed is shown as context only and is not used in any score.
+
+import { politeRequest, REFUSAL_STATUSES, type Validators } from "./polite-fetch.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 export const FEED_UA = "PulseDesk/1.0 (personal research)";
-export const REFUSED_STATUS = new Set([403, 418, 429, 451]);
+export const REFUSED_STATUS: ReadonlySet<number> = REFUSAL_STATUSES;
 const DAY = 86400_000;
 
 /** A host turned a request down. The loader pauses the feed for a day. */
@@ -56,6 +62,8 @@ export type FeedDeps = {
   sql?: Sql;
   fetch?: typeof fetch;
   now?: number;
+  /** Read the kept copy only, never the source (a page view of a feed the collector keeps warm). */
+  storeOnly?: boolean;
 };
 
 export type FeedSpec<T> = {
@@ -66,44 +74,83 @@ export type FeedSpec<T> = {
   timeoutMs?: number;
   /** When set, the feed is switched off and this text says how to switch it on. */
   off?: string | null;
+  /**
+   * The read makes ONE GET whose answer decides the whole feed, and its host honours ETag or Last-Modified: the
+   * request is made conditional on the kept copy, and a 304 keeps the copy as current without a download.
+   */
+  conditional?: boolean;
   read: (get: Getter) => Promise<T | null>;
 };
 
-type Store<T> = { at?: number; data?: T | null; pausedAt?: number; status?: number };
+/**
+ * What a feed keeps in kv. `every` is its refresh time (its expected cadence, read by the feed check in
+ * feed-cadence.ts); `triedAt`/`failures` mark reads that failed since the last good one; `emptyReads` counts good
+ * reads in a row that held nothing; `validators` are kept only for conditional feeds.
+ */
+type Store<T> = { at?: number; data?: T | null; pausedAt?: number; status?: number; every?: number; triedAt?: number; failures?: number; emptyReads?: number; validators?: ValidatorBook };
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
 
-/** A Getter over a fetch function, with the house headers, a timeout and the refusal rule. */
-export function makeGetter(fetchImpl: typeof fetch, defaultTimeout: number, deadline: number, clock: () => number = Date.now): Getter {
+/** A conditional request found the kept copy still current (304). loadFeed keeps the copy and moves its read time. */
+export class FeedNotModified extends Error {
+  constructor() {
+    super("not modified");
+  }
+}
+
+/** The plain global fetch, one function for the whole server instance, so every feed shares its hosts' turns and holds. */
+const GLOBAL_FETCH: typeof fetch = (...a: Parameters<typeof fetch>) => fetch(...a);
+
+/** Kept per URL for conditional requests (spec.conditional). */
+export type ValidatorBook = Record<string, Validators>;
+
+/**
+ * A Getter over a fetch function, with the house headers, a timeout and the refusal rule. Every request goes through
+ * politeRequest (polite-fetch.ts): one at a time per host, one retry after a network error or a 5xx when time allows,
+ * never a retry after a refusal or a challenge. With `book`, GETs are conditional on the validators kept for their URL.
+ */
+export function makeGetter(fetchImpl: typeof fetch, defaultTimeout: number, deadline: number, clock: () => number = Date.now, book?: ValidatorBook): Getter {
   return async (url, init = {}) => {
-    const left = deadline - clock();
-    if (left <= 0) return null;
-    let res: Response;
-    try {
-      res = await fetchImpl(url, {
-        method: init.method ?? "GET",
+    if (deadline - clock() <= 0) return null;
+    const method = init.method ?? "GET";
+    const conditional = book && method === "GET";
+    const out = await politeRequest(
+      fetchImpl as never,
+      url,
+      {
+        method,
         body: init.body,
         headers: { "User-Agent": FEED_UA, Accept: init.as === "text" ? "text/csv, text/plain, */*" : init.as === "bytes" ? "application/zip, */*" : "application/json", ...(init.body ? { "Content-Type": "application/json" } : {}), ...(init.headers ?? {}) },
-        signal: AbortSignal.timeout(Math.max(500, Math.min(init.timeoutMs ?? defaultTimeout, left))),
-      });
-    } catch {
-      return null;
-    }
-    if (REFUSED_STATUS.has(res.status)) {
-      let host = "";
-      try {
-        host = new URL(url).host;
-      } catch {
-        /* keep empty */
-      }
-      throw new FeedRefused(res.status, host);
-    }
-    if (res.status !== 200) return null;
-    try {
-      return init.as === "text" ? await res.text() : init.as === "bytes" ? new Uint8Array(await res.arrayBuffer()) : ((await res.json()) as unknown);
-    } catch {
-      return null;
-    }
+        timeoutMs: init.timeoutMs ?? defaultTimeout,
+        deadline,
+        validators: conditional ? book[url] ?? null : null,
+      },
+      async (res) => (init.as === "text" ? await res.text() : init.as === "bytes" ? new Uint8Array(await res.arrayBuffer()) : ((await res.json()) as unknown)),
+      { clock, shareHolds: fetchImpl === GLOBAL_FETCH },
+    );
+    if (out.kind === "refused") throw new FeedRefused(out.status, out.host);
+    if (out.kind === "not-modified") throw new FeedNotModified();
+    if (out.kind !== "ok") return null;
+    if (conditional && (out.validators.etag || out.validators.lastModified)) book[url] = { etag: out.validators.etag ?? null, lastModified: out.validators.lastModified ?? null };
+    return out.value;
   };
+}
+
+/** After a failed read, the source is not asked again for this long (or its refresh time, if shorter). */
+export const FAILED_RETRY_MS = 15 * 60_000;
+
+/**
+ * Whether a read came back with nothing in it: an empty list, or an object whose every field is null or an empty
+ * list/object. Such a read is still stored (an empty alert list is a real answer), but counted, so a feed that keeps
+ * answering with nothing is listed by the feed check (feed-cadence.ts) instead of looking healthy.
+ */
+export function isEmptyRead(data: unknown): boolean {
+  if (data == null) return true;
+  if (Array.isArray(data)) return data.length === 0;
+  if (typeof data === "object") {
+    const values = Object.values(data as Record<string, unknown>);
+    return values.length === 0 || values.every((v) => v == null || (Array.isArray(v) && v.length === 0) || (typeof v === "object" && !Array.isArray(v) && Object.keys(v as object).length === 0));
+  }
+  return false;
 }
 
 /** Read one feed through the kv store: kept copy when fresh, a new read when stale, a day's pause after a refusal. */
@@ -112,7 +159,7 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   if (spec.off) return { ...base, off: spec.off };
   const now = deps.now ?? Date.now();
   const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
-  const fetchImpl = deps.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const fetchImpl = deps.fetch ?? GLOBAL_FETCH;
   let store: Store<T> = {};
   try {
     const [got] = await sql<{ value: unknown }>`select value from kv where key = ${spec.key}`;
@@ -122,15 +169,29 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
   }
   const view = (note: string | null): FeedView<T> => ({ ...base, data: store.data ?? null, readAt: store.at ? new Date(store.at).toISOString() : null, note });
   const save = async () => {
+    store.every = spec.refreshMs;
     await sql`insert into kv (key, value, at) values (${spec.key}, ${JSON.stringify(store)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   };
   if (store.pausedAt != null && now - store.pausedAt < DAY) {
     return view(`${spec.source} turned a request down (answer ${store.status ?? "refused"}), so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
   }
-  if (store.at != null && store.data != null && now - store.at < spec.refreshMs) return view(null);
+  const fresh = store.at != null && store.data != null && now - store.at < spec.refreshMs;
+  // A page view of a collector-warmed feed reads the store only (FINRA's weekly reader, 2026-12-08): no request.
+  if (deps.storeOnly) {
+    if (store.data == null) return view(`${spec.source}'s figures have not been read yet; the site's collector reads them on its own schedule.`);
+    if (!fresh && store.at != null && now - store.at > 2 * spec.refreshMs) return view(`${spec.source} was last read ${new Date(store.at).toISOString().slice(0, 16).replace("T", " ")} UTC, later than planned; the figures below are those.`);
+    return view(null);
+  }
+  if (fresh) return view(null);
+  // A read that failed a moment ago is not tried again on every page view.
+  const retryMs = Math.min(FAILED_RETRY_MS, spec.refreshMs);
+  if (store.triedAt != null && now - store.triedAt < retryMs) {
+    return view(store.data ? `${spec.source} could not be read a moment ago; the figures below are the last ones read.` : `${spec.source} could not be read a moment ago; it is tried again shortly.`);
+  }
   const budget = spec.budgetMs ?? 9000;
   const started = Date.now();
-  const get = makeGetter(fetchImpl, spec.timeoutMs ?? 8000, started + budget);
+  const book: ValidatorBook | undefined = spec.conditional && store.data != null ? { ...(store.validators ?? {}) } : spec.conditional ? {} : undefined;
+  const get = makeGetter(fetchImpl, spec.timeoutMs ?? 8000, started + budget, Date.now, book);
   let data: T | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -145,12 +206,25 @@ export async function loadFeed<T>(spec: FeedSpec<T>, deps: FeedDeps = {}): Promi
       await save();
       return view(`${spec.source} turned a request down just now (answer ${e.status}), so the site is not asking it again for a day.${store.data ? " The figures below are the last ones read." : ""}`);
     }
+    if (e instanceof FeedNotModified && store.data != null) {
+      // The host says nothing changed since the kept copy: it is current as of now.
+      store.at = now;
+      store.triedAt = undefined;
+      store.failures = 0;
+      await save();
+      return view(null);
+    }
     data = null;
   } finally {
     if (timer) clearTimeout(timer);
   }
-  if (data == null) return view(store.data ? `${spec.source} could not be read just now; the figures below are the last ones read.` : `${spec.source} could not be read just now.`);
-  store = { at: now, data };
+  if (data == null) {
+    store.triedAt = now;
+    store.failures = (store.failures ?? 0) + 1;
+    await save();
+    return view(store.data ? `${spec.source} could not be read just now; the figures below are the last ones read.` : `${spec.source} could not be read just now.`);
+  }
+  store = { at: now, data, emptyReads: isEmptyRead(data) ? (store.emptyReads ?? 0) + 1 : 0, ...(book && Object.keys(book).length ? { validators: book } : {}) };
   await save();
   return view(null);
 }

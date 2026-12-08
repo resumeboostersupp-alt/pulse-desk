@@ -6,7 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeFetch, fixture, memory, status } from "./__fixtures__/free-feeds/kit.ts";
-import { finraWeeksFor, loadFinraAts, loadFinraOtc } from "./keyed-sources.server.ts";
+import { finraWeeksFor, loadFinraAts, loadFinraOtc, warmKeylessFeeds } from "./keyed-sources.server.ts";
+import { noteState } from "./collector-budget.ts";
 import {
   FINRA_PAGE_LIMIT, FINRA_WEEKLY_URL, atsSentence, atsShare, candidateWeeks, mondayOf, parsePage, parseProbe, sumBySymbol, symbolWeeks, tier1Start, weekVolume,
   type DayVolume, type SymbolWeeks,
@@ -97,7 +98,7 @@ test("loader: keyless (no Authorization header, POST to api.finra.org only), new
   assert.equal(few.weeks.TINY.tierWords, "NMS Tier 2");
 });
 
-test("loader: pages of 5,000 are followed with offset; a page that fails leaves that week unused, never part-counted", async () => {
+test("loader: pages of 5,000 are followed with offset; a page that fails (asked once more after a 5xx, polite-fetch.ts) leaves that week unused, never part-counted", async () => {
   const full = Array.from({ length: FINRA_PAGE_LIMIT }, (_, i) => ({ issueSymbolIdentifier: `S${i}`, totalWeeklyShareQuantity: 1 }));
   const ff = finraRoutes({
     page: (b) => {
@@ -110,7 +111,7 @@ test("loader: pages of 5,000 are followed with offset; a page that fails leaves 
   });
   const v = await loadFinraAts({ sql: await memory(), fetch: ff.fetch, now: NOW, gapMs: 0 });
   const pages = ff.calls.filter((c) => field(JSON.parse(c.body!), "tierIdentifier") === "T2" && JSON.parse(c.body!).limit === FINRA_PAGE_LIMIT && field(JSON.parse(c.body!), "summaryTypeCode") === "ATS_W_SMBL").map((c) => `${field(JSON.parse(c.body!), "weekStartDate")}@${JSON.parse(c.body!).offset}`);
-  assert.deepEqual(pages, ["2026-11-02@0", "2026-11-02@5000", "2026-10-26@0", "2026-10-19@0", "2026-10-19@5000", "2026-10-12@0"]);
+  assert.deepEqual(pages, ["2026-11-02@0", "2026-11-02@5000", "2026-10-26@0", "2026-10-19@0", "2026-10-19@5000", "2026-10-19@5000", "2026-10-12@0"]);
   const t2 = v.data!.tiers.T2!;
   assert.equal(t2.rows.S0[1], 3, "the same stock on two pages is summed");
   assert.equal(t2.weeks[2].complete, false);
@@ -132,6 +133,37 @@ test("refusal: a 429 pauses the reader for a day; nothing retries and no other h
   const panel = await loadFinraOtc({ sql, fetch: ff.fetch, now: NOW + 7200_000, gapMs: 0 });
   assert.equal(panel.data, null);
   assert.equal(ff.calls.length, 1);
+});
+
+test("warm-up (2026-12-08): the collector reads FINRA; a page view only reads the store, so the first visitor never waits or sees an empty line", async () => {
+  const ff = finraRoutes();
+  const sql = await memory();
+  // A page view before any read: no request to FINRA, and the line says the collector reads it.
+  const cold = await finraWeeksFor(["AAPL"], { sql, fetch: ff.fetch, now: NOW });
+  assert.equal(ff.calls.length, 0, "a page view never asks FINRA");
+  assert.match(cold.note!, /collector reads them/);
+  const coldPanel = await loadFinraOtc({ sql, fetch: ff.fetch, now: NOW, gapMs: 0 });
+  assert.equal(ff.calls.length, 0);
+  assert.equal(coldPanel.data, null);
+  // The collector step: FINRA first (Census and crops have no routes here: 404s, so "partial", never "failed").
+  const finraCalls = () => ff.calls.filter((c) => c.url.includes("api.finra.org")).length;
+  const note = await warmKeylessFeeds(Date.now() + 34_000, { sql, fetch: ff.fetch, now: NOW, gapMs: 0 });
+  assert.match(note, /^keyless feeds partial: FINRA weekly read; Census indicators (waits its turn|not read this time)/);
+  assert.equal(noteState(note), "degraded");
+  assert.equal(finraCalls(), 14);
+  const before = ff.calls.length;
+  // Now every page view is answered from the store.
+  const warm = await finraWeeksFor(["AAPL"], { sql, fetch: ff.fetch, now: NOW + 60_000 });
+  assert.equal(warm.weeks.AAPL.weeks[0].ats, 30_992_310);
+  assert.equal(warm.note, null);
+  // Days later, with the store past twice its daily refresh: still no request from a page view, and it says so.
+  const late = await loadFinraOtc({ sql, fetch: ff.fetch, now: NOW + 3 * 86400_000, gapMs: 0 });
+  assert.equal(ff.calls.length, before);
+  assert.equal(late.data!.week, "2026-11-16");
+  assert.match(late.note!, /later than planned/);
+  // The next collector pass reads it again (only FINRA is due inside this deadline's room).
+  const again = await warmKeylessFeeds(Date.now() + 34_000, { sql, fetch: ff.fetch, now: NOW + 3 * 86400_000, gapMs: 0 });
+  assert.match(again, /FINRA weekly read/);
 });
 
 const aapl = (): SymbolWeeks => ({

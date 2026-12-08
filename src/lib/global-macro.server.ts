@@ -53,8 +53,9 @@ export async function loadOecdMacro(deps: FeedDeps = {}): Promise<FeedView<OecdM
     }
   }
   const kept = mergeOecd(prev, null);
-  // Monthly tables; a day between reads. The three requests go one after the other (one reader for the host), and a
-  // table that comes back empty is asked once more, still one request at a time.
+  // Monthly tables; a day between reads. The three requests go one after the other (one reader for the host). A table
+  // that comes back empty is asked once more, still one request at a time; a request that failed outright was already
+  // asked once more by the shared getter (polite-fetch.ts, network errors and 5xx), so it is not asked a third time.
   return loadFeed<OecdMacro>(
     {
       key: OECD_KEY,
@@ -64,8 +65,9 @@ export async function loadOecdMacro(deps: FeedDeps = {}): Promise<FeedView<OecdM
       timeoutMs: 9000,
       read: async (get) => {
         const table = async <T,>(url: string, rows: (byArea: ReturnType<typeof parseSdmxCsv>) => T[]): Promise<T[]> => {
-          const first = rows(parseSdmxCsv(await get(url, { as: "text" })));
-          return first.length ? first : rows(parseSdmxCsv(await get(url, { as: "text" })));
+          const text = await get(url, { as: "text" });
+          const first = rows(parseSdmxCsv(text));
+          return first.length || text == null ? first : rows(parseSdmxCsv(await get(url, { as: "text" })));
         };
         const cli = await table(oecdCliUrl(monthsBack(now, 14)), cliRows);
         const unemployment = await table(oecdUnemploymentUrl(monthsBack(now, 16)), (m) => latestRows(m, 1));

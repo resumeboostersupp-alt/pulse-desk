@@ -6,18 +6,21 @@
 //   3. Otherwise the source is asked once, within a time budget, with a timeout on every request. A good answer
 //      replaces the kept one. A failed or slow read shows the kept answer with its read time, and the section is not
 //      asked again for a while (RETRY_MS, or its refresh time if shorter).
-//   4. A host that answers 403, 418, 429 or 451 is not asked again for a day: `<prefix>:pause:<host>` holds when the
+//   4. Every request goes through polite-fetch.ts: one at a time per host, one retry after a network error or a 5xx.
+//      A host that answers 403, 418, 429 or 451 (or a challenge page) is not asked again for a day: `<prefix>:pause:<host>` holds when the
 //      pause began. A section may only fetch from its own host: a refusing host is never worked around by asking a
 //      different host or by changing how the request is made.
 //
 // Every figure from these feeds is context only: none is used in any score or pick on the site.
+
+import { politeRequest, REFUSAL_STATUSES } from "./polite-fetch.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
 export type FetchLike = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
 
 export const USER_AGENT = "PulseDesk/1.0 (personal research)";
-export const REFUSAL_STATUSES: ReadonlySet<number> = new Set([403, 418, 429, 451]);
+export { REFUSAL_STATUSES };
 export const PAUSE_MS = 24 * 3600_000;
 export const RETRY_MS = 30 * 60_000;
 export const REQUEST_TIMEOUT_MS = 9000;
@@ -41,18 +44,26 @@ export type Getter = {
   bytes: (url: string, accept?: string) => Promise<Uint8Array>;
 };
 
-export function makeGetter(host: string, fetcher: FetchLike, timeoutMs = REQUEST_TIMEOUT_MS): Getter {
-  const raw = async (url: string, accept: string): Promise<Response> => {
+/** The plain global fetch, one function for the instance, so every section shares its host's turns and holds. */
+const GLOBAL_FETCH: FetchLike = (url, init) => fetch(url, init);
+
+/**
+ * Requests go through politeRequest (polite-fetch.ts, 2026-12-08): one at a time per host, one retry after a network
+ * error or a 5xx when time allows, never a retry after a refusal or a challenge page. `deadline` (ms since epoch)
+ * bounds the waits and the retry; by default three request timeouts from the first request.
+ */
+export function makeGetter(host: string, fetcher: FetchLike, timeoutMs = REQUEST_TIMEOUT_MS, deadline?: number): Getter {
+  const read = async <T,>(url: string, accept: string, consume: (res: Response) => Promise<T>): Promise<T> => {
     if (new URL(url).host !== host) throw new Error(`a ${host} section may not read ${new URL(url).host}`);
-    const res = await fetcher(url, { headers: { "User-Agent": USER_AGENT, Accept: accept }, signal: AbortSignal.timeout(timeoutMs) });
-    if (REFUSAL_STATUSES.has(res.status)) throw new HostRefused(host, res.status);
-    if (res.status !== 200) throw new Error(`${host} answered ${res.status}`);
-    return res;
+    const out = await politeRequest(fetcher as never, url, { headers: { "User-Agent": USER_AGENT, Accept: accept }, timeoutMs, deadline: deadline ?? Date.now() + 3 * timeoutMs }, consume, { shareHolds: fetcher === GLOBAL_FETCH });
+    if (out.kind === "refused") throw new HostRefused(host, out.status);
+    if (out.kind !== "ok") throw new Error(`${host} ${out.status != null && out.status !== 200 ? `answered ${out.status}` : out.kind === "failed" ? out.reason : "answered 304"}`);
+    return out.value;
   };
   return {
-    text: async (url, accept = "text/plain, text/csv, */*") => (await raw(url, accept)).text(),
-    json: async (url, accept = "application/json") => (await raw(url, accept)).json(),
-    bytes: async (url, accept = "*/*") => new Uint8Array(await (await raw(url, accept)).arrayBuffer()),
+    text: (url, accept = "text/plain, text/csv, */*") => read(url, accept, (r) => r.text()),
+    json: (url, accept = "application/json") => read(url, accept, (r) => r.json() as Promise<unknown>),
+    bytes: (url, accept = "*/*") => read(url, accept, async (r) => new Uint8Array(await r.arrayBuffer())),
   };
 }
 
@@ -73,7 +84,8 @@ export type SectionState<T> = {
   note: string | null;
 };
 
-type Kept = { v: number; at: number; data: unknown; triedAt?: number };
+/** `every` is the section's refresh time (its cadence), for the feed check (feed-cadence.ts). */
+type Kept = { v: number; at: number; data: unknown; triedAt?: number; every?: number };
 
 export type FeedDeps = { sql?: Sql; fetch?: FetchLike; budgetMs?: number; clock?: () => number; timeoutMs?: number };
 
@@ -99,10 +111,12 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
   deps: FeedDeps = {},
 ): Promise<{ [K in keyof S]: SectionState<S[K] extends Section<infer T> ? T : never> }> {
   const sql = deps.sql ?? (await (await import("@/lib/db")).getSql());
-  const fetcher: FetchLike = deps.fetch ?? ((url, init) => fetch(url, init));
+  const fetcher: FetchLike = deps.fetch ?? GLOBAL_FETCH;
   const clock = deps.clock ?? (() => Date.now());
   const budget = deps.budgetMs ?? 12_000;
   const started = clock();
+  // The requests' own deadline is on the real clock (the injected clock may be a test's).
+  const requestDeadline = Date.now() + budget;
   const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key like ${prefix + ":%"}`;
   const store = new Map(rows.map((r) => [r.key, asJson(r.value)]));
   const writes: Array<[string, unknown]> = [];
@@ -145,7 +159,7 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
       let timer: ReturnType<typeof setTimeout> | null = null;
       try {
         const data = await Promise.race([
-          s.read(makeGetter(s.host, fetcher, deps.timeoutMs), now),
+          s.read(makeGetter(s.host, fetcher, deps.timeoutMs, requestDeadline), now),
           new Promise<"slow">((resolve) => {
             timer = setTimeout(() => resolve("slow"), left);
           }),
@@ -155,7 +169,7 @@ export async function runSections<S extends Record<string, Section<unknown>>>(
           return;
         }
         if (data == null) throw new Error("nothing readable");
-        const value: Kept = { v: STORE_VERSION, at: now, data };
+        const value: Kept = { v: STORE_VERSION, at: now, data, every: s.freshMs };
         writes.push([key, value]);
         out[name] = { data, readAt: new Date(now).toISOString(), note: null };
       } catch (e) {
