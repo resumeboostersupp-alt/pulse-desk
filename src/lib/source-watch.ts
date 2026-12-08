@@ -387,6 +387,9 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:commod-wasde": D40, "feed:sweep2-umich": D40,
   // Commodities round 2 (2026-12-07): World Bank Pink Sheet and FAO Food Price Index, each read once a month
   "feed:commod-pink": D40, "feed:commod-fao": D40,
+  // USDA cash prices (2026-12-07): daily livestock reports read every 12 hours on weekdays; the Friday read stands over
+  // a weekend, so four days
+  "feed:commod-cash": D4,
   // Fed and money markets, and the factor returns (2026-12-07): New York Fed daily rates, Board weekly releases, the
   // Ken French library rebuilt monthly
   "feed:fed-nyfed-money": D4, "feed:fed-board-h41-h8": D10, "feed:french-factors": D40,

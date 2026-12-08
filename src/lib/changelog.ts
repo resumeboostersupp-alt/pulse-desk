@@ -19,6 +19,15 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Commodities: USDA cash prices beside the livestock and dairy futures",
+    changes: [
+      { kind: "data", text: "Commodities: the live cattle, lean hog and Class III milk cards now show USDA cash prices, read without a key from USDA's Livestock Mandatory Reporting data mart: the 5-area slaughter steer price (last week and the latest day), a two-day lean hog price, the boxed beef and pork cutouts, and the weekly cheese, butter, whey and nonfat dry milk prices. Each line gives its unit, its report and the report date." },
+      { kind: "data", text: "Commodities: for cattle and hogs the card also shows the cash price minus the front-month future (the basis), in cents a pound. USDA's dollars per hundredweight is the same number as cents a pound, so no other conversion is made. The beef and pork cutouts and the dairy prices get no basis, because they are not the thing the future is priced on. Context only, in no score." },
+      { kind: "data", text: "Sources: USDA's MyMarketNews API stays unread (it needs a personal key, which this site does not have), so cash grain bids and a feeder cattle cash price are not shown." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Bets: the open questions from the arithmetic check, fixed",
     changes: [
       { kind: "fix", text: "Bets, the exchange's own grade (\"most sure to win\" record): the standard errors beside each band treated every settled bet as a separate draw, but the outcomes of one question settle together (one wins, the rest lose). They are now grouped by question, so a question with many outcomes counts once, and the row says how many questions the bets came from. The green and red colours at plus or minus 2 use the grouped figure." },

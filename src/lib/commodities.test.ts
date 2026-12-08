@@ -306,6 +306,13 @@ function routes(over: Array<[RegExp, unknown]> = []) {
     [/www\.worldbank\.org\/en\/research\/commodity-markets/, text("wb-commodity-page.html")],
     [/thedocs\.worldbank\.org.*CMO-Historical-Data-Monthly\.xlsx/, () => new Response(readFileSync(new URL("wb-pink-monthly.xlsx", F)), { status: 200 })],
     [/www\.fao\.org.*food_price_indices_data\.csv/, text("fao-ffpi.csv")],
+    // USDA cash prices (mars-cash.server.ts): recorded data mart answers, trimmed (see mars-cash.test.ts)
+    [/mpr\.datamart\.ams\.usda\.gov.*LM_CT150/, text("mpr-LM_CT150.xml")],
+    [/mpr\.datamart\.ams\.usda\.gov.*LM_CT100/, text("mpr-LM_CT100.xml")],
+    [/mpr\.datamart\.ams\.usda\.gov.*LM_HG201/, text("mpr-LM_HG201.xml")],
+    [/mpr\.datamart\.ams\.usda\.gov.*LM_XB403/, text("mpr-LM_XB403.xml")],
+    [/mpr\.datamart\.ams\.usda\.gov.*LM_PK602/, text("mpr-LM_PK602.xml")],
+    [/mpr\.datamart\.ams\.usda\.gov\/services\/v1\.1\/reports\/2993/, text("mpr-ndpsr-2993.json")],
   ] as never);
 }
 
@@ -322,6 +329,8 @@ test("loader: every feed read once, kept in kv, and not asked again while fresh"
   assert.equal(v.gas.data!.total.value, 3834);
   assert.equal(v.wasde.data!.report, "November 2026");
   assert.equal(v.realYields.data!.y10, 2.95);
+  assert.equal(v.cash.data!.steersWeek!.price, 218.39);
+  assert.equal(f.calls.filter((c) => /mpr\.datamart/.test(c.url)).length, 6);
   for (const c of f.calls) assert.ok(!REFUSED_HOSTS.test(c.url), c.url);
   assert.equal(f.calls.filter((c) => /www\.eia\.gov/.test(c.url)).length, 5);
   const yahooUa = f.calls.filter((c) => /yahoo/.test(c.url)).map((c) => c.headers["User-Agent"]);
@@ -369,7 +378,7 @@ test("collector step: a note in the run's own words, ok when every feed holds fi
   globalThis.fetch = routes().fetch;
   try {
     const note = await collectCommodities(sql as never, { budgetMs: 20_000 });
-    assert.match(note, /^commodities \d+ of 10 feeds hold figures/);
+    assert.match(note, /^commodities \d+ of 11 feeds hold figures/);
     assert.equal(noteState(note), "ok");
     assert.equal(noteState(await collectCommodities(sql as never, { budgetMs: 1000 })), "degraded");
   } finally {

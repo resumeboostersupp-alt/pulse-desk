@@ -13,6 +13,7 @@
 // Round 2 (2026-12-07): six more Yahoo markets (same reader, same requests), the month about a year out on each curve,
 // the World Bank Pink Sheet and the FAO Food Price Index (src/lib/outside/world-prices.ts; each read once a month),
 // and the Weather tab's own NOAA CPC outlook feed (same kv key, same reader) for the natural gas card.
+// USDA cash prices (2026-12-07): the keyless Livestock Mandatory Reporting data mart, read by mars-cash.server.ts.
 import { FeedRefused, loadFeed, safeFeed, type FeedDeps, type FeedView, type Getter } from "./feed-cache.server.ts";
 import {
   COMMODITIES,
@@ -55,6 +56,8 @@ import {
 } from "./outside/commodity-supply.ts";
 import { FAO_CSV_URL, PINK_PAGE, monthlyRefreshMs, parseFaoCsv, parsePinkXlsx, pinkLinkFrom, type FaoView, type PinkView } from "./outside/world-prices.ts";
 import type { WeatherSweep } from "./free-sweep.server.ts";
+import { loadCashPrices } from "./mars-cash.server.ts";
+import { CASH_SOURCE, type CashData } from "./mars-cash.ts";
 import type { CpcView } from "./weather-outlooks.server.ts";
 import type { Close } from "./tab-extras.ts";
 
@@ -255,6 +258,8 @@ export type CommoditiesView = {
   realYields: FeedView<RealYields>;
   pink: FeedView<PinkView>;
   fao: FeedView<FaoView>;
+  /** USDA cash prices for cattle, hogs, boxed beef, pork and dairy products (mars-cash.server.ts; 2026-12-07). */
+  cash: FeedView<CashData>;
   /** The Weather tab's CPC temperature outlooks at its stations (same feed), or null. */
   outlooks: FeedView<CpcView> | null;
   /** Drought and ENSO from the Weather tab's own feeds (same kv keys), or null. */
@@ -278,7 +283,7 @@ async function yahooFeeds(deps: FeedDeps) {
 export async function loadCommodities(deps: CommodityDeps = {}): Promise<CommoditiesView> {
   const weather = deps.weather ?? (async () => (await import("./free-sweep.server.ts")).loadWeatherSweep(deps));
   const outlooks = deps.outlooks ?? (async () => (await import("./weather-outlooks.server.ts")).loadCpcOutlooks(deps));
-  const [y, cot, petroleum, gas, wasde, realYields, pink, fao, w, o] = await Promise.all([
+  const [y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, w, o] = await Promise.all([
     yahooFeeds(deps),
     safeFeed(loadCommodityCot(deps), "CFTC Commitments of Traders (Disaggregated, futures only)"),
     safeFeed(loadPetroleum(deps), "US Energy Information Administration (weekly petroleum)"),
@@ -287,10 +292,11 @@ export async function loadCommodities(deps: CommodityDeps = {}): Promise<Commodi
     safeFeed(loadRealYields(deps), "US Treasury (daily real yield curve)"),
     safeFeed(loadWorldPrices(deps), "World Bank Commodity Price Data (Pink Sheet)"),
     safeFeed(loadFaoFood(deps), "FAO Food Price Index"),
+    safeFeed(loadCashPrices(deps), CASH_SOURCE),
     weather().catch(() => null),
     outlooks().catch(() => null),
   ]);
-  return { at: new Date(nowOf(deps)).toISOString(), ...y, cot, petroleum, gas, wasde, realYields, pink, fao, outlooks: o, weather: w };
+  return { at: new Date(nowOf(deps)).toISOString(), ...y, cot, petroleum, gas, wasde, realYields, pink, fao, cash, outlooks: o, weather: w };
 }
 
 // One combined answer per server for two minutes: page views between collector runs read memory, not the database.
@@ -318,7 +324,7 @@ export async function collectCommodities(sql: NonNullable<FeedDeps["sql"]>, opts
     // The Weather tab's collector keeps its own drought, ENSO and outlook feeds; this step reads none of them.
     const v = await Promise.race([loadCommodities({ sql, weather: async () => null, outlooks: async () => null }), over]);
     if (!v) return "commodities partial: out of time";
-    const feeds = [v.prices, v.curves, v.seasons, v.cot, v.petroleum, v.gas, v.wasde, v.realYields, v.pink, v.fao];
+    const feeds = [v.prices, v.curves, v.seasons, v.cot, v.petroleum, v.gas, v.wasde, v.realYields, v.pink, v.fao, v.cash];
     const withData = feeds.filter((f) => f.data != null).length;
     const paused = feeds.filter(refusedNote).map((f) => f.source);
     return `commodities ${withData} of ${feeds.length} feeds hold figures${paused.length ? `; paused: ${paused.join(", ")}` : ""}`;

@@ -18,6 +18,8 @@ import { ChokepointsCard, JodiOilBlock } from "@/components/global-macro";
 import { CommodityOverview, GasWeather, ReleaseStrip, SpotBasis, WeatherAndCrops, WorldPrices } from "@/components/commodities-round2";
 import { FAO_PAGE, PINK_PAGE } from "@/lib/outside/world-prices";
 import { SupplyShockWatch } from "@/components/supply-shock-watch";
+import { CASH_CARDS, CashPrices } from "@/components/cash-prices";
+import { DATAMART_GUIDE } from "@/lib/mars-cash";
 
 // The Commodities tab (2026-12-06): one card per commodity, grouped Energy / Metals / Grains & oilseeds / Softs /
 // Livestock. Each card leads with the price and its changes, then the supply-and-demand figures with their dates and
@@ -145,6 +147,8 @@ function Card({ def, v }: { def: CommodityDef; v: CommoditiesView }) {
           <p className="mt-1 text-xs text-muted">{noSupplyNote(def)}</p>
         )}
       </section>
+
+      {CASH_CARDS.has(def.id) && <CashPrices def={def} v={v} future={{ price: c && ok(c.price) ? c.price : null, asOf: c?.lastAt ?? null }} />}
 
       {def.id === "CL" && <JodiOilBlock />}
 
@@ -402,6 +406,7 @@ function Details({ v }: { v: CommoditiesView }) {
             <SourceRow feed={v.realYields} href={REAL_YIELD_PAGE} />
             <SourceRow feed={v.pink} href={v.pink.data?.url ?? PINK_PAGE} />
             <SourceRow feed={v.fao} href={FAO_PAGE} />
+            {v.cash && <SourceRow feed={v.cash} href={DATAMART_GUIDE} />}
             {v.weather?.drought && <SourceRow feed={v.weather.drought} href={USDM_PAGE} />}
             {v.weather?.nino && <SourceRow feed={v.weather.nino} href={NINO_PAGE} />}
           </ul>
@@ -417,6 +422,7 @@ function Details({ v }: { v: CommoditiesView }) {
             <li>Ethanol, uranium and gasoil futures: Yahoo&apos;s ethanol (EH=F) and uranium (UX=F) ids answered with no price on 2026-12-07, and Yahoo carries no gasoil future, so they are left out rather than read from another site.</li>
             <li>CFTC positions for COMEX aluminium: the Disaggregated report has no row for that contract (only the Midwest premium, a different one), so its percentile is {DASH}.</li>
             <li>Cobalt: not in the World Bank&apos;s monthly file.</li>
+            <li>Cash grain bids and a feeder cattle cash price: not in the keyless USDA livestock data mart this tab reads. USDA&apos;s MyMarketNews API carries them but needs a personal key, which this site does not have.</li>
             <li>Drought over corn, soybean, wheat and cattle areas: the Drought Monitor publishes these on a separate site (agindrought.unl.edu), not on the statistics service this tab reads, so the national share is shown instead and labelled.</li>
             <li>WASDE dates for 2027 and USDA&apos;s rice, oats and dairy tables: usda.gov refuses this site&apos;s reader, so they are not read from it or from anywhere else.</li>
           </ul>
