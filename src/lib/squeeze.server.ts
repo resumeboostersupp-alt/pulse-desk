@@ -26,6 +26,8 @@ import type { AlertEvent } from "./board.ts";
 import { normSymbol, type DateRows } from "./short-interest.ts";
 import { reasonGroup } from "./halts.ts";
 import { squeezeV2History } from "./squeeze-v2-results.ts";
+import { squeezeV3History } from "./squeeze-v3-results.ts";
+import { V3_VERSION, frozenV3, v3LabelsAfterDay, v3Parts, v3Tally, type V3Day, type V3Outcome, type V3Parts, type V3Tally } from "./squeeze-v3.ts";
 import {
   V2_FORWARD_ID,
   V2_VERSION,
@@ -77,6 +79,11 @@ export const V2_DAY_KIND = "squeeze-v2-day";
 export const V2_TALLY_KEY = "squeeze-v2-tally";
 export const V2_GRADE_STAGE_KEY = "squeeze-v2-grade-stage";
 export const V2_FIRST_RECORD_DAY = "2026-12-08";
+/** Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward): kind, tally and grading stage keys, first day. */
+export const V3_DAY_KIND = "squeeze-v3-day";
+export const V3_TALLY_KEY = "squeeze-v3-tally";
+export const V3_GRADE_STAGE_KEY = "squeeze-v3-grade-stage";
+export const V3_FIRST_RECORD_DAY = "2026-12-09";
 const THRESHOLD_KEY = "feed:squeeze-threshold";
 const SHORTVOL_KEY = "feed:squeeze-shortvol";
 /** The registered record starts with the 2026-12-07 session; nothing earlier is written or counted. */
@@ -131,6 +138,8 @@ export type SqueezeViewRow = SqueezeRow & {
   chg: number | null;
   /** Squeeze-v2 beside v1 (2026-12-07-squeeze-v2-history). Absent on views built before v2. */
   v2?: V2Compact | null;
+  /** Squeeze-v3 (2026-12-08-squeeze-v3-direction-history): its sixteen parts, or what was not read. Absent on views built before v3. */
+  v3?: { p: V3Parts | null; missing: string[] } | null;
 };
 
 export type SqueezeView = {
@@ -146,7 +155,7 @@ export type SqueezeView = {
   notes: string[];
 };
 
-export type SqueezeLoad = { view: SqueezeView | null; tally: WatchTally | null; v2tally?: V2Tally | null };
+export type SqueezeLoad = { view: SqueezeView | null; tally: WatchTally | null; v2tally?: V2Tally | null; v3tally?: V3Tally | null };
 
 // ------------------------------------------------------------------ pure helpers (tested)
 
@@ -292,6 +301,8 @@ export async function buildSqueezeView(sql: Sql, now: Date): Promise<SqueezeView
   const [board, ctx, next, prev, threshold, shortVol] = await Promise.all([kvGet<BoardStore>(sql, BOARD_KEY), kvGet<ContextStore>(sql, CONTEXT_KEY), kvGet<NextStore>(sql, CATALYST_KEY), kvGet<SqueezeView>(sql, VIEW_KEY), kvGet<ThresholdStore>(sql, THRESHOLD_KEY), kvGet<ShortVolStore>(sql, SHORTVOL_KEY)]);
   const si = await (await import("./short-interest.server.ts")).newestStoredRows(sql, { prior: true });
   const ignition = new Map<string, { ig: [boolean | null, boolean | null, boolean | null] | null; chart: V2Compact["chart"] }>();
+  // Squeeze-v3's closes (t-20..t) per symbol: the board's chart read, else the Under $10 digest's 30 closes.
+  const closes21 = new Map<string, number[]>();
   const ranks = si ? dtcRanks(si.rows) : new Map<string, number>();
   const read = new Set(next?.read ?? []);
   const notes: string[] = [];
@@ -322,10 +333,12 @@ export async function buildSqueezeView(sql: Sql, now: Date): Promise<SqueezeView
     });
     out.set(r.s, { ...squeezeRow(f, r.n), lists: ["explosive"], vwap: r.sq.vwap, chg: r.chg });
     ignition.set(r.s, { ig: r.sq.v2 ?? null, chart: "Explosive board chart" });
+    if (r.sq.c21?.length === 21) closes21.set(r.s, r.sq.c21);
   }
   for (const [s, c] of Object.entries(ctx?.symbols ?? {})) {
     const d = c.breakout?.data ?? null;
     const chart = digestChart(d);
+    if (!closes21.has(s) && d?.daily && d.daily.length >= 21) closes21.set(s, d.daily.slice(-21).map((x) => x[1]));
     const day = d?.day ?? null;
     const lite = next?.recs[s];
     const sv = shortFive(s, ctx?.finraDays);
@@ -379,6 +392,7 @@ export async function buildSqueezeView(sql: Sql, now: Date): Promise<SqueezeView
   for (const r of rows) {
     const ig = ignition.get(r.s);
     r.v2 = v2Of({ row: r, siRow: si?.rows[normSymbol(r.s)] ?? null, prior: si?.prior ?? null, ignition: ig?.ig ?? null, chart: ig?.chart ?? null, threshold, shortVol, pauses: pauses ? pauses.get(r.s.toUpperCase()) ?? [] : null });
+    r.v3 = v3Of(r, si?.rows[normSymbol(r.s)] ?? null, closes21.get(r.s) ?? null);
   }
   if (!si?.prior) notes.push("Squeeze-v2: the FINRA report before is not stored, so days-to-cover change is not read.");
   // The watch before: the last stored view from a different day (kept forward until the day changes).
@@ -438,6 +452,51 @@ export function v2DayOf(view: SqueezeView, now: Date): V2Day | null {
   return { day: view.day, version: V2_VERSION, writtenAt: now.toISOString(), fits, scored: scored.sort((a, b) => (a[0] < b[0] ? -1 : 1)), notScored };
 }
 
+/** Squeeze-v3's parts of one built row (its v2 parts, the FINRA row, the short-volume trend and 21 closes). */
+export function v3Of(r: SqueezeViewRow, siRow: DateRows[string] | null, closes: readonly number[] | null): { p: V3Parts | null; missing: string[] } | null {
+  const v2 = r.v2;
+  if (!v2) return null;
+  const split = siRow ? siRow[5].includes("S") : false;
+  const { parts, missing } = v3Parts({
+    dtcRank: r.inputs.dtcRank,
+    shares: siRow && !split ? siRow[0] : null,
+    previous: siRow && !split ? siRow[1] : null,
+    dtc: r.si?.daysToCover ?? null,
+    dtcBefore: v2.dtcBefore,
+    sv: v2.sv,
+    closes,
+    brk20: v2.p.brk20,
+    gap10: v2.p.gap10,
+    up3: v2.p.up3,
+    rvol2in5: v2.p.rvol2in5,
+    catalyst: v2.p.catalyst,
+  });
+  return { p: parts, missing };
+}
+
+/** Squeeze-v3's forward record for session D: every stock with all sixteen parts read, with its frozen P(up | 25% move). Null before the history file is scored. */
+export function v3DayOf(view: SqueezeView, now: Date): V3Day | null {
+  if (!view.day || squeezeV3History.status !== "scored" || !squeezeV3History.fit) return null;
+  const scored: V3Day["scored"] = [];
+  const notScored: Record<string, number> = {};
+  const why = (k: string) => (notScored[k] = (notScored[k] ?? 0) + 1);
+  for (const r of view.rows) {
+    const p = r.v3?.p ? frozenV3(r.v3.p, squeezeV3History) : null;
+    if (r.day !== view.day) why("chart not for this session");
+    else if (r.price == null) why("no close");
+    else if (p == null) why("a v3 part was not read");
+    else scored.push([r.s, p, r.price]);
+  }
+  return { day: view.day, version: V3_VERSION, writtenAt: now.toISOString(), fit: squeezeV3History.fit.month, base: squeezeV3History.fit.base, scored: scored.sort((a, b) => (a[0] < b[0] ? -1 : 1)), notScored };
+}
+
+/** The due time of a v3 record: after the 10th session's close, with a session's slack. */
+export function dueAtV3(day: string): string {
+  let d = day;
+  for (let k = 0; k < 11; k++) d = nextSession(d);
+  return `${d}T21:00:00.000Z`;
+}
+
 export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): Promise<string> {
   const now = opts.now ?? new Date();
   const view = await buildSqueezeView(sql, now);
@@ -456,6 +515,11 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
       const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V2_DAY_KIND}, ${"day"}, ${d2.day}, ${dueAt(d2.day)}::timestamptz, ${d2.scored.length}::float8, ${JSON.stringify(d2)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
       if (res.length) rec += `; v2 record for ${d2.day} written (${d2.scored.length} scored)`;
     }
+    const d3 = view.day >= V3_FIRST_RECORD_DAY ? v3DayOf(view, now) : null;
+    if (d3 && d3.scored.length) {
+      const res = await sql<{ id: number }>`insert into estimates (kind, subject, slot, due_at, quoted, detail) values (${V3_DAY_KIND}, ${"day"}, ${d3.day}, ${dueAtV3(d3.day)}::timestamptz, ${d3.scored.length}::float8, ${JSON.stringify(d3)}::jsonb) on conflict (kind, subject, slot) do nothing returning id`;
+      if (res.length) rec += `; v3 record for ${d3.day} written (${d3.scored.length} scored)`;
+    }
   }
   const watch = view.rows.filter((r) => r.watch).length;
   return `squeeze watch ${view.day ?? "–"}: ${view.rows.length} rows, ${watch} on the watch, ${events.length} alert events${rec}${view.notes.length ? `; ${view.notes.join(" ")}` : ""}`;
@@ -463,7 +527,7 @@ export async function collectSqueezeWatch(sql: Sql, opts: { now?: Date } = {}): 
 
 // ------------------------------------------------------------------ the grader
 
-type GradeStage = { days: string[]; todo: string[]; labels: Record<string, Record<string, [0 | 1, 0 | 1, 0 | 1, 0 | 1]>>; startedAt: string };
+type GradeStage = { days: string[]; todo: string[]; labels: Record<string, Record<string, number[]>>; startedAt: string };
 
 /** The four labels after `day` from a daily close series; null when the 20 sessions are not covered. */
 export function labelsAfterDay(days: readonly string[], closes: readonly number[], day: string): [0 | 1, 0 | 1, 0 | 1, 0 | 1] | null {
@@ -486,7 +550,8 @@ type GradeOpts = { now?: Date; budgetMs?: number; fetch?: (url: string, init: { 
  * through the Explosive board's Yahoo spark reader (its refusal records honoured and written), keeps a stage in kv
  * between runs, and writes each record's four labels once every symbol was tried. Both kinds share this code.
  */
-async function gradeRecords(sql: Sql, cfg: { kind: string; firstDay: string; stageKey: string }, opts: GradeOpts): Promise<{ graded: number; closed: number; note: string }> {
+async function gradeRecords(sql: Sql, cfg: { kind: string; firstDay: string; stageKey: string; label?: (days: readonly string[], closes: readonly number[], day: string) => number[] | null }, opts: GradeOpts): Promise<{ graded: number; closed: number; note: string }> {
+  const label = cfg.label ?? labelsAfterDay;
   const now = opts.now ?? new Date();
   const until = Date.now() + Math.max(0, opts.budgetMs ?? 20_000);
   const { spark, yahooStop, Refused, YAHOO_REFUSAL_KEY } = await import("./explosive-board.server.ts");
@@ -515,7 +580,7 @@ async function gradeRecords(sql: Sql, cfg: { kind: string; firstDay: string; sta
             const ser = got.get(s);
             gs.labels[s] = {};
             for (const d of days) {
-              const l = ser ? labelsAfterDay(ser.days, ser.closes, d) : null;
+              const l = ser ? label(ser.days, ser.closes, d) : null;
               if (l) gs.labels[s][d] = l;
             }
           }
@@ -534,7 +599,7 @@ async function gradeRecords(sql: Sql, cfg: { kind: string; firstDay: string; sta
     await kvSet(sql, cfg.stageKey, gs);
     if (!gs.todo.length) {
       for (const { id, rec } of recs) {
-        const labels: WatchOutcome["labels"] = {};
+        const labels: Record<string, number[]> = {};
         let missing = 0;
         for (const [s] of rec.scored) {
           const l = gs.labels[s]?.[rec.day];
@@ -544,7 +609,7 @@ async function gradeRecords(sql: Sql, cfg: { kind: string; firstDay: string; sta
         const nothing = rec.scored.length > 0 && missing === rec.scored.length;
         const giveUp = new Date(Date.parse(`${rec.day}T00:00:00Z`) + FWD.giveUpDays * 86400_000).toISOString();
         if (nothing && now.toISOString() < giveUp) continue;
-        const out: WatchOutcome = { gradedAt: now.toISOString(), labels, missing };
+        const out = { gradedAt: now.toISOString(), labels, missing };
         await sql`update estimates set graded_at = now(), hit = ${null}, outcome = ${JSON.stringify(nothing ? { noPrice: true } : out)}::jsonb where id = ${id} and graded_at is null`;
         if (nothing) closed++;
         else graded++;
@@ -568,6 +633,25 @@ export async function gradeSqueezeV2(sql: Sql, opts: GradeOpts = {}): Promise<st
   const { graded, closed, note } = await gradeRecords(sql, { kind: V2_DAY_KIND, firstDay: V2_FIRST_RECORD_DAY, stageKey: V2_GRADE_STAGE_KEY }, opts);
   const tally = await refreshV2Tally(sql, now);
   return `squeeze v2 graded ${graded}${closed ? `, ${closed} closed without prices` : ""}${note}; ${tally.verdict.toLowerCase()} (${tally.counted} counted sessions)`;
+}
+
+/** Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward): the same grader and reader, 10-session up/down labels. */
+export async function gradeSqueezeV3(sql: Sql, opts: GradeOpts = {}): Promise<string> {
+  const now = opts.now ?? new Date();
+  const { graded, closed, note } = await gradeRecords(sql, { kind: V3_DAY_KIND, firstDay: V3_FIRST_RECORD_DAY, stageKey: V3_GRADE_STAGE_KEY, label: v3LabelsAfterDay }, opts);
+  const tally = await refreshV3Tally(sql, now);
+  return `squeeze v3 graded ${graded}${closed ? `, ${closed} closed without prices` : ""}${note}; ${tally.verdict.toLowerCase()} (${tally.big} big movers graded)`;
+}
+
+export async function refreshV3Tally(sql: Sql, now: Date): Promise<V3Tally> {
+  const rows = await sql<{ detail: unknown; outcome: unknown }>`select detail, outcome from estimates where kind = ${V3_DAY_KIND} and slot >= ${V3_FIRST_RECORD_DAY} order by slot`;
+  const days = rows.map((r) => {
+    const o = r.outcome == null ? null : asJson<V3Outcome & { noPrice?: boolean }>(r.outcome);
+    return { rec: asJson<V3Day>(r.detail), out: o && !o.noPrice ? o : null };
+  });
+  const tally = v3Tally(days, now.toISOString().slice(0, 10));
+  await kvSet(sql, V3_TALLY_KEY, tally);
+  return tally;
 }
 
 export async function refreshV2Tally(sql: Sql, now: Date): Promise<V2Tally> {
@@ -595,9 +679,9 @@ export async function refreshTally(sql: Sql, now: Date): Promise<WatchTally> {
 // ------------------------------------------------------------------ loaders (one query each)
 
 export async function readSqueezeView(sql: Sql): Promise<SqueezeLoad> {
-  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${VIEW_KEY}, ${TALLY_KEY}, ${V2_TALLY_KEY})`;
+  const rows = await sql<{ key: string; value: unknown }>`select key, value from kv where key in (${VIEW_KEY}, ${TALLY_KEY}, ${V2_TALLY_KEY}, ${V3_TALLY_KEY})`;
   const by = new Map(rows.map((r) => [r.key, r.value]));
-  return { view: by.has(VIEW_KEY) ? asJson<SqueezeView>(by.get(VIEW_KEY)) : null, tally: by.has(TALLY_KEY) ? asJson<WatchTally>(by.get(TALLY_KEY)) : null, v2tally: by.has(V2_TALLY_KEY) ? asJson<V2Tally>(by.get(V2_TALLY_KEY)) : null };
+  return { view: by.has(VIEW_KEY) ? asJson<SqueezeView>(by.get(VIEW_KEY)) : null, tally: by.has(TALLY_KEY) ? asJson<WatchTally>(by.get(TALLY_KEY)) : null, v2tally: by.has(V2_TALLY_KEY) ? asJson<V2Tally>(by.get(V2_TALLY_KEY)) : null, v3tally: by.has(V3_TALLY_KEY) ? asJson<V3Tally>(by.get(V3_TALLY_KEY)) : null };
 }
 
 /** One stock's row for its page: the stored view's row when it has one; otherwise FINRA and catalysts only (no chart). */

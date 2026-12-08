@@ -6,6 +6,8 @@ import { loadSqueezeForStock, loadSqueezeWatchView, type SqueezeLoad, type Squee
 import { squeezeHistory } from "@/lib/squeeze-results";
 import { squeezeV2History } from "@/lib/squeeze-v2-results";
 import { squeezeRebuiltHistory } from "@/lib/squeeze-rebuilt-results";
+import { squeezeV3History } from "@/lib/squeeze-v3-results";
+import { BOTH_WAYS, V3_FORWARD_ID, V3_HISTORY_ID, v3Reading, type V3Tally } from "@/lib/squeeze-v3";
 import { mathfixA } from "@/lib/mathfix-a-results";
 import { REBUILT_ID, R_PART_WORDS, callFromV2, placeboLine, stagePlain, type SqueezeCall } from "@/lib/squeeze-rebuilt";
 import { BADGE_WORDS, PART_KEYS, PART_WORDS, V2_FORWARD_ID, V2_HISTORY_ID, evidenceLines, missingV2, v2Readings, type EvidenceLine, type StageBadge, type V2Facts, type V2Tally } from "@/lib/squeeze-v2";
@@ -116,6 +118,56 @@ function EvidenceTable({ lines }: { lines: EvidenceLine[] }) {
   );
 }
 
+// ------------------------------------------------------------------ squeeze-v3: which way (2026-12-08-squeeze-v3-direction-history)
+
+const V3 = squeezeV3History;
+/** True only when v3's DIRECTION part passed its history test; until then every score here "finds big moves both ways". */
+const V3_PASS = V3.status === "scored" && V3.direction.pass === true;
+
+/** v3's line for one row: a lean only if DIRECTION passed; otherwise the plain "both ways" words and what was not read. */
+function V3Line({ r }: { r: SqueezeViewRow }) {
+  const x = v3Reading(r.v3?.p ?? null, V3);
+  const miss = r.v3?.missing?.length ? ` Not read: ${r.v3.missing.join(", ")}.` : r.v3 === undefined ? " (this view was built before v3)" : "";
+  return (
+    <p className={x.kind === "forecast" ? "" : "text-muted"} title={`Squeeze-v3 (${V3_HISTORY_ID}, ${V3.verdict}). ${V3.headline}`}>
+      {x.words}
+      {x.kind !== "forecast" ? miss : ""}
+    </p>
+  );
+}
+
+function V3Findings() {
+  const h = V3;
+  if (h.status !== "scored") return <p className="text-muted">Registered before any fit ({V3_HISTORY_ID}): among stocks that moved 25% within 10 sessions, does v3 tell the up moves from the down moves better than v2 and the base rate? The history run has not finished; until it passes, the squeeze scores here {BOTH_WAYS}.</p>;
+  const d = h.direction;
+  const n2 = (x: number | null) => (x == null ? dash : x.toFixed(3));
+  return (
+    <div className="space-y-1 text-xs">
+      <p className="text-sm">{h.headline}</p>
+      <p className="text-muted">{h.answer}</p>
+      <p>Up vs down among {h.coverage.bigPredicted.toLocaleString("en-US")} big movers predicted out of sample ({h.coverage.predictedFrom} to {h.coverage.predictedTo}): AUC v3 {n2(d.auc.v3)} (95% {n2(d.auc.lo)}–{n2(d.auc.hi)}) · v2 refit for direction {n2(d.auc.v2dir)} · v2's up chance {n2(d.auc.v2up)} · 0.5 is a coin flip.</p>
+      <p>Brier v3 {n2(d.brier.v3)} · base rate {n2(d.brier.base)} · v2 {n2(d.brier.v2dir)}; gain over base {d.gainBase.mean?.toExponential(1) ?? dash} (t {d.gainBase.t ?? dash}), over v2 {d.gainV2.mean?.toExponential(1) ?? dash} (t {d.gainV2.t ?? dash}). Halves: {d.early.from}–{d.early.to} AUC {n2(d.early.auc)}; {d.late.from}–{d.late.to} AUC {n2(d.late.auc)}.</p>
+      <p className="text-muted">Direction: {d.why}. Up chance: {h.upChance.why}. Placebo (labels shuffled within each date): AUC {n2(h.placebo.auc)}{h.placebo.passes ? " — the placebo reached the line, so the test is void" : ", short of the line"}.</p>
+      {h.likelyGroup ? <p className="text-muted">The rebuilt score's "likely" group split by v3's lean (description): leans up {h.likelyGroup.leanUp.n} — {inHundred(h.likelyGroup.leanUp.up)} rose 25%, {inHundred(h.likelyGroup.leanUp.down)} fell 25%; leans down {h.likelyGroup.leanDown.n} — {inHundred(h.likelyGroup.leanDown.up)} rose, {inHundred(h.likelyGroup.leanDown.down)} fell.</p> : null}
+      <ul className="list-disc pl-5 text-muted">
+        {h.caveats.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function V3ForwardTally({ tally }: { tally: V3Tally | null }) {
+  if (!tally) return <p className="text-muted">Nothing graded yet. From the 2026-12-09 session, every stock with all sixteen v3 parts read is written down after the close with v3's frozen chance that a 25% move would be up, and graded 10 sessions later on the stocks that did move 25% ({V3_FORWARD_ID}). It passes at 300 big movers over 60 sessions if it beats the history base rate (t at least 2) and tells up from down in both halves. Judged then or on 2027-12-31.</p>;
+  return (
+    <div className="space-y-1">
+      <p>{tally.verdict}: {tally.note}</p>
+      <p className="text-muted">{tally.written} sessions written, {tally.graded} graded, {tally.counted} with a big mover; {tally.big} big movers, {inHundred(tally.upShare)} of them up · AUC {tally.auc == null ? dash : tally.auc.toFixed(3)} · Brier gain over the base {tally.gainBase.mean == null ? dash : tally.gainBase.mean.toExponential(1)} (t {tally.gainBase.t ?? dash}).</p>
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ one shared read per page
 
 let viewMemo: Promise<SqueezeLoad | null> | null = null;
@@ -161,6 +213,7 @@ function CallText({ c }: { c: SqueezeCall }) {
       <span className={`font-medium ${tone}`}>{c.word}</span>
       {c.chance != null && c.base != null ? <span className="text-muted"> ({inHundred(c.chance)} for +25% in 10 sessions; typical {inHundred(c.base)})</span> : null}
       <span className="text-muted"> · {c.word === "not enough data" ? "a part was not read" : c.tested ? "tested, passed" : RB.status === "scored" ? "failed its test, description only" : "not tested yet, description only"}</span>
+      {!V3_PASS && c.word === "likely" ? <span className="text-muted" title={`Until squeeze-v3 passes its direction test (${V3_HISTORY_ID}), no score here says which way.`}> · {BOTH_WAYS}</span> : null}
     </span>
   );
 }
@@ -184,6 +237,7 @@ function CallDetail({ r, c }: { r: SqueezeViewRow; c: SqueezeCall }) {
           Squeeze-v2 ({V2_HISTORY_ID}, {v2.verdict}): {v2.kind === "forecast" ? `${pct(v2.p, 0)} chance of +25% within 10 sessions; this target passed its own history test.` : `no chance shown for +25% within 10 sessions (${v2.verdict}).`}
         </p>
       )}
+      <div><span className="font-medium">Squeeze-v3 ({V3_HISTORY_ID}, {V3.verdict}):</span> <V3Line r={r} /></div>
       <div className="font-medium">The inputs</div>
       <ul className="space-y-0.5">
         <li>Days to cover: {num(r.si?.daysToCover) ? `${r.si!.daysToCover!.toFixed(1)} days of normal trading to buy back` : dash}{num(r.inputs.dtcRank) ? ` (${pctPlace(r.inputs.dtcRank)} percentile)` : ""} <span className="text-muted">FINRA{r.si ? `, settled ${r.si.settlement}` : ""}</span></li>
@@ -325,6 +379,9 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
             <p className="mt-1 text-xs text-muted">
               Squeeze-v2 ({V2_HISTORY_ID}, {squeezeV2History.verdict}): {squeezeV2History.status === "scored" ? <>v2 adds the size of the short-interest change, the days-to-cover change and same-day ignition (a breakout on 2x volume, a 10% gap, three up closes) and was judged against v1 on the same stock-dates. Passed for {V2_PASSED.length ? V2_PASSED.map((t) => TARGETS.find((x) => x.id === t)?.words).join(", ") : "no target"}; other targets show "untested".{V2_PASSED.includes("DOWN10_5") ? " It also passed for −10% within 5 sessions: v2 finds stocks about to move a lot, in either direction, not which way." : ""} v1 stays beside it until the v2 forward test is judged.</> : "registered, not scored yet."}
             </p>
+            <p className="mt-1 text-xs text-muted">
+              Squeeze-v3 ({V3_HISTORY_ID}, {V3.verdict}): {V3_PASS ? `passed its direction test, so each row shows which way a 25% move has leaned in the past. ${V3.answer}` : `asks which way a 25% move goes. Until it passes, v1, v2 and the rebuilt score each ${BOTH_WAYS}; v1, v2 and v3 stay side by side while v3's tests run.`}
+            </p>
           </>
         )}
       </div>
@@ -342,6 +399,12 @@ export function SqueezeWatch({ list, onOpen }: { list: ListId; onOpen?: Open }) 
       </Fold>
       <Fold summary="Squeeze-v2 forward test" hint={load?.v2tally ? load.v2tally.verdict.toLowerCase() : "filling in from 2026-12-08"}>
         <V2ForwardTally tally={load?.v2tally ?? null} />
+      </Fold>
+      <Fold summary="Squeeze-v3: which way the move goes" hint={`${V3.verdict} · up vs down among 25% movers`}>
+        <V3Findings />
+      </Fold>
+      <Fold summary="Squeeze-v3 forward test" hint={load?.v3tally ? load.v3tally.verdict.toLowerCase() : "filling in from 2026-12-09"}>
+        <V3ForwardTally tally={load?.v3tally ?? null} />
       </Fold>
     </Panel>
   );
@@ -382,7 +445,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
             <th className={th}>Stages (of 5)</th>
             <th className={th} title="Setup score 0–6 (history entry's ARM A); the 100-point stage weights are the builder's table, untested on their own.">Score</th>
             <th className={th} title="Calibrated chance where the history test passed for the target; else the band's past rate (description).">Chances (v1)</th>
-            <th className={th} title={`Squeeze-v2 (${V2_HISTORY_ID}): the stage badge, v2's chance for each target whose v2 history test passed ("untested" otherwise), and every evidence line with its source and date.`}>Squeeze-v2</th>
+            <th className={th} title={`Squeeze-v2 (${V2_HISTORY_ID}): the stage badge, v2's chance for each target whose v2 history test passed ("untested" otherwise), and every evidence line with its source and date. Squeeze-v3 (${V3_HISTORY_ID}) below it: which way, shown as a lean only if its direction test passed.`}>Squeeze-v2 · v3</th>
             <th className={th}>Next catalyst</th>
           </tr>
         </thead>
@@ -425,6 +488,7 @@ function SqueezeTable({ rows, list, onOpen, sources }: { rows: SqueezeViewRow[];
               <td className="min-w-[220px] py-1.5 pr-3">
                 <BadgePill badge={r.v2?.badge} />
                 <div className="mt-1"><V2Chances r={r} compact /></div>
+                <div className="mt-1"><V3Line r={r} /></div>
                 {(() => {
                   const f = v2FactsOf(r, sources);
                   return f ? (
@@ -697,6 +761,10 @@ export function StockSqueezeCard({ symbol }: { symbol: string }) {
                 const f = v2FactsOf(r, null);
                 return f ? <div className="overflow-x-auto"><EvidenceTable lines={evidenceLines(f)} /></div> : <p className="text-xs text-muted">Squeeze-v2 has not read this stock yet (it is built after each session's close).</p>;
               })()}
+            </div>
+            <div className="space-y-1 border-t border-border pt-2 text-xs">
+              <p className="font-medium">Squeeze-v3: which way <span className="font-normal text-muted">({V3_HISTORY_ID}, {V3.verdict})</span></p>
+              <V3Line r={r} />
             </div>
             <p className="text-xs text-muted">{UNTESTED} Probabilities appear only for targets whose history test passed (2026-12-07-squeeze-setup-history for v1, {V2_HISTORY_ID} for v2); everything else is description.</p>
           </>

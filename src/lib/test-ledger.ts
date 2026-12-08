@@ -1091,7 +1091,64 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-sig-12-finra-short-volume": { ...notYetRun("2026-12-08-sig-12-finra-short-volume"), name: "Whether unusually high FINRA short-sale volume is followed by weaker 5-session returns" },
   "2026-12-08-sig-14-weekly-industry-adj-reversal": { ...notYetRun("2026-12-08-sig-14-weekly-industry-adj-reversal"), name: "Whether last week's biggest losers against their sector rebound the next week after costs" },
   "2026-12-08-sig-24-dividend-initiations": { ...notYetRun("2026-12-08-sig-24-dividend-initiations"), name: "Whether a first dividend after two years without one is followed by higher returns" },
+  // Signals family 2026-12-08 (signals2 builder): 25 designs from research/signal-catalog-2026-12-08.md, registered
+  // before any of their data was read; judged together under Benjamini-Hochberg at q = 0.10 (owner D2). None scored yet.
+  "2026-12-08-sig-01-weather-prob-vs-price": { ...notYetRun("2026-12-08-sig-01-weather-prob-vs-price"), name: "Whether a corrected weather forecast's bucket chances beat the Kalshi price on daily high temperatures" },
+  "2026-12-08-sig-02-industry-momentum": familyResult("2026-12-08-sig-02-industry-momentum", "sig02Results", "Whether the industries that rose most over the past year beat the average industry next month"),
+  "2026-12-08-sig-03-coin-xs-momentum": { ...notYetRun("2026-12-08-sig-03-coin-xs-momentum"), name: "Whether the coins that rose most recently beat the average coin next week" },
+  "2026-12-08-sig-04-crypto-carry-crash": { ...notYetRun("2026-12-08-sig-04-crypto-carry-crash"), name: "Whether very high perpetual funding warns of a 15% fall in Bitcoin or Ether" },
+  "2026-12-08-sig-05-sportsbook-consensus-vs-exchange": { ...notYetRun("2026-12-08-sig-05-sportsbook-consensus-vs-exchange"), name: "Whether the sportsbooks' fair chance beats the exchange price on the same game" },
+  "2026-12-08-sig-06-iv-spread": { ...notYetRun("2026-12-08-sig-06-iv-spread"), name: "Whether stocks whose call options are dear against their puts beat those where puts are dear" },
+  "2026-12-08-sig-08-longshot-by-category-horizon": { ...notYetRun("2026-12-08-sig-08-longshot-by-category-horizon"), name: "Whether correcting Kalshi prices for long-shot bias, by category and horizon, beats the raw price" },
+  "2026-12-08-sig-09-pre2001-osap-composite": { ...notYetRun("2026-12-08-sig-09-pre2001-osap-composite"), name: "Whether a composite of stock factors that held before 2001 still beats the market after" },
+  "2026-12-08-sig-11-opportunistic-insider-buys": { ...notYetRun("2026-12-08-sig-11-opportunistic-insider-buys"), name: "Whether insiders' out-of-routine buys are followed by higher returns" },
+  "2026-12-08-sig-13-weather-intraday-observed": { ...notYetRun("2026-12-08-sig-13-weather-intraday-observed"), name: "Whether the day's observed temperatures so far beat the Kalshi price late in the day" },
+  "2026-12-08-sig-15-vol-managed-exposure": familyResult("2026-12-08-sig-15-vol-managed-exposure", "sig15Results", "Whether holding less stock when recent swings are high gives a better return for the risk"),
+  "2026-12-08-sig-16-implied-borrow": { ...notYetRun("2026-12-08-sig-16-implied-borrow"), name: "Whether stocks that options say are costly to borrow do worse" },
+  "2026-12-08-sig-17-fx-carry": { ...notYetRun("2026-12-08-sig-17-fx-carry"), name: "Whether high-interest currencies beat low-interest ones after costs" },
+  "2026-12-08-sig-18-commodity-basis": { ...notYetRun("2026-12-08-sig-18-commodity-basis"), name: "Whether commodities whose futures curve slopes down beat those whose curve slopes up" },
+  "2026-12-08-sig-19-cot-hedging-pressure": { ...notYetRun("2026-12-08-sig-19-cot-hedging-pressure"), name: "Whether heavy producer hedging in the CFTC report says which way a future goes" },
+  "2026-12-08-sig-20-fed-futures-vs-kalshi": { ...notYetRun("2026-12-08-sig-20-fed-futures-vs-kalshi"), name: "Whether Fed funds futures beat Kalshi's price on the Fed's decision" },
+  "2026-12-08-sig-21-stress-conditioned-ranges": { ...notYetRun("2026-12-08-sig-21-stress-conditioned-ranges"), name: "Whether widening the site's weekly price ranges on stressful days keeps them right as often as they say" },
+  "2026-12-08-sig-22-cpi-nowcast-vs-kalshi": { ...notYetRun("2026-12-08-sig-22-cpi-nowcast-vs-kalshi"), name: "Whether the Cleveland Fed's inflation nowcast beats Kalshi's price on the CPI print" },
+  "2026-12-08-sig-23-crypto-threshold-options-implied": { ...notYetRun("2026-12-08-sig-23-crypto-threshold-options-implied"), name: "Whether coin options' chances beat Kalshi and Polymarket on coin price questions" },
+  "2026-12-08-sig-25-country-etf-value-momentum": { ...notYetRun("2026-12-08-sig-25-country-etf-value-momentum"), name: "Whether cheap, rising country funds beat the average country fund" },
+  // Squeeze-v3 (signals2 builder, research/squeeze3-design.md): which way a big mover goes, registered before any fit.
+  "2026-12-08-squeeze-v3-direction-history": {
+    file: "src/lib/squeeze-v3-results.ts",
+    exportName: "squeezeV3History",
+    name: "Whether squeeze-v3 tells which way a stock that moves 25% will go, better than the base rate and squeeze-v2's parts",
+    fields: ["registerId", "status", "verdict", "headline", "answer", "direction.pass", "upChance.pass"],
+    read: async () => {
+      const r = (await import("./squeeze-v3-results.ts")).squeezeV3History;
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      if (r.verdict === "too few to tell" || r.verdict === "void") return { registerId: r.registerId, verdict: r.verdict, said: words(r.headline, r.answer) };
+      if (!["passed", "passed in part", "did not pass"].includes(r.verdict)) throw new Error(`squeeze-v3 verdict "${String(r.verdict)}" is not one of the script's words`);
+      return fromUnits(r.registerId, r.verdict !== "did not pass", [
+        { label: "squeeze-v3, which way (up vs down among 25% movers)", ok: r.direction.pass === true, verdict: r.direction.pass ? "passed" : "did not pass" },
+        { label: "squeeze-v3, chance of +25% in 10 sessions vs v2", ok: r.upChance.pass === true, verdict: r.upChance.pass ? "passed" : "did not pass" },
+      ], words(r.headline, r.answer));
+    },
+  },
+  "2026-12-08-squeeze-v3-forward": { file: null, exportName: null, fields: [], name: "Whether squeeze-v3's frozen which-way chance holds on live stocks", read: async () => ({ registerId: "2026-12-08-squeeze-v3-forward", verdict: "not yet run", said: "Written down in advance. Rows are written from the first session after the history file is scored and the squeeze view carries v3's parts; graded 10 sessions later and judged at 300 big movers or on 2027-12-31." }) },
 };
+
+/** The signals family's history tests scored on this machine (scripts/backtest-signals-family.mjs); the file writes ledger words. */
+function familyResult(id: string, exportName: "sig02Results" | "sig15Results", name: string): LedgerSource {
+  return {
+    file: "src/lib/signals-family-results.ts",
+    exportName,
+    fields: ["registerId", "status", "verdict", "headline", "why"],
+    name,
+    read: async () => {
+      const r = (await import("./signals-family-results.ts"))[exportName];
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      const v = r.verdict as string;
+      if (!["passed", "did not pass", "too few to tell", "void"].includes(v)) throw new Error(`${id} verdict "${v}" is not one of the script's words`);
+      return { registerId: r.registerId, verdict: v as Verdict, said: words(r.headline, r.why) };
+    },
+  };
+}
 
 /** The market-history study (scripts/backtest-history-study.mjs): one results file, four entries, cell verdicts in lower case. */
 function historyStudy(part: "extremes" | "seasonality" | "leadLag" | "weekend", name: string): LedgerSource {

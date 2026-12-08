@@ -1195,6 +1195,9 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // store only (screen_days and the kept SPY closes) after each record's longest window.
     "swing setups": async (until) => (await import("@/lib/swing.server")).collectSwing(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 5_000)) }),
     "grade swing setups": async () => (await import("@/lib/swing.server")).gradeSwing(sql),
+    // Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward), written by "squeeze watch" from 2026-12-09 once its
+    // history file is scored; graded 10 sessions later (up 25% / down 25% / which first) through the same Yahoo reader.
+    "grade squeeze v3": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV3(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
     // The drivers ensemble's forward record (drivers.server.ts, register 2026-12-07-drivers-ensemble-forward): from the
     // store only, after the board; graded 5 sessions later through the Explosive board's Yahoo spark reader.
     "drivers record": async () => (await import("@/lib/drivers.server")).collectDriversRecord(sql),

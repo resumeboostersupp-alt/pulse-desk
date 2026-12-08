@@ -103,4 +103,6 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/crypto-drivers-results.ts": () => import("./crypto-drivers-results.ts"),
   "src/lib/crypto-dev-results.ts": () => import("./crypto-dev-results.ts"),
   "src/lib/nfl-role-news-results.ts": () => import("./nfl-role-news-results.ts"),
+  "src/lib/signals-family-results.ts": () => import("./signals-family-results.ts"),
+  "src/lib/squeeze-v3-results.ts": () => import("./squeeze-v3-results.ts"),
 };

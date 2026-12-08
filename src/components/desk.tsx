@@ -22,6 +22,7 @@ import { fundLabel, marketClock, fmtSigned, fmtSignedPct } from "@/components/ui
 import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
 import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
 import { NAV, TAB_IDS, groupOf, navItem, recentToShow, resolveTab, type Tab } from "@/lib/nav";
+import { isStripTab } from "@/lib/signals/registry";
 import { pageEntries, pushRecentKey, type PaletteEntry } from "@/lib/palette";
 import { GO_EVENT, type GoDetail } from "@/lib/go-event";
 import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
@@ -211,6 +212,8 @@ const ExplosiveBoard = lazy(() => import("@/components/explosive-board").then((m
 const ExplosiveAssets = lazy(() => import("@/components/explosive-assets").then((m) => ({ default: m.ExplosiveAssets })));
 const ExplosiveV3 = lazy(() => import("@/components/explosive-v3").then((m) => ({ default: m.ExplosiveV3 })));
 const ExplosiveV2 = lazy(() => import("@/components/explosive-v2").then((m) => ({ default: m.ExplosiveV2 })));
+// The "Signals firing" strip (signals2, 2026-12-08): every tab that lists markets, and the stock page.
+const SignalsStrip = lazy(() => import("@/components/signals-strip").then((m) => ({ default: m.SignalsStrip })));
 const SqueezeWatch = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.SqueezeWatch })));
 const StockSqueezeCard = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.StockSqueezeCard })));
 const StockAfterHoursCard = lazy(() => import("@/components/after-hours").then((m) => ({ default: m.StockAfterHoursCard })));
@@ -1173,6 +1176,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
 
   const needle = quoteQuery.trim().toLowerCase();
   const shownQuotes = (board ?? []).filter((quote) => !needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle));
+  // The rows a price page shows, for the signals strip (it cuts each signal's list to them).
+  const stripSymbols = useMemo(() => (board ?? []).filter((quote) => quote.kind === tab && (!needle || quote.symbol.toLowerCase().includes(needle) || quote.name.toLowerCase().includes(needle))).map((quote) => quote.symbol), [board, needle, tab]);
   const quoteGroups: Array<[string, Quote[]]> = [
     ["Stocks", shownQuotes.filter((quote) => quote.kind === "equity")],
     ["Futures", shownQuotes.filter((quote) => quote.kind === "futures")],
@@ -1512,6 +1517,14 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         {DESK_HEADED[tab] && (
           <PageHeader title={NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? ""} what={DESK_HEADED[tab]} />
         )}
+        {isStripTab(tab) && (tab !== "markets" || selected) ? (
+          <Suspense fallback={null}>
+            <SignalsStrip
+              tab={tab}
+              symbols={tab === "markets" && selected ? [selected.symbol] : tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? stripSymbols : null}
+            />
+          </Suspense>
+        ) : null}
         {tab === "today" && (
           <Today
             board={board}

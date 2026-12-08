@@ -16,6 +16,16 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-08",
+    title: "Signals firing on each market tab, 25 new signal tests written down, and squeeze-v3's test of which way",
+    changes: [
+      { kind: "feature", text: "A \"Signals firing\" strip on the stock tabs, the bets tabs and the stock page lists every signal the site computes for that tab, from one list. Each has a chip: real edge, before costs only, not yet testable or no edge, with a link to its test. Signals with no edge are folded away as context." },
+      { kind: "feature", text: "25 new signal ideas are written down on the register before any result was looked at, judged together as one family so a lucky one cannot slip through. Two could be tested on stored history now; both came out void, because the placebo also reached the line. The others name the data they still need." },
+      { kind: "model", text: "Squeeze-v3 asks which way a stock that moves 25% in 10 sessions will go. Tested on 326,133 stock-dates, it passed in part: its chance of a +25% move beat squeeze-v2's, but it did not tell the up moves from the down moves well enough (AUC 0.531, no gain over the base rate in the later half). So the squeeze scores still find big moves both ways, not which way, and the page says so beside them." },
+      { kind: "model", text: "From the next session, squeeze-v3's which-way chance is written down after each close and graded 10 sessions later, as a forward test that stands on its own." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Stock pages no longer ask Wikipedia for page views",
     changes: [
       { kind: "fix", text: "Stock pages: the attention card still asked Wikimedia for Wikipedia page views although Wikimedia had refused this site. It no longer asks Wikimedia or Wikipedia at all; the card shows the site's own news count and coverage line, and says why page views are missing." },
