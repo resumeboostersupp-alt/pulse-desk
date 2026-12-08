@@ -8,12 +8,16 @@ import { loadBreakoutRadarBoard, type RadarLoad } from "@/lib/breakout.functions
 import { breakoutResults } from "@/lib/breakout-results";
 import { useBoardItems } from "@/components/market-extra";
 import { Fold } from "@/components/ui/fold";
-import { CLASS_ONE, CLASS_WORDS, assetSentence, futuresClass, fromCoins, fromExtra, hasTestedSignal, isUnusual, sortAssets, withReadings, type AssetClass, type AssetRow, type StripLike } from "@/lib/explosive-assets";
+import { CLASS_ONE, CLASS_WORDS, assetSentence, directionOf, futuresClass, fromCoins, fromExtra, hasTestedSignal, isUnusual, readingsAgree, sortAssets, sortByTally, withReadings, type AssetClass, type AssetRow, type StripLike } from "@/lib/explosive-assets";
+import { loadSentimentDashboardView, type SentimentDashboard } from "@/lib/sentiment-gauges.functions";
+import { DIR_CLASSES, applies, LOGIT_ID, READING_IDS, READING_WORDS, VOTE_ID, in100, passedLogit, rowLead, shownCell, tallyWords, type RId, type RowLead, type Tally, type Vote, type Votes } from "@/lib/explosive-direction";
+import { explosiveDirectionResults } from "@/lib/explosive-direction-results";
+import { INVENTORY, INVENTORY_CHECKED } from "@/lib/explosive-direction-inventory";
 import { A_WORDS, type AId, type AssetGroup } from "@/lib/explosive-v3";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { WideTable } from "@/components/ui/wide-table";
 import { explosiveV3Results } from "@/lib/explosive-v3-results";
-import { TRUST_WORDS, assetRowAnswer, coinAnswer, futuresAnswer, readingTrust, type Answer, type Trust } from "@/lib/explosive-v3-plain";
+import { TRUST_WORDS, assetRowAnswer, coinAnswer, futuresAnswer, readingTrust, type Answer } from "@/lib/explosive-v3-plain";
 
 // The Explosive tab's coins, commodities, currencies, stock-index and rate futures (owner 2026-12-07: "I can't see
 // assets or crypto. Fix this and upgrade it"; and "is the price going to go down or up", plainly, first). Reads only
@@ -27,10 +31,46 @@ const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ?
 const money = (x: number | null) => (!num(x) ? "–" : x >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 0 }) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
 const CLASSES: AssetClass[] = ["coin", "commodity", "currency", "index", "rates"];
 const SHOW = 12;
-const TRUST_TONE: Record<Trust, string> = { passed: "border-up/50 text-up", "no edge": "border-border text-muted", untested: "border-border text-muted" };
+const DIR = explosiveDirectionResults;
+const clock = (iso: string | null | undefined) => (iso ? `${new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" })} UTC` : null);
+const MARK: Record<string, string> = { "1": "▲", "-1": "▼", "0": "–" };
+const classDays = (c: AssetClass, h: number) => `${h} ${c === "coin" ? "days" : "sessions"}`;
 
-function TrustChip({ trust }: { trust: Trust }) {
-  return <span className={`whitespace-nowrap rounded border px-1.5 text-xs ${TRUST_TONE[trust]}`}>{TRUST_WORDS[trust]}</span>;
+/** The direction answer for the whole list, from the two registered tests' held-out figures. */
+function directionAnswer(): { sentence: string; trust: "passed" | "no edge"; detail: string } {
+  const passed = [...DIR.vote.judge, ...DIR.logit.judge].filter((c) => c.verdict === "PASSED");
+  const failedClasses = DIR_CLASSES.filter((c) => !passed.some((p) => p.cls === c)).map((c) => CLASS_WORDS[c].toLowerCase());
+  const v5 = DIR.vote.judge.filter((c) => c.h === 5 && c.model.hit != null).map((c) => Math.round((c.model.hit ?? 0) * 100));
+  const range = v5.length ? `${Math.min(...v5)} to ${Math.max(...v5)} in 100` : "–";
+  const lead = passed.length
+    ? `${passed.map((c) => `${CLASS_WORDS[c.cls]}: after an unusual move, a model of the readings passed its test at ${classDays(c.cls, c.h)} (right ${in100(c.model.hit)} on held-out months${c.alwaysUp?.hit != null ? `; 'always up' was right ${in100(c.alwaysUp.hit)}` : ""}).`).join(" ")} ${failedClasses.length ? `For ${failedClasses.join(", ")}, nothing passed: the readings could not tell up from down.` : ""}`
+    : "After an unusual move, the readings could not tell up from down for any kind of asset.";
+  const detail = `Two registered tests, scored once on held-out months (${DIR.vote.judge[0] ? "2024-07 to 2026-11" : "–"}): a simple vote of six readings (right ${range} over 5 days, no better than the move's own direction after costs) and a walk-forward model of the same readings. 30 class-and-horizon cells were tried; ${passed.length} passed.${passed.some((c) => c.cls === "commodity") ? " The commodity pass is weak: on the earlier years the same model was right only " + in100(DIR.logit.development.find((d) => d.cls === "commodity" && d.h === passed[0].h)?.model.hit) + ", and it calls Up most of the time, in years when commodities rose. It is being written down forward (2026-12-07-explosive-direction-commodity-forward)." : ""}`;
+  return { sentence: lead.trim(), trust: passed.length ? "passed" : "no edge", detail };
+}
+
+/** Each reading's status words for a class: in the model that passed, or part of a test that failed. */
+function readingStatus(cls: AssetClass): string {
+  const lg = passedLogit(DIR.logit, cls);
+  if (lg) return `used by the model that passed at ${classDays(cls, lg.cell.h)} (${LOGIT_ID}); on its own untested`;
+  const cell = shownCell(DIR.vote.judge, cls);
+  return cell ? `part of a vote that failed its test (right ${in100(cell.model.hit)} over ${classDays(cls, cell.h)}, ${VOTE_ID}); on its own untested` : "untested";
+}
+
+type ChipInfo = { id: RId; vote: Vote | null; asOf: string | null; why: string | null };
+
+function Chip({ c, status }: { c: ChipInfo; status: string }) {
+  const w = READING_WORDS[c.id];
+  const mark = c.vote == null ? "–" : MARK[String(c.vote)];
+  const look = c.vote == null ? "border-dashed text-muted" : c.vote > 0 ? "text-up" : c.vote < 0 ? "text-down" : "text-muted";
+  const title = c.vote == null ? `${w.name}: not read (${c.why ?? "no reading"}).` : `${w.name}: ${c.vote > 0 ? "points up" : c.vote < 0 ? "points down" : "no lean"}. ${w.line}. Source: ${w.source}, as of ${c.asOf ?? "–"}. Status: ${status}.`;
+  return (
+    <span title={title} className={`inline-flex items-center gap-1 whitespace-nowrap rounded border border-border px-1.5 text-xs ${look}`}>
+      <span aria-hidden="true">{mark}</span>
+      <span className="text-fg">{w.name}</span>
+      <span className="sr-only">{title}</span>
+    </span>
+  );
 }
 
 function useOnce<T>(key: string, ask: () => Promise<T | null>): T | null | undefined {
@@ -63,7 +103,7 @@ function AnswerBox({ title, a, lean = "none", asOf }: { title: string; a: Answer
       sentence={a.lead}
       extra={a.detail || undefined}
       source="registered held-out test, daily charts"
-      asOf={asOf ? `the ${asOf} close` : null}
+      asOf={asOf}
     />
   );
 }
@@ -90,6 +130,9 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
   const coins = useOnce<ExchangeBoard>("coins", () => askCoins());
   const strip = useOnce<{ day: string | null; at: string | null; coins: Record<string, unknown> }>("strip", () => askStrip());
   const radar = useOnce<RadarLoad>("radar", () => askRadar());
+  const askSent = useServerFn(loadSentimentDashboardView);
+  const sent = useOnce<SentimentDashboard>("sentiment", () => askSent());
+  const vix = sent?.gauges?.find((g) => g.id === "vix") ?? null;
 
   const tested = useMemo(() => {
     const rows = radar?.view?.radar?.rows ?? [];
@@ -111,12 +154,33 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
 
   const [cls, setCls] = useState<AssetClass | "all">("all");
   const [onlyUnusual, setOnlyUnusual] = useState(true);
+  const [onlyAgree, setOnlyAgree] = useState(false);
+  const [byTally, setByTally] = useState(false);
   const [all, setAll] = useState(false);
   const passed = (id: string, r: AssetRow) => readingTrust(id as AId, groupOf(r)) === "passed";
+  // Each row's readings, votes, tally and lead (2026-12-07-explosive-direction-*).
+  const dir = useMemo(() => {
+    const m = new Map<string, ReturnType<typeof directionOf> & { lead: RowLead }>();
+    for (const r of rows) {
+      const d = directionOf(r, vix?.pct ?? null);
+      m.set(r.key, { ...d, lead: rowLead(r.cls, d.tally, d.isEvent, DIR.vote, DIR.logit, d.x) });
+    }
+    return m;
+  }, [rows, vix]);
+  const tallyOf = (r: AssetRow): Tally => dir.get(r.key)?.tally ?? { up: 0, down: 0, flat: 0, notRead: READING_IDS.length, call: 0, margin: 0 };
   const inClass = cls === "all" ? rows : rows.filter((r) => r.cls === cls);
   // Default view: unusual today, or carrying a reading that passed its test.
-  const filtered = onlyUnusual ? inClass.filter((r) => isUnusual(r) || hasTestedSignal(r, passed)) : inClass;
-  const ordered = useMemo(() => [...filtered].sort((a, b) => Number(hasTestedSignal(b, passed)) - Number(hasTestedSignal(a, passed))), [filtered]); // eslint-disable-line react-hooks/exhaustive-deps
+  const unusualOnly = onlyUnusual ? inClass.filter((r) => isUnusual(r) || hasTestedSignal(r, passed)) : inClass;
+  const filtered = onlyAgree ? unusualOnly.filter((r) => readingsAgree(tallyOf(r))) : unusualOnly;
+  const ordered = useMemo(
+    () => (byTally ? sortByTally(filtered, tallyOf) : [...filtered].sort((a, b) => Number(dir.get(b.key)?.lead.trust === "passed") - Number(dir.get(a.key)?.lead.trust === "passed") || Number(hasTestedSignal(b, passed)) - Number(hasTestedSignal(a, passed)))),
+    [filtered, byTally, dir], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const anyPassedLead = ordered.some((r) => dir.get(r.key)?.lead.trust === "passed");
+  const dirA = directionAnswer();
+  // The answer lines' as-of: when the readings were read (the collector's store), else when the test was scored.
+  const readAt = live?.at ? `${clock(live.at)} (after the ${live.day} close)` : null;
+  const scored = `test scored ${clock(explosiveV3Results.generatedAt)}; per-asset readings not written yet${radarDay ? ` (radar last written after the ${radarDay} close)` : ""}`;
   const shown = all ? ordered : ordered.slice(0, SHOW);
   const counts = useMemo(() => Object.fromEntries(CLASSES.map((c) => [c, rows.filter((r) => r.cls === c).length])) as Record<AssetClass, number>, [rows]);
   const loading = coins === undefined || (fut.key !== "" && futData === undefined);
@@ -128,6 +192,20 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
   const hasMonth = shown.some((r) => num(r.m1));
 
   const open = (r: AssetRow) => (r.open.kind === "crypto" ? onOpenCoin({ id: r.open.id, name: r.name, kind: "crypto" }) : onOpenBoard(r.open.id));
+  /** The row's six readings as chips, each with its as-of; a reading that does not apply to the class is left out. */
+  const chipsFor = (r: AssetRow, v: Votes): ChipInfo[] => {
+    const collector = r.x3 ? `${clock(live?.at)} (${r.x3.barDay} bar)` : null;
+    const priceAt = r.cls === "coin" ? clock(coins?.at) : clock(r.cls === "currency" && !r.feed?.endsWith("=F") ? fxData?.pricesAt : futData?.pricesAt);
+    const out: ChipInfo[] = [];
+    for (const id of READING_IDS) {
+      if (!applies(r.cls, id)) continue;
+      const fromCollector = id === "trend3m" || id === "year12" || id === "volume";
+      const asOf = fromCollector ? collector : id === "fear" ? (vix?.asOf ?? null) : id === "stretch" ? collector && priceAt : priceAt;
+      const why = fromCollector || id === "stretch" ? (r.x3 ? "too little history" : "the after-close readings are not written for it yet") : id === "fear" ? "the VIX reading did not load" : "no year of closes";
+      out.push({ id, vote: v[id], asOf, why });
+    }
+    return out;
+  };
 
   return (
     <section className="rounded-xl border border-border bg-surface">
@@ -135,8 +213,18 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
         <p className="text-xs uppercase tracking-wide text-muted">Coins · commodities · currencies · index and rate futures</p>
         <h2 className="text-sm font-medium">Coins and other assets: going up or down?</h2>
         <div className="mt-2 grid gap-2 lg:grid-cols-2">
-          <AnswerBox title="Coins" a={coinA} lean={COIN_DIRECTION_PASSED ? "up" : "none"} asOf={live?.day ?? null} />
-          <AnswerBox title="Futures and currencies" a={futA} asOf={live?.day ?? null} />
+          <AnswerBox title="Coins: bigger moves" a={coinA} lean={COIN_DIRECTION_PASSED ? "up" : "none"} asOf={readAt ?? scored} />
+          <AnswerBox title="Futures and currencies: bigger moves" a={futA} asOf={readAt ?? scored} />
+          <AnswerLine
+            className="lg:col-span-2"
+            label="After an unusual move: up or down?"
+            lean="none"
+            trust={dirA.trust}
+            sentence={dirA.sentence}
+            extra={dirA.detail}
+            source="registered held-out tests (2026-12-07-explosive-direction-vote-history, -logit-history), daily charts and VIX"
+            asOf={`scored ${clock(DIR.generatedAt)}; readings ${readAt ?? "not written yet"}`}
+          />
         </div>
         <p className="mt-1 text-xs text-muted">
           {live?.day ? `Readings from each coin's and future's daily chart after the ${live.day} close.` : "Readings are taken from each coin's and future's daily chart after each close; the first set is written after the next close."}
@@ -165,7 +253,9 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
           <table className="w-full min-w-[40rem] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-muted">
-                <th scope="col" className="px-3 py-2 font-medium" title="The plain answer for this asset, and how far to trust it. 'Can't tell' means nothing tested says which way.">Up or down?</th>
+                <th scope="col" className="px-3 py-2 font-medium" title="Up or Down only where a registered test passed, with its measured hit rate. 'Can't tell' means nothing tested says which way; the readings are shown anyway.">
+                  Up or down?{!anyPassedLead && <span className="block text-xs font-normal">none tested passed</span>}
+                </th>
                 <th scope="col" className="px-2 py-2 font-medium">Asset and what happened</th>
                 <th scope="col" className="px-2 py-2 text-right font-medium" title="The last price on the site's board or the coin exchange list">Price</th>
                 <th scope="col" className="px-2 py-2 text-right font-medium" title="Coins: last 24 hours. Futures and currencies: close to close.">Today</th>
@@ -176,11 +266,19 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
             <tbody className="divide-y divide-border">
               {shown.map((r) => {
                 const a = assetRowAnswer(groupOf(r), r.x3?.flags ?? null, r.tested, !r.x3 && !!live?.rows?.length);
+                const d = dir.get(r.key);
+                const lead = d?.lead ?? { word: "Can't tell", tone: "muted" as const, trust: "untested" as const, line: "" };
+                const chips = d ? chipsFor(r, d.votes) : [];
+                const status = readingStatus(r.cls);
                 return (
                   <tr key={r.key} className="align-top hover:bg-surface-2">
-                    <td className="px-3 py-1.5" title={`${a.why} Readings on: ${readingsLine(r)}`}>
-                      <span className={`font-medium ${a.tone === "up" ? "text-up" : "text-muted"}`}>{a.word}</span>
-                      <span className="mt-0.5 block"><TrustChip trust={a.trust} /></span>
+                    <td className="px-3 py-1.5" title={lead.line}>
+                      <span className={`font-medium ${lead.tone === "up" ? "text-up" : lead.tone === "down" ? "text-down" : "text-muted"}`}>
+                        {lead.tone === "up" ? "▲ " : lead.tone === "down" ? "▼ " : ""}
+                        {lead.word}
+                      </span>
+                      {lead.trust === "passed" && <span className="ml-1 whitespace-nowrap rounded border border-up/50 px-1 text-xs text-up">passed a test</span>}
+                      <span className="mt-0.5 block max-w-[22rem] text-xs text-muted">{lead.line}</span>
                     </td>
                     <td className="px-2 py-1.5" data-card="wide">
                       <button type="button" className="min-h-11 text-left" onClick={() => open(r)} title="Open the chart">
@@ -188,11 +286,25 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
                         <span className="ml-1 rounded border border-border px-1 text-xs text-muted">{CLASS_ONE[r.cls]}</span>
                       </button>
                       <span className="block text-xs">{assetSentence(r)}</span>
-                      {r.lean ? (
-                        <span className="block text-xs text-muted" title={`${r.leanWhy ?? ""}. The coin driver strip has not passed a test; context only.`}>
-                          Driver strip: {r.lean === "mixed" ? "mixed" : `leans ${r.lean}`} (untested)
+                      {d && (
+                        <span className="mt-0.5 block text-xs text-muted">
+                          Readings: {tallyWords(d.tally)}
+                          {d.isEvent ? "" : " (not after an unusual move)"}
                         </span>
-                      ) : null}
+                      )}
+                      {chips.length > 0 && (
+                        <>
+                          <span className="mt-1 hidden flex-wrap gap-1 sm:flex">{chips.map((c) => <Chip key={c.id} c={c} status={status} />)}</span>
+                          <details className="mt-1 sm:hidden">
+                            <summary className="min-h-9 cursor-pointer text-xs text-muted">Show the {chips.length} readings</summary>
+                            <span className="mt-1 flex flex-wrap gap-1">{chips.map((c) => <Chip key={c.id} c={c} status={status} />)}</span>
+                          </details>
+                        </>
+                      )}
+                      <span className="mt-0.5 block text-xs text-muted" title={a.why}>
+                        Also shown, not used for up or down: {a.trust === "passed" ? `${a.word.toLowerCase()} (size, passed a test)` : `round-3 signals ${r.x3 ? "read" : "not read yet"}`}
+                        {r.lean ? `; driver strip ${r.lean === "mixed" ? "mixed" : `leans ${r.lean}`} (untested${strip?.at ? `, ${clock(strip.at)}` : ""})` : ""}. {readingsLine(r)}
+                      </span>
                     </td>
                     <td className="px-2 py-1.5 text-right font-mono">{money(r.price)}</td>
                     <td className={`px-2 py-1.5 text-right font-mono ${tone(r.d1)}`}>{signed(r.d1)}</td>
@@ -215,6 +327,12 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
           <label className="inline-flex min-h-9 items-center gap-2 text-muted">
             <input type="checkbox" checked={onlyUnusual} onChange={(e) => setOnlyUnusual(e.target.checked)} /> Only assets moving unusually today or carrying a tested signal
           </label>
+          <label className="ml-4 inline-flex min-h-9 items-center gap-2 text-muted">
+            <input type="checkbox" checked={onlyAgree} onChange={(e) => setOnlyAgree(e.target.checked)} /> Only rows whose readings agree (2 or more one way, none the other; this agreement failed its test except where a row says "passed")
+          </label>
+          <label className="ml-4 inline-flex min-h-9 items-center gap-2 text-muted">
+            <input type="checkbox" checked={byTally} onChange={(e) => setByTally(e.target.checked)} /> Sort by the readings' tally, most pointing up first (failed its test; a description, not a ranking)
+          </label>
           <ul className="list-disc pl-4 text-muted">
             {(Object.keys(A_WORDS) as AId[]).map((k) => (
               <li key={k}>
@@ -223,6 +341,66 @@ export function ExplosiveAssets({ board, onOpenCoin, onOpenBoard }: { board: Quo
             ))}
             <li><b className="text-foreground">Trend template</b> (futures): {breakoutResults.classes.futures?.rules.find((x) => x.id === "trendTemplate")?.verdict === "PASS" ? "passed a registered test" : "tested"} (2026-12-05-breakout-rules-history).</li>
           </ul>
+          <p className="text-xs text-muted">
+            <b className="text-foreground">Up or down after an unusual move.</b> Six readings, each with a sign fixed before the test: 3-month trend and the year&apos;s momentum (up points up), place in the year (top fifth up, bottom fifth down; futures and currencies), an over-stretched move (3+ times its usual daily swing points the other way), volume confirming the move (coins), and market fear (VIX in its top tenth points up, bottom tenth down; coins, commodities, indexes). A row&apos;s tally counts them; &quot;–&quot; means not read. {DIR.vote.headline} {DIR.logit.headline}
+          </p>
+          <WideTable className="overflow-x-auto">
+            <table className="w-full min-w-[40rem] text-xs">
+              <thead>
+                <tr className="border-b border-border text-left text-muted">
+                  <th scope="col" className="px-2 py-1 font-medium">Kind</th>
+                  <th scope="col" className="px-2 py-1 text-right font-medium">Vote, 5 days: right</th>
+                  <th scope="col" className="px-2 py-1 text-right font-medium">Same way as the move</th>
+                  <th scope="col" className="px-2 py-1 text-right font-medium">Model, best horizon: right</th>
+                  <th scope="col" className="px-2 py-1 font-medium">Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {DIR_CLASSES.map((c) => {
+                  const v = DIR.vote.judge.find((x) => x.cls === c && x.h === 5);
+                  const best = shownCell(DIR.logit.judge, c);
+                  const ok = [...DIR.vote.judge, ...DIR.logit.judge].filter((x) => x.cls === c && x.verdict === "PASSED");
+                  return (
+                    <tr key={c}>
+                      <td className="px-2 py-1">{CLASS_WORDS[c]}</td>
+                      <td className="px-2 py-1 text-right font-mono">{in100(v?.model.hit)}</td>
+                      <td className="px-2 py-1 text-right font-mono">{in100(v?.sameWay.hit)}</td>
+                      <td className="px-2 py-1 text-right font-mono">{best ? `${in100(best.model.hit)} (${classDays(c, best.h)})` : "–"}</td>
+                      <td className="px-2 py-1">{ok.length ? `passed: ${ok.map((x) => `model at ${classDays(c, x.h)}`).join(", ")}` : "nothing passed"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </WideTable>
+          <Fold summary="Every reading the site holds, and whether it could be tested" hint={`checked ${INVENTORY_CHECKED}`}>
+            <WideTable className="overflow-x-auto">
+              <table className="w-full min-w-[48rem] text-xs">
+                <thead>
+                  <tr className="border-b border-border text-left text-muted">
+                    <th scope="col" className="px-2 py-1 font-medium">Kind of asset</th>
+                    <th scope="col" className="px-2 py-1 font-medium">Reading</th>
+                    <th scope="col" className="px-2 py-1 font-medium">Source</th>
+                    <th scope="col" className="px-2 py-1 font-medium">History (point in time)</th>
+                    <th scope="col" className="px-2 py-1 font-medium">Delay</th>
+                    <th scope="col" className="px-2 py-1 font-medium">Tested?</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {INVENTORY.map((x, k) => (
+                    <tr key={k} className="align-top">
+                      <td className="px-2 py-1">{x.cls}</td>
+                      <td className="px-2 py-1">{x.reading} <span className="text-muted">({x.kind})</span></td>
+                      <td className="px-2 py-1">{x.source}</td>
+                      <td className="px-2 py-1">{x.history}</td>
+                      <td className="px-2 py-1">{x.lag}</td>
+                      <td className="px-2 py-1">{x.tested}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </WideTable>
+          </Fold>
           <p className="text-xs text-muted">
             Unusual means a day&apos;s move at least twice the asset&apos;s typical daily move (its last 20 sessions), a coin trading at least twice its 30-day average volume, or a price at the edge of its year. Coins: Coinbase 24-hour stats (Binance where Coinbase has none), traded $1M or more{coins?.at ? `, read ${new Date(coins.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Futures and currencies: a year of Yahoo daily closes{futData?.pricesAt ? `, read ${new Date(futData.pricesAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}. Round-3 readings: two years of Yahoo daily bars per coin and future, read once after each close by the breakout collector. Not advice.
           </p>

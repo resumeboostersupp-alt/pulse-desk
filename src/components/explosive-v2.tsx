@@ -329,18 +329,23 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
           </p>
         </section>
 
-        <section aria-label="Ingredient table">
-          <h3 className="text-sm font-medium">Every ingredient tested</h3>
-          <IngredientTable rows={table} />
-        </section>
-
-        <section aria-label="Lifecycle stages and lead time">
-          <h3 className="text-sm font-medium">Six-stage lifecycle: what the past shows at each stage</h3>
-          <StageTable />
-        </section>
-
-        <Fold summary="Ranking metrics: precision, recall, PR-AUC, returns after costs (v1 and v2)">
-          <MetricsTable />
+        {/* Owner 2026-12-07: the research tables (every ingredient tested, the lifecycle stages, the ranking metrics)
+            are kept for anyone who wants them, folded shut under one line, not laid out on the page. */}
+        <Fold summary="Research behind the list" hint="every ingredient tested, the six stages, ranking metrics">
+          <div className="space-y-4">
+            <section aria-label="Ingredient table">
+              <h3 className="text-sm font-medium">Every ingredient tested</h3>
+              <IngredientTable rows={table} />
+            </section>
+            <section aria-label="Lifecycle stages and lead time">
+              <h3 className="text-sm font-medium">Six-stage lifecycle: what the past shows at each stage</h3>
+              <StageTable />
+            </section>
+            <section aria-label="Ranking metrics">
+              <h3 className="text-sm font-medium">Ranking metrics: precision, recall, PR-AUC, returns after costs (v1 and v2)</h3>
+              <MetricsTable />
+            </section>
+          </div>
         </Fold>
 
         <Fold summary="Method, refusals and caveats">

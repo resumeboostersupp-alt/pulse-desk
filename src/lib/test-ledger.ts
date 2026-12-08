@@ -183,6 +183,23 @@ function explosiveForward(id: string, name: string, said: string, verdict: Verdi
   return { file: null, exportName: null, fields: [], name, read: async () => ({ registerId: id, verdict, said }) };
 }
 
+/** The two explosive-direction history entries: one unit per (class, horizon) on the held-out months. */
+function explosiveDirection(which: "vote" | "logit", exportName: string, name: string): LedgerSource {
+  return {
+    file: "src/lib/explosive-direction-results.ts",
+    exportName,
+    name,
+    fields: ["registerId", "verdict", "headline", "judge.*.cls", "judge.*.h", "judge.*.verdict"],
+    read: async () => {
+      const r = (await import("./explosive-direction-results.ts")).explosiveDirectionResults[which];
+      for (const c of r.judge) if (!["PASSED", "DID NOT PASS", "TOO FEW"].includes(c.verdict)) throw new Error(`explosive direction verdict "${String(c.verdict)}" is not one of the script's words`);
+      if (!["passed in part", "did not pass"].includes(r.verdict)) throw new Error(`explosive direction file verdict "${String(r.verdict)}" is not one of the script's words`);
+      const units = r.judge.map((c) => ({ label: `${c.cls} ${c.h} ${c.cls === "coin" ? "days" : "sessions"}`, ok: c.verdict === "PASSED", verdict: c.verdict.toLowerCase() }));
+      return fromUnits(r.registerId, r.verdict !== "did not pass", units, r.headline);
+    },
+  };
+}
+
 export const LEDGER: Record<string, LedgerSource> = {
   "2026-11-30-published-signals": { file: "src/lib/signal-results.ts", exportName: "signalResults", fields: ["registerId", "usable"], read: async () => { const r = (await import("./signal-results.ts")).signalResults; return fromPass(r.registerId, r.usable.length > 0); } },
   "2026-11-30-likelier-side": { file: "src/lib/bets-backtest.ts", exportName: "betsBacktest", fields: ["registerId", "paid"], read: async () => { const r = (await import("./bets-backtest.ts")).betsBacktest; return fromPass(r.registerId, r.paid.length > 0); } },
@@ -761,6 +778,9 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(a.registerId, a.verdict !== "did not pass", units);
     },
   },
+  "2026-12-07-explosive-direction-vote-history": explosiveDirection("vote", "explosiveDirectionVote", "Whether, after a coin or future makes the unusual move that puts it on the Explosive list, a vote of readings with fixed signs (trend, momentum, place in the year, an over-stretched move, volume, market fear) says up or down better than a coin flip and than the move's own direction"),
+  "2026-12-07-explosive-direction-logit-history": explosiveDirection("logit", "explosiveDirectionLogit", "Whether, after the same unusual moves, a walk-forward regularised logistic on the same readings says whether the move carries on or turns back, per asset class"),
+  "2026-12-07-explosive-direction-commodity-forward": { file: null, exportName: null, fields: [], name: "Whether the one direction cell that passed on history (commodities, 10 sessions after an unusual move, the logistic) calls up or down better than a coin flip and the move's own direction on calls written down before the outcome", read: async () => ({ registerId: "2026-12-07-explosive-direction-commodity-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session, after each close and before the next open, every commodity future that made an unusual move is written down with the stored model's call, and graded on the close 10 sessions later; judged once at 150 graded calls or on 2027-12-31, and nothing has been judged yet." }) },
   "2026-12-07-pead-history": {
     file: "src/lib/explosive-v3-results.ts",
     exportName: "peadResults",

@@ -1145,6 +1145,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "exploder forward": async () => (await import("@/lib/exploder-forward.server")).collectExploderForward(sql),
     "grade exploder forward": async () => (await import("@/lib/exploder-forward.server")).gradeExploderForward(sql),
     "breakout forward": async (until) => (await import("@/lib/breakout-forward.server")).collectBreakoutForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
+    "explosive direction record": async () => (await import("@/lib/explosive-direction-forward.server")).collectDirectionRecord(sql),
+    "grade explosive direction": async () => (await import("@/lib/explosive-direction-forward.server")).gradeDirectionRecord(sql),
     "explosive forward": async (until) => (await import("@/lib/explosive-forward.server")).collectExplosiveForward(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     "cheap growth": async () => (await import("@/lib/cheap-growth.server")).collectCheapGrowth(sql),
     "growth any": async (until) => (await import("@/lib/growth-any.server")).collectGrowthAny(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now())) }),

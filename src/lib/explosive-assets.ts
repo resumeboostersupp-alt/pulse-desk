@@ -11,6 +11,7 @@
 import type { ExtraRow } from "./tab-extras.server.ts";
 import type { BoardRow } from "./outside/exchange-board.ts";
 import type { AssetLiveRow } from "./explosive-v3.ts";
+import { liveInputs, tallyOf, votesOf, type DirInputs, type Tally, type Votes } from "./explosive-direction.ts";
 
 export type AssetClass = "coin" | "commodity" | "currency" | "index" | "rates";
 export const CLASS_WORDS: Record<AssetClass, string> = { coin: "Coins", commodity: "Commodities", currency: "Currencies", index: "Stock indexes", rates: "Interest rates" };
@@ -191,4 +192,27 @@ export function hasTestedSignal(r: AssetRow, passed: (id: string, row: AssetRow)
   const f = r.x3?.flags;
   if (!f) return false;
   return Object.entries(f).some(([id, on]) => on === true && passed(id, r));
+}
+
+// ------------------------------------------------------------------ up or down after an unusual move
+
+/** One row's direction readings (2026-12-07-explosive-direction-*): its inputs, each reading's vote and the tally. */
+export function directionOf(r: AssetRow, vixPct: number | null): { x: DirInputs; votes: Votes; tally: Tally; isEvent: boolean } {
+  const x = liveInputs(r.cls, r.d1, r.place52, r.x3?.reading ?? null, vixPct);
+  const votes = votesOf(x);
+  return { x, votes, tally: tallyOf(votes, r.cls), isEvent: isUnusual(r) && fin(r.d1) && r.d1 !== 0 };
+}
+
+/** The readings agree: at least two point one way and none the other. */
+export function readingsAgree(t: Tally): boolean {
+  return (t.up >= 2 && t.down === 0) || (t.down >= 2 && t.up === 0);
+}
+
+/** By the tally, most up first (up minus down), then the most unusual. */
+export function sortByTally(rows: readonly AssetRow[], tallyFor: (r: AssetRow) => Tally): AssetRow[] {
+  return [...rows].sort((a, b) => {
+    const ta = tallyFor(a);
+    const tb = tallyFor(b);
+    return tb.up - tb.down - (ta.up - ta.down) || (b.unusual ?? 0) - (a.unusual ?? 0);
+  });
 }

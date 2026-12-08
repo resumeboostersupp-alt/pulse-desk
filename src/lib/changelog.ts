@@ -9,10 +9,29 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Explosive stocks & assets: research tables folded away",
+    changes: [
+      { kind: "feature", text: "Explosive stocks & assets: the long tables of every ingredient tested, the six lifecycle stages and the ranking metrics now sit folded under one line, \"Research behind the list\", instead of filling the page. Nothing was removed; open the fold to see them." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Easier to find: the crypto dev ranking has its own tab; Commodities group buttons fixed",
     changes: [
       { kind: "feature", text: "Crypto dev ranking is now its own tab under Crypto & assets (and a link at the top of the Crypto tab). It used to sit about 11,000 pixels down the Crypto page, below the price board, where few people reached it." },
       { kind: "fix", text: "Commodities: picking Energy, Metals, Grains & oilseeds, Softs, Livestock & dairy or Lumber used to change only the cards near the bottom of the page, so it looked like nothing happened. The chosen group's cards now come first, right under the buttons, and the Supply-shock watch shows only that group's commodities." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Explosive tab: every reading we hold, tested for up or down after an unusual move",
+    changes: [
+      { kind: "model", text: "Two new tests, written down before they were run and scored once on held-out months (July 2024 to November 2026): after a coin or future makes the unusual move that puts it on the Explosive list, do the readings say whether the next 1, 5 or 10 days go up or down? A simple vote of six readings (3-month trend, the year's momentum, place in the year, an over-stretched move, volume, market fear) passed nowhere. A model of the same readings passed for commodities over 10 sessions only: right 54 in 100 on held-out months, against 53 for 'always up' and 52 on the earlier years. Coins, currencies, stock indexes and rates: nothing passed." },
+      { kind: "feature", text: "Coins and other assets list: the Up or down? column now says Up or Down only where a test passed, with how often it was right; everywhere else it says Can't tell and gives the plain tally (for example 'readings lean up 3 to 1, but that lean failed its test'). The repeated 'untested' badge on every row is gone; the header says it once." },
+      { kind: "feature", text: "Each row shows its readings as small chips (▲ up, ▼ down, – not read), each with its source, when it was read and its test status on hover. On a phone the chips fold under 'Show the readings'. New filter for rows whose readings agree and a sort by the tally, both labelled as failed tests." },
+      { kind: "feature", text: "The method fold lists every reading the site holds for coins, commodities, currencies, indexes, rates and the stocks on the board: its source, how far back its history goes, its delay and whether it has been tested." },
+      { kind: "fix", text: "The answer lines said 'as of –': they only read the day of the after-close asset readings, which have not been written since that feature shipped. They now give the time the readings were read, or say plainly when they are not written yet and when the test was scored." },
+      { kind: "data", text: "The commodity calls are being written down after each close from 8 December and checked 10 sessions later, so the one pass can be confirmed or refuted on new data." },
     ],
   },
   {
