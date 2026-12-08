@@ -1,0 +1,24 @@
+{
+ "_note": "CONSTRUCTED in the Quick Stats api_GET JSON shape (field names and value codes from the API documentation), not recorded: the builder had no key. Values are illustrative. Replace with a recorded answer after the first live collector run.",
+ "data": [
+  {
+   "source_desc": "SURVEY",
+   "sector_desc": "CROPS",
+   "commodity_desc": "WHEAT",
+   "statisticcat_desc": "STOCKS",
+   "unit_desc": "BU",
+   "short_desc": "WHEAT, WINTER - STOCKS, MEASURED IN BU",
+   "domain_desc": "TOTAL",
+   "agg_level_desc": "NATIONAL",
+   "location_desc": "US TOTAL",
+   "year": 2026,
+   "freq_desc": "POINT IN TIME",
+   "begin_code": "09",
+   "end_code": "09",
+   "reference_period_desc": "FIRST OF SEP",
+   "Value": "(D)",
+   "CV (%)": "",
+   "load_time": "2026-09-28 15:00:00.000"
+  }
+ ]
+}

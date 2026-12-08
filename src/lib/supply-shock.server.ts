@@ -5,7 +5,7 @@
 //   - Google News search through bet-media's reader (googleNewsSearch, the site's one reader for that host): sixteen
 //     fixed topic queries, each at most every six hours, at most three a run, one at a time, nine seconds each, inside
 //     the step's budget. A refusal (403, 418, 429, 451, a redirect, or a web page where a feed was expected) writes the
-//     host into kv "supply-shock-refusals" and this step never asks it again until a person removes the entry: no
+//     host into kv "supply-shock-refusals" and this step leaves it alone for SHOCK_RETRY_DAYS (7), then asks once more: no
 //     retry, no other client, header set or host.
 // Every headline that names a commodity and carries a shock, relief or mixed reading is stored once per story in kv
 // "supply-shock-store" (21 days of headlines; per-day counts for 130 days). The kept front-future closes of the
@@ -50,6 +50,17 @@ import { fmtSignedPct } from "../components/ui/format.ts";
 
 export const STORE_KEY = "supply-shock-store";
 export const REFUSALS_KEY = "supply-shock-refusals";
+/**
+ * After a refusal Google News is left alone for this many days, then asked once more (feeds round 2, 2026-12-08; the
+ * source watch already gave a never-ending hold one more try after a week, so this is the same rule, kept here so the
+ * watch shows it as "starts again by itself" rather than an alarm). A second refusal starts a new week.
+ */
+export const SHOCK_RETRY_DAYS = 7;
+/** Whether a refusal written at `at` (ISO) still holds Google News off. An unreadable time holds. */
+export function shockHeld(at: string, nowMs: number): boolean {
+  const t = Date.parse(at);
+  return !Number.isFinite(t) || nowMs - t < SHOCK_RETRY_DAYS * 86_400_000;
+}
 export const CLOSES_KEY = "supply-shock-closes";
 export const RECORD_KEY = "supply-shock-forward";
 export const HEARTBEAT_KEY = "feed:commod-shock-news";
@@ -119,7 +130,8 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
     let asked = 0;
     let answered = 0;
     let newRefusal: Refusals[string] | null = null;
-    if (refusals[GOOGLE_HOST]) notes.push(`${GOOGLE_HOST} paused since ${refusals[GOOGLE_HOST].at.slice(0, 10)} (${refusals[GOOGLE_HOST].why})`);
+    const held = refusals[GOOGLE_HOST] && shockHeld(refusals[GOOGLE_HOST].at, nowMs);
+    if (held) notes.push(`${GOOGLE_HOST} paused since ${refusals[GOOGLE_HOST].at.slice(0, 10)} (${refusals[GOOGLE_HOST].why}); asked again ${SHOCK_RETRY_DAYS} days after`);
     else {
       const due = dueTopics(store.topics, nowMs, budget >= 12_000 ? 3 : budget >= SEARCH_MS + 1_000 ? 1 : 0);
       for (const topic of due) {
@@ -143,9 +155,15 @@ export async function collectSupplyShock(sql: Sql, deps: CollectDeps = {}): Prom
           if (it) fresh.push(it);
         }
       }
+      if (!newRefusal && answered && refusals[GOOGLE_HOST]) {
+        // The week's one more try was answered: the hold is cleared.
+        const { [GOOGLE_HOST]: _cleared, ...rest } = refusals;
+        await kvSet(sql, REFUSALS_KEY, rest);
+        notes.push(`${GOOGLE_HOST} answered again after its pause`);
+      }
       if (newRefusal) {
         await kvSet(sql, REFUSALS_KEY, { ...refusals, [GOOGLE_HOST]: newRefusal });
-        notes.push(`${GOOGLE_HOST} paused (${newRefusal.why}); not asked again until a person clears it`);
+        notes.push(`${GOOGLE_HOST} paused (${newRefusal.why}); asked once more in ${SHOCK_RETRY_DAYS} days`);
       }
     }
     if (asked) {
@@ -304,7 +322,7 @@ export async function loadSupplyShockView(sqlIn?: Sql, nowMs = Date.now()): Prom
     record: recordTally(rec.rows, rec.days.length, nowMs),
     collecting: { since: COUNT_START, days: countDays, need: 30 },
     headlines: { stored: store.items.length, firstStored: store.since, google7d: g7, fromPipeline: store.items.filter((i) => i.via !== "google-news").length, fromGoogle: store.items.filter((i) => i.via === "google-news").length },
-    paused: p ? { host: GOOGLE_HOST, at: p.at, why: p.why } : null,
+    paused: p && shockHeld(p.at, nowMs) ? { host: GOOGLE_HOST, at: p.at, why: p.why } : null,
     lastRun: store.lastRun,
     physical: await physicalLines(sql),
   };

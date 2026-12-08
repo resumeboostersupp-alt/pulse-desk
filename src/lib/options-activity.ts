@@ -636,3 +636,13 @@ export function replyKind(status: number, contentType: string): "ok" | "refused"
   if (status !== 200) return "failed";
   return /text\/html/i.test(contentType) ? "refused" : "ok";
 }
+
+/**
+ * The note's tail for chains that gave nothing usable (feeds round 2, 2026-12-08). Some read and a few not is a partial
+ * run (degraded in collector-budget.ts); "unreadable" (failed) is kept for a run that read none at all, so one odd chain
+ * out of eight no longer marks the whole collector run failed.
+ */
+export function oddNote(read: number, odd: number): string {
+  if (!odd) return "";
+  return read > 0 ? `, partial: ${odd} without a usable chain` : `, ${odd} unreadable`;
+}

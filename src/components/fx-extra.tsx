@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { Quote } from "@/lib/market.functions";
 import { loadFxExtraView, type FxExtra as Extra } from "@/lib/tab-extras.functions";
@@ -20,6 +21,13 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
   const paged = usePagedExtra<Extra>(items, key, "fx", 5 * 60_000, (page) => ask({ data: { items: page } }));
   const data = paged.data;
   const rates = data?.rates?.value ?? {};
+  // One basis for the day move on this tab (feeds round 2, 2026-12-08): the list above moves each pair against Yahoo's
+  // previous close, and this table used Yahoo's last two daily bars, so AUD showed -0.20% above and -0.28% here. The
+  // table's 1-day column now takes the list's figure; a pair the list has no price for shows "–" rather than the other basis.
+  const tableRows = useMemo(() => {
+    const live = new Map((board ?? []).filter((q) => q.kind === "fx" && Number.isFinite(q.change) && Number.isFinite(q.price) && q.price > 0).map((q) => [q.id, q.change]));
+    return (data?.rows ?? []).map((r) => ({ ...r, changes: { ...r.changes, d1: live.get(r.id) ?? null } }));
+  }, [board, data?.rows]);
   return (
     <section className="mt-4 rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Currencies in context</h2>
@@ -44,7 +52,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
             Rates: the Bank of Canada (Valet), the ECB (Data Portal, deposit facility rate), the Bank of England (Bank Rate), the Fed&apos;s target range from the New York Fed (its middle used), the Swiss National Bank, Norges Bank, the Riksbank and the Reserve Bank of Australia, each from its own data service <ReadAt at={data.rates?.at} every="1 day" />. The site reads no policy rate for the yen or the New Zealand dollar, so their gaps show “–”. {RATE_GAP_NOTE}
           </p>
           <ExtraTable
-            rows={data.rows}
+            rows={tableRows}
             groups={["Currencies"]}
             name="fx"
             onOpen={onOpen ? (r) => onOpen(r.id) : undefined}
@@ -69,7 +77,7 @@ export function FxExtra({ board, onOpen }: { board: Quote[] | null | undefined; 
           />
           <MorePages shown={paged.shown} total={paged.total} noun="pairs" loading={paged.loading} more={paged.more} all={paged.all} />
           <SourcesLine pricesAt={data.pricesAt} cotAt={data.cotAt} missing={data.missing}>
-            {" "}A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
+            {" "}The 1-day column is the price now against the previous close, the same figure as the list above; the week, month and year columns and the last close are from Yahoo&apos;s daily closes. A pair&apos;s price is the second currency per one of the first (USD/JPY is yen per dollar), so a rise is the first currency gaining. Positioning in this table is the legacy report&apos;s large speculators for the euro and the yen; the section below has leveraged funds for eight currency futures and the dollar index.
           </SourcesLine>
           <FxMacro rates={data.rates} />
         </>

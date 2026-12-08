@@ -26,7 +26,8 @@ import {
   type StablesView,
 } from "./outside/crypto-sweep2.ts";
 import { floorWeeks, houseFloorUrl, parseHouseFloor, type FloorView } from "./outside/politics-sweep2.ts";
-import { FPI_URL, parseFpi, type FpiView } from "./outside/nfl-sweep2.ts";
+import { type FpiView } from "./outside/nfl-sweep2.ts";
+import { ESPN_UNAVAILABLE } from "./refused-hosts.ts";
 import { USASPENDING_URL, awardsBody, parseAwards, parseTrials, trialsUrl, type AwardRow, type TrialsView } from "./outside/stocks-sweep2.ts";
 
 const MIN = 60_000;
@@ -203,9 +204,9 @@ export async function loadPoliticsSweep2(deps: FeedDeps = {}): Promise<PoliticsS
 
 // ---------------------------------------------------------------- NFL
 
-/** ESPN FPI and projections: one request; ESPN updates daily; read every six hours. */
-export function loadFpi(deps: FeedDeps = {}): Promise<FeedView<FpiView>> {
-  return safeFeed(loadFeed<FpiView>({ key: "feed:sweep2-fpi", source: "ESPN Football Power Index", refreshMs: 6 * HOUR, read: async (get) => parseFpi(await get(FPI_URL)) }, deps), "ESPN Football Power Index");
+/** ESPN FPI: not read (feeds round 2, 2026-12-08). ESPN refuses this site, so the panel says so and no request is made. */
+export async function loadFpi(_deps: FeedDeps = {}): Promise<FeedView<FpiView>> {
+  return { source: "ESPN Football Power Index", data: null, readAt: null, note: ESPN_UNAVAILABLE, off: ESPN_UNAVAILABLE };
 }
 
 export type NflSweep2 = { fpi: FeedView<FpiView> };

@@ -237,7 +237,10 @@ test("every loader reads its fixture, keeps it in kv, and asks again only when s
   assert.deepEqual(l.liquidations.data!.map((x) => x.coin), ["BTC"]);
   assert.equal(p.floor.data!.week, "2026-12-07");
   assert.equal(ff.calls.filter((x) => /billsthisweek/.test(x.url)).length, 1, "the coming week answered, so the past week was not asked");
-  assert.equal(n.fpi.data!.teams.length, 32);
+  // ESPN refuses this site (feeds round 2, 2026-12-08): FPI is not read and says why.
+  assert.equal(n.fpi.data, null);
+  assert.match(n.fpi.note!, /ESPN refuses this site/);
+  assert.equal(ff.calls.filter((x) => /espn/.test(x.url)).length, 0);
   assert.equal(t.trials.data!.rows.length, 15);
   assert.equal(s.awards.data![0].recipient, "HENSEL PHELPS CONSTRUCTION CO");
   const usa = ff.calls.find((x) => /usaspending/.test(x.url))!;
@@ -257,15 +260,15 @@ test("every loader reads its fixture, keeps it in kv, and asks again only when s
 test("a refusal pauses the host for a day and keeps the last figures", async () => {
   const sql = await memory();
   const ok = routes();
-  await loadNflSweep2({ sql, fetch: ok.fetch, now: NOW });
-  const refused = fakeFetch([[/powerindex/, status(429)]]);
-  const later = NOW + 7 * 3600_000;
-  const v = await loadNflSweep2({ sql, fetch: refused.fetch, now: later });
-  assert.equal(v.fpi.data!.teams.length, 32);
-  assert.match(v.fpi.note!, /turned a request down.*429/);
-  const again = await loadNflSweep2({ sql, fetch: refused.fetch, now: later + 3600_000 });
+  await loadTrialsSweep2({ sql, fetch: ok.fetch, now: NOW });
+  const refused = fakeFetch([[/clinicaltrials\.gov/, status(429)]]);
+  const later = NOW + 30 * 3600_000;
+  const v = await loadTrialsSweep2({ sql, fetch: refused.fetch, now: later });
+  assert.equal(v.trials.data!.rows.length, 15);
+  assert.match(v.trials.note!, /turned a request down.*429/);
+  const again = await loadTrialsSweep2({ sql, fetch: refused.fetch, now: later + 3600_000 });
   assert.equal(refused.calls.length, 1, "not asked again inside the day");
-  assert.match(again.fpi.note!, /not asking it again for a day/);
+  assert.match(again.trials.note!, /not asking it again for a day/);
 });
 
 test("a failed read with nothing kept says so and never throws", async () => {

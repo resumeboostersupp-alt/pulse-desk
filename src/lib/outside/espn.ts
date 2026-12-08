@@ -250,14 +250,6 @@ export function compact(date: string, days: number): string {
   return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
 }
 
-const HEADERS = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
-
-async function get(url: string): Promise<unknown> {
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
-  if (res.status !== 200) throw new Error(`status ${res.status}`);
-  return res.json();
-}
-
 const pct = (x: number) => `${(x * 100).toFixed(x >= 0.995 || x <= 0.005 ? 1 : 0)}%`;
 
 /** Which of the question's outcomes to give a chance for: the first, in the question's order, that names one team. */
@@ -280,74 +272,10 @@ export function startsNearClose(game: Game, closesAt: string | null): boolean {
   return Number.isFinite(start) && Number.isFinite(close) && Math.abs(start - close) <= 12 * 3600_000;
 }
 
-export const espnReader: OutsideReader = async (question, now) => {
-  try {
-    if (!/sport/i.test(question.category ?? "")) return [];
-    if (!looksLikeGame(question.title ?? "")) return [];
-    const league = leagueOf(question);
-    if (!league) return [];
-    const text = `${question.title ?? ""}\n${question.rules ?? ""}`;
-    const ref = question.closesAt ? easternDate(question.closesAt) : easternDate(now);
-    const stated = gameDateInText(text, ref);
-    // The scoreboard is read for one US Eastern day (it refuses date ranges): the game date the question states,
-    // or else the day it closes. Kalshi game questions often close days after the game, so they rely on the stated date.
-    const day = compact(stated ?? ref, 0);
-    const groups = league.key === "cfb" ? "&groups=80" : "";
-    const games = parseScoreboard(await get(`https://site.api.espn.com/apis/site/v2/sports/${league.site}/scoreboard?dates=${day}&limit=300${groups}`));
-    const game = findGame(games, text) ?? (league.key === "cfb" ? null : findGameByTitle(games, question.title ?? ""));
-    if (!game || game.state !== "pre") return [];
-    if (!stated && !startsNearClose(game, question.closesAt)) return [];
-    // A question whose rules settle on a margin, a total or part of the game gets the game's figures as context only.
-    const pick = rulesAreGameWinner(question.rules ?? "") ? outcomeTeam(question.outcomes ?? [], game) : null;
-    const url = game.link ?? `https://www.espn.com/${league.web}/game/_/gameId/${game.id}`;
-    const matchup = `${game.away.displayName} at ${game.home.displayName}`;
-    const base = `https://sports.core.api.espn.com/v2/sports/${league.core}/events/${game.id}/competitions/${game.id}`;
-    const [predictor, odds] = await Promise.all([get(`${base}/predictor`).catch(() => null), get(`${base}/odds`).catch(() => null)]);
-    const reads: OutsideRead[] = [];
-
-    const model = predictor ? parsePredictor(predictor, game) : null;
-    if (model) {
-      const read: OutsideRead = {
-        id: "espn-predictor",
-        source: `ESPN ${league.model}`,
-        url,
-        label: `ESPN's computer model: chance each side wins ${matchup}`,
-        value: `${game.home.displayName} ${pct(model.home)}, ${game.away.displayName} ${pct(model.away)}${model.tie ? `, tie ${pct(model.tie)}` : ""}`,
-        detail: `ESPN's ${league.model} is a rating model built from past results and schedule; it is not a market and does not see late news the way bettors do. Updated by ESPN ahead of the game.`,
-        asOf: model.asOf ?? new Date(now).toISOString(),
-      };
-      if (pick) {
-        read.chance = pick.side === "home" ? model.home : model.away;
-        read.chanceFor = pick.label;
-      }
-      reads.push(read);
-    }
-
-    const core = odds ? parseCoreOdds(odds) : null;
-    const line = core ?? (game.ml.home && game.ml.away ? { home: game.ml.home, away: game.ml.away, homeOpen: game.ml.homeOpen, awayOpen: game.ml.awayOpen, provider: game.ml.provider } : null);
-    const fair = line ? fairPair(line.home, line.away) : null;
-    if (line && fair) {
-      const opened = fairPair(line.homeOpen, line.awayOpen);
-      const read: OutsideRead = {
-        id: "espn-moneyline",
-        source: `${line.provider ?? "Sportsbook"} odds via ESPN`,
-        url,
-        label: `Sportsbook win chances for ${matchup}`,
-        value: `${game.home.displayName} ${pct(fair[0])} (${line.home}), ${game.away.displayName} ${pct(fair[1])} (${line.away})`,
-        detail: `The moneyline is the price a sportsbook pays on each side; with its built-in cut removed it reads as a chance.${opened ? ` When betting opened it was ${game.home.displayName} ${pct(opened[0])}.` : ""} One bookmaker's line, which moves until the game starts.`,
-        asOf: new Date(now).toISOString(),
-      };
-      if (pick) {
-        read.chance = pick.side === "home" ? fair[0] : fair[1];
-        read.chanceFor = pick.label;
-        read.method = "Each side's American odds were turned into the chance they imply, then both were scaled to add up to 100% to remove the bookmaker's margin.";
-      }
-      reads.push(read);
-    }
-    return reads;
-  } catch {
-    return [];
-  }
-};
+/**
+ * Switched off (feeds round 2, 2026-12-08): ESPN refuses this site (refused-hosts.ts), so this reader asks nothing and
+ * adds no read. The parsing above stays for the record of how its answers were read.
+ */
+export const espnReader: OutsideReader = async () => [];
 
 export default espnReader;

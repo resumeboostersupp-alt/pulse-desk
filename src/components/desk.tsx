@@ -120,6 +120,7 @@ import { MacroExtraSection } from "@/components/macro-extra";
 import { WeatherLiveSources } from "@/components/weather-live-sources";
 import { Hazards } from "@/components/hazards";
 import { RatesExtra } from "@/components/rates-extra";
+import { MarketWide } from "@/components/market-wide";
 import { ActivityIndex } from "@/components/activity-index";
 import { CryptoDerivatives } from "@/components/crypto-derivatives";
 import { BitcoinNetwork } from "@/components/bitcoin-network";
@@ -6426,6 +6427,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
 
       <MacroExtraSection />
       <RatesExtra />
+      <MarketWide />
       <ActivityIndex />
       <CensusIndicators />
     </div>

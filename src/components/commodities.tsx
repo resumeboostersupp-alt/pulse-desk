@@ -7,6 +7,7 @@ import { Fold } from "@/components/ui/fold";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { signedPct } from "@/lib/desk-figures";
 import { CropProgress } from "@/components/keyed-sources";
+import { NassQuickStats } from "@/components/nass-quickstats";
 import { loadCommoditiesView, type CommoditiesView } from "@/lib/commodities.functions";
 import { COMMODITIES, COMMODITY_GROUPS, FULL_MONTH, CFTC_PAGE, YAHOO_PAGE, type CommodityDef, type CommodityGroup, type SpreadStat } from "@/lib/outside/commodities";
 import { EIA_LEAF, EIA_LEAF_IDS, ESMIS_WASDE_PAGE, REAL_YIELD_PAGE, WASDE_PAGE, WNGSR_PAGE, WPSR_PAGE } from "@/lib/outside/commodity-supply";
@@ -375,6 +376,10 @@ function Details({ v }: { v: CommoditiesView }) {
 
       <Fold summary="Crop condition and progress" hint="USDA NASS weekly report" className="rounded-xl border border-border bg-surface">
         <CropProgress />
+      </Fold>
+
+      <Fold summary="Farm prices, grain stocks and herds" hint="USDA NASS Quick Stats" className="rounded-xl border border-border bg-surface">
+        <NassQuickStats />
       </Fold>
 
       <Fold summary="How these figures are made, and their sources" className="rounded-xl border border-border bg-surface">

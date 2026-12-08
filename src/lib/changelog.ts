@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Data feeds: every connection checked, refusals respected; market-wide stress, money funds, world policy rates and USDA farm figures added",
+    changes: [
+      { kind: "data", text: "Macro tab: a new market-wide card. The Office of Financial Research's daily Financial Stress Index with its five parts (credit, stock valuations, safe assets, funding, volatility), US money market funds' total holdings and their Treasury share (monthly, from the funds' SEC filings), and about 40 central banks' policy rates from the Bank for International Settlements with each one's 12-month change and last move. Read by the collector every 12 to 24 hours; context only, in no score." },
+      { kind: "fix", text: "Sources: the Kalshi and Polymarket readers were reported as stopping themselves after a refusal on 3 of the last 5 days. They had not been refused since December 2: refusals from other sites (AAA's gas page among them) were being written into the exchanges' record. Only the exchanges' own refusals are kept there now." },
+      { kind: "fix", text: "NFL tab: ESPN refuses this site, so the board no longer asks it. Games, lines, totals and injuries now come from nflverse's schedule and the NFL's official injury report (already read for the NFL desk). Players on reserve lists are no longer flagged, and the favourites record is graded from nflverse's final scores; the top-scorer record waits for an allowed box-score source. ESPN's Football Power Index and win model are shown as unavailable." },
+      { kind: "fix", text: "Gas price questions: AAA's page has refused the site since December 5 and was being asked again on every read. It is no longer asked; the questions show EIA's weekly US average instead, labelled as a different survey from the one they settle on." },
+      { kind: "fix", text: "Sources: GlobeNewswire (refused), the FTC press feed (ftc.gov answers every automated request with a blank 404) and FRED's public files (no answer since December 2) are no longer asked. FRED series are read through the keyed FRED API only. A paused reader now names the one host it is holding off, and the commodities headline search tries Google News again a week after a refusal by itself." },
+      { kind: "fix", text: "Collector health: one option chain of eight without a usable answer, or a player-usage read held by its half-hour retry gap, now marks the run as partial instead of failed." },
+      { kind: "data", text: "Commodities tab: a new \"Farm prices, grain stocks and herds\" section from USDA NASS Quick Stats: prices farmers received for corn, soybeans, wheat, cattle, hogs and milk (monthly), grain in storage (quarterly) and the hog and cattle-on-feed counts, each against the same period a year earlier. Withheld figures show as \"–\", never zero. Read by the collector once a day; context only, in no score. This product uses the NASS API but is not endorsed or certified by NASS." },
+      { kind: "fix", text: "Bets: a Polymarket fee is worked as the listed rate times the price times one less the price only when the market's fee schedule is of that kind (all sampled markets were). A market with any other schedule is no longer costed at that rate: its page says no fee could be worked out, and it is left out of the gap and lock checks." },
+      { kind: "fix", text: "Currencies tab: the context table's 1-day column used Yahoo's last two daily bars while the list above used the previous close, so the Australian dollar showed −0.20% in one and −0.28% in the other. Both now use the previous close, and the table says so." },
+      ],
+    },
+    {
+      date: "2026-12-08",
     title: "Accuracy check: coin prices under a tenth of a cent, collector runs that only had to wait, honest wording",
     changes: [
       { kind: "fix", text: "Crypto: a coin priced under a tenth of a cent showed \"0.00\" (Bonk, worth $0.00000191). Such prices now keep three significant figures; everything from $0.001 up reads as before." },

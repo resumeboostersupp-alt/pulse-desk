@@ -73,6 +73,18 @@ export function refusedSince(host: string, now = Date.now()): number | null {
 export function refusalsNow(now = Date.now()): Record<string, number> {
   return Object.fromEntries([...refusedAt.entries()].filter(([host]) => refusedSince(host, now) != null));
 }
+/** The exchanges' hosts (Kalshi and Polymarket, any subdomain). */
+export const EXCHANGE_HOST = /(^|\.)(kalshi|polymarket)\.com$/i;
+/**
+ * The refusals worth writing to "exchange-refusals": the exchanges' own hosts only. The in-memory list (bets-guard) also
+ * holds every other host a reader on this server was refused by (the connection check's probes, sportsbook lines);
+ * writing those here made the source watch read, say, AAA's daily 403 as the Kalshi and Polymarket readers stopping
+ * themselves (the recurring alarm of 2026-12-06 to 12-08; Kalshi itself last refused on 2026-12-02). Pure.
+ */
+export function exchangeRefusals(all: Record<string, number>): Record<string, number> {
+  return Object.fromEntries(Object.entries(all).filter(([host]) => EXCHANGE_HOST.test(host)));
+}
+
 /** For tests: forget every refusal. */
 export function forgetRefusals(): void {
   refusedAt.clear();

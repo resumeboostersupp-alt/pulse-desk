@@ -73,6 +73,9 @@ export async function runSourceWatch(sql: Sql, now: Date = new Date()): Promise<
     const field = PAUSE_KEYS[p.key]?.field;
     // A pause kept inside a wider record loses only that field; the rest of the record stays.
     if (field) await sql`update kv set value = value - ${field}::text, at = now() where key = ${p.key}`;
+    // A host-keyed record loses only the hosts this hold covers: an accepted refusal (or a host another key filter
+    // leaves out) stays written down, so lifting one host's hold never sends a request to a host that refused for good.
+    else if (p.hosts?.length) await sql`update kv set value = value - ${p.hosts}::text[], at = now() where key = ${p.key}`;
     else await sql`delete from kv where key = ${p.key}`;
     lifted.push(`${p.source}: the hold from ${p.at.slice(0, 10)} was lifted so the reader gets one more try.`);
   }

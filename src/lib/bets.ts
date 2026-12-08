@@ -2,6 +2,23 @@
 // outcome that can be bought, with the price of "yes" between 0 and 1. Pure,
 // so the awkward parts of each feed are tested here and nowhere else.
 
+
+/**
+ * Polymarket's taker fee rate for a market, from its own listing: 0 when it charges none. The site works a fee as
+ * rate × price × (1 − price), which is the schedule's form only when its exponent is 1 (every market sampled on
+ * 2026-12-08 was). A schedule with any other exponent is not read at that rate: null, and the bet's page
+ * says no fee could be worked out for it.
+ */
+export function polymarketFeeRate(m: Record<string, unknown>): number | null {
+  if (m.feesEnabled !== true) return 0;
+  const sched = m.feeSchedule as { rate?: unknown; exponent?: unknown } | null | undefined;
+  const rate = Number(sched?.rate);
+  if (!Number.isFinite(rate) || rate < 0 || rate >= 1) return 0;
+  if (rate === 0) return 0;
+  // The same guard as favourite-quote.ts polyRateOf (math2): a schedule that gives no exponent is read as the standard one.
+  return sched?.exponent == null || Number(sched.exponent) === 1 ? rate : null;
+}
+
 export type Bet = {
   venue: "kalshi" | "polymarket";
   id: string;
@@ -293,10 +310,7 @@ export function fromPolymarket(event: PolyEvent): Bet[] {
       matchKey: named || label === title ? "" : matchKey(title, label),
       bidSize: null,
       askSize: null,
-      feeRate: (() => {
-        const rate = Number((m.feeSchedule as { rate?: number } | null | undefined)?.rate);
-        return m.feesEnabled === true && Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : 0;
-      })(),
+      feeRate: polymarketFeeRate(m),
       settles: settlementSourceOf(typeof m.description === "string" ? m.description : "", typeof m.resolutionSource === "string" ? m.resolutionSource : ""),
       listedAt: when(m.startDate) ?? when(m.createdAt),
       changeHour: (() => {

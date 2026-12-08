@@ -1393,22 +1393,9 @@ async function predictItCards(): Promise<BoardCard[]> {
   return cards.slice(0, 8);
 }
 
-async function espnGames(path: string): Promise<Array<{ home: string[]; away: string[]; players: string }>> {
-  try {
-    const data = (await getJson(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard`)) as {
-      events?: Array<{ competitions?: Array<{ competitors?: Array<{ homeAway?: string; team?: { displayName?: string; abbreviation?: string }; records?: Array<{ summary?: string }> }> }> }>;
-    };
-    return (data.events ?? []).slice(0, 8).map((event) => {
-      const comps = event.competitions?.[0]?.competitors ?? [];
-      const names = (side: string) => {
-        const team = comps.find((c) => c.homeAway === side);
-        return [team?.team?.displayName, team?.team?.abbreviation].filter((n): n is string => !!n);
-      };
-      return { home: names("home"), away: names("away"), players: "" };
-    });
-  } catch {
-    return [];
-  }
+/** The sports cards' team names once came from ESPN's scoreboard; ESPN refuses this site (refused-hosts.ts, 2026-12-08), so none is read. */
+async function espnGames(_path: string): Promise<Array<{ home: string[]; away: string[]; players: string }>> {
+  return [];
 }
 
 export type Catalyst = { when: string; name: string; detail: string };

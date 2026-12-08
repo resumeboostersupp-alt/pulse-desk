@@ -276,8 +276,12 @@ async function readDetail(sql: Sql, venueIn: string, key: string, deadline: numb
       }
       const rule = byId.get(lead.id) ?? markets[0];
       out.rules = typeof rule?.description === "string" ? rule.description.replace(/\s+/g, " ").trim().slice(0, 1500) : "";
-      const schedule = rule?.feeSchedule as { rate?: number } | undefined;
-      if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1) {
+      const schedule = rule?.feeSchedule as { rate?: number; exponent?: unknown } | undefined;
+      const costed = schedule?.exponent == null || Number(schedule.exponent) === 1;
+      if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1 && !costed) {
+        // The site works a fee as rate × price × (1 − price): the schedule's form only at exponent 1. Any other is not read.
+        out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%), but its fee schedule is not the rate × price × (1 − price) kind this site works out, so no fee is worked into the figures here.`;
+      } else if (rule?.feesEnabled === true && typeof schedule?.rate === "number" && Number.isFinite(schedule.rate) && schedule.rate > 0 && schedule.rate < 1) {
         out.feeRate = schedule.rate;
         out.fee = `Polymarket charges a taker fee on this question (listed rate ${(schedule.rate * 100).toFixed(1)}%). The stake figures above work it in; the prediction's return uses Polymarket's highest listed rate, as everywhere on this site.`;
       } else if (rule?.feesEnabled === true && !(typeof schedule?.rate === "number" && schedule.rate === 0)) {

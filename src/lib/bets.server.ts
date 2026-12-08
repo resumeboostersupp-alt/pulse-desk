@@ -1,12 +1,12 @@
 // Pulls every open bet from Kalshi and the most traded from Polymarket, and
 // stores them so the site can search them. Read-only against both exchanges:
 // nothing here can place an order.
-import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, fromKalshi, fromPolymarket, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
+import { rungOf, easierOf, type Rung, quoteOf, kalshiFee, kalshiOrderFee, fromKalshi, fromPolymarket, polymarketFeeRate, sureRecord, type Bet, type GradedMark, type SureBand } from "@/lib/bets";
 import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
-import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, pastCeiling, readKalshiMarkets, readPolymarketMarkets, refusalsNow, timeLeft } from "@/lib/bets-guard";
+import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, pastCeiling, readKalshiMarkets, readPolymarketMarkets, refusalsNow, timeLeft } from "@/lib/bets-guard";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -25,11 +25,11 @@ const getJson = (url: string, timeoutMs = 15000) => fetchJson(url, { timeoutMs }
 export async function loadRefusals(sql: Sql): Promise<void> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = 'exchange-refusals'`.catch(() => [] as Array<{ value: unknown }>);
   const kept = parseKept(row?.value, (x): x is Record<string, unknown> => x != null && typeof x === "object" && !Array.isArray(x));
-  for (const [host, at] of Object.entries(kept ?? {})) if (typeof at === "number") noteRefusal(host, at);
+  for (const [host, at] of Object.entries(kept ?? {})) if (typeof at === "number" && EXCHANGE_HOST.test(host)) noteRefusal(host, at);
 }
-/** Writes down the refusals this instance has seen, for the others. */
+/** Writes down the refusals this instance has seen from the exchanges, for the others. */
 export async function saveRefusals(sql: Sql): Promise<void> {
-  const now = refusalsNow();
+  const now = exchangeRefusals(refusalsNow());
   if (!Object.keys(now).length) return;
   await sql`insert into kv (key, value, at) values ('exchange-refusals', ${JSON.stringify(now)}::jsonb, now()) on conflict (key) do update set value = case when jsonb_typeof(kv.value) = 'object' then kv.value || excluded.value else excluded.value end, at = excluded.at`.catch(() => undefined);
 }
@@ -475,11 +475,8 @@ async function kalshiRates(tickers: string[], deadline = Date.now() + 10000): Pr
   return out;
 }
 
-/** Polymarket's taker fee rate for a market, from its own listing: zero when it charges none. */
-const polymarketRate = (m: Record<string, unknown>): number => {
-  const rate = Number((m.feeSchedule as { rate?: number } | null | undefined)?.rate);
-  return m.feesEnabled === true && Number.isFinite(rate) && rate > 0 && rate < 1 ? rate : 0;
-};
+/** Polymarket's taker fee rate (bets.ts polymarketFeeRate); null when its schedule is not rate × p × (1 − p). */
+const polymarketRate = polymarketFeeRate;
 
 export type CashRate = { rate: number; asOf: string };
 /**
@@ -547,7 +544,10 @@ async function checkLive(pairs: CrossGap[], cash: CashRate | null, deadline = Da
       tokens = null;
     }
     if (Array.isArray(tokens) && tokens[0]) token.set(String(tokens[0]), String(m.id));
-    poly.set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null, rules: typeof m.description === "string" ? m.description : "", closes: day(m.endDate), early: false, rate: polymarketRate(m), buyYes: null, buyNo: null });
+    const rate = polymarketRate(m);
+    // A fee schedule the site cannot cost (exponent other than 1) leaves the pair unchecked rather than costed wrongly.
+    if (rate == null) continue;
+    poly.set(String(m.id), { bid: unit(m.bestBid), bidSize: null, ask: unit(m.bestAsk), askSize: null, rules: typeof m.description === "string" ? m.description : "", closes: day(m.endDate), early: false, rate, buyYes: null, buyNo: null });
   }
   // The books give every price level with the size standing at it, and a fresher price than the listing.
   if (token.size && timeLeft(deadline) > 3000) {
@@ -663,7 +663,8 @@ async function checkFields(fields: FieldGap[], deadline = Date.now() + 15000): P
   const p = ids("polymarket");
   if (p.length && timeLeft(deadline) > 2000) {
     const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, Math.min(10000, timeLeft(deadline)));
-    if (status === 200) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) now.set(`polymarket|${String(m.id)}`, { bid: m.closed === true || m.active === false ? null : unit(m.bestBid), size: null, rate: polymarketRate(m) });
+    // A leg whose fee schedule the site cannot cost is left out, so the field is not summed (every outcome must answer).
+    if (status === 200) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) { const rate = polymarketRate(m); if (rate != null) now.set(`polymarket|${String(m.id)}`, { bid: m.closed === true || m.active === false ? null : unit(m.bestBid), size: null, rate }); }
   }
   for (const field of fields) {
     const legs = field.ids.map((id) => now.get(`${field.venue}|${id}`));
@@ -791,7 +792,7 @@ async function ladderGaps(sql: Sql, deadline = Date.now() + 15000): Promise<{ ga
   const p = ids("polymarket");
   if (p.length && timeLeft(deadline) > 2000) {
     const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${p.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, Math.min(10000, timeLeft(deadline)));
-    if (status === 200) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) if (m && openOnExchange("polymarket", m)) now.set(`polymarket|${String(m.id)}`, { bid: unit(m.bestBid), ask: unit(m.bestAsk), bidSize: null, askSize: null, rate: polymarketRate(m) });
+    if (status === 200) for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) if (m && openOnExchange("polymarket", m) && polymarketRate(m) != null) now.set(`polymarket|${String(m.id)}`, { bid: unit(m.bestBid), ask: unit(m.bestAsk), bidSize: null, askSize: null, rate: polymarketRate(m) as number });
   }
   for (const gap of listed) {
     const easy = now.get(`${gap.venue}|${gap.easy.id}`);
@@ -1228,6 +1229,9 @@ export async function relatedGaps(sql: Sql, venueIn?: string, deadline = Date.no
         const rates = new Map<string, number>();
         for (const m of g.body as Array<Record<string, unknown>>) {
           if (!m || !openOnExchange("polymarket", m)) continue;
+          const rate = polymarketRate(m);
+          // A fee schedule the site cannot cost (exponent other than 1): its book is not read, so no lock is worked from it.
+          if (rate == null) continue;
           let tokens: unknown = m.clobTokenIds;
           try {
             if (typeof tokens === "string") tokens = JSON.parse(tokens);
@@ -1235,7 +1239,7 @@ export async function relatedGaps(sql: Sql, venueIn?: string, deadline = Date.no
             tokens = null;
           }
           if (Array.isArray(tokens) && tokens[0]) token.set(String(tokens[0]), String(m.id));
-          rates.set(String(m.id), polymarketRate(m));
+          rates.set(String(m.id), rate);
         }
         if (token.size && timeLeft(deadline) > 2000) {
           const res = await fetchJson("https://clob.polymarket.com/books", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify([...token.keys()].map((id) => ({ token_id: id }))), timeoutMs: Math.min(8000, timeLeft(deadline)) });

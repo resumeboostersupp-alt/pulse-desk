@@ -194,8 +194,10 @@ test("Sources, connections and the source watch: both keyless, no key named for 
     assert.ok(c, id);
     assert.equal(c.needsKey, null);
   }
-  assert.ok(!CONNECTIONS.some((c) => c.host === "api.census.gov" || c.host === "quickstats.nass.usda.gov"));
-  assert.ok(!KEYED.some((k) => /CENSUS|NASS/.test(k.env)));
+  assert.ok(!CONNECTIONS.some((c) => c.host === "api.census.gov"));
+  assert.ok(!KEYED.some((k) => /CENSUS/.test(k.env)));
+  // Feeds round 2 (2026-12-08): the owner added a Quick Stats key; that reader is separate and the ESMIS path stays keyless.
+  assert.equal(CONNECTIONS.find((c) => c.host === "quickstats.nass.usda.gov")?.needsKey, "NASS_API_KEY");
   assert.ok(!SOURCES_MISSING.some((s) => /Census Bureau economic|NASS/.test(s.name)));
   assert.equal(FEED_MAX_AGE_HOURS["feed:census-currentdata"], 96);
   assert.equal(FEED_MAX_AGE_HOURS["feed:nass-crops"], 240);

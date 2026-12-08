@@ -58,7 +58,7 @@ export function judgeFeed(row: FeedRow, now: number): FeedCheck {
 }
 
 /** The section stores of feed-store.server.ts (runSections), which keep the same "at" and "every" per section. */
-export const SECTION_PREFIXES = ["activity-index:", "rates-extra:", "hazards:", "weather-live:"] as const;
+export const SECTION_PREFIXES = ["activity-index:", "rates-extra:", "hazards:", "weather-live:", "market-wide:", "nass-qs:"] as const;
 /** A kept feed copy: a "feed:" key, or a section store's key that is not one of its host pauses. */
 export const isFeedKey = (key: string) => key.startsWith("feed:") || (SECTION_PREFIXES.some((p) => key.startsWith(p)) && !key.includes(":pause:"));
 

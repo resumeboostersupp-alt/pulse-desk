@@ -96,8 +96,12 @@ export const ACCEPTED_REFUSALS: Record<string, string> = {
   "fred-csv": "FRED's public files have not answered this deployment since the watch began; the site reads the same series from other sources.",
   "tennis-abstract": "Tennis Abstract refuses this deployment; tennis Elo is shown as unavailable.",
   "cboe-csv": "Cboe's file host refuses this deployment; option chains come from other readers.",
+  // Feeds round 2 (2026-12-08): three hosts that refuse this deployment, accepted for good and no longer asked.
+  "aaa-gas": "AAA's gas price page has refused this deployment (403) since 2026-12-05; gas questions show EIA's weekly average instead, labelled as a different survey from the one they settle on.",
+  globenewswire: "GlobeNewswire refused the news pipeline (403) on 2026-12-07; company releases still come from PR Newswire and the regulators' feeds.",
+  "ftc-rss": "ftc.gov answers every automated request, its robots.txt included, with a blank 'Page Not Found' (since 2026-12-07); its documented feed address is unchanged, so there is no new feed to move to. FTC rules still reach the site through the Federal Register.",
 };
-export const ACCEPTED_REFUSED_HOSTS: ReadonlySet<string> = new Set(["cdn.cboe.com", "fred.stlouisfed.org", "tennisabstract.com"]);
+export const ACCEPTED_REFUSED_HOSTS: ReadonlySet<string> = new Set(["cdn.cboe.com", "fred.stlouisfed.org", "tennisabstract.com", "gasprices.aaa.com", "www.globenewswire.com", "www.ftc.gov"]);
 
 /** A host-keyed refusal record without the hosts whose refusal is accepted for good. Other values pass through. */
 export function withoutAcceptedHosts(value: unknown): unknown {
@@ -107,7 +111,13 @@ export function withoutAcceptedHosts(value: unknown): unknown {
   return Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([k]) => !ACCEPTED_REFUSED_HOSTS.has(k)));
 }
 
-export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string };
+/**
+ * `hosts`: a host-keyed record counts only its keys that match (the exchanges' shared refusal record once picked up
+ * every host any reader on the same server had been refused by, feeds round 2 2026-12-08). `untilDays`: a hold
+ * with no end of its own ends this many days after it began (the reader keeps the same rule), so a weekly retry is
+ * shown as "starts again by itself", not as a hold that needs a person.
+ */
+export type PauseDef = { source: string; rule: "day" | "manual"; connections: string[]; field?: string; hosts?: RegExp; untilDays?: number };
 export const PAUSE_KEYS: Record<string, PauseDef> = {
   "short-interest-pause": { source: "FINRA short interest", rule: "manual", connections: ["finra-short-interest"] },
   "analyst-insider-refusal": { source: "Nasdaq analyst forecasts, insider trades and analysts' targets", rule: "manual", connections: ["nasdaq", "nasdaq-analyst-insider"] },
@@ -126,7 +136,8 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   "price-target-refusal": { source: "Yahoo prices for the price target", rule: "day", connections: ["yahoo-chart"] },
   "factor-tilt-refusal": { source: "Yahoo prices for the factor tilts (picker chips)", rule: "day", connections: ["yahoo-chart"] },
   "weather-forward-refusals": { source: "Weather forecast readers", rule: "manual", connections: ["nws", "open-meteo"] },
-  "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"] },
+  // Only the exchanges' own hosts count: the record was also catching other hosts' refusals (see PauseDef.hosts).
+  "exchange-refusals": { source: "Kalshi and Polymarket readers", rule: "day", connections: ["kalshi", "polymarket-gamma"], hosts: /(^|\.)(kalshi|polymarket)\.com$/i },
   "data-quality-refusals": { source: "Data-quality cross-checks (Yahoo, Coinbase, ECB, Alpaca)", rule: "day", connections: ["yahoo-chart", "coinbase", "ecb", "alpaca"] },
   "halts-state": { source: "Trading halts reader and the daily symbol files (Nasdaq Trader)", rule: "manual", connections: ["nasdaqtrader-halts"], field: "paused" },
   "squeeze-nyse-refusal": { source: "NYSE Reg SHO threshold lists (squeeze evidence)", rule: "day", connections: ["nyse-regsho"] },
@@ -137,7 +148,10 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   // The Commodities supply-shock watch (supply-shock.server.ts): host-keyed; a refusal stops its Google News searches.
   // GovInfo (govinfo.server.ts): a refusal pauses the reader for a day and it starts again by itself.
   "govinfo-refusal": { source: "GovInfo (Federal Register, public laws)", rule: "day", connections: ["govinfo"] },
-  "supply-shock-refusals": { source: "Google News search (Commodities supply-shock watch)", rule: "manual", connections: ["google-news"] },
+  // The step asks Google again by itself a week after a refusal (SHOCK_RETRY_DAYS in supply-shock.server.ts).
+  "supply-shock-refusals": { source: "Google News search (Commodities supply-shock watch)", rule: "manual", connections: ["google-news"], untilDays: 7 },
+  // The AAA gas reader (outside/gas-prices.ts): host-keyed; AAA's refusal is accepted for good (ACCEPTED_REFUSED_HOSTS).
+  "aaa-gas-refusal": { source: "AAA gas price reader", rule: "manual", connections: ["aaa-gas"] },
 };
 
 /** The newest time found anywhere in a stored record (ISO strings, or epoch milliseconds under a time-like name). */
@@ -199,6 +213,8 @@ export type Pause = {
   retry: boolean;
   /** CONNECTIONS ids held off by it. */
   connections: string[];
+  /** The hosts a host-keyed record holds off (accepted refusals left out); empty when the record is not host-keyed. */
+  hosts?: string[];
 };
 
 /**
@@ -210,7 +226,7 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
   for (const row of rows) {
     const def = PAUSE_KEYS[row.key];
     if (!def) continue;
-    const value = withoutAcceptedHosts(def.field ? (row.value != null && typeof row.value === "object" ? (row.value as Record<string, unknown>)[def.field] : undefined) : row.value);
+    const value = onlyHosts(withoutAcceptedHosts(def.field ? (row.value != null && typeof row.value === "object" ? (row.value as Record<string, unknown>)[def.field] : undefined) : row.value), def.hosts);
     const empty = value == null || value === false || (typeof value === "object" && Object.keys(value as object).length === 0);
     if (empty) continue;
     const own = value as { rule?: unknown };
@@ -218,6 +234,7 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
     const times = pauseTimes(value);
     const start = times.at ?? (row.at ? Date.parse(row.at) : NaN);
     if (!Number.isFinite(start)) continue;
+    if (times.until == null && def.untilDays != null) times.until = start + def.untilDays * 24 * HOUR;
     const hours = Math.max(0, (now - start) / HOUR);
     // A named end decides on its own: past it, the reader asks again by itself.
     const active = times.until != null ? times.until > now : rule === "manual" ? true : hours < 24;
@@ -233,9 +250,16 @@ export function readPauses(rows: Array<{ key: string; value: unknown; at: string
       active,
       retry: rule === "manual" && times.until == null && hours >= RETRY_DAYS * 24,
       connections,
+      hosts,
     });
   }
   return out;
+}
+
+/** A host-keyed record cut to the hosts a pause key counts (PauseDef.hosts). Other values pass through. */
+export function onlyHosts(value: unknown, re: RegExp | undefined): unknown {
+  if (!re || value == null || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([k]) => re.test(k)));
 }
 
 /** UTC dates on which each pause key was seen set (its start date), kept for two weeks: the recurring-pause alarm. */
@@ -321,11 +345,13 @@ export function judgeSources(history: SourceHistory, pauses: Pause[], now: numbe
     const answering = p.connections.map((id) => history[id]).filter((h): h is SourceHistoryEntry => h != null && group(h.state) === "ok").map((h) => h.name);
     const also = answering.length ? ` The connection check still finds ${answering.join(" and ")} answering, so the stop is this reader's own.` : "";
     const times = recurCount(pauseDays[p.key], now);
+    // A host-keyed record holds off only the hosts it names; the reader's other hosts keep being read.
+    const who = p.hosts?.length ? ` (${p.hosts.join(", ")} only; its other hosts are still read)` : "";
     const base = p.until
-      ? `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and starts again by itself after ${utc(p.until)}.`
+      ? `${p.source}${who}: the reader stopped itself after a refusal ${span(p.hours)} ago and starts again by itself after ${utc(p.until)}.`
       : p.rule === "manual"
-        ? `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and does not start again by itself. It is given one more try ${RETRY_DAYS} days after the refusal.`
-        : `${p.source}: the reader stopped itself after a refusal ${span(p.hours)} ago and tries again a day after it.`;
+        ? `${p.source}${who}: the reader stopped itself after a refusal ${span(p.hours)} ago and does not start again by itself. It is given one more try ${RETRY_DAYS} days after the refusal.`
+        : `${p.source}${who}: the reader stopped itself after a refusal ${span(p.hours)} ago and tries again a day after it.`;
     const recurring = p.rule === "day" && times >= RECUR_TIMES;
     const text = `${base}${recurring ? ` It has stopped itself on ${times} of the last ${RECUR_DAYS} days.` : ""}${also}`;
     const alarm = recurring || (p.rule === "manual" && !p.until && p.hours >= ALARM_HOURS);

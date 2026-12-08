@@ -1,10 +1,13 @@
 import { ensureEnvAliases } from "./outside/env-alias.ts";
-// Reads a FRED series from a server, three ways, in order:
+// Reads a FRED series from a server, two ways, in order:
 //
 //   1. the official API, when FRED_API_KEY is set (works from any host);
-//   2. the public CSV download, which FRED refuses from some cloud hosts;
-//   3. a snapshot committed by `npm run macro:update`, so a page still has a
-//      dated reading when both live routes fail.
+//   2. a snapshot committed by `npm run macro:update`, so a page still has a
+//      dated reading when the API fails.
+//
+// The public CSV download (fred.stlouisfed.org/graph/fredgraph.csv) was the second route until feeds round 2
+// (2026-12-08): it has not answered this deployment since 2026-12-02 and is on the site's refused-host list, so it is
+// no longer asked. The API serves every series id the CSV did (both take FRED's own series ids).
 //
 // Every caller is told which route answered, and shows the observation date.
 import type { Point } from "@/lib/macro";
@@ -27,13 +30,6 @@ export async function fredSeries(id: string): Promise<FredRead> {
       }
     } catch { /* fall through */ }
   }
-  try {
-    const res = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}`, { headers: { "User-Agent": "PulseDesk/1.0 (research)" }, signal: AbortSignal.timeout(8000) });
-    if (res.ok) {
-      const points = clean((await res.text()).trim().split(/\r?\n/).slice(1).map((line) => line.split(",") as [string, string]));
-      if (points.length) return { points, source: "csv" };
-    }
-  } catch { /* fall through */ }
   const { macroSnapshot } = await import("@/lib/macro-snapshot");
   const points = macroSnapshot.series[id];
   if (!points?.length) throw new Error(`FRED ${id} unavailable`);

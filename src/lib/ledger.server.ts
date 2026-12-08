@@ -674,48 +674,39 @@ export function topPick(field: Array<{ pid: unknown; points: number }>, pid: unk
   return mine != null && mine.points === best;
 }
 
+/**
+ * Grades the NFL rows without ESPN (feeds round 2, 2026-12-08: ESPN refuses this site, and its game summaries were the
+ * box scores). The favourite rows ("line") are graded from nflverse's final scores in the NFL desk's kept copy (kv
+ * "nfl-desk-core", no outside request), for games the board now lists under nflverse's game ids. The top-scorer rows
+ * ("nfl-top") need each player's rushing and receiving line, which no allowed source gives this step yet, so they
+ * stay open (never voided or guessed); rows written under ESPN's old game ids stay open as well. Owner decision.
+ */
 export async function gradeNfl(sql: Sql): Promise<string> {
-  const open = [...(await openOf(sql, "nfl-top", 120)), ...(await openOf(sql, "game", 60))];
-  if (!open.length) return "nfl graded 0";
-  const { nflSeason } = await import("@/lib/nfl-season");
+  const open = await openOf(sql, "game", 60);
+  if (!open.length) return "nfl graded 0 (player rows wait: no allowed box-score source)";
+  const { CORE_KEY } = await import("@/lib/nfl-data.server");
+  const { lineResult } = await import("@/lib/nfl-slate");
+  const [row] = await sql<{ value: unknown }>`select value from kv where key = ${CORE_KEY}`;
+  const kept = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as { data?: { results?: Array<{ id: string; homeScore: number; awayScore: number }>; matchups?: Array<{ id: string; played: boolean }> } | null } | undefined;
+  const results = new Map((kept?.data?.results ?? []).map((r) => [r.id, r]));
+  // Games nflverse's schedule lists without a final score: a postponed or cancelled game never gets one (audit M4).
+  const unplayed = new Set((kept?.data?.matchups ?? []).filter((m) => !m.played).map((m) => m.id));
   let done = 0;
-  for (const gameId of [...new Set(open.map((row) => row.subject))]) {
-    let summary: Box;
-    try {
-      summary = (await getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${gameId}`)) as Box;
-    } catch {
+  for (const r of open) {
+    if (r.slot !== "line") continue;
+    const res = results.get(r.subject);
+    if (!res) {
+      // Only a game the schedule itself still lists unplayed, seven days past due, is closed without a score.
+      if (unplayed.has(r.subject) && Date.now() - Date.parse(r.due_at) > NFL_VOID_DAYS * 86400000) await settle(sql, r.id, null, { unsettled: true, reason: "not completed 7 days after due" });
       continue;
     }
-    if (!summary.header?.competitions?.[0]?.status?.type?.completed) {
-      // A postponed or cancelled game never completes. Only when ESPN answered about this very game, and seven days
-      // have passed since the row was due, is it closed without a score (audit M4); a failed read is no answer.
-      if (summary.header?.competitions?.[0]) {
-        for (const row of open.filter((r) => r.subject === gameId)) {
-          if (Date.now() - Date.parse(row.due_at) > NFL_VOID_DAYS * 86400000) await settle(sql, row.id, null, { unsettled: true, reason: "not completed 7 days after due" });
-        }
-      }
-      continue;
-    }
-    const lines = boxLines(summary);
-    const sides = summary.header?.competitions?.[0]?.competitors ?? [];
-    for (const row of open.filter((r) => r.subject === gameId)) {
-      const detail = asDetail(row.detail);
-      if (row.slot === "line") {
-        const won = sides.find((side) => side.winner)?.homeAway ?? null;
-        // A tie has no winner, so the favorite did not win.
-        await settle(sql, row.id, won === detail.side, { winner: won, score: sides.map((side) => `${side.homeAway} ${side.score}`).join(", ") });
-        done += 1;
-        continue;
-      }
-      const field = lines.filter((l) => nflSeason.pos[l.pid] === (row.slot as Pos)).sort((a, b) => points(b) - points(a));
-      const rank = field.findIndex((l) => l.pid === detail.pid);
-      // A pick who never touched the ball is a miss, not a void. A pick tied with the top scorer is a hit, whatever
-      // order the sort left the tie in (audit L9).
-      await settle(sql, row.id, topPick(field.map((l) => ({ pid: l.pid, points: points(l) })), detail.pid), { rank: rank < 0 ? null : rank + 1, of: field.length, best: field[0]?.name ?? null, bestPoints: field[0] ? points(field[0]) : null, pickPoints: rank >= 0 ? points(field[rank]) : 0 });
-      done += 1;
-    }
+    const detail = asDetail(r.detail);
+    const won = lineResult(res.homeScore, res.awayScore);
+    // A tie has no winner, so the favourite did not win.
+    await settle(sql, r.id, won === detail.side, { winner: won, score: `home ${res.homeScore}, away ${res.awayScore}`, source: "nflverse" });
+    done += 1;
   }
-  return `nfl graded ${done}`;
+  return `nfl graded ${done} (player rows wait: no allowed box-score source)`;
 }
 
 async function gradeEntries(sql: Sql): Promise<string> {
@@ -1108,6 +1099,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
       const v = await m.loadNflverseUsage(Date.now(), { sql, refresh: true, budgetMs: 25_000 });
       const after = await m.readPropsUsage(sql);
       if (after.usage) return `nflverse props stored now (week ${after.week ?? "–"})`;
+      // No request was made this run: the last read failed under half an hour ago and the loader keeps its retry gap.
+      // That is a step held back, not a failed read, so the note says "skipped" (degraded), not "could not" (failed).
+      if (/a little while ago/.test(v.note ?? "")) return "nflverse props skipped: its last try came under half an hour ago without a read, so this run asked nothing (asked again after the retry gap)";
       const [row] = await sql<{ value: unknown }>`select value from kv where key = 'nflverse-usage'`;
       const err = row && typeof row.value === "object" && row.value ? (row.value as { lastError?: string }).lastError : undefined;
       return `nflverse props not stored: ${v.note ?? "no props share in the read"}${err ? ` (${err})` : ""}`;
@@ -1300,6 +1294,14 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // here when due (last among the collecting steps: it uses the time left and starts a reader only when that reader's
     // whole budget fits, so it never starves the steps before it), so a page view only reads the store (FINRA's page reads never ask FINRA at all).
     "keyless feeds": async (until) => (await import("@/lib/keyed-sources.server")).warmKeylessFeeds(until),
+    // Market-wide context (market-wide.server.ts, feeds round 2 2026-12-08): the OFR stress index and money fund holdings
+    // and the BIS policy rates, each read only when its kept copy is due (12 or 24 hours), at most 5 requests a day; a
+    // page view reads the kept copies only. Skipped when under 22 s are left, so it never starves the steps before it.
+    "market wide feeds": async (until) => (until - Date.now() < 22_000 ? "market wide feeds skipped: out of time" : (await import("@/lib/market-wide.server")).collectMarketWide(Date.now(), { budgetMs: Math.min(20_000, until - Date.now() - 2_000) })),
+    // USDA NASS Quick Stats (nass-quickstats.server.ts, feeds round 2 2026-12-08): farm prices received, grain stocks and
+    // herd counts with the owner's key, each read only when due (24 or 72 hours), about 9 requests a day; no key, no
+    // request. A page view reads the kept copies only. Skipped when under 22 s are left.
+    "nass quick stats": async (until) => (until - Date.now() < 22_000 ? "nass quick stats skipped: out of time" : (await import("@/lib/nass-quickstats.server")).collectNassQuickStats(Date.now(), { budgetMs: Math.min(25_000, until - Date.now() - 2_000) })),
   };
   // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
   // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written

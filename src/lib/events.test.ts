@@ -163,19 +163,24 @@ test("C3: a refused request settles nothing and stops the run, even for rows pas
   assert.equal((await graded("R-TWO")).graded_at, null);
 });
 
-test("M4: an NFL game that never completed is closed without a score 7 days past due, only when ESPN answered", async () => {
+test("M4: an NFL game that never completed is closed without a score 7 days past due, only when nflverse's schedule still lists it unplayed", async () => {
   const { sql, mod, add, graded } = await ledger();
   await add("game", "G-POSTPONED", "line", hoursFromNow(-8 * 24), { side: "home" });
   await add("game", "G-UNREAD", "line", hoursFromNow(-8 * 24), { side: "home" });
   await add("game", "G-LATE", "line", hoursFromNow(-3 * 24), { side: "home" });
-  const answer = (url: string) =>
-    url.includes("G-UNREAD") ? new Response("down", { status: 500 }) : Response.json({ header: { competitions: [{ status: { type: { completed: false } }, competitors: [] }] } });
-  await withFetch(answer, () => mod.gradeNfl(sql));
+  await add("game", "G-PLAYED", "line", hoursFromNow(-3 * 24), { side: "home" });
+  // The NFL desk's kept nflverse copy (feeds round 2: ESPN refuses this site; no request is made here).
+  const core = { data: { results: [{ id: "G-PLAYED", week: 14, home: "KC", away: "LV", homeScore: 27, awayScore: 20 }], matchups: [{ id: "G-POSTPONED", played: false }, { id: "G-LATE", played: false }] } };
+  await sql`insert into kv (key, value, at) values ('nfl-desk-core', ${JSON.stringify(core)}::jsonb, now()) on conflict (key) do update set value = excluded.value`;
+  let asked = 0;
+  await withFetch(() => { asked++; return new Response("no", { status: 403 }); }, () => mod.gradeNfl(sql));
+  assert.equal(asked, 0, "grading asks no outside host");
   const postponed = await graded("G-POSTPONED");
   assert.equal(postponed.hit, null);
   assert.equal(postponed.outcome?.reason, "not completed 7 days after due");
-  assert.equal((await graded("G-UNREAD")).graded_at, null, "a failed read is no answer");
+  assert.equal((await graded("G-UNREAD")).graded_at, null, "a game the schedule does not list is no answer");
   assert.equal((await graded("G-LATE")).graded_at, null, "under 7 days past due it waits");
+  assert.equal((await graded("G-PLAYED")).hit, true, "the home favourite won 27-20");
 });
 
 test("C6: NFL pre-game rows are re-written until an hour before kickoff, then frozen", async () => {

@@ -9,7 +9,7 @@
 
 import { num } from "./feed-parse.ts";
 
-export const FPI_URL = "https://site.web.api.espn.com/apis/fitt/v3/sports/football/nfl/powerindex?region=us&lang=en";
+// FPI_URL (ESPN's powerindex API) is no longer read: ESPN refuses this site (refused-hosts.ts, 2026-12-08).
 export const FPI_PAGE = "https://www.espn.com/nfl/fpi";
 export const FPI_CREDIT = "Football Power Index and projections: ESPN.";
 

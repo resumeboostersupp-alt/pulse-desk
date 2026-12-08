@@ -27,6 +27,7 @@
 import { getSql, type Sql } from "@/lib/db";
 import { isMarketOpen } from "@/lib/nyse-calendar";
 import {
+  oddNote,
   BASE_KIND,
   boardFor,
   cboeChainUrl,
@@ -346,7 +347,7 @@ async function collectCboe(sql: Sql, now: Date): Promise<string> {
       .slice(0, 60),
   );
   await writeKv(sql, CHAINS_KEY, kept);
-  return `options: Cboe read ${read} chains${odd ? `, ${odd} unreadable` : ""}`;
+  return `options: Cboe read ${read} chains${oddNote(read, odd)}`;
 }
 
 const ALPACA_PAUSE_KEY = "options-alpaca-pause";
@@ -404,7 +405,7 @@ export async function collectAlpaca(sql: Sql, now: Date, keys: AlpacaKeys, fetch
       .slice(0, 60),
   );
   await writeKv(sql, CHAINS_KEY, kept);
-  return `options: Alpaca read ${read} chains${odd ? `, ${odd} unreadable` : ""}${stopped}`;
+  return `options: Alpaca read ${read} chains${oddNote(read, odd)}${stopped}`;
 }
 
 /**

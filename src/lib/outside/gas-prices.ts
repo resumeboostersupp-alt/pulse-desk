@@ -214,12 +214,78 @@ export function buildGasRead(q: OutsideQuestion, gas: AaaNational, match: GasQue
 
 let cache: { at: number; gas: AaaNational } | null = null;
 
-/** The AAA page, read at most once every 30 minutes. Never throws: a failure gives null (and is not kept). */
-export async function loadAaa(now: number): Promise<AaaNational | null> {
+// ------------------------------------------------------------------ AAA's refusal (feeds round 2, 2026-12-08)
+//
+// AAA's page answered 403 to this deployment from 2026-12-05, and loadAaa used to ask again on every call (a failure
+// was never kept), so each gas question, the Macro tab and the gas model asked a refusing host again and again. Now a
+// refusal (403, 418, 429, 451, or a challenge page) is written to kv "aaa-gas-refusal" keyed by host and kept in
+// memory, and AAA is not asked again by any instance until a person removes that row. The refusal is accepted for
+// good in the source watch (ACCEPTED_REFUSED_HOSTS), so it is not an alarm.
+
+export const AAA_HOST = "gasprices.aaa.com";
+export const AAA_REFUSAL_KEY = "aaa-gas-refusal";
+const REFUSING = new Set([403, 418, 429, 451]);
+/** A refusal as AAA answers it: a refusing status, or a challenge page. Pure. */
+export const isAaaRefusal = (status: number, challenge: string | null) => REFUSING.has(status) || (challenge ?? "").toLowerCase() === "challenge";
+
+/** Where the refusal is kept; the default is the kv table, reached lazily so the pure parts load under plain Node. */
+export type RefusalStore = { get: () => Promise<{ at: string; status: number } | null>; set: (status: number, at: string) => Promise<void> };
+type KvSql = (s: TemplateStringsArray, ...v: unknown[]) => Promise<Array<{ value: unknown }>>;
+const kvSql = async (): Promise<KvSql> => ((await (await import("@/lib/db")).getSql()) as unknown as KvSql);
+const kvStore: RefusalStore = {
+  get: async () => {
+    try {
+      const sql = await kvSql();
+      const [row] = await sql`select value from kv where key = ${AAA_REFUSAL_KEY}`;
+      const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as Record<string, { at?: unknown; status?: unknown }> | undefined;
+      const h = v?.[AAA_HOST];
+      return h && typeof h.at === "string" ? { at: h.at, status: Number(h.status) || 0 } : null;
+    } catch {
+      return null;
+    }
+  },
+  set: async (status, at) => {
+    try {
+      const sql = await kvSql();
+      await sql`insert into kv (key, value, at) values (${AAA_REFUSAL_KEY}, ${JSON.stringify({ [AAA_HOST]: { status, at } })}::jsonb, now()) on conflict (key) do update set value = kv.value || excluded.value, at = excluded.at`;
+    } catch {
+      /* the in-memory hold still keeps this instance away */
+    }
+  },
+};
+let refusedMem: { at: string; status: number } | null = null;
+/** For tests: forget the cached figures and the in-memory refusal. */
+export function forgetAaa(): void {
+  cache = null;
+  refusedMem = null;
+  eiaCache = null;
+}
+
+/**
+ * The AAA page, read at most once every 30 minutes and never after a refusal. Never throws: a failure gives null (and
+ * is not kept); a refusal gives null and is written down so no instance asks again.
+ */
+export async function loadAaa(now: number, deps: { fetch?: typeof fetch; store?: RefusalStore } = {}): Promise<AaaNational | null> {
   if (cache && now - cache.at < CACHE_MS) return cache.gas;
+  if (refusedMem) return null;
+  const store = deps.store ?? kvStore;
+  const kept = await store.get().catch(() => null);
+  if (kept) {
+    refusedMem = kept;
+    return null;
+  }
   try {
-    const res = await fetch(PAGE_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
-    if (res.status !== 200 || !/html/i.test(res.headers.get("content-type") ?? "")) return null;
+    const res = await (deps.fetch ?? fetch)(PAGE_URL, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    if (isAaaRefusal(res.status, res.headers.get("cf-mitigated"))) {
+      await res.body?.cancel().catch(() => undefined);
+      refusedMem = { at: new Date(now).toISOString(), status: res.status };
+      await store.set(res.status, refusedMem.at);
+      return null;
+    }
+    if (res.status !== 200 || !/html/i.test(res.headers.get("content-type") ?? "")) {
+      await res.body?.cancel().catch(() => undefined);
+      return null;
+    }
     const gas = parseAaaNational(await res.text());
     if (gas) cache = { at: now, gas };
     return gas;
@@ -228,14 +294,70 @@ export async function loadAaa(now: number): Promise<AaaNational | null> {
   }
 }
 
+// ------------------------------------------------------------------ EIA's weekly average, when AAA is not read
+
+/** EIA's weekly US regular gasoline retail price (FRED series GASREGW, read through the keyed FRED API). */
+export const EIA_GAS_SERIES = "GASREGW";
+export const EIA_GAS_PAGE = "https://fred.stlouisfed.org/series/GASREGW";
+export type EiaGas = { date: string; value: number; prior: { date: string; value: number } | null };
+const EIA_CACHE_MS = 6 * 3600_000;
+let eiaCache: { at: number; gas: EiaGas } | null = null;
+
+/** The newest two weekly points as an EiaGas; null when there is no finite newest value (a gap is never a zero). Pure. */
+export function eiaGasFrom(points: ReadonlyArray<{ d: string; v: number }>): EiaGas | null {
+  const ok = points.filter((p) => typeof p.d === "string" && Number.isFinite(p.v) && p.v > 0);
+  const last = ok.at(-1);
+  if (!last) return null;
+  const prev = ok.at(-2);
+  return { date: last.d, value: last.v, prior: prev ? { date: prev.d, value: prev.v } : null };
+}
+
+/** EIA's weekly figure, kept six hours (it changes once a week, on Mondays). Never throws. */
+export async function loadEiaGas(now: number): Promise<EiaGas | null> {
+  if (eiaCache && now - eiaCache.at < EIA_CACHE_MS) return eiaCache.gas;
+  try {
+    const { fredSeries } = await import("../fred.ts");
+    const read = await fredSeries(EIA_GAS_SERIES);
+    // A committed snapshot is not this week's figure: only the live API read is used.
+    if (read.source !== "api") return null;
+    const gas = eiaGasFrom(read.points);
+    if (gas) eiaCache = { at: now, gas };
+    return gas;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The read for a gas question while AAA is not read: EIA's weekly average, said plainly to be a different survey from
+ * the one the question settles on, so no range is named as holding and no chance is set. Pure.
+ */
+export function buildEiaGasRead(q: OutsideQuestion, eia: EiaGas, now: number): OutsideRead {
+  void q;
+  const move = eia.prior ? `; the week before (${eia.prior.date}) $${eia.prior.value.toFixed(3)}` : "";
+  return {
+    id: "eia-gas",
+    source: "EIA weekly retail gasoline (through FRED)",
+    url: EIA_GAS_PAGE,
+    label: "EIA's weekly US average for a gallon of regular gasoline",
+    value: `$${eia.value.toFixed(3)} in the week of ${eia.date}${move}`,
+    detail:
+      "This question settles on AAA's daily national average, which this site cannot read: AAA's page refuses this site's requests. " +
+      "EIA's figure is a different survey (one Monday reading a week), so it can differ from AAA's by several cents and is not the settlement figure. " +
+      "It shows where pump prices were in the latest week only; no range is named as holding.",
+    asOf: new Date(now).toISOString(),
+  };
+}
+
 export const gasPricesReader: OutsideReader = async (question, now) => {
   try {
     const match = matchGasQuestion(question);
     if (!match) return [];
     if (question.closesAt && Date.parse(question.closesAt) < now - 86_400_000) return [];
     const gas = await loadAaa(now);
-    if (!gas) return [];
-    return [buildGasRead(question, gas, match, now)];
+    if (gas) return [buildGasRead(question, gas, match, now)];
+    const eia = await loadEiaGas(now);
+    return eia ? [buildEiaGasRead(question, eia, now)] : [];
   } catch {
     return [];
   }

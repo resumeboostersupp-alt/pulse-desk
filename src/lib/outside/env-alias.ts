@@ -14,6 +14,9 @@ export const ENV_ALIASES: Record<string, string[]> = {
   ALPACA_SECRET_KEY: ["Alpaca_secret_key"],
   SEC_CONTACT: ["SEC_DATA"],
   DATA_GOV_API_KEY: ["GovInfo_DATA_KEY"],
+  TMDB_API_KEY: ["MOVIEDB_DATA"],
+  CFBD_API_KEY: ["COLLEGESPORTS_DATA"],
+  NASS_API_KEY: ["Quickstats_DATA"],
 };
 
 export function applyEnvAliases(env: Record<string, string | undefined>): void {
