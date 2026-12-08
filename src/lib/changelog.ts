@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Market history: what a century of prices says, tested",
+    changes: [
+      { kind: "model", text: "A new study of US stocks since 1926, the S&P 500 fund against other markets, and Bitcoin and Ether: 47 checks written down before any outcome was computed, judged together so luck across many tries is paid for. Each had to hold in both halves of the earlier data and keep its sign on a final stretch scored once." },
+      { kind: "model", text: "After the market's most extreme moves: of 30 checks, 3 held up. After the worst week in ten years the next week was about 0.7% better than usual before 2006 (0.4% since): a bounce. After the best month in ten years the next week and month were better too: the rise carried on. The worst and best days, the best week, the worst month and new highs showed no edge; falls of 10% or more from a high are too few to judge." },
+      { kind: "model", text: "Calendar effects: the session before a market holiday (about +0.27% before 2006, +0.13% since) and small stocks in January (+7.4% a January before 2006, +1.5% since) held up, both smaller now. Sell in May, Fed announcement days and options expiry week showed no edge." },
+      { kind: "model", text: "Credit, the dollar, oil, copper against gold and the yield curve over the last day or week did not tell the S&P 500's next day or week. Bitcoin's and Ether's weekends were no different from weekdays. Halving cycles (only four ever) and Bitcoin dominance (no free history) were not tested." },
+      { kind: "feature", text: "What works has a Market history section with one plain sentence per question and its verdict; every check in figures sits in the tab's closed \"Research behind this tab\" fold (the old \"How this was tested\" fold, renamed). The checks that held up are being written down going forward on SPY and IWM from 2026-12-08; until that record passes, no model, buying window or size uses them." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "More stocks and coins: the largest listings of ten world exchanges, 49 more coins",
     changes: [
       { kind: "data", text: "Stocks: 803 more listings on the board from ten exchanges, each in its own currency: London (the FTSE 100, in pence), Frankfurt (DAX and MDAX, euros), Zurich (40 largest Swiss companies by trading, francs), Tokyo (TOPIX Core30 and Large70, yen), Hong Kong (80 most traded, HK dollars), Taipei (50 largest, Taiwan dollars), Sydney (80 most traded, Australian dollars), Toronto (85 more, so the 100 largest companies are all there, Canadian dollars), Mumbai (the Nifty 100, rupees) and São Paulo (the Ibovespa, reais). Each list comes from the exchange's own free file, and every listing was priced once before it was added. Each opens in Find, on the chart and in the asset panel." },

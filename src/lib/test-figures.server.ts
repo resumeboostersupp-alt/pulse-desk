@@ -40,6 +40,7 @@ const FILES: Record<string, () => Promise<Record<string, unknown>>> = {
   "src/lib/fomc-swing-results.ts": () => import("./fomc-swing-results.ts"),
   "src/lib/fresh-markets-results.ts": () => import("./fresh-markets-results.ts"),
   "src/lib/fund-timing-results.ts": () => import("./fund-timing-results.ts"),
+  "src/lib/history-results.ts": () => import("./history-results.ts"),
   "src/lib/kalshi-fills-results.ts": () => import("./kalshi-fills-results.ts"),
   "src/lib/h9-maker-taker-results.ts": () => import("./h9-maker-taker-results.ts"),
   "src/lib/levels-fill-results.ts": () => import("./levels-fill-results.ts"),

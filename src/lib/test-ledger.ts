@@ -962,7 +962,30 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-07-nfl-role-news-forward": { file: null, exportName: null, fields: [], name: "Whether a coach's or coordinator's word about a player's role comes true in his next game's usage beyond similar players, and in his props against the exchange's price", read: async () => ({ registerId: "2026-12-07-nfl-role-news-forward", verdict: "running", said: "A forward record that fills over time in the site's store: from NFL week 14 of 2026 (kickoffs from 2026-12-08), every bigger or smaller role claim about a back, receiver or tight end is written down when the site stores it, before his next kickoff, with who said it and his usage so far, and graded on his next game's snap share against similar players and on his props' settlement against the exchange's price. Judged once at 150 graded coach or coordinator claims or after the 2027 regular season's week 8, and nothing has been judged yet." }) },
+  "2026-12-07-history-extremes": historyStudy("extremes", "Whether the US market's next week, month or three months differ after its worst and best day, week and month in ten years, a fall of 10, 20 or 30% from a high, or a new high (1926-2026)"),
+  "2026-12-07-history-seasonality": historyStudy("seasonality", "Whether the session before a holiday, January for small stocks, November-April ('sell in May'), Fed announcement days or options expiry week beat other times (US stocks since 1926)"),
+  "2026-12-07-history-lead-lag": historyStudy("leadLag", "Whether credit, the dollar, oil, copper against gold or the yield curve over the last day or week tells the S&P 500's next day or week"),
+  "2026-12-07-history-crypto-weekend": historyStudy("weekend", "Whether Bitcoin's and Ether's weekends differ from their weekdays"),
+  "2026-12-07-history-signals-forward": { file: null, exportName: null, fields: [], name: "Whether the market-history cells that passed (a bounce after the worst week in ten years, the rise carrying on after the best month, the pre-holiday session, January for small stocks) hold going forward on SPY and IWM", read: async () => ({ registerId: "2026-12-07-history-signals-forward", verdict: "running", said: "A forward record from the 2026-12-08 session: the readings are fixed functions of SPY's and IWM's public daily closes and the NYSE calendar (src/lib/history-signals.ts), so nothing is stored and nothing can be rewritten; judged once on 2029-12-31 (January small stocks on 2031-02-28), and nothing has been judged yet." }) },
 };
+
+/** The market-history study (scripts/backtest-history-study.mjs): one results file, four entries, cell verdicts in lower case. */
+function historyStudy(part: "extremes" | "seasonality" | "leadLag" | "weekend", name: string): LedgerSource {
+  return {
+    file: "src/lib/history-results.ts",
+    exportName: ({ extremes: "historyExtremes", seasonality: "historySeasonality", leadLag: "historyLeadLag", weekend: "historyWeekend" } as const)[part],
+    fields: ["registerId", "status", "verdict", "headline", "cells.*.label", "cells.*.verdict"],
+    name,
+    read: async () => {
+      const r = (await import("./history-results.ts")).historyResults[part];
+      const CELL = ["passed", "did not pass", "too few to tell"];
+      for (const c of r.cells) if (!CELL.includes(c.verdict)) throw new Error(`history ${part} cell verdict "${String(c.verdict)}" is not one of the script's words`);
+      if (!["passed in part", "did not pass", "too few to tell"].includes(r.verdict)) throw new Error(`history ${part} verdict "${String(r.verdict)}" is not one of the script's words`);
+      if (r.verdict === "too few to tell") return { registerId: r.registerId, verdict: "too few to tell", said: r.headline };
+      return fromUnits(r.registerId, r.verdict === "passed in part", r.cells.map((c) => ({ label: c.label, ok: c.verdict === "passed", verdict: c.verdict })), r.headline);
+    },
+  };
+}
 
 /** The three 2026-12-07 harness re-scores (scripts/backtest-picks-models.mjs); the file writes lower-case ledger words. */
 function picksModels(part: "picks" | "outlook" | "combined", name: string): LedgerSource {

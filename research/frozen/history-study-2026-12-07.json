@@ -1,0 +1,17 @@
+{
+  "round": "history-study-2026-12-07",
+  "frozenAt": "2026-12-08T00:55:49.827Z",
+  "note": "SHA-256 of JSON.stringify(entry) for each of the round's four register entries, written before scripts/backtest-history-study.mjs existed and before any outcome was computed. The script refuses to score if any differs.",
+  "entries": {
+    "2026-12-07-history-extremes": "64b86d0e830ea6f244b15f3f5d7ae6ca8ea4cccf55228c3ad6cb3c3a070397a7",
+    "2026-12-07-history-seasonality": "350daf80d705fd3b9136ec074c5ff8f0d5ee0f917e3a81d68c74112fce06bc72",
+    "2026-12-07-history-lead-lag": "7ef00b6b46e6eb56a27eeea0f22ce793477204bd3c7455ebf866df11e2b623c6",
+    "2026-12-07-history-crypto-weekend": "bdbe3e0277d5206de23dd6fa8fcfbca652c58ceac8a798a2d7449342424c6d63"
+  },
+  "forwardEntry": {
+    "id": "2026-12-07-history-signals-forward",
+    "frozenAt": "2026-12-08T01:03:07.301Z",
+    "sha256": "5e2bd52c6d27d6f4793a8f20074948f619106be701ae682521538434c843c289",
+    "note": "Written after the four history entries were scored and before any session of the forward stretch (2026-12-08 on) closed."
+  }
+}

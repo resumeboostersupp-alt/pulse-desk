@@ -17,6 +17,8 @@ import { WorksLead } from "@/components/proof-tabs";
 import { FactorReturnsCard } from "@/components/fed-money";
 import { ModelSourcesSection } from "@/components/model-sources";
 import { lastClosedSession, sessionsBetween } from "@/lib/nyse-calendar";
+import { historyResults } from "@/lib/history-results";
+import { HISTORY_QUESTIONS, historyPct, historyVerdictWords, type HistoryCell, type HistoryEntry } from "@/lib/history-study";
 
 const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
@@ -197,8 +199,12 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
         </Fold>
       </section>
 
-      <Fold summary="How this was tested, and what did not pass" hint="stress test, timing, signals" className="bg-surface rounded-xl border border-border">
+      <MarketHistorySection />
+
+      <Fold summary="Research behind this tab" hint="how this was tested and what did not pass: stress test, timing, signals, market history" className="bg-surface rounded-xl border border-border">
         <div className="space-y-4">
+      <MarketHistoryResearch />
+
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Does it depend on the setting? A stress test</h2>
@@ -428,5 +434,118 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
       <FactorReturnsCard />
       <ModelSourcesSection />
     </div>
+  );
+}
+
+/** A cell's main figure in its own unit: the gap for flag cells, the one-sd gap for the lead/lag cells. */
+function historyFigure(key: string, c: HistoryCell, stat: "discover" | "heldOut"): string {
+  if (key === "leadLag") return historyPct(stat === "discover" ? c.spread : c.heldOutSpread, 2);
+  return historyPct(c[stat].d, key === "seasonality" && (c.id === "S2" || c.id === "S3") ? 1 : key === "weekend" ? 3 : 2);
+}
+const HISTORY_UNIT: Record<string, string> = {
+  extremes: "the next sessions' return over T-bills after the event, against after other sessions",
+  seasonality: "S1, S4, S5 per session; S2 per January (smallest tenth minus largest); S3 per year (winter half minus summer half)",
+  leadLag: "the gap in SPY's next return between a one-sd rise and a one-sd fall of the leader",
+  weekend: "per day, weekend against weekday",
+};
+
+/**
+ * Market history (register round 'history-study-2026-12-07'): one plain sentence per question with its verdict, and
+ * the cells that passed as "history says" lines with their forward record. Everything is read from
+ * src/lib/history-results.ts; nothing here is typed in.
+ */
+function MarketHistorySection() {
+  const passed = HISTORY_QUESTIONS.flatMap((q) => (historyResults[q.key] as HistoryEntry).cells.filter((c) => c.verdict === "passed").map((c) => ({ key: q.key, c })));
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">Market history: what a century of prices says</h2>
+        <p className="mt-1 text-xs text-muted">
+          Four questions written down on 2026-12-07 before any of their outcomes was computed: {historyResults.bh.cells} checks in all, judged together so that luck across many tries is paid for. US stocks since 1926 (Kenneth French's file from CRSP), the S&P 500 fund against credit, the dollar, oil, copper and gold since 1993 to 2007, and Bitcoin and Ether since 2015. Each had to hold in both halves of its earlier data, beat a shuffled check, clear a trading cost, and keep its sign on a final stretch scored once.
+        </p>
+      </div>
+      <ul className="divide-y divide-border">
+        {HISTORY_QUESTIONS.map((q) => {
+          const e = historyResults[q.key] as HistoryEntry;
+          return (
+            <li key={q.key} className="px-4 py-3 text-sm">
+              <p className="font-medium">
+                {q.title} <span className={e.verdict === "passed in part" ? "text-up" : "text-muted"}>· {historyVerdictWords(e.verdict, e.passes)}</span>
+              </p>
+              <p className="mt-0.5 text-muted">{e.headline}</p>
+            </li>
+          );
+        })}
+      </ul>
+      {passed.length > 0 && (
+        <div className="border-t border-border px-4 py-3 text-sm">
+          <p className="font-medium">History says ({passed.length})</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5 text-muted">
+            {passed.map(({ key, c }) => (
+              <li key={`${key}-${c.id}`}>
+                {c.label}: {historyFigure(key, c, "discover")} before 2006, {historyFigure(key, c, "heldOut")} since (t {c.heldOut.t?.toFixed(1) ?? "–"}; {Math.abs(c.heldOut.d ?? 0) < Math.abs(c.discover.d ?? 0) ? "smaller since" : "as large since"}, {Math.abs(c.heldOut.t ?? 0) >= 1.96 ? "and two standard errors on its own" : "and short of two standard errors on its own"}).
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-muted">
+            These held on history only. From the 2026-12-08 session each is being written down on SPY and IWM before the outcome (register entry 2026-12-07-history-signals-forward, judged on 2029-12-31; January on 2031-02-28): filling in. Until that record passes, no model, buying window, order or size uses them.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The research table behind Market history: every cell with its figures, in the tab's closed research fold. */
+function MarketHistoryResearch() {
+  return (
+    <section className="rounded-xl border border-border bg-surface">
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-sm font-medium">Market history: every check in figures</h2>
+        <p className="mt-1 text-xs text-muted">
+          Before 2006 (the deciding stretch; for lead/lag and crypto, the earlier 80% of each record), its two halves, a shuffled check (p: how often shuffled dates or shifted events did as well), and the final stretch scored once (from 2006 for US stocks; the last 20% for the others). A check passes only when every column agrees and it survives the false-discovery step across all {historyResults.bh.cells} ({historyResults.bh.discoveries} did). Register entries 2026-12-07-history-extremes, -seasonality, -lead-lag and -crypto-weekend; script scripts/backtest-history-study.mjs.
+        </p>
+      </div>
+      {HISTORY_QUESTIONS.map((q) => {
+        const e = historyResults[q.key] as HistoryEntry;
+        return (
+          <div key={q.key} className="overflow-x-auto border-t border-border">
+            <p className="px-4 pt-3 text-xs font-medium">{q.title}: {HISTORY_UNIT[q.key]}</p>
+            <table className="w-full text-left text-sm">
+              <thead className="text-[11px] uppercase tracking-wider text-muted">
+                <tr>
+                  <th className="px-4 py-2 font-medium">Check</th>
+                  <th className="px-2 py-2 font-medium">Before 2006</th>
+                  <th className="px-2 py-2 font-medium">Halves</th>
+                  <th className="px-2 py-2 font-medium">p</th>
+                  <th className="px-2 py-2 font-medium">Since</th>
+                  <th className="px-2 py-2 font-medium">Events</th>
+                  <th className="px-4 py-2 font-medium">Verdict</th>
+                </tr>
+              </thead>
+              <tbody className="text-xs">
+                {e.cells.map((c) => (
+                  <tr key={c.id} className="border-t border-border">
+                    <td className="px-4 py-1.5">{c.label}</td>
+                    <td className="px-2 py-1.5 font-mono">{historyFigure(q.key, c, "discover")} <span className="text-muted">(t {c.discover.t?.toFixed(1) ?? "–"})</span></td>
+                    <td className="px-2 py-1.5 font-mono text-muted">{q.key === "leadLag" ? `${Math.sign(c.first.d ?? 0) >= 0 ? "+" : "−"} / ${Math.sign(c.second.d ?? 0) >= 0 ? "+" : "−"}` : `${historyPct(c.first.d, 2)} / ${historyPct(c.second.d, 2)}`}</td>
+                    <td className="px-2 py-1.5 font-mono text-muted">{c.placeboP?.toFixed(3) ?? "–"}</td>
+                    <td className="px-2 py-1.5 font-mono">{historyFigure(q.key, c, "heldOut")} <span className="text-muted">(t {c.heldOut.t?.toFixed(1) ?? "–"})</span></td>
+                    <td className="px-2 py-1.5 font-mono text-muted">{c.discover.episodes}</td>
+                    <td className={`px-4 py-1.5 ${c.verdict === "passed" ? "text-up" : "text-muted"}`}>{c.verdict}{c.direction && c.verdict === "passed" ? ` (${c.direction})` : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
+      <div className="space-y-1 border-t border-border px-4 py-3 text-xs text-muted">
+        {historyResults.skipped.map((x) => (
+          <p key={x.question}>Not run again: {x.question.toLowerCase()}. {x.why}</p>
+        ))}
+        <p>{String(historyResults.extremes.heldOutNote ?? "")} Falls of 10% or more from a high happened {historyResults.extremes.cells.find((c) => c.id === "DD10-5")?.discover.episodes ?? "–"} times before 2006, too few to judge by this bar. The events cluster in a few turbulent years, so "Events" counts separate episodes, not sessions.</p>
+      </div>
+    </section>
   );
 }
