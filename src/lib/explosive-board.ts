@@ -267,6 +267,8 @@ export type BarRead = {
   radar: RadarRow | null;
   /** The squeeze watch's chart parts (squeeze.ts; display only, never used by the board's lists). */
   sq?: SqueezeChart;
+  /** Explosive round 4's bar features at the last bar (explosive4.ts stockBarFeatures; scored by explosive4.server.ts). */
+  x4?: number[] | null;
 };
 
 /** Chart parts of the squeeze setup (2026-12-07-squeeze-setup-history) and the shorts' VWAP scenarios. */

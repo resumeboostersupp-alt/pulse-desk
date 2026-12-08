@@ -1135,6 +1135,24 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-08-m4-vol-forecast-history": models4Test("vol", "Whether boosted trees on top of the standard volatility model forecast the next month's swing size better"),
   "2026-12-08-m4-direction-once-history": models4Test("dir", "Whether a simple learned model tells next week's direction for SPY well enough to beat holding it after costs"),
   "2026-12-08-squeeze-v3-forward": { file: null, exportName: null, fields: [], name: "Whether squeeze-v3's frozen which-way chance holds on live stocks", read: async () => ({ registerId: "2026-12-08-squeeze-v3-forward", verdict: "not yet run", said: "Written down in advance. Rows are written from the first session after the history file is scored and the squeeze view carries v3's parts; graded 10 sessions later and judged at 300 big movers or on 2027-12-31." }) },
+  // Explosive round 4 (2026-12-08): a calibrated chance of a big move either way, per asset class, and how it compares
+  // with the options market's implied chance. Written down before any of these features' outcomes were computed.
+  "2026-12-08-explosive4-stocks-history": e4History("2026-12-08-explosive4-stocks-history", "explosive4Stocks", "Whether a calibrated chance of a 25% move either way within 10 sessions beats the base rate and the current explosive score (stocks)"),
+  "2026-12-08-explosive4-assets-history": e4History("2026-12-08-explosive4-assets-history", "explosive4Assets", "Whether a calibrated chance of a 2-sigma move either way within 10 days beats the base rate and the explosive-v3 flags (coins; futures)"),
+  "2026-12-08-explosive4-coins-vs-implied-history": {
+    file: "src/lib/explosive4-results.ts",
+    exportName: "explosive4CoinsImplied",
+    name: "Whether Bitcoin and Ether move big more often than options imply on days our chance is well above the implied one",
+    fields: ["registerId", "status", "verdict", "headline", "answer"],
+    read: async () => {
+      const r = (await import("./explosive4-results.ts")).explosive4CoinsImplied;
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
+      if (!["passed", "did not pass", "too few to tell"].includes(r.verdict)) throw new Error(`explosive4 implied verdict "${String(r.verdict)}" is not one of the script's words`);
+      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: words(r.headline, r.answer) };
+    },
+  },
+  "2026-12-08-explosive4-forward": { file: null, exportName: null, fields: [], name: "Whether the frozen explosive4 chances beat the base rates on live stocks, coins and futures", read: async () => ({ registerId: "2026-12-08-explosive4-forward", verdict: "not yet run", said: "Written down in advance. Rows are written after each close from the first session after the history files are scored; graded 10 sessions later; judged per group at 60 sessions and 3,000 (stocks) or 1,000 (coins, futures) graded rows, or on 2027-12-31." }) },
+  "2026-12-08-explosive4-implied-forward": { file: null, exportName: null, fields: [], name: "Whether stocks and coins whose chance is well above the options-implied one move big more often than implied (forward)", read: async () => ({ registerId: "2026-12-08-explosive4-implied-forward", verdict: "not yet run", said: "Written down in advance. Rows with an implied chance are written with the explosive4 record; judged at 300 graded rows with 60 plays over 40 sessions, or on 2027-12-31." }) },
   // Betsvalue 2026-12-08: two forward tests written down before any of their data existed. The bets tabs' event cards
   // read their running state from the database (src/lib/bet-value.server.ts); the ledger says "running" until judged.
   "2026-12-08-favourite-longshot-bands-forward": { file: null, exportName: null, fields: [], name: "Whether buying a side in some exchange, subject and price band at the ask pays after the fee (favourite-longshot lean, forward)", read: async () => ({ registerId: "2026-12-08-favourite-longshot-bands-forward", verdict: "running", said: "A forward record that fills over time in the site's store: the daily marks written from 2026-12-09, scored at settlement in 84 cells (exchange x subject x price band of the side bought) after the taker fee. Judged once on 2027-06-30; nothing has been judged yet." }) },
@@ -1346,6 +1364,26 @@ function modelUpgrade(part: "bigMove" | "boost" | "regime", name: string): Ledge
         return { registerId: r.registerId, verdict: "passed in part", said: r.headline, parts: partsOf(r.regimes.map((g) => ({ label: g.words, ok: g.verdict === "depends", verdict: g.verdict }))) };
       }
       return { registerId: r.registerId, verdict: v as Verdict, said: r.headline };
+    },
+  };
+}
+
+/** Explosive round 4's two history files share one shape: a group verdict per group (stocks; coins and futures). */
+function e4History(id: string, exportName: "explosive4Stocks" | "explosive4Assets", name: string): LedgerSource {
+  return {
+    file: "src/lib/explosive4-results.ts",
+    exportName,
+    name,
+    fields: ["registerId", "status", "verdict", "headline", "answer", "groups"],
+    read: async () => {
+      const r = (await import("./explosive4-results.ts"))[exportName];
+      if (r.status !== "scored") return { registerId: id, verdict: "not yet run", said: r.headline };
+      const known = ["passed", "passed in part", "did not pass", "void", "too few to tell"];
+      if (!known.includes(r.verdict)) throw new Error(`explosive4 verdict "${String(r.verdict)}" is not one of the script's words`);
+      for (const g of r.groups) if (!known.includes(g.verdict)) throw new Error(`explosive4 ${g.group} verdict "${String(g.verdict)}" is not one of the script's words`);
+      if (r.verdict === "void" || r.verdict === "too few to tell") return { registerId: id, verdict: r.verdict, said: words(r.headline, r.answer) };
+      const parts = r.verdict === "passed in part" && r.groups.length > 1 ? partsOf(r.groups.map((g) => ({ label: g.group, ok: g.verdict === "passed", verdict: g.verdict }))) : null;
+      return { registerId: id, verdict: r.verdict as Verdict, said: words(r.headline, r.answer), parts };
     },
   };
 }

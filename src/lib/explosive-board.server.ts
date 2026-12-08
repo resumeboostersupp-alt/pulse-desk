@@ -34,6 +34,7 @@ import { addDays, lastClosedSession, nextSession } from "./nyse-calendar.ts";
 import { afterClose, SETTLE_MINUTES } from "./collector-rules.ts";
 import { cashPile } from "./cash-pile.ts";
 import { listingMarkets } from "./explosive-board.ts";
+import { stockBarFeatures } from "./explosive4.ts";
 import { loadReported } from "./financials-fresh.server.ts";
 import { newerReported, reportedOf, type Reported } from "./financials-fresh.ts";
 import { figuresFor, growthCoverage, nasdaqJson, nasdaqStop, noteNasdaqRefusal, NasdaqRefused } from "./growth-any.server.ts";
@@ -629,6 +630,14 @@ export async function collectExplosiveBoard(sql: Sql, opts: { now?: Date; budget
           const bars = json ? parseYahooBars(json, "equity", stage.day) : null;
           const si = short.get(s);
           const read = bars ? barRead(s, names.get(s) ?? s, bars, stage.day, { growth: null, daysToCover: si?.daysToCover ?? null, shortShare: null, shortDate: si?.date ?? null }) : null;
+          if (read && bars) {
+            // Explosive round 4: the bar features of the same chart (no extra request); a failure leaves them out.
+            try {
+              read.x4 = stockBarFeatures({ o: bars.open, h: bars.high, l: bars.low, c: bars.close, v: bars.volume }, bars.close.length - 1);
+            } catch {
+              read.x4 = null;
+            }
+          }
           if (read) stage.bars[s] = read;
           else stage.failed.push(s);
         } catch (e) {

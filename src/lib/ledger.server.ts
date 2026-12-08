@@ -1207,6 +1207,12 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // Squeeze-v3's forward record (2026-12-08-squeeze-v3-forward), written by "squeeze watch" from 2026-12-09 once its
     // history file is scored; graded 10 sessions later (up 25% / down 25% / which first) through the same Yahoo reader.
     "grade squeeze v3": async (until) => (await import("@/lib/squeeze.server")).gradeSqueezeV3(sql, { budgetMs: Math.max(0, Math.min(10_000, until - Date.now())) }),
+    // Explosive round 4 (explosive4.server.ts, 2026-12-08): the "Most likely to move big" lists, from the store only
+    // (the board's charts, the breakout collector's coin and futures bars, FINRA, catalysts, option chains, DVOL);
+    // writes the forward record 2026-12-08-explosive4-forward once per group and session; graded 10 sessions/bars
+    // later through the board's Yahoo spark reader, one record a run.
+    explosive4: async () => (await import("@/lib/explosive4.server")).collectExplosive4(sql),
+    "grade explosive4": async (until) => (await import("@/lib/explosive4.server")).gradeExplosive4(sql, { budgetMs: Math.max(0, Math.min(12_000, until - Date.now() - 2_000)) }),
     // The drivers ensemble's forward record (drivers.server.ts, register 2026-12-07-drivers-ensemble-forward): from the
     // store only, after the board; graded 5 sessions later through the Explosive board's Yahoo spark reader.
     "drivers record": async () => (await import("@/lib/drivers.server")).collectDriversRecord(sql),

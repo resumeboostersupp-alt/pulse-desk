@@ -219,6 +219,9 @@ const ExplosiveBoard = lazy(() => import("@/components/explosive-board").then((m
 const ExplosiveAssets = lazy(() => import("@/components/explosive-assets").then((m) => ({ default: m.ExplosiveAssets })));
 const ExplosiveV3 = lazy(() => import("@/components/explosive-v3").then((m) => ({ default: m.ExplosiveV3 })));
 const ExplosiveV2 = lazy(() => import("@/components/explosive-v2").then((m) => ({ default: m.ExplosiveV2 })));
+// Explosive round 4 (2026-12-08): the ranked "Most likely to move big" lists and the market page's line.
+const BigMoveList = lazy(() => import("@/components/explosive4").then((m) => ({ default: m.BigMoveList })));
+const BigMoveLine = lazy(() => import("@/components/explosive4").then((m) => ({ default: m.BigMoveLine })));
 // The "Signals firing" strip (signals2, 2026-12-08): every tab that lists markets, and the stock page.
 const SignalsStrip = lazy(() => import("@/components/signals-strip").then((m) => ({ default: m.SignalsStrip })));
 const SqueezeWatch = lazy(() => import("@/components/squeeze-watch").then((m) => ({ default: m.SqueezeWatch })));
@@ -1350,6 +1353,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "equity", id: "sweep2", title: "More stock readings", span: 6, node: <StocksSweep2Card /> },
       { tab: "equity", id: "directory", title: "Every US-listed stock, ADR and fund", cap: true, node: <ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} /> },
       { tab: "equity", id: "finra", title: "Dark-pool volume by stock (FINRA)", cap: true, node: <FinraOtcWeekly /> },
+      { tab: "crypto", id: "bigmove", title: "Coins most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Coins most likely to move big" rows={8} />}><BigMoveList groups={["coins"]} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "crypto", id: "mood", title: "Crypto mood and fund flows", span: 6, node: <CryptoMood /> },
       { tab: "crypto", id: "btc", title: "Bitcoin, this 15 minutes", span: 6, node: <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} /> },
       { tab: "crypto", id: "glance", title: "Crypto developer activity at a glance", node: (<>
@@ -1369,6 +1373,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <div className="space-y-4"><BitcoinNetwork /><CryptoDerivatives /><CryptoSweepCard /></div>
         </Fold>
       ) },
+      { tab: "futures", id: "bigmove", title: "Futures most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Futures most likely to move big" rows={8} />}><BigMoveList groups={["futures"]} classes={["commodity", "index", "rates"]} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "futures", id: "context", title: "Futures in context", node: <FuturesExtra board={board} onOpen={openBoardId} /> },
       { tab: "futures", id: "macro", title: "Futures and the economy", node: <FuturesMacro board={board} /> },
       { tab: "futures", id: "sweep2", title: "More futures readings", node: <FuturesSweep2Card /> },
@@ -1377,9 +1382,12 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           <div className="space-y-4"><CropProgress /><FuturesSweepCard /></div>
         </Fold>
       ) },
+      { tab: "fx", id: "bigmove", title: "Currencies most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Currencies most likely to move big" rows={8} />}><BigMoveList groups={["futures"]} classes={["currency"]} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "commodities", id: "bigmove", title: "Commodities most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Commodities most likely to move big" rows={8} />}><BigMoveList groups={["futures"]} classes={["commodity"]} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "fx", id: "context", title: "Currencies in context", node: <FxExtra board={board} onOpen={openBoardId} /> },
       { tab: "fx", id: "sweep2", title: "More currency readings", span: 6, node: <FxSweep2Card /> },
       { tab: "fx", id: "sweep", title: "Central banks and carry", span: 6, node: <FxSweepCard /> },
+      { tab: "exploder", id: "bigmove", title: "Most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Most likely to move big" rows={8} />}><BigMoveList onOpenStock={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "assets", title: "Coins and other assets: going up or down?", cap: true, node: <Suspense fallback={<PartLoading name="Coins and other assets: going up or down?" />}><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
       { tab: "exploder", id: "week", title: "This week's stock list", cap: true, node: <Suspense fallback={<PartLoading name="This week's stock list" rows={8} />}><ExplosiveV2 onOpen={openBreakout} /></Suspense> },
       { tab: "exploder", id: "board", title: "Explosive stocks & assets", cap: true, node: <Suspense fallback={<PartLoading name="Explosive stocks & assets" rows={8} />}><ExplosiveBoard onOpen={openBreakout} /></Suspense> },
@@ -1397,6 +1405,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
       { tab: "exploder", id: "trials", title: "Late-stage drug trials finishing soon", cap: true, node: <TrialsSweep2Card /> },
       // Under $10: the lists themselves are never capped or shortened (owner); the cards under them can be.
       { tab: "cheap", id: "lists", title: "Under $10 lists", node: <CheapStocks afterGrowth={<BackdropStrip />} /> },
+      { tab: "cheap", id: "bigmove", title: "Under $10: most likely to move big", cap: true, node: <Suspense fallback={<PartLoading name="Under $10: most likely to move big" rows={8} />}><BigMoveList groups={["stocks"]} band="under10" onOpenStock={openBreakout} /></Suspense> },
       { tab: "cheap", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense> },
       { tab: "cheap", id: "squeeze", title: "Short squeeze watch", cap: true, node: <Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense> },
       { tab: "cheap", id: "sweep", title: "More readings on cheap stocks", span: 6, node: <CheapSweepCard /> },
@@ -1687,7 +1696,10 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             <CryptoDevTable />
           </section>
         ) : tab === "commodities" ? (
-          <Commodities />
+          <>
+            <DeskGrid tab="commodities">{cardsOf("commodities")}</DeskGrid>
+            <Commodities />
+          </>
         ) : tab === "strategic" ? (
           <StrategicMaterials />
         ) : tab === "events" ? (
@@ -2051,6 +2063,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                               onGo={(to) => setTab(to)}
                             />
                           </div>
+                          <div className="mb-4 empty:hidden"><Suspense fallback={null}><BigMoveLine id={selected.id} /></Suspense></div>
                           {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
                           {status && (
                             <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">

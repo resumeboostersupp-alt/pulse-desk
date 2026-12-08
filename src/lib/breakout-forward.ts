@@ -21,6 +21,7 @@
 import { RULES, RULE, finishDay, growthOf, lastFire, outcomeAfter, rankDay, readDay, sharpBar, OUTCOME, type AssetKind, type BreakoutBars, type DayRaw, type Growth, type RuleId, type RuleRead, type Stage } from "./breakout-rules.ts";
 import { compareMonths, emptyCell, mulberry32, quantile, type Compare, type MonthCell } from "./breakout-stats.ts";
 import type { AssetReading } from "./explosive-v3.ts";
+import type { AssetE4 } from "./explosive4.ts";
 
 export const FORWARD_ID = "2026-12-05-breakout-rules-forward";
 export const FIRST_DAY = "2026-12-07";
@@ -61,6 +62,8 @@ export type MarketRead = {
   swing: number | null;
   /** Coins and futures only: explosive round 3's readings at the last bar (src/lib/explosive-v3.ts; display only). */
   x3?: AssetReading | null;
+  /** Coins and futures only: explosive round 4's vector at the last bar (src/lib/explosive4.ts; scored by explosive4.server.ts). */
+  x4?: (AssetE4 & { yahoo: string }) | null;
 };
 
 /** What the page shows for one market. */

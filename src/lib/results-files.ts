@@ -30,6 +30,7 @@ export const RESULTS_FILES: Record<string, () => Promise<Record<string, unknown>
   "src/lib/entry-spread-results.ts": () => import("./entry-spread-results.ts"),
   "src/lib/exploder-exits-results.ts": () => import("./exploder-exits-results.ts"),
   "src/lib/exploder-results.ts": () => import("./exploder-results.ts"),
+  "src/lib/explosive4-results.ts": () => import("./explosive4-results.ts"),
   "src/lib/field-coherence-results.ts": () => import("./field-coherence-results.ts"),
   "src/lib/flip-chance-results.ts": () => import("./flip-chance-results.ts"),
   "src/lib/flip-recal-results.ts": () => import("./flip-recal-results.ts"),

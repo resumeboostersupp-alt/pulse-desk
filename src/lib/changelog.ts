@@ -9,6 +9,17 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Most likely to move big: a tested chance of a 25% move for stocks, a ranking for coins and futures",
+    changes: [
+      { kind: "model", text: "New on Explosive (and Under $10, Crypto, Futures, Currencies, Commodities): \"Most likely to move big\", one list per kind of market, ranked by the chance of a big move either way within 10 sessions. Each row gives the next dated catalyst where there is one, the three biggest reasons in plain words, and the options market's price for the same move where we read one. It says \"either way\": no direction test was run, so it never says up or down." },
+      { kind: "model", text: "Stocks passed their test: on 18 held-out months (June 2025 to November 2026, 113,145 stock-dates), the chance of a 25% move in 10 sessions beat the base rate, the current explosive score and recent swings alone, and it was well calibrated (it said 5.0% on average; 5.0% happened). The top tenth moved 25% 23% of the time, against 5% for all stocks. So stocks show the chance as a number." },
+      { kind: "model", text: "Coins and futures did not pass: their chance of a two-sized move was no better than the base rate on held-out months, so those lists show the order only, marked \"failed its test\", with no number. Our coin chance against Deribit's implied volatility (Bitcoin and Ether) did not pass either; that comparison is shown as context." },
+      { kind: "fix", text: "The stocks test was run twice on the same rules. The first run's fitting step ran away (every stock got the same 0.1%), so it measured a bug; the fix keeps the registered model and the result shown is the second run. A record of every list starts on 9 December and is graded 10 sessions later, so the forward result will show whether the pass holds." },
+      { kind: "feature", text: "Market pages: a line under the signals says where the market sits on its big-move list, with its catalyst and reasons." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "A dashboard layout: figures at a glance, cards you can arrange, My desk and a tabbed market page",
     changes: [
       { kind: "feature", text: "Stock prices, Crypto, Futures and Currencies open with a row of figures at a glance: two or three yardsticks with today's sparkline, how many names are up and down, the middle move and the biggest move each way, with the time they were read. Worked out from the prices the page already shows; nothing new is read and nothing is a forecast." },
