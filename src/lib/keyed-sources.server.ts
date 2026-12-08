@@ -1,14 +1,15 @@
-// Loaders for the four free-key sources (see outside/keyed-sources.ts). Each is switched off, with no request and no
+// Loaders for the three free-key sources (see outside/keyed-sources.ts), plus Census economic indicators and USDA crop
+// progress, which need no key since 2026-12-08 (below). Each keyed one is switched off, with no request and no
 // database read, until its variable is set; then it reads through the kv store like every other feed, with a day's
 // pause after a refusal. Keys travel only inside the server's own request and are never stored, logged or returned.
 // FINRA's OTC weekly summary, once built here behind a credential, is read keyless since 2026-12-07
 // (outside/finra-ats.ts). Context only; none of it is used in any score.
 import { keyOffText, loadFeed, safeFeed, type FeedDeps, type FeedView } from "./feed-cache.server.ts";
 import {
-  CENSUS_SERIES, CFBD_API, KEY_SIGNUP, NASS_CROPS,
-  cfbdSeason, censusUrl, nassUrl, parseCensusTable, parseCfbdLines, parseCfbdRankings,
-  parseNassCrop, parseTmdbList, pickCfbdWeek, readSecret, tmdbRequest,
-  type CensusRead, type CfbdGame, type CfbdRank, type CfbdWeek, type CropRead, type Film,
+  CFBD_API, KEY_SIGNUP,
+  cfbdSeason, parseCfbdLines, parseCfbdRankings,
+  parseTmdbList, pickCfbdWeek, readSecret, tmdbRequest,
+  type CfbdGame, type CfbdRank, type CfbdWeek, type Film,
 } from "./outside/keyed-sources.ts";
 import {
   AVG_WEEKS, FINRA_MAX_PAGES, FINRA_PAGE_LIMIT, FINRA_WEEKLY_URL, TIER_WORDS, buildTier, candidateWeeks, pageBody, parsePage, parseProbe,
@@ -16,40 +17,48 @@ import {
   type FinraAtsStore, type FinraRaw, type FinraRow, type Kind, type StoredWeek, type SymbolWeeks, type Tier, type TierStore, type WeekInfo,
 } from "./outside/finra-ats.ts";
 import { addDays } from "./nyse-calendar.ts";
+import { CENSUS_PROGRAMS, CENSUS_SERIES, CENSUS_ZIP_URL, censusSeries, parseCensusCsv, type CensusRead, type CensusTable } from "./outside/census-currentdata.ts";
+import { CROP_PROGRESS_PAGE, latestCropProgressTxt, parseCropProgress, type CropRead } from "./outside/esmis-crop-progress.ts";
+import { unzipEntry } from "./zip-entry.ts";
+
+export type { CensusRead } from "./outside/census-currentdata.ts";
+export type { CropRead } from "./outside/esmis-crop-progress.ts";
 
 const HOUR = 3600_000;
 export type KeyedDeps = FeedDeps & { env?: Record<string, string | undefined> };
 
-export function loadCensusIndicators(deps: KeyedDeps = {}): Promise<FeedView<CensusRead[]>> {
-  const key = readSecret("CENSUS_API_KEY", deps.env);
-  const year = new Date(deps.now ?? Date.now()).getUTCFullYear() - 1;
+// Census economic indicators and USDA crop progress need no key (2026-12-08): they read public downloads, so they are
+// never switched off. Both live here because the panels and server functions for the free-key sources serve them too.
+
+/** Census Bureau: the "Download all data" zip of each report (MARTS, RESCONST, RESSALES), one at a time, every 12 hours. */
+export function loadCensusIndicators(deps: FeedDeps = {}): Promise<FeedView<CensusRead[]>> {
   return loadFeed<CensusRead[]>({
-    key: "feed:census-eits", source: "US Census Bureau", refreshMs: 12 * HOUR, off: key ? null : keyOffText(["CENSUS_API_KEY"], KEY_SIGNUP.CENSUS_API_KEY),
+    key: "feed:census-currentdata", source: "US Census Bureau", refreshMs: 12 * HOUR, budgetMs: 20000, timeoutMs: 10000,
     read: async (get) => {
-      const out: CensusRead[] = [];
-      for (const s of CENSUS_SERIES) {
-        const r = parseCensusTable(await get(censusUrl(s.program, year, key as string)), s);
-        if (r) out.push(r);
+      const tables = new Map<string, CensusTable | null>();
+      for (const program of CENSUS_PROGRAMS) {
+        const zip = await get(CENSUS_ZIP_URL(program), { as: "bytes" });
+        const csv = zip instanceof Uint8Array ? unzipEntry(zip, `${program}-mf.csv`) : null;
+        tables.set(program, csv ? parseCensusCsv(new TextDecoder("utf-8").decode(csv)) : null);
       }
+      const out = CENSUS_SERIES.map((s) => censusSeries(tables.get(s.program) ?? null, s)).filter((r): r is CensusRead => r != null);
       return out.length ? out : null;
     },
   }, deps);
 }
 
-export function loadCropProgress(deps: KeyedDeps = {}): Promise<FeedView<CropRead[]>> {
-  const key = readSecret("NASS_API_KEY", deps.env);
-  const year = new Date(deps.now ?? Date.now()).getUTCFullYear();
+/**
+ * USDA NASS Crop Progress from ESMIS: the publication page, then the newest release's text file. Two requests every 12
+ * hours. Kept as one row per crop under the key the keyed reader had (feed:nass-crops), which the explosive board's
+ * grain rows already read; each row carries its report's release date, file and end-of-season note.
+ */
+export function loadCropProgress(deps: FeedDeps = {}): Promise<FeedView<CropRead[]>> {
   return loadFeed<CropRead[]>({
-    key: "feed:nass-crops", source: "USDA NASS", refreshMs: 12 * HOUR, off: key ? null : keyOffText(["NASS_API_KEY"], KEY_SIGNUP.NASS_API_KEY),
+    key: "feed:nass-crops", source: "USDA NASS Crop Progress", refreshMs: 12 * HOUR, budgetMs: 15000,
     read: async (get) => {
-      const out: CropRead[] = [];
-      for (const c of NASS_CROPS) {
-        const cond = await get(nassUrl(c.commodity, "CONDITION", year, key as string, c.classDesc));
-        const prog = await get(nassUrl(c.commodity, "PROGRESS", year, key as string, c.classDesc));
-        const r = parseNassCrop(c.label, cond, prog);
-        if (r) out.push(r);
-      }
-      return out.length ? out : null;
+      const latest = latestCropProgressTxt(await get(CROP_PROGRESS_PAGE, { as: "text" }));
+      if (!latest) return null;
+      return parseCropProgress(await get(latest.url, { as: "text" }), latest.url)?.crops ?? null;
     },
   }, deps);
 }
@@ -193,7 +202,7 @@ export type KeyedName = keyof KeyedSources;
 const LOADERS: { [K in KeyedName]: (d: KeyedDeps) => Promise<KeyedSources[K]> } = {
   census: loadCensusIndicators, crops: loadCropProgress, films: loadFilms, football: loadCollegeFootball, finra: loadFinraOtc,
 };
-const NAMES: Record<KeyedName, string> = { census: "US Census Bureau", crops: "USDA NASS", films: "TMDB", football: "CollegeFootballData", finra: "FINRA" };
+const NAMES: Record<KeyedName, string> = { census: "US Census Bureau", crops: "USDA NASS Crop Progress", films: "TMDB", football: "CollegeFootballData", finra: "FINRA" };
 
 /** One keyed source by name. */
 export function loadKeyed<K extends KeyedName>(name: K, deps: KeyedDeps = {}): Promise<KeyedSources[K]> {

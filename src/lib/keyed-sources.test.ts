@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeFetch, memory, status } from "./__fixtures__/free-feeds/kit.ts";
-import { loadCensusIndicators, loadCollegeFootball, loadCropProgress, loadFilms, loadKeyed } from "./keyed-sources.server.ts";
+import { loadCollegeFootball, loadFilms, loadKeyed } from "./keyed-sources.server.ts";
 import {
-  CENSUS_SERIES, NASS_NOTICE, TMDB_NOTICE, cfbdSeason, parseCensusTable, parseCfbdLines, parseCfbdRankings, parseNassCrop,
+  TMDB_NOTICE, cfbdSeason, parseCfbdLines, parseCfbdRankings,
   parseTmdbList, pickCfbdWeek, readSecret, tmdbRequest,
 } from "./outside/keyed-sources.ts";
 
@@ -13,70 +13,17 @@ const KEY = "abcdef0123456789abcdef0123456789";
 test("every free-key source is switched off without its key: no request, and it says what to set and where to sign up (FINRA is keyless now: finra-ats.test.ts)", async () => {
   const ff = fakeFetch([[/./, {}]]);
   const deps = { fetch: ff.fetch, now: NOW, env: {} };
-  const census = await loadCensusIndicators(deps);
-  const crops = await loadCropProgress(deps);
   const films = await loadFilms(deps);
   const football = await loadCollegeFootball(deps);
   assert.equal(ff.calls.length, 0);
-  assert.equal(census.off, "Set CENSUS_API_KEY in Vercel to switch this on (free sign-up at api.census.gov/data/key_signup.html).");
-  assert.match(crops.off!, /^Set NASS_API_KEY in Vercel .*quickstats\.nass\.usda\.gov\/api/);
   assert.match(films.off!, /^Set TMDB_API_KEY in Vercel .*themoviedb\.org/);
   assert.match(football.off!, /^Set CFBD_API_KEY in Vercel .*collegefootballdata\.com\/key/);
-  for (const v of [census, crops, films, football]) assert.deepEqual([v.data, v.readAt, v.note], [null, null, null]);
+  for (const v of [films, football]) assert.deepEqual([v.data, v.readAt, v.note], [null, null, null]);
   assert.equal(readSecret("X", { X: "short" }), null);
   assert.equal(readSecret("X", { X: "has space in it" }), null);
   assert.equal(readSecret("X", { X: `  ${KEY} ` }), KEY);
   assert.equal((await loadKeyed("films", deps)).off !== null, true);
-  assert.match(NASS_NOTICE, /not endorsed or certified by NASS/);
   assert.match(TMDB_NOTICE, /not endorsed or certified by TMDB/);
-});
-
-test("Census EITS: header-led table, one seasonally adjusted series, month and year changes; loader keeps the key out of the result", async () => {
-  const table = [
-    ["cell_value", "data_type_code", "category_code", "seasonally_adj", "time_slot_id", "time", "us"],
-    ["700000", "SM", "44X72", "yes", "0", "2025-10", "1"],
-    ["720000", "SM", "44X72", "yes", "0", "2026-09", "1"],
-    ["727200", "SM", "44X72", "yes", "0", "2026-10", "1"],
-    ["999999", "SM", "44X72", "no", "0", "2026-10", "1"],
-    ["1.1", "MPCSM", "44X72", "yes", "0", "2026-10", "1"],
-  ];
-  const r = parseCensusTable(table, CENSUS_SERIES[0])!;
-  assert.deepEqual(r.latest, { month: "2026-10", value: 727200 });
-  assert.ok(Math.abs((r.change as number) - 0.01) < 1e-12);
-  assert.ok(Math.abs((r.yearChange as number) - (727200 / 700000 - 1)) < 1e-12);
-  assert.equal(parseCensusTable([["x"]], CENSUS_SERIES[0]), null);
-  assert.equal(parseCensusTable({ error: "key" }, CENSUS_SERIES[0]), null);
-
-  const sql = await memory();
-  const ff = fakeFetch([[/eits\/marts/, table], [/eits\//, status(204)]]);
-  const v = await loadCensusIndicators({ sql, fetch: ff.fetch, now: NOW, env: { CENSUS_API_KEY: KEY } });
-  assert.equal(ff.calls.length, 3);
-  assert.ok(ff.calls.every((c) => c.url.startsWith("https://api.census.gov/data/timeseries/eits/") && c.url.includes("time=from+2025")));
-  assert.equal(v.data!.length, 1);
-  assert.ok(!JSON.stringify(v).includes(KEY), "the key never comes back");
-  const stored = await (sql as unknown as (s: TemplateStringsArray) => Promise<Array<{ value: unknown }>>)`select value from kv`;
-  assert.ok(!JSON.stringify(stored).includes(KEY), "the key is never stored");
-});
-
-test("NASS crop progress: good+excellent and progress stages from the latest week; refusal pauses", async () => {
-  const cond = { data: [
-    { week_ending: "2026-11-23", unit_desc: "PCT EXCELLENT", Value: "10" }, { week_ending: "2026-11-23", unit_desc: "PCT GOOD", Value: "50" },
-    { week_ending: "2026-11-30", unit_desc: "PCT EXCELLENT", Value: "12" }, { week_ending: "2026-11-30", unit_desc: "PCT GOOD", Value: "51" },
-    { week_ending: "2026-11-30", unit_desc: "PCT POOR", Value: "5" }, { week_ending: "2026-11-30", unit_desc: "PCT VERY POOR", Value: "2" },
-  ] };
-  const prog = { data: [{ week_ending: "2026-11-30", unit_desc: "PCT HARVESTED", Value: "97" }, { week_ending: "2026-11-23", unit_desc: "PCT HARVESTED", Value: "93" }] };
-  const r = parseNassCrop("Corn", cond, prog)!;
-  assert.deepEqual([r.weekEnding, r.goodExcellent, r.poorVeryPoor, r.progressWeek], ["2026-11-30", 63, 7, "2026-11-30"]);
-  assert.deepEqual(r.progress, [{ stage: "harvested", pct: 97 }]);
-  assert.equal(parseNassCrop("Corn", { error: ["no data"] }, null), null);
-
-  const sql = await memory();
-  const ff = fakeFetch([[/CONDITION/, cond], [/PROGRESS/, status(429)]]);
-  const v = await loadCropProgress({ sql, fetch: ff.fetch, now: NOW, env: { NASS_API_KEY: KEY } });
-  assert.equal(ff.calls.length, 2);
-  assert.match(v.note!, /USDA NASS turned a request down/);
-  await loadCropProgress({ sql, fetch: ff.fetch, now: NOW + 3600_000, env: { NASS_API_KEY: KEY } });
-  assert.equal(ff.calls.length, 2);
 });
 
 test("TMDB: v3 key in the query, v4 token as a Bearer header; lists by popularity", async () => {

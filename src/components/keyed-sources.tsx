@@ -1,10 +1,13 @@
 import { useServerFn } from "@tanstack/react-start";
-import { FeedBlock, Panel, Table, day, num, pct, tone, useFeed, when } from "@/components/feed-panel";
+import { FeedBlock, Panel, Table, day, num, pct, useFeed, when } from "@/components/feed-panel";
 import { loadCensusView, loadCropsView, loadFilmsView, loadFinraOtcView, loadFootballView } from "@/lib/keyed-sources.functions";
-import { BUILT_FROM_DOCS, FINRA_NOTICE, NASS_NOTICE, TMDB_NOTICE } from "@/lib/outside/keyed-sources";
+import { BUILT_FROM_DOCS, FINRA_NOTICE, TMDB_NOTICE } from "@/lib/outside/keyed-sources";
+import { CENSUS_PAGE } from "@/lib/outside/census-currentdata";
+import { CROPS, CROP_CREDIT, CROP_PROGRESS_PAGE, type CropStage } from "@/lib/outside/esmis-crop-progress";
 
-// Four free-key sources and FINRA (keyless since 2026-12-07), one small panel each so each can sit on its own tab. Each says how to switch it on when its
-// key is not set, and is marked as built from the provider's documentation until a first read succeeds.
+// Three free-key sources and FINRA (keyless since 2026-12-07), one small panel each so each can sit on its own tab. Each
+// keyed one says how to switch it on when its key is not set, and is marked as built from the provider's documentation
+// until a first read succeeds. Census indicators and USDA crop progress need no key (public downloads since 2026-12-08).
 
 const docsNote = (readAt: string | null | undefined, off: string | null | undefined) => (!readAt && !off ? <p className="mt-1 text-xs text-muted">{BUILT_FROM_DOCS}</p> : null);
 const month = (m: string | null | undefined) => {
@@ -13,37 +16,65 @@ const month = (m: string | null | undefined) => {
 };
 const ml = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x > 0 ? "+" : ""}${x}`);
 
-/** Macro tab: retail sales, housing starts and new-home sales from the Census Bureau (CENSUS_API_KEY). */
+const pp = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x}%`);
+const stageRow = (p: CropStage) => `${p.stage} ${pp(p.pct)} (week before ${pp(p.prevWeek)}, last year ${pp(p.lastYear)}, 5-year average ${pp(p.avg5)})`;
+
+/** Macro tab: retail sales, housing starts, permits and new-home sales from the Census Bureau's public downloads (no key). */
 export function CensusIndicators() {
   const v = useFeed(useServerFn(loadCensusView), 30 * 60_000);
   return (
-    <Panel title="Census: retail sales and housing" intro="The latest monthly figures from the Census Bureau's economic indicators, seasonally adjusted, with the change on the month before and on a year earlier.">
-      <FeedBlock title="Economic indicators" feed={v} href="https://www.census.gov/economic-indicators/" extra={docsNote(v?.readAt, v?.off)}>
+    <Panel title="Census: retail sales and housing" intro="The latest monthly figures from the Census Bureau's economic indicators, seasonally adjusted, national, with the month before, the change on it and the change on a year earlier. Context only: these figures are in no score.">
+      <FeedBlock title="Economic indicators" feed={v} href={CENSUS_PAGE} extra={<p className="mt-1 text-xs text-muted">Read from the Census Bureau's public "Download all data" files for each report, every 12 hours. Figures are revised in later releases.</p>}>
         {(rows) => (
-          <Table
-            head={["Series", "Month", "Latest", "On the month before", "On a year earlier"]}
-            min={620}
-            rows={rows.map((r) => [`${r.label} (${r.unit})`, month(r.latest?.month), num(r.latest?.value), <span className={tone(r.change)}>{pct(r.change)}</span>, <span className={tone(r.yearChange)}>{pct(r.yearChange)}</span>])}
-          />
+          <>
+            <Table
+              head={["Series", "Month", "Latest", "Month before", "Change on the month", "Change on a year earlier", "Census data updated"]}
+              min={760}
+              rows={rows.map((r) => [`${r.label} (${r.unit})`, month(r.latest?.month), num(r.latest?.value), num(r.prior?.value), pct(r.change), pct(r.yearChange), day(r.updated)])}
+            />
+            {rows.some((r) => r.note) && <p className="mt-1 text-xs text-muted">{rows.filter((r) => r.note).map((r) => `${r.label}: ${r.note}`).join(" ")}</p>}
+          </>
         )}
       </FeedBlock>
     </Panel>
   );
 }
 
-/** Futures tab: national crop condition and progress from USDA NASS (NASS_API_KEY). */
+/** Futures and Commodities tabs: national crop condition and progress from USDA NASS's weekly Crop Progress report (no key). */
 export function CropProgress() {
   const v = useFeed(useServerFn(loadCropsView), 30 * 60_000);
   return (
-    <Panel title="Crop condition and progress (USDA)" intro="The latest weekly national crop ratings for corn, soybeans and winter wheat: the share rated good or excellent, the share rated poor or very poor, and how far planting or harvest has got.">
-      <FeedBlock title="Crop Progress report" feed={v} href="https://www.nass.usda.gov/Publications/National_Crop_Progress/" extra={<><p className="mt-1 text-xs text-muted">{NASS_NOTICE}</p>{docsNote(v?.readAt, v?.off)}</>}>
-        {(rows) => (
-          <Table
-            head={["Crop", "Week ending", "Good or excellent", "Poor or very poor", "Progress"]}
-            min={640}
-            rows={rows.map((r) => [r.crop, day(r.weekEnding), r.goodExcellent == null ? "–" : `${r.goodExcellent}%`, r.poorVeryPoor == null ? "–" : `${r.poorVeryPoor}%`, r.progress.length ? r.progress.map((p) => `${p.stage} ${p.pct}%`).join(", ") : "–"])}
-          />
-        )}
+    <Panel title="Crop condition and progress (USDA)" intro="The latest weekly national crop ratings for corn, soybeans and winter wheat: the share rated in each condition class, good or excellent against the week before and a year before, and how far planting, development or harvest has got against last year and the 5-year average. Context only: these figures are in no score.">
+      <FeedBlock title="Crop Progress report" feed={v} href={CROP_PROGRESS_PAGE} extra={<p className="mt-1 text-xs text-muted">{CROP_CREDIT}</p>}>
+        {(crops) => {
+          const d = { crops, released: crops[0]?.released ?? null, url: crops[0]?.reportUrl ?? null, seasonNote: crops[0]?.seasonNote ?? null, notIn: CROPS.map((c) => c.label as string).filter((l) => !crops.some((r) => r.crop === l)) };
+          return (
+          <>
+            <p className="text-sm">Released {day(d.released)}{d.url ? <> (<a href={d.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">text file</a>)</> : null}.{d.seasonNote ? ` This was the last weekly report of the season. ${d.seasonNote}` : ""}</p>
+            <Table
+              head={["Crop", "Week ending", "Very poor / poor / fair / good / excellent", "Good or excellent", "Week before", "Year before", "Poor or very poor"]}
+              min={760}
+              rows={d.crops.map((r) => [
+                r.crop,
+                day(r.weekEnding ?? r.progressWeek),
+                r.classes ? [r.classes.veryPoor, r.classes.poor, r.classes.fair, r.classes.good, r.classes.excellent].map(pp).join(" / ") : "No condition rating this week",
+                pp(r.goodExcellent),
+                pp(r.goodExcellentPrevWeek),
+                pp(r.goodExcellentYearAgo),
+                pp(r.poorVeryPoor),
+              ])}
+            />
+            {d.crops.some((r) => r.progress.length) && (
+              <ul className="mt-2 space-y-0.5 text-xs">
+                {d.crops.filter((r) => r.progress.length).map((r) => (
+                  <li key={r.crop}><span className="font-medium">{r.crop}:</span> {r.progress.map(stageRow).join("; ")}.</li>
+                ))}
+              </ul>
+            )}
+            {d.notIn.length > 0 && <p className="mt-1 text-xs text-muted">Not in this report (out of season): {d.notIn.join(", ")}.</p>}
+          </>
+          );
+        }}
       </FeedBlock>
     </Panel>
   );

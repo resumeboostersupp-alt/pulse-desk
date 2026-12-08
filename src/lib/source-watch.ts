@@ -375,7 +375,7 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:chicagofed": D4, "feed:commod-real-yields": D4, "feed:commod-season": D4, "feed:nyfed-swaps": D4,
   "feed:sweep-dts-taxes": D4, "feed:sweep3-fdic": D4, "feed:sweep-eia930": D4, "feed:sweep-regsho": D4, "feed:sweep-treasury-fx": D4,
   "feed:sweep2-interest": D4, "feed:sweep2-snow": D4, "feed:sweep2-trials": D4, "feed:sweep2-usaspending": D4,
-  "feed:sweep2-tele": D4, "feed:sweep2-fpi": D4, "feed:sweep-bls-extras": D4, "feed:census-eits": D4,
+  "feed:sweep2-tele": D4, "feed:sweep2-fpi": D4, "feed:sweep-bls-extras": D4, "feed:census-currentdata": D4,
   "feed:econ-calendar": D4, "feed:listed-directory": D4, "feed:votehub-polls": H72, "feed:cfbd": D4, "feed:tmdb-films": D4, "feed:nass-crops": D10,
   "feed:macro-tsy-curve": D4, "feed:macro-rate-usd": D4, "feed:macro-rate-chf": D4, "feed:macro-rate-nok": D4, "feed:macro-rate-sek": D4, "feed:macro-rate-aud": D4,
   // weekly releases

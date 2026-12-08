@@ -1,15 +1,10 @@
-// Four free sources that each need a free key the owner creates (a fifth, FINRA, is now read keyless). Each is SWITCHED OFF until its
+// Three free sources that each need a free key the owner creates (FINRA, once here, is now read keyless). Each is SWITCHED OFF until its
 // environment variable is set in Vercel; with no key nothing is requested. None of these hosts was contacted while
 // building (no key exists here), so every request and answer shape below is from the provider's documentation and is
 // marked "built from docs, not yet tried live" on the page until a first read succeeds.
 //
-//  1. Census Economic Indicators (EITS), api.census.gov/data/timeseries/eits/{program}, key CENSUS_API_KEY
-//     (free at api.census.gov/data/key_signup.html). Public domain. Answers a table as an array of arrays whose first
-//     row is the header. Read: advance retail sales (marts, 44X72 / SM), housing starts (resconst, STARTS / TOTAL)
-//     and new-home sales (ressales, SOLD / TOTAL), seasonally adjusted.
-//  2. USDA NASS Quick Stats, quickstats.nass.usda.gov/api/api_GET/, key NASS_API_KEY (free at
-//     quickstats.nass.usda.gov/api). National crop condition and progress for corn, soybeans and winter wheat.
-//     NASS requires the notice NASS_NOTICE on any page that shows the data.
+//  (Census economic indicators and USDA NASS crop progress were here; since 2026-12-08 they are read keyless from public
+//  downloads: outside/census-currentdata.ts and outside/esmis-crop-progress.ts.)
 //  3. TMDB, api.themoviedb.org/3/movie/{now_playing,upcoming}?region=US, key TMDB_API_KEY (free at
 //     themoviedb.org/settings/api; the v3 "API Key" or the v4 "API Read Access Token" both work). Non-commercial;
 //     TMDB requires the notice TMDB_NOTICE.
@@ -20,13 +15,10 @@
 import { ensureEnvAliases } from "./env-alias.ts";
 
 export const KEY_SIGNUP = {
-  CENSUS_API_KEY: "api.census.gov/data/key_signup.html",
-  NASS_API_KEY: "quickstats.nass.usda.gov/api",
   TMDB_API_KEY: "themoviedb.org/settings/api",
   CFBD_API_KEY: "collegefootballdata.com/key",
 } as const;
 
-export const NASS_NOTICE = "This product uses the NASS API but is not endorsed or certified by NASS.";
 export const TMDB_NOTICE = "This product uses the TMDB API but is not endorsed or certified by TMDB.";
 export { FINRA_NOTICE } from "./finra-ats.ts";
 export const BUILT_FROM_DOCS = "Built from the provider's documentation; not yet tried live.";
@@ -52,86 +44,6 @@ const n = (x: unknown): number | null => {
   return typeof v === "number" && Number.isFinite(v) && !(typeof x === "string" && x.trim() === "") ? v : null;
 };
 const s = (x: unknown): string | null => (typeof x === "string" && x.trim() ? x.trim() : null);
-
-// ---------------------------------------------------------------- 1. Census EITS
-
-export type CensusSeries = { id: string; label: string; unit: string; program: string; category: string; dataType: string };
-export const CENSUS_SERIES: CensusSeries[] = [
-  { id: "retail", label: "Retail and food services sales (advance)", unit: "$ millions a month", program: "marts", category: "44X72", dataType: "SM" },
-  { id: "starts", label: "Housing starts", unit: "thousand units a year", program: "resconst", category: "STARTS", dataType: "TOTAL" },
-  { id: "newhomes", label: "New single-family homes sold", unit: "thousand homes a year", program: "ressales", category: "SOLD", dataType: "TOTAL" },
-];
-export const censusUrl = (program: string, fromYear: number, key: string) =>
-  `https://api.census.gov/data/timeseries/eits/${program}?get=cell_value,data_type_code,category_code,seasonally_adj,time_slot_id&for=us:*&time=from+${fromYear}&key=${encodeURIComponent(key)}`;
-
-export type CensusPoint = { month: string; value: number };
-export type CensusRead = { id: string; label: string; unit: string; latest: CensusPoint | null; prior: CensusPoint | null; yearAgo: CensusPoint | null; change: number | null; yearChange: number | null };
-
-/** One EITS table, filtered to one series (seasonally adjusted), monthly, oldest first. Pure. */
-export function parseCensusTable(json: unknown, series: CensusSeries): CensusRead | null {
-  if (!Array.isArray(json) || json.length < 2 || !Array.isArray(json[0])) return null;
-  const head = (json[0] as unknown[]).map((h) => String(h));
-  const i = (k: string) => head.indexOf(k);
-  const [iv, idt, ic, isa, it] = [i("cell_value"), i("data_type_code"), i("category_code"), i("seasonally_adj"), i("time")];
-  if (iv < 0 || it < 0 || idt < 0 || ic < 0) return null;
-  const pts = new Map<string, number>();
-  for (const row of json.slice(1)) {
-    if (!Array.isArray(row)) continue;
-    if (row[idt] !== series.dataType || row[ic] !== series.category) continue;
-    if (isa >= 0 && String(row[isa]).toLowerCase() !== "yes") continue;
-    const month = String(row[it]);
-    const v = n(row[iv]);
-    if (!/^\d{4}-\d{2}$/.test(month) || v == null) continue;
-    pts.set(month, v);
-  }
-  const list = [...pts.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([month, value]) => ({ month, value }));
-  if (!list.length) return null;
-  const latest = list[list.length - 1];
-  const prior = list.length > 1 ? list[list.length - 2] : null;
-  const [y, m] = latest.month.split("-").map(Number);
-  const ya = list.find((p) => p.month === `${y - 1}-${String(m).padStart(2, "0")}`) ?? null;
-  return {
-    id: series.id, label: series.label, unit: series.unit, latest, prior, yearAgo: ya,
-    change: prior && prior.value ? latest.value / prior.value - 1 : null, yearChange: ya && ya.value ? latest.value / ya.value - 1 : null,
-  };
-}
-
-// ---------------------------------------------------------------- 2. NASS crop progress
-
-export const NASS_CROPS: Array<{ commodity: string; label: string; classDesc?: string }> = [
-  { commodity: "CORN", label: "Corn" },
-  { commodity: "SOYBEANS", label: "Soybeans" },
-  { commodity: "WHEAT", label: "Winter wheat", classDesc: "WINTER" },
-];
-export const nassUrl = (commodity: string, stat: "CONDITION" | "PROGRESS", year: number, key: string, classDesc?: string) => {
-  const p = new URLSearchParams({ key, source_desc: "SURVEY", sector_desc: "CROPS", commodity_desc: commodity, statisticcat_desc: stat, agg_level_desc: "NATIONAL", year: String(year), format: "JSON" });
-  if (classDesc) p.set("class_desc", classDesc);
-  return `https://quickstats.nass.usda.gov/api/api_GET/?${p.toString()}`;
-};
-
-export type CropRead = { crop: string; weekEnding: string | null; goodExcellent: number | null; poorVeryPoor: number | null; progress: Array<{ stage: string; pct: number }>; progressWeek: string | null };
-
-/** The latest week's condition (good + excellent, poor + very poor) and progress stages. Pure. */
-export function parseNassCrop(crop: string, condition: unknown, progress: unknown): CropRead | null {
-  const rows = (j: unknown) => {
-    const d = (j as { data?: unknown } | null)?.data;
-    return Array.isArray(d) ? (d as Array<Record<string, unknown>>).filter((r) => typeof r?.week_ending === "string" && n(r?.Value) != null) : [];
-  };
-  const c = rows(condition);
-  const p = rows(progress);
-  if (!c.length && !p.length) return null;
-  const latest = (list: Array<Record<string, unknown>>) => list.reduce<string | null>((m, r) => (!m || String(r.week_ending) > m ? String(r.week_ending) : m), null);
-  const cw = latest(c);
-  const cRows = c.filter((r) => r.week_ending === cw);
-  const pct = (unit: string) => n(cRows.find((r) => String(r.unit_desc).toUpperCase() === unit)?.Value);
-  const sum = (a: number | null, b: number | null) => (a == null || b == null ? null : a + b);
-  const pw = latest(p);
-  const stages = p.filter((r) => r.week_ending === pw).map((r) => ({ stage: String(r.unit_desc ?? "").replace(/^PCT\s+/i, "").toLowerCase(), pct: n(r.Value) as number })).filter((x) => x.stage);
-  return {
-    crop, weekEnding: cw, goodExcellent: sum(pct("PCT GOOD"), pct("PCT EXCELLENT")), poorVeryPoor: sum(pct("PCT POOR"), pct("PCT VERY POOR")),
-    progress: stages, progressWeek: pw,
-  };
-}
 
 // ---------------------------------------------------------------- 3. TMDB
 

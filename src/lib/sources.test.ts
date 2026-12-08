@@ -12,8 +12,6 @@ import { CONNECTIONS } from "./connections.ts";
  * built and switched off, or a part of a host the site does not read yet.
  */
 const PARTLY_READ: Record<string, string> = {
-  "Census Bureau economic indicators (EITS)": "built; reads nothing until CENSUS_API_KEY is set (the release calendar page is read)",
-  "USDA NASS Quick Stats": "built; reads nothing until NASS_API_KEY is set",
   "TMDB (The Movie Database)": "built; reads nothing until TMDB_API_KEY is set",
   CollegeFootballData: "built; reads nothing until CFBD_API_KEY is set",
   Bybit: "built and switched off: Bybit refuses this server's country unless PULSE_BYBIT_ON=1",

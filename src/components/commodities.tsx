@@ -373,7 +373,7 @@ function Details({ v }: { v: CommoditiesView }) {
         <p className="mt-2 text-xs text-muted">Positions as of Tuesday, published the following Friday. &quot;Place in 3 years&quot;: the share of weekly reports since then with a lower hedge-fund net.</p>
       </Fold>
 
-      <Fold summary="Crop condition and progress" hint="USDA NASS, needs a free key" className="rounded-xl border border-border bg-surface">
+      <Fold summary="Crop condition and progress" hint="USDA NASS weekly report" className="rounded-xl border border-border bg-surface">
         <CropProgress />
       </Fold>
 

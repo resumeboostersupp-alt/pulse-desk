@@ -3,7 +3,8 @@ import type { KeyedSources } from "@/lib/keyed-sources.server";
 
 export type { KeyedSources } from "@/lib/keyed-sources.server";
 
-// One GET per free-key source, so each tab asks only for its own. Each is switched off (no request) until its key is set.
+// One GET per source, so each tab asks only for its own. The free-key ones are switched off (no request) until their key is
+// set; Census indicators and crop progress need no key.
 export const loadCensusView = createServerFn({ method: "GET" }).handler(async (): Promise<KeyedSources["census"] | null> => {
   try {
     return await (await import("@/lib/keyed-sources.server")).loadKeyed("census");

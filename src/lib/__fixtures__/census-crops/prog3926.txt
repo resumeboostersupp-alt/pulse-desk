@@ -1,0 +1,302 @@
+
+Crop Progress
+
+ISSN: 1948-3007
+
+Released September 28, 2026, by the National Agricultural Statistics Service 
+(NASS), Agricultural Statistics Board, United States Department of 
+Agriculture (USDA).
+
+Corn Dented - Selected States
+[These 18 States planted 91% of the 2025 corn acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :September 27,:September 20,:September 27,:  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Colorado .......:      89           71             80            89     
+Illinois .......:      98           94             97            94     
+Indiana ........:      94           90             95            96     
+Iowa ...........:      97           95             97            97     
+Kansas .........:     100           96             97            98     
+Kentucky .......:      98           96             99            96     
+Michigan .......:      88           62             80            90     
+Minnesota ......:      94           97             98            95     
+Missouri .......:      98           98             99            98     
+Nebraska .......:      91           94             97            96     
+North Carolina .:     100           99            100           100     
+North Dakota ...:      85           92             96            90     
+Ohio ...........:      96           88             93            91     
+Pennsylvania ...:      83           70             95            85     
+South Dakota ...:      95           93             96            96     
+Tennessee ......:     100           98            100           100     
+Texas ..........:     100           98             99           100     
+Wisconsin ......:      91           85             92            91     
+                :                                                       
+18 States ......:      94           92             96            95     
+------------------------------------------------------------------------
+
+Corn Mature - Selected States
+[These 18 States planted 91% of the 2025 corn acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :September 27,:September 20,:September 27,:  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Colorado .......:     46            12            31            46      
+Illinois .......:     83            69            83            77      
+Indiana ........:     66            46            62            66      
+Iowa ...........:     78            56            72            76      
+Kansas .........:     85            86            93            84      
+Kentucky .......:     89            88            92            85      
+Michigan .......:     46            10            23            48      
+Minnesota ......:     59            64            79            68      
+Missouri .......:     91            79            89            87      
+Nebraska .......:     61            54            70            72      
+North Carolina .:     92            93            94            94      
+North Dakota ...:     38            46            58            48      
+Ohio ...........:     60            32            48            58      
+Pennsylvania ...:     43            24            58            37      
+South Dakota ...:     59            56            73            64      
+Tennessee ......:     93            92            93            93      
+Texas ..........:     96            89            91            95      
+Wisconsin ......:     46            38            54            52      
+                :                                                       
+18 States ......:     69            58            72            71      
+------------------------------------------------------------------------
+
+Corn Harvested - Selected States
+[These 18 States harvested 93% of the 2025 corn acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :September 27,:September 20,:September 27,:  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Colorado .......:      2             -             -             5      
+Illinois .......:     20            16            26            17      
+Indiana ........:     15             7            13            14      
+Iowa ...........:     14             4             5            10      
+Kansas .........:     28            40            48            40      
+Kentucky .......:     52            46            58            46      
+Michigan .......:      6             -             1             6      
+Minnesota ......:      4             4             6             8      
+Missouri .......:     38            32            42            35      
+Nebraska .......:     10             7            11            15      
+North Carolina .:     81            67            75            77      
+North Dakota ...:      -             4             8             3      
+Ohio ...........:      9             2             3             7      
+Pennsylvania ...:      6             -             -             3      
+South Dakota ...:      4             7             8             9      
+Tennessee ......:     68            62            73            56      
+Texas ..........:     79            77            79            80      
+Wisconsin ......:      4             2             4             4      
+                :                                                       
+18 States ......:     17            13            18            18      
+------------------------------------------------------------------------
+-  Represents zero.                                                     
+
+Corn Condition - Selected States: Week Ending September 27, 2026
+[These 18 States planted 91% of the 2025 corn acreage]
+----------------------------------------------------------------------------
+      State     : Very poor :   Poor    :   Fair    :   Good    : Excellent 
+----------------------------------------------------------------------------
+                :                          percent                          
+                :                                                           
+Colorado .......:    14          40          14          32           -     
+Illinois .......:     4           8          28          45          15     
+Indiana ........:     3           7          29          53           8     
+Iowa ...........:     2           6          17          59          16     
+Kansas .........:    16          19          26          30           9     
+Kentucky .......:     -           4          17          55          24     
+Michigan .......:     1           6          39          41          13     
+Minnesota ......:     4           9          27          45          15     
+Missouri .......:     2           6          24          55          13     
+Nebraska .......:     5          12          29          39          15     
+North Carolina .:    22          30          34          11           3     
+North Dakota ...:    15          25          35          24           1     
+Ohio ...........:     1           6          27          53          13     
+Pennsylvania ...:     1          10          13          45          31     
+South Dakota ...:    13          18          32          33           4     
+Tennessee ......:     1           3          15          45          36     
+Texas ..........:    12          23          30          24          11     
+Wisconsin ......:     4          11          26          49          10     
+                :                                                           
+18 States ......:     6          11          26          44          13     
+                :                                                           
+Previous week ..:     6          11          26          44          13     
+Previous year ..:     3           7          24          49          17     
+----------------------------------------------------------------------------
+-  Represents zero.                                                         
+
+Soybeans Dropping Leaves - Selected States
+[These 18 States planted 96% of the 2025 soybean acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :September 27,:September 20,:September 27,:  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Arkansas .......:     69            77            87            71      
+Illinois .......:     87            67            79            79      
+Indiana ........:     79            59            74            77      
+Iowa ...........:     80            46            62            76      
+Kansas .........:     55            57            72            62      
+Kentucky .......:     56            59            68            53      
+Louisiana ......:     93            92            96            88      
+Michigan .......:     80            45            65            78      
+Minnesota ......:     73            78            88            78      
+Mississippi ....:     86            89            93            85      
+Missouri .......:     65            52            68            62      
+Nebraska .......:     81            60            80            86      
+North Carolina .:     63            51            60            56      
+North Dakota ...:     79            76            84            83      
+Ohio ...........:     80            40            59            74      
+South Dakota ...:     80            68            83            83      
+Tennessee ......:     74            81            86            65      
+Wisconsin ......:     67            49            70            69      
+                :                                                       
+18 States ......:     76            62            75            75      
+------------------------------------------------------------------------
+
+Soybeans Harvested - Selected States
+[These 18 States harvested 96% of the 2025 soybean acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :September 27,:September 20,:September 27,:  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Arkansas .......:     43            50            61            35      
+Illinois .......:     19            13            21            14      
+Indiana ........:     22             8            14            16      
+Iowa ...........:     15             2             3            17      
+Kansas .........:      4             6            13            10      
+Kentucky .......:     27            28            36            20      
+Louisiana ......:     77            73            80            71      
+Michigan .......:     12             2            10            12      
+Minnesota ......:     19             8            14            23      
+Mississippi ....:     65            61            72            55      
+Missouri .......:     10             7            14             8      
+Nebraska .......:     10             3             5            17      
+North Carolina .:      7             3             7             7      
+North Dakota ...:      7            13            22            16      
+Ohio ...........:     19             1             2            12      
+South Dakota ...:     11             5             8            14      
+Tennessee ......:     32            39            50            24      
+Wisconsin ......:      5             -             5            10      
+                :                                                       
+18 States ......:     18            12            17            17      
+------------------------------------------------------------------------
+-  Represents zero.                                                     
+
+Soybean Condition - Selected States: Week Ending September 27, 2026
+[These 18 States planted 96% of the 2025 soybean acreage]
+----------------------------------------------------------------------------
+      State     : Very poor :   Poor    :   Fair    :   Good    : Excellent 
+----------------------------------------------------------------------------
+                :                          percent                          
+                :                                                           
+Arkansas .......:     5           6          26          49          14     
+Illinois .......:     4           7          29          46          14     
+Indiana ........:     3           7          28          53           9     
+Iowa ...........:     2           4          20          59          15     
+Kansas .........:    12          20          32          31           5     
+Kentucky .......:     1           4          20          60          15     
+Louisiana ......:     1           5          27          60           7     
+Michigan .......:     1           8          38          42          11     
+Minnesota ......:     3          10          29          47          11     
+Mississippi ....:     1           4          26          38          31     
+Missouri .......:     3           7          32          51           7     
+Nebraska .......:     2           8          28          48          14     
+North Carolina .:     1           6          29          55           9     
+North Dakota ...:     9          20          40          30           1     
+Ohio ...........:     1           6          29          52          12     
+South Dakota ...:     7          18          31          41           3     
+Tennessee ......:     2           5          22          49          22     
+Wisconsin ......:     5          12          26          47          10     
+                :                                                           
+18 States ......:     4           9          29          47          11     
+                :                                                           
+Previous week ..:     4          10          28          46          12     
+Previous year ..:     3           8          27          49          13     
+----------------------------------------------------------------------------
+
+Winter Wheat Planted - Selected States
+[These 18 States planted 90% of the 2025 winter wheat acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :September 27,:September 20,:September 27,:  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Arkansas .......:      5             1             4             5      
+California .....:      5             2             5             4      
+Colorado .......:     56            30            50            58      
+Idaho ..........:     37            22            35            39      
+Illinois .......:     11             3             6             8      
+Indiana ........:      9             3             7            10      
+Kansas .........:     16            10            18            24      
+Michigan .......:     15            14            18            18      
+Missouri .......:      5             2             3             3      
+Montana ........:     52            32            55            51      
+Nebraska .......:     54            22            38            60      
+North Carolina .:      3             2             4             4      
+Ohio ...........:     10             -             -             9      
+Oklahoma .......:     30             4             7            25      
+Oregon .........:     26            13            25            21      
+South Dakota ...:     57            36            53            57      
+Texas ..........:     37            21            30            39      
+Washington .....:     67            55            67            64      
+                :                                                       
+18 States ......:     32            17            27            34      
+------------------------------------------------------------------------
+-  Represents zero.                                                     
+
+Winter Wheat Emerged - Selected States
+[These 18 States planted 90% of the 2025 winter wheat acreage]
+------------------------------------------------------------------------
+                :               Week ending               :             
+                :-----------------------------------------:             
+      State     :September 27,:September 20,:September 27,:  2021-2025  
+                :    2025     :    2026     :    2026     :   Average   
+------------------------------------------------------------------------
+                :                        percent                        
+                :                                                       
+Arkansas .......:      -             -             -             -      
+California .....:      1             -             2             -      
+Colorado .......:     25             2            20            25      
+Idaho ..........:      9             3             8             9      
+Illinois .......:      1             1             1             1      
+Indiana ........:      4             -             -             2      
+Kansas .........:      4             -             3             6      
+Michigan .......:      5             -             3             5      
+Missouri .......:      -             -             -             -      
+Montana ........:     11             3            11            13      
+Nebraska .......:     28             4            14            21      
+North Carolina .:      -             -             -             -      
+Ohio ...........:      1             -             -             1      
+Oklahoma .......:     16             -             -             8      
+Oregon .........:      6             1             5             5      
+South Dakota ...:     15             2            17            14      
+Texas ..........:     11             3            12            12      
+Washington .....:     39            20            33            31      
+                :                                                       
+18 States ......:     12             2             8            11      
+------------------------------------------------------------------------
+-  Represents zero.                                                     
+

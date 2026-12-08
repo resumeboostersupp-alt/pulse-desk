@@ -122,7 +122,8 @@ test("the catalogue: every source on the owner's list, refused hosts never read,
   assert.equal(SOURCES.length, 14);
   for (const name of ["FRED", "SEC EDGAR", "Yahoo", "Stooq", "Alpha Vantage", "World Bank", "IMF", "Dukascopy", "Census", "Comtrade", "Our World in Data", "Google Trends", "Pew", "Statista"]) assert.ok(SOURCES.some((s) => s.name.includes(name)), name);
   for (const id of ["stooq", "google-trends", "imf"]) assert.equal(SOURCES.find((s) => s.id === id)?.status, "refused");
-  for (const id of ["alpha-vantage", "comtrade", "pew", "statista", "census"]) assert.equal(SOURCES.find((s) => s.id === id)?.status, "owner decision");
+  for (const id of ["alpha-vantage", "comtrade", "pew", "statista"]) assert.equal(SOURCES.find((s) => s.id === id)?.status, "owner decision");
+  assert.equal(SOURCES.find((s) => s.id === "census")?.status, "read", "read keyless from www.census.gov since 2026-12-08");
   const refusedHosts = ["stooq", "gdelt", "wikimedia", "www.imf.org", "www.bls.gov", "sec.gov/"];
   for (const s of SOURCES) if (s.host) for (const h of refusedHosts) assert.ok(!s.host.includes(h), `${s.id} names refused host ${h}`);
   const ids = new Set(register.map((e) => e.id));

@@ -8,6 +8,15 @@ export type Release = { date: string; title: string; changes: Change[] };
 
 export const CHANGELOG: Release[] = [
   {
+    date: "2026-12-08",
+    title: "Census retail sales and housing, and USDA crop progress, now shown with no key",
+    changes: [
+      { kind: "data", text: "The Macro tab's Census panel now shows retail and food services sales, housing starts, building permits and new single-family home sales: the latest month, the month before, the change on the month and on a year earlier, and the date the Census Bureau updated the figures. They come from the Census Bureau's public \"Download all data\" files, read every 12 hours. Context only, in no score." },
+      { kind: "data", text: "The crop panel on the Commodities and Futures tabs now shows USDA's weekly Crop Progress report: for corn, soybeans and winter wheat, the share in each condition class, good or excellent against the week before and the year before, and planting, development and harvest progress against last year and the 5-year average. Read from USDA's public report library every 12 hours. A crop out of season is named as not in the report; a figure the report leaves out shows a dash, never zero. Context only, in no score." },
+      { kind: "fix", text: "The Sources page no longer lists these two as waiting for a sign-up: both are now read from public downloads." },
+    ],
+  },
+  {
     date: "2026-12-07",
     title: "Buying windows: why each one is here, and four fixes on the cards",
     changes: [
