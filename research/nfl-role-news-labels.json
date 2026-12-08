@@ -1,0 +1,4270 @@
+{
+ "about": "Hand-labelled CBS Sports (RotoWire) fantasy football headlines for the role-v1 claim rules in src/lib/nfl-role-news.ts (register entries 2026-12-07-nfl-role-news-history and -forward). Labelled 2026-12-07/08 by reading each headline alone, before the rules were scored on the held-out part. Headlines and links only; no article text.",
+ "guide": "b = bigger role (more snaps, targets or touches; starting, promoted, climbing the depth chart, a bigger workload ahead). s = smaller role (benched, demoted, healthy scratch, coach's decision, a managed or reduced workload, a backup or No. 2 quarterback role, sharing the backfield, a returning teammate taking work). p = a new position or package (slot, returns, short-yardage, red zone). i = injury or availability (practice status, questionable, ruled out, active, cleared, IR, returning from injury). n = neutral (a recap of a game already played, a roster move such as signed, elevated or cut, a column with no player). A headline is labelled by what it says about the future or the present; a recap of a played game is neutral even when it mentions a role.",
+ "split": "Held-out: the first six hex digits of the SHA-1 of the link, mod 10, below 3 (about 30%). The rules were written and changed on the other 70% only; the held-out part was scored once, at 2026-12-08T00:42Z, with the file at SHA-1 b77fc8d88b2294966d00fdcab4f7eaa483d5bf8c.",
+ "samples": "random: every football item in the news sitemap read 2026-12-07 (428) and 200 drawn at random (seed 20261207) from the older headlines listed on those items' pages. enriched: 81 older headlines whose claim text holds a role word (role, snaps, start, backfield, depth, share, workload and the like), drawn at random (seed 7), to give the rare role classes enough examples.",
+ "speakerCheck": {
+  "n": 60,
+  "right": 56,
+  "coachFound": 9,
+  "coachFalse": 0,
+  "coachMissed": 0,
+  "note": "Who said it, on 60 item pages read 2026-12-07/08 (all the role-claim pages and the rest drawn at random): the rules named the right speaker 56 times in 60; of 9 statements by a head coach or coordinator they found 9 and named no one else a coach. The page text is not kept, so this check cannot be re-run from the repository."
+ },
+ "items": [
+  {
+   "title": "Ihmir Smith-Marsette: Has tryout with Ravens",
+   "url": "https://www.cbssports.com/fantasy/football/news/ihmir-smith-marsette-has-tryout-with-ravens/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaydon Blue: Cut from Eagles' practice squad Monday",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaydon-blue-cut-from-eagles-practice-squad-monday/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Easton Mascarenas-Arnold: Moving into starting lineup",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-easton-mascarenas-arnold-moving-into-starting-lineup/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Malik Nabers: More targets in the coming weeks?",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-malik-nabers-more-targets-in-the-coming-weeks/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Austin Simmons: Entering 2027 draft pool",
+   "url": "https://www.cbssports.com/fantasy/football/news/austin-simmons-entering-2027-draft-pool/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Austin Reed: Back on Ravens' practice squad",
+   "url": "https://www.cbssports.com/fantasy/football/news/austin-reed-back-on-ravens-practice-squad/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Jalen Hurts: Progressing in recovery from blood clots",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-jalen-hurts-progressing-in-recovery-from-blood-clots/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Jeremiyah Love: Expected back in Week 15",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-jeremiyah-love-expected-back-in-week-15/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Carson Beck: Remains on track for Week 15",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-carson-beck-remains-on-track-for-week-15/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Greg Rousseau: Injured knee against New England",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-greg-rousseau-injured-knee-against-new-england/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Malachi Lawrence: Activated from injured reserve",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-malachi-lawrence-activated-from-injured-reserve/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Marquez Valdes-Scantling: Elevated for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-marquez-valdes-scantling-elevated-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jashaun Corbin: Staying on practice squad for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/jashaun-corbin-staying-on-practice-squad-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Kendre Miller: Elevated for MNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-kendre-miller-elevated-for-mnf/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' CJ Donaldson: Injury not considered long term",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-cj-donaldson-injury-not-considered-long-term/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Tyrone Tracy: Could be activated in Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-tyrone-tracy-could-be-activated-in-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Cam Skattebo: Could be back for Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-cam-skattebo-could-be-back-for-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Devin Duvernay: Lands with Baltimore",
+   "url": "https://www.cbssports.com/fantasy/football/news/devin-duvernay-lands-with-baltimore/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Heath Cummings Week 14 Fantasy risers and fallers Carnell Tate and Fernando Mendoza surge in early projections",
+   "url": "https://www.cbssports.com/fantasy/football/news/heath-cummings-week-14-fantasyrisers-and-fallers-carnell-tate-and-fernando-mendoza-surge-in-early-projections/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Rico Dowdle: Improving, but in protocol",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-rico-dowdle-improving-but-in-protocol/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Barion Brown: Likely to miss time",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-barion-brown-likely-to-miss-time/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Seydou Traore: Will not play Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-seydou-traore-will-not-play-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Trey Moore: Will practice this week",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-trey-moore-will-practice-this-week/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Tee Higgins: Week 14 status TBD",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-tee-higgins-week-14-status-tbd/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Will practice after MRI yields good news",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-will-practice-after-mri-yields-good-news/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Colts' Alec Pierce: Not on track to practice this week",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-alec-pierce-not-on-track-to-practice-this-week/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Colts' Anthony Richardson: Will start rest of season",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-anthony-richardson-will-start-rest-of-season/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Ollie Gordon: Tending to sore ankle, day-to-day",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-ollie-gordon-tending-to-sore-ankle-day-to-day/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Penei Sewell: Expected to miss around six weeks",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-penei-sewell-expected-to-miss-around-six-weeks/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jets' Geno Smith: Entrenched as starter",
+   "url": "https://www.cbssports.com/fantasy/football/news/jets-geno-smith-entrenched-as-starter/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Malik Willis: Slated to practice this week",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-malik-willis-slated-to-practice-this-week/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Daniel Jones: Could get backup nod for Atlanta in Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/daniel-jones-could-get-backup-nod-for-atlanta-in-week-14/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chiefs' Justin Tucker: Likely to stick as starter in Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/chiefs-justin-tucker-likely-to-stick-as-starter-in-week-14/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Chiefs' Tyquan Thornton: Progressing in recovery",
+   "url": "https://www.cbssports.com/fantasy/football/news/chiefs-tyquan-thornton-progressing-in-recovery/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chiefs' Josh Downs: Expected to keep getting more involved",
+   "url": "https://www.cbssports.com/fantasy/football/news/chiefs-josh-downs-expected-to-keep-getting-more-involved/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Marlin Klein: Catches TD in loss to Pittsburgh",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-marlin-klein-catches-td-in-loss-to-pittsburgh/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Kyren Williams: Workload affected by toe issue",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-kyren-williams-workload-affected-by-toe-issue/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Dalton Schultz: One catch in SNF loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-dalton-schultz-one-catch-in-snf-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jamey Eisenberg's Week 13 Stock Watch see Shedeur Sanders emerge as Jared Goff loses his luster",
+   "url": "https://www.cbssports.com/fantasy/football/news/jamey-eisenbergs-week-13-stock-watch-see-shedeur-sanders-emerge/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Eli Stowers: Three catches in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-eli-stowers-three-catches-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jahmyr Gibbs: Day-to-day with ankle issue",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jahmyr-gibbs-day-to-day-with-ankle-issue/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Andy Dalton: Headed for Week 14 start",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-andy-dalton-headed-for-week-14-start/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Will Shipley: Runs for 31 yards in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-will-shipley-runs-for-31-yards-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Greg Dulcich: Two grabs against Denver",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-greg-dulcich-two-grabs-against-denver/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Michael Penix: Ruled out for Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-michael-penix-ruled-out-for-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Myles Garrett: Trending toward playing Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-myles-garrett-trending-toward-playing-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Davante Adams: Not ready to practice in Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-davante-adams-not-ready-to-practice-in-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Simi Fehoko: Little output in box score in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-simi-fehoko-little-output-in-box-score-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Travis Hunter: No grabs on three targets in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-travis-hunter-no-grabs-on-three-targets-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Kaleb Johnson: Five carries against New Orleans",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-kaleb-johnson-five-carries-against-new-orleans/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dave Richard's Week 13 winners and losers elevate Cam Ward to must-start status as Chris Olave loses value",
+   "url": "https://www.cbssports.com/fantasy/football/news/dave-richards-2026-week-13-winners-and-losers/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' David Njoku: Five grabs against Tampa Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-david-njoku-five-grabs-against-tampa-bay/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Germie Bernard: Accounts for three total yards in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-germie-bernard-accounts-for-three-total-yards-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Keaton Mitchell: Handles four touches on offense",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-keaton-mitchell-handles-four-touches-on-offense/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Tre' Harris: Held under 10 receiving yards in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-tre-harris-held-under-10-receiving-yards-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Jalen McMillan: Goose egg in return to lineup",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-jalen-mcmillan-goose-egg-in-return-to-lineup/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Ted Hurst: Two catches in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-ted-hurst-two-catches-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Jameis Winston: Another goal-line TD in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-jameis-winston-another-goal-line-td-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Malachi Fields: Produces 24 yards in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-malachi-fields-produces-24-yards-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' J.K. Dobbins: Lands with Jacksonville",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-j-k-dobbins-lands-with-jacksonville/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' Emanuel Wilson: Positioned for No. 2 role sans Price, Holani",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-emanuel-wilson-positioned-for-no-2-role-sans-price-holani/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Sean Tucker: No run on offense in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-sean-tucker-no-run-on-offense-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Likely has sprained ankle, tests on tap",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-likely-has-sprained-ankle-tests-on-tap/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Pat Freiermuth: Reels in touchdown pass during SNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-pat-freiermuth-reels-in-touchdown-pass-during-snf/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Tank Dell: Four snags in defeat",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-tank-dell-four-snags-in-defeat/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Xavier Hutchinson: Paces team in receiving yards in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-xavier-hutchinson-paces-team-in-receiving-yards-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Michael Pittman: Two catches in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-michael-pittman-two-catches-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Mason Rudolph: Nearly 300 yards, one TD in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-mason-rudolph-nearly-300-yards-one-td-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Woody Marks: Leads backfield in carries in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-woody-marks-leads-backfield-in-carries-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' DK Metcalf: Four more catches in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-dk-metcalf-four-more-catches-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Marvin Harrison: Four catches during SNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-marvin-harrison-four-catches-during-snf/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' C.J. Stroud: Tosses one TD on Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-c-j-stroud-tosses-one-td-on-sunday/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Sam Roush: Catchless in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-sam-roush-catchless-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Jaylen Warren: Racks up 21 touches in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-jaylen-warren-racks-up-21-touches-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Josh Cameron: Limited production in rain-soaked loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-josh-cameron-limited-production-in-rain-soaked-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' David Montgomery: Totals 39 yards in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-david-montgomery-totals-39-yards-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Austin Ekeler: Four touches in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-austin-ekeler-four-touches-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Nico Collins: Sparse output in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-nico-collins-sparse-output-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Tommy Tremble: Four catches in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-tommy-tremble-four-catches-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Tai Felton: Three catches in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-tai-felton-three-catches-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Chris Bell: Secures first career touchdown",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-chris-bell-secures-first-career-touchdown/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Kyle McCord: Scuffles in tough matchup Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-kyle-mccord-scuffles-in-tough-matchup-sunday/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Aireontae Ersery: Done for night",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-aireontae-ersery-done-for-night/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Caleb Douglas: Paces pass catchers in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-caleb-douglas-paces-pass-catchers-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Darius Cooper: Reels in touchdown in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-darius-cooper-reels-in-touchdown-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' RJ Harvey: Impresses in return from IR",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-rj-harvey-impresses-in-return-from-ir/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Eli Raridon: Finds pay dirt in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-eli-raridon-finds-pay-dirt-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Jaylen Waddle: Solid showing against old squad",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-jaylen-waddle-solid-showing-against-old-squad/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Ollie Gordon: Limited touches in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-ollie-gordon-limited-touches-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Mack Hollins: Five snags in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-mack-hollins-five-snags-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Jalen Coker: One catch in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-jalen-coker-one-catch-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Darren Waller: Reaches end zone in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-darren-waller-reaches-end-zone-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Makai Lemon: Three catches in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-makai-lemon-three-catches-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Hunter Henry: Snags touchdown in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-hunter-henry-snags-touchdown-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Harrison Wallace: Career-best numbers in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-harrison-wallace-career-best-numbers-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Romeo Doubs: One snag in return to action",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-romeo-doubs-one-snag-in-return-to-action/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Courtland Sutton: No targets in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-courtland-sutton-no-targets-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Reggie Virgil: Maximizes two catches in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-reggie-virgil-maximizes-two-catches-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Jonathon Brooks: Four touches in return to action",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-jonathon-brooks-four-touches-in-return-to-action/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Joe Milton: Step back in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-joe-milton-step-back-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Kedon Slovis: Stellar effort in first career start",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-kedon-slovis-stellar-effort-in-first-career-start/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Pat Bryant: Career-high totals in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-pat-bryant-career-high-totals-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Rico Dowdle: Ruled out with concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-rico-dowdle-ruled-out-with-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Bo Nix: Crisp performance in easy win",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-bo-nix-crisp-performance-in-easy-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Tyler Allgeier: Another stellar rushing total in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-tyler-allgeier-another-stellar-rushing-total-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Rico Dowdle: Dealing with head injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-rico-dowdle-dealing-with-head-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' T.J. Hockenson: Secures all four targets in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-t-j-hockenson-secures-all-four-targets-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Jordan Watkins: Four touches in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-jordan-watkins-four-touches-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Jordan Addison: Four catches in return",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-jordan-addison-four-catches-in-return/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' DeVonta Smith: Another TD in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-devonta-smith-another-td-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Chris Olave: Held to just one catch in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-chris-olave-held-to-just-one-catch-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Tank Dell: Back in action",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-tank-dell-back-in-action/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Bryce Young: Two more TD passes in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-bryce-young-two-more-td-passes-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Trey McBride: Solid performance with Slovis",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-trey-mcbride-solid-performance-with-slovis/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Sione Vaki: Nine carries in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-sione-vaki-nine-carries-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Audric Estime: Career-best numbers in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-audric-estime-career-best-numbers-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Spencer Rattler: Tough day against Pack despite two TDs",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-spencer-rattler-tough-day-against-pack-despite-two-tds/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Saquon Barkley: Hits century mark, scores twice in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-saquon-barkley-hits-century-mark-scores-twice-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Aaron Jones: Another TD in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-aaron-jones-another-td-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' DeMario Douglas: Paces New England's pass catchers Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-demario-douglas-paces-new-englands-pass-catchers-sunday/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Tank Dell: Dealing with shoulder issue",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-tank-dell-dealing-with-shoulder-issue/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Travis Etienne: Delivers first 100-yard game of 2026",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-travis-etienne-delivers-first-100-yard-game-of-2026/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Jonah Coleman: Efficient afternoon in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-jonah-coleman-efficient-afternoon-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Jordan Mason: Scores third TD of season",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-jordan-mason-scores-third-td-of-season/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Keon Coleman: Set to be active in Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-keon-coleman-set-to-be-active-in-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Chris Rodriguez: Complete dud in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-chris-rodriguez-complete-dud-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Chuba Hubbard: Posts 92 yards from scrimmage",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-chuba-hubbard-posts-92-yards-from-scrimmage/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Jakobi Meyers: Nine-catch tally in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-jakobi-meyers-nine-catch-tally-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Tommy DeVito: Outduels Allen in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-tommy-devito-outduels-allen-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Luther Burden: Short-area role in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-luther-burden-short-area-role-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Tucker Kraft: Quiet day in win over Saints",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-tucker-kraft-quiet-day-in-win-over-saints/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Josh Jacobs: Reclaims lead role in return",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-josh-jacobs-reclaims-lead-role-in-return/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' DJ Moore: Logs four catches in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-dj-moore-logs-four-catches-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Ameer Abdullah: Leads backfield in carries in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-ameer-abdullah-leads-backfield-in-carries-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Denzel Boston: Quiet in return to action",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-denzel-boston-quiet-in-return-to-action/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Matthew Golden: Comes up big in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-matthew-golden-comes-up-big-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Harold Fannin: Five catches in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-harold-fannin-five-catches-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Dalton Kincaid: Finds end zone in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-dalton-kincaid-finds-end-zone-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Tetairoa McMillan: Strikes for another TD in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-tetairoa-mcmillan-strikes-for-another-td-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Andrei Iosivas: Three catches in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-andrei-iosivas-three-catches-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Khalil Shakir: Brings in long touchdown vs. New England",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-khalil-shakir-brings-in-long-touchdown-vs-new-england/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Kirk Cousins: Season-high 382 passing yards",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-kirk-cousins-season-high-382-passing-yards/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Rhamondre Stevenson: Goes for over 100 yards vs. Buffalo",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-rhamondre-stevenson-goes-for-over-100-yards-vs-buffalo/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Justin Jefferson: Vast output on career-high 19 targets",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-justin-jefferson-vast-output-on-career-high-19-targets/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' James Cook: Bottled up by New England",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-james-cook-bottled-up-by-new-england/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Jordyn Tyson: Two snags in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-jordyn-tyson-two-snags-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Josh Allen: Tosses two touchdowns in Sunday's loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-josh-allen-tosses-two-touchdowns-in-sundays-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Week 13 Fantasy football standouts: Early Week 14 waiver wire adds to boost your rest-of-season rosters",
+   "url": "https://www.cbssports.com/fantasy/football/news/week-13-fantasy-football-standouts-early-week-14-waiver-wire-adds-to-boost-your-rest-of-season-rosters/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Samaje Perine: Reaches end zone in defeat",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-samaje-perine-reaches-end-zone-in-defeat/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Christian Watson: Tops century mark in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-christian-watson-tops-century-mark-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Juwan Johnson: One catch in return to action",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-juwan-johnson-one-catch-in-return-to-action/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Mike Gesicki: Reels in one pass during loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-mike-gesicki-reels-in-one-pass-during-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Jordan Love: Huge day in New Orleans",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-jordan-love-huge-day-in-new-orleans/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Cade Otton: Leading receiver in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-cade-otton-leading-receiver-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Quinshon Judkins: Strong all-around production Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-quinshon-judkins-strong-all-around-production-sunday/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Pat Freiermuth: Suiting up in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-pat-freiermuth-suiting-up-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Drew Allar: Operating as emergency QB",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-drew-allar-operating-as-emergency-qb/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Chris Godwin: Four grabs in abbreviated outing",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-chris-godwin-four-grabs-in-abbreviated-outing/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Michael Pittman: Active in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-michael-pittman-active-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Quentin Johnston: Two catches in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-quentin-johnston-two-catches-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Brian Thomas: No catches in rain-soaked loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-brian-thomas-no-catches-in-rain-soaked-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' KC Concepcion: Scores on long touchdown in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-kc-concepcion-scores-on-long-touchdown-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Emeka Egbuka: Five grabs in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-emeka-egbuka-five-grabs-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Tank Dell: Active Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-tank-dell-active-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Terrel Bernard: Probable to return",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-terrel-bernard-probable-to-return/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Marvin Harrison: Active for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-marvin-harrison-active-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Bo Melton: Grabs first touchdown of 2026",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-bo-melton-grabs-first-touchdown-of-2026/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Shedeur Sanders: Leads team to win in first start",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-shedeur-sanders-leads-team-to-win-in-first-start/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Baker Mayfield: Accounts for two TDs in win over Bolts",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-baker-mayfield-accounts-for-two-tds-in-win-over-bolts/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Rodney McGraw: Won't return Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-rodney-mcgraw-wont-return-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Luke Farrell: Notches touchdown in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-luke-farrell-notches-touchdown-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Elic Ayomanor: Grabs late touchdown pass vs. Washington",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-elic-ayomanor-grabs-late-touchdown-pass-vs-washington/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Fantasy football Week 14 stock watch: Malik Nabers worry-o-meter way up, Cam Ward might be for real",
+   "url": "https://www.cbssports.com/fantasy/football/news/fantasy-football-week-14-stock-watch-malik-nabers-worry-o-meter-way-up-cam-ward-might-be-for-real/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Chase Brown: Eight total touches in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-chase-brown-eight-total-touches-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Noah Fant: Hauls in touchdown pass in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-noah-fant-hauls-in-touchdown-pass-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Carson Schwesinger: Expected to make full recovery",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-carson-schwesinger-expected-to-make-full-recovery/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Jerry Jeudy: Finds end zone again in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-jerry-jeudy-finds-end-zone-again-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Rodney McGraw: Questionable to return",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-rodney-mcgraw-questionable-to-return/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Andrew Van Ginkel: Dealing with shoulder issue",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-andrew-van-ginkel-dealing-with-shoulder-issue/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Trevor Lawrence: Miserable afternoon in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-trevor-lawrence-miserable-afternoon-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Dylan Sampson: First rushing touchdown in Week 13 victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-dylan-sampson-first-rushing-touchdown-in-week-13-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Isaac TeSlaa: Reels in long-range touchdown",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-isaac-teslaa-reels-in-long-range-touchdown/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Devaughn Vele: Finds end zone against Green Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-devaughn-vele-finds-end-zone-against-green-bay/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Zavion Thomas: Reaches end zone in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-zavion-thomas-reaches-end-zone-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Darnell Mooney: Cracks century mark against San Francisco",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-darnell-mooney-cracks-century-mark-against-san-francisco/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Bucky Irving: Tops 100 scrimmage yards in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-bucky-irving-tops-100-scrimmage-yards-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Kyle Monangai: Efficient despite tough matchup",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-kyle-monangai-efficient-despite-tough-matchup/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Justin Herbert: Awful day in Tampa Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-justin-herbert-awful-day-in-tampa-bay/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' D'Andre Swift: Held in check by Jags",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-dandre-swift-held-in-check-by-jags/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jameson Williams: Limited to one catch in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jameson-williams-limited-to-one-catch-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Ladd McConkey: Tops century mark in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-ladd-mcconkey-tops-century-mark-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Seydou Traore: Done for day",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-seydou-traore-done-for-day/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Omarion Hampton: Held in check by Bucs",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-omarion-hampton-held-in-check-by-bucs/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Kyle Pitts: Productive with three catches in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-kyle-pitts-productive-with-three-catches-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Devin Singletary: TD among 10 touches as NYG's RB1",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-devin-singletary-td-among-10-touches-as-nygs-rb1/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' J.J. McCarthy: Two TDs, two INTs in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-j-j-mccarthy-two-tds-two-ints-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jared Goff: Throws TD in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jared-goff-throws-td-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' George Kittle: Scores ninth TD in victory",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-george-kittle-scores-ninth-td-in-victory/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Caleb Williams: Finger injury isn't concerning",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-caleb-williams-finger-injury-isnt-concerning/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Mike Evans: Four catches in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-mike-evans-four-catches-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Malik Nabers: Limited to 27 yards in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-malik-nabers-limited-to-27-yards-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Xavier Restrepo: Team-high seven catches in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-xavier-restrepo-team-high-seven-catches-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Keenan Allen: Turns back clock with 99 yards, TD",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-keenan-allen-turns-back-clock-with-99-yards-td/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Isaiah Likely: Eighth TD among seven catches",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-isaiah-likely-eighth-td-among-seven-catches/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Sam LaPorta: Three catches in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-sam-laporta-three-catches-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Cam Ward: Produces three TDs in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-cam-ward-produces-three-tds-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Rome Odunze: Two long TDs in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-rome-odunze-two-long-tds-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Carnell Tate: Career-best effort in win over Washington",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-carnell-tate-career-best-effort-in-win-over-washington/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Tony Pollard: Massive volume in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-tony-pollard-massive-volume-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Joe Burrow: Eclipses 300 yards in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-joe-burrow-eclipses-300-yards-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Ollie Gordon: Returns Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-ollie-gordon-returns-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jahmyr Gibbs: Held out late Sunday as precaution",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jahmyr-gibbs-held-out-late-sunday-as-precaution/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Jeremiah Trotter: Exits with concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-jeremiah-trotter-exits-with-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Penei Sewell: Believed to have sprained MCL",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-penei-sewell-believed-to-have-sprained-mcl/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Chig Okonkwo: Does little with team-high six targets",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-chig-okonkwo-does-little-with-team-high-six-targets/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Ja'Marr Chase: Surges after two-game slump",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-jamarr-chase-surges-after-two-game-slump/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Awaits injury timeline",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-awaits-injury-timeline/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Treylon Burks: Leading receiving with Mariota under center",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-treylon-burks-leading-receiving-with-mariota-under-center/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Carson Schwesinger: Sustains season-ending injury in Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-carson-schwesinger-sustains-season-ending-injury-in-week-12/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Ollie Gordon: Injures ankle, questionable to return",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-ollie-gordon-injures-ankle-questionable-to-return/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Brock Purdy: Tosses four TDs in return",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-brock-purdy-tosses-four-tds-in-return/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Christian McCaffrey: Runs for 95 yards as TD streak hits 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-christian-mccaffrey-runs-for-95-yards-as-td-streak-hits-11/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Andy Dalton: Emergency duty Sunday, could start Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-andy-dalton-emergency-duty-sunday-could-start-week-14/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Stefon Diggs: Just three grabs in loss to Tennessee",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-stefon-diggs-just-three-grabs-in-loss-to-tennessee/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jacory Croskey-Merritt: Gets into end zone in Week 13 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jacory-croskey-merritt-gets-into-end-zone-in-week-13-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Amon-Ra St. Brown: Six grabs in Week 13 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-amon-ra-st-brown-six-grabs-in-week-13-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Marcus Mariota: Rushes for TD in relief of Daniels",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-marcus-mariota-rushes-for-td-in-relief-of-daniels/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Michael Penix: Headed for MRI on shoulder",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-michael-penix-headed-for-mri-on-shoulder/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Malik Mustapha: Out with forearm fracture, needs surgery",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-malik-mustapha-out-with-forearm-fracture-needs-surgery/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Drake London: Stays busy despite Penix injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-drake-london-stays-busy-despite-penix-injury/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Seen in walking boot",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-seen-in-walking-boot/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Bijan Robinson: Bottled up by Lions in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-bijan-robinson-bottled-up-by-lions-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jahmyr Gibbs: Piles up 125 yards, TD before exit",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jahmyr-gibbs-piles-up-125-yards-td-before-exit/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' C.J. West: Ruled out with undisclosed injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-c-j-west-ruled-out-with-undisclosed-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Carson Schwesinger: Taken to local hospital",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-carson-schwesinger-taken-to-local-hospital/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Toriano Pride: Being checked for possible concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-toriano-pride-being-checked-for-possible-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Matthew Golden: Back in Sunday's contest",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-matthew-golden-back-in-sundays-contest/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jahmyr Gibbs: Could re-enter Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jahmyr-gibbs-could-re-enter-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Matthew Golden: Exits Sunday's game with ankle injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-matthew-golden-exits-sundays-game-with-ankle-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Dru Phillips: Returns to Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-dru-phillips-returns-to-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jahmyr Gibbs: Injures ankle, iffy to return Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jahmyr-gibbs-injures-ankle-iffy-to-return-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jahmyr Gibbs: Hits sideline Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jahmyr-gibbs-hits-sideline-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Carson Schwesinger: Carted off field after ankle injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-carson-schwesinger-carted-off-field-after-ankle-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Colton Hood: Ruled out with concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-colton-hood-ruled-out-with-concussion-651769/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Aaron Banks: Leaves game with elbow injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-aaron-banks-leaves-game-with-elbow-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Will Campbell: Suits up against Buffalo",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-will-campbell-suits-up-against-buffalo/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Monroe Freeling: Good to go against Minnesota",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-monroe-freeling-good-to-go-against-minnesota/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Christian Benford: Set for Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-christian-benford-set-for-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Rasheed Walker: Cleared for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-rasheed-walker-cleared-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Dru Phillips: Being evaluated for concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-dru-phillips-being-evaluated-for-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' T.J. Sanders: Inactive with shoulder injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-t-j-sanders-inactive-with-shoulder-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Bobby Okereke: Cleared to play in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-bobby-okereke-cleared-to-play-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Cole Van Lanen: Questionable with knee injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-cole-van-lanen-questionable-with-knee-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Ja'Tavion Sanders: Won't play against Minnesota",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-jatavion-sanders-wont-play-against-minnesota/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Haynes King: Emergency option against Minnesota",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-haynes-king-emergency-option-against-minnesota/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Myles Price: Not cleared to play vs. Carolina",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-myles-price-not-cleared-to-play-vs-carolina/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Christian Darrisaw: Active for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-christian-darrisaw-active-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Carson Wentz: Emergency QB3 vs. Carolina",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-carson-wentz-emergency-qb3-vs-carolina/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Caleb Ransaw: Enters concussion protocol",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-caleb-ransaw-enters-concussion-protocol/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Jonathon Brooks: Officially active in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-jonathon-brooks-officially-active-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Josh Blackwell: Ruled out with ankle injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-josh-blackwell-ruled-out-with-ankle-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Keon Coleman: Inactive for Week 13 in coach's decision",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-keon-coleman-inactive-for-week-13-in-coachs-decision/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Christian Elliss: Cleared to play in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-christian-elliss-cleared-to-play-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Romeo Doubs: Active for Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-romeo-doubs-active-for-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Jalen McLeod: Diagnosed with concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-jalen-mcleod-diagnosed-with-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Jordan Addison: Officially back in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-jordan-addison-officially-back-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Zayne Anderson: Active for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-zayne-anderson-active-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Willie Gay: Sidelined for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-willie-gay-sidelined-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' JuJu Brents: Won't play against Denver",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-juju-brents-wont-play-against-denver/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Sam Ehlinger: Emergency QB3 for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-sam-ehlinger-emergency-qb3-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Beaux Collins: Enters concussion protocol",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-beaux-collins-enters-concussion-protocol/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Jon Gaines: Won't play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-jon-gaines-wont-play-sunday-651741/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Max Melton: Inactive for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-max-melton-inactive-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Eku Leota: Inactive for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-eku-leota-inactive-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Zaven Collins: Cleared to face Philadelphia",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-zaven-collins-cleared-to-face-philadelphia/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Joey Aguilar: Emergency third QB vs. Philadelphia",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-joey-aguilar-emergency-third-qb-vs-philadelphia/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Cole Payton: Emergency QB3 once again",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-cole-payton-emergency-qb3-once-again/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Barion Brown: Done for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-barion-brown-done-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' CJ Donaldson: Won't return vs. Green Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-cj-donaldson-wont-return-vs-green-bay/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Josh Blackwell: Carted off during first half",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-josh-blackwell-carted-off-during-first-half/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Caleb Ransaw: Getting checked for possible concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-caleb-ransaw-getting-checked-for-possible-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Out for remainder of Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-out-for-remainder-of-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' RJ Harvey: Returns to Denver backfield Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-rj-harvey-returns-to-denver-backfield-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' DeVonta Smith: Active for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-devonta-smith-active-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Austin Hooper: Being checked for concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-austin-hooper-being-checked-for-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' CJ Donaldson: Carted off with apparent leg injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-cj-donaldson-carted-off-with-apparent-leg-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Beaux Collins: Being checked for possible concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-beaux-collins-being-checked-for-possible-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Questionable to return versus Titans",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-questionable-to-return-versus-titans/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Chris Godwin: Returns to Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-chris-godwin-returns-to-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Penei Sewell: Won't return vs. Atlanta",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-penei-sewell-wont-return-vs-atlanta/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Sydney Brown: Leaves game with calf injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-sydney-brown-leaves-game-with-calf-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Sean Rhyan: Returns to Sunday's contest",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-sean-rhyan-returns-to-sundays-contest/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Keenan Allen: Returns to game Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-keenan-allen-returns-to-game-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Drake London: Returns to Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-drake-london-returns-to-sundays-game-651719/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Michael Penix: Won't return Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-michael-penix-wont-return-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Leaves Sunday's game again",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-leaves-sundays-game-again/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Keenan Allen: Exits Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-keenan-allen-exits-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Chris Godwin: Questionable to return Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-chris-godwin-questionable-to-return-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Drake London: Injures shoulder in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-drake-london-injures-shoulder-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Truman Jones: Questionable to return",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-truman-jones-questionable-to-return/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Returns to Sunday's contest",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-returns-to-sundays-contest/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Penei Sewell: Carted off field after knee injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-penei-sewell-carted-off-field-after-knee-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Malik Mustapha: Won't return against Giants",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-malik-mustapha-wont-return-against-giants/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jameson Williams: Back in Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jameson-williams-back-in-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Barion Brown: Questionable to return",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-barion-brown-questionable-to-return/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Sean Rhyan: Leaves game with ankle injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-sean-rhyan-leaves-game-with-ankle-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Questionable to return Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-questionable-to-return-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Michael Penix: Injures shoulder in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-michael-penix-injures-shoulder-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Malik Mustapha: Exits game with forearm injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-malik-mustapha-exits-game-with-forearm-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jayden Daniels: Goes to locker room Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jayden-daniels-goes-to-locker-room-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Devin Singletary: Looks poised for Week 13 start",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-devin-singletary-looks-poised-for-week-13-start/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Bud Dupree: Listed as inactive vs. Tampa Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-bud-dupree-listed-as-inactive-vs-tampa-bay/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Tate Ratledge: Good to go Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-tate-ratledge-good-to-go-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Myles Garrett: Tweaks both hamstrings in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-myles-garrett-tweaks-both-hamstrings-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Quincy Riley: Unavailable Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-quincy-riley-unavailable-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Kevin Zeitler: Won't play against New Orleans",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-kevin-zeitler-wont-play-against-new-orleans/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Matthew Bergeron: Set for Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-matthew-bergeron-set-for-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Dominick Puni: Inactive for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-dominick-puni-inactive-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Davante Adams: Looking unlikely for Week 14",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-davante-adams-looking-unlikely-for-week-14/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Francis Mauigoa: Not available vs. San Francisco",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-francis-mauigoa-not-available-vs-san-francisco/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Darnell Wright: Active vs. Jaguars",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-darnell-wright-active-vs-jaguars/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Martin Emerson: Out Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-martin-emerson-out-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Zaire Franklin: Set for Sunday against the Saints",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-zaire-franklin-set-for-sunday-against-the-saints/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Patrick Mekari: Green light to play against Chicago",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-patrick-mekari-green-light-to-play-against-chicago/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Caleb Ransaw: Cleared for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-caleb-ransaw-cleared-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Lucas Patrick: Cleared to face Tennessee",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-lucas-patrick-cleared-to-face-tennessee/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Romeo Doubs: Workload expected to be managed Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-romeo-doubs-workload-expected-to-be-managed-sunday/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' DJ Wonnum: Ready for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-dj-wonnum-ready-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Javon Bullard: Set for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-javon-bullard-set-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Jack Strand: Emergency QB3 vs. Detroit",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-jack-strand-emergency-qb3-vs-detroit/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Keisean Nixon: Ready for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-keisean-nixon-ready-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Taylen Green: Serving as emergency QB3 in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-taylen-green-serving-as-emergency-qb3-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Deonte Banks: Cleared for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-deonte-banks-cleared-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Jonnu Smith: Overcomes recent injury for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-jonnu-smith-overcomes-recent-injury-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' DeMarcco Hellams: Active for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-demarcco-hellams-active-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Abdul Carter: Won't play against San Francisco",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-abdul-carter-wont-play-against-san-francisco/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Lukas Van Ness: Set for Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-lukas-van-ness-set-for-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Derrick Moore: Unavailable Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-derrick-moore-unavailable-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Fantasy football rankings, projections, lineup advice, sleeper picks for Week 13 from proven model",
+   "url": "https://www.cbssports.com/fantasy/football/news/fantasy-football-rankings-lineups-sleeper-picks-streamers-start-sit-advice-strategy-for-week-13-2026/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' MarShawn Lloyd: Healthy inactive for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-marshawn-lloyd-healthy-inactive-for-week-13/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Theo Johnson: Healthy scratch vs. San Francisco",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-theo-johnson-healthy-scratch-vs-san-francisco/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Case Keenum: Emergency QB again for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-case-keenum-emergency-qb-again-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' DeForest Buckner: Good to go for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-deforest-buckner-good-to-go-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Zach Wilson: Handling backup job",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-zach-wilson-handling-backup-job/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Kyler Gordon: Inactive for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-kyler-gordon-inactive-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Tre' Harris: Available versus Tampa Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-tre-harris-available-versus-tampa-bay/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Jalen McMillan: Active for first time since Week 3",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-jalen-mcmillan-active-for-first-time-since-week-3/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Jake Browning: Emergency QB3 for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-jake-browning-emergency-qb3-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Matthew Golden: Ready to play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-matthew-golden-ready-to-play-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Justin Herbert: Active for Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-justin-herbert-active-for-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Tarheeb Still: Cleared to face Tampa Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-tarheeb-still-cleared-to-face-tampa-bay/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Zachariah Branch: Active for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-zachariah-branch-active-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Kaevon Merriweather: Won't suit up Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-kaevon-merriweather-wont-suit-up-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Josh Jacobs: Cleared to play after two-game absence",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-josh-jacobs-cleared-to-play-after-two-game-absence/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Denzel Boston: Listed as active Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-denzel-boston-listed-as-active-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Athan Kaliakmanis: Emergency QB for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-athan-kaliakmanis-emergency-qb-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Robert Henry: Healthy scratch for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-robert-henry-healthy-scratch-for-week-13/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Easton Stick: Emergency QB3 vs. Bolts",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-easton-stick-emergency-qb3-vs-bolts/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Week 13 Fantasy football injury update: Tee Higgins ruled out, Malik Nabers to start",
+   "url": "https://www.cbssports.com/fantasy/football/news/week-13-fantasy-football-injury-update-tee-higgins-out/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' David Njoku: Good to go for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-david-njoku-good-to-go-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Brian Branch: Ready to face ATL",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-brian-branch-ready-to-face-atl/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' John Franklin-Myers: Not cleared to play against Washington",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-john-franklin-myers-not-cleared-to-play-against-washington/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Mac Jones: Suiting up as backup in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-mac-jones-suiting-up-as-backup-in-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Michael Penix: Active as expected Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-michael-penix-active-as-expected-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Christian Watson: Cleared to play Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-christian-watson-cleared-to-play-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Joe Burrow: Active for Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-joe-burrow-active-for-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Terrell Burgess: Inactive for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-terrell-burgess-inactive-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Alontae Taylor: Won't play against Washington",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-alontae-taylor-wont-play-against-washington/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Mike Evans: Active Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-mike-evans-active-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Tee Higgins: Inactive for Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-tee-higgins-inactive-for-sundays-game-651645/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Malik Nabers: Active in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-malik-nabers-active-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Carnell Tate: Active for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-carnell-tate-active-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Carnell Tate: Looks ready to go Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-carnell-tate-looks-ready-to-go-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jacardia Wright: Not expected to return in 2026",
+   "url": "https://www.cbssports.com/fantasy/football/news/jacardia-wright-not-expected-to-return-in-2026/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Deshaun Watson: ACL surgery coming in March",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-deshaun-watson-acl-surgery-coming-in-march/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Denzel Boston: Looking good to play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-denzel-boston-looking-good-to-play-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Will Campbell: Expected to play vs. Buffalo",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-will-campbell-expected-to-play-vs-buffalo/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Daniel Jones: Spurns Seattle to stay in Atlanta",
+   "url": "https://www.cbssports.com/fantasy/football/news/daniel-jones-spurns-seattle-to-stay-in-atlanta/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' DeForest Buckner: Set to play through stinger",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-deforest-buckner-set-to-play-through-stinger/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Abdul Carter: Availability hinges on pregame workout",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-abdul-carter-availability-hinges-on-pregame-workout/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Mike Evans: On track to play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-mike-evans-on-track-to-play-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Michael Pittman: Expected to be available for SNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-michael-pittman-expected-to-be-available-for-snf/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Pat Freiermuth: Expected to be available Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-pat-freiermuth-expected-to-be-available-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Joe Burrow: Slated to start Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-joe-burrow-slated-to-start-sunday/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Tank Dell: Expected to be available for SNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-tank-dell-expected-to-be-available-for-snf/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Marvin Harrison: Expected to play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-marvin-harrison-expected-to-play-sunday-651629/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Tee Higgins: Expected to be available Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-tee-higgins-expected-to-be-available-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Jordan Addison: Viewed as game-time call",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-jordan-addison-viewed-as-game-time-call/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' DeVonta Smith: Likely to suit up Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-devonta-smith-likely-to-suit-up-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Malik Nabers: Trending toward playing Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-malik-nabers-trending-toward-playing-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Michael Penix: Expected to be available Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-michael-penix-expected-to-be-available-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Jonathon Brooks: Remains on track to return",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-jonathon-brooks-remains-on-track-to-return/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Josh Jacobs: Expected to play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-josh-jacobs-expected-to-play-sunday-651622/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Matthew Golden: 'Good to go' for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-matthew-golden-good-to-go-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Korie Black: Not activated from IR",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-korie-black-not-activated-from-ir/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Jonathan Ford: Staying on IR",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-jonathan-ford-staying-on-ir/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Tyler Booker: Questionable for MNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-tyler-booker-questionable-for-mnf/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' LT Overton: Won't play due to shoulder injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-lt-overton-wont-play-due-to-shoulder-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' P.J. Locke: Clears concussion protocol",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-p-j-locke-clears-concussion-protocol/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' Anthony Bradford: Undergoing season-ending surgery",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-anthony-bradford-undergoing-season-ending-surgery/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' Jarran Reed: Not available for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-jarran-reed-not-available-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' Abraham Lucas: Won't play against Dallas",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-abraham-lucas-wont-play-against-dallas/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Ale Kaho: Bound for injured reserve",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-ale-kaho-bound-for-injured-reserve/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Greg Van Roten: Let go by New England",
+   "url": "https://www.cbssports.com/fantasy/football/news/greg-van-roten-let-go-by-new-england/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Timmy Horne: Cut loose by Tennessee",
+   "url": "https://www.cbssports.com/fantasy/football/news/timmy-horne-cut-loose-by-tennessee/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Fernando Carmona: Activated from IR, available for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-fernando-carmona-activated-from-ir-available-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Phil Mafah: Elevated for Week 13 vs. San Francisco",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-phil-mafah-elevated-for-week-13-vs-san-francisco/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Malachi Lawrence: Chance to return in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-malachi-lawrence-chance-to-return-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Quinnen Williams: Cleared to play against Seattle",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-quinnen-williams-cleared-to-play-against-seattle/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Jonathan Mingo: Won't play against Seattle",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-jonathan-mingo-wont-play-against-seattle/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Malcolm Rodriguez: Lands on injured reserve",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-malcolm-rodriguez-lands-on-injured-reserve/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Phillip Dorsett: Brought up from practice squad",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-phillip-dorsett-brought-up-from-practice-squad/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Jerome Ford: Elevated for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-jerome-ford-elevated-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' AJ Dillon: Brought up to active roster",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-aj-dillon-brought-up-to-active-roster/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Divine Deablo: Placed on injured reserve",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-divine-deablo-placed-on-injured-reserve-651600/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Jam Miller: Signed to Atlanta's 53-man roster",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-jam-miller-signed-to-atlantas-53-man-roster/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Josh Williams: Elevated from practice squad",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-josh-williams-elevated-from-practice-squad/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' Uchenna Nwosu: Will play against Dallas",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-uchenna-nwosu-will-play-against-dallas/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' DeMarcus Lawrence: Good to go for MNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-demarcus-lawrence-good-to-go-for-mnf/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' Ernest Jones: Will play Monday vs. Dallas",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-ernest-jones-will-play-monday-vs-dallas/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Qadir Ismail: Moved up to active roster for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-qadir-ismail-moved-up-to-active-roster-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Hayden Large: Staying on IR",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-hayden-large-staying-on-ir/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Nick DeGennaro: Elevated from practice squad",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-nick-degennaro-elevated-from-practice-squad/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' K.J. Osborn: Brought up for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-k-j-osborn-brought-up-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Amar Johnson: Elevated for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-amar-johnson-elevated-for-week-13/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Brenen Thompson: Moved to injured reserve",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-brenen-thompson-moved-to-injured-reserve/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Theo Wease: Joins Bolts' 53-man roster",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-theo-wease-joins-bolts-53-man-roster/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Brock Purdy: Joins team in New Jersey, playing Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-brock-purdy-joins-team-in-new-jersey-playing-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Woody Marks: Modest numbers in OT win",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-woody-marks-modest-numbers-in-ot-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Davante Adams: Won't return for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-davante-adams-wont-return-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Pat Freiermuth: Sits out practice due to illness",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-pat-freiermuth-sits-out-practice-due-to-illness/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Sean Tucker: Relegated to special teams again Week 9",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-sean-tucker-relegated-to-special-teams-again-week-9/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Matthew Golden: Status in question for Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-matthew-golden-status-in-question-for-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Tommy DeVito: Gets vote of confidence from Vrabel",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-tommy-devito-gets-vote-of-confidence-from-vrabel/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Keon Coleman: Reels in two passes in Week 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-keon-coleman-reels-in-two-passes-in-week-11/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Kyren Williams: Completely overshadowed by Corum",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-kyren-williams-completely-overshadowed-by-corum/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Marquez Valdes-Scantling: Joins Dallas practice squad",
+   "url": "https://www.cbssports.com/fantasy/football/news/marquez-valdes-scantling-joins-dallas-practice-squad/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Marlin Klein: Team-high 31 receiving yards in debut",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-marlin-klein-team-high-31-receiving-yards-in-debut/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Josh Jacobs: Listed as questionable",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-josh-jacobs-listed-as-questionable-651384/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Xavier Hutchinson: Two grabs against Indy",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-xavier-hutchinson-two-grabs-against-indy/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Marcus Mariota: Still nursing knee injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-marcus-mariota-still-nursing-knee-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Harrison Wallace: Cleared for Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-harrison-wallace-cleared-for-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Jalen Hurts: Placed on IR, out indefinitely",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-jalen-hurts-placed-on-ir-out-indefinitely/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Caleb Douglas: Another limited practice session",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-caleb-douglas-another-limited-practice-session/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Shedeur Sanders: Expected to take over for injured Watson",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-shedeur-sanders-expected-to-take-over-for-injured-watson/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Isaac TeSlaa: Finds end zone in Munich",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-isaac-teslaa-finds-end-zone-in-munich/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Jalen McMillan: Could be ready for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-jalen-mcmillan-could-be-ready-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Jaylen Waddle: Good to go for Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-jaylen-waddle-good-to-go-for-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' RJ Harvey: Activated from injured reserve",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-rj-harvey-activated-from-injured-reserve/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Jonathon Brooks: Activation from IR on tap",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-jonathon-brooks-activation-from-ir-on-tap/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Cade Otton: Eight targets in SNF loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-cade-otton-eight-targets-in-snf-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Jared Goff: Tops 300 yards in Week 12 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-jared-goff-tops-300-yards-in-week-12-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Xavier Restrepo: Signed to active roster",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-xavier-restrepo-signed-to-active-roster/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Chris Olave: Big day in OT win over Browns",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-chris-olave-big-day-in-ot-win-over-browns/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Terrel Bernard: Back to work",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-terrel-bernard-back-to-work/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Ted Hurst: Held catchless again",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-ted-hurst-held-catchless-again/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Spencer Rattler: Will start if Shough can't play",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-spencer-rattler-will-start-if-shough-cant-play/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Travis Etienne: Leading rusher in Week 12 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-travis-etienne-leading-rusher-in-week-12-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Tyler Allgeier: Season-high volume in Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-tyler-allgeier-season-high-volume-in-week-12/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Colts' Alec Pierce: Expected to be shut down for the season",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-alec-pierce-expected-to-be-shut-down-for-the-season/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Will Shipley: Stays limited in Thursday's practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-will-shipley-stays-limited-in-thursdays-practice/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Travis Hunter: Two catches against Tennessee",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-travis-hunter-two-catches-against-tennessee/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Jaylen Warren: Misses practice Thursday for personal matter",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-jaylen-warren-misses-practice-thursday-for-personal-matter/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Myles Garrett: Dealing with hamstring injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-myles-garrett-dealing-with-hamstring-injury/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cowboys' Jashaun Corbin: Elevated for Thursday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/cowboys-jashaun-corbin-elevated-for-thursdays-game/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Darren Waller: Cleared to play Monday",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-darren-waller-cleared-to-play-monday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Josh Allen: Solid numbers in high-scoring win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-josh-allen-solid-numbers-in-high-scoring-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Tre' Harris: Remains limited Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-tre-harris-remains-limited-thursday-651260/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Ja'Marr Chase: Production dampened by weather",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-jamarr-chase-production-dampened-by-weather/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Jalen Hurts: IR stint not expected",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-jalen-hurts-ir-stint-not-expected/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Cade Otton: One catch in Week 6 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-cade-otton-one-catch-in-week-6-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Brian Thomas: Not targeted in Week 9 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-brian-thomas-not-targeted-in-week-9-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jets' Geno Smith: Looking good for Week 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/jets-geno-smith-looking-good-for-week-11/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Marvin Harrison: Questionable for Sunday night's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-marvin-harrison-questionable-for-sunday-nights-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Kyren Williams: Cleared for Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-kyren-williams-cleared-for-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Chig Okonkwo: Four grabs in Week 12 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-chig-okonkwo-four-grabs-in-week-12-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Cam Ward: Little production in loss to Browns",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-cam-ward-little-production-in-loss-to-browns/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Austin Ekeler: Solid involvement in Week 10 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-austin-ekeler-solid-involvement-in-week-10-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Ihmir Smith-Marsette: Hits free agency",
+   "url": "https://www.cbssports.com/fantasy/football/news/ihmir-smith-marsette-hits-free-agency/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Josh Jacobs: At Thursday's padded practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-josh-jacobs-at-thursdays-padded-practice/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Isaiah Likely: Another limited listing",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-isaiah-likely-another-limited-listing/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' DJ Moore: Scores 45-yard TD in Week 10 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-dj-moore-scores-45-yard-td-in-week-10-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Drew Allar: Emergency third QB for Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-drew-allar-emergency-third-qb-for-week-12/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Xavier Hutchinson: Back in Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-xavier-hutchinson-back-in-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Eli Stowers: Three grabs in SNF loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-eli-stowers-three-grabs-in-snf-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Colts' Anthony Richardson: Charged with marijuana possession",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-anthony-richardson-charged-with-marijuana-possession/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' T.J. Hockenson: Limited in Wednesday's practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-t-j-hockenson-limited-in-wednesdays-practice/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Kedon Slovis: Confirmed as Week 13 starter",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-kedon-slovis-confirmed-as-week-13-starter/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Harold Fannin: Questionable for Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-harold-fannin-questionable-for-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Kyren Williams: Remains limited, but on track for Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-kyren-williams-remains-limited-but-on-track-for-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Tommy DeVito: Wins battle of backups",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-tommy-devito-wins-battle-of-backups/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chiefs' Tyquan Thornton: Catches two targets in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/chiefs-tyquan-thornton-catches-two-targets-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Emeka Egbuka: Three catches in return",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-emeka-egbuka-three-catches-in-return/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Aaron Jones: Quiet night in Week 9 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-aaron-jones-quiet-night-in-week-9-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Jalen McMillan: Practices in full Wednesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-jalen-mcmillan-practices-in-full-wednesday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Ted Hurst: Fails to catch lone target in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-ted-hurst-fails-to-catch-lone-target-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Quinshon Judkins: Remains inefficient in Week 12 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-quinshon-judkins-remains-inefficient-in-week-12-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Tre' Harris: Questionable for Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-tre-harris-questionable-for-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' George Kittle: Critical fumble in Week 7 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-george-kittle-critical-fumble-in-week-7-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Devin Duvernay: Two catches in overtime win",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-devin-duvernay-two-catches-in-overtime-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Kyle Pitts: Three catches in Week 12 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-kyle-pitts-three-catches-in-week-12-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Josh Cameron: Larger role likely in Washington's absence",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-josh-cameron-larger-role-likely-in-washingtons-absence/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Ameer Abdullah: Limited workload in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-ameer-abdullah-limited-workload-in-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Michael Pittman: Questionable following full practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-michael-pittman-questionable-following-full-practice/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' CJ Donaldson: Season-high four grabs in Week 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-cj-donaldson-season-high-four-grabs-in-week-11/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Austin Ekeler: Set to play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-austin-ekeler-set-to-play-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Xavier Hutchinson: Should benefit sans Harrison in Week 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-xavier-hutchinson-should-benefit-sans-harrison-in-week-11/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Marcus Mariota: Practices fully Wednesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-marcus-mariota-practices-fully-wednesday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Tee Higgins: At practice Friday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-tee-higgins-at-practice-friday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' KC Concepcion: Limited Wednesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-kc-concepcion-limited-wednesday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Ted Hurst: Notches three receptions in Monday's loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-ted-hurst-notches-three-receptions-in-mondays-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Jaylen Warren: Does little with 11 touches",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-jaylen-warren-does-little-with-11-touches/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Mack Hollins: Remains limited Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-mack-hollins-remains-limited-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Spencer Rattler: Likely does enough to hold off Wilson",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-spencer-rattler-likely-does-enough-to-hold-off-wilson/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Treylon Burks: Stays limited Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-treylon-burks-stays-limited-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Dalton Kincaid: Limited listing on Monday's practice estimate",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-dalton-kincaid-limited-listing-on-mondays-practice-estimate/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Justin Jefferson: Highly inefficient sans Murray",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-justin-jefferson-highly-inefficient-sans-murray/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Marquez Valdes-Scantling: Limited with rib issue",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-marquez-valdes-scantling-limited-with-rib-issue/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Spencer Rattler: Expected to remain in New Orleans",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-spencer-rattler-expected-to-remain-in-new-orleans/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Mike Gesicki: One catch against New Orleans",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-mike-gesicki-one-catch-against-new-orleans/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Noah Fant: Active in Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-noah-fant-active-in-week-12/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Michael Pittman: Pops up on injury report",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-michael-pittman-pops-up-on-injury-report/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Chris Godwin: Zero catches in rain-soaked win",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-chris-godwin-zero-catches-in-rain-soaked-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Bucky Irving: Pair of rush TDs in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-bucky-irving-pair-of-rush-tds-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Colts' Anthony Richardson: New starting QB in Indy",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-anthony-richardson-new-starting-qb-in-indy/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Tyrone Tracy: Designated for return from IR",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-tyrone-tracy-designated-for-return-from-ir/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Harold Fannin: Clears concussion protocol",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-harold-fannin-clears-concussion-protocol/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Josh Cameron: Steps up in Washington's absence",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-josh-cameron-steps-up-in-washingtons-absence/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Cam Skattebo: Sits out practice again Friday",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-cam-skattebo-sits-out-practice-again-friday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Keaton Mitchell: Cleared to play",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-keaton-mitchell-cleared-to-play/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Bo Nix: Awful showing in Friday's loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-bo-nix-awful-showing-in-fridays-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Travis Etienne: Clear top back against Bears",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-travis-etienne-clear-top-back-against-bears/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Christian McCaffrey: Extends TD streak despite season-low yardage",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-christian-mccaffrey-extends-td-streak-despite-season-low-yardage/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Jordan Watkins: Churns out limited practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-jordan-watkins-churns-out-limited-practice/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Devin Singletary: Plays just five snaps",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-devin-singletary-plays-just-five-snaps/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Terrel Bernard: Limited in consecutive sessions",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-terrel-bernard-limited-in-consecutive-sessions/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Sam LaPorta: Not viewed as trade candidate",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-sam-laporta-not-viewed-as-trade-candidate/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Terrel Bernard: Plays wire to wire in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-terrel-bernard-plays-wire-to-wire-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' DK Metcalf: Spotted at practice Friday",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-dk-metcalf-spotted-at-practice-friday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Quentin Johnston: Just one grab in Week 11 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-quentin-johnston-just-one-grab-in-week-11-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bengals' Tee Higgins: Full practice, deemed questionable",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-tee-higgins-full-practice-deemed-questionable/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Joe Milton: Just 141 passing yards in Week 11 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-joe-milton-just-141-passing-yards-in-week-11-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Greg Rousseau: Limited after win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-greg-rousseau-limited-after-win/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Kyren Williams: Active in Week 11, but has turf toe",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-kyren-williams-active-in-week-11-but-has-turf-toe/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' RJ Harvey: Logs full practice Wednesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-rj-harvey-logs-full-practice-wednesday-651085/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Seahawks' Emanuel Wilson: Doesn't get into Week 9 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-emanuel-wilson-doesnt-get-into-week-9-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Kendre Miller: Will visit with Cowboys",
+   "url": "https://www.cbssports.com/fantasy/football/news/kendre-miller-will-visit-with-cowboys/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Elic Ayomanor: Taking on larger role again",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-elic-ayomanor-taking-on-larger-role-again/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Tony Pollard: Finds end zone in Week 10 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-tony-pollard-finds-end-zone-in-week-10-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Josh Allen: Survives Vikes D in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-josh-allen-survives-vikes-d-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' Pat Bryant: Three grabs against Las Vegas",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-pat-bryant-three-grabs-against-las-vegas/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Kirk Cousins: Uneven performance in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-kirk-cousins-uneven-performance-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' DJ Moore: Questionable to return Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-dj-moore-questionable-to-return-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' David Montgomery: Little running room against Ravens",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-david-montgomery-little-running-room-against-ravens/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Will Shipley: Remains limited Tuesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-will-shipley-remains-limited-tuesday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Christian McCaffrey: Full workload expected Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-christian-mccaffrey-full-workload-expected-sunday/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Dalton Kincaid: Limited Tuesday, plans to play Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-dalton-kincaid-limited-tuesday-plans-to-play-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Rico Dowdle: Gets nine touches to Warren's 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-rico-dowdle-gets-nine-touches-to-warrens-11/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Jordyn Tyson: Limited by chest issue",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-jordyn-tyson-limited-by-chest-issue/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Chris Olave: Six grabs in Week 7 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-chris-olave-six-grabs-in-week-7-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Tucker Kraft: Single-digit yardage on three touches",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-tucker-kraft-single-digit-yardage-on-three-touches/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Khalil Shakir: Paces team in receiving yards",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-khalil-shakir-paces-team-in-receiving-yards/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Chris Olave: Tops century mark in Week 11 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-chris-olave-tops-century-mark-in-week-11-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Denzel Boston: Remains sidelined Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-denzel-boston-remains-sidelined-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chiefs' Josh Downs: Set to make Chiefs debut",
+   "url": "https://www.cbssports.com/fantasy/football/news/chiefs-josh-downs-set-to-make-chiefs-debut/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Tommy DeVito: In line to start in Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-tommy-devito-in-line-to-start-in-week-12/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Steelers' Drew Allar: Healthy scratch Week 1",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-drew-allar-healthy-scratch-week-1/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Penei Sewell: Restructures contract",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-penei-sewell-restructures-contract/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chiefs' Josh Downs: Productive in team debut",
+   "url": "https://www.cbssports.com/fantasy/football/news/chiefs-josh-downs-productive-in-team-debut/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Xavier Hutchinson: Being evaluated for possible concussion",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-xavier-hutchinson-being-evaluated-for-possible-concussion/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Tucker Kraft: Five more catches in Week 6 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-tucker-kraft-five-more-catches-in-week-6-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Rams' Myles Garrett: Expected to play Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/rams-myles-garrett-expected-to-play-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chiefs' Josh Downs: Another four catches in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/chiefs-josh-downs-another-four-catches-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Zavion Thomas: Shows off speed on long TD",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-zavion-thomas-shows-off-speed-on-long-td/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Simi Fehoko: Short TD in blowout loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-simi-fehoko-short-td-in-blowout-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Baker Mayfield: In line to play Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-baker-mayfield-in-line-to-play-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Daniel Jones: Being let go by Indianapolis",
+   "url": "https://www.cbssports.com/fantasy/football/news/daniel-jones-being-let-go-by-indianapolis/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Quentin Johnston: One reception in Week 10 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-quentin-johnston-one-reception-in-week-10-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Buccaneers' Baker Mayfield: Questionable for Week 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-baker-mayfield-questionable-for-week-11/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Panthers' Tetairoa McMillan: Listed DNP on Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-tetairoa-mcmillan-listed-dnp-on-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Falcons' Kyle Pitts: Another TD in Week 7 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-kyle-pitts-another-td-in-week-7-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Jordan Mason: Leading rusher in Week 10 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-jordan-mason-leading-rusher-in-week-10-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Cam Ward: First 300-yard passing game in OT loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-cam-ward-first-300-yard-passing-game-in-ot-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Simi Fehoko: Climbs up depth chart",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-simi-fehoko-climbs-up-depth-chart/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Travis Hunter: Loses fumble on lone offensive touch",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-travis-hunter-loses-fumble-on-lone-offensive-touch/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Justin Jefferson: Gets QB upgrade at deadline",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-justin-jefferson-gets-qb-upgrade-at-deadline/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Justin Tucker: Remains on practice squad",
+   "url": "https://www.cbssports.com/fantasy/football/news/justin-tucker-remains-on-practice-squad/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' Juwan Johnson: Will return in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-juwan-johnson-will-return-in-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' C.J. Stroud: Keeps piling up TDs in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-c-j-stroud-keeps-piling-up-tds-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Broncos' J.K. Dobbins: Time in Denver coming to end",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-j-k-dobbins-time-in-denver-coming-to-end/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Keon Coleman: Blanked in Week 12 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-keon-coleman-blanked-in-week-12-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Colts' Alec Pierce: Not yet shut down for season",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-alec-pierce-not-yet-shut-down-for-season/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Lions' Isaac TeSlaa: One catch in close win",
+   "url": "https://www.cbssports.com/fantasy/football/news/lions-isaac-teslaa-one-catch-in-close-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' DJ Moore: Back in Sunday's game",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-dj-moore-back-in-sundays-game/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Devin Singletary: Expected to back up Skattebo on Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-devin-singletary-expected-to-back-up-skattebo-on-thursday/",
+   "claim": "s",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' George Kittle: Two early TDs in Week 11 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-george-kittle-two-early-tds-in-week-11-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Kedon Slovis: Cut by Baltimore",
+   "url": "https://www.cbssports.com/fantasy/football/news/kedon-slovis-cut-by-baltimore/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Justin Herbert: Limited at Wednesday's practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-justin-herbert-limited-at-wednesdays-practice/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Daniel Jones: Could take time regarding next destination",
+   "url": "https://www.cbssports.com/fantasy/football/news/daniel-jones-could-take-time-regarding-next-destination/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Jalen Hurts: Struggles again in Week 5 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-jalen-hurts-struggles-again-in-week-5-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Commanders' Jacory Croskey-Merritt: Expected to return for MNF",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jacory-croskey-merritt-expected-to-return-for-mnf/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Caleb Douglas: Still in non-contact jersey",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-caleb-douglas-still-in-non-contact-jersey/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Eagles' Makai Lemon: Quiet with Smith back",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-makai-lemon-quiet-with-smith-back/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Ameer Abdullah: Leads backfield in Friday's preseason loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-ameer-abdullah-leads-backfield-in-fridays-preseason-loss/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Kyle Monangai: Listed as full Wednesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-kyle-monangai-listed-as-full-wednesday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Carson Beck: Confirmed out Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-carson-beck-confirmed-out-sunday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' D'Andre Swift: Big numbers in Thanksgiving win",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-dandre-swift-big-numbers-in-thanksgiving-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Christian McCaffrey: Efficient with 18 touches in win",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-christian-mccaffrey-efficient-with-18-touches-in-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Jaguars' Trevor Lawrence: Comes up short against Giants",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-trevor-lawrence-comes-up-short-against-giants/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Trey McBride: Another productive performance",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-trey-mcbride-another-productive-performance/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Packers' Christian Watson: Practicing again Friday",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-christian-watson-practicing-again-friday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Reggie Virgil: Increased opportunities ahead",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-reggie-virgil-increased-opportunities-ahead/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Vikings' Andrew Van Ginkel: Expected to practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-andrew-van-ginkel-expected-to-practice/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Patriots' Mack Hollins: Set for prominent Week 12 role",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-mack-hollins-set-for-prominent-week-12-role/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Saints' CJ Donaldson: Out this week",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-cj-donaldson-out-this-week/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Caleb Williams: Finger injury not a concern for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-caleb-williams-finger-injury-not-a-concern-for-week-13/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Jerry Jeudy: Hauls in 65-yard reception in Week 10 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-jerry-jeudy-hauls-in-65-yard-reception-in-week-10-win/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Browns' Harold Fannin: Practicing again Friday",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-harold-fannin-practicing-again-friday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "49ers' Luke Farrell: Finds end zone in fifth year",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-luke-farrell-finds-end-zone-in-fifth-year/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Bills' Khalil Shakir: Gets into end zone Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-khalil-shakir-gets-into-end-zone-sunday/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Titans' Elic Ayomanor: Expanded role for Week 8 sans Tate",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-elic-ayomanor-expanded-role-for-week-8-sans-tate/",
+   "claim": "b",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Cam Skattebo: Misses practice again Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-cam-skattebo-misses-practice-again-thursday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Chargers' Quentin Johnston: Four grabs in loss to Rams",
+   "url": "https://www.cbssports.com/fantasy/football/news/chargers-quentin-johnston-four-grabs-in-loss-to-rams/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Texans' Marlin Klein: Consistent in second showing",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-marlin-klein-consistent-in-second-showing/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Dolphins' Greg Dulcich: Seven targets in defeat",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-greg-dulcich-seven-targets-in-defeat/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Harrison Wallace: Notches first NFL reception",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-harrison-wallace-notches-first-nfl-reception/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Giants' Cam Skattebo: Sits out practice Wednesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-cam-skattebo-sits-out-practice-wednesday/",
+   "claim": "i",
+   "sample": "random"
+  },
+  {
+   "title": "Bears' Sam Roush: Catches two passes Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-sam-roush-catches-two-passes-sunday/",
+   "claim": "n",
+   "sample": "random"
+  },
+  {
+   "title": "Cardinals' Reggie Virgil: Only one offensive snap in Week 12 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-reggie-virgil-only-one-offensive-snap-in-week-12-loss/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Giants' Jameis Winston: Retains short-yardage role in Week 10",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-jameis-winston-retains-short-yardage-role-in-week-10/",
+   "claim": "p",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Tyler Allgeier: Set for lead-back duties",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-tyler-allgeier-set-for-lead-back-duties/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Eli Stowers: Increased snaps with Goedert injured",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-eli-stowers-increased-snaps-with-goedert-injured/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Will Shipley: Leads backfield in Thanksgiving win",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-will-shipley-leads-backfield-in-thanksgiving-win/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Jaguars' Brian Thomas: Slight volume increase in Sunday's win",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-brian-thomas-slight-volume-increase-in-sundays-win/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Jaguars' Travis Hunter: Role may not grow much sans Washington",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-travis-hunter-role-may-not-grow-much-sans-washington/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Joe Milton: Set to start Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-joe-milton-set-to-start-sunday/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Eli Stowers: Plays zero offensive snaps in Week 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-eli-stowers-plays-zero-offensive-snaps-in-week-11/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Bills' James Cook: Thrives in workhorse role",
+   "url": "https://www.cbssports.com/fantasy/football/news/bills-james-cook-thrives-in-workhorse-role/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Bears' Sam Roush: Could find himself atop depth chart",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-sam-roush-could-find-himself-atop-depth-chart/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Colts' Anthony Richardson: May be in line for Week 9 start",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-anthony-richardson-may-be-in-line-for-week-9-start/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Simi Fehoko: Looking at opportunity for larger role",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-simi-fehoko-looking-at-opportunity-for-larger-role/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Saints' Spencer Rattler: Remaining in No. 2 role",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-spencer-rattler-remaining-in-no-2-role/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Saints' Spencer Rattler: Will start Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-spencer-rattler-will-start-week-13/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Falcons' Andy Dalton: Chance to start in Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-andy-dalton-chance-to-start-in-week-13/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Texans' David Montgomery: Backfield mate cleared for Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-david-montgomery-backfield-mate-cleared-for-week-12/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Bears' Kyle Monangai: Quiet in return to lineup",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-kyle-monangai-quiet-in-return-to-lineup/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Dolphins' Kyle McCord: Holds his own in first start",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-kyle-mccord-holds-his-own-in-first-start/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Browns' Shedeur Sanders: Likely to start after Watson's injury",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-shedeur-sanders-likely-to-start-after-watsons-injury/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Colts' Anthony Richardson: Scores rushing TD in first start of year",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-anthony-richardson-scores-rushing-td-in-first-start-of-year/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Saints' Audric Estime: Backfield role shrinking for Week 10",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-audric-estime-backfield-role-shrinking-for-week-10/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Dolphins' Kyle McCord: New starting QB in Miami",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-kyle-mccord-new-starting-qb-in-miami/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Browns' Shedeur Sanders: Will start Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-shedeur-sanders-will-start-sunday/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Packers' Kaleb Johnson: Takes first RB reps in practice",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-kaleb-johnson-takes-first-rb-reps-in-practice/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Makai Lemon: Set for featured role again",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-makai-lemon-set-for-featured-role-again/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Browns' Quinshon Judkins: Lower snap count downplayed by coach",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-quinshon-judkins-lower-snap-count-downplayed-by-coach/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Dolphins' Kyle McCord: Opening season as No. 2 quarterback",
+   "url": "https://www.cbssports.com/fantasy/football/news/dolphins-kyle-mccord-opening-season-as-no-2-quarterback/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Panthers' Chuba Hubbard: Two more TDs in Week 11 win",
+   "url": "https://www.cbssports.com/fantasy/football/news/panthers-chuba-hubbard-two-more-tds-in-week-11-win/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Jaguars' Chris Rodriguez: Set for lead role again",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-chris-rodriguez-set-for-lead-role-again/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Packers' Jordan Love: Throws two more TDs",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-jordan-love-throws-two-more-tds/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Steelers' Mason Rudolph: Locked in as No. 2 quarterback",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-mason-rudolph-locked-in-as-no-2-quarterback/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Jaguars' Chris Rodriguez: Set for RB1 duties vs. Tennessee",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-chris-rodriguez-set-for-rb1-duties-vs-tennessee/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Broncos' Jonah Coleman: Increased usage on tap?",
+   "url": "https://www.cbssports.com/fantasy/football/news/broncos-jonah-coleman-increased-usage-on-tap/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Carson Beck: Will start in Week 13 if healthy",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-carson-beck-will-start-in-week-13-if-healthy/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Vikings' Kirk Cousins: Starting in Week 10",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-kirk-cousins-starting-in-week-10/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Bengals' Samaje Perine: Cashes in goal-line TD in Week 7",
+   "url": "https://www.cbssports.com/fantasy/football/news/bengals-samaje-perine-cashes-in-goal-line-td-in-week-7/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Giants' Jameis Winston: Reps capped Thursday",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-jameis-winston-reps-capped-thursday/",
+   "claim": "i",
+   "sample": "enriched"
+  },
+  {
+   "title": "Texans' C.J. Stroud: Three more TDs in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/texans-c-j-stroud-three-more-tds-in-loss/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Falcons' Kyle Pitts: Two more scoring grabs in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/falcons-kyle-pitts-two-more-scoring-grabs-in-loss/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Vikings' Tai Felton: Set for expanded role",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-tai-felton-set-for-expanded-role/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Vikings' Jordan Mason: Sharing backfield with Jones vs. Detroit",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-jordan-mason-sharing-backfield-with-jones-vs-detroit/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Saints' Audric Estime: Leads backfield in snaps in Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-audric-estime-leads-backfield-in-snaps-in-week-12/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "49ers' Brock Purdy: Starting Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/49ers-brock-purdy-starting-sunday/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Joe Milton: Throws for 169, runs for 64 in first start",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-joe-milton-throws-for-169-runs-for-64-in-first-start/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Vikings' Kirk Cousins: Expected to start versus Green Bay",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-kirk-cousins-expected-to-start-versus-green-bay/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Giants' Devin Singletary: Headed for big workload",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-devin-singletary-headed-for-big-workload/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Buccaneers' Bucky Irving: Could have workload managed in second half",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-bucky-irving-could-have-workload-managed-in-second-half/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Steelers' Mason Rudolph: Likely to start beyond Week 12",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-mason-rudolph-likely-to-start-beyond-week-12/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Saints' Spencer Rattler: Set to replace injured Shough as starter",
+   "url": "https://www.cbssports.com/fantasy/football/news/saints-spencer-rattler-set-to-replace-injured-shough-as-starter/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Buccaneers' Ted Hurst: Bigger role for Week 7 on tap",
+   "url": "https://www.cbssports.com/fantasy/football/news/buccaneers-ted-hurst-bigger-role-for-week-7-on-tap/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Steelers' Michael Pittman: Just one catch in return to lineup",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-michael-pittman-just-one-catch-in-return-to-lineup/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Browns' Dylan Sampson: Leads backfield in snaps versus Las Vegas",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-dylan-sampson-leads-backfield-in-snaps-versus-las-vegas/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Reggie Virgil: Taking over starting role",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-reggie-virgil-taking-over-starting-role/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Giants' Malik Nabers: Only doing light work Friday",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-malik-nabers-only-doing-light-work-friday/",
+   "claim": "i",
+   "sample": "enriched"
+  },
+  {
+   "title": "Titans' Xavier Restrepo: Set for punt return duties sans Dike",
+   "url": "https://www.cbssports.com/fantasy/football/news/titans-xavier-restrepo-set-for-punt-return-duties-sans-dike/",
+   "claim": "p",
+   "sample": "enriched"
+  },
+  {
+   "title": "Commanders' Austin Ekeler: Reps capped Wednesday",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-austin-ekeler-reps-capped-wednesday/",
+   "claim": "i",
+   "sample": "enriched"
+  },
+  {
+   "title": "Packers' Kaleb Johnson: Could lead backfield again Week 10",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-kaleb-johnson-could-lead-backfield-again-week-10/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Seahawks' Emanuel Wilson: More competition for work",
+   "url": "https://www.cbssports.com/fantasy/football/news/seahawks-emanuel-wilson-more-competition-for-work/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Browns' Shedeur Sanders: Back to No. 2 role in Week 10",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-shedeur-sanders-back-to-no-2-role-in-week-10/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Packers' Kaleb Johnson: Inefficient as lead back in loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-kaleb-johnson-inefficient-as-lead-back-in-loss/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Simi Fehoko: Set for more snaps",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-simi-fehoko-set-for-more-snaps/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Kedon Slovis: Likely to start Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-kedon-slovis-likely-to-start-week-13/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Patriots' Tommy DeVito: Sticking as No. 2 quarterback",
+   "url": "https://www.cbssports.com/fantasy/football/news/patriots-tommy-devito-sticking-as-no-2-quarterback/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Darius Cooper: Set up for another start",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-darius-cooper-set-up-for-another-start/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Commanders' Jacory Croskey-Merritt: Two more TDs on Sunday",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-jacory-croskey-merritt-two-more-tds-on-sunday/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Tyler Allgeier: Primed for workhorse role?",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-tyler-allgeier-primed-for-workhorse-role/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Vikings' Tai Felton: Set for expanded role with Addison out again",
+   "url": "https://www.cbssports.com/fantasy/football/news/vikings-tai-felton-set-for-expanded-role-with-addison-out-again/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Bears' Sam Roush: Logs season-high snap total, but no targets",
+   "url": "https://www.cbssports.com/fantasy/football/news/bears-sam-roush-logs-season-high-snap-total-but-no-targets/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Packers' Kaleb Johnson: Thrives in lead role",
+   "url": "https://www.cbssports.com/fantasy/football/news/packers-kaleb-johnson-thrives-in-lead-role/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Jaguars' Josh Cameron: Elevated role again for Week 13",
+   "url": "https://www.cbssports.com/fantasy/football/news/jaguars-josh-cameron-elevated-role-again-for-week-13/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Reggie Virgil: Plays two offensive snaps in Week 11",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-reggie-virgil-plays-two-offensive-snaps-in-week-11/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Browns' Shedeur Sanders: Named team's new starting quarterback",
+   "url": "https://www.cbssports.com/fantasy/football/news/browns-shedeur-sanders-named-teams-new-starting-quarterback/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Darius Cooper: Only one catch despite elevated snap count",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-darius-cooper-only-one-catch-despite-elevated-snap-count/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Giants' Jameis Winston: Ceding starting gig to McCarthy",
+   "url": "https://www.cbssports.com/fantasy/football/news/giants-jameis-winston-ceding-starting-gig-to-mccarthy/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Colts' Anthony Richardson: Remaining No. 2 quarterback",
+   "url": "https://www.cbssports.com/fantasy/football/news/colts-anthony-richardson-remaining-no-2-quarterback/",
+   "claim": "s",
+   "sample": "enriched"
+  },
+  {
+   "title": "Cardinals' Tyler Allgeier: Splits workload in Week 11 loss",
+   "url": "https://www.cbssports.com/fantasy/football/news/cardinals-tyler-allgeier-splits-workload-in-week-11-loss/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Steelers' Mason Rudolph: Will start Friday against Denver",
+   "url": "https://www.cbssports.com/fantasy/football/news/steelers-mason-rudolph-will-start-friday-against-denver/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Joe Milton: Retaining starting job",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-joe-milton-retaining-starting-job/",
+   "claim": "b",
+   "sample": "enriched"
+  },
+  {
+   "title": "Eagles' Jaydon Blue: Sees three snaps on Thanksgiving",
+   "url": "https://www.cbssports.com/fantasy/football/news/eagles-jaydon-blue-sees-three-snaps-on-thanksgiving/",
+   "claim": "n",
+   "sample": "enriched"
+  },
+  {
+   "title": "Commanders' Austin Ekeler: Leads backfield in total yards",
+   "url": "https://www.cbssports.com/fantasy/football/news/commanders-austin-ekeler-leads-backfield-in-total-yards/",
+   "claim": "n",
+   "sample": "enriched"
+  }
+ ]
+}

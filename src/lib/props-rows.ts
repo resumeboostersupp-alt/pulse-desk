@@ -3,6 +3,7 @@
 // sportsbook line, and the frozen forward rule's side. Pure, so the page and the forward record join the same way.
 import { agreeSide, canonTeam, matchupFor, playerKey, SHARE_FOR, STAT_FOR, teamsOfLabel, teammatesOut, weatherChips, type Matchup, type PlayerContext, type PropStatId } from "./props-context.ts";
 import type { BookLine, GameContext, PropsContextView } from "./props-context.server.ts";
+import { chipFor, type RoleItem } from "./nfl-role-news.ts";
 
 export type BoardRow = { player: string; team: string; stat: PropStatId; threshold: number; crowd: number; ours: number | null; games: number; average: number | null; ticker: string; closes: string | null };
 export type BoardGame = { key: string; day: string; label: string; when: string | null; rows: BoardRow[] };
@@ -17,6 +18,8 @@ export type RowContext = {
   outMates: string[];
   book: BookLine | null;
   side: "up" | "down" | null;
+  /** The player's newest role news of the last 7 days (nfl-role-news.ts chipFor): context only, never in a number. */
+  role: RoleItem | null;
 };
 
 /** The player's usage record: by team and name when his team is known, else the one player of that name in the game. */
@@ -38,9 +41,9 @@ export function gameFor(label: string, games: GameContext[] | null | undefined):
   return games.find((x) => x.away === teams.away && x.home === teams.home) ?? games.find((x) => x.away === teams.home && x.home === teams.away) ?? null;
 }
 
-export function rowContext(row: BoardRow, game: Pick<BoardGame, "label">, view: Pick<PropsContextView, "players" | "defence" | "defenceTeams" | "games" | "book"> | null): RowContext {
+export function rowContext(row: BoardRow, game: Pick<BoardGame, "label">, view: Pick<PropsContextView, "players" | "defence" | "defenceTeams" | "games" | "book"> & { role?: RoleItem[] } | null, now: number = Date.now()): RowContext {
   const teams = teamsOfLabel(game.label);
-  const empty: RowContext = { player: null, team: canonTeam(row.team) || null, opp: null, matchup: null, game: null, weather: [], outMates: [], book: null, side: null };
+  const empty: RowContext = { player: null, team: canonTeam(row.team) || null, opp: null, matchup: null, game: null, weather: [], outMates: [], book: null, side: null, role: null };
   if (!view) return empty;
   const player = findPlayer(view.players, row.player, row.team, teams);
   const team = player?.team ?? (canonTeam(row.team) || null);
@@ -61,5 +64,6 @@ export function rowContext(row: BoardRow, game: Pick<BoardGame, "label">, view: 
     outMates: g && team ? teammatesOut(g.out, team, row.player) : [],
     book,
     side,
+    role: view.role?.length ? chipFor(view.role, row.player, team, now) : null,
   };
 }

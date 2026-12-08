@@ -20,6 +20,16 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "NFL: what coaches say about a player's role, beside his usage",
+    changes: [
+      { kind: "feature", text: "The NFL tab has a new list, \"This week's role news\": what head coaches, coordinators, general managers and reporters said in the last 7 days about a player's role (▲ bigger, ▼ smaller, ◆ a new position or package), team by team, coaches first. Each line says who said it, when, links to the source, and puts the player's snap share and target share beside it (last game, last three, season), so you can see whether his usage has already moved." },
+      { kind: "feature", text: "NFL props: a player's row shows a \"Role news\" chip (bigger role, smaller role, or injury news) with who said it and when, and his player card shows the claim next to his recent usage. Tap the chip for the source." },
+      { kind: "data", text: "Role news comes from CBS Sports' fantasy football news (its news sitemap, about 200 player updates a day, and for role claims the update's page, read only to see who said it) and fixed Google News searches for each team. The site keeps the headline and link with its own short summary, never the article. Both are read slowly and stop for good if refused." },
+      { kind: "model", text: "Role news is not used in any number yet. Two tests were written down before any result was looked at: one on this season's past headlines (2026-12-07-nfl-role-news-history) and one going forward from week 14 (2026-12-07-nfl-role-news-forward), each asking whether a player's snap share and touches in his next game move the way the words said, by more than similar players' do, and (forward) whether his props come true more often than the exchange's price said. The history test came out too few to tell: only 32 role headlines from this season's CBS archive could be graded against similar players, short of the 60 it needs, so nothing is claimed from it. Until one passes, the props model's numbers and any up or down lean do not change because of role news. The research sits in the props tab's \"Research behind this tab\" fold." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "An open page now picks up site updates",
     changes: [
       { kind: "fix", text: "A page left open kept running the version it was loaded with, so fixes (such as the Commodities group buttons) did not reach it until a manual reload. The page now checks every five minutes and whenever you come back to it: after a minute or more away it reloads itself; otherwise a bar at the bottom says the site has been updated, with a Reload button." },

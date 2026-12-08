@@ -15,6 +15,9 @@ import { NflStandings } from "@/components/nfl-standings";
 import { Pill } from "@/components/ui/pill";
 import { byDay, byeTeams, weekFavourites } from "@/lib/nfl-standings";
 import { nyTime } from "@/lib/feed-freshness";
+import { loadRoleNewsView, type ForwardTally, type RoleNewsView, type UsageLine } from "@/lib/nfl-role-news.functions";
+import { FORWARD_ID, HISTORY_ID, SPEAKER_SHORT, isCoach, paraphrase, type RoleItem } from "@/lib/nfl-role-news";
+import { nflRoleNewsResults } from "@/lib/nfl-role-news-results";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
@@ -496,6 +499,173 @@ function WeekView({ core, onGame }: { core: NonNullable<NflDeskView["core"]["dat
   );
 }
 
+// ---------------------------------------------------------------- role news (2026-12-07)
+
+/** The one plain-words statement of what role news may do on the site, shown once per page. */
+export const ROLE_NEWS_UNTESTED = "Role news is context only: it has not yet been shown to move a player's usage or a prop's result, so no model number and no Up/Down lean on the site changes because of it.";
+const ROLE_PASSED = (nflRoleNewsResults.history.verdict as string) === "passed";
+
+export function roleArrow(it: Pick<RoleItem, "claim" | "injury">): { mark: string; word: string; tone: "up" | "down" | "muted" } {
+  if (it.claim === "bigger") return { mark: "▲", word: "bigger role", tone: "up" };
+  if (it.claim === "smaller") return { mark: "▼", word: "smaller role", tone: "down" };
+  if (it.claim === "position") return { mark: "◆", word: "new position or package", tone: "muted" };
+  if (it.claim === "injury") return { mark: "✚", word: it.injury === "out" ? "injury: out" : it.injury === "returning" ? "injury: returning" : "injury: limited or uncertain", tone: it.injury === "returning" ? "muted" : "down" };
+  return { mark: "", word: "no role claim", tone: "muted" };
+}
+const shortDay = (iso: string) => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "–";
+};
+export const roleWhen = shortDay;
+
+/** "Snap share 31% last game, 22% last 3, 40% season; target share 12% last 3, 15% season (nflverse through week 13)." */
+export function usageWords(u: UsageLine | null | undefined): string {
+  if (!u) return "No nflverse usage record matched him yet.";
+  return `Snap share ${pct(u.snapLast)} last game, ${pct(u.snapLast3)} over the last 3, ${pct(u.snapSeason)} this season; target share ${pct(u.tShareLast3)} over the last 3, ${pct(u.tShareSeason)} this season${u.throughWeek ? ` (nflverse through week ${u.throughWeek})` : ""}.`;
+}
+
+function RoleLine({ it }: { it: RoleItem & { usage: UsageLine | null } }) {
+  const a = roleArrow(it);
+  return (
+    <li className="border-t border-border py-1.5 text-sm">
+      <span className={a.tone === "up" ? "text-up" : a.tone === "down" ? "text-down" : "text-muted"}>{a.mark}</span> <span className="font-medium">{it.player ?? "–"}</span>
+      <span className="text-xs text-muted"> {it.pos ?? ""} · {a.word} · said by {SPEAKER_SHORT[it.speaker]}{isCoach(it.speaker) ? "" : it.speaker === "reporter" ? " (not a coach)" : ""} · <span suppressHydrationWarning>{shortDay(it.published)}</span> · </span>
+      <a href={it.url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary underline-offset-2 hover:underline">{it.outlet}: {it.title}</a>
+      <p className="text-xs text-muted">{paraphrase(it)} Usage so far: {usageWords(it.usage)}</p>
+    </li>
+  );
+}
+
+/** The NFL tab's live list: role claims of the last 7 days by team, coaches first, each with the player's usage beside it. */
+function RoleNewsWeek() {
+  const fetchView = useServerFn(loadRoleNewsView);
+  const [view, setView] = useState<RoleNewsView | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    fetchView()
+      .then((v) => alive && setView(v ?? null))
+      .catch(() => alive && setView(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetchView]);
+  const lines = view?.week.reduce((a, t) => a + t.items.length, 0) ?? 0;
+  return (
+    <section className="rounded-xl border border-border bg-surface px-4 py-3">
+      <h2 className="text-sm font-medium">This week's role news</h2>
+      <p className="text-xs text-muted">
+        What head coaches, coordinators and reporters said about a player's role in the last 7 days (▲ bigger, ▼ smaller, ◆ new position or package), with his snap and target share beside it, so you can see whether his usage has already moved. Headlines from CBS Sports' fantasy news and Google News{view?.lastRun ? <>, <ReadAt at={view.lastRun} every="30 min" /></> : ""}. {ROLE_NEWS_UNTESTED}
+      </p>
+      {view === undefined && <p className="mt-2 text-sm text-muted">Reading role news…</p>}
+      {view === null && <p className="mt-2 text-sm text-muted">Role news could not be read just now.</p>}
+      {view && !lines && <p className="mt-2 text-sm text-muted">No role claims stored in the last 7 days yet{view.lastRun ? "" : " (the collector has not run this step yet)"}.</p>}
+      {view && lines > 0 && (
+        <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 lg:grid-cols-2">
+          {view.week.map((t) => (
+            <div key={t.team} className="min-w-0">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">{t.team}</p>
+              <ul>
+                {t.items.map((it) => (
+                  <RoleLine key={it.url} it={it} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      {view?.paused.map((p) => (
+        <p key={p.host} className="mt-1 text-xs text-down">{p.host} refused the site's reader on {p.at.slice(0, 10)} ({p.why}); it is not asked again until a person clears it.</p>
+      ))}
+      <p className="mt-2 text-xs text-muted">Being tested: {HISTORY_ID} ({nflRoleNewsResults.history.verdict}) and {FORWARD_ID} ({view ? `${view.forward.gradedCoach} coach statements graded of ${view.forward.need} needed` : "filling in"}). The research is on the NFL props tab, under "Research behind this tab".</p>
+    </section>
+  );
+}
+
+const share = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
+const signedPts = (x: number | null | undefined) => (ok(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)} pts` : "–");
+
+/** The research behind role news: the claim rules' accuracy, the history test and the forward record. For a "Research behind this tab" fold. */
+export function RoleNewsResearch({ forward }: { forward?: ForwardTally | null }) {
+  const r = nflRoleNewsResults;
+  const h = r.history;
+  const held = r.classifier.parts["held-out/all"];
+  const claims = ["bigger", "smaller", "position", "injury", "neutral"] as const;
+  return (
+    <div className="space-y-3 text-sm">
+      <div>
+        <p className="font-medium">Role news: does a coach's word about a player's role come true? ({HISTORY_ID}: {h.verdict})</p>
+        <p className="mt-1 text-muted">{h.headline}</p>
+        <div className="mt-1 overflow-x-auto">
+          <table className="w-full min-w-[520px] text-left text-xs">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-normal">Group</th>
+                <th className="py-1 pr-3 text-right font-normal">Events</th>
+                <th className="py-1 pr-3 text-right font-normal">Snap share, claimed way, beyond similar players</th>
+                <th className="py-1 pr-3 text-right font-normal">t</th>
+                <th className="py-1 text-right font-normal">Raw move</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono">
+              {([["All", h.all], ...Object.entries(h.byClaim).map(([k, v]) => [`Claim: ${k}`, v]), ...Object.entries(h.bySpeaker).map(([k, v]) => [`Said by: ${k}`, v])] as Array<[string, { n: number; excessSnap: number | null; t: number | null; rawSignedSnap: number | null }]>).map(([label, v]) => (
+                <tr key={label} className="border-t border-border">
+                  <td className="py-1 pr-3 font-sans">{label}</td>
+                  <td className="py-1 pr-3 text-right">{v.n}</td>
+                  <td className="py-1 pr-3 text-right">{signedPts(v.excessSnap)}</td>
+                  <td className="py-1 pr-3 text-right">{num(v.t, 2)}</td>
+                  <td className="py-1 text-right">{signedPts(v.rawSignedSnap)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-1 text-xs text-muted">
+          {whole(h.counts.headlines)} CBS Sports headlines (the 2-day news sitemap and each item page's list of the player's earlier updates); {whole(h.counts.events)} bigger or smaller claims about a back, receiver or tight end could be graded against at least three similar players (same position, same week, a snap share within 5 points over his last three games, no role headline that week). Dropped: {whole(h.counts.noMatch)} about a player with no back, receiver or tight end snap row (most are quarterbacks), {whole(h.counts.nextNotPlayed)} whose next game is not played yet, {whole(h.counts.ambiguousDay)} whose date could not be placed before his next kickoff, {whole(h.counts.fewPrior)} with fewer than two earlier games, {whole(h.counts.fewControls)} with too few similar players. Placebo (each event moved to another of the player's games): passed {h.placebo.passed} of {h.placebo.draws} draws. Most archive headlines carry no speaker; who said it is read from the item page only going forward.
+        </p>
+      </div>
+      <div>
+        <p className="font-medium">The claim rules on {r.classifier.labelled} hand-labelled headlines</p>
+        <p className="mt-1 text-xs text-muted">Rules written on the development part only; the held-out part ({held.n} headlines, every third or so by a fixed hash of the link) was scored once. Role claims together (bigger, smaller, new position): precision {share(held.roleClaims.precision)}, recall {share(held.roleClaims.recall)} on {held.roleClaims.support} held-out role claims.</p>
+        <div className="mt-1 overflow-x-auto">
+          <table className="w-full min-w-[420px] text-left text-xs">
+            <thead className="text-muted">
+              <tr>
+                <th className="py-1 pr-3 font-normal">Held-out claim</th>
+                <th className="py-1 pr-3 text-right font-normal">Labelled</th>
+                <th className="py-1 pr-3 text-right font-normal">Precision</th>
+                <th className="py-1 text-right font-normal">Recall</th>
+              </tr>
+            </thead>
+            <tbody className="font-mono">
+              {claims.map((c) => {
+                const v = (held.perClaim as Record<string, { support: number; precision: number | null; recall: number | null }>)[c];
+                return (
+                  <tr key={c} className="border-t border-border">
+                    <td className="py-1 pr-3 font-sans">{c}</td>
+                    <td className="py-1 pr-3 text-right">{v?.support ?? 0}</td>
+                    <td className="py-1 pr-3 text-right">{share(v?.precision)}</td>
+                    <td className="py-1 text-right">{share(v?.recall)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {r.classifier.speaker && <p className="mt-1 text-xs text-muted">{r.classifier.speaker.note}</p>}
+      </div>
+      <div>
+        <p className="font-medium">Forward record ({FORWARD_ID})</p>
+        <p className="mt-1 text-xs text-muted">
+          {forward
+            ? `${whole(forward.written)} claims written before kickoff (${whole(forward.coach)} by a coach, coordinator or GM, ${whole(forward.reporter)} by reporters or unnamed); ${whole(forward.gradedCoach)} coach claims graded${forward.excess.n ? `, snap share ${signedPts(forward.excess.mean)} beyond similar players so far (t ${num(forward.excess.t, 2)})` : ""}. Filling in: nothing is decided until ${forward.need} graded coach claims or ${forward.judgeBy}.`
+            : "Filling in from week 14 of 2026: each coach or coordinator claim is written down before kickoff with the player's usage, and graded on his next game's snap share and opportunities against similar players, and on his props' settlement against the exchange's price."}
+        </p>
+      </div>
+      {ROLE_PASSED && <p className="text-xs text-muted">The history test passed; a new register entry must say how a model may use role news before any number changes.</p>}
+    </div>
+  );
+}
+
 /** The NFL desk: this week's matchups, what moved, team pages and the model's record against the market. */
 export function NflDesk() {
   const fetchView = useServerFn(loadNflDeskView);
@@ -583,6 +753,7 @@ export function NflDesk() {
       {core && !team && !game && (
         <>
           <WeekView core={core} onGame={openGame} />
+          <RoleNewsWeek />
           <TrustCard view={view} />
           {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

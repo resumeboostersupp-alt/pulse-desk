@@ -1079,6 +1079,11 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
       return `nflverse props not stored: ${v.note ?? "no props share in the read"}${err ? ` (${err})` : ""}`;
     },
     "props agree": async () => (await import("@/lib/props-agree.server")).collectPropsAgree(sql),
+    // NFL role news (2026-12-07, nfl-role-news.server.ts): CBS Sports' fantasy news sitemap at most every 30 minutes, at most
+    // 4 of its item pages a run (role claims only, to read who said it), and at most 2 Google News searches a run through
+    // bet-media's reader; a refusal pauses the host for good. Writes the forward record 2026-12-07-nfl-role-news-forward.
+    "nfl role news": async (until) => (await import("@/lib/nfl-role-news.server")).collectRoleNews(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 3_000)) }),
+    "grade nfl role news": async () => (await import("@/lib/nfl-role-news.server")).gradeRoleNews(sql),
     "grade props agree": async () => (await import("@/lib/props-agree.server")).gradePropsAgree(sql),
     scan: (until) => collectScreen(sql, options.forceScan === true, until),
     // Every US listing (symbol-master.server.ts): Nasdaq Trader's two symbol files once a day into kv, on the halts

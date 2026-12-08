@@ -7,9 +7,12 @@
 //                        outdoor stadium with a game in the next 7 days, at most every 3 hours, paused a day on a refusal.
 //   red-zone touches     this site's own box-score file (nfl-season.ts, built by npm run nfl:update).
 //   sportsbook lines     rows the props-book collector already stored (estimates kind "props-book"); nothing is read.
+//   role news            items the "nfl role news" collector step stored (kv "nfl-role-news", nfl-role-news.server.ts):
+//                        coach, coordinator and reporter claims about a player's role. Untested context; nothing is read.
 import { canonTeam, playerContext, playerKey, type InjuryLine, type KickoffWeather, type PlayerContext, type RedZone } from "./props-context.ts";
 import type { DefCell } from "./outside/nflverse-props.ts";
 import type { Pos } from "./outside/nflverse-usage.ts";
+import type { RoleItem } from "./nfl-role-news.ts";
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
@@ -44,6 +47,8 @@ export type PropsContextView = {
   coreReadAt: string | null;
   weatherReadAt: string | null;
   book: BookLine[];
+  /** Role news of the last 8 days (nfl-role-news.server.ts): context only, never in a number or a lean. */
+  role: RoleItem[];
   notes: string[];
 };
 
@@ -139,6 +144,10 @@ export async function loadPropsContext(now: number = Date.now(), deps: { sql?: S
     return [] as BookLine[];
   });
 
+  const role = await import("./nfl-role-news.server.ts")
+    .then((m) => m.readRoleItems(sql, now))
+    .catch(() => [] as RoleItem[]);
+
   return {
     week: data?.week ?? null,
     games,
@@ -152,6 +161,7 @@ export async function loadPropsContext(now: number = Date.now(), deps: { sql?: S
     coreReadAt: core?.readAt ?? null,
     weatherReadAt: weather?.readAt ?? null,
     book,
+    role,
     notes: [...new Set(notes)],
   };
 }

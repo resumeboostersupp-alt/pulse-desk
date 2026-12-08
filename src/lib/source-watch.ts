@@ -401,6 +401,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:news-press": H72, "feed:news-markets": H72, "feed:news-crypto": H48, "feed:news-regulator": D4,
   // the Commodities supply-shock watch (2026-12-07): moves on any run that read headlines (searches every 6 hours a topic)
   "feed:commod-shock-news": H48,
+  // NFL role news (2026-12-07): moves on any run that read headlines (the CBS sitemap every 30 minutes)
+  "feed:nfl-role-news": H48,
   // politicians' trades (2026-12-07): the House index is read daily but reports arrive in bursts, so three days; the
   // members and seats file daily, ten days before it is called stale
   "feed:congress-house-index": H72, "feed:congress-legislators": D10,

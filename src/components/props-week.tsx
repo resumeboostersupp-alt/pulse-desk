@@ -14,6 +14,8 @@ import { propsSportsbookLine } from "@/lib/props-sportsbook-line-results";
 import { loadPropsContextView, type PropsContextPayload } from "@/lib/props-context.functions";
 import { AGREE_REGISTER_ID, DEF_WORDS, matchupWord, modelLabel, roughWeather, SHARE_FOR, weatherChips, type PlayerContext, type Trend } from "@/lib/props-context";
 import { gameFor, rowContext, type BoardRow, type RowContext } from "@/lib/props-rows";
+import { ROLE_NEWS_UNTESTED, RoleNewsResearch, roleArrow, roleWhen } from "@/components/nfl-desk";
+import { SPEAKER_SHORT, isCoach, paraphrase, type RoleItem } from "@/lib/nfl-role-news";
 
 // The props page's lead: this week's games, then every player line in one sortable table with its context chips
 // (usage trend, matchup rank, weather, injuries) and a player card on tap. Every figure names its source and age;
@@ -136,6 +138,17 @@ function PlayerCard({ row, view }: { row: Row; view: PropsContextPayload["contex
             </p>
           )}
         </div>
+        {row.ctx.role && (
+          <div>
+            <p className="text-sm font-medium">Role news</p>
+            <RoleNote it={row.ctx.role} />
+            {p && (
+              <p className="text-muted">
+                His usage so far, to set beside it: snap share {pct(p.snap.last1)} last game, {pct(p.snap.last3)} over the last 3, {pct(p.snap.season)} this season{p.pos !== "QB" ? `; target share ${pct(p.tShare.last3)} over the last 3, ${pct(p.tShare.season)} this season` : ""}.
+              </p>
+            )}
+          </div>
+        )}
         <div>
           <p className="text-sm font-medium">Kickoff weather</p>
           <p className="text-muted">
@@ -146,6 +159,32 @@ function PlayerCard({ row, view }: { row: Row; view: PropsContextPayload["contex
         <p className="text-muted">{UNTESTED}</p>
       </div>
     </div>
+  );
+}
+
+function RoleNote({ it }: { it: RoleItem }) {
+  const a = roleArrow(it);
+  return (
+    <p className="text-muted">
+      <span className={a.tone === "up" ? "text-up" : a.tone === "down" ? "text-down" : ""}>{a.mark} {a.word}</span>, said by {SPEAKER_SHORT[it.speaker]}{isCoach(it.speaker) ? "" : it.speaker === "reporter" ? " (not a coach)" : ""}, <span suppressHydrationWarning>{roleWhen(it.published)}</span>. {paraphrase(it)}{" "}
+      <a href={it.url} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-2 hover:underline" onClick={(e) => e.stopPropagation()}>{it.outlet}: {it.title}</a>
+    </p>
+  );
+}
+
+function RoleChip({ it }: { it: RoleItem }) {
+  const a = roleArrow(it);
+  return (
+    <a
+      href={it.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(e) => e.stopPropagation()}
+      title={`${it.title} (${it.outlet}). ${paraphrase(it)} Context only, untested.`}
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 font-sans text-[11px] ${a.tone === "up" ? "border-up/40 text-up" : a.tone === "down" ? "border-down/40 text-down" : "border-border text-muted"}`}
+    >
+      Role news: {a.mark} {a.word} · {SPEAKER_SHORT[it.speaker]} · <span suppressHydrationWarning>{roleWhen(it.published)}</span>
+    </a>
   );
 }
 
@@ -406,6 +445,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
                             {r.ctx.weather.length > 0 && <Chip tone={r.ctx.game && roughWeather(r.ctx.game.weather) ? "warn" : "muted"}>{r.ctx.weather[0]}</Chip>}
                             {status && <Chip tone="down" title={r.ctx.player?.injury ?? undefined}>{status}</Chip>}
                             {r.ctx.outMates.length > 0 && <Chip title={r.ctx.outMates.join(", ")}>{r.ctx.outMates.length} teammate{r.ctx.outMates.length > 1 ? "s" : ""} out</Chip>}
+                            {r.ctx.role && <RoleChip it={r.ctx.role} />}
                             {r.ctx.side && <Chip tone={r.ctx.side === "up" ? "up" : "down"} title={`Untested, being recorded (${AGREE_REGISTER_ID})`}>Usage and matchup agree ({r.ctx.side})</Chip>}
                           </div>
                         </td>
@@ -423,9 +463,13 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-border px-4 py-2 text-xs text-muted">{UNTESTED} Usage, matchup, weather and injury figures are facts about past games or a named forecast.</p>
+          <p className="border-t border-border px-4 py-2 text-xs text-muted">{UNTESTED} Usage, matchup, weather and injury figures are facts about past games or a named forecast. {rows.some((r) => r.ctx.role) ? ROLE_NEWS_UNTESTED : ""}</p>
         </section>
       )}
+
+      <Fold summary="Research behind this tab" hint="role news: the claim rules' accuracy, the history test, the forward record" className="rounded-xl border border-border bg-surface">
+        <RoleNewsResearch />
+      </Fold>
 
       <Fold summary="How this page works" hint="sources, definitions and what is being tested" inset>
         <div className="space-y-2 px-4 pb-3 text-sm text-muted">

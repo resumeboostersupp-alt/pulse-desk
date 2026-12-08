@@ -949,6 +949,19 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-07-big-move-either-way-history": modelUpgrade("bigMove", "Whether one model of only the readings that passed (squeeze-v2 parts, catalyst size rank, the Under $10 breakout) gives better chances of a 25% move EITHER way within 10 sessions than recent swing and price alone"),
   "2026-12-07-picks-boosted-trees-holdout": modelUpgrade("boost", "Whether a Picks list from small boosted trees on the same nine readings beats the average stock after a 0.5% round trip on the held-out 2021-12 to 2026 stretch, and beats the current list and plain momentum"),
   "2026-12-07-combined-regime-history": modelUpgrade("regime", "Whether the combined passed-signals chance helps more or less when fear is high (VIX 20 or more) or the market is falling (SPY below its 200-day average)"),
+  "2026-12-07-nfl-role-news-history": {
+    file: "src/lib/nfl-role-news-results.ts",
+    exportName: "nflRoleNewsResults",
+    name: "Whether an NFL player's next-game snap share moves the way a role headline (bigger or smaller role) said, beyond similar players",
+    fields: ["registerId", "history.verdict", "history.headline", "history.all.n", "history.all.excessSnap", "history.all.t"],
+    read: async () => {
+      const r = (await import("./nfl-role-news-results.ts")).nflRoleNewsResults;
+      const v: string = r.history.verdict;
+      if (!["passed", "did not pass", "too few to tell", "void"].includes(v)) throw new Error(`nfl role news verdict "${v}" is not one of the script's words`);
+      return { registerId: r.registerId, verdict: v as "passed" | "did not pass" | "too few to tell" | "void", said: r.history.headline };
+    },
+  },
+  "2026-12-07-nfl-role-news-forward": { file: null, exportName: null, fields: [], name: "Whether a coach's or coordinator's word about a player's role comes true in his next game's usage beyond similar players, and in his props against the exchange's price", read: async () => ({ registerId: "2026-12-07-nfl-role-news-forward", verdict: "running", said: "A forward record that fills over time in the site's store: from NFL week 14 of 2026 (kickoffs from 2026-12-08), every bigger or smaller role claim about a back, receiver or tight end is written down when the site stores it, before his next kickoff, with who said it and his usage so far, and graded on his next game's snap share against similar players and on his props' settlement against the exchange's price. Judged once at 150 graded coach or coordinator claims or after the 2027 regular season's week 8, and nothing has been judged yet." }) },
 };
 
 /** The three 2026-12-07 harness re-scores (scripts/backtest-picks-models.mjs); the file writes lower-case ledger words. */
