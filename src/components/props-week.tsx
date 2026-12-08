@@ -287,10 +287,12 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-border bg-surface px-5 py-5">
-        <p className="text-xs uppercase tracking-wider text-muted">NFL props · this week</p>
-        <h1 className="mt-1 text-2xl font-semibold">This week's games and every player line, with who is getting the ball and against whom</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">
+      <section data-page-header="" className="pb-2">
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight">
+          NFL props <span className="font-normal text-muted">· this week</span>
+        </h1>
+        <p className="mt-1 max-w-3xl text-base text-fg">This week's games and every player line, with who is getting the ball and against whom</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted">
           The exchange's price on each player's line nearest even money, beside his usage lately, the opponent's defense against his position, kickoff weather and injuries. No line here is a pick.
         </p>
         <AnswerLine

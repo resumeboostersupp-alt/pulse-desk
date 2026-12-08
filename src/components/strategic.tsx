@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { WideTable } from "@/components/ui/wide-table";
@@ -235,7 +236,7 @@ export function StrategicMaterials() {
         return (
           <span title={`${p.word}${clock(p.at) ? `, ${clock(p.at)}` : ""}. Yahoo through the site's shared price stream.`}>
             {money(p.price)}
-            <span className="block text-xs text-muted">{p.word}{clock(p.at) ? `, ${clock(p.at)}` : ""}</span>
+            <span className="block whitespace-nowrap text-xs text-muted">{p.word}{clock(p.at) ? `, ${clock(p.at)}` : ""}</span>
           </span>
         );
       },
@@ -256,7 +257,7 @@ export function StrategicMaterials() {
         return (
           <span title={`From the ${b.day} close of ${money(b.close)} (first action: ${r.first?.what}, ${firstDate}) to now. Closes: Yahoo, read ${pricesAt?.slice(0, 10) ?? dash}.`}>
             <span className={tone(r.move)}>{pctSigned(r.move, 0)}</span>
-            <span className="block text-xs text-muted">from {b.day}</span>
+            <span className="block whitespace-nowrap text-xs text-muted">from {b.day}</span>
           </span>
         );
       },
@@ -271,7 +272,7 @@ export function StrategicMaterials() {
         return (
           <span title={`Market value at the site's list build of ${c.builtAt.slice(0, 10)}${c.last ? ", moved by the price since" : ""} (Nasdaq screener figures; share count taken as unchanged).`}>
             {usdShort(r.figures.cap)}
-            <span className="block text-xs text-muted">est. from {c.builtAt.slice(0, 10)}</span>
+            <span className="block whitespace-nowrap text-xs text-muted">est. from {c.builtAt.slice(0, 10)}</span>
           </span>
         );
       },
@@ -285,14 +286,14 @@ export function StrategicMaterials() {
 
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h2 className="text-lg font-semibold">Strategic materials</h2>
-        <p className="mt-1 text-sm">
-          US-listed companies that mine or process materials the government calls critical, with the money the government has put in or promised ({usdShort(total)} across {STRATEGIC.length} companies), how much of each material the US imports, and how the shares are doing.
-        </p>
-        <p className="mt-2 text-sm text-muted">Government money is not a buy signal: several backed miners fell after the award. Nothing here is tested.</p>
-        <p className="mt-1 text-xs text-muted">List checked by hand on {STRATEGIC_CHECKED}; prices live; first-action closes read {pricesAt ? pricesAt.slice(0, 10) : "once the daily step runs"}.</p>
-      </section>
+      <PageHeader
+        title="Strategic materials"
+        what={<>US-listed companies that mine or process materials the government calls critical, with the money the government has put in or promised ({usdShort(total)} across {STRATEGIC.length} companies), how much of each material the US imports, and how the shares are doing.</>}
+        className="!mb-2"
+      >
+        <p>Government money is not a buy signal: several backed miners fell after the award. Nothing here is tested.</p>
+        <p className="mt-1 text-xs">List checked by hand on {STRATEGIC_CHECKED}; prices live; first-action closes read {pricesAt ? pricesAt.slice(0, 10) : "once the daily step runs"}.</p>
+      </PageHeader>
 
       <section>
         <div className="flex flex-wrap items-end gap-3 text-sm">
@@ -335,12 +336,12 @@ export function StrategicMaterials() {
         {view === null && <p className="mt-2 text-xs text-muted">The stored closes and award check could not be read just now; the list and live prices still show.</p>}
         {view?.awards.note && <p className="mt-2 text-xs text-muted">{view.awards.note}</p>}
         <div className="mt-2">
-          <WideTable ariaLabel="Companies the US government is backing">
+          <WideTable ariaLabel="Companies the US government is backing" className="sm:overflow-x-auto sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:px-2">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted">
                   {visible.map((c) => (
-                    <th key={c.key} className="px-2 py-2 font-medium">
+                    <th key={c.key} className="whitespace-nowrap px-2 py-2 font-medium">
                       {c.head}
                     </th>
                   ))}
@@ -376,7 +377,7 @@ export function StrategicMaterials() {
         <h3 className="text-base font-semibold">By material</h3>
         <p className="text-xs text-muted">Ranked by how much of the material the US imports (USGS, 2025). A company working two materials counts under both, so the money does not add up to the total above.</p>
         <div className="mt-2">
-          <WideTable ariaLabel="Materials ranked by import reliance">
+          <WideTable ariaLabel="Materials ranked by import reliance" className="sm:overflow-x-auto sm:rounded-xl sm:border sm:border-border sm:bg-surface sm:px-2">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted">

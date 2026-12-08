@@ -696,9 +696,11 @@ export function NflDesk() {
   if (view === null) return <p className="text-sm text-muted">The NFL matchups could not be read just now.</p>;
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-border bg-surface px-4 py-4">
-        <p className="text-xs uppercase tracking-wider text-muted">NFL matchups · {core ? `${core.season} week ${core.week}` : "–"}</p>
-        <h1 className="mt-1 text-xl font-semibold">Who is likely to win each game, and how far to trust it</h1>
+      <section data-page-header="" className="pb-2">
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight">
+          NFL matchups <span className="font-normal text-muted">· {core ? `${core.season} week ${core.week}` : "–"}</span>
+        </h1>
+        <p className="mt-1 max-w-3xl text-base text-fg">Who is likely to win each game, and how far to trust it</p>
         <AnswerLine
           className="mt-2"
           trust={MODEL_PASSED ? "passed" : "no edge"}

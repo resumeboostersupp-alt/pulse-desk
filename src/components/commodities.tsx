@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { SegmentedControl } from "@/components/ui/segmented";
 import { useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Table, UNTESTED, day, tone, useFeed, when } from "@/components/feed-panel";
@@ -483,25 +485,20 @@ export function Commodities() {
       </>
     );
   return (
-    <section className="mt-4 space-y-4">
-      <div>
-        <h2 className="text-lg font-semibold">Commodities</h2>
-        <p className="text-sm text-muted">Prices, supply and demand, the futures curve and who holds the contracts, for {COMMODITIES.length} commodities. Every figure carries its date and source.</p>
-      </div>
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Commodity groups">
-        {(["All", ...COMMODITY_GROUPS] as const).map((g) => (
-          <button
-            key={g}
-            type="button"
-            role="tab"
-            aria-selected={group === g}
-            onClick={() => setGroup(g)}
-            className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm ${group === g ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted hover:text-fg"}`}
-          >
-            {g}
-          </button>
-        ))}
-      </div>
+    <section className="space-y-4">
+      <PageHeader
+        title="Commodities"
+        what={<>Prices, supply and demand, the futures curve and who holds the contracts, for {COMMODITIES.length} commodities. Every figure carries its date and source.</>}
+        at={v ? v.at : null}
+        every="10 min"
+        className="!mb-4"
+      />
+      <SegmentedControl
+        label="Commodity groups"
+        value={group}
+        onChange={(g) => setGroup(g)}
+        options={(["All", ...COMMODITY_GROUPS] as const).map((g) => ({ value: g, label: g }))}
+      />
       {body}
     </section>
   );

@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { scrollRow, useScrollShadows } from "@/components/ui/scroll-shadows";
 import { usableHeading } from "@/components/ui/tab-finder-logic";
 
 /**
@@ -58,6 +60,8 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
   const [sections, setSections] = useState<Section[]>([]);
   const [long, setLong] = useState(false);
   const [active, setActive] = useState<string | null>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const shadows = useScrollShadows(row, `${long}|${sections.length}`);
   useEffect(() => {
     setSections([]);
     setActive(null);
@@ -117,26 +121,41 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
     if (active) document.querySelector(`[data-jump-bar] [data-for="${CSS.escape(active)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active]);
   if (!long || sections.length < 4) return null;
+  // Round 3: an in-page tab bar. A row too long for the screen fades at the cut edge and gets ‹ › buttons, so the
+  // sections past the edge read as "more", not as the end.
   return (
-    <nav aria-label="On this page" data-jump-bar="" className="sticky top-[var(--desk-head,64px)] z-10 -mx-4 mb-4 border-b border-border bg-bg/95 px-4 py-2 backdrop-blur lg:-mx-8 lg:px-8">
-      <div className="flex items-center gap-1.5 overflow-x-auto">
-        <span className="shrink-0 pr-1 text-xs font-medium text-muted">On this page</span>
-        {sections.map((s) => (
-          <a
-            key={s.id}
-            href={`#${s.id}`}
-            data-for={s.id}
-            aria-current={active === s.id ? "location" : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              document.getElementById(s.id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-              setActive(s.id);
-            }}
-            className={`inline-flex min-h-9 max-w-[16rem] shrink-0 items-center truncate rounded-full border px-3 text-xs ${active === s.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted hover:text-fg"}`}
-          >
-            <span className="truncate">{s.text}</span>
-          </a>
-        ))}
+    <nav aria-label="On this page" data-jump-bar="" className="sticky top-[var(--desk-head,56px)] z-10 -mx-4 -mt-6 mb-5 border-b border-border bg-bg/95 px-4 backdrop-blur lg:-mx-8 lg:px-8">
+      <div className="flex items-center gap-2">
+        <span className="t-label hidden shrink-0 pr-1 sm:inline">On this page</span>
+        {(shadows === "fade-l" || shadows === "fade-lr") && (
+          <button type="button" onClick={() => scrollRow(row.current, -1)} aria-label="Earlier sections" className="hidden h-7 w-7 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg sm:grid">
+            <ChevronLeft size={15} aria-hidden="true" />
+          </button>
+        )}
+        <div ref={row} className={`no-scrollbar flex min-w-0 flex-1 items-stretch gap-1 overflow-x-auto ${shadows}`}>
+          {sections.map((s) => (
+            <a
+              key={s.id}
+              href={`#${s.id}`}
+              data-for={s.id}
+              aria-current={active === s.id ? "location" : undefined}
+              title={s.text}
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById(s.id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+                setActive(s.id);
+              }}
+              className={`relative inline-flex min-h-10 max-w-[15rem] shrink-0 items-center px-2.5 text-[13px] after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full ${active === s.id ? "font-medium text-fg after:bg-primary" : "text-muted after:bg-transparent hover:text-fg"}`}
+            >
+              <span className="truncate">{s.text}</span>
+            </a>
+          ))}
+        </div>
+        {(shadows === "fade-r" || shadows === "fade-lr") && (
+          <button type="button" onClick={() => scrollRow(row.current, 1)} aria-label="More sections" className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </nav>
   );

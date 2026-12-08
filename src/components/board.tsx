@@ -9,6 +9,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadAlertsView, loadBoardView, type AlertsView, type BoardLoad, type BoardSignal, type ForwardRecord, type ScoreRow } from "@/lib/board.functions";
 import { BOARD_LINE, MISSING, watchedFirst } from "@/lib/board";
 import { Panel, PanelHeader } from "@/components/ui/panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { Fold } from "@/components/ui/fold";
 import { Pill, type PillTone } from "@/components/ui/pill";
 import { WatchStar, readWatch, useWatchSymbols, WATCH_EVENT, type WatchKind } from "@/components/watch-star";
@@ -275,12 +276,13 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
   const board = load?.board ?? null;
   return (
     <div className="space-y-4">
-      <Panel tone="accent">
-        <PanelHeader eyebrow="Today's board" title="Signals that passed a test, and what they name today" tone="accent" as="h1">
+      {/* Round 3: the same page header as every tab, instead of a title inside a card. */}
+      <PageHeader title="Today's board" what="Signals that passed a test, and what they name today." className="!mb-2">
+        <p>
           <span className="font-medium text-fg">{board?.line ?? BOARD_LINE}</span> Everything else on the site is context. Nothing here is advice; no sizes, no orders.
-        </PanelHeader>
-        <p className="px-4 py-2 text-xs text-muted sm:px-5">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : "The board has not been worked out yet."}</p>
-      </Panel>
+        </p>
+        <p className="mt-1 text-xs">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : "The board has not been worked out yet."}</p>
+      </PageHeader>
       {board && !board.signals.length && <p className="text-sm text-muted">No signal is on the board today.</p>}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {board?.signals.map((s) => <SignalCard key={s.id} s={s} onOpen={onOpen} />)}

@@ -9,6 +9,22 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "A calmer, more professional look across the desk",
+    changes: [
+      { kind: "feature", text: "A new header on every page: where you are (group, then page), the search, whether the US stock market is open (and when it next opens), how fresh the figures are or how many prices are streaming, and how many feeds loaded. Tap the feed count to see each feed. The refresh button sits at the end." },
+      { kind: "feature", text: "The side column is shorter: page names only, with each page's one-line description as a tooltip and in the page finder. Each group has an icon, the open page is marked with a bar, and the column folds to a slim row of icons (the button beside the name)." },
+      { kind: "feature", text: "A quieter colour scheme in dark and light: neutral greys instead of green-tinted ones, the lime kept for the open page, the headline card and focus. Every text colour passes the WCAG AA contrast check in both themes. Cards are a little squarer and every chart uses the same axis, gridline and tooltip style." },
+      { kind: "fix", text: "Today's market strip called the SPY and QQQ funds \"S&P 500\" and \"Nasdaq 100\", but a fund's price is not the index level (SPY trades at about a tenth of the S&P 500's level). They now read \"S&P 500 fund · SPY\" and \"Nasdaq 100 fund · QQQ\", and the same fund names show in the price lists and on the chart page. The strip's 50-day line no longer gets cut off." },
+      { kind: "fix", text: "Status pills such as \"Rule: out\" no longer break onto two lines, and prices and percents in tables stay on one line." },
+      { kind: "feature", text: "The \"On this page\" row is now a tab bar: the section in view is underlined, and when the row runs past the screen it fades at the edge with an arrow to see the rest." },
+      { kind: "feature", text: "Commodities, Strategic materials, Today's board, What works, NFL and NFL props open with the same page header as the other tabs, and the commodity groups and the price lists' sort options are one segmented control. Each browser tab is named after the page (\"Pulse Desk · Crypto\")." },
+      { kind: "feature", text: "On a phone the header is just the search and a menu; the menu holds every page, the market's open or closed state, the daily check and the refresh. No page is wider than a phone's screen." },
+      { kind: "fix", text: "Ctrl-K (⌘K on a Mac) puts the typing cursor straight into the page finder." },
+      { kind: "feature", text: "Every page ends with a line on where the figures come from (each with its source and time, see Sources) and that nothing here is advice." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Market history: what a century of prices says, tested",
     changes: [
       { kind: "model", text: "A new study of US stocks since 1926, the S&P 500 fund against other markets, and Bitcoin and Ether: 47 checks written down before any outcome was computed, judged together so luck across many tries is paid for. Each had to hold in both halves of the earlier data and keep its sign on a final stretch scored once." },

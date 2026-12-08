@@ -1,49 +1,99 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens (UI/UX round 3, 2026-12-07: "an enterprise grade platform"). One neutral graphite surface scale, one
+ * brand accent (the lime, used sparingly: the active page, the one headline card, focus), and semantic up / down /
+ * warn / info colours. Every text colour clears WCAG AA (4.5:1) on bg, surface and surface-2 in both themes; the
+ * ratios are written beside each. Names kept from rounds 1–2 (bg, surface, fg, muted, primary, up, down, border), so
+ * every page follows without a change.
+ *
+ * Spacing is Tailwind's 4-pt grid (1 = 4px): 1 / 2 / 3 / 4 / 6 / 8 → 4 / 8 / 12 / 16 / 24 / 32 px.
+ * Radius: control 6px (rounded-md), card 10px (rounded-xl, --radius-card), pill full.
+ * Type: display 30, h1 24, h2 18, h3 15, body 14, small 13, label 12 (medium, muted); figures mono with tabular digits.
+ */
 @theme {
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-bg: #101411;
-  --color-surface: #181e1a;
-  --color-surface-2: #212923;
-  --color-fg: #e7efe8;
-  /* Lifted from #8d988f (owner 2026-12-07: "as easy to read as possible"): about 6.5:1 on the cards. */
-  --color-muted: #a3aea5;
-  /* Small print one step larger: 13px with a 20px line instead of 12px on 16px. */
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Dark (default). Ratios are against surface #13161a. */
+  --color-bg: #0c0e11;
+  --color-surface: #13161a;
+  --color-surface-2: #1b1f24;
+  --color-surface-3: #23282e;
+  --color-border: #262b31;
+  --color-border-strong: #353b43;
+  --color-fg: #e6e9ed; /* 14.9:1 */
+  --color-muted: #9aa3ad; /* 7.1:1 */
+  --color-primary: #d6f25c; /* 14.4:1 */
+  --color-primary-ink: #1a2208;
+  --color-up: #3fb97a; /* 7.3:1 */
+  --color-down: #f0675a; /* 5.9:1 */
+  --color-warn: #e5a93a; /* 8.7:1 */
+  --color-info: #5aa9f5; /* 7.3:1 */
+
+  /* Small print: 13px on a 20px line (round 2). */
   --text-xs: 0.8125rem;
   --text-xs--line-height: 1.25rem;
-  --color-primary: #d6f25c;
-  --color-primary-ink: #1a2208;
-  --color-up: #3cbe78;
-  /* Lifted from #e15d4f so small red text clears 4.5:1 on the cards. */
-  --color-down: #ef6a5b;
-  --color-border: #2c352f;
-  --radius: 0.875rem;
+  /* The named steps of the type scale, as text-display / text-h1 / text-h2 / text-h3 / text-label utilities. */
+  --text-display: 1.875rem;
+  --text-display--line-height: 2.25rem;
+  --text-h1: 1.5rem;
+  --text-h1--line-height: 2rem;
+  --text-h2: 1.125rem;
+  --text-h2--line-height: 1.625rem;
+  --text-h3: 0.9375rem;
+  --text-h3--line-height: 1.375rem;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
+
+  /* Cards a touch squarer than round 2's 14px: calmer, closer to a terminal. */
+  --radius: 0.625rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-card: 0.625rem;
 }
 
 :root {
-  --page-glow: #1c2618;
+  --page-glow: transparent;
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.25);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.02);
+  /* Row heights: compact by default on a computer, roomier for touch. */
+  --row-y: 0.375rem;
+  --cell-x: 0.75rem;
+  --sidebar-w: 232px;
+  --page-max: 1600px;
   color-scheme: dark;
 }
 
 /*
- * A light reading for phones and computers set to light. Every colour on the site comes from these tokens, so
- * the whole desk follows. The lime accent becomes a deep olive so text drawn in it keeps its contrast on white.
+ * The light reading, for computers and phones set to light. The lime becomes a deep olive so text drawn in it keeps
+ * its contrast on white. Ratios against surface #ffffff.
  */
 @media (prefers-color-scheme: light) {
   :root {
-    --color-bg: #f4f6f2;
+    --color-bg: #f5f6f8;
     --color-surface: #ffffff;
-    --color-surface-2: #eef2ec;
-    --color-fg: #142018;
-    --color-muted: #475149;
-    --color-primary: #4a6b00;
+    --color-surface-2: #f0f2f5;
+    --color-surface-3: #e7eaee;
+    --color-border: #e0e4e9;
+    --color-border-strong: #c9cfd6;
+    --color-fg: #11161c; /* 18.2:1 */
+    --color-muted: #56606b; /* 6.4:1 */
+    --color-primary: #4a6b00; /* 6.2:1 */
     --color-primary-ink: #ffffff;
-    --color-up: #18794a;
-    --color-down: #c23a2b;
-    --color-border: #d6ddd7;
-    --page-glow: #e6efd9;
+    --color-up: #12784a; /* 5.5:1 */
+    --color-down: #c2372a; /* 5.4:1 */
+    --color-warn: #8a5a00; /* 5.9:1 */
+    --color-info: #0a62c9; /* 5.8:1 */
+    --page-glow: transparent;
+    --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
+    --shadow-pop: 0 10px 28px rgb(16 24 40 / 0.14), 0 0 0 1px rgb(16 24 40 / 0.04);
     color-scheme: light;
+  }
+}
+@media (pointer: coarse) {
+  :root {
+    --row-y: 0.5rem;
   }
 }
 
@@ -203,6 +253,42 @@ td.font-mono.text-down:not(.no-arrow)::before {
 .recharts-cartesian-axis-tick-value {
   font-size: 11px;
 }
+/*
+ * One chart look on every tab (round 3; ui/chart-frame.tsx has the same values for charts built from now on): mono
+ * tick figures in the muted colour, quiet dashed gridlines, and the site's tooltip box. Series colours are left as
+ * each chart draws them, since some colours carry meaning (up, down, a forecast line).
+ */
+.recharts-cartesian-axis-tick-value tspan,
+.recharts-cartesian-axis-tick-value {
+  font-family: var(--font-mono);
+  fill: var(--color-muted);
+}
+.recharts-cartesian-grid line {
+  stroke: var(--color-border);
+  stroke-dasharray: 2 4;
+}
+.recharts-cartesian-axis-line,
+.recharts-cartesian-axis-tick-line {
+  stroke: var(--color-border);
+}
+.recharts-default-tooltip {
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow-pop);
+  padding: 6px 10px !important;
+  font-size: 12px;
+  color: var(--color-fg);
+}
+.recharts-tooltip-item {
+  font-family: var(--font-mono);
+  padding: 0 !important;
+}
+.recharts-tooltip-label {
+  color: var(--color-muted);
+  font-size: 11px;
+  margin-bottom: 2px !important;
+}
 
 /*
  * UI/UX round 2 (2026-12-07): one type scale, quieter labels, calmer tables, motion only for readers who allow it.
@@ -279,6 +365,341 @@ thead.uppercase {
 /* A column whose every row says the same thing is said once above the table (see WideTable) and hidden from rows. */
 .wt-cards [data-wt-same] {
   display: none !important;
+}
+
+/*
+ * Design system classes (UI/UX round 3). The React side is in src/components/ui (README.md there lists them).
+ */
+@layer components {
+  /* Figures: mono, tabular, never broken across lines. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* A small quiet label over a figure or a group. */
+  .t-label {
+    font-size: var(--text-label);
+    line-height: var(--text-label--line-height);
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+  .t-h3 {
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+  /* The card: one border, one radius, one quiet shadow. */
+  .card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+    padding: 0.625rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* Segmented control (ui/segmented.tsx): one track, the chosen option raised. */
+  .seg {
+    display: inline-flex;
+    max-width: 100%;
+    gap: 2px;
+    padding: 3px;
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg);
+  }
+  .seg-item {
+    flex-shrink: 0;
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--color-muted);
+    transition: background-color 0.12s, color 0.12s;
+  }
+  .seg-item:hover {
+    color: var(--color-fg);
+  }
+  .seg-item[aria-checked="true"],
+  .seg-item[aria-selected="true"],
+  .seg-item[aria-pressed="true"] {
+    background: var(--color-surface-3);
+    color: var(--color-fg);
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  }
+  .seg-sm .seg-item,
+  .seg-item.seg-sm {
+    min-height: 1.75rem;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+  }
+  @media (pointer: coarse) {
+    .seg-item {
+      min-height: 2.75rem;
+    }
+  }
+
+  /* The one data table (ui/data-table.tsx). */
+  .dt {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8125rem;
+  }
+  .dt thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 0.5rem var(--cell-x);
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border-strong);
+    text-align: left;
+    font-size: var(--text-label);
+    font-weight: 500;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+  .dt tbody td {
+    padding: var(--row-y) var(--cell-x);
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: middle;
+  }
+  .dt tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .dt-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font: inherit;
+    color: inherit;
+  }
+  .dt-sort:hover {
+    color: var(--color-fg);
+  }
+  .dt-caret {
+    font-size: 0.6rem;
+  }
+  th.text-right .dt-sort {
+    flex-direction: row-reverse;
+  }
+
+  /* Edge shadows on a row that scrolls sideways (ui/scroll-shadows.ts). */
+  .fade-r {
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .fade-l {
+    mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent);
+  }
+  .fade-lr {
+    mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Tooltip (ui/tooltip.tsx): on hover and on keyboard focus. */
+  .tip-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .tip {
+    pointer-events: none;
+    position: absolute;
+    z-index: 50;
+    width: max-content;
+    max-width: 18rem;
+    padding: 0.375rem 0.625rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: 6px;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-pop);
+    color: var(--color-fg);
+    font-size: 0.75rem;
+    line-height: 1.35;
+    font-weight: 400;
+    white-space: normal;
+    text-align: left;
+    opacity: 0;
+    transition: opacity 0.12s 0.25s;
+  }
+  .tip-bottom {
+    top: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .tip-top {
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .tip-right {
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .tip-wrap:hover > .tip,
+  .tip-wrap:focus-within > .tip {
+    opacity: 1;
+  }
+}
+
+/*
+ * Site-wide polish that needs no page to change (UI/UX round 3).
+ */
+/*
+ * Figures in tables never break across lines: a price or a percent is one unit ("1,234.56", "+1.2%"). Only figure
+ * cells (mono) and only from 640px: a phone's narrow tables still wrap, so none grows past the screen.
+ */
+@media (min-width: 640px) {
+  main td.font-mono {
+    white-space: nowrap;
+  }
+}
+/* Column names sit on one line where they are short, and tables read denser. */
+main table th {
+  vertical-align: middle;
+}
+/*
+ * Nothing makes a phone page wider than the screen (round 3: the Under $10 page ran about 40px wide on a phone). The
+ * page never pans sideways; a wide table keeps its own sideways scroll inside its box, and no list is shrunk. `clip`
+ * (not `hidden`) keeps sticky headers working.
+ */
+@media (max-width: 639px) {
+  html,
+  body,
+  main {
+    overflow-x: clip;
+  }
+  .wt-cards {
+    max-width: 100%;
+  }
+}
+/* Chip buttons across the tabs take the control shape (6px corners), so a pressable chip no longer looks like a status pill. */
+main button.rounded-full.border,
+main a.rounded-full.border {
+  border-radius: 6px;
+}
+/* Pills (the Pill component, status chips) never wrap onto two lines. */
+.pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* Cards drawn by hand with the card classes get the card's quiet shadow too. */
+main .rounded-xl.border.bg-surface,
+main section.rounded-xl.border {
+  box-shadow: var(--shadow-card);
+}
+/* A page fades in when it opens; readers who ask for less motion get no fade (the rule at the end stops it). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-in {
+  animation: page-in 0.18s ease-out both;
+}
+
+/*
+ * The app shell (UI/UX round 3): a sidebar that folds to an icon rail, a real header, a footer line.
+ */
+.shell {
+  --sb: var(--sidebar-w);
+}
+.shell[data-rail="true"] {
+  --sb: 60px;
+}
+@media (min-width: 1024px) {
+  .shell {
+    display: grid;
+    grid-template-columns: var(--sb) minmax(0, 1fr);
+    transition: grid-template-columns 0.18s ease;
+  }
+}
+@layer components {
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  text-align: left;
+  white-space: nowrap;
+}
+.nav-item:hover {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+.nav-item[aria-current="page"] {
+  background: var(--color-surface-3);
+  color: var(--color-fg);
+  font-weight: 500;
+}
+.nav-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -0.5rem;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-primary);
+}
+@media (pointer: coarse) {
+  .nav-item {
+    min-height: 2.75rem;
+  }
+}
+.crumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+button.status-chip:hover {
+  color: var(--color-fg);
+  border-color: var(--color-border-strong);
+}
 }
 
 /* Motion: readers who ask their system for less motion get none (spinners stop, folds and dots stop pulsing). */

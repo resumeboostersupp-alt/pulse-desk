@@ -8,7 +8,10 @@ import { ScreenAll } from "@/components/screen-all";
 import type { SnapRow } from "@/lib/screen-all";
 import { TodayDigest } from "@/components/today-digest";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Newspaper, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
+import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
+import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
+import { Tooltip } from "@/components/ui/tooltip";
+import { fundLabel, marketClock } from "@/components/ui/format";
 import { TabFinder } from "@/components/ui/tab-finder";
 import { findHits, groupOpen, parseIds, pushRecent, togglePin, type FinderHit, type FinderItem } from "@/components/ui/tab-finder-logic";
 import { JumpBar, jumpToHeading, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
@@ -318,6 +321,24 @@ export function Desk() {
     watch.observe(el);
     return () => watch.disconnect();
   }, []);
+  // The side column folds to an icon rail (round 3); the choice is kept in this browser.
+  const [rail, setRail] = useState(false);
+  useEffect(() => {
+    try {
+      setRail(window.localStorage.getItem("pulse-desk-rail") === "1");
+    } catch {
+      /* storage off: the column starts open */
+    }
+  }, []);
+  const setRailSaved = useCallback((on: boolean) => {
+    setRail(on);
+    try {
+      window.localStorage.setItem("pulse-desk-rail", on ? "1" : "0");
+    } catch {
+      /* storage off: the choice lasts this visit */
+    }
+  }, []);
+  const mainRef = useRef<HTMLElement>(null);
   const navReady = useRef(false);
   useEffect(() => {
     const valid = new Set<string>(TAB_IDS);
@@ -1068,6 +1089,20 @@ export function Desk() {
     return () => window.removeEventListener("keydown", shut);
   }, [moreOpen]);
   const here = NAV.find((group) => group.items.some((item) => item.id === tab));
+  // Each page names itself in the browser tab and history ("Pulse Desk · Crypto"; the Chart page carries its symbol).
+  useEffect(() => {
+    const item = NAV.flatMap((group) => group.items).find((entry) => entry.id === tab);
+    const name = tab === "markets" && selected ? `${selected.symbol} chart` : item?.label;
+    document.title = name && tab !== "today" ? `Pulse Desk · ${name}` : "Pulse Desk · Today";
+  }, [tab, selected]);
+  // A page fades in when it opens (styles.css .page-in; none for readers who ask for less motion).
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    el.classList.remove("page-in");
+    void el.offsetWidth;
+    el.classList.add("page-in");
+  }, [tab]);
   // Every page as the finder sees it: name, line and group (the Chart page carries the open market's symbol).
   const finderItems: FinderItem[] = NAV.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.id === "markets" && selected ? `${selected.symbol} chart` : item.label, hint: item.hint, group: group.label || "Start" })));
   const finderById = new Map(finderItems.map((item) => [item.id, item]));
@@ -1080,16 +1115,26 @@ export function Desk() {
     const pinned = pins.includes(item.id);
     return (
       <div key={item.id} className="group/nav relative">
-        <TabButton active={tab === item.id} onClick={() => { go(item.id as Tab); setNavFilter(""); }} label={item.label} hint={withHint ? item.hint : undefined} />
+        {/* Round 3: the nav is label only; the page's line is its tooltip (and the finder's text), so the column is not a wall of words. */}
+        <button
+          type="button"
+          onClick={() => { go(item.id as Tab); setNavFilter(""); }}
+          aria-current={tab === item.id ? "page" : undefined}
+          title={item.hint}
+          className="nav-item pr-8"
+        >
+          <span className="min-w-0 truncate">{item.label}</span>
+          {withHint && <span className="sr-only">: {item.hint}</span>}
+        </button>
         <button
           type="button"
           onClick={() => togglePinned(item.id)}
           aria-pressed={pinned}
           aria-label={pinned ? `Unpin ${item.label}` : `Pin ${item.label} to the top`}
           title={pinned ? "Unpin" : "Pin to the top"}
-          className={`absolute right-1 top-1 grid h-7 w-7 place-items-center rounded-md hover:bg-surface-2 focus-visible:opacity-100 ${pinned ? "text-primary opacity-100" : "text-muted opacity-0 group-hover/nav:opacity-100"}`}
+          className={`absolute right-0.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded hover:bg-surface-3 focus-visible:opacity-100 ${pinned ? "text-primary opacity-100" : "text-muted opacity-0 group-hover/nav:opacity-100"}`}
         >
-          <Pin size={13} aria-hidden="true" className={pinned ? "fill-current" : ""} />
+          <Pin size={12} aria-hidden="true" className={pinned ? "fill-current" : ""} />
         </button>
       </div>
     );
@@ -1139,31 +1184,69 @@ export function Desk() {
     </>
   );
 
+  const tabLabel = (here?.items.find((item) => item.id === tab)?.label ?? "Today").replace(/^Chart$/, selected ? `${selected.symbol} chart` : "Chart");
+  const groupLabel = here?.label || "Start";
   return (
-    <div className="min-h-screen bg-bg text-fg lg:grid lg:grid-cols-[256px_1fr]">
+    <div className="shell min-h-screen bg-bg text-fg" data-rail={rail ? "true" : "false"}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink">
         Skip to the page
       </a>
       <TabFinder open={finderOpen} onClose={() => setFinderOpen(false)} items={finderItems} current={tab} pinned={pins} recent={recent} onGo={goHit} onTogglePin={togglePinned} sections={sectionIndex} />
-      {/* On a computer the sections sit in a side column; on a phone they move to a bar at the bottom, under the thumb. */}
-      <aside className="hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
-        <div className="px-4 pb-2 pt-4">
-          <button type="button" onClick={() => go("today")} className="flex w-full items-center gap-3 rounded-lg text-left">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary text-primary-ink">
-              <Activity size={18} aria-hidden="true" />
+      {/* On a computer the pages sit in a side column that folds to an icon rail; on a phone they move to a bar at the bottom. */}
+      <aside aria-label="Navigation" className="hidden overflow-hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <div className={`flex h-14 shrink-0 items-center gap-2 border-b border-border ${rail ? "justify-center px-2" : "px-3"}`}>
+          <button type="button" onClick={() => go("today")} aria-label="Pulse Desk, back to Today" className="flex min-w-0 items-center gap-2.5 rounded-md text-left">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-primary text-primary-ink">
+              <Activity size={16} aria-hidden="true" />
             </span>
-            <span className="text-base font-semibold tracking-tight">Pulse Desk</span>
+            {!rail && <span className="truncate text-sm font-semibold tracking-tight">Pulse Desk</span>}
           </button>
-          {/* The stream line used to fill eight lines here; now its first clause shows and the rest folds (round 2). */}
-          <StreamStatusLine extra={boardLive} compact className="mt-2" />
-          {(tape === "down" || socket === "down") && <p className="text-xs text-down">{tape === "down" ? "Board stock stream" : "Board coin stream"} down, reconnecting — board prices fall back to a 15-second poll</p>}
-          {!liveIds.length && tape === "live" && <p className="text-xs text-muted" suppressHydrationWarning>{tapeLine}</p>}
+          {!rail && (
+            <button type="button" onClick={() => setRailSaved(true)} aria-label="Fold the side column to icons" title="Fold to icons" className="ml-auto grid h-8 w-8 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
+              <PanelLeftClose size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
+        {rail ? (
+          <nav aria-label="Sections" className="flex flex-1 flex-col items-center gap-1 overflow-y-auto py-3">
+            <button type="button" onClick={() => setRailSaved(false)} aria-label="Open the side column" title="Open the side column" className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
+              <PanelLeftOpen size={16} aria-hidden="true" />
+            </button>
+            <button type="button" onClick={() => setFinderOpen(true)} aria-label="Find a page" title={`Find a page (${isMac ? "⌘K" : "Ctrl K"})`} className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
+              <Search size={16} aria-hidden="true" />
+            </button>
+            {NAV.map((group) => {
+              const label = group.label || "Start";
+              const Icon = GROUP_ICON[label] ?? LayoutGrid;
+              const current = here === group;
+              return (
+                <Tooltip key={label} tip={label} side="right">
+                  <button
+                    type="button"
+                    aria-label={label}
+                    aria-current={current ? "true" : undefined}
+                    onClick={() => {
+                      if (!group.label) go("today");
+                      else {
+                        toggleGroup(label, true);
+                        setRailSaved(false);
+                      }
+                    }}
+                    className={`relative grid h-10 w-10 place-items-center rounded-md ${current ? "bg-surface-3 text-primary" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                  </button>
+                </Tooltip>
+              );
+            })}
+          </nav>
+        ) : (
+          <>
         {/* Find a page by typing: the list below narrows as you type; Enter opens the first match. ⌘K opens the finder. */}
-        <div className="px-3 pb-2">
+        <div className="px-3 pb-2 pt-3">
           <label className="relative block">
             <span className="sr-only">Find a page</span>
-            <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+            <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
             <input
               value={navFilter}
               onChange={(e) => setNavFilter(e.target.value)}
@@ -1172,17 +1255,17 @@ export function Desk() {
                 else if (e.key === "Escape") setNavFilter("");
               }}
               placeholder="Find a page"
-              className="h-9 w-full rounded-lg border border-border bg-bg pl-8 pr-12 text-sm outline-none placeholder:text-muted focus:border-primary"
+              className="h-8 w-full rounded-md border border-border bg-bg pl-8 pr-12 text-sm outline-none placeholder:text-muted focus:border-primary"
             />
-            <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1.5 font-mono text-xs text-muted">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+            <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1 font-mono text-[11px] text-muted">{isMac ? "⌘K" : "Ctrl K"}</kbd>
           </label>
         </div>
-        <nav aria-label="Sections" className="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 pb-3">
+        <nav aria-label="Sections" className="flex flex-1 flex-col gap-px overflow-y-auto px-3 pb-3">
           {navMatches ? (
             navMatches.length ? (
               navMatches.map((hit) =>
                 hit.section ? (
-                  <button key={`${hit.item.id}|${hit.section}`} type="button" onClick={() => goHit(hit.item.id, hit.section)} className="w-full rounded-lg py-1.5 pl-3 pr-3 text-left hover:bg-surface-2">
+                  <button key={`${hit.item.id}|${hit.section}`} type="button" onClick={() => goHit(hit.item.id, hit.section)} className="w-full rounded-md py-1.5 pl-2.5 pr-3 text-left hover:bg-surface-2">
                     <span className="block text-sm font-medium">{hit.section}</span>
                     <span className="block text-xs text-muted">Section on {hit.item.label}</span>
                   </button>
@@ -1197,13 +1280,13 @@ export function Desk() {
             <>
               {pinnedItems.length > 0 && (
                 <div className="pb-2">
-                  <p className="flex items-center gap-1.5 px-3 pb-1 pt-1 text-xs font-medium text-muted"><Pin size={12} aria-hidden="true" />Pinned</p>
+                  <p className="t-label flex items-center gap-1.5 px-2.5 pb-1 pt-1"><Pin size={12} aria-hidden="true" />Pinned</p>
                   {pinnedItems.map((item) => navEntry(item, false))}
                 </div>
               )}
               {recentItems.length > 0 && (
                 <div className="pb-2">
-                  <p className="flex items-center gap-1.5 px-3 pb-1 pt-1 text-xs font-medium text-muted"><Clock size={12} aria-hidden="true" />Recent</p>
+                  <p className="t-label flex items-center gap-1.5 px-2.5 pb-1 pt-1"><Clock size={12} aria-hidden="true" />Recent</p>
                   {recentItems.map((item) => navEntry(item, false))}
                 </div>
               )}
@@ -1211,62 +1294,71 @@ export function Desk() {
                 const label = group.label || "Start";
                 const current = here === group;
                 const open = groupOpen(label, here ? here.label || "Start" : undefined, openGroups, false);
+                const Icon = GROUP_ICON[label] ?? LayoutGrid;
                 return (
-                  <div key={label} className={group.label ? "border-t border-border/60 pt-1" : ""}>
+                  <div key={label} className={group.label ? "pt-2" : ""}>
                     {group.label && (
                       <button
                         type="button"
                         onClick={() => !current && toggleGroup(label, !open)}
                         aria-expanded={open}
-                        className={`flex min-h-9 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold ${current ? "text-primary" : "text-fg/90 hover:bg-surface-2"}`}
+                        className={`flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-left text-xs font-semibold ${current ? "text-fg" : "text-muted hover:bg-surface-2 hover:text-fg"}`}
                       >
-                        <ChevronRight size={14} aria-hidden="true" className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
+                        <Icon size={15} aria-hidden="true" className={`shrink-0 ${current ? "text-primary" : ""}`} />
                         <span className="flex-1">{group.label}</span>
-                        {current ? (
-                          <span title="You are here" className="flex shrink-0 items-center"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-primary" /><span className="sr-only">, you are here</span></span>
-                        ) : (
-                          <span className="text-xs font-normal text-muted">{group.items.length}</span>
-                        )}
+                        {current && <span className="sr-only">, you are here</span>}
+                        <ChevronRight size={13} aria-hidden="true" className={`shrink-0 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} />
                       </button>
                     )}
-                    {open && <div className="pb-1">{group.items.map((item) => navEntry(finderById.get(item.id)!, true))}</div>}
+                    {open && <div className={group.label ? "ml-[1.0625rem] border-l border-border pb-1 pl-2" : "pb-1"}>{group.items.map((item) => navEntry(finderById.get(item.id)!, false))}</div>}
                   </div>
                 );
               })}
             </>
           )}
         </nav>
-        <div className="border-t border-border px-4 py-3">{feeds}</div>
+        <div className="border-t border-border px-3 py-2">
+          {/* The stream line used to fill eight lines here; now its first clause shows and the rest folds (round 2). */}
+          <StreamStatusLine extra={boardLive} compact />
+          {(tape === "down" || socket === "down") && <p className="text-xs text-down">{tape === "down" ? "Board stock stream" : "Board coin stream"} down, reconnecting — board prices fall back to a 15-second poll</p>}
+          {!liveIds.length && tape === "live" && <p className="text-xs text-muted" suppressHydrationWarning>{tapeLine}</p>}
+        </div>
+          </>
+        )}
       </aside>
-      <div className="min-w-0 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <header ref={headRef} className="sticky top-0 z-20 border-b border-border bg-bg/90 backdrop-blur">
-          <div className="flex items-center gap-2 px-4 py-2.5 lg:gap-3 lg:px-8 lg:py-3">
-            <button type="button" onClick={() => go("today")} aria-label="Pulse Desk, back to Today" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary text-primary-ink lg:hidden">
-              <Activity size={20} />
-            </button>
-            <div className="min-w-0 max-w-xl flex-1">
+      <div className="flex min-h-screen min-w-0 flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+        <header ref={headRef} className="sticky top-0 z-20 border-b border-border bg-bg/85 backdrop-blur-md">
+          <div className="flex h-14 items-center gap-2 px-3 sm:px-4 lg:gap-3 lg:px-6">
+            {/* Where you are: group › page. */}
+            <nav aria-label="Breadcrumb" className="crumb hidden lg:flex">
+              <span className="text-muted">{groupLabel}</span>
+              <ChevronRight size={13} aria-hidden="true" className="shrink-0 text-muted" />
+              <span className="truncate font-medium text-fg" aria-current="page">{tabLabel}</span>
+            </nav>
+            <div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md">
               <MarketSearch board={board ?? []} onPick={openMarket} />
             </div>
-            <HealthDot onOpen={() => go("report")} />
-            <span className="hidden items-center gap-2 font-mono text-xs text-muted sm:flex" suppressHydrationWarning>
-              <span className={`h-2 w-2 rounded-full ${liveIds.length ? "bg-up" : "bg-muted"}`} />
-              {liveIds.length ? "Live" : stocksOpen ? "Connecting…" : "Closed"}
-            </span>
-            <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border text-muted hover:text-fg">
-              <RefreshCw size={16} className={busy ? "animate-spin" : ""} />
+            <HeaderStatus checkedAt={checkedAt} streaming={liveIds.length} connecting={!liveIds.length && stocksOpen && tape !== "down"} health={health} feedTotal={feedTotal} />
+            <span className="hidden sm:block"><HealthDot onOpen={() => go("report")} /></span>
+            <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted hover:border-border-strong hover:text-fg sm:grid">
+              <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
+            </button>
+            {/* A phone's header is the search and a menu; the menu opens every page, the checks and the refresh. */}
+            <button type="button" onClick={() => setMoreOpen((open) => !open)} aria-expanded={moreOpen} aria-controls="more-sheet" aria-label="Menu: every page" className="grid h-11 w-11 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted hover:text-fg lg:hidden">
+              {moreOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
             </button>
           </div>
           {/* Where you are, and the pages beside it, for any page that is not on the bottom bar. */}
           {!PRIMARY.some((item) => item.id === tab) && here && here.items.length > 1 && (
-            <nav aria-label={here.label || "Pages"} className="flex items-center gap-1.5 overflow-x-auto border-t border-border px-4 py-1.5 lg:hidden">
-              <span className="shrink-0 pr-1 text-xs font-semibold uppercase tracking-wider text-muted">{here.short ?? here.label}</span>
+            <nav aria-label={here.label || "Pages"} className="no-scrollbar flex items-center gap-1 overflow-x-auto border-t border-border px-3 py-1.5 lg:hidden">
+              <span className="t-label shrink-0 pr-1">{here.short ?? here.label}</span>
               {here.items.map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => go(item.id)}
                   aria-current={tab === item.id ? "page" : undefined}
-                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3 text-sm ${tab === item.id ? "border-primary bg-primary/10 font-medium text-primary" : "border-border text-muted hover:text-fg"}`}
+                  className={`min-h-11 shrink-0 whitespace-nowrap rounded-md px-3 text-sm ${tab === item.id ? "bg-surface-3 font-medium text-fg shadow-[inset_0_-2px_0_var(--color-primary)]" : "text-muted hover:text-fg"}`}
                 >
                   {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
                 </button>
@@ -1274,14 +1366,14 @@ export function Desk() {
             </nav>
           )}
         </header>
-        <main id="main" data-tab={tab} tabIndex={-1} className="px-4 py-6 outline-none lg:px-8">
+        <main ref={mainRef} id="main" data-tab={tab} tabIndex={-1} className="mx-auto w-full max-w-[var(--page-max)] flex-1 px-4 py-6 outline-none lg:px-8">
         <AlertsPoller />
-        {/* Pages whose own content starts with a card get the shared page header (round 2): name, one line, group. */}
-        {DESK_HEADED[tab] && (
-          <PageHeader eyebrow={here?.label || undefined} title={NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? ""} what={DESK_HEADED[tab]} />
-        )}
         {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
         <JumpBar tab={tab} onSeen={onSeenSections} />
+        {/* Pages whose own content starts with a card get the shared page header (round 2): name, one line, group. */}
+        {DESK_HEADED[tab] && (
+          <PageHeader title={NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? ""} what={DESK_HEADED[tab]} />
+        )}
         {tab === "today" && (
           <Today
             board={board}
@@ -1618,7 +1710,7 @@ export function Desk() {
                             >
                               <span>
                                 <span className="block text-sm font-medium">{q.symbol}</span>
-                                <span className="block text-xs text-muted">{q.name}</span>
+                                <span className="block text-xs text-muted">{fundLabel(q.symbol, q.name)}</span>
                               </span>
                               <span className="text-right">
                                 <span className="block font-mono text-sm">{q.price ? fmt(q.price) : "—"}</span>
@@ -1645,7 +1737,7 @@ export function Desk() {
                       <p className="text-xs uppercase tracking-wider text-muted">{selected.kind}</p>
                       <h1 className="text-2xl font-semibold tracking-tight">
                         {selected.symbol}
-                        <span className="ml-2 text-base font-normal text-muted">{selected.name}</span>
+                        <span className="ml-2 text-base font-normal text-muted">{fundLabel(selected.symbol, selected.name)}</span>
                         <button
                           type="button"
                           onClick={() => toggleWatch(selected)}
@@ -1870,6 +1962,7 @@ export function Desk() {
           </div>
         )}
         </main>
+        <AppFooter onSources={() => go("sources")} />
       </div>
 
       {/* The phone's bar: the four places most visits are for, and everything else one tap away under More. */}
@@ -1949,7 +2042,20 @@ export function Desk() {
                 </div>
               </section>
             ))}
-            <div className="mt-2 rounded-xl border border-border bg-bg px-4 py-3">{feeds}</div>
+            <div className="mt-2 rounded-xl border border-border bg-bg px-4 py-3">
+              {/* The header's checks, for a phone whose header is only the search and this menu. */}
+              <div className="mb-2 flex flex-wrap items-center gap-2 border-b border-border pb-2">
+                <span className="status-chip" suppressHydrationWarning>
+                  <span aria-hidden="true" className={`h-2 w-2 rounded-full ${marketClock(Date.now()).open ? "bg-up" : "bg-muted"}`} />
+                  {marketClock(Date.now()).label} · {marketClock(Date.now()).detail}
+                </span>
+                <HealthDot onOpen={() => go("report")} />
+                <button type="button" onClick={() => void refresh()} className="status-chip ml-auto min-h-11">
+                  <RefreshCw size={14} aria-hidden="true" className={busy ? "animate-spin" : ""} /> Refresh
+                </button>
+              </div>
+              {feeds}
+            </div>
           </div>
         </div>
       )}
@@ -2128,7 +2234,7 @@ function QuoteRow({ symbol, name, price, change, onClick, asOf, now }: { symbol:
       <button type="button" onClick={onClick} className="flex min-h-11 w-full items-center justify-between gap-3 py-1.5 text-left hover:text-primary">
         <span className="min-w-0 truncate">
           <span className="font-mono text-sm">{symbol}</span>
-          <span className="ml-2 text-xs text-muted">{name}</span>
+          <span className="ml-2 text-xs text-muted">{fundLabel(symbol, name)}</span>
         </span>
         <span className="shrink-0 text-right font-mono text-xs">
           {price ? fmt(price, price < 20 ? 4 : 2) : ""}
@@ -2210,8 +2316,9 @@ function Today({
     return price / line - 1;
   };
   const strip = ([
-    ["SPY", "S&P 500", spyBars],
-    ["QQQ", "Nasdaq 100", null],
+    // Round 3: a fund's price under an index's name read wrong (SPY trades near 700, the index near 7,000).
+    ["SPY", "S&P 500 fund · SPY", spyBars],
+    ["QQQ", "Nasdaq 100 fund · QQQ", null],
     ["BTC-USD", "Bitcoin", btcBars],
     ["ZN=F", "10-year note", null],
     ["DXY", "Dollar", null],
@@ -2238,22 +2345,25 @@ function Today({
         </p>
       </div>
 
-      <ul aria-label="Market strip" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-5">
-        {strip.map((item) => (
-          <li key={item.id} className="min-w-0 bg-surface">
-            <button type="button" disabled={!item.quote} onClick={() => item.quote && onOpen(item.quote)} className="block w-full px-3 py-2 text-left hover:bg-surface-2 disabled:hover:bg-surface">
-              <span className="block text-[11px] uppercase tracking-wider text-muted">{item.label}</span>
-              <span className="block font-mono text-sm">
-                {item.quote && item.quote.price > 0 ? fmt(item.quote.price, item.quote.price < 20 ? 4 : 2) : "–"}
-                <span className={`ml-1.5 text-xs ${!item.quote || !(item.quote.price > 0) ? "text-muted" : item.quote.change >= 0 ? "text-up" : "text-down"}`}>{item.quote && item.quote.price > 0 ? <><span aria-hidden="true" className="text-[0.75em]">{arrowOf(item.quote.change)} </span>{pct(item.quote.change)}</> : "–"}</span>
-              </span>
-              <DaySpark symbol={item.id === "DXY" ? "DX-Y.NYB" : item.id} w={72} h={16} />
-              <span className="block truncate text-[11px] text-muted" suppressHydrationWarning>
-                {item.hasBars ? (item.vs50 == null ? "50-day: –" : `${item.vs50 >= 0 ? "above" : "below"} its 50-day (${signedPct(item.vs50)})`) : item.quote ? printAge(item.quote.asOf, now) : "not on the board"}
-              </span>
-            </button>
-          </li>
-        ))}
+      <ul aria-label="Market strip" className="grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-card)] border border-border bg-border sm:grid-cols-3 lg:grid-cols-5 max-sm:[&>li:last-child]:col-span-2">
+        {strip.map((item) => {
+          const has = !!item.quote && item.quote.price > 0;
+          const line = item.hasBars ? (item.vs50 == null ? "50-day: –" : `${item.vs50 >= 0 ? "Above" : "Below"} 50-day ${signedPct(item.vs50)}`) : item.quote ? printAge(item.quote.asOf, now) : "not on the board";
+          const full = item.hasBars && item.vs50 != null ? `${item.vs50 >= 0 ? "above" : "below"} its 50-day average (${signedPct(item.vs50)})` : line;
+          return (
+            <li key={item.id} className="min-w-0 bg-surface">
+              <button type="button" disabled={!item.quote} onClick={() => item.quote && onOpen(item.quote)} title={`${item.label}: ${full}`} className="block w-full px-3 py-2.5 text-left transition-colors hover:bg-surface-2 disabled:hover:bg-surface">
+                <span className="t-label block truncate">{item.label}</span>
+                <span className="mt-0.5 flex items-baseline justify-between gap-2 whitespace-nowrap">
+                  <span className="num text-base font-semibold">{has ? fmt(item.quote!.price, item.quote!.price < 20 ? 4 : 2) : "–"}</span>
+                  <span className={`num text-xs ${!has ? "text-muted" : item.quote!.change >= 0 ? "text-up" : "text-down"}`}>{has ? <><span aria-hidden="true" className="text-[0.75em]">{arrowOf(item.quote!.change)} </span>{pct(item.quote!.change)}</> : "–"}</span>
+                </span>
+                <DaySpark symbol={item.id === "DXY" ? "DX-Y.NYB" : item.id} w={72} h={16} />
+                <span className="block truncate text-xs text-muted" suppressHydrationWarning>{line}</span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       {board0}
@@ -2924,10 +3034,10 @@ function PriceBook({
     ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => quote.group?.replace(/^US stocks: /, "") ?? extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
     : sorted.map(([label, rows]) => [label, rows, null]);
   const head = (key: SortKey, label: string, className = "") => (
-    <th className={`px-4 py-2 font-medium ${className}`} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
-      <button type="button" onClick={() => pick(key)} className={`inline-flex min-h-9 items-center gap-1 uppercase tracking-wider ${sort.key === key ? "text-primary" : "hover:text-fg"}`}>
+    <th className={`px-3 py-2 font-medium ${className}`} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
+      <button type="button" onClick={() => pick(key)} className={`inline-flex min-h-8 items-center gap-1 text-left ${sort.key === key ? "text-fg" : "hover:text-fg"}`}>
         {label}
-        <span aria-hidden="true">{sort.key === key ? (sort.desc ? "↓" : "↑") : ""}</span>
+        <span aria-hidden="true">{sort.key === key ? (sort.desc ? "▼" : "▲") : ""}</span>
       </button>
     </th>
   );
@@ -2936,7 +3046,7 @@ function PriceBook({
     <section className="mb-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">{title}</h1>
+          <h1 className="text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {loading ? "Loading the latest print for each name…" : `${total} names. ${blurb}`}
           </p>
@@ -2965,14 +3075,19 @@ function PriceBook({
             );
           })()}
         </div>
-        <div className="flex max-w-full gap-2 overflow-x-auto">
-          {sortChips.map(([key, label]) => (
-            <button key={key} type="button" onClick={() => pick(key)} aria-pressed={sort.key === key} className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${sort.key === key ? "border-primary text-primary" : "border-border text-muted"}`}>
-              {label}{sort.key === key ? (sort.desc ? " ↓" : " ↑") : ""}
-            </button>
-          ))}
+        {/* Round 3: the sort chips are one segmented control (styles.css .seg). */}
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <div role="group" aria-label="Sort the list" className="seg no-scrollbar">
+            {sortChips.map(([key, label]) => (
+              <button key={key} type="button" onClick={() => pick(key)} aria-pressed={sort.key === key} className="seg-item">
+                {label}{sort.key === key ? (sort.desc ? " ▼" : " ▲") : ""}
+              </button>
+            ))}
+          </div>
           {showTrend && (
-            <button type="button" onClick={() => setBySector((on) => !on)} aria-pressed={bySector} className={`min-h-11 shrink-0 whitespace-nowrap rounded-md border px-3 text-sm sm:min-h-0 sm:py-1 ${bySector ? "border-primary text-primary" : "border-border text-muted"}`}>By sector</button>
+            <div className="seg">
+              <button type="button" onClick={() => setBySector((on) => !on)} aria-pressed={bySector} className="seg-item">By sector</button>
+            </div>
           )}
         </div>
       </div>
@@ -3011,19 +3126,19 @@ function PriceBook({
       <PriceAlerts quotes={allQuotes} />
       {error && <p className="mt-3 text-sm text-down">{error}</p>}
       {!loading && ordered.map(([label, rows, avg]) => (
-        <div key={label} className="mt-4 overflow-hidden rounded-xl border border-border bg-surface">
-          <h2 className="border-b border-border px-4 py-2 text-xs uppercase tracking-wider text-muted">
+        <div key={label} className="card mt-4 overflow-hidden">
+          <h2 className="card-head t-h3">
             {label} · {rows.length}
-            {bySector && showTrend ? <span className={`ml-2 font-mono normal-case ${avg == null ? "" : avg >= 0 ? "text-up" : "text-down"}`}>average {avg == null ? "–" : pct(avg)} today</span> : null}
+            {bySector && showTrend ? <span className={`num ml-2 text-xs font-normal normal-case ${avg == null ? "" : avg >= 0 ? "text-up" : "text-down"}`}>average {avg == null ? "–" : pct(avg)} today</span> : null}
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
+                <tr className="border-b border-border-strong text-left text-xs text-muted">
                   {head("symbol", "Symbol")}
-                  <th className="hidden px-4 py-2 font-medium sm:table-cell">Name</th>
+                  <th className="hidden px-3 py-2 font-medium sm:table-cell">Name</th>
                   {head("age", "Status", "hidden sm:table-cell")}
-                  <th className="px-4 py-2 text-right font-medium">Price</th>
+                  <th className="px-3 py-2 text-right font-medium">Price</th>
                   {head("change", kind === "crypto" ? "Since 00:00 UTC (Coinbase-only coins: 24 hours)" : "Vs prior close", "text-right")}
                   {showTrend && head("ret5", "5 days", "hidden text-right md:table-cell")}
                   {showTrend && head("ret20", "20 days", "hidden text-right md:table-cell")}
@@ -3035,26 +3150,26 @@ function PriceBook({
                   const t = extra[quote.symbol];
                   return (
                     <tr key={quote.id} ref={track?.(quote.id)} className="border-b border-border last:border-0">
-                      <td className="px-4 py-2">
-                        <button type="button" onClick={() => onOpen(quote)} className="-my-2 flex min-h-11 min-w-11 flex-col items-start justify-center text-left hover:underline">
-                          <span className="font-mono font-medium text-primary">{quote.symbol}</span>
+                      <td className="px-3 py-1.5">
+                        <button type="button" onClick={() => onOpen(quote)} className="group -my-2 flex min-h-11 min-w-11 flex-col items-start justify-center text-left">
+                          <span className="font-mono font-medium text-fg group-hover:text-primary">{quote.symbol}</span>
                           {/* On a phone the name column is hidden, so the name rides under the symbol. */}
                           <span className="max-w-[9rem] truncate text-xs text-muted sm:hidden">
                             {live ? <span className="text-primary">Live · </span> : null}
-                            {quote.name}
+                            {fundLabel(quote.symbol, quote.name)}
                           </span>
                         </button>
                       </td>
-                      <td className="hidden px-4 py-2 text-muted sm:table-cell">
-                        {quote.name}
+                      <td className="hidden max-w-[22rem] px-3 py-1.5 text-muted sm:table-cell" title={quote.name}>
+                        <span className="block truncate">{fundLabel(quote.symbol, quote.name)}</span>
                         {/* Coins: the ten-driver strip from the last daily snapshot (coin-drivers.tsx), display only. */}
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
                       </td>
-                      <td className="hidden px-4 py-2 font-mono text-xs sm:table-cell">{(() => {
+                      <td className="hidden px-3 py-1.5 font-mono text-xs sm:table-cell">{(() => {
                         const st = rowStatus({ asOf: quote.asOf, kind: quote.kind, symbol: quote.symbol, live, streamed: quote.kind === "crypto" ? socket === "live" && quote.venue !== "kraken" : !!quote.feed && tape === "live" && (!streamingFeeds || streamingFeeds.has(quote.feed)), now });
                         return <span className={st.tone === "live" ? "text-primary" : st.tone === "stream" ? "text-fg" : "text-muted"}>{st.text}</span>;
                       })()}</td>
-                      <td className="px-4 py-2 text-right font-mono">
+                      <td className="px-3 py-1.5 text-right font-mono">
                         {quote.price > 0 ? fmt(quote.price) : "–"}
                         {quote.price > 0 && listingCurrency(quote.id) ? <span className="ml-1 text-xs text-muted">{listingCurrency(quote.id)}</span> : null}
                         {/* The status column is hidden on a phone, so the print's age rides under the price. */}

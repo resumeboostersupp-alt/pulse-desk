@@ -55,10 +55,10 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
   const behind = now ? sessionsBetween(now.asOf, lastClosedSession(Date.now())) : 0;
   return (
     <div className="space-y-4">
-      <section className="rounded-xl border border-primary/40 bg-surface px-5 py-5">
-        <p className="text-xs uppercase tracking-wider text-muted">What works</p>
-        <h1 className="mt-1 text-2xl font-semibold">What has passed a test here, and what it says today</h1>
-        <p className="mt-2 max-w-3xl text-sm text-muted">The broad funds the tested uptrend rule holds today. It is about which funds to hold, not a way to pick winning stocks.</p>
+      <section data-page-header="" className="pb-2">
+        <h1 className="text-2xl font-semibold leading-tight tracking-tight">What works</h1>
+        <p className="mt-1 max-w-3xl text-base text-fg">What has passed a test here, and what it says today</p>
+        <p className="mt-1 max-w-3xl text-sm text-muted">The broad funds the tested uptrend rule holds today. It is about which funds to hold, not a way to pick winning stocks.</p>
         <Fold summary="How this works" hint="what passed, what did not" className="mt-3" inset>
         <p className="max-w-3xl text-sm text-muted">
           A few things on this site have held up when scored on history they were not built on. None of them is a way to pick winning stocks: {passedSince === 0 && signalResults.usable.length === 0 ? `all ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules tested on complete data failed since 2001` : `${passedSince + signalResults.usable.length} of ${frenchResults.rules.length + signalResults.rows.length - 1} stock-picking rules held on complete data since 2001`}. What held up is about which broad funds to hold and when to step aside. An earlier finding about how to place an order was never registered and is withdrawn; section 2 says what the registered tests found.

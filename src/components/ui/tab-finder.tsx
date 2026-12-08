@@ -39,8 +39,19 @@ export function TabFinder({
     setQuery("");
     setAt(0);
     const before = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => input.current?.focus());
-    return () => before?.focus?.();
+    // Typing goes straight into the finder (round 3: a report had Ctrl-K open it with the caret elsewhere). Focus at
+    // once, again on the next frame, and once more shortly after, in case anything else took focus while it opened.
+    const grab = () => {
+      if (input.current && document.activeElement !== input.current) input.current.focus({ preventScroll: true });
+    };
+    grab();
+    const frame = requestAnimationFrame(grab);
+    const late = window.setTimeout(grab, 60);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(late);
+      before?.focus?.();
+    };
   }, [open]);
   useEffect(() => setAt(0), [query]);
   useEffect(() => {
@@ -60,6 +71,7 @@ export function TabFinder({
           <Search size={16} aria-hidden="true" className="shrink-0 text-muted" />
           <input
             ref={input}
+            autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
