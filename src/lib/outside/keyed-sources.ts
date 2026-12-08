@@ -1,4 +1,4 @@
-// Five free sources that each need a free key or credential the owner creates. Each is SWITCHED OFF until its
+// Four free sources that each need a free key the owner creates (a fifth, FINRA, is now read keyless). Each is SWITCHED OFF until its
 // environment variable is set in Vercel; with no key nothing is requested. None of these hosts was contacted while
 // building (no key exists here), so every request and answer shape below is from the provider's documentation and is
 // marked "built from docs, not yet tried live" on the page until a first read succeeds.
@@ -15,10 +15,8 @@
 //     TMDB requires the notice TMDB_NOTICE.
 //  4. CollegeFootballData, api.collegefootballdata.com/{calendar,lines,rankings}, key CFBD_API_KEY (free at
 //     collegefootballdata.com/key, 1,000 calls a month; the site uses about 180). Sent as a Bearer token.
-//  5. FINRA OTC Transparency weekly summary, api.finra.org/data/group/otcMarket/name/weeklySummary, credentials
-//     FINRA_CLIENT_ID and FINRA_CLIENT_SECRET (free "Public" credential at developer.finra.org). A token is fetched
-//     from FINRA's identity service with the client credentials, then the data is asked for. FINRA allows showing
-//     the data if FINRA is named, no fee is charged and onward redistribution is forbidden: FINRA_NOTICE.
+//  5. FINRA OTC Transparency weekly summary: no longer keyed. Since 2026-12-07 it is read keyless from FINRA's public
+//     dataset (outside/finra-ats.ts); its notice and row type are re-exported here for the panels that import them.
 import { ensureEnvAliases } from "./env-alias.ts";
 
 export const KEY_SIGNUP = {
@@ -26,12 +24,11 @@ export const KEY_SIGNUP = {
   NASS_API_KEY: "quickstats.nass.usda.gov/api",
   TMDB_API_KEY: "themoviedb.org/settings/api",
   CFBD_API_KEY: "collegefootballdata.com/key",
-  FINRA: "developer.finra.org",
 } as const;
 
 export const NASS_NOTICE = "This product uses the NASS API but is not endorsed or certified by NASS.";
 export const TMDB_NOTICE = "This product uses the TMDB API but is not endorsed or certified by TMDB.";
-export const FINRA_NOTICE = "Source: FINRA OTC Transparency data. Shown free of charge; FINRA does not allow it to be redistributed onward.";
+export { FINRA_NOTICE } from "./finra-ats.ts";
 export const BUILT_FROM_DOCS = "Built from the provider's documentation; not yet tried live.";
 
 /** A key or credential from the server's environment: trimmed, 8 to 400 characters of letters, digits and - _ . = Null otherwise. Never logged. */
@@ -219,32 +216,6 @@ export function parseCfbdRankings(json: unknown): { poll: string; week: number |
   return ranks.length ? { poll: String(p.poll ?? "Poll"), week: n(w.week), ranks } : null;
 }
 
-// ---------------------------------------------------------------- 5. FINRA OTC weekly summary
+// ---------------------------------------------------------------- 5. FINRA OTC weekly summary (keyless: outside/finra-ats.ts)
 
-export const FINRA_TOKEN_URL = "https://ews.fip.finra.org/fip/rest/ews/oauth2/access_token?grant_type=client_credentials";
-export const FINRA_WEEKLY_URL = "https://api.finra.org/data/group/otcMarket/name/weeklySummary";
-export const finraBasic = (id: string, secret: string) => `Basic ${btoa(`${id}:${secret}`)}`;
-/** The newest week FINRA has published for Tier 1 (NMS) stocks traded on ATSs (dark pools). */
-export const FINRA_LATEST_BODY = JSON.stringify({ limit: 1, sortFields: ["-weekStartDate"], compareFilters: [{ compareType: "EQUAL", fieldName: "summaryTypeCode", fieldValue: "ATS_W_SMBL" }, { compareType: "EQUAL", fieldName: "tierIdentifier", fieldValue: "T1" }] });
-export const finraWeekBody = (week: string) => JSON.stringify({
-  limit: 25, sortFields: ["-totalWeeklyShareQuantity"],
-  compareFilters: [{ compareType: "EQUAL", fieldName: "summaryTypeCode", fieldValue: "ATS_W_SMBL" }, { compareType: "EQUAL", fieldName: "tierIdentifier", fieldValue: "T1" }, { compareType: "EQUAL", fieldName: "weekStartDate", fieldValue: week }],
-});
-
-export const parseFinraToken = (json: unknown): string | null => s((json as { access_token?: unknown } | null)?.access_token);
-export const parseFinraLatestWeek = (json: unknown): string | null => {
-  const r = Array.isArray(json) ? (json[0] as Record<string, unknown> | undefined) : undefined;
-  const w = s(r?.weekStartDate);
-  return w && /^\d{4}-\d{2}-\d{2}$/.test(w) ? w : null;
-};
-
-export type FinraRow = { symbol: string; name: string | null; shares: number; trades: number | null };
-/** The week's rows: shares and trades on ATSs per stock, most shares first. Pure. */
-export function parseFinraWeek(json: unknown): FinraRow[] {
-  if (!Array.isArray(json)) return [];
-  return (json as Array<Record<string, unknown>>)
-    .map((r) => ({ symbol: s(r?.issueSymbolIdentifier) ?? "", name: s(r?.issueName), shares: n(r?.totalWeeklyShareQuantity) as number, trades: n(r?.totalWeeklyTradeCount) }))
-    .filter((r) => r.symbol && r.shares != null)
-    .sort((a, b) => b.shares - a.shares)
-    .slice(0, 25);
-}
+export type { FinraRow } from "./finra-ats.ts";

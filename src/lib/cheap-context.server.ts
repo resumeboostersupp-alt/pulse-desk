@@ -29,6 +29,7 @@ import { loadInsiderFilings } from "./insider-filings.server.ts";
 import { SecRefused, fetchCompanyFactsJson, fetchTickers, secRequest } from "./outside/sec-facts.ts";
 import { fetchForm4, fetchSubmissions, makePacer, type Form4Doc, type Form4Ref } from "./outside/sec-form4.ts";
 import { fileUrl, parseShortFile } from "./outside/finra-short.ts";
+import type { SymbolWeeks } from "./outside/finra-ats.ts";
 import { secHeaders } from "./outside/sec-contact.ts";
 import { lastClosedSession, previousSession, sessionsBetween } from "./nyse-calendar.ts";
 import { breakoutDigest, finraWanted, keepFinraDays, nextFinraDay } from "./cheap-breakout.ts";
@@ -340,7 +341,7 @@ async function universeMap(): Promise<Universe> {
 }
 
 /** Everything the page's context needs, from the store only. Kept in kv until the lists, the OCC days or the collected context change. */
-export async function loadCheapContext(nowMs: number = Date.now(), deps: { sql?: Sql } = {}): Promise<CheapContextView> {
+export async function loadCheapContext(nowMs: number = Date.now(), deps: { sql?: Sql; /** FINRA's weekly ATS rows for these stocks (default: the kept keyless read). */ finraWeeks?: (symbols: string[]) => Promise<Record<string, SymbolWeeks>> } = {}): Promise<CheapContextView> {
   const sql = deps.sql ?? ((await (await import("@/lib/db")).getSql()) as unknown as Sql);
   const marketLast = lastClosedSession(nowMs, 20);
   const today = new Date(nowMs).toISOString().slice(0, 10);
@@ -348,7 +349,9 @@ export async function loadCheapContext(nowMs: number = Date.now(), deps: { sql?:
   const sessions = sessionRows.map((r) => r.slot);
   const [opt] = await sql<{ slot: string | null }>`select max(slot) as slot from estimates where kind = 'options-day' and subject = 'occ'`;
   const [ctxRow] = await sql<{ at: string | null }>`select at::text as at from kv where key = ${CONTEXT_KEY}`;
-  const fingerprint = `${today}|${marketLast}|${sessions[0] ?? ""}|${opt?.slot ?? ""}|${ctxRow?.at ?? ""}`;
+  // FINRA's weekly ATS store (keyless, refreshed at most daily; see keyed-sources.server.ts loadFinraAts).
+  const [finraRow] = await sql<{ at: string | null }>`select at::text as at from kv where key = 'feed:finra-otc-weekly'`;
+  const fingerprint = `${today}|${marketLast}|${sessions[0] ?? ""}|${opt?.slot ?? ""}|${ctxRow?.at ?? ""}|${finraRow?.at ?? ""}`;
   const cached = await kvGet<{ key: string; view: CheapContextView }>(sql, VIEW_KEY).catch(() => null);
   if (cached && cached.key === fingerprint) return cached.view;
 
@@ -390,7 +393,10 @@ export async function loadCheapContext(nowMs: number = Date.now(), deps: { sql?:
   const stored: StoredContext = { ...emptyContext(), ...((await kvGet<StoredContext>(sql, CONTEXT_KEY)) ?? {}) };
   const uni = await universeMap();
   const rows: Record<string, ContextRow> = {};
-  for (const s of symbols) rows[s] = contextRow(s, stored.symbols[s], stored.finra, uni.get(s) ?? null, optionsLean(s, optDays), today);
+  const finraWeeks = symbols.length
+    ? await (deps.finraWeeks ?? (async (syms: string[]) => (await (await import("./keyed-sources.server.ts")).finraWeeksFor(syms)).weeks))(symbols).catch(() => ({}) as Record<string, SymbolWeeks>)
+    : ({} as Record<string, SymbolWeeks>);
+  for (const s of symbols) rows[s] = contextRow(s, stored.symbols[s], stored.finra, uni.get(s) ?? null, optionsLean(s, optDays), today, finraWeeks[s] ?? null);
   const splits: Record<string, Split[]> = {};
   for (const s of symbols) splits[s] = stored.symbols[s]?.chart?.data?.splits ?? [];
   const run = runningFlags(running, marketLast, paths, splits).map((f) => {

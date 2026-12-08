@@ -376,7 +376,7 @@ test("the collector step: FINRA once, charts once a day, the SEC within its limi
   assert.equal(asked.length, before);
   assert.equal(calls.length, callsBefore);
 
-  const view = await loadCheapContext(NOW + 120_000, { sql: sql as never });
+  const view = await loadCheapContext(NOW + 120_000, { sql: sql as never, finraWeeks: async () => ({}) });
   assert.equal(view.day, "2026-12-04");
   assert.equal(view.prevDay, "2026-12-03");
   const a = view.moves.find((m) => m.arm === "A" && m.symbol === "AAA")!;
@@ -397,7 +397,7 @@ test("the collector step: FINRA once, charts once a day, the SEC within its limi
   assert.equal(view.finraDay, "2026-12-04");
   // Kept: a second view with nothing changed is the stored one.
   const cachedAt = (await sql`select at::text as at from kv where key = ${VIEW_KEY}`)[0].at;
-  const again = await loadCheapContext(NOW + 180_000, { sql: sql as never });
+  const again = await loadCheapContext(NOW + 180_000, { sql: sql as never, finraWeeks: async () => ({}) });
   assert.deepEqual(again, view);
   assert.equal((await sql`select at::text as at from kv where key = ${VIEW_KEY}`)[0].at, cachedAt);
 });

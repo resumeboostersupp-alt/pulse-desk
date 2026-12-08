@@ -3,7 +3,7 @@ import { FeedBlock, Panel, Table, day, num, pct, tone, useFeed, when } from "@/c
 import { loadCensusView, loadCropsView, loadFilmsView, loadFinraOtcView, loadFootballView } from "@/lib/keyed-sources.functions";
 import { BUILT_FROM_DOCS, FINRA_NOTICE, NASS_NOTICE, TMDB_NOTICE } from "@/lib/outside/keyed-sources";
 
-// Five free-key sources, one small panel each so each can sit on its own tab. Each says how to switch it on when its
+// Four free-key sources and FINRA (keyless since 2026-12-07), one small panel each so each can sit on its own tab. Each says how to switch it on when its
 // key is not set, and is marked as built from the provider's documentation until a first read succeeds.
 
 const docsNote = (readAt: string | null | undefined, off: string | null | undefined) => (!readAt && !off ? <p className="mt-1 text-xs text-muted">{BUILT_FROM_DOCS}</p> : null);
@@ -102,15 +102,15 @@ export function CollegeFootball() {
   );
 }
 
-/** Stocks tab: the stocks most traded on dark pools (ATSs) in FINRA's latest published week (FINRA_CLIENT_ID / FINRA_CLIENT_SECRET). */
+/** Stocks tab: the stocks most traded on dark pools (ATSs) in FINRA's latest published week (keyless since 2026-12-07). */
 export function FinraOtcWeekly() {
   const v = useFeed(useServerFn(loadFinraOtcView), 30 * 60_000);
   return (
-    <Panel title="Dark-pool volume by stock (FINRA)" intro="The listed stocks with the most shares traded on alternative trading systems (dark pools) in the latest week FINRA has published. FINRA publishes these weeks two to four weeks late.">
-      <FeedBlock title="OTC Transparency weekly summary" feed={v} href="https://otctransparency.finra.org" extra={<><p className="mt-1 text-xs text-muted">{FINRA_NOTICE}</p>{docsNote(v?.readAt, v?.off)}</>}>
+    <Panel title="Dark-pool volume by stock (FINRA)" intro="The listed stocks with the most shares traded on alternative trading systems (dark pools) in the latest week FINRA has published. FINRA publishes NMS Tier 1 stocks two weeks after the week and Tier 2 stocks four weeks after. Each stock's page shows its own dark-pool share of volume for its week.">
+      <FeedBlock title="OTC Transparency weekly summary" feed={v} href="https://otctransparency.finra.org" extra={<p className="mt-1 text-xs text-muted">{FINRA_NOTICE}</p>}>
         {(d) => (
           <>
-            <p className="text-sm">Week starting {day(d.week)}.</p>
+            <p className="text-sm">{d.tierWords} stocks, week starting {day(d.week)}{d.published ? `, published ${day(d.published)}` : ""}.</p>
             <Table head={["Stock", "Name", "Shares on dark pools", "Trades"]} min={560} rows={d.rows.map((r) => [r.symbol, r.name ?? "–", num(r.shares), num(r.trades)])} />
           </>
         )}

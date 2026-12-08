@@ -1008,6 +1008,9 @@ export function Desk() {
     // No chart for this one (its history failed): the backdrop goes ahead with the stored tilt.
     return seriesError && !loadingSeries ? null : undefined;
   }, [selected, series, loadingSeries, seriesError]);
+  // The chart's daily volumes and split days, for FINRA's week-matched dark-pool share (finra-ats.ts).
+  const chartVolumes = useMemo(() => (selected && selected.kind === "equity" && series && series.id === selected.id ? series.bars.filter((b) => typeof b.v === "number" && Number.isFinite(b.v)).slice(-80).map((b) => [new Date(b.t).toISOString().slice(0, 10), b.v as number] as const) : null), [selected, series]);
+  const chartSplitDays = useMemo(() => (series?.events?.splits ?? []).map((sp) => new Date(sp.t).toISOString().slice(0, 10)), [series]);
   const headChange = selected ? (board?.find((row) => row.id === selected.id)?.change ?? series?.change ?? (selected.price > 0 ? selected.change : null)) : null;
   const status = useMemo(() => {
     if (!series || !selected || series.id !== selected.id) return null;
@@ -1922,7 +1925,7 @@ export function Desk() {
                     </>
                   )}
                   <div className="mb-4">
-                    <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} id={selected.id} streamId={selected.kind === "crypto" ? selected.id : (selected.feed ?? selected.id)} closes={chartCloses} />
+                    <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} id={selected.id} streamId={selected.kind === "crypto" ? selected.id : (selected.feed ?? selected.id)} closes={chartCloses} volumes={chartVolumes} splitDays={chartSplitDays} />
                   </div>
                   {(selected.kind === "futures" || selected.kind === "fx") && (
                     <div className="mb-4">

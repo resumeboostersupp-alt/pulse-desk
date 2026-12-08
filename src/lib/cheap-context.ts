@@ -25,6 +25,7 @@ import { dailyRecord, OPTIONS_RULE, usualFor } from "./options-activity.ts";
 import { sessionsBetween } from "./nyse-calendar.ts";
 import { itemWords } from "./outside/edgar-search.ts";
 import type { BreakoutDigest, FinraDay } from "./cheap-breakout.ts";
+import { atsShare, type AtsShare, type SymbolWeeks } from "./outside/finra-ats.ts";
 
 const DAY_MS = 86400_000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -56,7 +57,12 @@ export type ChartDigest = {
   /** Every split in the two years read, oldest first. */
   splits: Split[];
   bars: number;
+  /** The last VOLUME_DAYS sessions' [day, volume], for FINRA's week-matched dark-pool share (absent in digests read before 2026-12-07). */
+  volumes?: Array<[string, number]>;
 };
+
+/** Sessions of daily volume kept per stock: FINRA's Tier 2 weeks run five weeks late and the 4-week share needs three more. */
+export const VOLUME_DAYS = 50;
 
 const VENUES: Record<string, string> = {
   NasdaqCM: "Nasdaq Capital Market",
@@ -135,6 +141,7 @@ export function parseChart(json: unknown): ChartDigest | null {
     venue: venueRaw ? (VENUES[venueRaw] ?? venueRaw.slice(0, 40)) : null,
     splits,
     bars: n,
+    volumes: days.slice(-VOLUME_DAYS).map((d, k, a) => [d, vols[n - a.length + k]] as [string, number]),
   };
 }
 
@@ -555,6 +562,8 @@ export type ContextRow = {
   lean: OptionsLean | null;
   /** A plain description, not a score: "seen" when a share offering paper was filed in the last year or the share count grew 20% or more; "none seen" when both were checked and neither; null when not read. */
   dilution: "seen" | "none seen" | null;
+  /** FINRA's ATS (dark pool) share of volume for its newest published week, week-matched (outside/finra-ats.ts); null when not read. */
+  ats?: AtsShare | null;
   /** When each part was read, for the page's "as of" line. */
   readAt: { chart: string | null; sec: string | null };
 };
@@ -577,6 +586,7 @@ export function contextRow(
   uni: { sector: string | null; industry: string | null; capM: number | null } | null,
   lean: OptionsLean | null,
   today: string,
+  finraWeeks: SymbolWeeks | null = null,
 ): ContextRow {
   const chart = stored?.chart?.data ?? null;
   // The stored share digest re-checked against the chart's splits, so a split between the two counts is never dilution.
@@ -608,6 +618,7 @@ export function contextRow(
     insider: stored?.insider?.data ?? null,
     lean,
     dilution: dilutionWord(shares, filings),
+    ats: finraWeeks ? atsShare(finraWeeks, chart?.volumes ?? null, (chart?.splits ?? []).map((sp) => sp.day)) : null,
     readAt: { chart: stored?.chart?.at ? new Date(stored.chart.at).toISOString() : null, sec: secAt > 0 ? new Date(secAt).toISOString() : null },
   };
 }

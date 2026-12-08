@@ -1,30 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fakeFetch, memory, status } from "./__fixtures__/free-feeds/kit.ts";
-import { loadCensusIndicators, loadCollegeFootball, loadCropProgress, loadFilms, loadFinraOtc, loadKeyed } from "./keyed-sources.server.ts";
+import { loadCensusIndicators, loadCollegeFootball, loadCropProgress, loadFilms, loadKeyed } from "./keyed-sources.server.ts";
 import {
-  CENSUS_SERIES, NASS_NOTICE, TMDB_NOTICE, cfbdSeason, parseCensusTable, parseCfbdLines, parseCfbdRankings, parseFinraWeek, parseNassCrop,
+  CENSUS_SERIES, NASS_NOTICE, TMDB_NOTICE, cfbdSeason, parseCensusTable, parseCfbdLines, parseCfbdRankings, parseNassCrop,
   parseTmdbList, pickCfbdWeek, readSecret, tmdbRequest,
 } from "./outside/keyed-sources.ts";
 
 const NOW = Date.parse("2026-12-05T19:00:00Z");
 const KEY = "abcdef0123456789abcdef0123456789";
 
-test("every free-key source is switched off without its key: no request, and it says what to set and where to sign up", async () => {
+test("every free-key source is switched off without its key: no request, and it says what to set and where to sign up (FINRA is keyless now: finra-ats.test.ts)", async () => {
   const ff = fakeFetch([[/./, {}]]);
   const deps = { fetch: ff.fetch, now: NOW, env: {} };
   const census = await loadCensusIndicators(deps);
   const crops = await loadCropProgress(deps);
   const films = await loadFilms(deps);
   const football = await loadCollegeFootball(deps);
-  const finra = await loadFinraOtc({ ...deps, env: { FINRA_CLIENT_ID: KEY } });
   assert.equal(ff.calls.length, 0);
   assert.equal(census.off, "Set CENSUS_API_KEY in Vercel to switch this on (free sign-up at api.census.gov/data/key_signup.html).");
   assert.match(crops.off!, /^Set NASS_API_KEY in Vercel .*quickstats\.nass\.usda\.gov\/api/);
   assert.match(films.off!, /^Set TMDB_API_KEY in Vercel .*themoviedb\.org/);
   assert.match(football.off!, /^Set CFBD_API_KEY in Vercel .*collegefootballdata\.com\/key/);
-  assert.match(finra.off!, /^Set FINRA_CLIENT_ID and FINRA_CLIENT_SECRET in Vercel .*developer\.finra\.org/, "both credentials are needed");
-  for (const v of [census, crops, films, football, finra]) assert.deepEqual([v.data, v.readAt, v.note], [null, null, null]);
+  for (const v of [census, crops, films, football]) assert.deepEqual([v.data, v.readAt, v.note], [null, null, null]);
   assert.equal(readSecret("X", { X: "short" }), null);
   assert.equal(readSecret("X", { X: "has space in it" }), null);
   assert.equal(readSecret("X", { X: `  ${KEY} ` }), KEY);
@@ -123,26 +121,4 @@ test("CollegeFootballData: season, current week, lines and AP poll; Bearer key",
   assert.ok(ff.calls.every((c) => c.headers.Authorization === `Bearer ${KEY}`));
   assert.match(ff.calls[1].url, /lines\?year=2026&week=15&seasonType=regular/);
   assert.equal(v.data!.games.length, 2);
-});
-
-test("FINRA: token with client credentials, newest week, then that week's rows; a failed token reads nothing more", async () => {
-  const rows = parseFinraWeek([{ issueSymbolIdentifier: "AAPL", issueName: "Apple", totalWeeklyShareQuantity: 5, totalWeeklyTradeCount: 2 }, { issueSymbolIdentifier: "TSLA", totalWeeklyShareQuantity: 9 }, { issueName: "none" }]);
-  assert.deepEqual(rows.map((r) => r.symbol), ["TSLA", "AAPL"]);
-  const env = { FINRA_CLIENT_ID: "client-id-123", FINRA_CLIENT_SECRET: "secret-456789" };
-  const sql = await memory();
-  const ff = fakeFetch([
-    [/oauth2\/access_token/, { access_token: "tok-abcdef123", expires_in: 1800 }],
-    [/weeklySummary/, (_u: string, init?: RequestInit) => new Response(JSON.stringify(String(init?.body).includes('"limit":1,') ? [{ weekStartDate: "2026-11-10" }] : [{ issueSymbolIdentifier: "NVDA", totalWeeklyShareQuantity: 100 }]), { status: 200 })],
-  ]);
-  const v = await loadFinraOtc({ sql, fetch: ff.fetch, now: NOW, env });
-  assert.equal(ff.calls.length, 3);
-  assert.equal(ff.calls[0].headers.Authorization, `Basic ${btoa("client-id-123:secret-456789")}`);
-  assert.equal(ff.calls[1].headers.Authorization, "Bearer tok-abcdef123");
-  assert.match(ff.calls[2].body!, /"fieldValue":"2026-11-10"/);
-  assert.deepEqual(v.data, { week: "2026-11-10", rows: [{ symbol: "NVDA", name: null, shares: 100, trades: null }] });
-  assert.ok(!JSON.stringify(v).includes("secret-456789") && !JSON.stringify(v).includes("tok-abcdef123"));
-  const bad = fakeFetch([[/oauth2/, status(401)]]);
-  const w = await loadFinraOtc({ sql: await memory(), fetch: bad.fetch, now: NOW, env });
-  assert.equal(bad.calls.length, 1);
-  assert.equal(w.data, null);
 });

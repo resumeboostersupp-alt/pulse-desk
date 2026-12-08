@@ -25,6 +25,7 @@ import {
   type SortKey,
 } from "@/lib/cheap-context";
 import { OptionsLeanBadge, useOptionsLeanBadges } from "@/components/options-lean";
+import { ATS_BASIS, FINRA_NOTICE, atsSentence } from "@/lib/outside/finra-ats";
 import { SentimentCell, useSentimentBadges } from "@/components/sentiment";
 import type { SentimentSet } from "@/lib/sentiment.functions";
 import type { LeanEvidence, OptionsLean } from "@/lib/options-lean";
@@ -217,6 +218,7 @@ export function ContextFigures({ c }: { c: ContextRow | undefined }) {
   if (!c) return null;
   const items: Array<[string, string, string]> = [
     ["Short-sale share", share(c.shortShare), c.shortDay ? `Short sales as a share of off-exchange volume reported to FINRA on ${c.shortDay}. Short SALES, not short interest; about half is common (market makers).` : "Not in FINRA's file, or not read yet."],
+    ["Dark-pool share", share(c.ats?.ats ?? null), c.ats ? `${atsSentence(c.ats)} ${ATS_BASIS} ${FINRA_NOTICE}` : "Not in FINRA's weekly ATS file, or not read yet."],
     ["$ traded a day", usd(c.dollarVolume20), "Average close × volume over the last 20 sessions."],
     ["From 52-week high", pct(c.fromHigh), "The newest close against the highest close in a year."],
     ["Market value", usd(c.marketCap), c.marketCapBasis === "shares × close" ? "Shares on file with the SEC × the newest close." : c.marketCapBasis === "list build" ? "From the cheap list's build on 2026-12-02." : "Not known."],
@@ -348,6 +350,7 @@ export function ContextSources({ view }: { view: CheapContextView }) {
   return (
     <Fold summary="Where the extra columns come from" hint="untested, and used by no rule or record" className="mt-1" inset>
       <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
+        <li>Dark-pool share: FINRA's weekly OTC Transparency file (newest published week; Tier 1 stocks two weeks late, Tier 2 four), the shares traded on ATSs (dark pools) divided by the stock's total volume over the same five sessions. Hover the figure for the week and the publication date. Context only, not tested.</li>
         <li>Short-sale share: FINRA's daily short-sale volume file{view.finraDay ? ` for ${view.finraDay}` : " (not read yet)"}. It counts short SALES on off-exchange venues, much of them market makers filling orders, not shares held short.</li>
         <li>Dollars traded, 52-week high and low, volume trend, splits and the exchange: Yahoo's daily chart for two years, read once a day in the collector.</li>
         <li>Listing notices (8-K item 3.01, which is how a company reports a Nasdaq or NYSE warning such as a bid price under $1), offerings, 8-Ks and Form 4 counts: the company's filing list at the SEC. Share counts and cash: the company's filed figures. Going-concern words: the SEC's full-text search of its own 10-K and 10-Q filings in the last 15 months; the words can also appear where doubt is described as resolved, so read the filing.</li>

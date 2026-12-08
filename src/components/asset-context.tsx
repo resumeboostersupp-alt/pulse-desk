@@ -3,6 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { loadAssetContextView, type AssetContext as View } from "@/lib/asset-context.functions";
 import { venueGap, type VenueStats } from "@/lib/outside/exchange-stats";
 import { BackdropList } from "@/components/backdrop-strip";
+import { DarkPoolLine } from "@/components/finra-ats-line";
+import type { DayVolume } from "@/lib/outside/finra-ats";
 import { liveItems, spotFor, type LiveTick } from "@/lib/backdrop";
 import { UNTESTED_LINE } from "@/lib/factor-tilt";
 import { pythCoinIdFor, pythIdFor } from "@/lib/pyth-feeds";
@@ -123,7 +125,7 @@ function LiveBackdrop({ kind, symbol, streamId, price }: { kind: string; symbol:
 }
 
 /** Everything the site's outside sources say about one asset, on its own page. Context only. */
-export function AssetContext({ symbol, kind, name, price, id, streamId, closes }: { symbol: string; kind: string; name: string; price: number | null | undefined; id?: string; streamId?: string; /** Stocks and funds: the open chart's daily closes; undefined while the chart loads, null when it has none. */ closes?: Array<[string, number]> | null }) {
+export function AssetContext({ symbol, kind, name, price, id, streamId, closes, volumes, splitDays }: { symbol: string; kind: string; name: string; price: number | null | undefined; id?: string; streamId?: string; /** Stocks and funds: the open chart's daily closes; undefined while the chart loads, null when it has none. */ closes?: Array<[string, number]> | null; /** Stocks and funds: the open chart's daily volumes and split days, for FINRA's week-matched dark-pool share. */ volumes?: DayVolume[] | null; splitDays?: string[] }) {
   const fetchView = useServerFn(loadAssetContextView);
   const [view, setView] = useState<View | null | undefined>(undefined);
   // The price only shapes the question put to the readers; the first usable one is enough, so a ticking price does not re-ask.
@@ -181,6 +183,11 @@ export function AssetContext({ symbol, kind, name, price, id, streamId, closes }
               </a>
             </li>
           ))}
+        </ul>
+      )}
+      {(kind === "equity" || kind === "etf" || kind === "fund") && volumes && volumes.length > 0 && (
+        <ul className="mt-3 space-y-2 text-sm">
+          <DarkPoolLine symbol={symbol} volumes={volumes} splitDays={splitDays} />
         </ul>
       )}
       <div className="mt-4 border-t border-border pt-3">

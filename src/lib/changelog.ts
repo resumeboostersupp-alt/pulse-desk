@@ -33,6 +33,16 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Dark-pool share of volume, from FINRA, with no key",
+    changes: [
+      { kind: "data", text: "FINRA's OTC Transparency weekly figures are now read without any key or account (the source was built in December but waited for a credential). Each week FINRA says how many shares of every listed stock traded on ATSs (\"dark pools\") and through other off-exchange firms. FINRA publishes larger stocks (NMS Tier 1) two weeks after the week ends and the rest (Tier 2) four weeks after, so every figure names its week and the date FINRA published it." },
+      { kind: "feature", text: "Each stock's page, under \"What outside sources say\", now has a line such as \"ATS (dark pool) share of volume, week of 2026-11-16 (published 2026-12-07): 12.7%\" (Apple), with the 4-week share beside it and the share of all off-exchange trading. The Under $10 rows show the same figure as \"Dark-pool share\" (hover it for the week and how it is worked out)." },
+      { kind: "data", text: "How it is worked out: FINRA's weekly shares divided by the stock's total volume over the same Monday-to-Friday sessions, from the daily chart the page already reads. A week is never divided by another week's volume; a week with a missing session or a split since gives \"–\". The 4-week share is total dark-pool shares over total volume, not an average of weekly percentages. Context only: it is not tested, is in no score and says nothing about which way a price goes." },
+      { kind: "data", text: "FINRA's terms: FINRA is named as the source, nothing is charged for it, and the data is not offered for download. The Stocks tab's \"Dark-pool volume by stock\" list is switched on too." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Kalshi and Polymarket: the spread and the break-even on every likely winner",
     changes: [
       { kind: "feature", text: "Each of \"The likeliest winners\" now shows the Yes and No bid and ask in cents, the spread, how much is on offer at the asking price, what buying the favourite at the ask returns if right after the exchange's fee, and the break-even chance. A plain line says the true chance it needs to make money, and whether the price's own chance (the middle of the bid and ask) is below what you'd pay, which means it loses on average at that price. It is arithmetic on the price, not advice." },

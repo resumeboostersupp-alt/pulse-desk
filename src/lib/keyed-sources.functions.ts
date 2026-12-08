@@ -39,3 +39,14 @@ export const loadFinraOtcView = createServerFn({ method: "GET" }).handler(async 
     return null;
   }
 });
+
+/** FINRA's weekly ATS and other-OTC shares for a few stocks (keyless; the whole store stays on the server). */
+export const loadFinraWeeksView = createServerFn({ method: "POST" })
+  .validator((input: { symbols: string[] }) => ({ symbols: (Array.isArray(input?.symbols) ? input.symbols : []).map((s) => String(s).toUpperCase().replace(/[^A-Z0-9.-]/g, "").slice(0, 12)).filter(Boolean).slice(0, 50) }))
+  .handler(async ({ data }) => {
+    try {
+      return await (await import("@/lib/keyed-sources.server")).finraWeeksFor(data.symbols);
+    } catch {
+      return null;
+    }
+  });

@@ -16,7 +16,6 @@ const PARTLY_READ: Record<string, string> = {
   "USDA NASS Quick Stats": "built; reads nothing until NASS_API_KEY is set",
   "TMDB (The Movie Database)": "built; reads nothing until TMDB_API_KEY is set",
   CollegeFootballData: "built; reads nothing until CFBD_API_KEY is set",
-  "FINRA OTC Transparency weekly summary": "built; reads nothing until FINRA_CLIENT_ID and FINRA_CLIENT_SECRET are set (daily short volume and short interest are read)",
   Bybit: "built and switched off: Bybit refuses this server's country unless PULSE_BYBIT_ON=1",
   GDELT: "the attention card asks it, but it refuses this host and no answer has been seen; the tone test is not done",
   "Google Trends": "Google News RSS is read; Trends is a different product with no official feed",
