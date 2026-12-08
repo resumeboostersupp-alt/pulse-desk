@@ -149,7 +149,7 @@ export function OutsideLedger({ only }: { only?: string }) {
                     <td className="px-2 py-1 text-right">{s.settled.entries ? `${signed(s.settled.mean)}${s.settled.se > 0 ? ` (${s.settled.t.toFixed(1)} se)` : ""}` : "—"}</td>
                     <td className="px-2 py-1 text-right">{loss(s.sourceLoss)}</td>
                     <td className="px-2 py-1 text-right">{loss(s.priceLoss)}</td>
-                    <td className="px-2 py-1 text-right">{typeof s.scored === "number" && Number.isFinite(s.scored) ? s.scored.toLocaleString() : "–"}</td>
+                    <td className="px-2 py-1 text-right">{typeof s.scored === "number" && Number.isFinite(s.scored) ? s.scored.toLocaleString("en-US") : "–"}</td>
                     <td className={`px-3 py-1 font-sans ${s.verdict === "usable" ? "text-up" : "text-muted"}`}>{s.verdict === "usable" ? "Has beaten the price" : s.verdict === "nothing found" ? "Tested forward: did not beat the price" : `Filling in: ${s.settled.blocks} of ${record.needed} questions`}</td>
                   </tr>
                 ))}

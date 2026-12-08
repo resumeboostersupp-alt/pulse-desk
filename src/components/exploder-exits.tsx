@@ -15,7 +15,7 @@ const NAME: Record<ExitArm, string> = { HOLD: "Hold 60 sessions", TRAIL: "Traili
 const pc = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "n/a" : `${(v * 100).toFixed(1)}%`);
 const signed = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "n/a" : `${v > 0 ? "+" : ""}${(v * 100).toFixed(1)}%`);
 const one = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "n/a" : v.toFixed(1));
-const count = (v: number) => v.toLocaleString();
+const count = (v: number) => v.toLocaleString("en-US");
 
 const Th = ({ children, right = false }: { children: ReactNode; right?: boolean }) => <th className={`py-1 pr-3 font-medium ${right ? "text-right" : ""}`}>{children}</th>;
 const Td = ({ children, right = false, mono = false, muted = false }: { children: ReactNode; right?: boolean; mono?: boolean; muted?: boolean }) => (

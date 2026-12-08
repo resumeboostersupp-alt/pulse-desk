@@ -167,7 +167,7 @@ export function NewsStream() {
         <div className="mt-3 rounded-lg border border-border bg-bg px-3 py-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">Most named in the last 24 hours</p>
           <p className="mt-0.5 text-xs text-muted">
-            Companies (named by exchange and ticker) and coins in the most of the {named.items.toLocaleString()} stories stored over the last day, read {since(data.at, now)}. A count of stories, not a signal: the forward test of these labels has judged nothing yet. Tap one to see its stories.
+            Companies (named by exchange and ticker) and coins in the most of the {named.items.toLocaleString("en-US")} stories stored over the last day, read {since(data.at, now)}. A count of stories, not a signal: the forward test of these labels has judged nothing yet. Tap one to see its stories.
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {named.rows.map((r) => (
@@ -235,7 +235,7 @@ export function NewsStream() {
             })}
           </div>
           <p className="mt-3 text-xs text-muted">
-            A ticker in a solid box is high confidence (the release names its exchange and ticker, or the feed lists it); one with "?" in a dashed box is medium (the exact company name). A story printed by several sources within a day is shown once, with "also on". {data.total.toLocaleString()} items stored over the last seven days.
+            A ticker in a solid box is high confidence (the release names its exchange and ticker, or the feed lists it); one with "?" in a dashed box is medium (the exact company name). A story printed by several sources within a day is shown once, with "also on". {data.total.toLocaleString("en-US")} items stored over the last seven days.
           </p>
           <div className="mt-2">
             <RecordNote record={data.record} />

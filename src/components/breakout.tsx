@@ -18,7 +18,7 @@ import { Fold } from "@/components/ui/fold";
 // src/lib/breakout-results.ts or the stored forward tally; none is typed in. The only fixed words are the rules'
 // registered definitions. No buy or sell words, no sizing, no stops.
 
-const count = (x: number) => x.toLocaleString();
+const count = (x: number) => x.toLocaleString("en-US");
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? dash : `$${x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toPrecision(3)}`);
 
 function StatusPill({ s }: { s: RuleStatus }) {

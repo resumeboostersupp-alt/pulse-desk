@@ -159,7 +159,7 @@ export function ScreenerTable({ result, onOpen }: { result: ScreenerResult; onOp
               const h = flagHistory(f);
               const on = filters.flag === f;
               return (
-                <button key={f} type="button" aria-pressed={on} onClick={() => set("flag", on ? "any" : f)} className={`min-h-9 rounded-lg border px-2.5 py-1 text-left text-xs ${on ? "border-primary" : "border-border"}`} title={h ? `${h.cases.toLocaleString()} past cases; tested result: ${h.verdict}. Click to show only these.` : undefined}>
+                <button key={f} type="button" aria-pressed={on} onClick={() => set("flag", on ? "any" : f)} className={`min-h-9 rounded-lg border px-2.5 py-1 text-left text-xs ${on ? "border-primary" : "border-border"}`} title={h ? `${h.cases.toLocaleString("en-US")} past cases; tested result: ${h.verdict}. Click to show only these.` : undefined}>
                   <span className="font-medium">{FLAG_PLAIN[f]}</span> <span className="text-muted">({counts[f]} today)</span>
                   {h && <span className="block text-[11px] text-muted">{flagHistoryWords(h)}</span>}
                 </button>

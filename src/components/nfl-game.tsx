@@ -10,7 +10,7 @@ const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%`
 const epa = (x: number | null | undefined) => (ok(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(3)}` : "–");
 const ord = (x: number | null | undefined) => (ok(x) ? `${x}${x % 100 >= 11 && x % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][x % 10] ?? "th"}` : "–");
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
-const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString(undefined, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
+const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
 
 /** Who has the edge on one side of the ball, by EPA-per-play rank (1 is the league's best): plain words, not a forecast. */
 function edgeWord(offRank: number | null, defRank: number | null, offense: string, defense: string): string {

@@ -16,7 +16,7 @@ const ago = (iso: string) => {
 };
 
 /** A count that may be missing from an older stored answer: never NaN or undefined on the page. */
-const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString() : "–");
+const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : "–");
 /** The day a headline was printed, e.g. "Dec 2"; nothing when the feed gave no date. */
 const day = (iso: string) => {
   const t = Date.parse(iso);

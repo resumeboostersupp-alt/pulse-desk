@@ -16,9 +16,9 @@ const localClock = (iso: string): string => {
 };
 const TONE: Record<Level, PillTone> = { ok: "up", watch: "accent", broken: "down" };
 const WORD: Record<Level, string> = { ok: "Data flowing", watch: "Worth a look", broken: "Not flowing" };
-const n = (x: number) => x.toLocaleString();
+const n = (x: number) => x.toLocaleString("en-US");
 /** A count that may be missing from an older server's answer: never NaN or undefined on the page. */
-const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString() : "–");
+const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US") : "–");
 /** The visitor's own date and clock, e.g. "Dec 2, 09:14". */
 const localStamp = (iso: string): string => {
   const t = Date.parse(iso);

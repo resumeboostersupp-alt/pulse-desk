@@ -13,7 +13,7 @@ import { StockFactsFor } from "@/components/stock-facts";
 import { dateFractions, drawdowns, monthlyReturns, signedPct } from "@/lib/desk-figures";
 import { fmtSignedPct } from "@/components/ui/format";
 
-const money = (x: number, digits = 2) => `$${x.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+const money = (x: number, digits = 2) => `$${x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 /** "takes about N years", or "never gets" when the rate never reaches the goal. */
 const yearsLabel = (years: number | null) => (years == null ? "never gets" : `takes about ${Math.round(years)} years`);
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
@@ -65,7 +65,7 @@ function ValueChart({ history }: { history: Array<{ day: string; value: number; 
       <div className="relative h-4 text-[10px] text-muted" aria-hidden="true">
         {shownTicks.map((t) => (
           <span key={t.month} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${(x(t.k) / W) * 100}%` }}>
-            {new Date(`${t.month}-15T12:00:00Z`).toLocaleDateString(undefined, { month: "short", year: "2-digit", timeZone: "UTC" })}
+            {new Date(`${t.month}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" })}
           </span>
         ))}
       </div>
@@ -470,7 +470,7 @@ export function ChallengePage({ onOpen }: { onOpen: (pick: { symbol: string; nam
             </table>
           </div>
           <p className="mt-2 text-xs text-muted">
-            After costs, over {challengeResults.stocks.toLocaleString()} stocks and {challengeResults.years} years; run {challengeResults.generatedAt.slice(0, 10)}. These figures are too high for the reason given above: the history holds only companies that are still large today. The stock rule they describe has since failed on complete data.
+            After costs, over {challengeResults.stocks.toLocaleString("en-US")} stocks and {challengeResults.years} years; run {challengeResults.generatedAt.slice(0, 10)}. These figures are too high for the reason given above: the history holds only companies that are still large today. The stock rule they describe has since failed on complete data.
           </p>
         </Fold>
       </section>

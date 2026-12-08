@@ -12,9 +12,9 @@ import { bandFor, inSeason, LEAGUES, leagueName, nhlFinal, nhlLive } from "@/lib
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%` : "–");
 const num = (x: number | null | undefined, d = 3) => (ok(x) ? x.toFixed(d) : "–");
-const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
-const timeText = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-const localDay = (iso: string) => new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+const timeText = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const localDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 
 /** The record line every card's trust sentence quotes: the exchange's favourites in NHL games so far. */
 function recordLine(s: FavScore | undefined, venue: string): string {

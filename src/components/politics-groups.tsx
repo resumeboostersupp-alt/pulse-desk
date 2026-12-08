@@ -61,7 +61,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
                       <p className="truncate text-sm" title={f.title}>{f.title}</p>
                       <p className="font-mono text-xs text-muted" suppressHydrationWarning>
                         {f.venue} · {lead ? `${lead.name} ${pc(lead.p)}` : dash}
-                        {Number.isFinite(f.volume) && f.volume > 0 ? (f.venue === "Kalshi" ? ` · ${Math.round(f.volume).toLocaleString()} contracts/day` : ` · $${Math.round(f.volume).toLocaleString()}/day`) : ""}
+                        {Number.isFinite(f.volume) && f.volume > 0 ? (f.venue === "Kalshi" ? ` · ${Math.round(f.volume).toLocaleString("en-US")} contracts/day` : ` · $${Math.round(f.volume).toLocaleString("en-US")}/day`) : ""}
                         {` · closes ${f.closes ? `${nyDay(f.closes)} (New York date)` : dash}`}
                         {f.gap ? <span className={Math.abs(f.gap.pts) >= 5 ? "text-primary" : ""}>{` · ${f.gap.name} ${f.gap.pts >= 0 ? "+" : "−"}${Math.abs(f.gap.pts)} pts vs ${f.gap.other}`}</span> : ""}
                       </p>
@@ -105,7 +105,7 @@ export function PoliticsGroups({ data }: { data: Politics | null }) {
                       <td className="py-1 pr-2">{p.type === "approval" ? `Approval: ${p.subject || dash}` : "Generic ballot"}</td>
                       <td className="py-1 pr-2">{p.url ? <a href={p.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">{p.pollster}</a> : p.pollster}</td>
                       <td className="py-1 pr-2 text-right font-mono">{nyDay(p.end)}</td>
-                      <td className="py-1 pr-2 text-right font-mono">{p.sample != null ? `${p.sample.toLocaleString()}${p.population ? ` ${p.population.toUpperCase()}` : ""}` : dash}</td>
+                      <td className="py-1 pr-2 text-right font-mono">{p.sample != null ? `${p.sample.toLocaleString("en-US")}${p.population ? ` ${p.population.toUpperCase()}` : ""}` : dash}</td>
                       <td className="py-1 font-mono">{p.answers.slice(0, 3).map((a) => `${a.choice} ${a.pct}%`).join(" · ")}</td>
                     </tr>
                   ))}

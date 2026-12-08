@@ -96,7 +96,7 @@ function RecordLine({ t, base }: { t: GrowthTally; base: BaseTally }) {
   return (
     <p className="text-sm">
       <span className="text-muted">Forward record: </span>
-      of {t.graded.toLocaleString()} flags ({t.stocks} stocks), <span className="font-mono">{pc(t.jumpRate)}</span> rose 30% or more within {GROWTH_RULE.horizon} sessions and <span className="font-mono">{pc(t.dropRate)}</span> fell 30% or more. Any cheap stock: <span className="font-mono">{pc(base.jumpRate)}</span> rose 30%, <span className="font-mono">{pc(base.dropRate)}</span> fell 30%. Average {GROWTH_RULE.horizon}-session return {pc(t.avg)} against {pc(base.avg)}; median {pc(t.median)} against {pc(base.median)}.
+      of {t.graded.toLocaleString("en-US")} flags ({t.stocks} stocks), <span className="font-mono">{pc(t.jumpRate)}</span> rose 30% or more within {GROWTH_RULE.horizon} sessions and <span className="font-mono">{pc(t.dropRate)}</span> fell 30% or more. Any cheap stock: <span className="font-mono">{pc(base.jumpRate)}</span> rose 30%, <span className="font-mono">{pc(base.dropRate)}</span> fell 30%. Average {GROWTH_RULE.horizon}-session return {pc(t.avg)} against {pc(base.avg)}; median {pc(t.median)} against {pc(base.median)}.
     </p>
   );
 }
@@ -228,7 +228,7 @@ function RecordStrip({ board }: { board: NonNullable<GrowthLoad["board"]> }) {
               <span className={l.forward.verdict === "PASS" ? "text-up" : ""}>{VERDICT_WORDS[l.forward.verdict]}</span>
             ) : (
               <span>
-                too few to tell, {l.forward.graded.toLocaleString()} of {GROWTH_RULE.target} graded
+                too few to tell, {l.forward.graded.toLocaleString("en-US")} of {GROWTH_RULE.target} graded
                 {l.forward.graded ? `; rose 30%+ ${rate(l.forward.jumpRate)} against ${rate(b.jumpRate)} for any cheap stock, fell 30%+ ${rate(l.forward.dropRate)} against ${rate(b.dropRate)}` : ""}
               </span>
             )}
@@ -244,7 +244,7 @@ function RecordStrip({ board }: { board: NonNullable<GrowthLoad["board"]> }) {
               <span>{t.verdictLabel}</span>
               {h20 && h20.graded > 0 && <span className="text-muted">; at 20 sessions rose 30%+ {rate(h20.jumpRate)} against {rate(h20.baseJumpRate)}</span>}
               {h60 && h60.graded > 0 && <span className="text-muted">; at 60 sessions {rate(h60.jumpRate)} against {rate(h60.baseJumpRate)}</span>}
-              <span className="text-muted">. {t.written.toLocaleString()} flags written over {t.sessions.toLocaleString()} sessions.</span>
+              <span className="text-muted">. {t.written.toLocaleString("en-US")} flags written over {t.sessions.toLocaleString("en-US")} sessions.</span>
             </li>
           );
         })}
@@ -252,7 +252,7 @@ function RecordStrip({ board }: { board: NonNullable<GrowthLoad["board"]> }) {
       {board.accel ? (
         <p className="mt-1 text-[11px] text-muted">
           The two "speeding up" records ({board.accel.registerId}) were written down before any of their rows: revenue growth rising two quarters in a row, alone and with no cash burn and shares up less than 10% in a year, against every cheap stock on the same days.
-          {board.accel.day && board.accel.coverage ? ` On ${board.accel.day}: ${board.accel.coverage.acc} speeding up, ${board.accel.coverage.accp} of them also with no burn and little dilution, of ${board.accel.coverage.usable.toLocaleString()} cheap companies with usable figures (${board.accel.coverage.undecided} undecided because of rounded figures; share counts known for ${board.accel.coverage.dilutionKnown.toLocaleString()}).` : " Its first rows are written after the next close."}
+          {board.accel.day && board.accel.coverage ? ` On ${board.accel.day}: ${board.accel.coverage.acc} speeding up, ${board.accel.coverage.accp} of them also with no burn and little dilution, of ${board.accel.coverage.usable.toLocaleString("en-US")} cheap companies with usable figures (${board.accel.coverage.undecided} undecided because of rounded figures; share counts known for ${board.accel.coverage.dilutionKnown.toLocaleString("en-US")}).` : " Its first rows are written after the next close."}
         </p>
       ) : null}
     </div>
@@ -315,7 +315,7 @@ function JudgementLine({ t }: { t: GrowthTally }) {
   const p = j.placebo;
   return (
     <p className="text-xs text-muted">
-      Judged once, on flags up to {j.end}: {j.n.toLocaleString()} graded flags, {j.note}.
+      Judged once, on flags up to {j.end}: {j.n.toLocaleString("en-US")} graded flags, {j.note}.
       {c ? ` Rose 30% or more: ${pc(c.rate)} of flags against ${pc(c.baseRate)} of any cheap stock, a gap of ${c.excess == null ? "–" : `${(c.excess * 100).toFixed(1)} points`}${c.z != null ? `, which is ${c.z.toFixed(1)} times its margin of error (the bar is ${GROWTH_RULE.seBar})` : ""}, over ${c.months} months. Average return ${pc(c.avg)} against ${pc(c.baseAvg)}.` : ""}
       {p ? ` Chance check: the gap was at least as large as ${p.beaten == null ? "–" : pc(p.beaten, 0)} of ${p.draws} random picks from the same days (95% of them stayed under ${p.p95 == null ? "–" : `${(p.p95 * 100).toFixed(1)} points`}); ${pc(p.cleared, 0)} of the random picks would have passed the rule themselves${p.broken ? ", too many for the test to be trusted" : ""}.` : ""}
     </p>
@@ -360,13 +360,13 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
         </ul>
         {board && (
           <p className="mt-3 text-xs text-muted">
-            {board.day ? `Lists from the ${board.day} close; ${board.groupSize.toLocaleString()} stocks in the cheap group.` : "No session has been written down yet."}
+            {board.day ? `Lists from the ${board.day} close; ${board.groupSize.toLocaleString("en-US")} stocks in the cheap group.` : "No session has been written down yet."}
             {board.coverage.group
-              ? ` Company figures: ${board.coverage.withFigures.toLocaleString()} of ${board.coverage.group.toLocaleString()} cheap companies have them on file, ${board.coverage.nothingOnFile.toLocaleString()} have none at the source, ${(board.coverage.group - board.coverage.everRead).toLocaleString()} not read yet (each is re-read at most once a week).`
+              ? ` Company figures: ${board.coverage.withFigures.toLocaleString("en-US")} of ${board.coverage.group.toLocaleString("en-US")} cheap companies have them on file, ${board.coverage.nothingOnFile.toLocaleString("en-US")} have none at the source, ${(board.coverage.group - board.coverage.everRead).toLocaleString("en-US")} not read yet (each is re-read at most once a week).`
               : ""}
             {board.coverage.finish && board.coverage.group ? ` ${finishSentence(board.coverage.finish, Date.now())} Up to ${FIGURES_PER_PASS} companies are read a pass, for about a minute, when the collector runs (at most every ${COLLECTOR_EVERY_MIN} minutes); companies on one of the site's lists are read first.` : ""}
             {board.coverage.session
-              ? ` On ${board.day}: ${board.coverage.session.usable.toLocaleString()} with usable figures, ${board.coverage.session.stale.toLocaleString()} too old, ${board.coverage.session.unclearG + board.coverage.session.unclearE} too close to a line to tell, ${board.coverage.session.noHeadlines} of ${board.coverage.session.headlineEligible} with no recent headlines${board.coverage.session.newsWaited ? "; the headline feed refused, so the good-news list waited" : ""}.`
+              ? ` On ${board.day}: ${board.coverage.session.usable.toLocaleString("en-US")} with usable figures, ${board.coverage.session.stale.toLocaleString("en-US")} too old, ${board.coverage.session.unclearG + board.coverage.session.unclearE} too close to a line to tell, ${board.coverage.session.noHeadlines} of ${board.coverage.session.headlineEligible} with no recent headlines${board.coverage.session.newsWaited ? "; the headline feed refused, so the good-news list waited" : ""}.`
               : ""}
             {board.refusals.length ? ` Reads stopped after a refusal, until someone checks: ${board.refusals.map((r) => `${r.host} (${r.status})`).join(", ")}.` : ""}
           </p>
@@ -397,8 +397,8 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                 {l.id === "N" ? ` Check: the same list with the headline score flipped has ${l.forward.verdict === "NOT YET" ? `${board.flipped.written} flags written down` : `verdict ${board.flipped.verdict}`}; good news only counts if the flipped list does not also pass.` : ""}
               </p>
               <p className="text-xs text-muted">
-                Counted so far: {l.forward.written.toLocaleString()} flags written down over {l.forward.sessions.toLocaleString()} sessions; {l.forward.graded.toLocaleString()} graded, {l.forward.pending.toLocaleString()} waiting for their {GROWTH_RULE.horizon} sessions, {l.forward.noPrice.toLocaleString()} closed with no price to grade.
-                {l.forward.graded ? ` ${l.forward.jumps.toLocaleString()} rose 30% or more and ${l.forward.drops.toLocaleString()} fell 30% or more.` : ""}
+                Counted so far: {l.forward.written.toLocaleString("en-US")} flags written down over {l.forward.sessions.toLocaleString("en-US")} sessions; {l.forward.graded.toLocaleString("en-US")} graded, {l.forward.pending.toLocaleString("en-US")} waiting for their {GROWTH_RULE.horizon} sessions, {l.forward.noPrice.toLocaleString("en-US")} closed with no price to grade.
+                {l.forward.graded ? ` ${l.forward.jumps.toLocaleString("en-US")} rose 30% or more and ${l.forward.drops.toLocaleString("en-US")} fell 30% or more.` : ""}
               </p>
               <JudgementLine t={l.forward} />
             </div>
@@ -411,7 +411,7 @@ export function CheapGrowthLists(props: { live?: LivePrices; load?: GrowthLoad |
                 <div className="mt-3 space-y-1.5">
                   <RecordLine t={board.flipped} base={board.base} />
                   <p className="text-xs text-muted">
-                    {board.flipped.statusNote}. {board.flipped.written.toLocaleString()} flags written down, {board.flipped.graded.toLocaleString()} graded, {board.flipped.pending.toLocaleString()} waiting, {board.flipped.noPrice.toLocaleString()} with no price.
+                    {board.flipped.statusNote}. {board.flipped.written.toLocaleString("en-US")} flags written down, {board.flipped.graded.toLocaleString("en-US")} graded, {board.flipped.pending.toLocaleString("en-US")} waiting, {board.flipped.noPrice.toLocaleString("en-US")} with no price.
                   </p>
                   <JudgementLine t={board.flipped} />
                 </div>

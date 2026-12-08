@@ -20,10 +20,24 @@ export const CHANGELOG: Release[] = [
       { kind: "data", text: "Commodities tab: a new \"Farm prices, grain stocks and herds\" section from USDA NASS Quick Stats: prices farmers received for corn, soybeans, wheat, cattle, hogs and milk (monthly), grain in storage (quarterly) and the hog and cattle-on-feed counts, each against the same period a year earlier. Withheld figures show as \"–\", never zero. Read by the collector once a day; context only, in no score. This product uses the NASS API but is not endorsed or certified by NASS." },
       { kind: "fix", text: "Bets: a Polymarket fee is worked as the listed rate times the price times one less the price only when the market's fee schedule is of that kind (all sampled markets were). A market with any other schedule is no longer costed at that rate: its page says no fee could be worked out, and it is left out of the gap and lock checks." },
       { kind: "fix", text: "Currencies tab: the context table's 1-day column used Yahoo's last two daily bars while the list above used the previous close, so the Australian dollar showed −0.20% in one and −0.28% in the other. Both now use the previous close, and the table says so." },
-      ],
-    },
-    {
-      date: "2026-12-08",
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Finding things: one search for the whole site, every old link works, Today reads as a summary",
+    changes: [
+      { kind: "feature", text: "One search for everything. The header's box, the menu's box, Ctrl-K (⌘K on a Mac) and \"/\" now open the same search: pages, the sections inside every page, any stock, coin, future or currency, every registered test, every source and every changelog entry, grouped, keyboard first, pinned and recent first. Plain words work (\"dark pool\", \"cash cattle\", \"earnings\", \"insiders\"), and a ticker with a word jumps straight into that part of its page: \"AAPL dark pool\", \"PCT earnings\", \"NVDA congress\". A hit inside a folded section opens that fold. On a phone the search fills the screen." },
+      { kind: "feature", text: "The menu is grouped by what you are trying to do: Look up a market, Find stocks, Flows & filings, Bets & sports, Economy, Yours, Tests & sources. Vague names now say what is inside: Stocks is Stock prices, Chart is Market page, Patterns is Chart patterns, Strongest tenth is Top-ranked stocks (monthly), Picks is Model picks score, Options is Options flow & chains, Both exchanges is Kalshi vs Polymarket, Economy is Economic calendar, Record is Track record, Model is How the model works, What works is What passed a test. The old names still find them in the search. Every page keeps its address." },
+      { kind: "fix", text: "Links with an old or guessed page name now open the right page (?tab=explosive opens Explosive stocks & assets, ?tab=chart the market page, ?tab=kalshi-board Kalshi) and the address is corrected. A name that matches no page opens the search saying \"No page called …\" with the nearest pages, instead of landing on Today without a word." },
+      { kind: "feature", text: "A market has a short address: /s/AAPL (or ?s=AAPL) opens Apple's page; the long form still works." },
+      { kind: "feature", text: "Every long page's section bar gives each section an address: the address follows the section in view and a shared or reloaded link opens at that section. On a phone the bar is one dropdown of the sections. Tests, sources and changelog entries have addresses too, and a test named on Today's board or the Tests tab links to its entry." },
+      { kind: "feature", text: "Today leads with what matters: the market strip, what the tested rule holds, open buying windows, what changed since the close, then what you hold and watch. Catalysts this week, politicians' newest buys, the strongest-tenth list, outside readings, the sentiment gauges and the weather, gasoline and rates cards are one tap below, each folded with a link to the page that carries it; a folded one is read only when opened. Nothing was removed." },
+      { kind: "feature", text: "The header's status chips say what and where. The feed chip's list names whose feed is late, says what late means (pages keep the last stored figures with their time; nothing to do) and links to that source's row on the Sources page. The daily check chip says how many things need fixing and lists them in its own words, with a link to the whole check on the Tests tab." },
+      { kind: "fix", text: "The menu's Recent list no longer repeats pages already showing in an open group (Today's board and Options appeared twice)." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Accuracy check: coin prices under a tenth of a cent, collector runs that only had to wait, honest wording",
     changes: [
       { kind: "fix", text: "Crypto: a coin priced under a tenth of a cent showed \"0.00\" (Bonk, worth $0.00000191). Such prices now keep three significant figures; everything from $0.001 up reads as before." },

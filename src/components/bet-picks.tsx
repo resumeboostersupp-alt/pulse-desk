@@ -161,7 +161,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                       {p.modelDisagrees && <span>a model disagrees</span>}
                     </span>
                     {w.quote && w.quote.quote && <FavouriteQuote venue={w.venue} rq={w.quote} now={now} />}
-                    {audit && audit.kind === "audit" && <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(audit.came * 100).toFixed(0)} times in 100 ({audit.band.n.toLocaleString()} settled {VENUE[w.venue]} bets).</span>}
+                    {audit && audit.kind === "audit" && <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(audit.came * 100).toFixed(0)} times in 100 ({audit.band.n.toLocaleString("en-US")} settled {VENUE[w.venue]} bets).</span>}
                     {record && record.kind === "atlas" && <span className="mt-1 block text-[13px] text-muted" suppressHydrationWarning>Kalshi's record: {record.sentence}.</span>}
                   </button>
                   {open === id && (
@@ -176,11 +176,11 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
         )}
         <p className="border-t border-border px-4 py-3 text-sm text-muted sm:px-5">
           The return is what a dollar earns buying the favourite at the asking price, after {only === "kalshi" ? "Kalshi's taker fee (on a 100-contract order: the fee rounds up per order)" : only === "polymarket" ? "the market's own listed fee (the highest listed rate where it could not be read)" : "each exchange's taker fee"}, if the favourite wins; it is not what to expect. The break-even is the ask plus the fee: the favourite makes money on average only if its true chance is higher, and the only estimate of that chance here is the price itself.
-          {betsBacktest.paid.length === 0 ? ` Buying the likelier side a day before the close did not pay in a test here (${(betsBacktest.kalshi.markets + betsBacktest.polymarket.markets).toLocaleString()} bets, ${betsBacktest.polymarket.from ?? betsBacktest.kalshi.from} to ${betsBacktest.kalshi.to ?? betsBacktest.polymarket.to}): a likely winner is not a bet that pays.` : ""}
+          {betsBacktest.paid.length === 0 ? ` Buying the likelier side a day before the close did not pay in a test here (${(betsBacktest.kalshi.markets + betsBacktest.polymarket.markets).toLocaleString("en-US")} bets, ${betsBacktest.polymarket.from ?? betsBacktest.kalshi.from} to ${betsBacktest.kalshi.to ?? betsBacktest.polymarket.to}): a likely winner is not a bet that pays.` : ""}
         </p>
-        <Fold summary="The outside figures behind this board" hint={marks == null ? "the forward record" : `${marks.toLocaleString()} readings since ${board.since ?? "the first"}`} className="border-t border-border">
+        <Fold summary="The outside figures behind this board" hint={marks == null ? "the forward record" : `${marks.toLocaleString("en-US")} readings since ${board.since ?? "the first"}`} className="border-t border-border">
           <p className="text-muted">
-            The outside figures beside the picks come from this site's forward record: each time a source outside the exchange implies a chance for a bet, it is written down beside the exchange's quote of that moment and scored when the bet settles. The record holds {marks == null ? "–" : marks.toLocaleString()} readings{board.since ? `, the first written ${board.since}` : ""}. {usable.length ? `Sources it has found usable so far (they beat the price on settled paper trades): ${usable.join(", ")}.` : "It has found no source usable so far: none has yet beaten the price on enough settled questions."}
+            The outside figures beside the picks come from this site's forward record: each time a source outside the exchange implies a chance for a bet, it is written down beside the exchange's quote of that moment and scored when the bet settles. The record holds {marks == null ? "–" : marks.toLocaleString("en-US")} readings{board.since ? `, the first written ${board.since}` : ""}. {usable.length ? `Sources it has found usable so far (they beat the price on settled paper trades): ${usable.join(", ")}.` : "It has found no source usable so far: none has yet beaten the price on enough settled questions."}
           </p>
           {wrong.length > 0 ? (
             <div className="mt-2 overflow-x-auto">
@@ -224,7 +224,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
         </Fold>
         <Fold summary="How these are picked" hint="the chance and what is left out" className="border-t border-border">
           <p className="text-muted">
-            The chance is the exchange's price{accuracy.polymarket.bets >= 600 ? `, which matched what happened on ${accuracy.polymarket.bets.toLocaleString()} settled Polymarket bets` : ""}{accuracy.kalshi.bets < 600 ? `; Kalshi's prices could not be audited here (${accuracy.kalshi.refused ? "the exchange refused the read" : "too few bets read"})` : ""}. Picks surer than 95 are left out: they are all but settled and pay almost nothing.
+            The chance is the exchange's price{accuracy.polymarket.bets >= 600 ? `, which matched what happened on ${accuracy.polymarket.bets.toLocaleString("en-US")} settled Polymarket bets` : ""}{accuracy.kalshi.bets < 600 ? `; Kalshi's prices could not be audited here (${accuracy.kalshi.refused ? "the exchange refused the read" : "too few bets read"})` : ""}. Picks surer than 95 are left out: they are all but settled and pay almost nothing.
           </p>
           <p className="mt-2 text-muted">
             The badge says how far to trust each pick, by fixed rules, the same ones the prediction on each question uses. The quotes here are the stored ones from the last refresh, and the outside figures are those the forward record wrote down in the last two days.

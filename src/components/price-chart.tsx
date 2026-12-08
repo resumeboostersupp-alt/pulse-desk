@@ -131,12 +131,12 @@ function testWords(id: OverlayId | PaneId): string | null {
   return m.verdict === "PASS" ? "tested: passed" : m.verdict === "VOID" ? "tested: void" : "tested: no edge";
 }
 
-const num = (x: unknown, d = 2): string => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
+const num = (x: unknown, d = 2): string => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
 const priceDigits = (p: number) => (p >= 1000 ? 0 : p >= 20 ? 2 : p >= 1 ? 3 : 5);
 const pctTxt = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const big = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : x.toFixed(0));
 const signedBig = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? `${x < 0 ? "−" : "+"}${big(Math.abs(x))}` : DASH);
-const dayLabel = (t: number) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+const dayLabel = (t: number) => new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
 const monthEnd = (month: string) => Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0, 12);
 
 type Scales = { x: (v: number) => number; y: (v: number) => number; left: number; top: number; width: number; height: number };
@@ -631,7 +631,7 @@ export function PriceChart({
   };
 
   const xAxis = (show: boolean) => (
-    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : new Date(t).toLocaleDateString(undefined, span <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" }))} minTickGap={40} />
+    <XAxis dataKey="t" type="number" scale="time" domain={xDomain ?? ["dataMin", "dataMax"]} hide={!show} tick={{ fontSize: 10, fill: "var(--color-muted)" }} tickFormatter={(t: number) => (intra === "1D" ? timeText(t) : intra === "5D" ? new Date(t).toLocaleString("en-US", { timeZone: zone.tz, weekday: "short", hour: "numeric" }) : intra ? new Date(t).toLocaleDateString("en-US", { timeZone: zone.tz, month: "short", day: "numeric" }) : new Date(t).toLocaleDateString("en-US", span <= 250 && !(showFan && own) ? { month: "short", day: "numeric", timeZone: "UTC" } : { month: "short", year: "2-digit", timeZone: "UTC" }))} minTickGap={40} />
   );
   const tipStyle = { cursor: { stroke: "var(--color-muted)", strokeDasharray: "3 3" } };
 

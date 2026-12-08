@@ -30,7 +30,7 @@ function Table({ bands }: { bands: AccuracyBand[] }) {
           return (
             <tr key={b.from} className="border-t border-border">
               <td className="px-3 py-1">{Math.round(b.from * 100)} to {Math.round(b.to * 100)}</td>
-              <td className="px-2 py-1 text-right">{b.n.toLocaleString()}</td>
+              <td className="px-2 py-1 text-right">{b.n.toLocaleString("en-US")}</td>
               <td className="px-2 py-1 text-right">{one(b.said)}%</td>
               <td className="px-2 py-1 text-right">{one(b.came)}%</td>
               <td className={`px-3 py-1 text-right ${firm ? "text-fg" : "text-muted"}`}>
@@ -50,7 +50,7 @@ function Venue({ id, v }: { id: string; v: AccuracyVenue }) {
   if (v.bets < 600) {
     return (
       <p className="text-muted">
-        <span className="text-fg">{name}:</span> not audited yet. {v.refused ? `The exchange refused the read after ${v.bets} bets (${v.dropped.unread.toLocaleString()} still to read), and it was not asked again; the script carries on from there the next time it is run.` : `${v.bets} bets have been read so far, too few to show.`}
+        <span className="text-fg">{name}:</span> not audited yet. {v.refused ? `The exchange refused the read after ${v.bets} bets (${v.dropped.unread.toLocaleString("en-US")} still to read), and it was not asked again; the script carries on from there the next time it is run.` : `${v.bets} bets have been read so far, too few to show.`}
       </p>
     );
   }
@@ -61,11 +61,11 @@ function Venue({ id, v }: { id: string; v: AccuracyVenue }) {
   return (
     <div className="space-y-2">
       <p className="text-muted">
-        <span className="text-fg">{name}:</span> {v.bets.toLocaleString()} settled bets in {v.blocks.toLocaleString()} questions, {v.from} to {v.to}, each priced a day before its scheduled end and chosen without regard to how heavily it ended up trading.{" "}
+        <span className="text-fg">{name}:</span> {v.bets.toLocaleString("en-US")} settled bets in {v.blocks.toLocaleString("en-US")} questions, {v.from} to {v.to}, each priced a day before its scheduled end and chosen without regard to how heavily it ended up trading.{" "}
         {used
           ? `A correction learned on the earliest third beat the price on both later thirds (${told(used)} standard errors; two were needed in both), so ${name} questions here show the corrected chance beside the exchange's price.`
           : `Neither correction learned on the earliest third beat the price on both later thirds (one for the whole exchange: ${told(whole)} standard errors; one with a shift for each category: ${told(cats)}; two above zero were needed in both, and below zero means worse than the price). The prediction stays the exchange's price.`}
-        {v.refused ? ` The exchange refused part-way; ${v.dropped.unread.toLocaleString()} chosen bets were not read.` : ""}
+        {v.refused ? ` The exchange refused part-way; ${v.dropped.unread.toLocaleString("en-US")} chosen bets were not read.` : ""}
       </p>
       <div className="overflow-x-auto rounded-lg border border-border">
         <Table bands={v.bands} />
@@ -73,7 +73,7 @@ function Venue({ id, v }: { id: string; v: AccuracyVenue }) {
       {v.categories.filter((c) => c.bets >= 200).map((c) => (
         <details key={c.category} className="rounded-lg border border-border">
           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-1 px-3 py-1.5 text-xs">
-            {c.category} <span className="text-muted">{c.bets.toLocaleString()} bets</span>
+            {c.category} <span className="text-muted">{c.bets.toLocaleString("en-US")} bets</span>
           </summary>
           <div className="overflow-x-auto border-t border-border">
             <Table bands={c.bands} />
@@ -125,7 +125,7 @@ export function WrongRecord({ only }: { only?: string }) {
         <div>
           <p className="font-medium">Polymarket: how often the favourite lost</p>
           <p className="mt-1 text-muted">
-            Of {poly.bets.toLocaleString()} settled Polymarket bets, each priced a day before it closed ({poly.from} to {poly.to}), the side the price favoured lost {Math.round(total.lost).toLocaleString()} times. The prices themselves said it would lose about {Math.round(total.saidLose).toLocaleString()} times. So the market was wrong on single bets often, and about as often as its own prices said: that is what a chance of 90 in 100 means.
+            Of {poly.bets.toLocaleString("en-US")} settled Polymarket bets, each priced a day before it closed ({poly.from} to {poly.to}), the side the price favoured lost {Math.round(total.lost).toLocaleString("en-US")} times. The prices themselves said it would lose about {Math.round(total.saidLose).toLocaleString("en-US")} times. So the market was wrong on single bets often, and about as often as its own prices said: that is what a chance of 90 in 100 means.
           </p>
           <div className="mt-2 overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-left text-sm">
@@ -143,7 +143,7 @@ export function WrongRecord({ only }: { only?: string }) {
                   return (
                     <tr key={r.from} className="border-t border-border">
                       <td className="px-3 py-1.5">{Math.round(r.from * 100)} to {Math.round(r.to * 100)} in 100</td>
-                      <td className="px-2 py-1.5 text-right">{r.n.toLocaleString()}</td>
+                      <td className="px-2 py-1.5 text-right">{r.n.toLocaleString("en-US")}</td>
                       <td className="px-2 py-1.5 text-right">{one(r.saidLose)}%</td>
                       <td className={`px-3 py-1.5 text-right ${firm ? "text-fg" : "text-muted"}`}>{one(r.lost)}%{firm ? " (more than chance)" : ""}{r.n < 30 ? " (too few)" : ""}</td>
                     </tr>
@@ -171,7 +171,7 @@ export function WrongRecord({ only }: { only?: string }) {
           <ul className="mt-1 space-y-0.5 text-xs text-muted">
             {biggest.map((c) => (
               <li key={c.id}>
-                <span className="text-fg">{c.category}</span>, {HORIZON[c.horizon] ?? c.horizon}, priced {band(c.band)}: priced {c.avgPrice == null ? "—" : one(c.avgPrice)}%, came true {c.cameTrue == null ? "—" : one(c.cameTrue)}% ({c.markets.toLocaleString()} bets)
+                <span className="text-fg">{c.category}</span>, {HORIZON[c.horizon] ?? c.horizon}, priced {band(c.band)}: priced {c.avgPrice == null ? "—" : one(c.avgPrice)}%, came true {c.cameTrue == null ? "—" : one(c.cameTrue)}% ({c.markets.toLocaleString("en-US")} bets)
               </li>
             ))}
           </ul>

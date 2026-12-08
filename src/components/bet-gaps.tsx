@@ -8,7 +8,7 @@ import { Fold } from "@/components/ui/fold";
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null) => (x == null ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
 const amount = (venue: string, x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(0)}K` : x.toFixed(0)) + (venue === "polymarket" ? " $" : " contracts");
-const money = (x: number) => `$${Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : x.toFixed(2)}`;
+const money = (x: number) => `$${Math.abs(x) >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(2)}`;
 const lasted = (minutes: number) => (minutes < 90 ? `${Math.max(1, Math.round(minutes))} min` : minutes < 2880 ? `${(minutes / 60).toFixed(minutes < 600 ? 1 : 0)} hours` : `${Math.round(minutes / 1440)} days`);
 
 /** A day's trading in the exchange's own units, or "–" when it is not on record. */
@@ -223,7 +223,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                         {!live || !(live.gap > 0) || gap.differs ? "—" : !w ? <span className="font-sans">{live.shares == null && !live.walk?.steps.length ? "size not published" : "under one pair pays"}</span> : (
                           <>
                             <span className="text-up">+{money(w.profit)}</span>
-                            <span className="block font-sans text-xs text-muted">{w.pairs.toLocaleString()} pairs for {money(w.outlay)} put in{w.capped ? "; the books hold no more that pays" : ""}{live.walk?.deep ? "" : "; best prices only"}</span>
+                            <span className="block font-sans text-xs text-muted">{w.pairs.toLocaleString("en-US")} pairs for {money(w.outlay)} put in{w.capped ? "; the books hold no more that pays" : ""}{live.walk?.deep ? "" : "; best prices only"}</span>
                           </>
                         )}
                       </td>
@@ -259,7 +259,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
               </tbody>
             </table>
             <p className="px-4 pb-3 pt-2 text-xs text-muted">
-              {gaps.paired.toLocaleString()} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.gapped} showed a gap at the stored quotes{typeof gaps.netted === "number" && Number.isFinite(gaps.netted) ? ` (${gaps.netted} of them still after Kalshi's fee)` : ""}{cross.length < gaps.gapped ? `, and the ${cross.length} largest were asked again live` : ""}.{gaps.tooWide ? ` ${gaps.tooWide} more pairs sit over 10¢ apart and are left out: two prices for one bet do not stand that far apart, so those are almost certainly different bets that share their words.` : ""} Fees are each exchange's own published rate for that question: Kalshi's is seven cents on the dollar of price times one less price, times its series' multiplier, rounded up to the cent on each order; Polymarket's is the rate in its listing, from nothing to five cents on the same measure. "Buying all that pays" walks down both order books a pair at a time and stops at the first pair that no longer pays after fees; for the dozen largest gaps Kalshi's whole book is read, and for the rest only its best price. "Against cash" compares the dollars locked in with what the same outlay would earn in Treasury bills until the later closing date: a cent locked in for two years is worth less than a savings account. The list is ordered by that difference. Games are left out because their prices move by the minute.{cross.some((gap) => gap.differs) ? ` ${cross.filter((gap) => gap.differs).length} listed pairs are set aside as not one bet: their two sets of rules name different last dates, so an event between the two dates would lose both sides.` : ""} Where no difference was caught, that is not proof the rules agree: only dates are compared by machine, and Kalshi may close many of these early. Read both before treating a pair as one bet. The yearly rate under each pair is the stored gap after Kalshi's fee only, spread over the wait; it leaves out Polymarket's fee and the sizes on offer, so the live columns are the ones to read, and it is arithmetic, not a tested signal.
+              {gaps.paired.toLocaleString("en-US")} bets were found on both exchanges with every word of the question and outcome agreeing; {gaps.gapped} showed a gap at the stored quotes{typeof gaps.netted === "number" && Number.isFinite(gaps.netted) ? ` (${gaps.netted} of them still after Kalshi's fee)` : ""}{cross.length < gaps.gapped ? `, and the ${cross.length} largest were asked again live` : ""}.{gaps.tooWide ? ` ${gaps.tooWide} more pairs sit over 10¢ apart and are left out: two prices for one bet do not stand that far apart, so those are almost certainly different bets that share their words.` : ""} Fees are each exchange's own published rate for that question: Kalshi's is seven cents on the dollar of price times one less price, times its series' multiplier, rounded up to the cent on each order; Polymarket's is the rate in its listing, from nothing to five cents on the same measure. "Buying all that pays" walks down both order books a pair at a time and stops at the first pair that no longer pays after fees; for the dozen largest gaps Kalshi's whole book is read, and for the rest only its best price. "Against cash" compares the dollars locked in with what the same outlay would earn in Treasury bills until the later closing date: a cent locked in for two years is worth less than a savings account. The list is ordered by that difference. Games are left out because their prices move by the minute.{cross.some((gap) => gap.differs) ? ` ${cross.filter((gap) => gap.differs).length} listed pairs are set aside as not one bet: their two sets of rules name different last dates, so an event between the two dates would lose both sides.` : ""} Where no difference was caught, that is not proof the rules agree: only dates are compared by machine, and Kalshi may close many of these early. Read both before treating a pair as one bet. The yearly rate under each pair is the stored gap after Kalshi's fee only, spread over the wait; it leaves out Polymarket's fee and the sizes on offer, so the live columns are the ones to read, and it is arithmetic, not a tested signal.
             </p>
           </div>
           <Fold summary="What the regular check last saw open" hint={log ? `${logRows.length} ${logRows.length === 1 ? "gap" : "gaps"}${log.lastAt ? `, at its last check` : ""}` : "record not read"} className="border-t border-border">
@@ -290,7 +290,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                           <td className="py-1 pr-2">{KIND[row.kind] ?? row.kind}</td>
                           <td className="py-1 pr-2" suppressHydrationWarning>{stamp(row.first)}</td>
                           <td className="py-1 pr-2 text-right">{typeof row.minutes === "number" && Number.isFinite(row.minutes) ? lasted(row.minutes) : "–"}</td>
-                          <td className="py-1 pr-2 text-right">{typeof row.checks === "number" && Number.isFinite(row.checks) ? row.checks.toLocaleString() : "–"}</td>
+                          <td className="py-1 pr-2 text-right">{typeof row.checks === "number" && Number.isFinite(row.checks) ? row.checks.toLocaleString("en-US") : "–"}</td>
                           <td className="py-1 pr-2 text-right">{typeof row.profit === "number" && Number.isFinite(row.profit) ? money(row.profit) : "–"}</td>
                           <td className="py-1 pr-2 text-right">{typeof row.outlay === "number" && Number.isFinite(row.outlay) ? money(row.outlay) : "–"}</td>
                           <td className="py-1">{row.beats === true ? "yes" : row.beats === false ? "no" : "–"}</td>
@@ -332,7 +332,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       <td className={`px-2 py-1.5 font-mono ${net != null && net > 0 ? "text-up" : ""}`}>
                         {!live ? <span className="font-sans">not checked live: {gap.net > 0 ? `+${(gap.net * 100).toFixed(1)}¢ stored` : "nothing after fees"}</span> : live.gap == null || live.gap <= 0 ? <span className="font-sans">gone</span> : live.net != null && live.net > 0 ? `+${(live.net * 100).toFixed(1)}¢` : <span className="font-sans">eaten by fees</span>}
                       </td>
-                      <td className="px-4 py-1.5 font-mono">{live && live.net != null && live.net > 0 ? (live.shares == null ? <span className="font-sans">size not published</span> : live.shares < 1 ? <span className="font-sans">under one pair</span> : `${live.shares.toLocaleString()} (locks in ${money(live.shares * live.net)})`) : "—"}</td>
+                      <td className="px-4 py-1.5 font-mono">{live && live.net != null && live.net > 0 ? (live.shares == null ? <span className="font-sans">size not published</span> : live.shares < 1 ? <span className="font-sans">under one pair</span> : `${live.shares.toLocaleString("en-US")} (locks in ${money(live.shares * live.net)})`) : "—"}</td>
                     </tr>
                   );
                 })}
@@ -344,7 +344,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
               </tbody>
             </table>
             <p className="px-4 pb-3 pt-2 text-xs text-muted">
-              {gaps.laddersChecked.toLocaleString()} ladders were checked, such as "above 90, above 100, above 110" or "by March, by June". On a ladder the easier outcome happens whenever the harder one does, so buying "yes" on the easier and "no" on the harder pays at least a dollar; where the two cost less than a dollar together, one of the prices is wrong. Only outcomes worded the same way but for the figure are compared. The fee is charged on both purchases, on either exchange, which eats most of these.
+              {gaps.laddersChecked.toLocaleString("en-US")} ladders were checked, such as "above 90, above 100, above 110" or "by March, by June". On a ladder the easier outcome happens whenever the harder one does, so buying "yes" on the easier and "no" on the harder pays at least a dollar; where the two cost less than a dollar together, one of the prices is wrong. Only outcomes worded the same way but for the figure are compared. The fee is charged on both purchases, on either exchange, which eats most of these.
             </p>
           </div>
           <div className="overflow-x-auto border-t border-border">
@@ -375,7 +375,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
                       </td>
                       <td className={`px-2 py-1.5 font-mono ${net > 0 ? "text-up" : ""}`}>
                         {net > 0 ? `+${(net * 100).toFixed(1)}¢` : live && live.bids <= 1 ? <span className="font-sans">gone</span> : <span className="font-sans">eaten by fees</span>}
-                        {net > 0 && <span className="block font-sans text-xs text-muted">for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString()} sets on offer` : ""}</span>}
+                        {net > 0 && <span className="block font-sans text-xs text-muted">for {money(live ? live.outlay : field.outcomes - field.bids)} put in, betting against all {live ? live.legs : field.outcomes}{live?.sets != null ? `; ${live.sets.toLocaleString("en-US")} sets on offer` : ""}</span>}
                       </td>
                       <td className="px-4 py-1.5 font-mono">{amount(field.venue, field.volumeDay)}</td>
                     </tr>
@@ -389,7 +389,7 @@ export function BetGapsPanel({ only, gaps, open, onToggle, onReload }: { only?: 
               </tbody>
             </table>
             <p className="px-4 pb-3 pt-2 text-xs text-muted">
-              Only one outcome can win, so if the bids for all of them add to more than 100, betting against every one collects more than the one loss can cost. {gaps.fieldsChecked.toLocaleString()} one-winner questions were checked in the stored list and the dozen widest asked again live. The fee is charged on each outcome at that exchange's own rate, which eats most small gaps; the column shows what is left.
+              Only one outcome can win, so if the bids for all of them add to more than 100, betting against every one collects more than the one loss can cost. {gaps.fieldsChecked.toLocaleString("en-US")} one-winner questions were checked in the stored list and the dozen widest asked again live. The fee is charged on each outcome at that exchange's own rate, which eats most small gaps; the column shows what is left.
             </p>
           </div>
         </div>

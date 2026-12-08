@@ -23,7 +23,7 @@ const WINDOW = "60 sessions";
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
 const signed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x > 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
 const money = (x: number) => `$${x.toFixed(x < 2 ? 3 : 2)}`;
-const count = (x: number) => x.toLocaleString();
+const count = (x: number) => x.toLocaleString("en-US");
 const times = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x.toFixed(2)}x`);
 const plain = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(1));
 const points = (x: number | null | undefined, sign = true) => (x == null || !Number.isFinite(x) ? "–" : `${sign && x > 0 ? "+" : ""}${(x * 100).toFixed(1)} pts`);

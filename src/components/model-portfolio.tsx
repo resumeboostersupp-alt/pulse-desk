@@ -293,8 +293,8 @@ function TwoRuns({ history }: { history: ModelLoad["history"] }) {
   const rows: Array<[string, string, string]> = [
     ["Result", first.verdict, second.verdict],
     ["Period", `${first.from} to ${first.to}`, `${second.from} to ${second.to}`],
-    ["Stocks in the file", first.stocks.toLocaleString(), second.stocks.toLocaleString()],
-    ["Stocks ranked in an average month", Math.round(first.avgRanked).toLocaleString(), Math.round(second.avgRanked).toLocaleString()],
+    ["Stocks in the file", first.stocks.toLocaleString("en-US"), second.stocks.toLocaleString("en-US")],
+    ["Stocks ranked in an average month", Math.round(first.avgRanked).toLocaleString("en-US"), Math.round(second.avgRanked).toLocaleString("en-US")],
     ["Portfolio a year / every stock a year", `${p(first.portfolioYearly)} / ${p(first.yardstickYearly)}`, `${p(second.portfolioYearly)} / ${p(second.yardstickYearly)}`],
     ["Worst fall, portfolio / every stock", `${p(first.portfolioWorstFall, 0)} / ${p(first.yardstickWorstFall, 0)}`, `${p(second.portfolioWorstFall, 0)} / ${p(second.yardstickWorstFall, 0)}`],
     ["Gap a month", p(first.gapPerMonth, 2), p(second.gapPerMonth, 2)],
@@ -324,7 +324,7 @@ function TwoRuns({ history }: { history: ModelLoad["history"] }) {
         </table>
       </div>
       <p className="mt-2 text-xs text-muted">
-        The first run's price file held prices only every third month for {check.firstRunFile.fewerThan12OfLast13.toLocaleString()} of its {check.firstRunFile.stocks.toLocaleString()} stocks, so those could not be ranked and were missing from the yardstick too. The second run read complete monthly prices for {check.used.toLocaleString()} stocks and left {check.leftOutMissingMonths} out. Sources: first, {first.source}; second, {second.source}.
+        The first run's price file held prices only every third month for {check.firstRunFile.fewerThan12OfLast13.toLocaleString("en-US")} of its {check.firstRunFile.stocks.toLocaleString("en-US")} stocks, so those could not be ranked and were missing from the yardstick too. The second run read complete monthly prices for {check.used.toLocaleString("en-US")} stocks and left {check.leftOutMissingMonths} out. Sources: first, {first.source}; second, {second.source}.
       </p>
     </Fold>
   );
@@ -363,7 +363,7 @@ function ForwardMonths({ months, forward }: { months: ModelBoard["forwardMonths"
                   <td className="py-1 pr-3 text-right">{p(m.cost, 3)}</td>
                   <td className="py-1 pr-3 text-right">{p(m.turnover, 1)}</td>
                   <td className="py-1 pr-3 text-right">{m.missing ?? "–"}</td>
-                  <td className="py-1 text-right">{m.yardN != null ? m.yardN.toLocaleString() : "–"}</td>
+                  <td className="py-1 text-right">{m.yardN != null ? m.yardN.toLocaleString("en-US") : "–"}</td>
                 </tr>
               ))}
             </tbody>
@@ -388,7 +388,7 @@ function FirstRun({ first }: { first: ModelLoad["firstHistory"] }) {
     <Fold summary="The first history run in full" hint="kept on file; the second run is the result of record" className="mt-3" inset>
       <p className="text-sm">{first.headline}</p>
       <p className="mt-1 text-xs text-muted">
-        Result: {first.verdict}{wordIs(first.verdict, "passNoEdgeVoid", "PASS") ? "" : `, because ${first.why}`}. {first.stocks.toLocaleString()} stocks, {first.from} to {first.to}, halves split at {first.split}; {first.source}. Run {first.generatedAt.slice(0, 10)}.
+        Result: {first.verdict}{wordIs(first.verdict, "passNoEdgeVoid", "PASS") ? "" : `, because ${first.why}`}. {first.stocks.toLocaleString("en-US")} stocks, {first.from} to {first.to}, halves split at {first.split}; {first.source}. Run {first.generatedAt.slice(0, 10)}.
       </p>
       {run && (
         <div className="mt-2 overflow-x-auto">
@@ -415,7 +415,7 @@ function FirstRun({ first }: { first: ModelLoad["firstHistory"] }) {
       <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-muted">
         {run && <li>About {run.tradesPerYear.toFixed(0)} trades a year; {pc(run.turnoverPerYear, 0)} of the portfolio changed hands a year; cost {pc(run.costPerYear, 2)} of the portfolio a year.</li>}
         {first.doubleCost && <li>At double the cost: {pc(first.doubleCost.whole.portfolio.yearly)} a year, {first.doubleCost.clearsBar ? "still clearing the bar" : "not clearing the bar"}.</li>}
-        {h && <li>Holdings: {h.completed.toLocaleString()} completed and {h.open} still open at the end; median stay {monthsText(h.median)}, average {monthsText(h.mean == null ? null : Math.round(h.mean * 10) / 10)}, a quarter under {monthsText(h.q25)}, a quarter over {monthsText(h.q75)}, longest {monthsText(h.longest)}; {pc(h.under3, 0)} left in under {MODEL_RULE.shortHold} months.</li>}
+        {h && <li>Holdings: {h.completed.toLocaleString("en-US")} completed and {h.open} still open at the end; median stay {monthsText(h.median)}, average {monthsText(h.mean == null ? null : Math.round(h.mean * 10) / 10)}, a quarter under {monthsText(h.q25)}, a quarter over {monthsText(h.q75)}, longest {monthsText(h.longest)}; {pc(h.under3, 0)} left in under {MODEL_RULE.shortHold} months.</li>}
         {first.placebo && <li>Against chance: bigger gap than {pc(first.placebo.beaten, 0)} of {first.placebo.draws} random-ranking runs (their middle gap {pc(first.placebo.medianGap, 2)} a month, 95% of them under {pc(first.placebo.p95, 2)}); {first.placebo.cleared} cleared the bar.</li>}
         {first.notes.map((note) => (
           <li key={note}>{note}</li>
@@ -491,11 +491,11 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-4 text-sm">
           <li>
-            Each holding is reviewed on the next month-end{liveBoard?.nextReview ? `, ${dayName(liveBoard.nextReview)}` : ""}. It stays while it is in the top fifth of the ranking{liveBoard?.topFifth ? ` (rank ${liveBoard.topFifth} or better of ${liveBoard.ranked.toLocaleString()})` : ""}. When it drops out it is sold, and the slot goes to the highest-ranked stock not already held.
+            Each holding is reviewed on the next month-end{liveBoard?.nextReview ? `, ${dayName(liveBoard.nextReview)}` : ""}. It stays while it is in the top fifth of the ranking{liveBoard?.topFifth ? ` (rank ${liveBoard.topFifth} or better of ${liveBoard.ranked.toLocaleString("en-US")})` : ""}. When it drops out it is sold, and the slot goes to the highest-ranked stock not already held.
           </li>
           {h && h.median != null && (
             <li>
-              On history, holdings like these stayed about {monthsText(h.median)} (the median of {h.completed.toLocaleString()} completed holdings). A quarter left within {monthsText(h.q25)} and a quarter lasted beyond {monthsText(h.q75)}. The longest stayed {monthsText(h.longest)}; {pc(h.under3, 0)} left in under {MODEL_RULE.shortHold} months.
+              On history, holdings like these stayed about {monthsText(h.median)} (the median of {h.completed.toLocaleString("en-US")} completed holdings). A quarter left within {monthsText(h.q25)} and a quarter lasted beyond {monthsText(h.q75)}. The longest stayed {monthsText(h.longest)}; {pc(h.under3, 0)} left in under {MODEL_RULE.shortHold} months.
             </li>
           )}
           <li>This is one fixed rule, the same for every reader. It does not know anyone's circumstances, it is not advice about anyone's money, and the site places no trades.</li>
@@ -615,33 +615,33 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
       )}
       {history && (
         <p className="text-xs text-muted">
-          Test registered {history.registerId.slice(0, 10)} before the rule was run. History: {history.stocks.toLocaleString()} stocks, all with complete monthly prices ({history.monthlyCheck.leftOutMissingMonths} more were left out for missing months); {history.from} to {history.to}, halves split at {history.split}; {history.source}. Run {history.generatedAt.slice(0, 10)}. Live rankings use the same monthly feed as the site's other stock lists, which does not fold in dividends.
+          Test registered {history.registerId.slice(0, 10)} before the rule was run. History: {history.stocks.toLocaleString("en-US")} stocks, all with complete monthly prices ({history.monthlyCheck.leftOutMissingMonths} more were left out for missing months); {history.from} to {history.to}, halves split at {history.split}; {history.source}. Run {history.generatedAt.slice(0, 10)}. Live rankings use the same monthly feed as the site's other stock lists, which does not fold in dividends.
         </p>
       )}
       {history && (
-        <Fold summary="How the history price file was checked" hint={`${history.monthlyCheck.used.toLocaleString()} of ${history.monthlyCheck.listed.toLocaleString()} listed stocks used`} inset>
+        <Fold summary="How the history price file was checked" hint={`${history.monthlyCheck.used.toLocaleString("en-US")} of ${history.monthlyCheck.listed.toLocaleString("en-US")} listed stocks used`} inset>
           <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
             <li>
               This is the second run of the registered test, made under its amendment "{history.amendment}" on a complete monthly price file. Seed {history.seed}; cost {pc(history.cost, 2)} of each amount traded.
             </li>
             <li>
-              Of {history.monthlyCheck.listed.toLocaleString()} stocks in the list: {history.monthlyCheck.notFound.toLocaleString()} were not found at the price source, {history.monthlyCheck.unreadable.toLocaleString()} came back unreadable, and {history.monthlyCheck.fewerThan24Months.toLocaleString()} had fewer than 24 months of prices, too few to rank. That left {history.monthlyCheck.inFile.toLocaleString()} in the file.
+              Of {history.monthlyCheck.listed.toLocaleString("en-US")} stocks in the list: {history.monthlyCheck.notFound.toLocaleString("en-US")} were not found at the price source, {history.monthlyCheck.unreadable.toLocaleString("en-US")} came back unreadable, and {history.monthlyCheck.fewerThan24Months.toLocaleString("en-US")} had fewer than 24 months of prices, too few to rank. That left {history.monthlyCheck.inFile.toLocaleString("en-US")} in the file.
             </li>
             <li>
-              How often the source gave a price: {Object.entries(history.monthlyCheck.granularity).map(([k, v]) => `${v.toLocaleString()} stocks ${k === "1mo" ? "monthly" : k === "3mo" ? "every third month" : `at "${k}"`}`).join(", ") || "–"}.
+              How often the source gave a price: {Object.entries(history.monthlyCheck.granularity).map(([k, v]) => `${v.toLocaleString("en-US")} stocks ${k === "1mo" ? "monthly" : k === "3mo" ? "every third month" : `at "${k}"`}`).join(", ") || "–"}.
             </li>
             <li>
-              In the last thirteen months ({history.monthlyCheck.lastThirteen[0] ?? "–"} to {history.monthlyCheck.lastThirteen[1] ?? "–"}), {history.monthlyCheck.fewerThan12OfLast13.toLocaleString()} stocks had fewer than 12 monthly prices. In the first run's file ({history.monthlyCheck.firstRunFile.lastThirteen[0] ?? "–"} to {history.monthlyCheck.firstRunFile.lastThirteen[1] ?? "–"}) that was {history.monthlyCheck.firstRunFile.fewerThan12OfLast13.toLocaleString()} of {history.monthlyCheck.firstRunFile.stocks.toLocaleString()}.
+              In the last thirteen months ({history.monthlyCheck.lastThirteen[0] ?? "–"} to {history.monthlyCheck.lastThirteen[1] ?? "–"}), {history.monthlyCheck.fewerThan12OfLast13.toLocaleString("en-US")} stocks had fewer than 12 monthly prices. In the first run's file ({history.monthlyCheck.firstRunFile.lastThirteen[0] ?? "–"} to {history.monthlyCheck.firstRunFile.lastThirteen[1] ?? "–"}) that was {history.monthlyCheck.firstRunFile.fewerThan12OfLast13.toLocaleString("en-US")} of {history.monthlyCheck.firstRunFile.stocks.toLocaleString("en-US")}.
             </li>
             <li>
-              Left out for a missing month: {history.monthlyCheck.leftOutMissingMonths.toLocaleString()}{history.monthlyCheck.leftOutSymbols.length ? ` (${history.monthlyCheck.leftOutSymbols.join(", ")})` : ""}. Used in the run: {history.monthlyCheck.used.toLocaleString()}.
+              Left out for a missing month: {history.monthlyCheck.leftOutMissingMonths.toLocaleString("en-US")}{history.monthlyCheck.leftOutSymbols.length ? ` (${history.monthlyCheck.leftOutSymbols.join(", ")})` : ""}. Used in the run: {history.monthlyCheck.used.toLocaleString("en-US")}.
             </li>
             {history.notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
             {history.holding && (
               <li>
-                Holdings on history: {history.holding.completed.toLocaleString()} completed and {history.holding.open} still open at the end; the average stay was {monthsText(history.holding.mean == null ? null : Math.round(history.holding.mean * 10) / 10)}.
+                Holdings on history: {history.holding.completed.toLocaleString("en-US")} completed and {history.holding.open} still open at the end; the average stay was {monthsText(history.holding.mean == null ? null : Math.round(history.holding.mean * 10) / 10)}.
               </li>
             )}
             {history.run && <li>On history about {pc(history.run.turnoverPerYear, 0)} of the portfolio changed hands a year.</li>}

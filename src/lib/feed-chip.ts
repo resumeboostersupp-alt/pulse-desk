@@ -8,7 +8,7 @@
 export type FeedsBlock = { text: string; counts: Partial<Record<"ok" | "late" | "paused" | "failing" | "empty" | "unknown", number>>; problems: Array<{ key: string; state: string; text: string }> };
 export type HealthBody = { ok?: boolean; checks?: Array<{ id: string; ok: boolean; text: string }>; feeds?: FeedsBlock | null };
 export type ChipTone = "up" | "warn" | "down" | "muted";
-export type FeedChip = { tone: ChipTone; label: string; title: string; lines: Array<{ tone: ChipTone; text: string }> };
+export type FeedChip = { tone: ChipTone; label: string; title: string; lines: Array<{ tone: ChipTone; text: string; /** The feed's key, for a feed line ("feed:coin-tape:ALGO"). */ key?: string }> };
 
 const n = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.round(x) : 0);
 const plural = (k: number, one: string, many: string) => `${k.toLocaleString("en-US")} ${k === 1 ? one : many}`;
@@ -28,7 +28,7 @@ export function feedChip(body: HealthBody | null | undefined): FeedChip {
   const total = ok + late + paused + failing + empty + unknown;
   const lines: FeedChip["lines"] = [];
   for (const check of badChecks) lines.push({ tone: "down", text: check.text });
-  for (const p of f?.problems ?? []) lines.push({ tone: p.state === "late" ? "warn" : "down", text: p.text });
+  for (const p of f?.problems ?? []) lines.push({ tone: p.state === "late" ? "warn" : "down", text: p.text, key: p.key });
   const sentence = f?.text ?? (f === null ? "The feed list was not part of this answer." : "");
   const broken = failing + empty;
   let tone: ChipTone;
@@ -60,3 +60,34 @@ export function feedChip(body: HealthBody | null | undefined): FeedChip {
   const title = [sentence, ...notes].filter(Boolean).join(" ");
   return { tone, label, title, lines };
 }
+
+/**
+ * A feed line in words (round 4): whose feed it is and what the state means, with the key's own prefix taken off the
+ * server's sentence. `sources` maps a feed name (the part after "feed:") to the source its reader names.
+ */
+export function feedLineWords(line: { text: string; key?: string }, sources: Readonly<Record<string, string>>): { source: string | null; what: string; text: string } {
+  const key = line.key ?? "";
+  const m = key.match(/^feed:([a-z0-9-]+)(?::(.+))?$/);
+  const name = m?.[1] ?? null;
+  const item = m?.[2] ?? null;
+  const source = name ? (sources[name] ?? null) : null;
+  const what = name ? `${name.replace(/-/g, " ")}${item ? ` (${item})` : ""}` : key;
+  const text = key && line.text.startsWith(`${key}: `) ? line.text.slice(key.length + 2) : line.text;
+  return { source, what, text };
+}
+
+/** The Sources page row that names a feed's source: the first row whose name contains it, else its first word. */
+export function sourceRowFor(source: string | null, rows: readonly string[]): string | null {
+  if (!source) return null;
+  const s = source.toLowerCase();
+  const first = s.split(/[\s,(]+/)[0];
+  return rows.find((r) => r.toLowerCase().includes(s)) ?? (first.length >= 3 ? rows.find((r) => r.toLowerCase().includes(first)) : undefined) ?? null;
+}
+
+/** What a reader should make of the chip's state, in one line. */
+export const CHIP_HELP: Record<ChipTone, string> = {
+  warn: "Late means a feed was not read for over twice its usual refresh time. Pages keep showing its last stored figures, each with its time; the collector retries on its own, so there is nothing to do.",
+  down: "Failing means the last reads of a feed or a check did not work. Pages show the last good figures with their time, or say the read failed; the daily check emails the owner.",
+  up: "Every judged feed was read within twice its usual refresh time.",
+  muted: "Nothing judged yet, or the health check did not answer.",
+};

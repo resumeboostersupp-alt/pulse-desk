@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { scrollRow, useScrollShadows } from "@/components/ui/scroll-shadows";
 import { usableHeading } from "@/components/ui/tab-finder-logic";
+import { WANT_EVENT } from "@/lib/go-event";
+import { sectionSlug } from "@/lib/palette";
 
 /**
  * "On this page" (UI/UX round 2, 2026-12-07; owner: "people are having a hard time finding things"). A long page (the
@@ -12,12 +14,7 @@ import { usableHeading } from "@/components/ui/tab-finder-logic";
 
 type Section = { id: string; text: string };
 
-const slug = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 48);
+const slug = sectionSlug;
 
 /** The page's section headings, each given an id to jump to. Re-read as the page fills in. */
 function readSections(): Section[] {
@@ -120,13 +117,63 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
   useEffect(() => {
     if (active) document.querySelector(`[data-jump-bar] [data-for="${CSS.escape(active)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [active]);
+  // Round 4: a section's address survives reload and sharing. An address that names a section scrolls to it once the
+  // page has drawn it; after that, the address follows the section in view (replaceState: no history entry per scroll).
+  const arrived = useRef<string | null>(null);
+  useEffect(() => {
+    const hash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
+    arrived.current = hash.startsWith("sec-") ? hash : null;
+    // Give up waiting for a section that never draws (renamed since the link was made) after 15 s.
+    const t = window.setTimeout(() => (arrived.current = null), 15_000);
+    return () => window.clearTimeout(t);
+  }, [tab]);
+  useEffect(() => {
+    const want = arrived.current;
+    if (!want || !sections.some((s) => s.id === want)) return;
+    arrived.current = null;
+    const el = document.getElementById(want);
+    if (el) {
+      el.scrollIntoView({ block: "start" });
+      setActive(want);
+    }
+  }, [sections]);
+  useEffect(() => {
+    if (arrived.current || !sections.length) return;
+    const url = new URL(window.location.href);
+    // Only section addresses are managed here; another anchor (a test, a source row) stays until a section is in view.
+    if (url.hash && !url.hash.startsWith("#sec-") && !active) return;
+    const next = active ? `#${active}` : "";
+    if (url.hash === next) return;
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${next}`);
+  }, [active, sections.length]);
   if (!long || sections.length < 4) return null;
   // Round 3: an in-page tab bar. A row too long for the screen fades at the cut edge and gets ‹ › buttons, so the
   // sections past the edge read as "more", not as the end.
   return (
     <nav aria-label="On this page" data-jump-bar="" className="sticky top-[var(--desk-head,56px)] z-10 -mx-4 -mt-6 mb-5 border-b border-border bg-bg/95 px-4 backdrop-blur lg:-mx-8 lg:px-8">
-      <div className="flex items-center gap-2">
-        <span className="t-label hidden shrink-0 pr-1 sm:inline">On this page</span>
+      {/* Phone: one dropdown of the sections (round 4), so the whole list is one tap away. */}
+      <label className="flex min-h-11 items-center gap-2 sm:hidden">
+        <span className="t-label shrink-0">On this page</span>
+        <select
+          value={active ?? ""}
+          onChange={(e) => {
+            const id = e.target.value;
+            document.getElementById(id)?.scrollIntoView({ block: "start" });
+            setActive(id || null);
+          }}
+          aria-label="Jump to a section of this page"
+          className="min-h-9 min-w-0 flex-1 truncate rounded-md border border-border bg-surface px-2 text-sm"
+        >
+          <option value="">Top of the page</option>
+          {sections.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.text}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="hidden items-center gap-2 sm:flex">
+        <span className="t-label shrink-0 pr-1">On this page</span>
         {(shadows === "fade-l" || shadows === "fade-lr") && (
           <button type="button" onClick={() => scrollRow(row.current, -1)} aria-label="Earlier sections" className="hidden h-7 w-7 shrink-0 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg sm:grid">
             <ChevronLeft size={15} aria-hidden="true" />
@@ -161,21 +208,82 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
   );
 }
 
+const flat = (el: Element) => (el.textContent ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+
+/** The heading in `root` that a palette hit names: one starting with the words, else (for headings that carry a symbol) one containing them. */
+export function findHeading(root: ParentNode, text: string): HTMLElement | null {
+  const want = text.replace(/\s+/g, " ").replace(/^›\s*/, "").trim().toLowerCase();
+  if (!want) return null;
+  const all = [...root.querySelectorAll<HTMLElement>("h1, h2, h3, summary")];
+  return all.find((h) => flat(h).startsWith(want)) ?? all.find((h) => want.length >= 6 && flat(h).includes(want)) ?? null;
+}
+
+/** Open every fold an element sits in (a section can sit inside "Research behind this"), and the element's own if it is one. */
+function unfold(el: HTMLElement) {
+  if (el instanceof HTMLDetailsElement && !el.open) el.open = true;
+  for (let fold = el.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) if (!fold.open) fold.open = true;
+}
+
+/**
+ * Scroll to an element and keep it in place for a few seconds while the page above it is still filling in (a market
+ * page draws its chart and cards as their reads land, which pushed a reached section a screen or more down). Stops as
+ * soon as the reader scrolls, clicks or types.
+ */
+function land(el: HTMLElement) {
+  unfold(el);
+  el.scrollIntoView({ block: "start" });
+  el.classList.add("jump-flash");
+  setTimeout(() => el.classList.remove("jump-flash"), 1600);
+  const first = el.getBoundingClientRect().top;
+  let n = 0;
+  const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+  const stop = () => {
+    clearInterval(timer);
+    for (const ev of events) window.removeEventListener(ev, stop);
+  };
+  for (const ev of events) window.addEventListener(ev, stop, { passive: true });
+  const timer = setInterval(() => {
+    if (++n > 16 || !el.isConnected) return stop();
+    if (Math.abs(el.getBoundingClientRect().top - first) > 24) el.scrollIntoView({ block: "start" });
+  }, 500);
+}
+
+/** Put a section's id in the address (replaceState), so the place can be shared; only ids the page gave it. */
+function markAddress(id: string | null) {
+  if (!id) return;
+  const url = new URL(window.location.href);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}#${encodeURIComponent(id)}`);
+}
+
 /** Scroll to a heading (h2, h3 or a fold's summary) whose words match, opening its fold; tries for up to 10 s while the page loads. */
 export function jumpToHeading(text: string): () => void {
-  const want = text.replace(/\s+/g, " ").trim().toLowerCase();
   let tries = 0;
   const timer = setInterval(() => {
     tries++;
     const main = document.getElementById("main");
-    const el = main && [...main.querySelectorAll<HTMLElement>("h2, h3, summary")].find((h) => (h.textContent ?? "").replace(/\s+/g, " ").trim().toLowerCase().startsWith(want));
+    const el = main && findHeading(main, text);
     if (el || tries > 33) clearInterval(timer);
     if (!el) return;
-    // Open every fold the heading sits in (a section can sit inside "Research behind this").
-    for (let fold = el.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) if (!fold.open) fold.open = true;
-    el.scrollIntoView({ block: "start" });
-    el.classList.add("jump-flash");
-    setTimeout(() => el.classList.remove("jump-flash"), 1600);
+    land(el);
+    if (el.id) markAddress(el.id);
+  }, 300);
+  return () => clearInterval(timer);
+}
+
+/** Scroll to an element by its id (a test, a source row, a changelog entry), opening its folds; tries for up to 12 s while the page loads. */
+export function jumpToId(id: string): () => void {
+  let tries = 0;
+  const timer = setInterval(() => {
+    tries++;
+    const el = document.getElementById(id);
+    if (el || tries > 40) clearInterval(timer);
+    if (!el) {
+      // A page that shows only part of a long list listens for this and shows enough to include the id.
+      if (tries % 3 === 1) window.dispatchEvent(new CustomEvent(WANT_EVENT, { detail: id }));
+      return;
+    }
+    land(el);
+    markAddress(id);
   }, 300);
   return () => clearInterval(timer);
 }

@@ -2,6 +2,7 @@
 // then today's alert events (watched symbols first) and the forward-test scoreboard. Everything is read from the
 // kv rows the collector's "board" step keeps (src/lib/board.server.ts); this page works nothing out. Method details
 // sit in closed folds. No advice, no sizing, no orders.
+import { TestLink } from "@/components/ui/site-link";
 import { useEffect, useState } from "react";
 import { allBlank } from "@/lib/table-columns";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
@@ -118,9 +119,9 @@ function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, n
         </div>
       </div>
       <Fold summary="How it was tested">
-        <p>Register entry {s.registerId}. The verdict above is read from its results file through the site's test ledger, not typed in.</p>
+        <p>Register entry <TestLink id={s.registerId} />. The verdict above is read from its results file through the site's test ledger, not typed in.</p>
         {s.caveat && <p className="mt-2">{s.caveat}</p>}
-        <p className="mt-2">Forward record{s.forward.registerId ? ` (${s.forward.registerId})` : ""}: {s.forwardNote}</p>
+        <p className="mt-2">Forward record{s.forward.registerId ? <> (<TestLink id={s.forward.registerId} />)</> : ""}: {s.forwardNote}</p>
         {s.forward.measure && <p className="mt-2">Hit means: {s.forward.measure}.</p>}
         <p className="mt-2">
           {s.forwardDecides
@@ -251,7 +252,7 @@ export function ScoreboardTable({ rows, loading }: { rows: ScoreRow[] | null; lo
                 <tr key={r.registerId} className="align-top">
                   <td className="px-4 py-2">
                     <span className="font-medium">{r.name}</span>
-                    <span className="block font-mono text-[11px] text-muted">{r.registerId}</span>
+                    <TestLink id={r.registerId} className="block font-mono text-[11px] text-muted" />
                     {(r.note || r.measure) && <span className="block text-xs text-muted">{[r.measure ? `Hit: ${r.measure}.` : null, r.note].filter(Boolean).join(" ")}</span>}
                   </td>
                   <td className="px-2 py-2 font-mono text-xs">{r.registered ?? MISSING}</td>

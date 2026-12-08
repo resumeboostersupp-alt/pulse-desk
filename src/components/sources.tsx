@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { sourceAnchor } from "@/lib/palette";
 import { OptionsDataQuality } from "@/components/options-flow";
 import { DataQualityBlock } from "@/components/data-quality";
 import { useServerFn } from "@tanstack/react-start";
@@ -114,7 +115,9 @@ export function SourcesPage() {
 
       <CoverageCard />
 
-      <SourceWatchBlock />
+      <div id="source-watch" className="scroll-mt-28">
+        <SourceWatchBlock />
+      </div>
 
       <DataQualityBlock />
 
@@ -134,7 +137,7 @@ export function SourcesPage() {
         <Fold key={`${group.area}-${words.length > 0}`} open={words.length > 0 ? true : undefined} summary={group.area} hint={`${group.sources.length} source${group.sources.length === 1 ? "" : "s"}${group.sources.some((x) => x.limit) ? `, ${group.sources.filter((x) => x.limit).length} with a limit` : ""}`} className="rounded-xl border border-border bg-surface">
           <ul className="-mx-4 -my-3 divide-y divide-border">
             {group.sources.map((source) => (
-              <li key={source.name} className="min-w-0 break-words px-4 py-3 text-sm">
+              <li key={source.name} id={sourceAnchor(source.name)} className="min-w-0 scroll-mt-28 break-words px-4 py-3 text-sm">
                 <p className="font-medium">{source.name}</p>
                 <p className="mt-0.5 text-muted">{source.gives}.</p>
                 <p className="mt-0.5 text-xs text-muted">Feeds: {source.feeds}.</p>

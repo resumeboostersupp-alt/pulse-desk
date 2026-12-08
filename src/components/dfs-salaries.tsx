@@ -7,8 +7,8 @@ import { DFS_MIN_SLATES, DFF_PUBLIC_ROWS, GRADED_SPORTS, SITE_NAME, SPORT_NAME, 
 
 const money = (x: number | null) => (x == null ? "–" : `$${x.toLocaleString("en-US")}`);
 const pts = (x: number | null, d = 1) => (x == null || !Number.isFinite(x) ? "–" : x.toFixed(d));
-const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
-const timeText = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
+const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
+const timeText = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
 type SortKey = "proj" | "salary" | "value";
 
@@ -184,7 +184,7 @@ export function DfsSalaries({ sports }: { sports: DfsSport[] }) {
         <>
           {view.stopped && (
             <p className="mt-2 text-sm text-down">
-              {view.source} {view.stopped.why} on {new Date(view.stopped.at).toLocaleString()}, so the site stopped asking it. The figures below are the last ones read.
+              {view.source} {view.stopped.why} on {new Date(view.stopped.at).toLocaleString("en-US")}, so the site stopped asking it. The figures below are the last ones read.
             </p>
           )}
           <p className="mt-2 max-w-3xl text-sm text-muted">

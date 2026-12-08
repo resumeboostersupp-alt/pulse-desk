@@ -1,0 +1,227 @@
+/**
+ * The site's pages and how they are grouped (UI/UX round 4, 2026-12-08; owner: "Info is still hard to find").
+ *
+ * Groups follow what a visitor is trying to do (look a market up, find stocks, follow flows and filings, bet, read
+ * the economy, check their own list, check the proof). Every page keeps its id: the id is its address (?tab=), so a
+ * link from before any regrouping or renaming still opens the same page. A page whose name changed keeps its old name
+ * in `was`, which the command palette searches, so the name a reader remembers still finds it.
+ *
+ * Pure data and pure functions, so the routing rules are tested in node (nav.test.ts).
+ */
+
+export type Tab =
+  | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic";
+
+export type NavItem = {
+  id: Tab;
+  label: string;
+  /** What the page is for, in a few words (tooltip and palette text). */
+  hint: string;
+  /** Names this page went by before, still found by the palette. */
+  was?: readonly string[];
+};
+export type NavGroup = { label: string; /** A shorter name where space is tight. */ short?: string; items: NavItem[] };
+
+export const NAV: NavGroup[] = [
+  { label: "", items: [{ id: "today", label: "Today", hint: "Start here: what the tested rule holds, open windows, what moved" }, { id: "board", label: "Today's board", hint: "Every rule's flags today, with each rule's scoreboard" }] },
+  {
+    label: "Look up a market",
+    short: "Markets",
+    items: [
+      { id: "markets", label: "Market page", hint: "One stock, coin, future or currency: chart, signals, events, flows, news", was: ["Chart"] },
+      { id: "equity", label: "Stock prices", hint: "Live prices for every listed name, dark-pool volume, catalysts", was: ["Stocks"] },
+      { id: "crypto", label: "Crypto prices", hint: "Coins live, fund flows, derivatives, developers", was: ["Crypto"] },
+      { id: "futures", label: "Futures prices", hint: "Indexes, rates, energy, metals, crops; positioning", was: ["Futures"] },
+      { id: "commodities", label: "Commodities", hint: "Oil, metals, grains and livestock: cash prices, supply" },
+      { id: "fx", label: "Currencies", hint: "Currency pairs, live; carry and central-bank days" },
+      { id: "strategic", label: "Strategic materials", hint: "Mines the US government is backing" },
+      { id: "live", label: "Live movers", hint: "What is moving right now, halts, after hours", was: ["Live"] },
+    ],
+  },
+  {
+    label: "Find stocks",
+    short: "Find",
+    items: [
+      { id: "windows", label: "Buying windows", hint: "Only signals that passed a test, and why each is open" },
+      { id: "screener", label: "Screener", hint: "Filter every instrument; tested, nothing held" },
+      { id: "cheap", label: "Under $10", hint: "Cheap stocks and what moves them" },
+      { id: "exploder", label: "Explosive stocks & assets", hint: "Likely big moves, either way; squeeze watch" },
+      { id: "spikes", label: "Volume spikes", hint: "Unusually heavy trading" },
+      { id: "setups", label: "Chart patterns", hint: "Chart patterns and revenue jumps; tested, nothing held", was: ["Patterns"] },
+      { id: "plays", label: "Top-ranked stocks (monthly)", hint: "The month's strongest tenth by 12-month return", was: ["Strongest tenth"] },
+      { id: "picks", label: "Model picks score", hint: "One learned score for every stock, re-fitted monthly", was: ["Picks"] },
+    ],
+  },
+  {
+    label: "Flows & filings",
+    short: "Flows",
+    items: [
+      { id: "options", label: "Options flow & chains", hint: "Big and unusual option trades, chains, sentiment", was: ["Options"] },
+      { id: "congress", label: "Politicians' trades", hint: "What House members disclosed buying and selling" },
+      { id: "events", label: "News", hint: "Headlines as they land, by company" },
+      { id: "cryptodev", label: "Crypto developer activity", hint: "Which coins have the most coding work", was: ["Crypto dev ranking"] },
+    ],
+  },
+  {
+    label: "Bets & sports",
+    short: "Bets",
+    items: [
+      { id: "kalshi", label: "Kalshi", hint: "Event bets and their prices" },
+      { id: "polymarket", label: "Polymarket", hint: "Event bets and their prices" },
+      { id: "bets", label: "Kalshi vs Polymarket", hint: "The same bet priced on both exchanges", was: ["Both exchanges"] },
+      { id: "weather", label: "Weather bets", hint: "Temperature bets against forecasts", was: ["Weather"] },
+      { id: "politics", label: "Politics bets", hint: "Election and policy bets", was: ["Politics"] },
+      { id: "nfl", label: "NFL", hint: "Games, lines and the model" },
+      { id: "props", label: "NFL props", hint: "Player bets and usage" },
+      { id: "sports", label: "Other sports", hint: "Every other game the exchanges price" },
+    ],
+  },
+  {
+    label: "Economy",
+    items: [
+      { id: "econ", label: "Economic calendar", hint: "Releases, the Fed, money markets, banks", was: ["Economy"] },
+      { id: "macro", label: "Macro tests", hint: "Rates and inflation states; tested, nothing held" },
+    ],
+  },
+  {
+    label: "Yours",
+    items: [
+      { id: "holdings", label: "My holdings", hint: "What you own, kept in this browser", was: ["Holdings"] },
+      { id: "portfolio", label: "Model portfolio", hint: "What the model stock rule holds", was: ["Portfolio"] },
+      { id: "challenge", label: "$1K challenge", hint: "$1,000 run only on scored rules" },
+    ],
+  },
+  {
+    label: "Tests & sources",
+    short: "Proof",
+    items: [
+      { id: "works", label: "What passed a test", hint: "What has passed a test, and today's reading", was: ["What works"] },
+      { id: "report", label: "Tests", hint: "Every registered test and its verdict; the daily check" },
+      { id: "record", label: "Track record", hint: "Every call and how it came out; the collector", was: ["Record"] },
+      { id: "model", label: "How the model works", hint: "How the model is built, scorecards, accuracy", was: ["Model"] },
+      { id: "sources", label: "Sources", hint: "Where each figure comes from" },
+      { id: "changelog", label: "Changelog", hint: "What changed, by day" },
+    ],
+  },
+];
+
+export const NAV_ITEMS: NavItem[] = NAV.flatMap((g) => g.items);
+export const TAB_IDS: Tab[] = NAV_ITEMS.map((i) => i.id);
+export const isTab = (x: unknown): x is Tab => typeof x === "string" && (TAB_IDS as string[]).includes(x);
+export const navItem = (id: string): NavItem | undefined => NAV_ITEMS.find((i) => i.id === id);
+export const groupOf = (id: string): string => NAV.find((g) => g.items.some((i) => i.id === id))?.label || "Start";
+
+/**
+ * Old, guessed and plain-word ids that open a real page. Keys are compared lower-case with spaces, underscores and
+ * dots read as hyphens. A typed id that is not here and not a page gets the "did you mean" list, never a silent jump.
+ */
+export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
+  home: "today", start: "today", summary: "today", dashboard: "today",
+  "todays-board": "board", "today-board": "board", scoreboard: "board",
+  chart: "markets", charts: "markets", stock: "markets", market: "markets", ticker: "markets", quote: "markets", symbol: "markets", asset: "markets", company: "markets", entity: "markets",
+  stocks: "equity", equities: "equity", prices: "equity", "stock-prices": "equity", "dark-pool": "equity", darkpool: "equity",
+  coins: "crypto", coin: "crypto", bitcoin: "crypto", btc: "crypto", "crypto-prices": "crypto",
+  "crypto-dev": "cryptodev", "crypto-developers": "cryptodev", dev: "cryptodev", developers: "cryptodev",
+  future: "futures", "futures-prices": "futures",
+  commodity: "commodities", oil: "commodities", gold: "commodities", cattle: "commodities", grains: "commodities",
+  forex: "fx", currency: "fx", currencies: "fx",
+  "strategic-materials": "strategic", minerals: "strategic", mines: "strategic",
+  movers: "live", "live-movers": "live", now: "live", halts: "live", "after-hours": "live",
+  "buying-windows": "windows", window: "windows", "buy-windows": "windows",
+  screen: "screener", scanner: "screener", scan: "screener",
+  "under-10": "cheap", under10: "cheap", penny: "cheap", "penny-stocks": "cheap", "cheap-stocks": "cheap", "cheap-growth": "cheap",
+  explosive: "exploder", explosives: "exploder", "explosive-stocks": "exploder", squeeze: "exploder", "short-squeeze": "exploder", breakout: "exploder",
+  spike: "spikes", volume: "spikes", "volume-spikes": "spikes",
+  patterns: "setups", pattern: "setups", "chart-patterns": "setups", setup: "setups",
+  "strongest-tenth": "plays", strongest: "plays", momentum: "plays", "top-ranked": "plays",
+  pick: "picks", "picks-score": "picks",
+  option: "options", "options-flow": "options", flow: "options", "unusual-options": "options", chain: "options", "options-chain": "options",
+  politicians: "congress", "congress-trades": "congress", "politicians-trades": "congress", house: "congress", senate: "congress",
+  news: "events", headlines: "events",
+  "kalshi-board": "kalshi", "polymarket-board": "polymarket", poly: "polymarket", pm: "polymarket",
+  both: "bets", "both-exchanges": "bets", compare: "bets", arbitrage: "bets", "kalshi-vs-polymarket": "bets",
+  temperature: "weather", "weather-bets": "weather",
+  elections: "politics", election: "politics", "politics-bets": "politics",
+  football: "nfl", "nfl-props": "props", "player-props": "props", prop: "props",
+  "other-sports": "sports", nba: "sports", nhl: "sports", soccer: "sports",
+  economy: "econ", calendar: "econ", "economic-calendar": "econ", fed: "econ",
+  "macro-tests": "macro", rates: "macro", inflation: "macro",
+  holding: "holdings", "my-holdings": "holdings", mine: "holdings", watchlist: "holdings",
+  "model-portfolio": "portfolio",
+  "1k": "challenge", "1k-challenge": "challenge",
+  "what-works": "works", passed: "works", "what-passed": "works",
+  tests: "report", test: "report", verdicts: "report", register: "report", health: "report", "daily-check": "report",
+  "track-record": "record", collector: "record",
+  "how-the-model-works": "model", method: "model", scorecard: "model",
+  source: "sources", feeds: "sources", data: "sources",
+  changes: "changelog", "whats-new": "changelog", updates: "changelog", log: "changelog",
+};
+
+const key = (raw: string) => raw.trim().toLowerCase().replace(/[\s_.]+/g, "-").replace(/^-+|-+$/g, "");
+
+/** Edit distance, for "did you mean". */
+function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const was = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = was;
+    }
+  }
+  return row[b.length];
+}
+
+export type TabRoute = { kind: "page"; tab: Tab; aliased: boolean } | { kind: "none" } | { kind: "unknown"; asked: string; suggestions: Tab[] };
+
+/**
+ * What an address's ?tab= asks for. A real id opens its page; an alias opens the page it stands for (and the address
+ * is rewritten to the real id); nothing asked opens Today. Anything else is "unknown", with up to three pages it may
+ * have meant (closest spelling of an id, alias or page name first), so the palette can say "No page called X".
+ */
+export function resolveTab(raw: string | null | undefined): TabRoute {
+  if (raw == null || !raw.trim()) return { kind: "none" };
+  if (isTab(raw)) return { kind: "page", tab: raw, aliased: false };
+  const k = key(raw);
+  if (!k) return { kind: "none" };
+  if (isTab(k)) return { kind: "page", tab: k, aliased: true };
+  const alias = TAB_ALIASES[k];
+  if (alias) return { kind: "page", tab: alias, aliased: true };
+  // Names of pages (now and before) read as ids: "stock-prices", "politicians-trades".
+  for (const item of NAV_ITEMS) for (const name of [item.label, ...(item.was ?? [])]) if (key(name.replace(/['’$]/g, "")) === k) return { kind: "page", tab: item.id, aliased: true };
+  return { kind: "unknown", asked: raw.trim().slice(0, 60), suggestions: suggestTabs(k) };
+}
+
+/** Up to `n` pages a mistyped id may have meant, nearest first. */
+export function suggestTabs(raw: string, n = 3): Tab[] {
+  const k = key(raw);
+  const scored = new Map<Tab, number>();
+  const offer = (tab: Tab, name: string) => {
+    const nk = key(name);
+    let d = distance(k, nk) / Math.max(nk.length, k.length, 1);
+    if (nk.startsWith(k) || k.startsWith(nk)) d = Math.min(d, 0.2);
+    else if (nk.includes(k) || k.includes(nk)) d = Math.min(d, 0.3);
+    if (d < (scored.get(tab) ?? Infinity)) scored.set(tab, d);
+  };
+  for (const item of NAV_ITEMS) {
+    offer(item.id, item.id);
+    offer(item.id, item.label);
+    for (const w of item.was ?? []) offer(item.id, w);
+  }
+  for (const [alias, tab] of Object.entries(TAB_ALIASES)) offer(tab, alias);
+  return [...scored.entries()].filter(([, d]) => d <= 0.5).sort((a, b) => a[1] - b[1]).slice(0, n).map(([t]) => t);
+}
+
+/**
+ * Pages to list under "Recent" in the menu: the newest first, without the open page, pinned pages or any page already
+ * on screen in an open group, at most `max`. (Round 4: the list repeated "Today's board" and "Options" right above
+ * where they already showed.)
+ */
+export function recentToShow(recent: readonly string[], opts: { current: string; pinned: readonly string[]; visible: readonly string[]; max?: number }): string[] {
+  const hide = new Set([opts.current, ...opts.pinned, ...opts.visible]);
+  const out: string[] = [];
+  for (const id of recent) if (!hide.has(id) && !out.includes(id) && isTab(id)) out.push(id);
+  return out.slice(0, opts.max ?? 4);
+}

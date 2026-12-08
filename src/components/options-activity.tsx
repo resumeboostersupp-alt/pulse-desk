@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fmtSignedPct } from "@/components/ui/format";
 import { takeOptionsFocus } from "@/lib/options-focus";
 import { nyTime } from "@/lib/feed-freshness";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,7 +11,7 @@ import { Fold } from "@/components/ui/fold";
 
 const int = (x: number) => Math.round(x).toLocaleString("en-US");
 const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.isFinite(x) ? "n/a" : `${(x * 100).toFixed(digits)}%`);
-const signed = (x: number | null) => (x == null || !Number.isFinite(x) ? "n/a" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(2)}%`);
+const signed = (x: number | null) => (x == null || !Number.isFinite(x) ? "n/a" : fmtSignedPct(x, 2));
 // New York time, labelled ET (feed audit 2026-12-05: the clock was the browser's own, unlabelled).
 const when = (iso: string) => nyTime(Date.parse(iso));
 

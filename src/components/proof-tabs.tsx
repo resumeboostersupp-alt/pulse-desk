@@ -1,6 +1,7 @@
 // The "proof" tab group's upgrade (2026-12-07): the answer lines and small panels added to Economy, Macro tests,
 // Holdings, What works, the $1K challenge, Model and Tests. The words and rankings come from src/lib/proof-tabs.ts
 // (tested); a direction is shown only where a registered test passed (AnswerLine enforces it). Display only.
+import { TestLink } from "@/components/ui/site-link";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { AnswerLine } from "@/components/ui/answer-line";
@@ -23,7 +24,7 @@ function useMinute(): number {
 /** "Dec 7, 5:33 PM EST" in the visitor's zone; "–" when missing. */
 export function whenWords(iso: string | number | null | undefined): string {
   const t = typeof iso === "number" ? iso : iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "–";
+  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "–";
 }
 /** "Dec 4, 2026" for a YYYY-MM-DD day; "–" when missing. */
 const dayWords = (day: string | null | undefined) => {
@@ -83,7 +84,7 @@ export function EconLead({ events }: { events: GlanceEvent[] | null }) {
                         "–"
                       )}
                     </td>
-                    <td className="py-1.5 text-right font-mono text-xs">{r.volume > 0 ? Math.round(r.volume).toLocaleString() : "–"}</td>
+                    <td className="py-1.5 text-right font-mono text-xs">{r.volume > 0 ? Math.round(r.volume).toLocaleString("en-US") : "–"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -146,7 +147,7 @@ export function HoldingAdd({ board, held, onAdd }: { board: AddMarket[]; held: s
                     <span className="min-w-0 truncate">
                       <span className="font-mono font-medium">{m.symbol}</span> <span className="text-muted">{m.name}</span>
                     </span>
-                    <span className="shrink-0 font-mono text-xs text-muted">{m.price > 0 ? m.price.toLocaleString(undefined, { maximumFractionDigits: m.price < 20 ? 4 : 2 }) : "–"}</span>
+                    <span className="shrink-0 font-mono text-xs text-muted">{m.price > 0 ? m.price.toLocaleString("en-US", { maximumFractionDigits: m.price < 20 ? 4 : 2 }) : "–"}</span>
                   </button>
                 </li>
               ))}
@@ -291,7 +292,7 @@ export function RegisterLead({ forModel = false, given }: { forModel?: boolean; 
           <ul className="mt-1 list-disc space-y-0.5 pl-4">
             {passed.slice(0, SHOW).map((t) => (
               <li key={t.id}>
-                {t.name ?? t.claim.replace(/\.$/, "")} <span className="font-mono">({t.date || "–"})</span>
+                <TestLink id={t.id}>{t.name ?? t.claim.replace(/\.$/, "")}</TestLink> <span className="font-mono">({t.date || "–"})</span>
               </li>
             ))}
           </ul>

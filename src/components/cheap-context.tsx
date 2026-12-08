@@ -190,7 +190,7 @@ export function LeanCell({ symbol, kit }: { symbol: string; kit: ContextKit }) {
   const l = kit.view?.rows[symbol]?.lean ?? null;
   if (!l) return <span className="text-xs text-muted">–</span>;
   return (
-    <span className="text-xs text-muted" title={`${OPTIONS_LEAN_LABEL}. ${l.calls.toLocaleString()} calls, ${l.puts.toLocaleString()} puts on ${l.day}.`}>
+    <span className="text-xs text-muted" title={`${OPTIONS_LEAN_LABEL}. ${l.calls.toLocaleString("en-US")} calls, ${l.puts.toLocaleString("en-US")} puts on ${l.day}.`}>
       {LEAN_WORDS[l.lean]}
       {l.callShare != null && l.lean !== "thin" ? ` (${share(l.callShare)} calls)` : ""}
     </span>
@@ -206,7 +206,7 @@ export function UnusualOptionsMark({ flag }: { flag: RunningFlag | undefined }) 
       type="button"
       onClick={() => openOptionsRow(flag!.symbol)}
       className="ml-1 inline-block align-middle"
-      title={`Unusual option volume on ${flag!.day}: ${o.contracts.toLocaleString()} contracts${o.multiple != null ? `, ${o.multiple.toFixed(1)}× its own usual` : ""}${o.callShare != null ? `, ${share(o.callShare)} calls` : ""} (the Options tab's rule). Not used by this list's rule. Opens the Options tab at this stock's row.`}
+      title={`Unusual option volume on ${flag!.day}: ${o.contracts.toLocaleString("en-US")} contracts${o.multiple != null ? `, ${o.multiple.toFixed(1)}× its own usual` : ""}${o.callShare != null ? `, ${share(o.callShare)} calls` : ""} (the Options tab's rule). Not used by this list's rule. Opens the Options tab at this stock's row.`}
     >
       <Pill tone="muted">options busy ›</Pill>
     </button>

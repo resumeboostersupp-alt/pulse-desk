@@ -9,7 +9,7 @@ import { fmtSignedPct } from "@/components/ui/format";
 
 const DASH = "–";
 const signed = (x: number | null, digits = 1) => fmtSignedPct(x, digits, DASH);
-const price = (x: number | null) => (x == null || !Number.isFinite(x) ? DASH : x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const price = (x: number | null) => (x == null || !Number.isFinite(x) ? DASH : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const times = (z: number | null) => (z == null || !Number.isFinite(z) ? DASH : `${z >= 0 ? "+" : "−"}${Math.abs(z).toFixed(1)}×`);
 const tone = (x: number | null) => (x == null || !Number.isFinite(x) ? "text-muted" : x >= 0 ? "text-up" : "text-down");
 
@@ -72,7 +72,7 @@ export function ScreenHistory() {
         {whole && whole.day && (
           <Fold
             summary={`Whole scan for ${whole.day}`}
-            hint={whole.scanned > whole.rows.length ? `the ${whole.rows.length} biggest moves of ${whole.scanned.toLocaleString()} stocks measured` : `${whole.rows.length.toLocaleString()} stocks measured`}
+            hint={whole.scanned > whole.rows.length ? `the ${whole.rows.length} biggest moves of ${whole.scanned.toLocaleString("en-US")} stocks measured` : `${whole.rows.length.toLocaleString("en-US")} stocks measured`}
             inset
           >
             <p className="mb-2 text-xs text-muted">

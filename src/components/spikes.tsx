@@ -78,7 +78,7 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
           {Number.isFinite(item.z) ? `${Math.abs(item.z).toFixed(1)} times its usual daily move, and it ${where}.` : `It ${where}.`}
           {week && month
             ? large
-              ? ` Among large stocks, of ${week.n.toLocaleString()} ${up ? "jumps" : "drops"} like this, ${share(week.rate)} still held at least half the move a week later and ${share(month.rate)} a month later.`
+              ? ` Among large stocks, of ${week.n.toLocaleString("en-US")} ${up ? "jumps" : "drops"} like this, ${share(week.rate)} still held at least half the move a week later and ${share(month.rate)} a month later.`
               : " A smaller company: the history rates (large stocks only) do not describe it."
             : ""}
         </p>
@@ -174,7 +174,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
               <>No stock met both tests (a move of {SPIKE_MOVE}× its usual on {SPIKE_VOLUME}× its usual volume) at the {result.day} close.</>
             )
           }
-          source={`The daily scan of ${result.scanned != null ? result.scanned.toLocaleString() : "–"} US stocks (Yahoo daily volume); history test on ${volumeResults.names} large stocks, ${volumeResults.from} to ${volumeResults.to}`}
+          source={`The daily scan of ${result.scanned != null ? result.scanned.toLocaleString("en-US") : "–"} US stocks (Yahoo daily volume); history test on ${volumeResults.names} large stocks, ${volumeResults.from} to ${volumeResults.to}`}
           asOf={`the ${result.day} close`}
         />
       )}
@@ -183,7 +183,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
           <h2 className="text-sm font-medium">Heavy-volume days{result?.day ? `, ${result.day} session` : ""}</h2>
           <p className="text-xs text-muted">
             Stocks that moved at least {SPIKE_MOVE} times their usual daily amount on at least {SPIKE_VOLUME} times their usual volume.
-            {result?.day ? ` ${allRows.length} found among the ${result.checked} biggest movers of the ${result.scanned != null ? `${result.scanned.toLocaleString()} ` : ""}stocks scanned. Heaviest volume first.` : ""}
+            {result?.day ? ` ${allRows.length} found among the ${result.checked} biggest movers of the ${result.scanned != null ? `${result.scanned.toLocaleString("en-US")} ` : ""}stocks scanned. Heaviest volume first.` : ""}
           </p>
         </div>
         {allRows.length > 0 && (
@@ -284,7 +284,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
                       {kind.label}
                       <span className="block text-[11px] text-muted">{kind.blurb}</span>
                     </td>
-                    <td className="px-2 py-2">{(week.first.n + week.second.n).toLocaleString()}</td>
+                    <td className="px-2 py-2">{(week.first.n + week.second.n).toLocaleString("en-US")}</td>
                     <td className="px-2 py-2">{keptText(kind.id, 5)}</td>
                     <td className="px-2 py-2">{keptText(kind.id, 20)}</td>
                     <td className="px-2 py-2">{signed(week.first.mean, 2)}, {signed(week.second.mean, 2)}</td>

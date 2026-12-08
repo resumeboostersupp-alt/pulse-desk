@@ -200,7 +200,7 @@ function WhatChanged({ now, data, snaps, current, minutesOpen }: { now: number; 
     const wm = windowMoves(snaps, current, now, win, 8);
     const moves: TimelineItem[] = wm.moves.map((m) => ({ at: now, kind: "move", symbol: m.id, text: `${m.id} ${p2(m.move)} ${wm.full ? `in ${win} min` : `since ${etTime(wm.since ?? now)} ET`} (${price(m.from)} → ${price(m.to)})`, tone: m.move > 0 ? "up" : "down" }));
     const halts: TimelineItem[] = (data?.halts ?? []).map((h) => ({ at: Date.parse(h.at), kind: "halt", symbol: h.symbol, text: `${h.symbol} halted: ${h.words}${h.resumed ? " · restart posted" : ""}`, tone: "down" }));
-    const flow: TimelineItem[] = (data?.flow?.calls ?? []).map((c) => ({ at: Date.parse(c.readAt), kind: "flow", symbol: c.symbol, text: `${c.symbol} ${c.strike} call ${c.expiry} · ${usd(c.premium)} · ${c.volume.toLocaleString()} traded vs ${c.openInterest == null ? "–" : c.openInterest.toLocaleString()} open · ${c.flags.join(", ")}`, tone: "up" }));
+    const flow: TimelineItem[] = (data?.flow?.calls ?? []).map((c) => ({ at: Date.parse(c.readAt), kind: "flow", symbol: c.symbol, text: `${c.symbol} ${c.strike} call ${c.expiry} · ${usd(c.premium)} · ${c.volume.toLocaleString("en-US")} traded vs ${c.openInterest == null ? "–" : c.openInterest.toLocaleString("en-US")} open · ${c.flags.join(", ")}`, tone: "up" }));
     const releases: TimelineItem[] = idx
       ? catalystsFor({ from: idx.day, rec: null, macro: idx.releases, days: 0 })
           .filter((c) => c.scope === "macro")

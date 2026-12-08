@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { testAnchor } from "@/lib/palette";
 import { ModelCards } from "@/components/picks-models";
 import { ModelScorecard } from "@/components/model-scorecard";
 import { useServerFn } from "@tanstack/react-start";
@@ -642,8 +643,9 @@ function TestsSection({ register, onRetry }: { register: Loaded<RegisteredTest[]
  */
 function TestFold({ id, summary, children }: { id: string; summary: ReactNode; children: ReactNode }) {
   const [opened, setOpened] = useState(false);
+  // Round 4: each test has an address (#test-<id>), so a test named anywhere on the site links straight to it.
   return (
-    <Fold summary={summary} onToggle={(open) => open && setOpened(true)}>
+    <Fold id={testAnchor(id)} summary={summary} onToggle={(open) => open && setOpened(true)}>
       {children}
       <TestDetailView id={id} open={opened} />
     </Fold>
@@ -912,7 +914,7 @@ function Connections() {
       <p className="text-sm">
         <span className="font-medium">{c.ok} of {c.total} sources connected.</span>{" "}
         <span className="text-muted">
-          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour; an older copy is shown at once while a new check runs, so reload in a minute for it. {report.fresh ? "These answers were asked for just now." : "These answers were read back from the last check, not asked again for this page."}
+          {c.down + c.refusing + c.coolingOff} not answering or refusing, {c.needsKey} waiting for a free key, {c.notProbed} not tested. Checked <span suppressHydrationWarning>{new Date(report.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>; each source is asked once and the answer kept for half an hour; an older copy is shown at once while a new check runs, so reload in a minute for it. {report.fresh ? "These answers were asked for just now." : "These answers were read back from the last check, not asked again for this page."}
         </span>
       </p>
       {trouble.length > 0 && (

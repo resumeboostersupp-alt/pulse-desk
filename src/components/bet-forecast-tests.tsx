@@ -70,14 +70,14 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
       <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 px-4 py-3 text-sm [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="fold-chev text-muted">›</span>
         <span className="min-w-0 flex-1">
-        <span className="font-medium">Can anything predict these bets better than the price?</span> <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Nine tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString()} settled bets: nothing beat the price. What outside sources say is now being tracked forward at real asking prices.`}</span>
+        <span className="font-medium">Can anything predict these bets better than the price?</span> <span className="text-muted">{anyPass ? "One pattern held; it is a forecast, not yet a way to make money." : `Nine tests, the largest on ${(accuracy.polymarket.bets + accuracy.kalshi.bets).toLocaleString("en-US")} settled bets: nothing beat the price. What outside sources say is now being tracked forward at real asking prices.`}</span>
         </span>
       </summary>
       <div className="space-y-4 border-t border-border px-4 py-3 text-sm">
         <div>
           <p className="font-medium">1. Three corrections to the price, learned on earlier bets and judged on later ones: none passed</p>
           <p className="mt-1 text-muted">
-            {poly.bets.toLocaleString()} settled Polymarket bets in {poly.questions} questions, each priced a day before it closed. A correction had to beat the price by two standard errors in both later periods. The best, moving every price toward 50, was better in both but not by enough ({best ? `${Math.abs(best.check.t).toFixed(1)} and ${Math.abs(best.test.t).toFixed(1)}` : "—"} standard errors). Fixing each price band by what came true in it, and adding how much was traded, did no better.
+            {poly.bets.toLocaleString("en-US")} settled Polymarket bets in {poly.questions} questions, each priced a day before it closed. A correction had to beat the price by two standard errors in both later periods. The best, moving every price toward 50, was better in both but not by enough ({best ? `${Math.abs(best.check.t).toFixed(1)} and ${Math.abs(best.test.t).toFixed(1)}` : "—"} standard errors). Fixing each price band by what came true in it, and adding how much was traded, did no better.
           </p>
         </div>
         <Bands bands={poly.bands} caption={`First sample: how often bets came true against their price, all ${poly.bets} bets`} />
@@ -87,7 +87,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
         </p>
 
         <div>
-          <p className="font-medium">2. The shrink toward 50, frozen and tried on {shrinkResults.bets.toLocaleString()} bets it was not learned from: did not pass</p>
+          <p className="font-medium">2. The shrink toward 50, frozen and tried on {shrinkResults.bets.toLocaleString("en-US")} bets it was not learned from: did not pass</p>
           <p className="mt-1 text-muted">
             The correction's two numbers were fixed before these bets were read ({shrinkResults.from} to {shrinkResults.to}, scheduled closes only). It beat the price by {Math.abs(shrinkResults.first.t).toFixed(1)} and {Math.abs(shrinkResults.second.t).toFixed(1)} standard errors in the two halves, which is nothing. The lean at the top did not repeat: bets priced 90 or more came true every time.
           </p>
@@ -124,7 +124,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
         <div>
           <p className="font-medium">4. Using the rest of the question: {fieldCoherence.pass ? "scaling the outcomes to add to 100 beat the raw price" : fieldCoherence.enough ? "did not beat the price" : "too few questions to read"}</p>
           <p className="mt-1 text-muted">
-            Where only one outcome can win, the chances must add to 100. On {fieldCoherence.events} settled one-winner questions ({fieldCoherence.outcomes.toLocaleString()} outcomes, {fieldCoherence.from} to {fieldCoherence.to}), each outcome's price a day before the winner was settled was divided by what the question's prices added to. That beat the raw prices by {Math.abs(fieldCoherence.first.t).toFixed(1)} and {Math.abs(fieldCoherence.second.t).toFixed(1)} standard errors in the two halves, where two were needed in both. The reason is plain in the data: the prices already added to {(fieldCoherence.avgSum * 100).toFixed(1)} on average, and {fieldCoherence.near} of the {fieldCoherence.events} were within 3 of 100. The crowd keeps its own prices consistent, so there is nothing left to correct.
+            Where only one outcome can win, the chances must add to 100. On {fieldCoherence.events} settled one-winner questions ({fieldCoherence.outcomes.toLocaleString("en-US")} outcomes, {fieldCoherence.from} to {fieldCoherence.to}), each outcome's price a day before the winner was settled was divided by what the question's prices added to. That beat the raw prices by {Math.abs(fieldCoherence.first.t).toFixed(1)} and {Math.abs(fieldCoherence.second.t).toFixed(1)} standard errors in the two halves, where two were needed in both. The reason is plain in the data: the prices already added to {(fieldCoherence.avgSum * 100).toFixed(1)} on average, and {fieldCoherence.near} of the {fieldCoherence.events} were within 3 of 100. The crowd keeps its own prices consistent, so there is nothing left to correct.
           </p>
         </div>
 
@@ -133,7 +133,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
           <p className="mt-1 text-muted">The largest test here, and the only one whose bets were chosen without regard to how heavily they ended up trading. It answers two things: how accurate the price has been, and whether this site should ever show a different chance from the exchange's.</p>
           {cheapAudit.n >= 500 && (
             <p className="mt-1 text-muted">
-              It also settles test 3. The three earlier samples each took the most heavily traded bets of a day, and a long shot that comes true is traded heavily at the end, so they were leaning on the result. Chosen without that, {cheapAudit.n.toLocaleString()} Polymarket "yes" bets priced under 20 were priced {pct(cheapAudit.said)} on average and {pct(cheapAudit.came)} came true: {cheapAudit.came > cheapAudit.said ? "still more often than priced." : "no more often than priced. The cheap-yes lean was produced by how the bets were chosen, not by the market."}
+              It also settles test 3. The three earlier samples each took the most heavily traded bets of a day, and a long shot that comes true is traded heavily at the end, so they were leaning on the result. Chosen without that, {cheapAudit.n.toLocaleString("en-US")} Polymarket "yes" bets priced under 20 were priced {pct(cheapAudit.said)} on average and {pct(cheapAudit.came)} came true: {cheapAudit.came > cheapAudit.said ? "still more often than priced." : "no more often than priced. The cheap-yes lean was produced by how the bets were chosen, not by the market."}
             </p>
           )}
           <div className="mt-2">
@@ -144,7 +144,7 @@ export function BetForecastTests({ record }: { record: BetRecord | null }) {
         <div>
           <p className="font-medium">6. Kalshi's own trade history: cheap "yes" and resting "no" orders on favourites: neither held up</p>
           <p className="mt-1 text-muted">
-            {kalshiFills.archive.tradeRows.toLocaleString()} recorded Kalshi trades to {kalshiFills.archive.lastTrade.slice(0, 10)}, on daily weather, coin and economic-release questions, each fill at least a day before the close. "Yes" bought at 2 to 15 cents did not come true less often than its price in a way that held up: before May 2025 it came true more often, by {((kalshiFills.armA.halves.pre.mean ?? 0) * 100).toFixed(1)} cents a contract ({kalshiFills.armA.halves.pre.events.toLocaleString()} questions); after, slightly less often, but within chance ({Math.abs(kalshiFills.armA.halves.post.t ?? 0).toFixed(1)} standard errors).
+            {kalshiFills.archive.tradeRows.toLocaleString("en-US")} recorded Kalshi trades to {kalshiFills.archive.lastTrade.slice(0, 10)}, on daily weather, coin and economic-release questions, each fill at least a day before the close. "Yes" bought at 2 to 15 cents did not come true less often than its price in a way that held up: before May 2025 it came true more often, by {((kalshiFills.armA.halves.pre.mean ?? 0) * 100).toFixed(1)} cents a contract ({kalshiFills.armA.halves.pre.events.toLocaleString("en-US")} questions); after, slightly less often, but within chance ({Math.abs(kalshiFills.armA.halves.post.t ?? 0).toFixed(1)} standard errors).
           </p>
           <p className="mt-1 text-muted">
             A resting "no" order filled at 85 to 98 cents lost {Math.abs((kalshiFills.armB.fullFee.pre.mean ?? 0) * 100).toFixed(1)} cents per dollar after fees before May 2025, and made {((kalshiFills.armB.fullFee.post.mean ?? 0) * 100).toFixed(1)} cents per dollar from May to November 2025, but not steadily: the first half of that stretch did not clear the bar. By the rule written down beforehand that is a fail, so this site does not claim resting orders on favourites pay. A newcomer's order also waits behind the ones in this record, and one wrong favourite at 91 cents wipes out about ten wins. The trades are a third party's collection, not checked against the exchange.

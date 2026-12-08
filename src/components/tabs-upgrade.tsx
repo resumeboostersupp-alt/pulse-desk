@@ -3,7 +3,7 @@ import { failedFeedLine, readSavedView, type FeedFailures, type SortDir } from "
 
 // Shared pieces of the tabs upgrade (2026-12-07): the "this did not load" note, saved list views and sort chips.
 
-const clock = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 /** A note above a page whose feed failed, with a button that reads it again. Nothing when every feed answered. */
 export function FeedFailedNote({ failures, feeds, onRetry }: { failures: FeedFailures; feeds: ReadonlyArray<readonly [string, string]>; onRetry: (key: string) => void }) {

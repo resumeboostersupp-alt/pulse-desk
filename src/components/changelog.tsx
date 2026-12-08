@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { WANT_EVENT } from "@/lib/go-event";
+import { changeAnchor } from "@/lib/palette";
 import { CHANGELOG, type ChangeKind } from "@/lib/changelog";
 import { changelogDays } from "@/lib/proof-tabs";
 
@@ -17,6 +19,21 @@ export function ChangelogPage() {
   const [only, setOnly] = useState<ChangeKind | "all">("all");
   const [find, setFind] = useState("");
   const [limit, setLimit] = useState(SHOWN);
+  // Round 4: a link to an older entry (from the search) shows enough of the list to include it.
+  useEffect(() => {
+    const want = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id !== "string" || !id.startsWith("log-")) return;
+      const at = CHANGELOG.findIndex((r) => changeAnchor(r.date, r.title) === id);
+      if (at >= 0) {
+        setFind("");
+        setOnly("all");
+        setLimit((l) => Math.max(l, at + 1));
+      }
+    };
+    window.addEventListener(WANT_EVENT, want);
+    return () => window.removeEventListener(WANT_EVENT, want);
+  }, []);
   const kinds = Object.keys(KIND) as ChangeKind[];
   const all = useMemo(() => changelogDays(CHANGELOG, find, only), [find, only]);
   const changes = all.reduce((n, d) => n + d.changes, 0);
@@ -60,7 +77,7 @@ export function ChangelogPage() {
           ))}
         </div>
         <p className="mt-2 text-xs text-muted">
-          {changes.toLocaleString()} change{changes === 1 ? "" : "s"} in {updates.toLocaleString()} update{updates === 1 ? "" : "s"} over {all.length} day{all.length === 1 ? "" : "s"}{find.trim() || only !== "all" ? " match" : ""}; showing the newest {Math.min(limit, updates)}.
+          {changes.toLocaleString("en-US")} change{changes === 1 ? "" : "s"} in {updates.toLocaleString("en-US")} update{updates === 1 ? "" : "s"} over {all.length} day{all.length === 1 ? "" : "s"}{find.trim() || only !== "all" ? " match" : ""}; showing the newest {Math.min(limit, updates)}.
         </p>
       </section>
       {!all.length && (
@@ -73,7 +90,7 @@ export function ChangelogPage() {
         <div key={day.date} className="space-y-2">
           <h2 className="px-1 font-mono text-xs text-muted">{day.date} · {all.find((d) => d.date === day.date)?.releases.length ?? day.releases.length} update{(all.find((d) => d.date === day.date)?.releases.length ?? 0) === 1 ? "" : "s"}, {day.changes} change{day.changes === 1 ? "" : "s"}</h2>
           {day.releases.map((release) => (
-            <section key={`${release.date}-${release.title}`} className="rounded-xl border border-border bg-surface">
+            <section key={`${release.date}-${release.title}`} id={changeAnchor(release.date, release.title)} className="scroll-mt-28 rounded-xl border border-border bg-surface">
               <div className="border-b border-border px-4 py-3">
                 <h3 className="text-sm font-medium">{release.title}</h3>
               </div>

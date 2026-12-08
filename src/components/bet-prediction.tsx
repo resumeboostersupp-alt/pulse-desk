@@ -79,7 +79,7 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
     case "audit":
       return (
         <li>
-          <span className="text-fg">How accurate this price has been.</span> Of {e.band.n.toLocaleString()} settled {venue} bets whose "yes" was priced {Math.round(e.band.from * 100)} to {Math.round(e.band.to * 100)} a day ahead ({e.from} to {e.to}), {(e.band.came * 100).toFixed(1)}% came true against {(e.band.said * 100).toFixed(1)}% priced.{" "}
+          <span className="text-fg">How accurate this price has been.</span> Of {e.band.n.toLocaleString("en-US")} settled {venue} bets whose "yes" was priced {Math.round(e.band.from * 100)} to {Math.round(e.band.to * 100)} a day ahead ({e.from} to {e.to}), {(e.band.came * 100).toFixed(1)}% came true against {(e.band.said * 100).toFixed(1)}% priced.{" "}
           {e.corrected != null ? `A correction learned on earlier bets beat the price on later ones, so the figure above is the corrected chance, ${pts(e.corrected)}, and not the exchange's ${pts(p.price)}.` : e.wide ? "That gap is wider than chance for this row, but no correction built on it beat the price on later bets, so the price is not adjusted." : "That is within what chance allows, so the price is not adjusted."}
         </li>
       );
@@ -92,7 +92,7 @@ function Line({ e, p, detail }: { e: Evidence; p: Predicted; detail: BetDetail }
             : e.state === "unread"
               ? "The record could not be read just now; it will be asked for again when another question is opened."
               : e.state === "enough"
-                ? `Of ${e.band.n.toLocaleString()} ${venue} predictions this site wrote down at ${Math.round(e.band.from * 100)} to ${Math.round(e.band.to * 100)} in 100 and has since seen settle, ${(e.band.right * 100).toFixed(0)}% came true, against ${(e.band.said * 100).toFixed(0)}% predicted.`
+                ? `Of ${e.band.n.toLocaleString("en-US")} ${venue} predictions this site wrote down at ${Math.round(e.band.from * 100)} to ${Math.round(e.band.to * 100)} in 100 and has since seen settle, ${(e.band.right * 100).toFixed(0)}% came true, against ${(e.band.said * 100).toFixed(0)}% predicted.`
                 : `Too few ${venue} predictions at this level have settled since the record began${e.since ? ` on ${e.since}` : ""} to say how often they come true${e.band ? ` (${e.band.n} so far)` : ""}.`}
         </li>
       );

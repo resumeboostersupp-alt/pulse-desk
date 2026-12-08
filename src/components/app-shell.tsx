@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BarChart3, Briefcase, Coins, Home, Landmark, ShieldCheck, Trophy, type LucideIcon } from "lucide-react";
 import { agoShort, marketClock } from "@/components/ui/format";
-import { feedChip, type ChipTone, type HealthBody } from "@/lib/feed-chip";
+import { CHIP_HELP, feedChip, feedLineWords, sourceRowFor, type ChipTone, type HealthBody } from "@/lib/feed-chip";
+import { FEED_SOURCES } from "@/lib/feed-sources";
+import { SiteLink } from "@/components/ui/site-link";
+import { sourceAnchor } from "@/lib/palette";
 
 /**
  * The app shell's pieces (UI/UX round 3, 2026-12-07: "look like an enterprise grade platform"): the header's status
@@ -81,6 +84,12 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
     };
   }, [open]);
   const loaded = health.length >= feedTotal;
+  // The Sources page's row names, read the first time the list opens, so each late feed links to its source's row.
+  const [rows, setRows] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open || rows.length) return;
+    void import("@/lib/sources").then((m) => setRows(m.SOURCES_USED.flatMap((g) => g.sources.map((x) => x.name)))).catch(() => {});
+  }, [open, rows.length]);
   return (
     <div className="hidden items-center gap-2 lg:flex" suppressHydrationWarning>
       <span className="status-chip" title={`${clock.label}. ${clock.detail}. New York time, exchange holidays and half days included.`} suppressHydrationWarning>
@@ -88,7 +97,7 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
         <span className="font-medium text-fg">{clock.open ? "Open" : "Closed"}</span>
         <span className="hidden xl:inline">· {clock.detail}</span>
       </span>
-      <span className="status-chip" title={checkedAt ? `Feeds last read ${new Date(checkedAt).toLocaleTimeString()}` : "Feeds not read yet"} suppressHydrationWarning>
+      <span className="status-chip" title={checkedAt ? `Feeds last read ${new Date(checkedAt).toLocaleTimeString("en-US")}` : "Feeds not read yet"} suppressHydrationWarning>
         <span aria-hidden="true" className={`h-2 w-2 rounded-full ${streaming ? "bg-up motion-safe:animate-pulse" : checkedAt ? "bg-info" : "bg-muted"}`} />
         {streaming ? (
           <span>
@@ -106,16 +115,30 @@ export function HeaderStatus({ checkedAt, streaming, connecting, health, feedTot
           <span className={chip.tone === "down" ? "font-medium text-down" : chip.tone === "warn" ? "font-medium text-warn" : undefined}>{chip.label}</span>
         </button>
         {open && (
-          <div role="dialog" aria-label="Feed health" className="absolute right-0 top-[calc(100%+6px)] z-40 max-h-[60vh] w-80 overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 shadow-[var(--shadow-pop)]">
+          <div role="dialog" aria-label="Feed health" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)} className="absolute right-0 top-[calc(100%+6px)] z-40 max-h-[60vh] w-80 overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 shadow-[var(--shadow-pop)]">
             <p className="t-label mb-1">The site's feeds</p>
             <p className="mb-2 text-xs text-muted">{chip.title || "Reading the site's health check…"}</p>
+            {chip.tone !== "up" && <p className="mb-2 text-xs">{CHIP_HELP[chip.tone]}</p>}
             {chip.lines.length > 0 && (
-              <ul className="mb-3 space-y-1">
-                {chip.lines.map((line) => (
-                  <li key={line.text} className={`text-xs ${LINE[line.tone]}`}>
-                    {line.text}
-                  </li>
-                ))}
+              <ul className="mb-3 space-y-1.5">
+                {chip.lines.map((line) => {
+                  const w = feedLineWords(line, FEED_SOURCES);
+                  const row = sourceRowFor(w.source, rows);
+                  return (
+                    <li key={line.text} className={`text-xs ${LINE[line.tone]}`}>
+                      {line.key ? (
+                        <>
+                          <span className="font-medium">{w.source ?? "Feed"}</span> · {w.what}: {w.text}{" "}
+                          <SiteLink to={row ? { tab: "sources", anchor: sourceAnchor(row) } : { tab: "sources", anchor: "source-watch" }} className="whitespace-nowrap text-muted">
+                            {row ? "its Sources row" : "Sources"}
+                          </SiteLink>
+                        </>
+                      ) : (
+                        line.text
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             )}
             <p className="t-label mb-1">This page's start-up reads</p>

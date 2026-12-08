@@ -16,14 +16,14 @@ import { fmtSignedPct } from "@/components/ui/format";
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Kalshi and Polymarket" };
 const cents = (x: number) => `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`;
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
-const money = (x: number) => `$${Math.abs(x) >= 100 ? Math.round(x).toLocaleString() : x.toFixed(2)}`;
+const money = (x: number) => `$${Math.abs(x) >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(2)}`;
 const pct = (x: number) => fmtSignedPct(x, Math.abs(x) < 0.01 ? 2 : Math.abs(x) < 0.1 ? 1 : 0);
 const when = (iso: string | null) => {
   if (!iso) return "unknown";
   const t = Date.parse(iso.includes("T") || iso.endsWith("Z") ? iso : `${iso.replace(" ", "T")}Z`);
   return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso;
 };
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 const KIND: Record<LockedRow["kind"], { label: string; tone: PillTone; what: string }> = {
   deadline: { label: "Nested deadlines", tone: "accent", what: "The earlier deadline is priced above the later one, though it can only come true if the later one does." },
@@ -259,7 +259,7 @@ function DisagreePanel({ part, only }: { part: DisagreePart; only?: string }) {
           Only the sources the forward record admits, and only where the source's chance is for the same outcome and date as the exchange's question: bookmakers' lines, options and futures prices, PredictIt's quotes, Smarkets, and the Cleveland Fed's and the BLS's inflation figures on single-month questions. The Cleveland Fed's figure is a model and the BLS's is a published number, not markets; other models, weather forecasts and play-money sites are shown beside each question but never here. The gap must be 5 points or more after the exchange's fee at the source's latest reading.
         </p>
         <p className="mt-2 text-muted">
-          A source's verdict stays "filling in" until 100 of its questions have settled. Each figure was written down when it was read and is never changed; nothing is read anew on this page. {part.since ? `The record began ${part.since} and holds ${part.marks.toLocaleString()} readings.` : ""} The other exchange is not used here: a strictly matched question priced differently on the two is either a contradiction (in the part above) or set aside because its rules differ.
+          A source's verdict stays "filling in" until 100 of its questions have settled. Each figure was written down when it was read and is never changed; nothing is read anew on this page. {part.since ? `The record began ${part.since} and holds ${part.marks.toLocaleString("en-US")} readings.` : ""} The other exchange is not used here: a strictly matched question priced differently on the two is either a contradiction (in the part above) or set aside because its rules differ.
         </p>
       </Fold>
     </Panel>
@@ -318,7 +318,7 @@ function PastPanel({ part, only }: { part: PastPart; only?: string }) {
       </div>
       {rec.upsets.length > 0 && (
         <Fold summary={`The ${rec.upsets.length === 1 ? "upset" : `${rec.upsets.length} biggest upsets`} the record has seen settle`} hint="newest first" className="border-t border-border">
-          <p className="mb-2 text-muted">Read against the {rec.total.toLocaleString()} picks at {floor} or more: an upset is expected about once for every ten at 90, and less often the surer the price.</p>
+          <p className="mb-2 text-muted">Read against the {rec.total.toLocaleString("en-US")} picks at {floor} or more: an upset is expected about once for every ten at 90, and less often the surer the price.</p>
           <ul className="-mx-4 -mb-3 divide-y divide-border">
             {rec.upsets.map((u) => (
               <li key={`${u.venue}-${u.id}`} className="px-4 py-2.5 sm:px-5">
@@ -356,7 +356,7 @@ function PastPanel({ part, only }: { part: PastPart; only?: string }) {
                           <td className="py-1 pr-2">
                             {Math.round(b.from * 100)} to {Math.round(b.to * 100)}
                           </td>
-                          <td className="py-1 pr-2 text-right">{b.n.toLocaleString()}</td>
+                          <td className="py-1 pr-2 text-right">{b.n.toLocaleString("en-US")}</td>
                           <td className="py-1 pr-2 text-right">{pts(b.said)}</td>
                           <td className="py-1 text-right">{perHundred(b.came)}</td>
                         </tr>

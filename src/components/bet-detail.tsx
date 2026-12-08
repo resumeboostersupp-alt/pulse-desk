@@ -13,13 +13,13 @@ import { leaderOf } from "@/lib/bets";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const cents = (x: number | null) => (x == null || !Number.isFinite(x) ? "—" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}¢`);
-const count = (x: number) => (!Number.isFinite(x) ? "—" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `${(x / 1e3).toFixed(0)}K` : Math.floor(x).toLocaleString());
+const count = (x: number) => (!Number.isFinite(x) ? "—" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `${(x / 1e3).toFixed(0)}K` : Math.floor(x).toLocaleString("en-US"));
 
 /** When the quotes are from, in words: a clock time for a live answer, the stored list's own UTC time otherwise. */
 export function quotedAt(at: string, live: boolean): string {
   const t = Date.parse(live ? at : `${at.replace(" ", "T")}Z`);
   if (!at || !Number.isFinite(t)) return live ? "just now" : "the last refresh";
-  return live ? new Date(t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit" }) : storedWhen(at);
+  return live ? new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" }) : storedWhen(at);
 }
 
 /** A day's move in points of chance, coloured only when it is a point or more. */
@@ -43,7 +43,7 @@ function History({ points: all, label }: { points: Array<{ t: number; p: number 
   const xy = (pt: { t: number; p: number }) => `${(((pt.t - t0) / span) * w).toFixed(1)},${(h - ((pt.p - lo) / Math.max(0.0001, hi - lo)) * h).toFixed(1)}`;
   const first = points[0].p;
   const last = points.at(-1)!.p;
-  const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const day = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   return (
     <figure>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">

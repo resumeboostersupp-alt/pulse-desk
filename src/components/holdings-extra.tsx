@@ -1,4 +1,5 @@
 import { Fold } from "@/components/ui/fold";
+import { fmtSignedPct } from "@/components/ui/format";
 import { WideTable } from "@/components/ui/wide-table";
 import { useEffect, useMemo, useState } from "react";
 import { PriceAt } from "@/components/ui/price-at";
@@ -13,7 +14,7 @@ import { ReadAt } from "@/components/ui/read-at";
 type HoldingLike = { id: string; symbol: string; name: string; kind: string; paid: number };
 
 const price = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 0 }) : x >= 1 ? x.toFixed(2) : x.toPrecision(3));
-const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const pct = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? "–" : fmtSignedPct(x, d));
 const share = (x: number) => (Number.isFinite(x) ? `${Math.round(x * 100)}%` : "–");
 const tone = (x: number | null | undefined) => (x == null ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");
 const dayText = (d: string | null) => {

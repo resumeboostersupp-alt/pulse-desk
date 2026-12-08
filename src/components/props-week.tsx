@@ -33,7 +33,7 @@ const arrow = (d: Trend["dir"]) => (d === "up" ? "▲" : d === "down" ? "▼" : 
 const arrowTone = (d: Trend["dir"]) => (d === "up" ? "text-up" : d === "down" ? "text-down" : "text-muted");
 const kickoffText = (ms: number | string | null | undefined) => {
   const t = typeof ms === "string" ? Date.parse(ms) : ms;
-  return ok(t) ? new Date(t).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "–";
+  return ok(t) ? new Date(t).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "–";
 };
 
 type Row = BoardRow & { gameKey: string; gameLabel: string; when: string | null; ctx: RowContext };
@@ -331,7 +331,7 @@ export function PropsWeek({ board }: { board: PropBoard | null }) {
           <li>
             <span className="font-medium">Usage and matchup together ({AGREE_REGISTER_ID}): being recorded from week 14.</span>{" "}
             <span className="text-muted">
-              {payload?.agree ? `${payload.agree.units.toLocaleString()} lines written so far, ${payload.agree.agree.toLocaleString()} where the two agree, ${payload.agree.graded.toLocaleString()} settled.` : "Counts –."} Nothing is judged until 400 agreeing lines have settled.
+              {payload?.agree ? `${payload.agree.units.toLocaleString("en-US")} lines written so far, ${payload.agree.agree.toLocaleString("en-US")} where the two agree, ${payload.agree.graded.toLocaleString("en-US")} settled.` : "Counts –."} Nothing is judged until 400 agreeing lines have settled.
             </span>
           </li>
         </ul>

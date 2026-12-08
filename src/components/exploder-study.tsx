@@ -23,8 +23,8 @@ const pc = (x: number | null | undefined, digits = 1) => (x == null || !Number.i
 const signed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x > 0 ? "+" : ""}${(x * 100).toFixed(1)}%`);
 const times = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "n/a" : `${x.toFixed(1)}x`);
 const zed = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "none" : x.toFixed(1));
-const count = (x: number) => x.toLocaleString();
-const bigRise = (x: number) => `+${Math.round(x * 100).toLocaleString()}%`;
+const count = (x: number) => x.toLocaleString("en-US");
+const bigRise = (x: number) => `+${Math.round(x * 100).toLocaleString("en-US")}%`;
 const money = (x: number) => `$${x.toFixed(2)}`;
 
 /** Plain words for the low end (group 1) and high end (last group) of each condition. */
@@ -689,7 +689,7 @@ function Strongest() {
                   <Td mono>{s.date}</Td>
                   <Td right mono>{money(s.close)}</Td>
                   <Td right mono>{bigRise(s.maxRise)}</Td>
-                  <Td right mono>{`${s.ret60 > 0 ? "+" : ""}${(s.ret60 * 100).toLocaleString(undefined, { maximumFractionDigits: 0 })}%`}</Td>
+                  <Td right mono>{`${s.ret60 > 0 ? "+" : ""}${(s.ret60 * 100).toLocaleString("en-US", { maximumFractionDigits: 0 })}%`}</Td>
                   <Td right>
                     <span className="font-mono" title={hits.map((c) => plain(c)).join("; ")}>
                       {hits.length} of {confirmed.length}

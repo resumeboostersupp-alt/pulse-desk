@@ -84,7 +84,7 @@ export function NflPropsContext() {
         {view && !ctx && <p className="text-sm text-muted">No figures have been read yet.</p>}
         {ctx && !ctx.games.length && <p className="text-sm text-muted">No games left to play this week.</p>}
         {ctx?.games.map((g) => (
-          <Fold key={g.id} summary={`${g.away.team} at ${g.home.team}`} hint={g.kickoff ? new Date(g.kickoff).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "–"} inset>
+          <Fold key={g.id} summary={`${g.away.team} at ${g.home.team}`} hint={g.kickoff ? new Date(g.kickoff).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "–"} inset>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <SideTable s={g.away} />
               <SideTable s={g.home} />

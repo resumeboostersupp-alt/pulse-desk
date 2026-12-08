@@ -268,7 +268,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
       <div className="border-b border-border px-4 py-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-medium">Screen everything: will the price go up or down?</h2>
-          <span className="font-mono text-xs text-muted">showing {shown.length.toLocaleString()} of {rows.length.toLocaleString()} · scan close {snap.day ?? DASH}</span>
+          <span className="font-mono text-xs text-muted">showing {shown.length.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} · scan close {snap.day ?? DASH}</span>
         </div>
         <div className="mt-2" role="status">
           {/* The shared answer line: no direction is shown (no screen has passed a test for up or down), the badge
@@ -285,7 +285,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
         <div className="mt-2 flex gap-1.5 overflow-x-auto" role="group" aria-label="Kinds of instrument">
           {KINDS.map((k) => (
             <button key={k.id} type="button" aria-pressed={screen.kinds.includes(k.id)} onClick={() => toggleKind(k.id)} className={pill(screen.kinds.includes(k.id))} title={k.plain}>
-              {k.label} <span className="text-muted">{(kindCount[k.id] ?? 0).toLocaleString()}</span>
+              {k.label} <span className="text-muted">{(kindCount[k.id] ?? 0).toLocaleString("en-US")}</span>
             </button>
           ))}
         </div>
@@ -323,7 +323,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
               {[...new Set(FIELDS.map((f) => f.group))].map((g) => (
                 <optgroup key={g} label={g}>
                   {FIELDS.filter((f) => f.group === g).map((f) => (
-                    <option key={f.id} value={f.id} disabled={cover[f.id] === 0}>{f.label} ({cover[f.id].toLocaleString()} have it)</option>
+                    <option key={f.id} value={f.id} disabled={cover[f.id] === 0}>{f.label} ({cover[f.id].toLocaleString("en-US")} have it)</option>
                   ))}
                 </optgroup>
               ))}
@@ -358,7 +358,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
             {FIELDS.map((f) => (
               <label key={f.id} className={`inline-flex min-h-8 items-center gap-2 ${cover[f.id] === 0 ? "text-muted" : ""}`} title={f.missing ?? f.hover}>
                 <input type="checkbox" checked={cols.includes(f.id)} disabled={cover[f.id] === 0} onChange={() => setCols((c) => (c.includes(f.id) ? c.filter((x) => x !== f.id) : [...c, f.id]))} />
-                {f.label} <span className="text-muted">{cover[f.id] === 0 ? (f.missing ? "not stored" : "none today") : cover[f.id].toLocaleString()}</span>
+                {f.label} <span className="text-muted">{cover[f.id] === 0 ? (f.missing ? "not stored" : "none today") : cover[f.id].toLocaleString("en-US")}</span>
               </label>
             ))}
           </div>
@@ -367,7 +367,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
             <input aria-label="Name for this screen" placeholder="Name this screen" value={name} onChange={(e) => setName(e.target.value)} className={`${sel} w-40`} />
             <button type="button" disabled={!name.trim()} onClick={saveScreen} className="min-h-9 rounded-full border border-border px-3 disabled:opacity-50">Save screen</button>
             <button type="button" onClick={share} className="min-h-9 rounded-full border border-border px-3">{copied ? "Link copied" : "Copy a link to this screen"}</button>
-            <button type="button" disabled={!shown.length} onClick={() => download(`screen-${snap.day ?? "now"}.csv`, screenCsv(shown, colsShown, value))} className="min-h-9 rounded-full border border-primary/50 px-3 text-primary disabled:opacity-50">Download these {shown.length.toLocaleString()} (CSV)</button>
+            <button type="button" disabled={!shown.length} onClick={() => download(`screen-${snap.day ?? "now"}.csv`, screenCsv(shown, colsShown, value))} className="min-h-9 rounded-full border border-primary/50 px-3 text-primary disabled:opacity-50">Download these {shown.length.toLocaleString("en-US")} (CSV)</button>
           </div>
           <p className="mt-1 text-[11px] text-muted">The CSV holds the rows and columns shown, with stored figures only (the live price is not in it). Saving keeps the screen and who matched it today, so Screen history below can show what they did next.</p>
         </Fold>
@@ -463,7 +463,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
                   {res && (
                     <p className="mt-1 text-muted">
                       {res.priced
-                        ? `From the ${s.day ?? "saved"} close to the ${res.day ?? DASH} close: ${res.up} of ${res.priced} rose; average ${formatValue(res.avg, "pct")}${res.allN ? `, against ${formatValue(res.allAvg, "pct")} for all ${res.allN.toLocaleString()} scanned stocks` : ""}. Best ${res.best.map(([x, m]) => `${x} ${formatValue(m, "pct")}`).join(", ") || DASH}; worst ${res.worst.map(([x, m]) => `${x} ${formatValue(m, "pct")}`).join(", ") || DASH}. A raw record of one screen, not a test: it proves nothing either way.`
+                        ? `From the ${s.day ?? "saved"} close to the ${res.day ?? DASH} close: ${res.up} of ${res.priced} rose; average ${formatValue(res.avg, "pct")}${res.allN ? `, against ${formatValue(res.allAvg, "pct")} for all ${res.allN.toLocaleString("en-US")} scanned stocks` : ""}. Best ${res.best.map(([x, m]) => `${x} ${formatValue(m, "pct")}`).join(", ") || DASH}; worst ${res.worst.map(([x, m]) => `${x} ${formatValue(m, "pct")}`).join(", ") || DASH}. A raw record of one screen, not a test: it proves nothing either way.`
                         : `No stored close to compare yet (members need a scanned close on the saved day and a newer one${res.day && res.day === s.day ? "; no newer scan yet" : ""}). Coins, currencies, futures and stocks under $1B are not in the nightly scan.`}
                     </p>
                   )}
@@ -475,7 +475,7 @@ export function ScreenAll({ onOpen }: { onOpen: (row: SnapRow) => void }) {
         <Fold summary="Where the figures come from" hint={`snapshot ${time(snap.builtAt)}${ms != null ? `, loaded in ${(ms / 1000).toFixed(2)} s` : ""}`} className="mt-2" inset>
           <ul className="space-y-0.5 text-xs text-muted">
             {snap.sources.map((s, i) => (
-              <li key={i}><strong className="text-fg">{s.label}</strong>: {s.rows.toLocaleString()} rows{s.asOf ? `, as of ${s.asOf.length > 10 ? time(s.asOf) : s.asOf}` : ""}{s.note ? ` (${s.note})` : ""}.</li>
+              <li key={i}><strong className="text-fg">{s.label}</strong>: {s.rows.toLocaleString("en-US")} rows{s.asOf ? `, as of ${s.asOf.length > 10 ? time(s.asOf) : s.asOf}` : ""}{s.note ? ` (${s.note})` : ""}.</li>
             ))}
             {FIELDS.filter((f) => f.from === "none").map((f) => <li key={f.id}><strong className="text-fg">{f.label}</strong>: {DASH} ({f.missing})</li>)}
             <li>Signals leaning up or down, squeeze stage and new-share sales come from the site's Explosive and Under $10 lists, read on this page.</li>

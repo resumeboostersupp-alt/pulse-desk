@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadDailyHealthView, type DailyHealthView } from "@/lib/health-daily.functions";
 import { GROUP_TITLE, ageText, type DailyItem, type ItemGroup, type Level } from "@/lib/health-daily";
@@ -36,22 +36,74 @@ function useDailyHealth(): [DailyHealthView | undefined | "failed", () => void] 
 }
 
 /**
- * A small dot and word for the header. `onOpen` takes the reader to the Tests tab, where HealthPanel lists the items.
- * A result more than 30 hours old shows amber whatever it said: the daily job has missed a day.
+ * A small dot and word for the header. Round 4 (owner: "Info is still hard to find"): it opens a short list saying
+ * what the check found, in its own words, red first, with a link to the whole check on the Tests tab; "Needs a person"
+ * alone said nothing about what or where. A result more than 30 hours old shows amber whatever it said: the daily job
+ * has missed a day.
  */
 export function HealthDot({ onOpen, className = "" }: { onOpen?: () => void; className?: string }) {
   const [view] = useDailyHealth();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const shut = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("mousedown", shut);
+    window.addEventListener("keydown", shut);
+    return () => {
+      window.removeEventListener("mousedown", shut);
+      window.removeEventListener("keydown", shut);
+    };
+  }, [open]);
   const health = view && view !== "failed" ? view.health : null;
   const age = view && view !== "failed" ? view.ageHours : null;
   const stale = age == null || !(age <= 30);
   const level: Level | null = health && isLevel(health.level) ? (stale && health.level === "green" ? "amber" : health.level) : null;
+  const items = (health && Array.isArray(health.items) ? health.items : []).filter((i) => i && isLevel(i.level) && typeof i.text === "string");
+  const red = items.filter((i) => i.level === "red");
+  const amber = items.filter((i) => i.level === "amber");
   const label = view === undefined ? "Daily check: reading…" : !level ? "Daily check: no result stored" : `Daily check: ${LOOK[level].word.toLowerCase()}${stale ? " (last result over a day old)" : ""}`;
+  // The word on the chip says how many things are wrong, not only that something is.
+  const word = !level ? "Daily check" : red.length ? `${red.length} to fix` : amber.length ? `${amber.length} to look at` : stale ? "Check is late" : LOOK[level].word;
   const dot = level ? LOOK[level].dot : "bg-muted";
+  const shown = [...red, ...amber].slice(0, 6);
   return (
-    <button type="button" onClick={onOpen} title={label} aria-label={label} className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-2 text-xs text-muted hover:bg-surface-2 ${className}`}>
-      <span className={`h-2.5 w-2.5 rounded-full ${dot}`} aria-hidden="true" />
-      <span className="hidden sm:inline">{level ? LOOK[level].word : "Daily check"}</span>
-    </button>
+    <div ref={box} className={`relative ${className}`}>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} title={label} aria-label={`${label}. Show what it found`} className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs text-muted hover:bg-surface-2">
+        <span className={`h-2.5 w-2.5 rounded-full ${dot}`} aria-hidden="true" />
+        <span className="hidden sm:inline">{word}</span>
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Daily health check" className="absolute right-0 top-[calc(100%+6px)] z-40 max-h-[60vh] w-80 overflow-y-auto rounded-lg border border-border-strong bg-surface p-3 text-left shadow-[var(--shadow-pop)]">
+          <p className="t-label mb-1">The site's daily health check</p>
+          <p className="mb-2 text-xs text-muted">
+            {!health
+              ? "No result is stored yet; it is written once a day at 13:40 UTC."
+              : `${red.length} red, ${amber.length} amber, checked ${when(health.at)}${stale ? " (over a day ago: the daily job missed a run)" : ""}. Red items fail the daily job, which emails the owner; nothing for a reader to do. Figures a red item names may be missing or stale where they show.`}
+          </p>
+          {shown.length > 0 ? (
+            <ItemList items={shown} redSince={health?.redSince && typeof health.redSince === "object" ? health.redSince : {}} />
+          ) : health ? (
+            <p className="text-xs text-muted">No item is red or amber.</p>
+          ) : null}
+          {red.length + amber.length > shown.length && <p className="mt-1 text-xs text-muted">and {red.length + amber.length - shown.length} more.</p>}
+          {onOpen && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onOpen();
+              }}
+              className="mt-2 inline-flex min-h-9 items-center text-xs font-medium text-primary hover:underline"
+            >
+              Every item of the check, on the Tests tab ›
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -95,7 +147,7 @@ export function HealthPanel({ className = "" }: { className?: string }) {
   const days = (Array.isArray(view.log) ? view.log : []).slice(0, 14);
   const count = (l: Level) => items.filter((i) => i.level === l).length;
   return (
-    <div className={box}>
+    <div id="daily-check" className={`scroll-mt-28 ${box}`}>
       <p className="font-medium">
         <span className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${LOOK[level].dot}`} aria-hidden="true" />
         Daily health check: <span className={LOOK[level].text}>{LOOK[level].word.toLowerCase()}</span>

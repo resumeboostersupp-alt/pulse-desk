@@ -11,11 +11,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { Activity, ChevronRight, Clock, Gauge, LayoutGrid, Menu, Newspaper, PanelLeftClose, PanelLeftOpen, Pin, RefreshCw, Search, Star, Sun, Target, Wallet, X } from "lucide-react";
 import { AppFooter, GROUP_ICON, HeaderStatus } from "@/components/app-shell";
 import { Tooltip } from "@/components/ui/tooltip";
-import { fundLabel, marketClock, fmtSignedPct } from "@/components/ui/format";
-import { TabFinder } from "@/components/ui/tab-finder";
-import { findHits, groupOpen, parseIds, pushRecent, togglePin, type FinderHit, type FinderItem } from "@/components/ui/tab-finder-logic";
-import { JumpBar, jumpToHeading, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
-import { TAB_SECTIONS } from "@/components/ui/tab-sections";
+import { fundLabel, marketClock, fmtSigned, fmtSignedPct } from "@/components/ui/format";
+import { CommandPalette, marketEntry, suggestionEntries, type BoardQuote } from "@/components/ui/command-palette";
+import { groupOpen, parseIds, pushRecent, togglePin, type FinderItem } from "@/components/ui/tab-finder-logic";
+import { NAV, TAB_IDS, groupOf, navItem, recentToShow, resolveTab, type Tab } from "@/lib/nav";
+import { pageEntries, pushRecentKey, type PaletteEntry } from "@/lib/palette";
+import { GO_EVENT, type GoDetail } from "@/lib/go-event";
+import { JumpBar, jumpToHeading, jumpToId, loadSeenSections, SEEN_KEY } from "@/components/ui/page-sections";
 import { listBoard, loadBoard, loadBtcPulse, loadCatalysts, loadCompanyNews, loadContext, loadEvents, loadSeries, scanSetups, type BoardCard, type BtcPulse, type Catalyst, type CompanyNews, type ContextCard, type Headline, type Quote, type Series, type Setup } from "@/lib/market.functions";
 import { analyze, fmt, pct, pullbackMarketDown, type Signal } from "@/lib/signals";
 import { isMarketOpen, lastClosedSession, newYorkNow, sessionsBetween, weekdaysBetween } from "@/lib/nyse-calendar";
@@ -107,7 +109,7 @@ import { loadWeather, type WeatherCity } from "@/lib/weather.functions";
 import { SCREENS } from "@/lib/screens";
 import { screenResults } from "@/lib/screen-results";
 import { nyClock, PREMARKET_MULTIPLE } from "@/lib/premarket";
-import { loadScreener, searchUniverse, type Found, type ScreenerResult, type ScreenRow } from "@/lib/screener.functions";
+import { loadScreener, type Found, type ScreenerResult, type ScreenRow } from "@/lib/screener.functions";
 import { TREND_RULES, monthEnds } from "@/lib/trend";
 import { trendResults } from "@/lib/trend-results";
 import { MACRO_STATES, MACRO_TARGETS } from "@/lib/macro";
@@ -210,7 +212,6 @@ const StockDriversCard = lazy(() => import("@/components/drivers-panel").then((m
 /** The pages that show board prices; the 15-second board poll runs only while one of them is open. */
 const PRICE_TABS: ReadonlySet<string> = new Set(["today", "equity", "futures", "crypto", "fx", "markets", "holdings", "setups"]);
 
-type Tab = "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic";
 
 /** The feeds refresh() loads at start, by name. */
 type FeedKey = "spy" | "btc" | "record" | "pulse" | "screener" | "nfl" | "economy" | "politics" | "macro" | "catalysts" | "context" | "events" | "plays" | "portfolio" | "weather" | "props" | "setups";
@@ -287,7 +288,12 @@ export function Desk() {
   // The page finder and the menu's memory (UI/UX round 2, 2026-12-07): pinned and recent pages and which groups the
   // reader opened, all kept in this browser only.
   const [finderOpen, setFinderOpen] = useState(false);
-  const [navFilter, setNavFilter] = useState("");
+  // What the palette opens with: an unknown address's words and a "did you mean" line (round 4).
+  const [paletteSeed, setPaletteSeed] = useState<{ query: string; notice: { text: string; suggestions: PaletteEntry[] } | null } | null>(null);
+  // Markets opened lately, so the palette can offer them first (kept in this browser only).
+  const [recentMarkets, setRecentMarkets] = useState<BoardQuote[]>([]);
+  // The site map's headings, read the first time the palette opens (src/lib/site-map.ts, generated from the pages).
+  const [siteSections, setSiteSections] = useState<Readonly<Record<string, readonly string[]>>>({});
   const [pins, setPins] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
@@ -308,9 +314,13 @@ export function Desk() {
   }, []);
   const sectionIndex = useMemo(() => {
     const out: Record<string, string[]> = {};
-    for (const id of new Set([...Object.keys(TAB_SECTIONS), ...Object.keys(seenSections)])) out[id] = [...new Set([...(seenSections[id] ?? []), ...(TAB_SECTIONS[id] ?? [])])];
+    for (const id of new Set([...Object.keys(siteSections), ...Object.keys(seenSections)])) out[id] = [...new Set([...(seenSections[id] ?? []), ...(siteSections[id] ?? [])])];
     return out;
-  }, [seenSections]);
+  }, [seenSections, siteSections]);
+  useEffect(() => {
+    if (!finderOpen || Object.keys(siteSections).length) return;
+    void import("@/lib/site-map").then((m) => setSiteSections(m.SITE_SECTIONS)).catch(() => {});
+  }, [finderOpen, siteSections]);
   // The sticky header's height, for anything that sticks under it (the "On this page" row) and for jump offsets.
   const headRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -346,6 +356,12 @@ export function Desk() {
     setPins(parseIds(window.localStorage.getItem("pulse-desk-pins"), valid));
     setRecent(parseIds(window.localStorage.getItem("pulse-desk-recent"), valid, 6));
     setSeenSections(loadSeenSections());
+    try {
+      const raw = JSON.parse(window.localStorage.getItem("pulse-desk-recent-markets") ?? "[]") as unknown;
+      if (Array.isArray(raw)) setRecentMarkets(raw.filter((m): m is BoardQuote => !!m && typeof m.id === "string" && typeof m.symbol === "string" && typeof m.name === "string" && ["equity", "crypto", "futures", "fx"].includes(m.kind)).slice(0, 6));
+    } catch {
+      /* a malformed entry reads as none */
+    }
     try {
       const raw = JSON.parse(window.localStorage.getItem("pulse-desk-groups") ?? "{}") as unknown;
       if (raw && typeof raw === "object" && !Array.isArray(raw)) setOpenGroups(Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === "boolean")) as Record<string, boolean>);
@@ -635,8 +651,9 @@ export function Desk() {
     setFeedTotal(1 + Object.keys(tasks).length);
     // The open tab, from the address bar (it always carries the open tab; on first load the tab state is still the
     // default when this runs).
-    const linkedTab = new URLSearchParams(window.location.search).get("tab");
-    const open: Tab = linkedTab && (TAB_IDS as string[]).includes(linkedTab) ? (linkedTab as Tab) : "today";
+    const linkedParams = new URLSearchParams(window.location.search);
+    const linkedRoute = resolveTab(linkedParams.get("tab"));
+    const open: Tab = linkedRoute.kind === "page" ? linkedRoute.tab : linkedRoute.kind === "none" && linkedParams.get("s") ? "markets" : "today";
     const first = new Set<FeedKey>(TAB_FEEDS[open] ?? []);
     const later = (Object.keys(tasks) as FeedKey[]).filter((k) => !first.has(k));
     const started = new Set<FeedKey>();
@@ -666,9 +683,30 @@ export function Desk() {
   useEffect(() => {
     const read = () => {
       const params = new URLSearchParams(window.location.search);
-      const wanted = params.get("tab");
-      setTab(wanted && (TAB_IDS as string[]).includes(wanted) ? (wanted as Tab) : "today");
+      // Round 4: an old or guessed id (?tab=explosive, ?tab=chart) opens its page and the address is corrected; an
+      // unknown one opens the search with "No page called X" and the nearest pages, never a silent jump to Today.
+      // ?s=AAPL alone (or /s/AAPL) opens that market's page.
+      const route = resolveTab(params.get("tab"));
       const id = params.get("s");
+      if (route.kind === "page") {
+        setTab(route.tab);
+        if (route.aliased) {
+          params.set("tab", route.tab);
+          window.history.replaceState(window.history.state, "", `${window.location.pathname}?${params.toString()}${window.location.hash}`);
+        }
+      } else if (route.kind === "none") {
+        setTab(id ? "markets" : "today");
+      } else {
+        setTab("today");
+        setPaletteSeed({ query: route.asked, notice: { text: `No page called “${route.asked}”.${route.suggestions.length ? "" : " Search for it below."}`, suggestions: suggestionEntries(route.suggestions) } });
+        setFinderOpen(true);
+      }
+      const hash = decodeURIComponent(window.location.hash.slice(1));
+      // A section's own address (#sec-…) is handled by the page's section bar; any other names an item to open.
+      if (hash && !hash.startsWith("sec-")) {
+        stopJump.current?.();
+        stopJump.current = jumpToId(hash);
+      }
       const kind = params.get("k");
       if (id) {
         setSelected((cur) => (cur?.id === id ? cur : { id, symbol: params.get("sym") ?? id, name: params.get("n") ?? id, kind: kind === "crypto" || kind === "fx" || kind === "futures" ? kind : "equity", price: 0, change: 0 }));
@@ -733,10 +771,21 @@ export function Desk() {
       return next;
     });
   };
+  const rememberMarket = (q: { id: string; symbol: string; name: string; kind: Quote["kind"] }) =>
+    setRecentMarkets((list) => {
+      const next = [{ id: q.id, symbol: q.symbol, name: q.name, kind: q.kind }, ...list.filter((m) => m.id !== q.id)].slice(0, 6);
+      try {
+        window.localStorage.setItem("pulse-desk-recent-markets", JSON.stringify(next));
+      } catch {
+        /* storage off: the list lasts this visit */
+      }
+      return next;
+    });
   const openMarket = (quote: Quote) => {
     setSelected(board?.find((row) => row.id === quote.id) ?? quote);
     setWindowZone(null);
     setTab("markets");
+    rememberMarket(quote);
   };
   // The Live page's rows open the Chart; stable so its memoised rows do not redraw on every board poll.
   const openFromLive = useRef((row: { id: string; symbol: string; name: string; kind: string }) => {
@@ -1073,7 +1122,6 @@ export function Desk() {
   /** Opening a section from the navigation starts it at the top and closes the phone's page list. */
   const go = (next: Tab) => {
     setMoreOpen(false);
-    setNavFilter("");
     if (next !== tab) {
       setTab(next);
       window.scrollTo({ top: 0 });
@@ -1081,11 +1129,25 @@ export function Desk() {
   };
   /** Open a page and, for a section the finder found, scroll to that heading once the page has drawn it. */
   const stopJump = useRef<(() => void) | null>(null);
-  const goHit = (id: string, section?: string) => {
-    go(id as Tab);
+  /** Open what the palette (or a link anywhere on the site) points at: a page, a market, and a place inside it. */
+  const pickEntry = (e: Pick<PaletteEntry, "tab" | "section" | "anchor" | "market">) => {
+    setPaletteSeed(null);
+    if (e.market) openMarket({ ...e.market, price: 0, change: 0 });
+    else go(e.tab);
     stopJump.current?.();
-    stopJump.current = section ? jumpToHeading(section) : null;
+    stopJump.current = e.anchor ? jumpToId(e.anchor) : e.section ? jumpToHeading(e.section) : null;
   };
+  const pickRef = useRef(pickEntry);
+  pickRef.current = pickEntry;
+  // A link anywhere on the site (go-event.ts SiteLink) opens its page and place through the same path.
+  useEffect(() => {
+    const onGo = (event: Event) => {
+      const d = (event as CustomEvent<GoDetail>).detail;
+      if (d && typeof d.tab === "string") pickRef.current({ tab: d.tab, anchor: d.anchor, section: d.section, market: d.market });
+    };
+    window.addEventListener(GO_EVENT, onGo);
+    return () => window.removeEventListener(GO_EVENT, onGo);
+  }, []);
   useEffect(() => {
     if (!moreOpen) return;
     const shut = (event: KeyboardEvent) => event.key === "Escape" && setMoreOpen(false);
@@ -1095,8 +1157,8 @@ export function Desk() {
   const here = NAV.find((group) => group.items.some((item) => item.id === tab));
   // Each page names itself in the browser tab and history ("Pulse Desk · Crypto"; the Chart page carries its symbol).
   useEffect(() => {
-    const item = NAV.flatMap((group) => group.items).find((entry) => entry.id === tab);
-    const name = tab === "markets" && selected ? `${selected.symbol} chart` : item?.label;
+    const item = navItem(tab);
+    const name = tab === "markets" && selected ? `${selected.symbol} · ${selected.name}` : item?.label;
     document.title = name && tab !== "today" ? `Pulse Desk · ${name}` : "Pulse Desk · Today";
   }, [tab, selected]);
   // A page fades in when it opens (styles.css .page-in; none for readers who ask for less motion).
@@ -1108,11 +1170,24 @@ export function Desk() {
     el.classList.add("page-in");
   }, [tab]);
   // Every page as the finder sees it: name, line and group (the Chart page carries the open market's symbol).
-  const finderItems: FinderItem[] = NAV.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.id === "markets" && selected ? `${selected.symbol} chart` : item.label, hint: item.hint, group: group.label || "Start" })));
+  const finderItems: FinderItem[] = NAV.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.id === "markets" && selected ? `${selected.symbol} page` : item.label, hint: item.hint, group: group.label || "Start" })));
   const finderById = new Map(finderItems.map((item) => [item.id, item]));
-  const navMatches: FinderHit[] | null = navFilter.trim() ? findHits(finderItems, navFilter, pins, recent, sectionIndex, 6) : null;
   const pinnedItems = pins.map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
-  const recentItems = recent.filter((id) => id !== tab && !pins.includes(id)).slice(0, 4).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
+  // Recent leaves out what is already on screen: the open page, pins, and every page of a group shown open (round 4).
+  const hereLabel = here ? here.label || "Start" : undefined;
+  const visibleIds = NAV.filter((group) => !group.label || groupOpen(group.label, hereLabel, openGroups, false)).flatMap((group) => group.items.map((item) => item.id));
+  const recentItems = recentToShow(recent, { current: tab, pinned: pins, visible: visibleIds, max: 4 }).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
+  const recentPhone = recent.filter((id) => id !== tab && !pins.includes(id)).slice(0, 4).map((id) => finderById.get(id)).filter((item): item is FinderItem => !!item);
+  const paletteRef = useRef<{ selected: string | null; pages: PaletteEntry[] }>({ selected: null, pages: [] });
+  const marketLabel = selected ? `${selected.symbol} page` : null;
+  if (paletteRef.current.selected !== marketLabel || !paletteRef.current.pages.length) paletteRef.current = { selected: marketLabel, pages: pageEntries((id, plain) => (id === "markets" && marketLabel ? `${plain}: ${marketLabel}` : plain)) };
+  const paletteRecent = useMemo(() => [...recentMarkets.slice(0, 3).map((m) => `market:${m.id}`), ...recent.map((id) => `page:${id}`)], [recentMarkets, recent]);
+  const paletteRecentEntries = useMemo(() => recentMarkets.map((m) => marketEntry(m)), [recentMarkets]);
+  const boardQuotes = board as BoardQuote[] | null;
+  const openPalette = () => {
+    setPaletteSeed(null);
+    setFinderOpen(true);
+  };
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   /** One page in the side column: the page button, and a pin that shows on hover (always, once pinned). */
   const navEntry = (item: FinderItem, withHint: boolean) => {
@@ -1122,7 +1197,7 @@ export function Desk() {
         {/* Round 3: the nav is label only; the page's line is its tooltip (and the finder's text), so the column is not a wall of words. */}
         <button
           type="button"
-          onClick={() => { go(item.id as Tab); setNavFilter(""); }}
+          onClick={() => go(item.id as Tab)}
           aria-current={tab === item.id ? "page" : undefined}
           title={item.hint}
           className="nav-item pr-8"
@@ -1188,14 +1263,31 @@ export function Desk() {
     </>
   );
 
-  const tabLabel = (here?.items.find((item) => item.id === tab)?.label ?? "Today").replace(/^Chart$/, selected ? `${selected.symbol} chart` : "Chart");
-  const groupLabel = here?.label || "Start";
+  const tabLabel = tab === "markets" && selected ? `${selected.symbol} · ${selected.name}` : navItem(tab)?.label ?? "Today";
+  const groupLabel = groupOf(tab);
   return (
     <div className="shell min-h-screen bg-bg text-fg" data-rail={rail ? "true" : "false"}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink">
         Skip to the page
       </a>
-      <TabFinder open={finderOpen} onClose={() => setFinderOpen(false)} items={finderItems} current={tab} pinned={pins} recent={recent} onGo={goHit} onTogglePin={togglePinned} sections={sectionIndex} />
+      <CommandPalette
+        open={finderOpen}
+        onClose={() => {
+          setFinderOpen(false);
+          setPaletteSeed(null);
+        }}
+        initialQuery={paletteSeed?.query ?? ""}
+        notice={paletteSeed?.notice ?? null}
+        pages={paletteRef.current.pages}
+        sections={sectionIndex}
+        board={boardQuotes ?? []}
+        current={tab}
+        pinned={pins.map((id) => `page:${id}`)}
+        recent={paletteRecent}
+        recentEntries={paletteRecentEntries}
+        onPick={pickEntry}
+        onTogglePin={togglePinned}
+      />
       {/* On a computer the pages sit in a side column that folds to an icon rail; on a phone they move to a bar at the bottom. */}
       <aside aria-label="Navigation" className="hidden overflow-hidden border-r border-border bg-surface lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
         <div className={`flex h-14 shrink-0 items-center gap-2 border-b border-border ${rail ? "justify-center px-2" : "px-3"}`}>
@@ -1216,7 +1308,7 @@ export function Desk() {
             <button type="button" onClick={() => setRailSaved(false)} aria-label="Open the side column" title="Open the side column" className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
               <PanelLeftOpen size={16} aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => setFinderOpen(true)} aria-label="Find a page" title={`Find a page (${isMac ? "⌘K" : "Ctrl K"})`} className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
+            <button type="button" onClick={openPalette} aria-label="Search the site" title={`Search pages, sections, markets, tests (${isMac ? "⌘K" : "Ctrl K"})`} className="mb-2 grid h-9 w-9 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
               <Search size={16} aria-hidden="true" />
             </button>
             {NAV.map((group) => {
@@ -1246,41 +1338,16 @@ export function Desk() {
           </nav>
         ) : (
           <>
-        {/* Find a page by typing: the list below narrows as you type; Enter opens the first match. ⌘K opens the finder. */}
+        {/* Round 4: one search for everything (the same palette as the header's box and ⌘K). */}
         <div className="px-3 pb-2 pt-3">
-          <label className="relative block">
-            <span className="sr-only">Find a page</span>
+          <button type="button" onClick={openPalette} className="relative flex h-8 w-full items-center rounded-md border border-border bg-bg pl-8 pr-12 text-left text-sm text-muted hover:border-border-strong">
             <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-            <input
-              value={navFilter}
-              onChange={(e) => setNavFilter(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && navMatches?.[0]) goHit(navMatches[0].item.id, navMatches[0].section);
-                else if (e.key === "Escape") setNavFilter("");
-              }}
-              placeholder="Find a page"
-              className="h-8 w-full rounded-md border border-border bg-bg pl-8 pr-12 text-sm outline-none placeholder:text-muted focus:border-primary"
-            />
+            Search everything
             <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border px-1 font-mono text-[11px] text-muted">{isMac ? "⌘K" : "Ctrl K"}</kbd>
-          </label>
+          </button>
         </div>
         <nav aria-label="Sections" className="flex flex-1 flex-col gap-px overflow-y-auto px-3 pb-3">
-          {navMatches ? (
-            navMatches.length ? (
-              navMatches.map((hit) =>
-                hit.section ? (
-                  <button key={`${hit.item.id}|${hit.section}`} type="button" onClick={() => goHit(hit.item.id, hit.section)} className="w-full rounded-md py-1.5 pl-2.5 pr-3 text-left hover:bg-surface-2">
-                    <span className="block text-sm font-medium">{hit.section}</span>
-                    <span className="block text-xs text-muted">Section on {hit.item.label}</span>
-                  </button>
-                ) : (
-                  navEntry(hit.item, true)
-                ),
-              )
-            ) : (
-              <p className="px-3 py-4 text-sm text-muted">No page or section matches “{navFilter.trim()}”.</p>
-            )
-          ) : (
+          {(
             <>
               {pinnedItems.length > 0 && (
                 <div className="pb-2">
@@ -1340,10 +1407,15 @@ export function Desk() {
               <span className="truncate font-medium text-fg" aria-current="page">{tabLabel}</span>
             </nav>
             <div className="min-w-0 flex-1 lg:mx-auto lg:max-w-md">
-              <MarketSearch board={board ?? []} onPick={openMarket} />
+              {/* Round 4: the header's box and ⌘K open one palette: markets, pages, sections, tests, sources, changes. */}
+              <button type="button" onClick={openPalette} aria-label="Search markets, pages, sections, tests and sources" className="relative flex min-h-11 w-full items-center rounded-lg border border-border bg-surface py-2 pl-9 pr-14 text-left text-sm text-muted hover:border-border-strong">
+                <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+                <span className="truncate"><span className="sm:hidden">Search</span><span className="hidden sm:inline">Search a ticker, page, section, test or source</span></span>
+                <kbd aria-hidden="true" suppressHydrationWarning className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 rounded border border-border px-1 font-mono text-[11px] text-muted sm:block">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+              </button>
             </div>
             <HeaderStatus checkedAt={checkedAt} streaming={liveIds.length} connecting={!liveIds.length && stocksOpen && tape !== "down"} health={health} feedTotal={feedTotal} />
-            <span className="hidden sm:block"><HealthDot onOpen={() => go("report")} /></span>
+            <span className="hidden sm:block"><HealthDot onOpen={() => pickEntry({ tab: "report", anchor: "daily-check" })} /></span>
             <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted hover:border-border-strong hover:text-fg sm:grid">
               <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
             </button>
@@ -1364,7 +1436,7 @@ export function Desk() {
                   aria-current={tab === item.id ? "page" : undefined}
                   className={`min-h-11 shrink-0 whitespace-nowrap rounded-md px-3 text-sm ${tab === item.id ? "bg-surface-3 font-medium text-fg shadow-[inset_0_-2px_0_var(--color-primary)]" : "text-muted hover:text-fg"}`}
                 >
-                  {item.id === "markets" && selected ? `${selected.symbol} chart` : item.label}
+                  {item.id === "markets" && selected ? `${selected.symbol} page` : item.label}
                 </button>
               ))}
             </nav>
@@ -1396,14 +1468,18 @@ export function Desk() {
             spyBars={spyBars}
             btcBars={btcBars}
             readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
+            windows={<BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} />}
+            digest={<TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} />}
+            more={[
+              { title: "Catalysts this week", line: "Every dated event for the names on this desk, sized by its expected move", tab: "live", body: <CatalystCalendar /> },
+              { title: "Politicians' newest disclosed buys", line: "The latest House disclosures", tab: "congress", body: <CongressToday onGo={() => go("congress")} /> },
+              { title: "Past-year strongest tenth (not confirmed)", line: "The month's top-ranked stocks, not confirmed on complete data", tab: "plays", body: <OpportunityStrip plays={plays} onGo={go} onOpen={openMarket} /> },
+              { title: "Outside readings", line: "Consumer sentiment, Arctic Oscillation, snow cover, stablecoins, Treasury interest", tab: "econ", body: <TodaySweep2Card /> },
+              { title: "Market sentiment gauges", line: "Fear and greed, put/call and other gauges, untested", tab: "options", body: <SentimentGauges compact /> },
+              { title: "Weather, pump gasoline and rates", line: "Context cards", tab: "macro", body: <ContextStrip cards={context} /> },
+            ]}
           />
         )}
-        {tab === "today" && <div className="mt-4"><BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /></div>}
-        {tab === "today" && <div className="mt-4"><TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /></div>}
-        {tab === "today" && <div className="mt-4"><CatalystCalendar /></div>}
-        {tab === "today" && <div className="mt-4"><CongressToday onGo={() => go("congress")} /></div>}
-        {tab === "today" && <div className="mt-4"><TodaySweep2Card /></div>}
-        {tab === "today" && <SentimentGauges compact />}
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
@@ -1997,22 +2073,13 @@ export function Desk() {
           <div id="more-sheet" role="dialog" aria-label="Every page" className="absolute inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] max-h-[75vh] overflow-y-auto rounded-t-2xl border-t border-border bg-surface px-4 pb-4">
             {/* Type to narrow the list; pinned and recent pages sit on top, one tap each. */}
             <div className="sticky top-0 z-10 -mx-4 border-b border-border bg-surface px-4 pb-2 pt-3">
-              <label className="relative block">
-                <span className="sr-only">Find a page</span>
+              <button type="button" onClick={() => { setMoreOpen(false); openPalette(); }} className="relative flex h-11 w-full items-center rounded-xl border border-border bg-bg pl-9 pr-3 text-left text-muted">
                 <Search size={15} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-                <input
-                  value={navFilter}
-                  onChange={(e) => setNavFilter(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && navMatches?.[0]) goHit(navMatches[0].item.id, navMatches[0].section);
-                  }}
-                  placeholder="Find a page: bitcoin, weather, changelog…"
-                  className="h-11 w-full rounded-xl border border-border bg-bg pl-9 pr-3 outline-none placeholder:text-muted focus:border-primary"
-                />
-              </label>
-              {!navMatches && pinnedItems.length + recentItems.length > 0 && (
+                Search pages, markets, sections, tests…
+              </button>
+              {pinnedItems.length + recentPhone.length > 0 && (
                 <div className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-                  {[...pinnedItems, ...recentItems].map((item) => (
+                  {[...pinnedItems, ...recentPhone].map((item) => (
                     <button key={item.id} type="button" onClick={() => go(item.id as Tab)} className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-bg px-3 text-sm">
                       {pins.includes(item.id) ? <Pin size={12} aria-hidden="true" className="fill-current text-primary" /> : <Clock size={12} aria-hidden="true" className="text-muted" />}
                       {item.label}
@@ -2021,10 +2088,7 @@ export function Desk() {
                 </div>
               )}
             </div>
-            {((navMatches
-              ? [{ label: navMatches.length ? "Matches" : `No page or section matches “${navFilter.trim()}”`, items: navMatches.map((hit) => ({ id: hit.item.id as Tab, label: hit.section ?? hit.item.label, hint: hit.section ? `Section on ${hit.item.label}` : hit.item.hint, section: hit.section })) }]
-              : NAV.map((group) => ({ ...group, label: group.label || "Start" }))) as Array<{ label: string; items: Array<{ id: Tab; label: string; hint: string; section?: string }> }>
-            ).map((group) => (
+            {(NAV.map((group) => ({ ...group, label: group.label || "Start" })) as Array<{ label: string; items: Array<{ id: Tab; label: string; hint: string; section?: string }> }>).map((group) => (
               <section key={group.label} className="py-2">
                 <h2 className={`px-1 pb-1.5 text-sm font-semibold ${here && (here.label || "Start") === group.label ? "text-primary" : "text-fg/90"}`}>{group.label}</h2>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -2032,13 +2096,13 @@ export function Desk() {
                     <button
                       key={`${item.id}|${item.section ?? ""}`}
                       type="button"
-                      onClick={() => goHit(item.id, item.section)}
+                      onClick={() => go(item.id)}
                       aria-current={tab === item.id && !item.section ? "page" : undefined}
                       className={`min-h-14 rounded-xl border px-3 py-2 text-left ${tab === item.id && !item.section ? "border-2 border-primary bg-primary/10" : "border-border bg-bg hover:bg-surface-2"}`}
                     >
                       <span className={`block text-sm ${tab === item.id && !item.section ? "font-semibold text-primary" : "font-medium"}`}>
                         {tab === item.id && !item.section ? <span className="sr-only">Current page: </span> : null}
-                        {item.id === "markets" && selected && !item.section ? `${selected.symbol} chart` : item.label}
+                        {item.id === "markets" && selected && !item.section ? `${selected.symbol} page` : item.label}
                       </span>
                       <span className="block text-xs leading-snug text-muted">{item.hint}</span>
                     </button>
@@ -2053,7 +2117,7 @@ export function Desk() {
                   <span aria-hidden="true" className={`h-2 w-2 rounded-full ${marketClock(Date.now()).open ? "bg-up" : "bg-muted"}`} />
                   {marketClock(Date.now()).label} · {marketClock(Date.now()).detail}
                 </span>
-                <HealthDot onOpen={() => go("report")} />
+                <HealthDot onOpen={() => pickEntry({ tab: "report", anchor: "daily-check" })} />
                 <button type="button" onClick={() => void refresh()} className="status-chip ml-auto min-h-11">
                   <RefreshCw size={14} aria-hidden="true" className={busy ? "animate-spin" : ""} /> Refresh
                 </button>
@@ -2079,85 +2143,7 @@ function loadWatch(): WatchItem[] {
   }
 }
 
-/**
- * The sections, in plain groups (UI/UX pass 2026-12-07), each page with a short line on what it is for. The ids are
- * the pages' addresses (?tab=), so a link from before the regrouping still opens the same page.
- */
-const NAV: Array<{ label: string; /** A shorter name where space is tight. */ short?: string; items: Array<{ id: Tab; label: string; /** What the page is for, in a few words. */ hint: string }> }> = [
-  { label: "", items: [{ id: "today", label: "Today", hint: "Start here: what the tested rule holds and what moved" }, { id: "board", label: "Today's board", hint: "Every market's day on one page" }] },
-  {
-    label: "Stocks",
-    items: [
-      { id: "equity", label: "Stocks", hint: "Live prices for every listed name" },
-      { id: "windows", label: "Buying windows", hint: "Only signals that passed a test" },
-      { id: "live", label: "Live", hint: "What is moving right now" },
-      { id: "markets", label: "Chart", hint: "One market's chart and facts" },
-      { id: "screener", label: "Screener", hint: "Filter every instrument; tested, nothing held" },
-      { id: "setups", label: "Patterns", hint: "Chart patterns; tested, nothing held" },
-      { id: "cheap", label: "Under $10", hint: "Cheap stocks and what moves them" },
-      { id: "exploder", label: "Explosive stocks & assets", hint: "Likely big moves, either way" },
-      { id: "spikes", label: "Volume spikes", hint: "Unusually heavy trading" },
-      { id: "options", label: "Options", hint: "Big and unusual option trades" },
-      { id: "congress", label: "Politicians' trades", hint: "What House members disclosed" },
-      { id: "plays", label: "Strongest tenth", hint: "The month's top-ranked stocks" },
-      { id: "picks", label: "Picks", hint: "One learned score, re-fitted monthly" },
-    ],
-  },
-  {
-    label: "Crypto & assets",
-    short: "Assets",
-    items: [
-      { id: "crypto", label: "Crypto", hint: "Coins, live" },
-      { id: "cryptodev", label: "Crypto dev ranking", hint: "Which coins have the most coding work" },
-      { id: "futures", label: "Futures", hint: "Indexes, rates, energy, metals, crops" },
-      { id: "commodities", label: "Commodities", hint: "Oil, metals and crops in plain words" },
-      { id: "strategic", label: "Strategic materials", hint: "Mines the US government is backing" },
-      { id: "fx", label: "Currencies", hint: "Currency pairs, live" },
-    ],
-  },
-  {
-    label: "Bets & sports",
-    short: "Bets",
-    items: [
-      { id: "kalshi", label: "Kalshi", hint: "Event bets and their prices" },
-      { id: "polymarket", label: "Polymarket", hint: "Event bets and their prices" },
-      { id: "bets", label: "Both exchanges", hint: "The same bet priced twice" },
-      { id: "weather", label: "Weather", hint: "Temperature bets against forecasts" },
-      { id: "politics", label: "Politics", hint: "Election and policy bets" },
-      { id: "nfl", label: "NFL", hint: "Games, lines and the model" },
-      { id: "props", label: "NFL props", hint: "Player bets and usage" },
-      { id: "sports", label: "Other sports", hint: "Every other game the exchanges price" },
-    ],
-  },
-  {
-    label: "Economy",
-    items: [
-      { id: "econ", label: "Economy", hint: "Releases and the calendar" },
-      { id: "macro", label: "Macro tests", hint: "Rates and inflation; tested, nothing held" },
-      { id: "events", label: "News", hint: "Headlines as they land" },
-    ],
-  },
-  {
-    label: "Your stuff",
-    short: "Yours",
-    items: [
-      { id: "holdings", label: "Holdings", hint: "What you own, kept in this browser" },
-      { id: "works", label: "What works", hint: "What has passed a test, and today's reading" },
-      { id: "portfolio", label: "Portfolio", hint: "What the model stock rule holds" },
-      { id: "challenge", label: "$1K challenge", hint: "$1,000 run only on scored rules" },
-    ],
-  },
-  {
-    label: "Proof",
-    items: [
-      { id: "model", label: "Model", hint: "How the model is built" },
-      { id: "record", label: "Record", hint: "Every call and how it came out" },
-      { id: "report", label: "Tests", hint: "Every registered test and its verdict" },
-      { id: "sources", label: "Sources", hint: "Where each figure comes from" },
-      { id: "changelog", label: "Changelog", hint: "What changed, by day" },
-    ],
-  },
-];
+// The pages and their groups live in src/lib/nav.ts (round 4), with the aliases old and guessed addresses route by.
 /** The phone's bottom bar. Everything else is under More. */
 const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
   { id: "today", label: "Today", Icon: Sun },
@@ -2165,7 +2151,6 @@ const PRIMARY: Array<{ id: Tab; label: string; Icon: typeof Sun }> = [
   { id: "polymarket", label: "Polymarket", Icon: Gauge },
   { id: "holdings", label: "Holdings", Icon: Wallet },
 ];
-const TAB_IDS: Tab[] = NAV.flatMap((group) => group.items.map((item) => item.id));
 /**
  * Pages whose own component opens straight into a card, without a page title: the desk draws the shared PageHeader
  * for them (UI/UX round 2, 2026-12-07), with one plain line on what the page shows. A page that draws its own title
@@ -2268,7 +2253,16 @@ function Today({
   board0,
   spyBars,
   btcBars,
+  windows,
+  digest,
+  more,
 }: {
+  /** Open buying windows (round 4: second on the page, under what the tested rule holds). */
+  windows: ReactNode;
+  /** What changed since the last close, and the day's moves, by desk. */
+  digest: ReactNode;
+  /** Everything else Today used to stack in full: each a folded row with a link to the page that carries it. */
+  more: Array<{ title: string; line: string; tab: Tab; body: ReactNode }>;
   /** Daily closes already loaded for the market strip's 50-day state. */
   spyBars: Series["bars"] | null;
   btcBars: Series["bars"] | null;
@@ -2345,7 +2339,7 @@ function Today({
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
         <p className="mt-1 max-w-3xl text-sm text-muted">
-          What the tested rule says to hold, then what you hold and watch, what is moving and what is coming up.
+          A summary, most important first: what the tested rule holds, open buying windows, what changed since the close, then what you hold and watch. Everything else is one tap below, or a search away (<kbd className="font-mono text-xs">/</kbd>).
         </p>
       </div>
 
@@ -2372,6 +2366,10 @@ function Today({
 
       {board0}
 
+      {windows}
+
+      {digest}
+
       {readings}
 
       <div className="pt-2">
@@ -2384,12 +2382,12 @@ function Today({
           {record && !rec && <p className="text-sm text-down">No database is attached, so nothing is being recorded.</p>}
           {rec && (
             <>
-              <p className="font-mono text-3xl tracking-tight text-primary">{graded.toLocaleString()}</p>
-              <p className="text-sm">estimates graded, {waiting.toLocaleString()} waiting on their outcome.</p>
+              <p className="font-mono text-3xl tracking-tight text-primary">{graded.toLocaleString("en-US")}</p>
+              <p className="text-sm">estimates graded, {waiting.toLocaleString("en-US")} waiting on their outcome.</p>
               <ul className="mt-3 space-y-1 font-mono text-xs text-muted">
                 <li>Bitcoin side called right: {share(rec.btc.hits, rec.btc.graded)} of {rec.btc.graded}</li>
                 <li>Bitcoin 80% range held: {share(rec.btc.inRange, rec.btc.graded)}</li>
-                <li>{rec.prices.points.toLocaleString()} price points stored</li>
+                <li>{rec.prices.points.toLocaleString("en-US")} price points stored</li>
               </ul>
             </>
           )}
@@ -2439,7 +2437,7 @@ function Today({
         <Card
           title={scan?.day ? `Unusual days, ${scan.day}` : "Unusual days"}
           badge={<Badge tone="none">No edge on history</Badge>}
-          action={scan ? `All ${scan.scanned.toLocaleString()} stocks scanned` : "Open the screener"}
+          action={scan ? `All ${scan.scanned.toLocaleString("en-US")} stocks scanned` : "Open the screener"}
           onAction={() => onGo("screener")}
         >
           {!screener && <p className="text-sm text-muted">Loading the scan…</p>}
@@ -2474,7 +2472,7 @@ function Today({
                 <p className="text-sm font-medium">
                   {game.away} at {game.home}
                   <span className="ml-2 font-mono text-xs font-normal text-muted" suppressHydrationWarning>
-                    {new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
+                    {new Date(game.when).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
                   </span>
                 </p>
                 <p className="mt-0.5 text-xs text-muted">
@@ -2509,11 +2507,32 @@ function Today({
         </Card>
       </div>
 
-      {/* The strongest-tenth list did not hold on complete data, so it sits below what did. */}
-      <OpportunityStrip plays={plays} onGo={onGo} onOpen={onOpen} />
-
-      <ContextStrip cards={context} />
+      <TodayMore rows={more} onGo={onGo} />
     </div>
+  );
+}
+
+/**
+ * The rest of Today (round 4: "Today is a dump"): each block that used to be stacked in full is one row here, folded,
+ * with a link to the page that carries it. A row's content is drawn only when it is opened, so the page reads (and
+ * loads) as a summary; nothing is removed, and the search opens any of them by name.
+ */
+function TodayMore({ rows, onGo }: { rows: Array<{ title: string; line: string; tab: Tab; body: ReactNode }>; onGo: (tab: Tab) => void }) {
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  return (
+    <section aria-labelledby="today-more" className="pt-2">
+      <h2 id="today-more" className="text-xs font-semibold uppercase tracking-wider text-muted">More from around the site</h2>
+      <div className="mt-2 divide-y divide-border overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface">
+        {rows.map((row) => (
+          <Fold key={row.title} summary={row.title} hint={row.line} onToggle={(open) => open && setOpened((o) => ({ ...o, [row.title]: true }))}>
+            <button type="button" onClick={() => onGo(row.tab)} className="mb-3 inline-flex min-h-9 items-center text-sm font-medium text-primary hover:underline">
+              See all on {navItem(row.tab)?.label ?? row.tab} ›
+            </button>
+            {opened[row.title] ? <div className="-mx-4 -mb-3">{row.body}</div> : null}
+          </Fold>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -2653,7 +2672,7 @@ function TrendTests() {
 }
 
 function CrowdTests() {
-  const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${(x * 100).toFixed(digits)}%`);
+  const pc = (x: number | null, digits = 1) => (x == null ? "—" : truePct(x, digits));
   const h = crowdResults.headToHead;
   return (
     <section className="rounded-xl border border-border bg-surface px-5 py-4">
@@ -2662,7 +2681,7 @@ function CrowdTests() {
         <Badge tone="scored">Crowd is calibrated</Badge>
       </div>
       <p className="mt-2 text-sm">
-        {crowdResults.contracts.toLocaleString()} settled daily-high contracts in {crowdResults.cities.join(", ")}, {crowdResults.from} to {crowdResults.to}. Each price was read about {crowdResults.leadHours} hours before the contract closed. If the crowd is honest, a contract priced near 20% should happen about one time in five.
+        {crowdResults.contracts.toLocaleString("en-US")} settled daily-high contracts in {crowdResults.cities.join(", ")}, {crowdResults.from} to {crowdResults.to}. Each price was read about {crowdResults.leadHours} hours before the contract closed. If the crowd is honest, a contract priced near 20% should happen about one time in five.
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
@@ -2680,14 +2699,14 @@ function CrowdTests() {
                 <td className="py-2 pr-3">{bandLabel(band.band)}</td>
                 <td className="py-2 pr-3">{pc(band.price)}</td>
                 <td className="py-2 pr-3 text-primary">{band.n ? pc(band.yes / band.n) : "—"}</td>
-                <td className="py-2">{band.n.toLocaleString()}</td>
+                <td className="py-2">{band.n.toLocaleString("en-US")}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="mt-3 text-sm text-muted">
-        Against a forecast: on the same {h.contracts.toLocaleString()} contracts the crowd's miss score was {h.crowd?.toFixed(3)} and a day-ahead forecast blurred by {h.spread}°F scored {h.ours?.toFixed(3)} (lower is better; always saying 50% scores 0.250). The forecast was worse by {h.gap?.toFixed(3)}, give or take {h.gapSe?.toFixed(3)}. Where a forecast and the crowd disagree, the crowd has usually been right, so a disagreement is not an opening by itself.
+        Against a forecast: on the same {h.contracts.toLocaleString("en-US")} contracts the crowd's miss score was {h.crowd?.toFixed(3)} and a day-ahead forecast blurred by {h.spread}°F scored {h.ours?.toFixed(3)} (lower is better; always saying 50% scores 0.250). The forecast was worse by {h.gap?.toFixed(3)}, give or take {h.gapSe?.toFixed(3)}. Where a forecast and the crowd disagree, the crowd has usually been right, so a disagreement is not an opening by itself.
       </p>
       <p className="mt-2 text-xs text-muted">Re-run with <span className="font-mono">npm run backtest:crowd</span>.</p>
     </section>
@@ -2695,7 +2714,7 @@ function CrowdTests() {
 }
 
 function EntryTests() {
-  const pc = (x: number, digits = 1) => `${(x * 100).toFixed(digits)}%`;
+  const pc = (x: number, digits = 1) => truePct(x, digits);
   return (
     <section className="rounded-xl border border-border bg-surface px-5 py-4">
       <h3 className="text-xs uppercase tracking-wider text-muted">Price levels: an earlier check, not registered</h3>
@@ -2727,7 +2746,7 @@ function EntryTests() {
                     <td className="py-2 pr-3 font-sans">{KIND_NAME[cls.kind] ?? cls.kind} ({cls.names})</td>
                     <td className="py-2 pr-3">{pc(row.odds, 0)}</td>
                     <td className="py-2 pr-3 text-primary">{pc(row.fills.hits / Math.max(1, row.fills.n))}</td>
-                    <td className="py-2 pr-3">{row.fills.n.toLocaleString()}</td>
+                    <td className="py-2 pr-3">{row.fills.n.toLocaleString("en-US")}</td>
                     <td className="py-2 pr-3">{pc(row.discount, 2)}</td>
                     <td className="py-2 pr-3">{row.improvement >= 0 ? "+" : "−"}{pc(Math.abs(row.improvement), 2)} ± {pc(row.improvementSe, 2)}</td>
                     <td className={`py-2 font-sans ${verdict === "pays" ? "text-up" : verdict === "costs" ? "text-down" : "text-muted"}`}>waiting {verdict === "no difference" ? "made no difference" : verdict}</td>
@@ -2856,7 +2875,7 @@ function tabStreamNote(board: Quote[], kind: Quote["kind"], streaming: { yahoo: 
 function sessionDate(board: Quote[] | null, kind: Quote["kind"]): string | null {
   // The latest print of that kind, not the first in the list (audit L1).
   const stamp = (board ?? []).filter((quote) => quote.kind === kind && quote.asOf).reduce<number | null>((max, quote) => (max == null || quote.asOf! > max ? quote.asOf! : max), null);
-  return stamp ? new Date(stamp).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
+  return stamp ? new Date(stamp).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : null;
 }
 
 type PriceAlert = { id: string; symbol: string; side: "above" | "below"; level: number };
@@ -3102,14 +3121,14 @@ function PriceBook({
             <p className="mt-1 text-sm">
               {socket === "live" ? `${allQuotes.filter((quote) => quote.kind === "crypto" && liveIds.includes(quote.id)).length} coins are on the Coinbase socket. A row marked Live is the tape, a second or two old.` : socket === "down" ? "The coin socket dropped. Those rows show the last print until it reconnects." : "Connecting to the coin socket."}
             </p>
-            <p className="mt-1 font-mono text-xs text-muted" suppressHydrationWarning>Page clock {new Date(now).toLocaleTimeString()}</p>
+            <p className="mt-1 font-mono text-xs text-muted" suppressHydrationWarning>Page clock {new Date(now).toLocaleTimeString("en-US")}</p>
           </div>
           <div className="rounded-lg border border-border bg-surface px-4 py-3">
             <p className="text-xs uppercase tracking-wider text-muted">Streaming when open</p>
             <p className="mt-1 text-sm">
               Stocks, futures and currencies stream on a second socket while their markets trade{stockAsOf ? `. The last print on this tab is ${stockAsOf}` : ""}.{" "}
               {tape === "live" ? "It is connected, and a row ticks only when that market trades." : tape === "down" ? "It dropped and is reconnecting. Rows show the 15-second check until it is back." : "It is connecting."}{" "}
-              Every row is also checked every 15 seconds{checkedAt ? `, last at ${new Date(checkedAt).toLocaleTimeString()}` : ""}.
+              Every row is also checked every 15 seconds{checkedAt ? `, last at ${new Date(checkedAt).toLocaleTimeString("en-US")}` : ""}.
             </p>
           </div>
         </div>
@@ -3340,7 +3359,7 @@ function stateLine(id: string, group: string): string {
   const row = testRow(id, group);
   if (!row || row.rate == null) return "This state has no scored result yet. Run the tests.";
   const names = backtest.groups[group]?.length ?? 0;
-  return `${row.label}: ${row.question.toLowerCase()} ${pct1(row.rate)} of the time on ${names} names (${row.n.toLocaleString()} cases, 95% range ${pct1(row.low)} to ${pct1(row.high)}). Any day did the same ${pct1(row.baseRate)}. Verdict: ${row.verdict}.`;
+  return `${row.label}: ${row.question.toLowerCase()} ${pct1(row.rate)} of the time on ${names} names (${row.n.toLocaleString("en-US")} cases, 95% range ${pct1(row.low)} to ${pct1(row.high)}). Any day did the same ${pct1(row.baseRate)}. Verdict: ${row.verdict}.`;
 }
 
 function TestMetric({ id, label }: { id: string; label: string }) {
@@ -3350,7 +3369,7 @@ function TestMetric({ id, label }: { id: string; label: string }) {
     <Metric
       label={label}
       value={pct1(row.rate)}
-      detail={`${row.hits.toLocaleString()} of ${row.n.toLocaleString()} cases on ${backtest.groups.B?.length ?? 0} names, each counted once.`}
+      detail={`${row.hits.toLocaleString("en-US")} of ${row.n.toLocaleString("en-US")} cases on ${backtest.groups.B?.length ?? 0} names, each counted once.`}
       note={`Any day did the same ${pct1(row.baseRate)} of the time. Verdict: ${row.verdict}.`}
     />
   );
@@ -3384,7 +3403,7 @@ function StatsContext() {
                 <td className="py-2 pr-3 font-sans">{row.label}</td>
                 <td className="py-2 pr-3 font-sans text-muted">{row.question}</td>
                 <td className="py-2 pr-3">{pct1(row.rate)}</td>
-                <td className="py-2 pr-3">{row.n.toLocaleString()}</td>
+                <td className="py-2 pr-3">{row.n.toLocaleString("en-US")}</td>
                 <td className="py-2 pr-3">{pct1(row.low)} to {pct1(row.high)}</td>
                 <td className="py-2 pr-3">{pct1(row.baseRate)}</td>
                 <td className={`py-2 font-sans ${row.verdict.startsWith("beats") ? "text-up" : "text-muted"}`}>{row.verdict}</td>
@@ -3404,7 +3423,7 @@ function StatsContext() {
 }
 
 function PropsTests() {
-  const pc = (x: number | null, digits = 1) => (x == null ? "—" : `${(x * 100).toFixed(digits)}%`);
+  const pc = (x: number | null, digits = 1) => (x == null ? "—" : truePct(x, digits));
   const r = propsResults;
   const agree = r.boxScoreAgreement;
   return (
@@ -3414,7 +3433,7 @@ function PropsTests() {
         <Badge tone="none">Crowd is ahead</Badge>
       </div>
       <p className="mt-2 text-sm">
-        {r.all.n.toLocaleString()} settled rushing-yard, receiving-yard and reception contracts from weeks {r.weeks[0]} to {r.weeks[1]}. For each one the model's chance came from the player's games before that one. Before correction its miss score was {r.all.brier?.toFixed(3)}, against {r.all.flat?.toFixed(3)} for quoting the same rate on everything.
+        {r.all.n.toLocaleString("en-US")} settled rushing-yard, receiving-yard and reception contracts from weeks {r.weeks[0]} to {r.weeks[1]}. For each one the model's chance came from the player's games before that one. Before correction its miss score was {r.all.brier?.toFixed(3)}, against {r.all.flat?.toFixed(3)} for quoting the same rate on everything.
       </p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-left text-sm">
@@ -3432,7 +3451,7 @@ function PropsTests() {
                 <td className="py-2 pr-3">{bandLabel(band.band)}</td>
                 <td className="py-2 pr-3">{pc(band.said)}</td>
                 <td className="py-2 pr-3 text-primary">{band.n ? pc(band.yes / band.n) : "—"}</td>
-                <td className="py-2">{band.n.toLocaleString()}</td>
+                <td className="py-2">{band.n.toLocaleString("en-US")}</td>
               </tr>
             ))}
           </tbody>
@@ -3442,7 +3461,7 @@ function PropsTests() {
         The raw model is too sure of itself above about 30%, so a correction is applied. Learned on weeks {r.calibrationTest.learnedOn.join("–")} and judged on weeks {r.calibrationTest.testedOn.join("–")}, it moved the miss score from {r.calibrationTest.before?.toFixed(3)} to {r.calibrationTest.after?.toFixed(3)}. Against the crowd on {r.headToHead.n} recent contracts priced before kickoff: crowd {r.headToHead.crowd?.toFixed(3)}, corrected model {r.headToHead.ours?.toFixed(3)}. The crowd is still better by {r.headToHead.gap?.toFixed(3)}, give or take {r.headToHead.gapSe?.toFixed(3)}.
       </p>
       <p className="mt-2 text-xs text-muted">
-        Data check: this project's box scores settle {agree.checked - agree.disagree} of {agree.checked.toLocaleString()} contracts the same way the exchange did. Re-run with <span className="font-mono">npm run backtest:props</span>.
+        Data check: this project's box scores settle {agree.checked - agree.disagree} of {agree.checked.toLocaleString("en-US")} contracts the same way the exchange did. Re-run with <span className="font-mono">npm run backtest:props</span>.
       </p>
     </section>
   );
@@ -3458,9 +3477,9 @@ function DataChecks({ record, screener, nfl, checkedAt }: { record: RecordResult
     { what: "Collector", state: runAge == null ? "no run recorded" : `last ran ${runAge < 1 ? `${Math.round(runAge * 60)} minutes` : `${runAge.toFixed(1)} hours`} ago`, ok: runAge != null && runAge * 60 <= RUN_LIMIT_MIN },
     { what: "Database", state: record?.record ? (record.record.persistent ? "attached and permanent" : "in memory only") : "not attached", ok: !!record?.record?.persistent },
     { what: "NFL box scores", state: nfl ? `through week ${nfl.throughWeek}, this is week ${nfl.week}` : "not loaded", ok: !!nfl && !nfl.stale },
-    { what: "NFL box scores against the exchange", state: `${propsResults.boxScoreAgreement.checked - propsResults.boxScoreAgreement.disagree} of ${propsResults.boxScoreAgreement.checked.toLocaleString()} settlements agree`, ok: propsResults.boxScoreAgreement.disagree === 0 },
+    { what: "NFL box scores against the exchange", state: `${propsResults.boxScoreAgreement.checked - propsResults.boxScoreAgreement.disagree} of ${propsResults.boxScoreAgreement.checked.toLocaleString("en-US")} settlements agree`, ok: propsResults.boxScoreAgreement.disagree === 0 },
     { what: "Stock list", state: `built ${days(age(screener?.universe.builtAt))}`, ok: (age(screener?.universe.builtAt) ?? 99) < 45 },
-    { what: "Stock scan", state: screener?.board?.day ? `latest session ${screener.board.day}, ${screener.board.scanned.toLocaleString()} stocks` : "none stored", ok: (age(screener?.board?.day) ?? 99) < 5 },
+    { what: "Stock scan", state: screener?.board?.day ? `latest session ${screener.board.day}, ${screener.board.scanned.toLocaleString("en-US")} stocks` : "none stored", ok: (age(screener?.board?.day) ?? 99) < 5 },
     { what: "Entry and exit scoring", state: `run ${days(age(entryResults.generatedAt))}`, ok: (age(entryResults.generatedAt) ?? 99) < 45 },
     { what: "Weather crowd scoring", state: `run ${days(age(crowdResults.generatedAt))}`, ok: (age(crowdResults.generatedAt) ?? 99) < 45 },
     { what: "Props scoring", state: `run ${days(age(propsResults.generatedAt))}, through week ${propsResults.throughWeek}`, ok: (age(propsResults.generatedAt) ?? 99) < 10 },
@@ -3529,7 +3548,7 @@ function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | nul
     <section className="mb-5 rounded-xl border border-border bg-surface px-5 py-4">
       <p className="text-xs uppercase tracking-wider text-muted">
         Bitcoin, this 15-minute window
-        {settle != null ? ` · closes ${new Date(settle).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}` : ""}
+        {settle != null ? ` · closes ${new Date(settle).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : ""}
         {running ? ` · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")} left` : ""}
       </p>
       {(live == null || !pulse) && <p className="mt-2 text-sm text-muted">Waiting for the live print.</p>}
@@ -3560,7 +3579,7 @@ function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | nul
           </p>
           <Fold summary="How this estimate works" hint="fit, scores and limits" className="mt-3" inset>
             <p className="text-xs text-muted">
-              Fitted on the older 60% of {model.windows.toLocaleString()} windows from the last {pulse.days} days, then scored on the {model.testWindows.toLocaleString()} it had not seen. The 80% range held the close {share(model.cover80)} of the time ({model.cover80.hits.toLocaleString()} of {model.cover80.n.toLocaleString()}). When it gave one side 70% or more, that side won {share(model.conf70)} of {model.conf70.n.toLocaleString()} times. Its error score is {model.brier.toFixed(3)} against {model.brierFlat.toFixed(3)} for always saying 50%. The range is widened or narrowed for the hour in New York and for weekday or weekend, because the busy stretch follows the US stock session: four moves in five reach about {Math.round((Math.max(...model.hourScale) - 1) * 100)}% further than usual at the liveliest hour of the week. On unseen windows it held {share(model.coverBusy)} in the liveliest quarter of the week and {share(model.coverQuiet)} in the quietest. Those figures come from shapes learned on the older windows; the estimate shown is then refitted on every window, so it does not ignore the newest weeks.{model.sideBy?.[1]?.n ? ` Five minutes in, the favored side was quoted at ${(model.sideBy[1].quoted * 100).toFixed(1)}% on average and won ${share(model.sideBy[1])}; ten minutes in, ${(model.sideBy[2].quoted * 100).toFixed(1)}% and ${share(model.sideBy[2])}.${(model.temper?.[1] ?? 1) < 1 ? " The five-minute figure is deliberately pulled toward 50%, because untouched it ran about three points too sure." : ""}` : ""}
+              Fitted on the older 60% of {model.windows.toLocaleString("en-US")} windows from the last {pulse.days} days, then scored on the {model.testWindows.toLocaleString("en-US")} it had not seen. The 80% range held the close {share(model.cover80)} of the time ({model.cover80.hits.toLocaleString("en-US")} of {model.cover80.n.toLocaleString("en-US")}). When it gave one side 70% or more, that side won {share(model.conf70)} of {model.conf70.n.toLocaleString("en-US")} times. Its error score is {model.brier.toFixed(3)} against {model.brierFlat.toFixed(3)} for always saying 50%. The range is widened or narrowed for the hour in New York and for weekday or weekend, because the busy stretch follows the US stock session: four moves in five reach about {Math.round((Math.max(...model.hourScale) - 1) * 100)}% further than usual at the liveliest hour of the week. On unseen windows it held {share(model.coverBusy)} in the liveliest quarter of the week and {share(model.coverQuiet)} in the quietest. Those figures come from shapes learned on the older windows; the estimate shown is then refitted on every window, so it does not ignore the newest weeks.{model.sideBy?.[1]?.n ? ` Five minutes in, the favored side was quoted at ${(model.sideBy[1].quoted * 100).toFixed(1)}% on average and won ${share(model.sideBy[1])}; ten minutes in, ${(model.sideBy[2].quoted * 100).toFixed(1)}% and ${share(model.sideBy[2])}.${(model.temper?.[1] ?? 1) < 1 ? " The five-minute figure is deliberately pulled toward 50%, because untouched it ran about three points too sure." : ""}` : ""}
             </p>
             <p className="mt-1 text-xs text-muted">
               Nearly all of that comes from where price already sits against the open, which anyone trading this window can also see. It is a best estimate of the close, not an entry.
@@ -3569,93 +3588,6 @@ function BtcCard({ price, pulse }: { price: number | null; pulse: BtcPulse | nul
         </>
       )}
     </section>
-  );
-}
-
-function MarketSearch({ board, onPick }: { board: Quote[]; onPick: (quote: Quote) => void }) {
-  const search = useServerFn(searchUniverse);
-  const [q, setQ] = useState("");
-  const [found, setFound] = useState<Found[] | null>(null);
-  const box = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    // Ctrl or Command with K jumps to the search box from anywhere.
-    const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        box.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-  useEffect(() => {
-    const text = q.trim();
-    if (!text) {
-      setFound(null);
-      return;
-    }
-    let stale = false;
-    // Wait for a pause in typing before asking.
-    const timer = window.setTimeout(() => {
-      void search({ data: { q: text } }).then((rows) => {
-        if (!stale) setFound(rows);
-      }).catch(() => {
-        if (!stale) setFound([]);
-      });
-    }, 250);
-    return () => {
-      stale = true;
-      window.clearTimeout(timer);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
-  const text = q.trim().toLowerCase();
-  // Coins, currencies and futures live on the board, not in the stock list.
-  const others = text ? board.filter((quote) => quote.kind !== "equity" && (quote.symbol.toLowerCase().startsWith(text) || quote.name.toLowerCase().includes(text))).slice(0, 4) : [];
-  const stocks: Quote[] = (found ?? []).map((market) => board.find((quote) => quote.id === market.s) ?? { id: market.s, symbol: market.s, name: market.n, kind: market.k ?? "equity", price: 0, change: 0 });
-  const results = [...others, ...stocks.filter((quote) => !others.some((other) => other.id === quote.id))];
-  const sectors = new Map((found ?? []).map((market) => [market.s, market.sec]));
-  const pick = (quote: Quote) => {
-    setQ("");
-    setFound(null);
-    box.current?.blur();
-    onPick(quote);
-  };
-  return (
-    <div className="relative">
-      <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-      <input
-        ref={box}
-        value={q}
-        onChange={(event) => setQ(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setQ("");
-          if (event.key === "Enter" && results[0]) pick(results[0]);
-        }}
-        placeholder="Search any stock, coin, currency or future"
-        aria-label="Search any stock, coin, currency or future"
-        className="min-h-11 w-full rounded-lg border border-border bg-surface py-2 pl-9 pr-3 text-sm focus:border-primary"
-      />
-      {text && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-96 overflow-auto rounded-md border border-border bg-surface shadow-xl">
-          {found == null && !others.length && <p className="px-3 py-2 text-xs text-muted">Searching…</p>}
-          {found != null && !results.length && <p className="px-3 py-2 text-xs text-muted">No match among US-listed stocks and funds, coins, currencies or futures.</p>}
-          <ul className="divide-y divide-border">
-            {results.map((quote) => (
-              <li key={quote.id}>
-                <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => pick(quote)} className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2">
-                  <span className="min-w-0 truncate">
-                    <span className="font-mono text-sm">{quote.symbol}</span>
-                    <span className="ml-2 text-sm">{quote.name}</span>
-                  </span>
-                  <span className="shrink-0 text-xs text-muted">{quote.kind === "equity" ? sectors.get(quote.id) ?? "Stock" : (quote.group === "World stock indexes" || quote.group === "Treasury yields" ? quote.group : KIND_NAME[quote.kind] ?? quote.kind)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -3677,7 +3609,7 @@ function PremarketSection({ premarket, names, onOpen }: { premarket: ScreenerRes
         </p>
         {!premarket.connected && <p className="mt-2 text-xs text-down">Alpaca is not connected on this host, so this scan cannot run.</p>}
         {premarket.connected && !fresh && <p className="mt-2 text-xs text-muted">Today's scan has not run yet{scan ? `; the last one was for ${scan.day}` : ""}. Outside those hours the lists below, from the last finished session, are the newest there is.</p>}
-        {fresh && <p className="mt-2 text-xs text-muted">{scan.traded.toLocaleString()} of {scan.asked.toLocaleString()} stocks had a pre-market trade to read. Gaps are measured from the close of {scan.closeDay ?? "the last session"}.</p>}
+        {fresh && <p className="mt-2 text-xs text-muted">{scan.traded.toLocaleString("en-US")} of {scan.asked.toLocaleString("en-US")} stocks had a pre-market trade to read. Gaps are measured from the close of {scan.closeDay ?? "the last session"}.</p>}
       </div>
       {fresh && scan.rows.length > 0 && (
         <ul className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-y-0">
@@ -3741,12 +3673,12 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Screener</p>
         <h1 className="mt-1 text-2xl font-semibold">
-          {board?.day ? `${board.scanned.toLocaleString()} stocks scanned for ${board.day}` : "No scan stored yet"}
+          {board?.day ? `${board.scanned.toLocaleString("en-US")} stocks scanned for ${board.day}` : "No scan stored yet"}
         </h1>
         <p className="mt-2 max-w-3xl text-sm text-muted">US stocks worth $1 billion or more that did something unusual at the last close.</p>
         <Fold summary="How this works" hint="what is scanned and how flags are judged" className="mt-3" inset>
           <p className="text-sm text-muted">
-            Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString()} of the {result.universe.listed.toLocaleString()} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
+            Every US-listed stock worth $1 billion or more is measured after each close: {result.universe.markets.toLocaleString("en-US")} of the {result.universe.listed.toLocaleString("en-US")} listed. A flag says something measurable happened today. Whether it has meant anything afterwards is shown beside each one, on history and since this scan began. Use the search bar at the top to open any of them.
           </p>
         </Fold>
         {result.unavailable && <p className="mt-3 text-sm text-down">The stored scans could not be read: {result.unavailable}</p>}
@@ -3757,11 +3689,11 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
           return (
             <>
               <p className="mt-3 font-mono text-xs text-muted">
-                Close of {board.day} · {board.scanned.toLocaleString()} of {result.universe.markets.toLocaleString()} stocks measured{board.scanned < result.universe.markets * 0.8 ? " (a partial scan)" : ""} · {board.days} sessions stored
+                Close of {board.day} · {board.scanned.toLocaleString("en-US")} of {result.universe.markets.toLocaleString("en-US")} stocks measured{board.scanned < result.universe.markets * 0.8 ? " (a partial scan)" : ""} · {board.days} sessions stored
               </p>
               <p className="mt-1 font-mono text-xs text-muted">
                 {result.wide
-                  ? `Wider scan, close of ${result.wide.day}: ${result.wide.asked.toLocaleString()} of ${result.wide.total.toLocaleString()} other listed stocks and ADRs asked for, ${result.wide.measured.toLocaleString()} measured${result.wide.done ? "" : " (in progress)"} · listed below`
+                  ? `Wider scan, close of ${result.wide.day}: ${result.wide.asked.toLocaleString("en-US")} of ${result.wide.total.toLocaleString("en-US")} other listed stocks and ADRs asked for, ${result.wide.measured.toLocaleString("en-US")} measured${result.wide.done ? "" : " (in progress)"} · listed below`
                   : "Wider scan of the other listed stocks and ADRs: – (none stored yet)"}
               </p>
               {behind > 0 && (
@@ -3818,17 +3750,17 @@ function Screener({ result, onOpen, onOpenAny }: { result: ScreenerResult | null
                   <Fold summary="How this flag has done" hint="on history and since the scan began" className="mt-2" inset>
                     {past && (
                       <p className="text-xs text-muted">
-                        On ten years of {screenResults.names} of today's largest markets (a sample of survivors, about a quarter of them funds, unlike the stocks scanned here): higher {screenResults.horizon} sessions later {pc(past.first.hits + past.second.hits, pastN)} of {pastN.toLocaleString()} times, against {pc(past.first.baseHits + past.second.baseHits, pastBaseN)} on any day. Verdict: {past.verdict}.
+                        On ten years of {screenResults.names} of today's largest markets (a sample of survivors, about a quarter of them funds, unlike the stocks scanned here): higher {screenResults.horizon} sessions later {pc(past.first.hits + past.second.hits, pastN)} of {pastN.toLocaleString("en-US")} times, against {pc(past.first.baseHits + past.second.baseHits, pastBaseN)} on any day. Verdict: {past.verdict}.
                       </p>
                     )}
                     {past && (
                       <p className="mt-1 text-xs text-muted">
-                        Average move over those {screenResults.horizon} sessions: {avgMove(past.avg)} after a flag, {avgMove(past.baseAvg)} on any day. First half of the ten years: higher {pc(past.first.hits, past.first.n)} of {past.first.n.toLocaleString()} flags (any day {pc(past.first.baseHits, past.first.baseN)}); second half: {pc(past.second.hits, past.second.n)} of {past.second.n.toLocaleString()} (any day {pc(past.second.baseHits, past.second.baseN)}).
+                        Average move over those {screenResults.horizon} sessions: {avgMove(past.avg)} after a flag, {avgMove(past.baseAvg)} on any day. First half of the ten years: higher {pc(past.first.hits, past.first.n)} of {past.first.n.toLocaleString("en-US")} flags (any day {pc(past.first.baseHits, past.first.baseN)}); second half: {pc(past.second.hits, past.second.n)} of {past.second.n.toLocaleString("en-US")} (any day {pc(past.second.baseHits, past.second.baseN)}).
                       </p>
                     )}
                     <p className="mt-1 text-xs text-muted">
                       {live && live.flagged
-                        ? `Since this scan began: higher ${pc(live.up, live.flagged)} of ${live.flagged.toLocaleString()} flags, against ${pc(board.base.up, board.base.n)} for every stock scanned. Average move over those ${screenResults.horizon} sessions: ${avgMove(live.avg)} after a flag, ${avgMove(board.base.avg)} for every stock scanned.`
+                        ? `Since this scan began: higher ${pc(live.up, live.flagged)} of ${live.flagged.toLocaleString("en-US")} flags, against ${pc(board.base.up, board.base.n)} for every stock scanned. Average move over those ${screenResults.horizon} sessions: ${avgMove(live.avg)} after a flag, ${avgMove(board.base.avg)} for every stock scanned.`
                         : `Since this scan began: nothing graded yet. A flag is graded ${screenResults.horizon} sessions after it is raised.`}
                     </p>
                   </Fold>
@@ -4142,7 +4074,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
           <div>
             <h2 className="text-sm font-medium">This month's candidates</h2>
             <p className="text-xs text-muted">
-              {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString()} stocks.` : "The ranking is refreshed once a day after the close."}
+              {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString("en-US")} stocks.` : "The ranking is refreshed once a day after the close."}
               {dropped > 0 ? ` ${dropped} of the top tenth were left out for falling below their level of a year ago.` : ""}
               {result?.updatedAt ? ` The stored lists were last written ${result.updatedAt} UTC.` : ""}
               {since?.day ? ` "Since ranked" runs from the ${rankedAt} close to the ${since.day} close, from the daily scan; it describes, it does not grade.` : ""}
@@ -4206,7 +4138,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                     {[`Rank ${pick.rank}`, isStrong(pick) ? "strongest twentieth" : null, pick.months === 1 ? "new" : pick.months != null ? `${pick.months >= 12 ? "12+" : pick.months} mo` : null, pick.six ? "6-mo winner" : null, pick.month1 != null ? `last month ${gainText(pick.month1)}` : null].filter(Boolean).join(" · ")}
                   </span>
                   <span className="mt-1.5 hidden flex-wrap gap-1.5 sm:flex">
-                    <span className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString()}</span>
+                    <span className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wider text-muted">Rank {pick.rank} of {result?.plays?.stocks.toLocaleString("en-US")}</span>
                     <span className="rounded-full border border-up/40 px-2 py-0.5 text-xs uppercase tracking-wider text-up">Above its level a year ago</span>
                     {isStrong(pick) && <span className="rounded-full border border-primary/60 bg-primary/10 px-2 py-0.5 text-xs uppercase tracking-wider text-primary">Strongest twentieth</span>}
                     {pick.months != null && <span className="rounded-full border border-border px-2 py-0.5 text-xs uppercase tracking-wider text-muted">{pick.months === 1 ? "New this month" : pick.months >= 12 ? "On the list a year or more" : `On the list ${pick.months} months`}</span>}
@@ -4575,7 +4507,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
                     <tr key={row.id} className="border-t border-border">
                       <td className="px-4 py-2 font-sans">
                         {row.label}
-                        <span className="block text-xs text-muted">{row.blurb} About {row.size.toLocaleString()} stocks.</span>
+                        <span className="block text-xs text-muted">{row.blurb} About {row.size.toLocaleString("en-US")} stocks.</span>
                       </td>
                       <td className="px-2 py-2">{pc(row.first.gap, 2)} <span className="text-muted">({row.first.t.toFixed(1)} se)</span></td>
                       <td className="px-2 py-2">{pc(row.second.gap, 2)} <span className="text-muted">({row.second.t.toFixed(1)} se)</span></td>
@@ -4680,7 +4612,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-sm font-medium">Every rule that was tested</h2>
               <p className="text-xs text-muted">
-                {factorResults.rows.length} rules, each run on {factorResults.stocks.toLocaleString()} stocks month by month from {factorResults.from} to {factorResults.to}. Edge is the top tenth's monthly return minus the average stock's. A rule is proven only at two standard errors in both halves.
+                {factorResults.rows.length} rules, each run on {factorResults.stocks.toLocaleString("en-US")} stocks month by month from {factorResults.from} to {factorResults.to}. Edge is the top tenth's monthly return minus the average stock's. A rule is proven only at two standard errors in both halves.
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -4739,7 +4671,7 @@ function PortfolioPage({ now, onOpen }: { now: PortfolioNow | null | undefined; 
     const pts = Math.abs(d).toFixed(1);
     return Math.abs(d) < 0.05 ? "It matched 60/40's yearly return" : d > 0 ? `It gave up ${pts} percentage points a year` : `It earned ${pts} percentage points a year more`;
   };
-  const money = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const money = (x: number | null) => (x == null || !Number.isFinite(x) ? "–" : x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const r = portfolioResults;
   const yard = r.rows.find((row) => row.id === "sixty");
   const calm = r.rows.find((row) => row.id === "parityTrend");
@@ -4947,7 +4879,7 @@ const pickPast = (() => {
   const to = halves[halves.length - 1]?.to;
   const year = (iso: string | undefined) => (iso ? iso.slice(0, 4) : "–");
   const span = year(from) === year(to) ? `${month(from)} to ${month(to)} ${year(to)}` : `${month(from)} ${year(from)} to ${month(to)} ${year(to)}`;
-  return { days: sum((h) => h.days).toLocaleString(), ours: sum((h) => h.oursRight).toLocaleString(), crowd: sum((h) => h.crowdRight).toLocaleString(), span };
+  return { days: sum((h) => h.days).toLocaleString("en-US"), ours: sum((h) => h.oursRight).toLocaleString("en-US"), crowd: sum((h) => h.crowdRight).toLocaleString("en-US"), span };
 })();
 
 function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
@@ -4955,7 +4887,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
   const blend = crowdResults.sourceTest;
   const blendScore = blend.sources.find((x) => x.id === blend.source)?.ours ?? c.ours;
   const temp = (x: number | null) => (x == null ? "—" : `${x.toFixed(1)}°F`);
-  const closeTime = (iso: string | null) => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "at a time the exchange has not posted");
+  const closeTime = (iso: string | null) => (iso && Number.isFinite(Date.parse(iso)) ? new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "at a time the exchange has not posted");
   return (
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
@@ -4971,7 +4903,7 @@ function WeatherPage({ cities }: { cities: WeatherCity[] | null }) {
             For each station the page shows what people are paying for each temperature range and what this site's model gives it. The model averages three separate weather models (the American GFS, the European ECMWF and the German ICON), moves that by how far the station's official reading has been from the same blend lately, and spreads it by how much those misses varied.
           </p>
           <p className="mt-2 max-w-3xl text-sm">
-            Scored on {blend.contracts.toLocaleString()} settled daily-high contracts: the crowd's miss score was <span className="font-mono text-primary">{blend.crowd?.toFixed(3)}</span>. A single day-ahead forecast scored {c.plain?.toFixed(3)}, the same with the station correction {c.ours?.toFixed(3)}, and the three-model blend with the correction {blendScore?.toFixed(3)}. Each step helped and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
+            Scored on {blend.contracts.toLocaleString("en-US")} settled daily-high contracts: the crowd's miss score was <span className="font-mono text-primary">{blend.crowd?.toFixed(3)}</span>. A single day-ahead forecast scored {c.plain?.toFixed(3)}, the same with the station correction {c.ours?.toFixed(3)}, and the three-model blend with the correction {blendScore?.toFixed(3)}. Each step helped and the crowd is still better. Where the two columns disagree, the crowd has usually been right.
           </p>
           <CombineNote result={crowdResults.combine} ours="this site's forecast" unit="contracts" />
         </Fold>
@@ -5137,7 +5069,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
             Only games that have not kicked off are listed. For each player the page shows the contract priced nearest to even money, which is his line, with what people are paying and what this site's model gives it. The model works from the player's own earlier games this season and is then corrected for being too sure of itself. It does not know about injuries, weather or the opponent.
           </p>
           <p className="mt-2 max-w-3xl text-sm">
-            Scored on {r.all.n.toLocaleString()} settled contracts. Against the crowd on {r.headToHead.n} recent ones: crowd miss score <span className="font-mono text-primary">{r.headToHead.crowd?.toFixed(3)}</span>, this model {r.headToHead.ours?.toFixed(3)}. The crowd is better, so a gap between the two columns is not an opening by itself.
+            Scored on {r.all.n.toLocaleString("en-US")} settled contracts. Against the crowd on {r.headToHead.n} recent ones: crowd miss score <span className="font-mono text-primary">{r.headToHead.crowd?.toFixed(3)}</span>, this model {r.headToHead.ours?.toFixed(3)}. The crowd is better, so a gap between the two columns is not an opening by itself.
           </p>
           <CombineNote result={r.combine} ours="this site's model" unit="contracts" />
         </Fold>
@@ -5156,7 +5088,7 @@ function PropsPage({ board }: { board: PropBoard | null }) {
             ],
           }}
         />
-        {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString()} contracts with a tight quote are open.</p>}
+        {board && board.throughWeek > 0 && <p className="mt-2 text-xs text-muted">Player histories run through week {board.throughWeek}. {board.contracts.toLocaleString("en-US")} contracts with a tight quote are open.</p>}
       </section>
       <PickScore group="Props" />
       <PropsBook />
@@ -5178,7 +5110,7 @@ function OddsBar({ label, p, note }: { label: string; p: number; note?: string }
 }
 
 function Economy({ events }: { events: EconEvent[] | null }) {
-  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "Time not posted");
+  const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "Time not posted");
   const now = useNow();
   const [week, setWeek] = useState(false);
   // How long until a release, in plain words; "–" when the time is not posted.
@@ -5240,7 +5172,7 @@ function Economy({ events }: { events: EconEvent[] | null }) {
           <section key={event.id} className="rounded-xl border border-border bg-surface">
             <div className="border-b border-border px-4 py-3">
               <h2 className="text-sm font-medium">{event.title}</h2>
-              <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}{event.when ? <span className="text-primary"> · {countdown(event.when)}</span> : null}{Number.isFinite(event.volume) && event.volume > 0 ? ` · ${Math.round(event.volume).toLocaleString()} contracts traded so far` : ""}</p>
+              <p className="mt-0.5 font-mono text-xs text-muted" suppressHydrationWarning>{when(event.when)}{event.when ? <span className="text-primary"> · {countdown(event.when)}</span> : null}{Number.isFinite(event.volume) && event.volume > 0 ? ` · ${Math.round(event.volume).toLocaleString("en-US")} contracts traded so far` : ""}</p>
             </div>
             <div className="px-4 py-3">
               <EconPicks event={event} />
@@ -5337,9 +5269,9 @@ function PickScore({ group }: { group: string }) {
       <Fold summary="How this is counted" className="mt-2" inset>
         {t && t.events > 0 && (
           <p className="text-xs text-muted">
-            The pick this page was showing as "Our pick" at the time (the crowd's on days when we had no say of our own) was right on {t.shownRight.toLocaleString()} of those {t.events.toLocaleString()} ({Math.round((100 * t.shownRight) / t.events)}%).
+            The pick this page was showing as "Our pick" at the time (the crowd's on days when we had no say of our own) was right on {t.shownRight.toLocaleString("en-US")} of those {t.events.toLocaleString("en-US")} ({Math.round((100 * t.shownRight) / t.events)}%).
             {t.rows > 0 && t.crowdMiss != null && t.oursMiss != null && Number.isFinite(t.crowdMiss) && Number.isFinite(t.oursMiss)
-              ? ` Miss score on the same ${t.rows.toLocaleString()} priced lines: crowd ${t.crowdMiss.toFixed(3)}, ours ${t.oursMiss.toFixed(3)}. It is the average squared gap between the chance given and what happened (0 or 1), so lower is better and always saying 50% scores 0.250.`
+              ? ` Miss score on the same ${t.rows.toLocaleString("en-US")} priced lines: crowd ${t.crowdMiss.toFixed(3)}, ours ${t.oursMiss.toFixed(3)}. It is the average squared gap between the chance given and what happened (0 or 1), so lower is better and always saying 50% scores 0.250.`
               : ""}
           </p>
         )}
@@ -5354,7 +5286,7 @@ function CardReads({ reads }: { reads?: CardReadFull[] }) {
   if (!reads?.length) return null;
   const asOf = (iso: string) => {
     const t = Date.parse(iso);
-    return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : null;
+    return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
   };
   const noted = reads.filter((r) => r.detail || r.method);
   return (
@@ -5414,7 +5346,7 @@ function PickPair({ crowd, crowdSub, ours, oursSub, differs, note, group }: { cr
 
 /** The two picks on an Economy card: what the prices favour, and what this site picks and on whose word. */
 function EconPicks({ event }: { event: EconEvent }) {
-  const num = (v: number) => v.toLocaleString(undefined, { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
+  const num = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
   const crowd = event.crowdPick;
   const ours = event.ourPick;
   if (!crowd || !ours) return null;
@@ -5473,8 +5405,8 @@ function FieldCard({ field }: { field: Field }) {
           {field.venue}
           {/* A listed close already past (Polymarket keeps trading some questions after their first end date; tabs upgrade
               2026-12-07) is said as such rather than read as a date to come. */}
-          {field.closes && Number.isFinite(Date.parse(field.closes)) ? (Date.parse(field.closes) < Date.now() ? ` · listed close ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })} has passed; still trading` : ` · closes ${new Date(field.closes).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`) : ""}
-          {Number.isFinite(field.volume) && field.volume > 0 ? (field.venue === "Kalshi" ? ` · ${Math.round(field.volume).toLocaleString()} contracts traded in the last day` : ` · $${Math.round(field.volume).toLocaleString()} traded in the last day`) : ""}
+          {field.closes && Number.isFinite(Date.parse(field.closes)) ? (Date.parse(field.closes) < Date.now() ? ` · listed close ${new Date(field.closes).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} has passed; still trading` : ` · closes ${new Date(field.closes).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`) : ""}
+          {Number.isFinite(field.volume) && field.volume > 0 ? (field.venue === "Kalshi" ? ` · ${Math.round(field.volume).toLocaleString("en-US")} contracts traded in the last day` : ` · $${Math.round(field.volume).toLocaleString("en-US")} traded in the last day`) : ""}
         </p>
       </div>
       {field.crowdPick && field.ourPick?.basis === "crowd" && (
@@ -5623,8 +5555,8 @@ function RecordTable({ rows, quotedHead }: { rows: RecordRow[]; quotedHead: stri
               <td className="px-4 py-2 font-sans">{row.group === "nfl" ? POSITION_NAME[row.label as Pos] ?? row.label : `${KIND_NAME[row.group] ?? row.group}, ${row.label}`}</td>
               <td className="px-4 py-2 text-muted">{row.quoted != null ? `${Math.round(row.quoted * 100)}%` : "best in game"}</td>
               <td className="px-4 py-2 text-primary">{share(row.hits, row.graded)}</td>
-              <td className="px-4 py-2">{row.graded.toLocaleString()}</td>
-              <td className="px-4 py-2 text-muted">{row.pending.toLocaleString()}</td>
+              <td className="px-4 py-2">{row.graded.toLocaleString("en-US")}</td>
+              <td className="px-4 py-2 text-muted">{row.pending.toLocaleString("en-US")}</td>
             </tr>
           ))}
         </tbody>
@@ -5666,7 +5598,7 @@ function CrowdDetail() {
       <div className="border-t border-border px-4 py-3">
         <h3 className="text-sm font-medium">The same check, page by page</h3>
         <p className="mt-1 text-xs text-muted">
-          The table above pools every kind of contract. Here each page's daily prices are checked on their own: of those the crowd priced in each range, how many happened. A well-judged crowd has "happened" close to the range. {crowd.voided.toLocaleString()} daily {crowd.voided === 1 ? "price was" : "prices were"} closed without a score because the exchange gave no yes or no within two weeks; they count nowhere. The counts below are daily prices too: a contract listed for 20 days counts 20 times.
+          The table above pools every kind of contract. Here each page's daily prices are checked on their own: of those the crowd priced in each range, how many happened. A well-judged crowd has "happened" close to the range. {crowd.voided.toLocaleString("en-US")} daily {crowd.voided === 1 ? "price was" : "prices were"} closed without a score because the exchange gave no yes or no within two weeks; they count nowhere. The counts below are daily prices too: a contract listed for 20 days counts 20 times.
         </p>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -5685,14 +5617,14 @@ function CrowdDetail() {
               {crowd.groups.map((g) => (
                 <tr key={g.group} className="border-t border-border align-top">
                   <td className="py-2 pr-3 font-sans">{g.group}</td>
-                  <td className="px-2 py-2 text-right">{g.settled.toLocaleString()}</td>
-                  <td className="px-2 py-2 text-right text-muted">{g.voided.toLocaleString()}</td>
-                  <td className="px-2 py-2 text-right text-muted">{g.waiting.toLocaleString()}</td>
+                  <td className="px-2 py-2 text-right">{g.settled.toLocaleString("en-US")}</td>
+                  <td className="px-2 py-2 text-right text-muted">{g.voided.toLocaleString("en-US")}</td>
+                  <td className="px-2 py-2 text-right text-muted">{g.waiting.toLocaleString("en-US")}</td>
                   {g.bands.map((band) => (
                     <td key={band.band} className="px-2 py-2 text-right">
                       {band.n ? (
                         <>
-                          <span className="text-primary">{share(band.yes, band.n)}</span> of {band.n.toLocaleString()}
+                          <span className="text-primary">{share(band.yes, band.n)}</span> of {band.n.toLocaleString("en-US")}
                           <span className="block text-muted">avg price {chance(band.price)}</span>
                         </>
                       ) : (
@@ -5732,7 +5664,7 @@ function CrowdDetail() {
                       {row.title || row.ticker || "–"}
                       {row.label ? <span className="block text-muted">{row.label}</span> : null}
                     </td>
-                    <td className="whitespace-nowrap px-2 py-1.5 text-muted">{row.day || "–"}{row.hoursLeft != null ? `, ${Math.round(row.hoursLeft).toLocaleString()}h left` : ""}</td>
+                    <td className="whitespace-nowrap px-2 py-1.5 text-muted">{row.day || "–"}{row.hoursLeft != null ? `, ${Math.round(row.hoursLeft).toLocaleString("en-US")}h left` : ""}</td>
                     <td className="px-2 py-1.5 text-right">{chance(row.quoted)}</td>
                     <td className="px-2 py-1.5 text-right">{chance(row.ours)}</td>
                     <td className={`px-2 py-1.5 font-sans ${row.hit == null ? "text-muted" : row.hit ? "text-up" : ""}`}>{row.hit == null ? "no score" : row.hit ? "happened" : "did not happen"}</td>
@@ -5762,7 +5694,7 @@ function PriceMarks() {
       {extra !== undefined && !marks && <p className="border-t border-border px-4 py-3 text-sm text-muted">The stored marks did not load.</p>}
       {marks && !marks.rows.length && <p className="border-t border-border px-4 py-3 text-sm text-muted">Nothing stored yet.</p>}
       {marks && marks.rows.length > 0 && (
-        <Fold summary="Market by market" hint={marks.symbols > marks.rows.length ? `the ${marks.rows.length} with the most marks, of ${marks.symbols.toLocaleString()} markets` : `${marks.rows.length.toLocaleString()} markets`} className="border-t border-border">
+        <Fold summary="Market by market" hint={marks.symbols > marks.rows.length ? `the ${marks.rows.length} with the most marks, of ${marks.symbols.toLocaleString("en-US")} markets` : `${marks.rows.length.toLocaleString("en-US")} markets`} className="border-t border-border">
           <div className="max-h-[32rem] overflow-auto">
             <table className="w-full text-left text-xs">
               <thead className="sticky top-0 bg-surface uppercase tracking-wider text-muted">
@@ -5780,7 +5712,7 @@ function PriceMarks() {
                   <tr key={row.symbol} className="border-t border-border">
                     <td className="py-1.5 pr-2">{row.symbol}</td>
                     <td className="px-2 py-1.5 font-sans text-muted">{row.kind || "–"}</td>
-                    <td className="px-2 py-1.5 text-right">{row.points.toLocaleString()}</td>
+                    <td className="px-2 py-1.5 text-right">{row.points.toLocaleString("en-US")}</td>
                     <td className="whitespace-nowrap px-2 py-1.5 text-muted">{row.first ?? "–"}</td>
                     <td className="whitespace-nowrap px-2 py-1.5 text-muted">{row.last ?? "–"}</td>
                     <td className="py-1.5 pl-2 text-right">{row.price == null ? "–" : fmt(row.price)}</td>
@@ -5820,12 +5752,12 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
     <div className="space-y-4">
       <section className="rounded-xl border border-border bg-surface px-5 py-5">
         <p className="text-xs uppercase tracking-wider text-muted">Record</p>
-        <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString()} estimates graded, {waiting.toLocaleString()} waiting on their outcome</h1>
-        <p className="mt-2 max-w-3xl text-sm">What the site said before each outcome existed, and how it came out. {kinds[0] ? `Most graded: ${kinds.filter((k) => k.graded > 0).slice(0, 3).map((k) => `${k.kind} (${k.graded.toLocaleString()})`).join(", ")}.` : ""}</p>
+        <h1 className="mt-1 text-2xl font-semibold">{graded.toLocaleString("en-US")} estimates graded, {waiting.toLocaleString("en-US")} waiting on their outcome</h1>
+        <p className="mt-2 max-w-3xl text-sm">What the site said before each outcome existed, and how it came out. {kinds[0] ? `Most graded: ${kinds.filter((k) => k.graded > 0).slice(0, 3).map((k) => `${k.kind} (${k.graded.toLocaleString("en-US")})`).join(", ")}.` : ""}</p>
         {kinds.length > 0 && (
           <details className="mt-2 text-sm">
             <summary className="flex min-h-11 cursor-pointer items-center text-muted">
-              By kind: {kinds.length} kinds{voided ? `, and ${voided.toLocaleString()} closed with no yes or no` : ""}
+              By kind: {kinds.length} kinds{voided ? `, and ${voided.toLocaleString("en-US")} closed with no yes or no` : ""}
             </summary>
             <WideTable className="mt-2 overflow-x-auto" ariaLabel="Estimates by kind">
               <table className="w-full text-left text-xs">
@@ -5842,10 +5774,10 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
                   {kinds.map((k) => (
                     <tr key={k.kind} className="border-t border-border">
                       <td className="py-1 pr-3">{k.kind}</td>
-                      <td className="py-1 pr-3 text-right">{k.graded.toLocaleString()}</td>
+                      <td className="py-1 pr-3 text-right">{k.graded.toLocaleString("en-US")}</td>
                       <td className="py-1 pr-3 text-right">{share(k.hits, k.graded)}</td>
-                      <td className="py-1 pr-3 text-right">{k.voided.toLocaleString()}</td>
-                      <td className="py-1 text-right">{k.waiting.toLocaleString()}</td>
+                      <td className="py-1 pr-3 text-right">{k.voided.toLocaleString("en-US")}</td>
+                      <td className="py-1 text-right">{k.waiting.toLocaleString("en-US")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -5868,20 +5800,20 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Metric
           label="Price points stored"
-          value={record.prices.points.toLocaleString()}
-          detail={`${record.prices.markets.toLocaleString()} markets.`}
+          value={record.prices.points.toLocaleString("en-US")}
+          detail={`${record.prices.markets.toLocaleString("en-US")} markets.`}
           note={record.prices.first && record.prices.last ? `From ${record.prices.first.slice(0, 16)} to ${record.prices.last.slice(0, 16)} UTC.` : "Nothing collected yet."}
         />
         <Metric
           label="Bitcoin, side called"
           value={share(record.btc.hits, record.btc.graded)}
-          detail={`${record.btc.hits.toLocaleString()} of ${record.btc.graded.toLocaleString()} windows closed on the side the estimate favored.`}
+          detail={`${record.btc.hits.toLocaleString("en-US")} of ${record.btc.graded.toLocaleString("en-US")} windows closed on the side the estimate favored.`}
           note={record.btc.quoted != null ? `It quoted ${(record.btc.quoted * 100).toFixed(1)}% on average, so that is the number to match. ${record.btc.pending} waiting.` : `${record.btc.pending} waiting.`}
         />
         <Metric
           label="Bitcoin, 80% range"
           value={share(record.btc.inRange, record.btc.graded)}
-          detail={`${record.btc.inRange.toLocaleString()} of ${record.btc.graded.toLocaleString()} closes landed inside the range.`}
+          detail={`${record.btc.inRange.toLocaleString("en-US")} of ${record.btc.graded.toLocaleString("en-US")} closes landed inside the range.`}
           note="A range quoted at 80% should hold about four closes in five."
         />
       </section>
@@ -5913,7 +5845,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
       <section className="rounded-xl border border-border bg-surface">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-sm font-medium">Event contracts: the crowd's price against what happened</h2>
-          <p className="text-xs text-muted">Every event contract on the board is written down once a day with its price, and read back when it settles. A contract listed for twenty days gives twenty daily prices, so the first table counts daily prices; the second counts each contract once, at the last price written before it closed. {record.crowd.pending.toLocaleString()} waiting.</p>
+          <p className="text-xs text-muted">Every event contract on the board is written down once a day with its price, and read back when it settles. A contract listed for twenty days gives twenty daily prices, so the first table counts daily prices; the second counts each contract once, at the last price written before it closed. {record.crowd.pending.toLocaleString("en-US")} waiting.</p>
         </div>
         {record.crowd.graded ? (
           <div className="overflow-x-auto">
@@ -5932,7 +5864,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
                     <td className="px-4 py-2">{bandLabel(band.band)}</td>
                     <td className="px-4 py-2 text-muted">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "–"}</td>
                     <td className="px-4 py-2 text-primary">{share(band.yes, band.n)}</td>
-                    <td className="px-4 py-2">{band.n.toLocaleString()}</td>
+                    <td className="px-4 py-2">{band.n.toLocaleString("en-US")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -5953,7 +5885,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
                       <td className="px-4 py-2">{bandLabel(band.band)}</td>
                       <td className="px-4 py-2 text-muted">{band.price != null ? `${(band.price * 100).toFixed(1)}%` : "–"}</td>
                       <td className="px-4 py-2 text-primary">{share(band.yes, band.n)}</td>
-                      <td className="px-4 py-2">{band.n.toLocaleString()}</td>
+                      <td className="px-4 py-2">{band.n.toLocaleString("en-US")}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -5966,7 +5898,7 @@ function RecordPage({ record: result }: { record: RecordResult | null }) {
         {record.crowd.paired.length > 0 && (
           <p className="border-t border-border px-4 py-3 text-xs text-muted">
             Where the site gave its own odds too (lower miss score is better):{" "}
-            {record.crowd.paired.map((row) => `${row.group}, ${row.n.toLocaleString()} settled: crowd ${row.crowd.toFixed(3)}, ours ${row.ours.toFixed(3)}`).join(" · ")}.
+            {record.crowd.paired.map((row) => `${row.group}, ${row.n.toLocaleString("en-US")} settled: crowd ${row.crowd.toFixed(3)}, ours ${row.ours.toFixed(3)}`).join(" · ")}.
           </p>
         )}
         <CrowdDetail />
@@ -6092,7 +6024,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-base font-semibold">{game.away} at {game.home}</h2>
                 <p className="font-mono text-xs text-muted" suppressHydrationWarning>
-                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
+                  {game.state === "post" ? "Final" : game.state === "in" ? "In progress" : new Date(game.when).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}
                 </p>
               </div>
               <p className="mt-1 text-xs text-muted">
@@ -6228,7 +6160,7 @@ function Nfl({ board, error }: { board: NflBoard | null; error: string | null })
                       <tr key={v.variant} className={`border-t border-border ${v.variant === board.variant ? "text-primary" : ""}`}>
                         <td className="py-1.5 pr-2 font-sans">{VARIANT_NAME[v.variant] ?? v.variant}{v.variant === board.variant ? " (used)" : ""}</td>
                         <td className="px-2 py-1.5 text-right">{Number.isFinite(v.miss) ? v.miss.toFixed(2) : "–"}</td>
-                        <td className="px-2 py-1.5 text-right text-muted">{v.cases.toLocaleString()}</td>
+                        <td className="px-2 py-1.5 text-right text-muted">{v.cases.toLocaleString("en-US")}</td>
                         {POSITIONS.map((p) => (
                           <td key={p} className="px-2 py-1.5 text-right">{share(v.top1[p])} / {share(v.top2[p])} <span className="text-muted">of {v.top1[p].n}</span></td>
                         ))}
@@ -6311,7 +6243,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
                   </span>
                 </span>
                 <span className="text-right font-mono text-sm">
-                  {reading.unit === "$" ? "$" : ""}{reading.value.toLocaleString(undefined, { maximumFractionDigits: 2 })}{reading.unit && reading.unit !== "$" ? ` ${reading.unit}` : ""}
+                  {reading.unit === "$" ? "$" : ""}{reading.value.toLocaleString("en-US", { maximumFractionDigits: 2 })}{reading.unit && reading.unit !== "$" ? ` ${reading.unit}` : ""}
                   <span className="block text-xs text-muted">{reading.date}</span>
                 </span>
               </li>
@@ -6373,7 +6305,7 @@ function Macro({ readings }: { readings: MacroReading[] | null }) {
                     const held = row?.verdict.includes("both halves");
                     return (
                       <td key={symbol} className={`px-2 py-2 text-right ${held ? (row?.verdict.startsWith("higher") ? "font-semibold text-up" : "font-semibold text-down") : "text-muted"}`}>
-                        {gap == null ? "·" : `${gap >= 0 ? "+" : ""}${gap.toFixed(0)}`}
+                        {gap == null ? "·" : fmtSigned(gap, 0)}
                       </td>
                     );
                   })}
@@ -6753,7 +6685,7 @@ function Events({ events }: { events: Headline[] | null }) {
               <p className="text-sm font-medium">{e.title}</p>
               <p className="mt-1 font-mono text-xs text-muted">
                 {e.source}
-                {e.date && Number.isFinite(Date.parse(e.date)) ? <span suppressHydrationWarning>{` · ${new Date(e.date).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}</span> : ""}
+                {e.date && Number.isFinite(Date.parse(e.date)) ? <span suppressHydrationWarning>{` · ${new Date(e.date).toLocaleString("en-US", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}</span> : ""}
               </p>
             </a>
           </li>
@@ -6761,4 +6693,10 @@ function Events({ events }: { events: Headline[] | null }) {
       </ul>
     </section>
   );
+}
+
+/** A percent with a true minus and no plus (a level or share that can be negative); a figure that rounds to zero has no sign. */
+function truePct(x: number, digits = 1): string {
+  const text = Math.abs(x * 100).toFixed(digits);
+  return `${x < 0 && Number(text) !== 0 ? "−" : ""}${text}%`;
 }

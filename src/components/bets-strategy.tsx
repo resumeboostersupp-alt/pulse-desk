@@ -47,10 +47,10 @@ function ForwardLine({ forward }: { forward: ForwardStatus | null }) {
   const { lead, flow, mm } = forward;
   return (
     <div className="space-y-3">
-      <p className="text-xs text-muted">Stored since {forward.since ?? "–"}: {forward.ticks.toLocaleString()} quotes and {forward.trades.toLocaleString()} trades. Worked out {et(forward.at)}.</p>
+      <p className="text-xs text-muted">Stored since {forward.since ?? "–"}: {forward.ticks.toLocaleString("en-US")} quotes and {forward.trades.toLocaleString("en-US")} trades. Worked out {et(forward.at)}.</p>
       <div>
         <p className="font-medium">Which exchange moves first? <span className="font-normal text-muted">· {stateWord(lead.state)}</span></p>
-        <p className="text-muted">{lead.intervals.toLocaleString()} intervals over {lead.pairs} pairs (needs 2,000 over 30). Kalshi's next move against Polymarket's last: slope {lead.polyLeads.slope == null ? "–" : lead.polyLeads.slope.toFixed(2)}{tText(lead.polyLeads)}; the other way: {lead.kalshiLeads.slope == null ? "–" : lead.kalshiLeads.slope.toFixed(2)}{tText(lead.kalshiLeads)}. {lead.finding}</p>
+        <p className="text-muted">{lead.intervals.toLocaleString("en-US")} intervals over {lead.pairs} pairs (needs 2,000 over 30). Kalshi's next move against Polymarket's last: slope {lead.polyLeads.slope == null ? "–" : lead.polyLeads.slope.toFixed(2)}{tText(lead.polyLeads)}; the other way: {lead.kalshiLeads.slope == null ? "–" : lead.kalshiLeads.slope.toFixed(2)}{tText(lead.kalshiLeads)}. {lead.finding}</p>
       </div>
       <div>
         <p className="font-medium">Do large one-sided trades point the way? <span className="font-normal text-muted">· {stateWord(flow.state)}</span></p>
@@ -96,7 +96,7 @@ function QualityTable({ rows, showVenue }: { rows: BoardRow[]; showVenue: boolea
               <td className="px-2 py-2 font-mono text-xs">{cents(r.bid)} / {cents(r.ask)}</td>
               <td className={`px-2 py-2 font-mono text-xs ${r.quality.spreadC != null && r.quality.spreadC >= QUALITY_FILTER.minSpreadC && r.quality.spreadC <= QUALITY_FILTER.maxSpreadC ? "" : "text-muted"}`}>{r.quality.spreadC == null ? "–" : `${r.quality.spreadC}¢`}</td>
               <td className="px-2 py-2 font-mono text-xs">{r.quality.roundTripC == null ? "–" : `${r.quality.roundTripC}¢`}</td>
-              <td className="px-2 py-2 font-mono text-xs">{r.quality.depthBid == null && r.quality.depthAsk == null ? <span className="font-sans text-muted">{r.venue === "polymarket" ? "not in listing" : "–"}</span> : `${r.quality.depthBid?.toLocaleString() ?? "–"} / ${r.quality.depthAsk?.toLocaleString() ?? "–"}`}</td>
+              <td className="px-2 py-2 font-mono text-xs">{r.quality.depthBid == null && r.quality.depthAsk == null ? <span className="font-sans text-muted">{r.venue === "polymarket" ? "not in listing" : "–"}</span> : `${r.quality.depthBid?.toLocaleString("en-US") ?? "–"} / ${r.quality.depthAsk?.toLocaleString("en-US") ?? "–"}`}</td>
               <td className="px-2 py-2 font-mono text-xs">{r.quality.dayDollarsApprox ? "≈" : ""}{dollars(r.quality.dayDollars)}</td>
               <td className="px-2 py-2 font-mono text-xs">{hoursText(r.quality.hoursToClose)}</td>
               <td className="max-w-[160px] px-2 py-2 text-xs">{r.quality.settles || <span className="text-muted">not named</span>}</td>
@@ -158,7 +158,7 @@ function H10Block({ board }: { board: StrategyBoard }) {
       ) : (
         <p className="text-muted">No spell has been logged yet. The log began on 6 December 2026; earlier gaps kept only their latest spell, so how long they lasted is not known.</p>
       )}
-      {t ? <p className="text-xs text-muted">{t.checks.toLocaleString()} checks since {t.since ?? "the log began"}; {t.checksWithAny.toLocaleString()} found at least one gap that locked in money after fees. A spell ends when a gap is not seen for 50 minutes. Checks are about a quarter hour apart, so a gap that opens and closes between them is never seen. Register entry 2026-12-06-h10-gap-sightings: descriptive, no pass or fail.</p> : null}
+      {t ? <p className="text-xs text-muted">{t.checks.toLocaleString("en-US")} checks since {t.since ?? "the log began"}; {t.checksWithAny.toLocaleString("en-US")} found at least one gap that locked in money after fees. A spell ends when a gap is not seen for 50 minutes. Checks are about a quarter hour apart, so a gap that opens and closes between them is never seen. Register entry 2026-12-06-h10-gap-sightings: descriptive, no pass or fail.</p> : null}
     </div>
   );
 }
@@ -221,7 +221,7 @@ export function BetsStrategy({ venue, tab, onOpenTests }: { venue?: "kalshi" | "
           {board ? (
             <Fold summary="How this table works" hint="what is counted and what the warnings mean" className="border-t border-border">
             <p className="text-xs text-muted">
-              The {board.looked.toLocaleString()} most traded stored markets here{tab ? " on this subject" : ""}, {board.passing.toLocaleString()} of which pass the filter; up to 60 shown, most traded first. Prices as stored at the last refresh (newest {et(board.asOf)}); any may be gone. "Traded, last 24 h" is dollars over the last 24 hours (not since midnight); Kalshi counts contracts, so its figure (≈) is contracts times price. Depth is the contracts standing at the best bid and ask; Polymarket's listing does not publish it. A warning marks a scheduled release (the Fed's statement, weekly jobless claims) or the market's own close inside the chosen window, or a move of 10 points or more today: times when a resting order is most likely to be filled just before the price moves against it. The model edge is the outside source's chance less the price and the fee, shown only for a source that has passed the forward record.
+              The {board.looked.toLocaleString("en-US")} most traded stored markets here{tab ? " on this subject" : ""}, {board.passing.toLocaleString("en-US")} of which pass the filter; up to 60 shown, most traded first. Prices as stored at the last refresh (newest {et(board.asOf)}); any may be gone. "Traded, last 24 h" is dollars over the last 24 hours (not since midnight); Kalshi counts contracts, so its figure (≈) is contracts times price. Depth is the contracts standing at the best bid and ask; Polymarket's listing does not publish it. A warning marks a scheduled release (the Fed's statement, weekly jobless claims) or the market's own close inside the chosen window, or a move of 10 points or more today: times when a resting order is most likely to be filled just before the price moves against it. The model edge is the outside source's chance less the price and the fee, shown only for a source that has passed the forward record.
             </p>
             </Fold>
           ) : null}

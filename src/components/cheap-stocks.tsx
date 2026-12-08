@@ -187,7 +187,7 @@ function RecordLine({ label, n, jump, drop, baseJump, baseDrop }: { label: strin
   return (
     <p className="text-sm">
       <span className="text-muted">{label}: </span>
-      of {n.toLocaleString()} flags, <span className="font-mono">{pc(jump)}</span> rose 30% or more within 20 sessions and <span className="font-mono">{pc(drop)}</span> fell 30% or more. Any cheap stock: <span className="font-mono">{pc(baseJump)}</span> rose 30%, <span className="font-mono">{pc(baseDrop)}</span> fell 30%.
+      of {n.toLocaleString("en-US")} flags, <span className="font-mono">{pc(jump)}</span> rose 30% or more within 20 sessions and <span className="font-mono">{pc(drop)}</span> fell 30% or more. Any cheap stock: <span className="font-mono">{pc(baseJump)}</span> rose 30%, <span className="font-mono">{pc(baseDrop)}</span> fell 30%.
     </p>
   );
 }
@@ -248,7 +248,7 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
                 {([["Earlier half", h.first], ["Later half", h.second], ["Whole period", h.whole]] as const).map(([name, x]) => (
                   <tr key={name} className="border-t border-border">
                     <td className="py-1 pr-3">{name}</td>
-                    <td className="py-1 pr-3 text-right font-mono">{x.n.toLocaleString()}</td>
+                    <td className="py-1 pr-3 text-right font-mono">{x.n.toLocaleString("en-US")}</td>
                     <td className="py-1 pr-3 text-right font-mono">{pc(x.rate)}</td>
                     <td className="py-1 pr-3 text-right font-mono">{pc(x.baseRate)}</td>
                     <td className="py-1 pr-3 text-right font-mono">{points(x.excess)}</td>
@@ -262,11 +262,11 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
             </table>
           </WideTable>
           <p className="mt-2 text-xs text-muted">
-            Any cheap stock, by half: {pc(history.base.first.jumpRate)} rose 30% and {pc(history.base.first.dropRate)} fell 30% in the earlier half ({history.base.first.n.toLocaleString()} stock-days, average return {pc(history.base.first.avg)}, median {pc(history.base.first.median)}); {pc(history.base.second.jumpRate)} rose and {pc(history.base.second.dropRate)} fell in the later half ({history.base.second.n.toLocaleString()} stock-days, average {pc(history.base.second.avg)}, median {pc(history.base.second.median)}).
+            Any cheap stock, by half: {pc(history.base.first.jumpRate)} rose 30% and {pc(history.base.first.dropRate)} fell 30% in the earlier half ({history.base.first.n.toLocaleString("en-US")} stock-days, average return {pc(history.base.first.avg)}, median {pc(history.base.first.median)}); {pc(history.base.second.jumpRate)} rose and {pc(history.base.second.dropRate)} fell in the later half ({history.base.second.n.toLocaleString("en-US")} stock-days, average {pc(history.base.second.avg)}, median {pc(history.base.second.median)}).
             The flags by half: {pc(h.summary.first.jumpRate)} rose and {pc(h.summary.first.dropRate)} fell in the earlier half, {pc(h.summary.second.jumpRate)} rose and {pc(h.summary.second.dropRate)} fell in the later half.
           </p>
           <p className="mt-2 text-xs text-muted">
-            The gap is the flags' share that rose 30% minus the share for any cheap stock. The margin of error comes from reshuffling whole months {history.bootDraws.toLocaleString()} times; the bar was a gap of at least {CHEAP_RULE.seBar} margins in both halves, with the whole-period average return not clearly below any cheap stock's. That bar was {h.passRule ? "met" : "not met"}.
+            The gap is the flags' share that rose 30% minus the share for any cheap stock. The margin of error comes from reshuffling whole months {history.bootDraws.toLocaleString("en-US")} times; the bar was a gap of at least {CHEAP_RULE.seBar} margins in both halves, with the whole-period average return not clearly below any cheap stock's. That bar was {h.passRule ? "met" : "not met"}.
           </p>
           <p className="mt-2 text-xs text-muted">
             Chance check: the gap was at least as large as {h.placebo.beaten == null ? "–" : pc(h.placebo.beaten, 0)} of {h.placebo.draws} random picks of the same number of cheap stocks on the same days (95% of the random picks stayed under {points(h.placebo.p95)}); {pc(h.placebo.cleared, 0)} of the random picks would have passed the rule themselves{h.placebo.broken ? ", too many for the test to be trusted" : ""}.
@@ -276,20 +276,20 @@ function ArmBlock({ id, label, blurb, rows, live, day, history, forward, base, c
         </Fold>
       )}
       {forward && base && (
-        <Fold summary="The forward record in full" hint={`${forward.written.toLocaleString()} flags written down, ${forward.graded.toLocaleString()} graded`} className="mt-3" inset>
+        <Fold summary="The forward record in full" hint={`${forward.written.toLocaleString("en-US")} flags written down, ${forward.graded.toLocaleString("en-US")} graded`} className="mt-3" inset>
           <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
             <li>
-              Flags: {forward.written.toLocaleString()} written down over {forward.sessions.toLocaleString()} sessions, on {forward.stocks.toLocaleString()} different stocks; {forward.graded.toLocaleString()} graded, {forward.pending.toLocaleString()} waiting for their 20 sessions, {forward.noPrice.toLocaleString()} closed with no price to grade.{forward.stopped || forward.vanished ? ` Of the graded, ${forward.stopped.toLocaleString()} stopped trading inside the 20 sessions and were graded on their last close, and ${forward.vanished.toLocaleString()} left the price feed altogether and are counted as a 30% fall.` : ""}{counted != null ? ` ${counted.toLocaleString()} new flags were counted on ${day ?? "the newest session"} (a stock already counted in the last 20 sessions is not counted again).` : ""}
+              Flags: {forward.written.toLocaleString("en-US")} written down over {forward.sessions.toLocaleString("en-US")} sessions, on {forward.stocks.toLocaleString("en-US")} different stocks; {forward.graded.toLocaleString("en-US")} graded, {forward.pending.toLocaleString("en-US")} waiting for their 20 sessions, {forward.noPrice.toLocaleString("en-US")} closed with no price to grade.{forward.stopped || forward.vanished ? ` Of the graded, ${forward.stopped.toLocaleString("en-US")} stopped trading inside the 20 sessions and were graded on their last close, and ${forward.vanished.toLocaleString("en-US")} left the price feed altogether and are counted as a 30% fall.` : ""}{counted != null ? ` ${counted.toLocaleString("en-US")} new flags were counted on ${day ?? "the newest session"} (a stock already counted in the last 20 sessions is not counted again).` : ""}
             </li>
             <li>
-              Graded flags: {forward.jumps.toLocaleString()} rose 30% or more, {forward.drops.toLocaleString()} fell 30% or more; average 20-session return {pc(forward.avg)}, median {pc(forward.median)}.
+              Graded flags: {forward.jumps.toLocaleString("en-US")} rose 30% or more, {forward.drops.toLocaleString("en-US")} fell 30% or more; average 20-session return {pc(forward.avg)}, median {pc(forward.median)}.
             </li>
             <li>
-              Any cheap stock: {base.days.toLocaleString()} sessions written down, {base.graded.toLocaleString()} graded, {base.missing.toLocaleString()} with no price{base.stopped ? `, ${base.stopped.toLocaleString()} graded on their last close after they stopped trading` : ""}; {base.n.toLocaleString()} stock-days, of which {base.jumps.toLocaleString()} rose 30% and {base.drops.toLocaleString()} fell 30%; average return {pc(base.avg)}, median {pc(base.median)}.
+              Any cheap stock: {base.days.toLocaleString("en-US")} sessions written down, {base.graded.toLocaleString("en-US")} graded, {base.missing.toLocaleString("en-US")} with no price{base.stopped ? `, ${base.stopped.toLocaleString("en-US")} graded on their last close after they stopped trading` : ""}; {base.n.toLocaleString("en-US")} stock-days, of which {base.jumps.toLocaleString("en-US")} rose 30% and {base.drops.toLocaleString("en-US")} fell 30%; average return {pc(base.avg)}, median {pc(base.median)}.
             </li>
             {forward.comparison ? (
               <li>
-                Head to head on the judged flags: {pc(forward.comparison.rate)} of {forward.comparison.n.toLocaleString()} flags rose 30% against {pc(forward.comparison.baseRate)} of {forward.comparison.baseN.toLocaleString()} cheap stock-days, a gap of {points(forward.comparison.excess)} with a margin of error of {forward.comparison.se == null ? "–" : `${(forward.comparison.se * 100).toFixed(1)} points`} (gap ÷ margin {num(forward.comparison.z)}), over {forward.comparison.months} months. Average return {pc(forward.comparison.avg)} against {pc(forward.comparison.baseAvg)}.
+                Head to head on the judged flags: {pc(forward.comparison.rate)} of {forward.comparison.n.toLocaleString("en-US")} flags rose 30% against {pc(forward.comparison.baseRate)} of {forward.comparison.baseN.toLocaleString("en-US")} cheap stock-days, a gap of {points(forward.comparison.excess)} with a margin of error of {forward.comparison.se == null ? "–" : `${(forward.comparison.se * 100).toFixed(1)} points`} (gap ÷ margin {num(forward.comparison.z)}), over {forward.comparison.months} months. Average return {pc(forward.comparison.avg)} against {pc(forward.comparison.baseAvg)}.
               </li>
             ) : (
               <li>No head-to-head comparison yet: none is made until there are graded flags to judge.</li>
@@ -403,7 +403,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
         {board && (
           <p className="mt-3 text-xs text-muted">
             {board.day && <span className="mr-2 inline-block align-middle"><AgeBadge behind={behind} /></span>}
-            {board.day ? `Lists from the ${board.day} close; ${board.groupSize.toLocaleString()} stocks were in the cheap group that day.` : "No session has been written down yet."}
+            {board.day ? `Lists from the ${board.day} close; ${board.groupSize.toLocaleString("en-US")} stocks were in the cheap group that day.` : "No session has been written down yet."}
             {/* A list written sessions ago must not read as today's, whatever stopped the writer. */}
             {behind > 0 ? <span className="text-down">{` These lists are ${behind} session${behind === 1 ? "" : "s"} old: ${behind === 1 ? "the latest close has" : "later closes have"} not been written down yet.`}</span> : null}
             {board.stage && board.stage.phase === "chart" ? ` The next session is being read: ${board.stage.todo} stocks to go.` : ""}
@@ -423,7 +423,7 @@ export function CheapStocks({ live, afterGrowth }: { live?: LivePrices; afterGro
       {ctxView && <ContextSources view={ctxView} />}
       {history && (
         <p className="text-xs text-muted">
-          Test registered {history.registerId.slice(0, 10)} before any cheap-stock history was read. History: {history.listed.toLocaleString()} listed stocks, {history.noHistory.toLocaleString()} with no usable history; {history.source}. Run {history.generatedAt.slice(0, 10)}.
+          Test registered {history.registerId.slice(0, 10)} before any cheap-stock history was read. History: {history.listed.toLocaleString("en-US")} listed stocks, {history.noHistory.toLocaleString("en-US")} with no usable history; {history.source}. Run {history.generatedAt.slice(0, 10)}.
         </p>
       )}
     </div>

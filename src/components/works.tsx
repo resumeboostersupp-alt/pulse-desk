@@ -21,9 +21,12 @@ import { historyResults } from "@/lib/history-results";
 import { HISTORY_QUESTIONS, historyPct, historyVerdictWords, type HistoryCell, type HistoryEntry } from "@/lib/history-study";
 import { fmtSignedPct } from "@/components/ui/format";
 
-const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
+const pct = (x: number, d = 0) => {
+  const text = Math.abs(x * 100).toFixed(d);
+  return `${x < 0 && Number(text) !== 0 ? "−" : ""}${text}%`;
+};
 const signed = (x: number, d = 1) => fmtSignedPct(x, d);
-const money = (x: number) => x.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (x: number) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * The short list of things on this site that passed a test, what each is good
@@ -310,7 +313,7 @@ export function WorksPage({ now, onOpen }: { now: PortfolioNow | null | undefine
               {pullbackRepeat.samples.map((sample) => (
                 <tr key={sample.id} className="border-t border-border">
                   <td className="px-4 py-1.5 font-sans">{sample.label} <span className="text-muted">{sample.from?.slice(0, 4)} to {sample.to?.slice(0, 4)}</span></td>
-                  <td className="px-2 py-1.5">{sample.whole.pullbackDays.toLocaleString()}</td>
+                  <td className="px-2 py-1.5">{sample.whole.pullbackDays.toLocaleString("en-US")}</td>
                   <td className="px-2 py-1.5">{signed(sample.whole.pullbackMean, 2)}</td>
                   <td className="px-2 py-1.5">{signed(sample.whole.uptrendMean, 2)}</td>
                   <td className="px-2 py-1.5">{signed(sample.whole.gap, 2)} <span className="text-muted">({sample.whole.t.toFixed(1)} se)</span></td>

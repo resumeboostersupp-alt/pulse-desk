@@ -144,7 +144,7 @@ export function BetOutside({ detail, venue, questionKey }: { detail: BetDetail; 
         {reads.length} reading{reads.length === 1 ? "" : "s"} from the {outside.asked} sources this site asks. None changes the prediction above.
         {outside.kept && Number.isFinite(readAt) && (
           <span className="mt-1 block text-fg" suppressHydrationWarning>
-            The sources did not answer just now, so these are what they said at {new Date(readAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.
+            The sources did not answer just now, so these are what they said at {new Date(readAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}.
           </span>
         )}
       </PanelHeader>

@@ -25,7 +25,7 @@ export function ArchiveTests() {
       <div>
         <p className="font-medium">7. Kalshi's first accuracy record, from its own trade history</p>
         <p className="mt-1 text-muted">
-          {archiveAtlas.counts ? "" : ""}How often Kalshi bets came true against their price, by kind of question and how far ahead, on {shown.reduce((n, [, cells]) => n + cells.reduce((m, c) => m + c.markets, 0), 0).toLocaleString()} past bets ({archiveAtlas.archiveDateRange ? `${String((archiveAtlas.archiveDateRange as { from?: string }).from ?? "2021").slice(0, 7)} to ${String((archiveAtlas.archiveDateRange as { to?: string }).to ?? "2025-11").slice(0, 7)}` : "2021 to 2025"}). It is a record, not a test: with {archiveAtlas.cells.filter((c) => c.shown).length} rows, a handful will look off by luck alone. A gap is marked only where it is wider than two standard errors for that row.
+          {archiveAtlas.counts ? "" : ""}How often Kalshi bets came true against their price, by kind of question and how far ahead, on {shown.reduce((n, [, cells]) => n + cells.reduce((m, c) => m + c.markets, 0), 0).toLocaleString("en-US")} past bets ({archiveAtlas.archiveDateRange ? `${String((archiveAtlas.archiveDateRange as { from?: string }).from ?? "2021").slice(0, 7)} to ${String((archiveAtlas.archiveDateRange as { to?: string }).to ?? "2025-11").slice(0, 7)}` : "2021 to 2025"}). It is a record, not a test: with {archiveAtlas.cells.filter((c) => c.shown).length} rows, a handful will look off by luck alone. A gap is marked only where it is wider than two standard errors for that row.
         </p>
         <div className="mt-2 space-y-1.5">
           {shown.map(([key, cells]) => {
@@ -33,7 +33,7 @@ export function ArchiveTests() {
             return (
               <details key={key} className="rounded-lg border border-border">
                 <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-1 px-3 py-2 text-xs">
-                  {category} <span className="text-muted">· {HORIZON[horizon] ?? horizon} · {cells.reduce((n, c) => n + c.markets, 0).toLocaleString()} bets</span>
+                  {category} <span className="text-muted">· {HORIZON[horizon] ?? horizon} · {cells.reduce((n, c) => n + c.markets, 0).toLocaleString("en-US")} bets</span>
                 </summary>
                 <WideTable className="overflow-x-auto border-t border-border px-2 pt-2 sm:p-0">
                   <table className="w-full text-left text-sm">
@@ -50,7 +50,7 @@ export function ArchiveTests() {
                       {cells.map((c) => (
                         <tr key={c.id} className="border-t border-border">
                           <td className="px-3 py-1">{c.band.replace(/[[\]()]/g, "").replace(",", " to ")}</td>
-                          <td className="px-2 py-1 text-right">{c.markets.toLocaleString()}</td>
+                          <td className="px-2 py-1 text-right">{c.markets.toLocaleString("en-US")}</td>
                           <td className="px-2 py-1 text-right">{pc(c.avgPrice)}%</td>
                           <td className="px-2 py-1 text-right">{pc(c.cameTrue)}%</td>
                           <td className={`px-3 py-1 ${c.z != null && Math.abs(c.z) >= 2 ? "text-fg" : "text-muted"}`}>
@@ -68,7 +68,7 @@ export function ArchiveTests() {
           })}
         </div>
         <p className="mt-2 text-xs text-muted">
-          Polymarket has no such record from this archive. In {(100 * (1 - gate.winnerShare)).toFixed(1)}% of {gate.markets.toLocaleString()} settled Polymarket markets the last trades did not clearly match the declared winner, short of the standard fixed beforehand, so by that rule none of it was scored. The trades are a third party's collection, not checked against either exchange.
+          Polymarket has no such record from this archive. In {(100 * (1 - gate.winnerShare)).toFixed(1)}% of {gate.markets.toLocaleString("en-US")} settled Polymarket markets the last trades did not clearly match the declared winner, short of the standard fixed beforehand, so by that rule none of it was scored. The trades are a third party's collection, not checked against either exchange.
         </p>
       </div>
       <div>
@@ -77,7 +77,7 @@ export function ArchiveTests() {
       </div>
       <div>
         <p className="font-medium">9. The same game on both exchanges: neither was the better forecast</p>
-        <p className="mt-1 text-muted">{archiveSameQuestion.verdict.siteWords.replace(/\b(\d{4,})\b/g, (m) => Number(m).toLocaleString())} The two prices were usually within a point of each other, and averaging them did not help. Fed decisions: {archiveSameQuestion.verdict.fed}.</p>
+        <p className="mt-1 text-muted">{archiveSameQuestion.verdict.siteWords.replace(/\b(\d{4,})\b/g, (m) => Number(m).toLocaleString("en-US"))} The two prices were usually within a point of each other, and averaging them did not help. Fed decisions: {archiveSameQuestion.verdict.fed}.</p>
       </div>
     </div>
   );

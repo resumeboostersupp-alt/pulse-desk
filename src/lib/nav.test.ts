@@ -1,0 +1,75 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { NAV, NAV_ITEMS, TAB_ALIASES, TAB_IDS, isTab, recentToShow, resolveTab, suggestTabs } from "./nav.ts";
+
+// Every id the site has ever answered to (round 3's list): none may be lost to a regrouping or a rename.
+const IDS_BEFORE = "today board equity windows live markets screener setups cheap exploder spikes options congress plays picks crypto cryptodev futures commodities strategic fx kalshi polymarket bets weather politics nfl props sports econ macro events holdings works portfolio challenge model record report sources changelog".split(" ");
+
+test("every page id from before round 4 still opens its page, once", () => {
+  for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
+  assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
+  assert.equal(TAB_IDS.length, IDS_BEFORE.length, "no page added or dropped");
+});
+
+test("the deep links seen breaking live now open the real page", () => {
+  assert.deepEqual(resolveTab("explosive"), { kind: "page", tab: "exploder", aliased: true });
+  assert.deepEqual(resolveTab("chart"), { kind: "page", tab: "markets", aliased: true });
+  assert.deepEqual(resolveTab("stock"), { kind: "page", tab: "markets", aliased: true });
+  assert.deepEqual(resolveTab("kalshi-board"), { kind: "page", tab: "kalshi", aliased: true });
+  assert.deepEqual(resolveTab("Under 10"), { kind: "page", tab: "cheap", aliased: true });
+  assert.deepEqual(resolveTab("TESTS"), { kind: "page", tab: "report", aliased: true });
+});
+
+test("a real id is not an alias; nothing asked opens Today", () => {
+  assert.deepEqual(resolveTab("exploder"), { kind: "page", tab: "exploder", aliased: false });
+  assert.deepEqual(resolveTab(null), { kind: "none" });
+  assert.deepEqual(resolveTab("  "), { kind: "none" });
+});
+
+test("a page's name, now or before, works as an id", () => {
+  assert.deepEqual(resolveTab("strongest-tenth"), { kind: "page", tab: "plays", aliased: true });
+  assert.deepEqual(resolveTab("politicians-trades"), { kind: "page", tab: "congress", aliased: true });
+  assert.deepEqual(resolveTab("stock prices"), { kind: "page", tab: "equity", aliased: true });
+});
+
+test("an unknown id is never a silent jump: it says so and offers the nearest pages", () => {
+  const r = resolveTab("explosiv");
+  assert.equal(r.kind, "unknown");
+  assert.ok(r.kind === "unknown" && r.suggestions[0] === "exploder", JSON.stringify(r));
+});
+
+test("a misspelled id gets 'did you mean' with the closest page first", () => {
+  const r = resolveTab("polymarkt");
+  assert.equal(r.kind, "unknown");
+  assert.ok(r.kind === "unknown" && r.suggestions[0] === "polymarket", JSON.stringify(r));
+  const s = resolveTab("comodities");
+  assert.ok(s.kind === "unknown" && s.suggestions[0] === "commodities");
+  const t = resolveTab("zzqqxx");
+  assert.ok(t.kind === "unknown" && t.suggestions.length === 0 && t.asked === "zzqqxx");
+});
+
+test("every alias points at a real page and no alias hides a real id", () => {
+  for (const [alias, tab] of Object.entries(TAB_ALIASES)) {
+    assert.ok(isTab(tab), `${alias} -> ${tab}`);
+    assert.ok(!isTab(alias) || alias === tab, `${alias} shadows a page id`);
+  }
+});
+
+test("renamed pages keep their old name for search; labels are unique and no group shares a page's name", () => {
+  const labels = NAV_ITEMS.map((i) => i.label);
+  assert.equal(new Set(labels).size, labels.length);
+  for (const g of NAV) if (g.label) assert.ok(!labels.includes(g.label), `group "${g.label}" is also a page`);
+  assert.deepEqual(NAV_ITEMS.find((i) => i.id === "plays")?.was, ["Strongest tenth"]);
+  assert.deepEqual(NAV_ITEMS.find((i) => i.id === "setups")?.was, ["Patterns"]);
+});
+
+test("suggestions are capped and nearest first", () => {
+  assert.ok(suggestTabs("crpyto").includes("crypto"));
+  assert.ok(suggestTabs("x", 3).length <= 3);
+});
+
+test("Recent never repeats what is already on screen, the open page or a pin, and is capped", () => {
+  const out = recentToShow(["board", "options", "crypto", "today", "kalshi", "weather", "nfl", "nope"], { current: "crypto", pinned: ["kalshi"], visible: ["today", "board", "options"], max: 3 });
+  assert.deepEqual(out, ["weather", "nfl"]);
+  assert.deepEqual(recentToShow(["a", "b"], { current: "x", pinned: [], visible: [] }), []);
+});

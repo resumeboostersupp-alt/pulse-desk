@@ -1,4 +1,5 @@
 import { useServerFn } from "@tanstack/react-start";
+import { fmtSigned } from "@/components/ui/format";
 import { FeedBlock, Panel, day, num, tone, usd, useFeed } from "@/components/feed-panel";
 import { loadEconomyExtrasView } from "@/lib/economy-extras.functions";
 import { CARTS_PAGE, NFCI_PAGE, type CartsCell } from "@/lib/outside/chicago-fed";
@@ -8,8 +9,8 @@ import { NYFED_TERMS } from "@/lib/outside/rates-feeds";
 
 type Key = "chicago" | "swaps" | "eia";
 
-const idx = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x > 0 ? "+" : ""}${x.toFixed(2)}`);
-const mom = (c: CartsCell | undefined) => (c == null || c.value == null || !Number.isFinite(c.value) ? "–" : `${c.value > 0 ? "+" : ""}${c.value.toFixed(1)}%${c.projected ? "*" : ""}`);
+const idx = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : fmtSigned(x, 2));
+const mom = (c: CartsCell | undefined) => (c == null || c.value == null || !Number.isFinite(c.value) ? "–" : `${fmtSigned(c.value, 1, "%")}${c.projected ? "*" : ""}`);
 
 /** Economy tab: Chicago Fed NFCI and CARTS, New York Fed swap lines, EIA weekly gas storage and refinery use. Context only. */
 export function EconomyExtras() {
@@ -82,7 +83,7 @@ export function EconomyExtras() {
             {d.map((s) => {
               const def = EIA_WEEKLY[s.id];
               const fmt = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : def.unit === "%" ? `${x.toFixed(1)}%` : `${num(x)} ${def.unit}`);
-              const chg = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : def.unit === "%" ? `${x > 0 ? "+" : ""}${x.toFixed(1)} points` : `${x > 0 ? "+" : ""}${num(x)} ${def.unit}`);
+              const chg = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : def.unit === "%" ? fmtSigned(x, 1, " points") : `${x > 0 ? "+" : x < 0 && num(Math.abs(x)) !== num(0) ? "−" : ""}${num(Math.abs(x))} ${def.unit}`);
               return (
                 <li key={s.id} className="break-words">
                   {def.name}, week to {day(s.latest.period)}: <span className="font-mono font-semibold">{fmt(s.latest.value)}</span> (<span className={tone(s.change)}>{chg(s.change)}</span> on the week; a year earlier {fmt(s.yearAgo?.value)}).

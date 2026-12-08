@@ -80,7 +80,7 @@ function RowsTable({ rows, eventLabel }: { rows: HRow[]; eventLabel: string }) {
           {rows.map((r) => (
             <tr key={r.label} className="border-t border-border">
               <td className="py-1 pr-3">{r.label}{r.anecdotal ? <span className="text-muted"> (anecdotal)</span> : null}</td>
-              <td className="py-1 pr-3 tabular-nums">{r.n.toLocaleString()}</td>
+              <td className="py-1 pr-3 tabular-nums">{r.n.toLocaleString("en-US")}</td>
               <td className="py-1 pr-3 tabular-nums">{pct(r.hitRate)}</td>
               <td className="py-1 pr-3 tabular-nums">{pct(r.baseRate)}</td>
               <td className="py-1 pr-3 tabular-nums">{times(r.lift)}</td>
@@ -140,7 +140,7 @@ function ForwardCard({ h, t, kind }: { h: string; t: Tally | null; kind: string 
       </div>
       {t ? (
         <p className="text-xs text-muted">
-          {t.firings.toLocaleString()} firings{t.firings < 30 ? " (anecdotal)" : ""}: hit rate {pct(t.precision)} vs {pct(t.baseRate)} across {t.base.toLocaleString()} recorded cases; mean after costs {signed(t.meanAfterCost)}, median {signed(t.medianAfterCost)}. {t.note} No verdict until the registered count or date.
+          {t.firings.toLocaleString("en-US")} firings{t.firings < 30 ? " (anecdotal)" : ""}: hit rate {pct(t.precision)} vs {pct(t.baseRate)} across {t.base.toLocaleString("en-US")} recorded cases; mean after costs {signed(t.meanAfterCost)}, median {signed(t.medianAfterCost)}. {t.note} No verdict until the registered count or date.
         </p>
       ) : (
         <p className="text-xs text-muted">The forward record did not load.</p>

@@ -75,7 +75,7 @@ export function EntrySpread({ group }: { group?: EntrySpreadGroupId }) {
                 </div>
                 <p className="mt-1 text-xs text-muted">
                   {g.used.length} {g.used.length === 1 ? "market" : "markets"}, starts {g.from ?? "n/a"} to {g.to ?? "n/a"}
-                  {cells[0] ? `, ${cells[0].whole.starts.toLocaleString()} market-starts in ${cells[0].whole.blocks} separate 24-month stretches` : ""}.
+                  {cells[0] ? `, ${cells[0].whole.starts.toLocaleString("en-US")} market-starts in ${cells[0].whole.blocks} separate 24-month stretches` : ""}.
                 </p>
               </div>
             );

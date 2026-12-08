@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { fmtSigned } from "@/components/ui/format";
 import { useServerFn } from "@tanstack/react-start";
 import { loadEconCalendar } from "@/lib/econ-calendar.functions";
 import { loadMacroExtraFn, type BlsLine } from "@/lib/macro-extra.functions";
@@ -10,6 +11,8 @@ import { Fold } from "@/components/ui/fold";
 import { VerdictLines } from "@/components/verdict-line";
 import { shownGapPts } from "@/lib/desk-figures";
 
+/** A signed whole count with separators and a true minus: +12,000 / −3,500 / 0. */
+const signedCount = (n: number) => (n === 0 ? "0" : `${n > 0 ? "+" : "−"}${Math.abs(n).toLocaleString("en-US")}`);
 const pctTxt = (p: number) => `${Math.round(p * 100)}%`;
 const fmtNum = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: Math.abs(v) >= 1000 ? 0 : 2 });
 
@@ -82,7 +85,7 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
                         <span className="min-w-0">Kalshi: {m.title}</span>
                         <span className="font-mono text-muted" suppressHydrationWarning>
                           {m.pick ?? dash}
-                          {Number.isFinite(m.volume) && m.volume > 0 ? ` · ${Math.round(m.volume).toLocaleString()} traded` : ""} · read {when(m.readAt)}
+                          {Number.isFinite(m.volume) && m.volume > 0 ? ` · ${Math.round(m.volume).toLocaleString("en-US")} traded` : ""} · read {when(m.readAt)}
                         </span>
                       </li>
                     ))}
@@ -117,8 +120,8 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
                   {(l.prints ?? []).map((p) => (
                     <tr key={p.month} className="border-t border-border">
                       <td className="py-0.5 pr-2">{p.month}{p.preliminary ? " (prelim.)" : ""}</td>
-                      <td className="py-0.5 pr-2 text-right">{l.topic === "payrolls" ? `${p.value > 0 ? "+" : ""}${p.value.toLocaleString()}` : p.value.toFixed(1)}</td>
-                      <td className="py-0.5 text-right text-muted">{p.change == null ? dash : `${p.change > 0 ? "+" : ""}${l.topic === "payrolls" ? p.change.toLocaleString() : p.change.toFixed(1)}`}</td>
+                      <td className="py-0.5 pr-2 text-right">{l.topic === "payrolls" ? signedCount(p.value) : p.value.toFixed(1)}</td>
+                      <td className="py-0.5 text-right text-muted">{p.change == null ? dash : l.topic === "payrolls" ? signedCount(p.change) : fmtSigned(p.change, 1)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -159,8 +162,8 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
                       <td className="py-1 pr-2 font-sans">{r.decision}</td>
                       <td className="py-1 pr-2 text-right">{r.pre.toFixed(3)}%</td>
                       <td className="py-1 pr-2 text-right">{r.post.toFixed(3)}%</td>
-                      <td className="py-1 pr-2 text-right">{r.moveBp > 0 ? "+" : ""}{r.moveBp} bp</td>
-                      <td className="py-1 pr-2 text-right">{r.fromTodayBp > 0 ? "+" : ""}{r.fromTodayBp} bp</td>
+                      <td className="py-1 pr-2 text-right">{fmtSigned(r.moveBp, 0, " bp")}</td>
+                      <td className="py-1 pr-2 text-right">{fmtSigned(r.fromTodayBp, 0, " bp")}</td>
                       <td className="py-1 text-right text-muted">{r.contract}{r.method === "next-month" ? "*" : ""}</td>
                     </tr>
                   ))}

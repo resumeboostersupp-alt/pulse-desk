@@ -50,12 +50,12 @@ const GROUPS: Array<{ id: Group; label: string }> = [
 const groupOf = (kind: LiveKind): Group => (kind === "stock" ? "stocks" : kind === "fund" || kind === "future" ? "funds" : kind === "fx" ? "fx" : "coins");
 
 const PAGE = 50;
-const n = (x: number) => x.toLocaleString();
+const n = (x: number) => x.toLocaleString("en-US");
 
 function priceText(price: number | null, kind: LiveKind): string {
   if (price == null) return "—";
-  if (kind === "fx") return price.toLocaleString(undefined, { minimumFractionDigits: 4, maximumFractionDigits: 4 });
-  if (price < 1) return price.toLocaleString(undefined, { maximumSignificantDigits: 4 });
+  if (kind === "fx") return price.toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  if (price < 1) return price.toLocaleString("en-US", { maximumSignificantDigits: 4 });
   return fmt(price);
 }
 

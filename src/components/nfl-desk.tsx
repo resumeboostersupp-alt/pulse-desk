@@ -25,7 +25,7 @@ const pct = (x: number | null | undefined) => (ok(x) ? `${Math.round(x * 100)}%`
 const num = (x: number | null | undefined, d = 1) => (ok(x) ? x.toFixed(d) : "–");
 const ord = (x: number | null | undefined) => (ok(x) ? `${x}${x % 100 >= 11 && x % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][x % 10] ?? "th"}` : "–");
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
-const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
+const kickoffText = (ms: number | null) => (ms == null ? "–" : new Date(ms).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }));
 
 /** "ATL by 6.5" from the home side's spread (points the home team is favoured by). */
 function spreadText(m: Pick<Matchup, "home" | "away">, homeBy: number | null | undefined): string {
@@ -458,7 +458,7 @@ function TrustCard({ view }: { view: NflDeskView }) {
 
 /** The week at a glance: every game by day in the viewer's own time zone, with its plain answer, and the teams on a bye. */
 function WeekView({ core, onGame }: { core: NonNullable<NflDeskView["core"]["data"]>; onGame: (id: string) => void }) {
-  const days = byDay(core.matchups, (ms) => new Date(ms).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }));
+  const days = byDay(core.matchups, (ms) => new Date(ms).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }));
   const byes = byeTeams(core);
   const zone = (() => {
     try {
@@ -483,7 +483,7 @@ function WeekView({ core, onGame }: { core: NonNullable<NflDeskView["core"]["dat
                   <li key={m.id}>
                     <button type="button" onClick={() => onGame(m.id)} className="flex min-h-10 w-full flex-wrap items-baseline justify-between gap-x-3 border-t border-border py-1 text-left hover:bg-surface-2">
                       <span className="text-sm">
-                        <span className="inline-block w-20 font-mono text-xs text-muted" suppressHydrationWarning>{m.kickoff == null ? "–" : new Date(m.kickoff).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</span>
+                        <span className="inline-block w-20 font-mono text-xs text-muted" suppressHydrationWarning>{m.kickoff == null ? "–" : new Date(m.kickoff).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
                         {m.away.team} {m.neutral ? "vs" : "at"} {m.home.team}
                       </span>
                       <span className="font-mono text-xs">{shortAnswer(m)}</span>
@@ -515,7 +515,7 @@ export function roleArrow(it: Pick<RoleItem, "claim" | "injury">): { mark: strin
 }
 const shortDay = (iso: string) => {
   const t = Date.parse(iso);
-  return Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : "–";
+  return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "–";
 };
 export const roleWhen = shortDay;
 

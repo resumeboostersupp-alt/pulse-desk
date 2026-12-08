@@ -18,6 +18,7 @@ import { Route as ApiSnapshotRouteImport } from './routes/api/snapshot'
 import { Route as ApiSourcesRouteImport } from './routes/api/sources'
 import { Route as ApiTickRouteImport } from './routes/api/tick'
 import { Route as ApiVersionRouteImport } from './routes/api/version'
+import { Route as SSymRouteImport } from './routes/s.$sym'
 import { Route as ApiHealthDailyRouteImport } from './routes/api/health/daily'
 
 const IndexRoute = IndexRouteImport.update({
@@ -65,6 +66,11 @@ const ApiVersionRoute = ApiVersionRouteImport.update({
   path: '/api/version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SSymRoute = SSymRouteImport.update({
+  id: '/s/$sym',
+  path: '/s/$sym',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiHealthDailyRoute = ApiHealthDailyRouteImport.update({
   id: '/daily',
   path: '/daily',
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
+  '/s/$sym': typeof SSymRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
+  '/s/$sym': typeof SSymRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/api/sources': typeof ApiSourcesRoute
   '/api/tick': typeof ApiTickRoute
   '/api/version': typeof ApiVersionRoute
+  '/s/$sym': typeof SSymRoute
   '/api/health/daily': typeof ApiHealthDailyRoute
 }
 export interface FileRouteTypes {
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
+    | '/s/$sym'
     | '/api/health/daily'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
+    | '/s/$sym'
     | '/api/health/daily'
   id:
     | '__root__'
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/api/sources'
     | '/api/tick'
     | '/api/version'
+    | '/s/$sym'
     | '/api/health/daily'
   fileRoutesById: FileRoutesById
 }
@@ -157,6 +169,7 @@ export interface RootRouteChildren {
   ApiSourcesRoute: typeof ApiSourcesRoute
   ApiTickRoute: typeof ApiTickRoute
   ApiVersionRoute: typeof ApiVersionRoute
+  SSymRoute: typeof SSymRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$sym': {
+      id: '/s/$sym'
+      path: '/s/$sym'
+      fullPath: '/s/$sym'
+      preLoaderRoute: typeof SSymRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/health/daily': {
       id: '/api/health/daily'
       path: '/daily'
@@ -256,6 +276,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSourcesRoute: ApiSourcesRoute,
   ApiTickRoute: ApiTickRoute,
   ApiVersionRoute: ApiVersionRoute,
+  SSymRoute: SSymRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

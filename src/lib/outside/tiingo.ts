@@ -28,6 +28,8 @@
 // requests and refuses to go past 45 an hour, 950 a day and 480 new symbols a month (a margin under the tier). On a
 // 401, 403 or 429 it stops asking Tiingo for the rest of the process.
 
+import { ensureEnvAliases } from "./env-alias.ts";
+
 export const TIINGO_ENV = "TIINGO_API_TOKEN";
 const API = "https://api.tiingo.com/tiingo/daily";
 const KEEP_MS = 12 * 3600_000;
@@ -115,6 +117,7 @@ function allowed(symbol: string, now: number): boolean {
 }
 
 async function getJson(path: string, symbol: string, now: number): Promise<unknown | null> {
+  ensureEnvAliases();
   const token = process.env[TIINGO_ENV];
   if (!token || stopped) return null;
   const hit = cache.get(path);

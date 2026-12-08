@@ -35,7 +35,7 @@ export function LiveQuote({ id, kind, fallback, digits, className = "", showAge 
       <span className={`font-mono tabular-nums ${tick === "up" ? "rounded bg-up/20 text-up transition-colors" : tick === "down" ? "rounded bg-down/20 text-down transition-colors" : flash ? "transition-colors duration-700" : ""}`}>{shown.price != null ? prefix + shown.price.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "–"}</span>
       {showAge && (live || staleAge) &&
         (live ? (
-          <span className="inline-flex items-center gap-1 text-xs text-primary" title={`${SOURCE_NAME[quote?.source ?? source]}: trade at ${new Date(shown.asOf ?? 0).toLocaleTimeString()}`}>
+          <span className="inline-flex items-center gap-1 text-xs text-primary" title={`${SOURCE_NAME[quote?.source ?? source]}: trade at ${new Date(shown.asOf ?? 0).toLocaleTimeString("en-US")}`}>
             <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-up motion-reduce:animate-none" aria-hidden="true" />
             Live{liveAge && shown.asOf ? ` · ${Math.max(0, Math.round((now - shown.asOf) / 1000))}s` : ""}
           </span>

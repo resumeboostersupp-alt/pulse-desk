@@ -14,8 +14,8 @@ export function CombineNote({ result, ours, unit }: { result: CombineResult; our
       <p className="text-[11px] uppercase tracking-wider text-muted">Best single estimate</p>
       <p className="mt-1">
         {mixWon
-          ? `A mix: ${Math.round((1 - result.mix.share) * 100)}% the crowd's price and ${Math.round(result.mix.share * 100)}% ${ours}. On ${result.judged.toLocaleString()} ${unit} it had not seen, the mix scored ${score(result.mix.miss)} against ${score(result.crowd)} for the crowd alone.`
-          : `The crowd's price, on its own. Mixing ${ours} into it did not help: the best share found on the older half was ${Math.round(result.mix.share * 100)}%, and on ${result.judged.toLocaleString()} newer ${unit} that scored ${score(result.mix.miss)} against ${score(result.crowd)} for the crowd alone (${gapText(result.mix.gap, result.mix.gapSe)}).`}
+          ? `A mix: ${Math.round((1 - result.mix.share) * 100)}% the crowd's price and ${Math.round(result.mix.share * 100)}% ${ours}. On ${result.judged.toLocaleString("en-US")} ${unit} it had not seen, the mix scored ${score(result.mix.miss)} against ${score(result.crowd)} for the crowd alone.`
+          : `The crowd's price, on its own. Mixing ${ours} into it did not help: the best share found on the older half was ${Math.round(result.mix.share * 100)}%, and on ${result.judged.toLocaleString("en-US")} newer ${unit} that scored ${score(result.mix.miss)} against ${score(result.crowd)} for the crowd alone (${gapText(result.mix.gap, result.mix.gapSe)}).`}
       </p>
       <p className="mt-1 text-xs text-muted">
         {temperWon

@@ -17,6 +17,7 @@ export const ENV_ALIASES: Record<string, string[]> = {
   TMDB_API_KEY: ["MOVIEDB_DATA"],
   CFBD_API_KEY: ["COLLEGESPORTS_DATA"],
   NASS_API_KEY: ["Quickstats_DATA"],
+  TIINGO_API_TOKEN: ["Tiingo_MARKETDATA"],
 };
 
 export function applyEnvAliases(env: Record<string, string | undefined>): void {

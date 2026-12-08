@@ -188,13 +188,13 @@ function HoldingCard({
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Worth</p>
-          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums">{value.value != null ? (value.currency ? `${value.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${value.currency}` : `$${value.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`) : "–"}</p>
+          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums">{value.value != null ? (value.currency ? `${value.value.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${value.currency}` : `$${value.value.toLocaleString("en-US", { maximumFractionDigits: 0 })}`) : "–"}</p>
           <p className="truncate text-[11px] text-muted">{value.weight != null ? `${(value.weight * 100).toFixed(1)}% of what is priced` : value.currency && value.value != null ? `in ${value.currency}, not added to the dollar total` : "set a quantity"}</p>
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Today</p>
           <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums ${live?.change == null ? "text-muted" : live.change >= 0 ? "text-up" : "text-down"}`}>{signedPct(live?.change, 2)}</p>
-          <p className="truncate text-[11px] text-muted">{value.gain != null ? `${value.gain >= 0 ? "+" : "−"}${value.currency ? "" : "$"}${Math.abs(value.gain).toLocaleString(undefined, { maximumFractionDigits: 0 })}${value.currency ? ` ${value.currency}` : ""} since you bought` : "from the board"}</p>
+          <p className="truncate text-[11px] text-muted">{value.gain != null ? `${value.gain >= 0 ? "+" : "−"}${value.currency ? "" : "$"}${Math.abs(value.gain).toLocaleString("en-US", { maximumFractionDigits: 0 })}${value.currency ? ` ${value.currency}` : ""} since you bought` : "from the board"}</p>
         </div>
       </div>
 
@@ -423,8 +423,8 @@ export function HoldingsPage({
           <div className="border-t border-border px-4 py-3 sm:px-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">What the quantities add up to</p>
             <p className="mt-1 font-mono text-lg">
-              {values.total != null ? `$${values.total.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "–"}
-              {values.cost != null && values.total != null ? <span className={`ml-2 text-sm ${values.total >= values.cost ? "text-up" : "text-down"}`}>{signedPct(values.total / values.cost - 1)} on ${values.cost.toLocaleString(undefined, { maximumFractionDigits: 0 })} paid</span> : null}
+              {values.total != null ? `$${values.total.toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "–"}
+              {values.cost != null && values.total != null ? <span className={`ml-2 text-sm ${values.total >= values.cost ? "text-up" : "text-down"}`}>{signedPct(values.total / values.cost - 1)} on ${values.cost.toLocaleString("en-US", { maximumFractionDigits: 0 })} paid</span> : null}
             </p>
             <ul className="mt-2 space-y-1">
               {holdings.map((h) => ({ h, v: valueOf(h.id) })).filter(({ v }) => v.weight != null).sort((a, b) => (b.v.weight ?? 0) - (a.v.weight ?? 0)).map(({ h, v }) => (
