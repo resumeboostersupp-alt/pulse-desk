@@ -1,0 +1,331 @@
+// The database side of the Kalshi and Polymarket decision page (bet-value.ts holds every rule).
+//
+// Requests: NONE to either exchange. A page view reads the stored list the board already keeps per server instance
+// (bets-board.server.ts storedBoard, five minutes), the record and the two forward tests from one kv row (worked out
+// from bet_marks / bet_results / bet_late at most every six hours by one caller), the regular checks' kept lock-in sets
+// (kv, never re-run from here), and the price path of the cards on screen from bet_snaps. The bets run copies the
+// stored quotes it has just refreshed into bet_snaps and bet_late (writeValueSnaps); that is the only writer.
+import type { Sql } from "@/lib/db";
+import { subjectOf } from "@/lib/bets-board";
+import {
+  TEST_A,
+  buildCards,
+  opportunities,
+  recordCells,
+  testA,
+  testC,
+  type AStatus,
+  type CStatus,
+  type CardBet,
+  type EventCard,
+  type GradedMark,
+  type KeptLock,
+  type LateRow,
+  type Opportunity,
+  type PickRule,
+  type RecordCell,
+  type TestState,
+} from "@/lib/bet-value";
+
+// ------------------------------------------------------------------ the writer (each bets run)
+
+/** How many of each exchange's most traded bets get a point on their price path per run. */
+export const SNAPS_PER_VENUE = 1500;
+/** How many bets per run may be entered into the late-drift record (2026-12-08-late-favourite-drift-forward). */
+export const LATE_PER_RUN = 2000;
+
+export const SNAPS_SQL = `insert into bet_snaps (venue, id, at, price, bid, ask)
+  select venue, id, seen_at, price, bid, ask from bets
+  where venue = $1 and seen_at > now() - interval '40 minutes' and price is not null and volume_day > 0
+  order by volume_day desc limit ${SNAPS_PER_VENUE}
+  on conflict do nothing`;
+/** Entry: the first stored read 20 to 28 hours before the close, read in the last two hours, two-sided, traded today. */
+export const LATE_ENTRY_SQL = `insert into bet_late (venue, id, event_id, category, closes_at, entry_at, entry_price, entry_bid, entry_ask, entry_fee_rate)
+  select venue, id, event_id, category, closes_at, seen_at, price, bid, ask, fee_rate from bets
+  where seen_at > now() - interval '2 hours' and closes_at - seen_at between interval '20 hours' and interval '28 hours'
+    and price is not null and bid is not null and ask is not null and volume_day > 0
+  order by volume_day desc limit ${LATE_PER_RUN}
+  on conflict do nothing`;
+/** Exit: the last stored read 1 to 4 hours before the same close (a moved close gets none). */
+export const LATE_EXIT_SQL = `update bet_late l set exit_at = b.seen_at, exit_price = b.price, exit_bid = b.bid, exit_ask = b.ask, exit_fee_rate = b.fee_rate
+  from bets b
+  where b.venue = l.venue and b.id = l.id and b.closes_at = l.closes_at
+    and b.closes_at - b.seen_at between interval '1 hour' and interval '4 hours'
+    and b.price is not null and (l.exit_at is null or b.seen_at > l.exit_at)
+    and l.closes_at > now() - interval '1 day'`;
+
+/**
+ * Copies the stored quotes the bets run has just refreshed: the price path of the most traded bets (kept 30 hours) and
+ * the late-drift record's entry and exit quotes. Never asks an exchange anything. Never throws.
+ */
+export async function writeValueSnaps(sql: Sql): Promise<string> {
+  try {
+    let snaps = 0;
+    for (const venue of ["kalshi", "polymarket"]) {
+      const r = (await sql.query(`${SNAPS_SQL} returning id`, [venue])) as unknown[];
+      snaps += r.length;
+    }
+    await sql.query(`delete from bet_snaps where at < now() - interval '30 hours'`);
+    const entered = ((await sql.query(`${LATE_ENTRY_SQL} returning id`)) as unknown[]).length;
+    const exited = ((await sql.query(`${LATE_EXIT_SQL} returning l.id`)) as unknown[]).length;
+    return `value: ${snaps} price points, ${entered} late entries, ${exited} late exits`;
+  } catch (error) {
+    return `value snaps failed: ${error instanceof Error ? error.message : "unknown"}`;
+  }
+}
+
+// ------------------------------------------------------------------ the record and the forward tests (kv, six hours)
+
+/** Each settled bet once, at its last mark written a day or more before its close, with the question it belongs to. */
+export const RECORD_SQL = `select distinct on (m.venue, m.id) m.venue, m.id, m.day::text as day,
+    to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, m.price, m.bid, m.ask, m.category,
+    coalesce(m.fee_rate, b.fee_rate) as fee_rate, r.yes,
+    coalesce(e.event_id, b.event_id, case when m.venue = 'kalshi' and position('-' in m.id) > 0 then regexp_replace(m.id, '-[^-]*$', '') end, m.id) as question
+  from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
+  left join bet_mark_events e on e.venue = m.venue and e.id = m.id
+  left join bets b on b.venue = m.venue and b.id = m.id
+  where r.yes is not null and m.day <= (m.closes_at - interval '1 day')::date
+  order by m.venue, m.id, m.day desc`;
+/** Only the marks test (a) may read: written from its start day. (The same rows, a subset of RECORD_SQL, but test (a) charges only the rate written with the mark.) */
+export const TEST_A_SQL = `select distinct on (m.venue, m.id) m.venue, m.id, m.day::text as day,
+    to_char(m.closes_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as closes_at, m.price, m.bid, m.ask, m.category, m.fee_rate, r.yes,
+    coalesce(e.event_id, case when m.venue = 'kalshi' and position('-' in m.id) > 0 then regexp_replace(m.id, '-[^-]*$', '') end, m.id) as question
+  from bet_marks m join bet_results r on r.venue = m.venue and r.id = m.id
+  left join bet_mark_events e on e.venue = m.venue and e.id = m.id
+  where r.yes is not null and m.day >= date '${TEST_A.from}' and m.day <= (m.closes_at - interval '1 day')::date
+  order by m.venue, m.id, m.day desc`;
+export const LATE_SQL = `select venue, id, event_id, category, to_char(entry_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as entry_at,
+    entry_price, entry_bid, entry_ask, entry_fee_rate, exit_bid, exit_ask, exit_fee_rate,
+    to_char(exit_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as exit_at
+  from bet_late`;
+
+const num = (x: unknown): number | null => (x == null || !Number.isFinite(Number(x)) ? null : Number(x));
+
+function marksOf(raw: Array<Record<string, unknown>>): GradedMark[] {
+  const out: GradedMark[] = [];
+  for (const r of raw) {
+    const price = num(r.price);
+    const bid = num(r.bid);
+    const ask = num(r.ask);
+    if (price == null || bid == null || ask == null) continue;
+    out.push({ venue: String(r.venue), id: String(r.id), question: String(r.question ?? r.id), subject: subjectOf(String(r.category ?? "")), day: String(r.day ?? ""), closesAt: String(r.closes_at ?? ""), price, bid, ask, feeRate: num(r.fee_rate), yes: r.yes === true });
+  }
+  return out;
+}
+
+export type ValueRecord = {
+  at: string;
+  cells: RecordCell[];
+  /** Settled bets read, and the span of their marks. */
+  settled: number;
+  from: string | null;
+  to: string | null;
+  a: Omit<AStatus, "cells"> & { cells: AStatus["cells"] };
+  c: CStatus;
+};
+
+/** Works out the record and both forward tests from the database. Reads only; exported for the PGLite test. */
+export async function computeValueRecord(sql: Sql, now = Date.now()): Promise<ValueRecord> {
+  const marks = marksOf((await sql.query(RECORD_SQL)) as unknown as Array<Record<string, unknown>>);
+  const aMarks = marksOf((await sql.query(TEST_A_SQL)) as unknown as Array<Record<string, unknown>>);
+  const late: LateRow[] = ((await sql.query(LATE_SQL)) as unknown as Array<Record<string, unknown>>).flatMap((r) => {
+    const price = num(r.entry_price);
+    const bid = num(r.entry_bid);
+    const ask = num(r.entry_ask);
+    if (price == null || bid == null || ask == null) return [];
+    return [{ venue: String(r.venue), id: String(r.id), question: String(r.event_id || r.id), subject: subjectOf(String(r.category ?? "")), entryAt: String(r.entry_at), entryPrice: price, entryBid: bid, entryAsk: ask, entryRate: num(r.entry_fee_rate), exitAt: r.exit_at == null ? null : String(r.exit_at), exitBid: num(r.exit_bid), exitAsk: num(r.exit_ask), exitRate: num(r.exit_fee_rate) }];
+  });
+  const days = marks.map((m) => m.day).sort();
+  return { at: new Date(now).toISOString(), cells: recordCells(marks), settled: marks.length, from: days[0] ?? null, to: days[days.length - 1] ?? null, a: testA(aMarks, now), c: testC(late, now) };
+}
+
+export const RECORD_KEPT_MS = 6 * 3600_000;
+const isRecord = (x: unknown): x is ValueRecord => x != null && typeof x === "object" && Array.isArray((x as ValueRecord).cells) && typeof (x as ValueRecord).a === "object";
+
+/** The record and the forward tests, kept in kv for six hours; one caller works them out again, the rest read the copy. */
+export async function valueRecord(sql: Sql): Promise<ValueRecord> {
+  const { keptOrRun } = await import("@/lib/bets.server");
+  return keptOrRun(sql, "bet-value-record", RECORD_KEPT_MS, isRecord, () => computeValueRecord(sql));
+}
+
+// ------------------------------------------------------------------ kept checks (kv only: never re-run from a page)
+
+async function kvValue(sql: Sql, key: string, maxAgeMs: number): Promise<unknown> {
+  const [row] = (await sql.query(`select value, extract(epoch from (now() - at)) * 1000 as age from kv where key = $1`, [key]).catch(() => [])) as Array<{ value: unknown; age: unknown }>;
+  if (!row || !(Number(row.age) < maxAgeMs)) return null;
+  try {
+    return typeof row.value === "string" ? JSON.parse(row.value) : row.value;
+  } catch {
+    return null;
+  }
+}
+
+/** The lock-in sets the regular checks kept in the last two hours: related-question sets and live cross-exchange pairs. */
+export async function keptLocks(sql: Sql): Promise<KeptLock[]> {
+  const out: KeptLock[] = [];
+  const seen = new Set<string>();
+  for (const key of ["related-gaps:all", "related-gaps:kalshi", "related-gaps:polymarket"]) {
+    const v = (await kvValue(sql, key, 2 * 3600_000)) as { rows?: unknown } | null;
+    for (const r of Array.isArray(v?.rows) ? (v.rows as Array<Record<string, unknown>>) : []) {
+      const k = String(r.key ?? "");
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      const legs = Array.isArray(r.legs) ? (r.legs as Array<Record<string, unknown>>).map((g) => ({ event: String(g.event ?? ""), url: String(g.url ?? "") })) : [];
+      const profit = num(r.profit);
+      const outlay = num(r.outlay);
+      if (profit == null || outlay == null) continue;
+      out.push({ kind: String(r.kind ?? ""), venue: String(r.venue ?? ""), title: String(r.title ?? ""), legs, profit, outlay, checkedAt: String(r.checkedAt ?? ""), url: String(r.url ?? "") });
+    }
+  }
+  const gaps = (await kvValue(sql, "bet-gaps-last", 2 * 3600_000)) as { cross?: unknown; liveAt?: unknown } | null;
+  for (const g of Array.isArray(gaps?.cross) ? (gaps.cross as Array<Record<string, unknown>>) : []) {
+    const live = g.live as { net?: unknown; yesAsk?: unknown; noCost?: unknown; fees?: unknown; walk?: { profit?: unknown; outlay?: unknown } | null } | null;
+    const net = num(live?.net);
+    if (!live || net == null || net <= 0 || g.differs) continue;
+    const k = g.kalshi as { event?: unknown; url?: unknown } | undefined;
+    const p = g.polymarket as { event?: unknown; url?: unknown } | undefined;
+    const profit = num(live.walk?.profit) ?? net;
+    const outlay = num(live.walk?.outlay) ?? (num(live.yesAsk) ?? 0) + (num(live.noCost) ?? 0) + (num(live.fees) ?? 0);
+    out.push({ kind: "cross", venue: "both", title: `${String(g.question ?? "")}${g.outcome ? `: ${String(g.outcome)}` : ""}`, legs: [{ event: String(k?.event ?? ""), url: String(k?.url ?? "") }, { event: String(p?.event ?? ""), url: String(p?.url ?? "") }], profit, outlay, checkedAt: String(gaps?.liveAt ?? ""), url: String(k?.url ?? "") });
+  }
+  return out;
+}
+
+/** The cross-venue lead/lag test (2026-12-06-cross-venue-lead-lag), as the strategy step keeps its status. */
+async function leadLine(sql: Sql): Promise<{ state: TestState; line: string }> {
+  const v = (await kvValue(sql, "strategy-status", 7 * 24 * 3600_000)) as { lead?: { state?: unknown; finding?: unknown; intervals?: unknown; pairs?: unknown } } | null;
+  const lead = v?.lead;
+  if (!lead) return { state: "collecting", line: "Collecting: the strategy step's paired quotes have not been counted yet." };
+  const state = String(lead.state ?? "");
+  const n = num(lead.intervals) ?? 0;
+  const pairs = num(lead.pairs) ?? 0;
+  if (state === "passed") return { state: "passed", line: `Passed: ${String(lead.finding ?? "")} A lead is not a trade that pays after both spreads and fees; it names no pick.` };
+  if (state === "did not pass") return { state: "did not pass", line: `Did not pass: ${String(lead.finding ?? "neither exchange's moves reliably came first.")}` };
+  if (state === "too few to tell") return { state: "too few to tell", line: "Too few to tell by its judge date." };
+  return { state: "collecting", line: `Collecting: ${n.toLocaleString("en-US")} intervals over ${pairs} pairs of the 2,000 over 30 it needs; judged then or on 2027-06-30.` };
+}
+
+// ------------------------------------------------------------------ the site's pick rules (passed tests only)
+
+let modelKept: { at: number; rules: PickRule[] } | null = null;
+
+/**
+ * The model tests that could justify a site pick on a kind of question, each included only once it has PASSED after
+ * fees. Today none has; the list is here so a pass switches the cards on without another change.
+ */
+async function modelRules(): Promise<PickRule[]> {
+  if (modelKept && Date.now() - modelKept.at < 10 * 60_000) return modelKept.rules;
+  const rules: PickRule[] = [];
+  try {
+    const { pmPriceLadder } = await import("@/lib/pm-fair-value-results");
+    const words: Record<string, RegExp> = { btc: /\b(bitcoin|btc)\b/i, eth: /\b(ethereum|ether|eth)\b/i, spx: /\bs&p ?500\b|\bspx\b/i };
+    for (const arm of pmPriceLadder.arms) {
+      if (arm.verdict !== "EDGE FOUND" || !words[arm.id]) continue;
+      const re = words[arm.id];
+      rules.push({ kind: "model", testId: pmPriceLadder.registerId, matches: (c) => re.test(c.title), note: `The site's bell curve for ${arm.label} passed its test after fees; its chance is on each price-ladder line ("Site's bell curve").` });
+    }
+  } catch {
+    /* not readable: no rule */
+  }
+  try {
+    const [{ verdictFor }, raw] = await Promise.all([import("@/lib/test-ledger"), import("../../research/register.json?raw")]);
+    const entries = ((JSON.parse(raw.default as string) as { entries?: Array<{ id: string }> }).entries ?? []).filter((e) => typeof e?.id === "string");
+    const kinds: Array<{ id: string; matches: (c: { venue: string; subject: string; title: string }) => boolean; note: string }> = [
+      { id: "2026-12-02-weather-forward-nbm", matches: (c) => c.subject === "Weather", note: "The Weather Service's forecast passed against the crowd's likeliest range; its range is on the Weather bets page." },
+      { id: "2026-12-05-nfl-game-model-forward", matches: (c) => /\bnfl\b|pro football/i.test(c.title), note: "The NFL game model passed against the market; its chance is on the NFL page." },
+      { id: "2026-12-06-nfl-game-anchored-forward", matches: (c) => /\bnfl\b|pro football/i.test(c.title), note: "The anchored NFL chance passed against the market; it is on the NFL page." },
+      { id: "2026-12-07-pm-source-vs-mid-forward", matches: () => true, note: "An outside source passed against the quote after fees; its figure is in the question's panel." },
+    ];
+    for (const k of kinds) {
+      const v = await verdictFor(k.id, entries as never);
+      if (v.verdict === "passed") rules.push({ kind: "model", testId: k.id, matches: k.matches, note: k.note });
+    }
+  } catch {
+    /* not readable: no rule */
+  }
+  modelKept = { at: Date.now(), rules };
+  return rules;
+}
+
+/** The pick rules in force: band cells of test (a), exchanges of test (c), and passed model tests. */
+export async function pickRules(rec: ValueRecord): Promise<PickRule[]> {
+  const rules: PickRule[] = [];
+  for (const c of rec.a.passed ?? []) rules.push({ kind: "band", testId: rec.a.id, venue: c.venue, subject: c.subject, band: c.band, edge: c.mean });
+  for (const v of rec.c.passed ?? []) rules.push({ kind: "drift", testId: rec.c.id, venue: v.venue, edge: v.mean });
+  return [...rules, ...(await modelRules())];
+}
+
+// ------------------------------------------------------------------ the page
+
+export type ValueQuery = { venue?: string; subject?: string; offset?: number };
+export type ValueBoard = {
+  venue: "kalshi" | "polymarket" | "both";
+  asOf: string | null;
+  cards: EventCard[];
+  total: number;
+  offset: number;
+  pageSize: number;
+  subjects: Array<{ subject: string; n: number }>;
+  opportunities: Opportunity[];
+  /** The three tests the page enables, each with its plain state line. */
+  tests: Array<{ id: string; name: string; state: string; line: string }>;
+  record: { settled: number; from: string | null; to: string | null; at: string };
+  /** The 24-hour price path of each card's listed outcomes: venue|id -> [[ms, price], ...]. */
+  paths: Record<string, Array<[number, number]>>;
+  /** True when a site pick is in force anywhere (a test passed); false today. */
+  anyPick: boolean;
+};
+
+export const VALUE_PAGE = 12;
+
+/** The decision page for one exchange (or both): opportunities, then the event cards a page at a time. Reads only. */
+export async function valueBoard(sql: Sql, q: ValueQuery, now = Date.now()): Promise<ValueBoard> {
+  const venue = q.venue === "kalshi" || q.venue === "polymarket" ? q.venue : "both";
+  const { storedBoard } = await import("@/lib/bets-board.server");
+  const [s, rec, locks, lead] = await Promise.all([storedBoard(sql, now), valueRecord(sql), keptLocks(sql), leadLine(sql)]);
+  const rows = s.rows as CardBet[];
+  const rules = await pickRules(rec);
+  const all = buildCards(rows, { venue, matched: s.matched, cells: rec.cells, rules, locks, now });
+  const subjects = new Map<string, number>();
+  for (const c of all) subjects.set(c.subject, (subjects.get(c.subject) ?? 0) + 1);
+  const subject = typeof q.subject === "string" ? q.subject : "";
+  const kept = subject ? all.filter((c) => c.subject === subject) : all;
+  const offset = Math.max(0, Math.min(Math.floor(Number(q.offset) || 0), Math.max(0, kept.length - 1)));
+  const cards = kept.slice(offset, offset + VALUE_PAGE);
+  // The hour-ago price from the site's own path (Kalshi gives no hour move), and the cards' 24-hour paths.
+  const hourAgo = new Map<string, number>();
+  for (const r of (await sql.query(`select distinct on (venue, id) venue, id, price from bet_snaps where at between now() - interval '90 minutes' and now() - interval '50 minutes' and price is not null order by venue, id, at desc`).catch(() => [])) as Array<{ venue: string; id: string; price: unknown }>) {
+    const p = num(r.price);
+    if (p != null) hourAgo.set(`${r.venue}|${r.id}`, p);
+  }
+  const ids = cards.flatMap((c) => c.outcomes.slice(0, 4).map((o) => [c.venue, o.id] as const));
+  const paths: ValueBoard["paths"] = {};
+  if (ids.length) {
+    const pts = (await sql.query(`select s.venue, s.id, extract(epoch from s.at) * 1000 as t, s.price from bet_snaps s join unnest($1::text[], $2::text[]) as k(venue, id) on s.venue = k.venue and s.id = k.id where s.at > now() - interval '24 hours' and s.price is not null order by s.at`, [ids.map((x) => x[0]), ids.map((x) => x[1])]).catch(() => [])) as Array<{ venue: string; id: string; t: unknown; price: unknown }>;
+    for (const p of pts) {
+      const t = num(p.t);
+      const v = num(p.price);
+      if (t == null || v == null) continue;
+      (paths[`${p.venue}|${p.id}`] ??= []).push([t, v]);
+    }
+  }
+  const asOf = venue === "both" ? [s.asOf.kalshi, s.asOf.polymarket].filter((x): x is string => !!x).sort()[0] ?? null : s.asOf[venue];
+  return {
+    venue,
+    asOf,
+    cards,
+    total: kept.length,
+    offset,
+    pageSize: VALUE_PAGE,
+    subjects: [...subjects].map(([subject, n]) => ({ subject, n })).sort((a, b) => b.n - a.n),
+    opportunities: opportunities({ rows, matched: s.matched, cells: rec.cells, locks, hourAgo, venue, now }),
+    tests: [
+      { id: rec.a.id, name: "Does some price band and subject beat the price after fees? (favourite-longshot lean)", state: rec.a.state, line: rec.a.line },
+      { id: "2026-12-06-cross-venue-lead-lag", name: "Does one exchange move first and the other follow?", state: lead.state, line: lead.line },
+      { id: rec.c.id, name: "Does the favourite rise over the last day by more than the costs?", state: rec.c.state, line: rec.c.line },
+    ],
+    record: { settled: rec.settled, from: rec.from, to: rec.to, at: rec.at },
+    paths,
+    anyPick: rules.length > 0,
+  };
+}

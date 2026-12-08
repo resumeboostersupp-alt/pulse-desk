@@ -26,6 +26,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-08",
+    title: "Kalshi and Polymarket: every event as one card with the market's pick, our record at that price and today's opportunities first (no site pick until a test passes)",
+    changes: [
+      { kind: "feature", text: "Kalshi, Polymarket and Both exchanges now open with \"Today's opportunities\": sets of bets that lock in money after fees, the same question cheaper on one exchange after both fees, price bands where our own settled record beat the price after fees (with how many bets), the biggest moves in the last hour, and busy questions closing within a day with the market split near 50/50." },
+      { kind: "feature", text: "Every event is one card instead of one row per contract: all its outcomes, both exchanges side by side where the question is listed on both, the last day's price line, volume and open interest. Each card says, in order: the market's pick, its chance and what it costs after the fee (the chance it needs to pay), and the cheaper exchange; our record at this price (how sides priced like it have settled here, with the count, a 95% range and whether that beat the price after fees); and the site's pick." },
+      { kind: "model", text: "The site's pick shows only where a registered test for that kind of question passed after fees. None has, so every card says plainly \"No pick: none of our tests beat the market on this kind of question; the market's pick is the best estimate we have\", with a link to \"Do we have an edge?\". The market's pick, here and on \"The likeliest winners\", is labelled \"the market's own favourite, not an edge\": buying the favourite has never beaten the price after costs in a test here." },
+      { kind: "model", text: "Two new tests written down before any of their data exists: whether some exchange, subject and price band pays after the fee when bought at the asking price (the favourite-longshot lean, from tomorrow's daily marks), and whether the favourite's price rises over the last day by more than buying it a day out and selling it a few hours before the close costs. Both are judged once on 2027-06-30. The cross-exchange lead/lag test registered on 6 December is shown beside them. A passing test switches its picks on by itself." },
+      { kind: "data", text: "Nothing on the new cards is asked of Kalshi or Polymarket when you open the page: they read the stored list, the site's own record and the regular checks. The bets run now keeps the stored price of the most traded bets through the day (for the price line and the hour's moves) and the fee each listing showed beside the daily price it writes down." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Stock pages no longer ask Wikipedia for page views",
     changes: [
       { kind: "fix", text: "Stock pages: the attention card still asked Wikimedia for Wikipedia page views although Wikimedia had refused this site. It no longer asks Wikimedia or Wikipedia at all; the card shows the site's own news count and coverage line, and says why page views are missing." },

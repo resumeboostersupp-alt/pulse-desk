@@ -64,7 +64,7 @@ export async function auditDatabase(sql: Sql): Promise<Record<string, unknown>> 
 export const GROWTH_TABLES: Array<[table: string, column: string]> = [
   ["price_points", "at"], ["estimates", "made_at"], ["collector_runs", "at"], ["screen_days", "day"], ["bet_marks", "day"], ["bet_results", "checked_at"],
   ["outside_marks", "at"], ["outside_seen", "day"], ["outside_observations", "at"], ["gap_checks", "at"], ["gap_log", "first_seen"], ["arb_sightings", "first_seen"],
-  ["bet_ticks", "at"], ["bet_trades", "at"],
+  ["bet_ticks", "at"], ["bet_trades", "at"], ["bet_snaps", "at"], ["bet_late", "entry_at"],
 ];
 export const GROWTH_SQL = GROWTH_TABLES.map(([t, c]) => `select '${t}' as table, count(*) filter (where ${c} > now() - interval '1 day')::int as day1, count(*) filter (where ${c} > now() - interval '7 days')::int as day7, min(${c})::text as oldest from ${t}`).join(" union all ");
 /** The kv keys grouped by their prefix (up to the first ':'), largest first: which families of keys only accumulate. */

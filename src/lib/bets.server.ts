@@ -357,13 +357,17 @@ export async function searchBets(sql: Sql, query: BetQuery): Promise<BetPage> {
 /** How many bets are written down per exchange per day, most traded first. */
 const MARKS_PER_DAY = 3000;
 
-/** Writes down today's price for each exchange's most traded bets that close within six weeks. The first write of a day stands. */
+/**
+ * Writes down today's price for each exchange's most traded bets that close within six weeks. The first write of a day
+ * stands. The listing's fee rate is written beside it (betsvalue 2026-12-08, migration 0049) so the record charges the
+ * fee the market showed.
+ */
 async function markBets(sql: Sql): Promise<string> {
   let wrote = 0;
   for (const venue of ["kalshi", "polymarket"]) {
     const rows = (await sql.query(
-      `insert into bet_marks (venue, id, day, price, bid, ask, category, closes_at)
-       select venue, id, current_date, price, bid, ask, category, closes_at from bets
+      `insert into bet_marks (venue, id, day, price, bid, ask, category, closes_at, fee_rate)
+       select venue, id, current_date, price, bid, ask, category, closes_at, fee_rate from bets
        where venue = $1 and price is not null and bid is not null and ask is not null and volume_day > 0
          and closes_at > now() + interval '6 hours' and closes_at < now() + interval '45 days'
        order by volume_day desc limit ${MARKS_PER_DAY}

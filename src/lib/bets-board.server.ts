@@ -100,7 +100,7 @@ const unit = (x: unknown): number | null => {
 
 /** The SQL the board reads; exported so the PGLite test can EXPLAIN it. */
 export const BOARD_SQL = `select venue, id, event_id, event, outcome, category, price, bid, ask, bid_size, ask_size, volume_day, open_interest, change_day, change_hour,
-    closes_at, listed_at, url, settles, fee_rate, match_key, exclusive, seen_at
+    closes_at, listed_at, url, settles, fee_rate, match_key, exclusive, seen_at, other
   from bets
   where seen_at > now() - interval '12 hours'
   order by volume_day desc
@@ -133,6 +133,7 @@ async function readStored(sql: Sql): Promise<Stored> {
     matchKey: String(r.match_key ?? ""),
     exclusive: r.exclusive === true,
     seenAt: iso(r.seen_at),
+    otherName: String(r.other ?? ""),
   }));
   const modelled = new Set(((await sql.query(MODELLED_SQL).catch(() => [])) as unknown as Array<{ venue: string; id: string }>).map((m) => `${m.venue}|${m.id}`));
   const asOf: Record<string, string | null> = { kalshi: null, polymarket: null };

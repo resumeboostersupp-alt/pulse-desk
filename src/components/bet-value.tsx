@@ -1,0 +1,357 @@
+// The top of the Kalshi, Polymarket and Both-exchanges tabs as a decision page (owner 2026-12-08: "It's only like a
+// database of bets. We need to get value. Also suggest who you should pick in each event box across kalshi and
+// polymarket"). Today's opportunities first, then one card per event with, in order: money on the table (when there
+// is any), the market's pick, our record at this price, the site's pick (only where a registered test passed), and the
+// outcomes with both exchanges side by side and the day's price path. Every rule is in src/lib/bet-value.ts.
+// Display only: nothing here places an order, sizes a stake or advises anyone; a pick is "the outcome we'd expect".
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { loadValueBoard, type Failed } from "@/lib/bet-value.functions";
+import type { ValueBoard } from "@/lib/bet-value.server";
+import { bandText, fmtCents, type EventCard, type Opportunity, type RecordCell } from "@/lib/bet-value";
+import { Panel, PanelHeader } from "@/components/ui/panel";
+import { Pill, type PillTone } from "@/components/ui/pill";
+import { Fold } from "@/components/ui/fold";
+import { Status } from "@/components/ui/status";
+import { closesText } from "@/components/ui/bet-format";
+
+const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket", both: "Both exchanges" };
+const isFailed = (x: unknown): x is Failed => x != null && typeof x === "object" && typeof (x as Failed).failed === "string";
+const pct = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0)}%`);
+const cents = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(x > 0 && (x < 0.1 || x > 0.9) ? 1 : 0)}¢`);
+const cents1 = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${(x * 100).toFixed(1)}¢`);
+const usd = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(x >= 1e4 ? 0 : 1)}K` : `$${Math.round(x)}`);
+const count = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : `${Math.round(x)}`);
+const et = (iso: string | null | undefined) => {
+  const t = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(t) ? `${new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET` : "–";
+};
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+const KIND_HEAD: Record<Opportunity["kind"], { title: string; hint: string; empty: string }> = {
+  "lock-in set": { title: "Sets that lock in money", hint: "the regular check's live prices, after fees", empty: "None at the last check." },
+  "cross gap": { title: "The same question cheaper on one exchange", hint: "after both fees, at the stored quotes", empty: "No pair pays after both fees at the stored quotes." },
+  "beat the price": { title: "Price bands where our record beat the price", hint: "our own settled record, after fees; not a tested edge", empty: "No band and subject has beaten the price after fees by enough to tell, in our record so far." },
+  "moved in the hour": { title: "Big moves in the last hour", hint: "5 points or more, $1K+ traded today", empty: "Nothing moved 5 points in the last hour on a busy question." },
+  "closing near even": { title: "Closing within a day, split near 50/50", hint: "the market cannot call these", empty: "No busy question closing within a day is priced 40 to 60." },
+};
+const KINDS = Object.keys(KIND_HEAD) as Array<Opportunity["kind"]>;
+
+const STATE_TONE: Record<string, PillTone> = { passed: "up", "did not pass": "down", "too few to tell": "muted", collecting: "accent" };
+const STATE_WORD: Record<string, string> = { passed: "Passed", "did not pass": "Did not pass", "too few to tell": "Too few to tell", collecting: "Collecting" };
+
+/** The day's price path of one outcome from the site's own stored points, with its first and last values in words. */
+function Path({ points }: { points: Array<[number, number]> | undefined }) {
+  if (!points || points.length < 2) return <span className="text-[11px] text-muted">{points?.length === 1 ? "one point so far" : "–"}</span>;
+  const w = 72;
+  const h = 20;
+  const ys = points.map((p) => p[1]);
+  const lo = Math.min(...ys);
+  const hi = Math.max(...ys);
+  const span = Math.max(0.01, hi - lo);
+  const t0 = points[0][0];
+  const t1 = points[points.length - 1][0];
+  const x = (t: number) => (t1 > t0 ? ((t - t0) / (t1 - t0)) * (w - 2) + 1 : w / 2);
+  const y = (v: number) => h - 1 - ((v - lo) / span) * (h - 2);
+  const first = ys[0];
+  const last = ys[ys.length - 1];
+  const text = `Price over the last day: ${cents(first)} to ${cents(last)}, ${points.length} stored points`;
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={text} className="block">
+      <title>{text}</title>
+      <polyline points={points.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")} fill="none" stroke={last > first ? "var(--color-up)" : last < first ? "var(--color-down)" : "var(--color-muted)"} strokeWidth={1.5} />
+    </svg>
+  );
+}
+
+function recordSentence(venue: string, r: { cell: RecordCell; pooled: boolean }): string {
+  const c = r.cell;
+  const where = `${VENUE[venue]}${c.subject === "All" ? "" : ` ${c.subject}`}`;
+  if (c.verdict === "too few") return `Too few settled to read: ${c.n} sides priced ${bandText(c.band)} on ${where} so far.`;
+  const head = `Sides priced ${bandText(c.band)} on ${where}${r.pooled ? " (every subject: too few in this one)" : ""} won ${pct(c.won)} (95%: ${pct(c.wonLo)} to ${pct(c.wonHi)}) of ${c.n.toLocaleString("en-US")} settled from ${c.questions.toLocaleString("en-US")} questions, against ${cents1(c.paid)} paid with the fee.`;
+  const res = `${fmtCents(c.result)} a share after fees (95%: ${fmtCents(c.resultLo)} to ${fmtCents(c.resultHi)})`;
+  return c.verdict === "beat" ? `${head} ${res}: beat the price after fees in our record. Not a tested edge.` : c.verdict === "short" ? `${head} ${res}: fell short of the price after fees.` : `${head} ${res}: about even with the price after fees.`;
+}
+
+function Card({ card, paths, onEdge, showVenue }: { card: EventCard; paths: ValueBoard["paths"]; onEdge?: () => void; showVenue: boolean }) {
+  const p = card.pick;
+  const otherVenue = card.venue === "kalshi" ? "Polymarket" : "Kalshi";
+  const anyOther = card.outcomes.some((o) => o.other);
+  return (
+    <article className="min-w-0 rounded-xl border border-border bg-bg">
+      <header className="border-b border-border px-4 py-3">
+        <p className="text-xs text-muted" suppressHydrationWarning>
+          {card.subject}
+          {showVenue ? ` · ${VENUE[card.venue]}` : ""}
+          {card.onBoth ? ` · also on ${otherVenue}` : ""} · {lower(closesText(card.closesAt))} · {usd(card.dollarsDay)} traded today{card.openInterest != null ? ` · ${count(card.openInterest)} open interest` : ""}
+        </p>
+        <h3 className="mt-0.5 text-base font-semibold leading-snug">
+          {card.url ? (
+            <a href={card.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+              {card.title} <span aria-hidden="true" className="text-xs text-muted">↗</span>
+            </a>
+          ) : (
+            card.title
+          )}
+        </h3>
+      </header>
+      {card.money.length > 0 && (
+        <div className="border-b border-border bg-up/10 px-4 py-2 text-sm">
+          <p className="text-xs font-semibold uppercase tracking-wider text-up">Money on the table</p>
+          <ul className="mt-1 space-y-1">
+            {card.money.slice(0, 3).map((m, i) => (
+              <li key={`${m.kind}-${i}`} suppressHydrationWarning>
+                {m.text}.{" "}
+                <span className="text-xs text-muted">
+                  {m.kind === "lock-in set" ? `Checked ${et(m.checkedAt)}` : `Stored ${et(m.checkedAt)}`}; may be gone; sizes may be small.
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className="space-y-3 px-4 py-3 text-sm">
+        <section aria-label="The market's pick">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">1 · Market's pick</p>
+          {p ? (
+            <>
+              <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+                <span className="text-lg font-semibold">{p.label}</span>
+                {p.line && <span className="text-muted">on "{p.line}"</span>}
+                <span className="font-mono text-lg">{pct(p.chance)}</span>
+                <Pill title="The highest-priced outcome is the crowd's estimate. Buying the favourite has not beaten the price after costs in any test here (edge ledger, 2026-12-08).">the market's own favourite, not an edge</Pill>
+              </p>
+              <p className="mt-0.5 text-[13px] text-muted">
+                {p.breakEven != null ? (
+                  <>
+                    Costs {cents1(p.ask)} plus a {cents1(p.fee)} fee on {VENUE[card.venue]}: it pays only if its true chance is above <span className="text-fg">{pct(p.breakEven)}</span>.
+                    {p.best ? (p.best.venue !== card.venue ? <> Cheaper on {VENUE[p.best.venue]}: {cents1(p.best.cost)} with its fee ({VENUE[p.best.other.venue]} {cents1(p.best.other.cost)}); read both exchanges' rules first.</> : <> {otherVenue} asks {cents1(p.best.other.cost)} with its fee, more than here.</>) : null}
+                  </>
+                ) : (
+                  "Nobody is selling it right now, so there is no price to work from."
+                )}
+              </p>
+            </>
+          ) : (
+            <p className="mt-0.5 text-muted">No price for any outcome right now.</p>
+          )}
+        </section>
+        <section aria-label="Our record at this price">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">2 · Our record at this price</p>
+          <p className="mt-0.5 text-[13px]">{card.record ? recordSentence(card.venue, card.record) : p ? "No settled bets priced like this in our record yet." : "–"}</p>
+        </section>
+        <section aria-label="The site's pick">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">3 · Site's pick</p>
+          {card.site.state === "pick" ? (
+            <p className="mt-0.5">
+              <span className="font-semibold text-up">{card.site.label}</span> is the outcome we'd expect: {fmtCents(card.site.edge)} a share after fees in its registered test ({card.site.note}; test {card.site.testId}).
+            </p>
+          ) : card.site.state === "model" ? (
+            <p className="mt-0.5">{card.site.note} (test {card.site.testId})</p>
+          ) : (
+            <p className="mt-0.5 text-[13px]">
+              <span className="font-medium">No pick:</span> none of our tests beat the market on this kind of question; the market's pick is the best estimate we have.{" "}
+              {onEdge && (
+                <button type="button" onClick={onEdge} className="inline min-h-0 text-primary hover:underline">
+                  Do we have an edge?
+                </button>
+              )}
+            </p>
+          )}
+        </section>
+        <div className="-mx-4 overflow-x-auto">
+          <table className="w-full min-w-[22rem] text-left text-[13px] tabular-nums">
+            <caption className="sr-only">Outcomes of {card.title}</caption>
+            <thead className="text-xs text-muted">
+              <tr>
+                <th className="px-4 py-1 font-normal">{card.exclusive ? "Outcome (one wins)" : "Line"}</th>
+                <th className="px-2 py-1 text-right font-normal">{VENUE[card.venue]}</th>
+                {anyOther && <th className="px-2 py-1 text-right font-normal">{otherVenue}</th>}
+                <th className="px-2 py-1 font-normal">Last day</th>
+                <th className="px-4 py-1 text-right font-normal">24h</th>
+              </tr>
+            </thead>
+            <tbody>
+              {card.outcomes.map((o) => (
+                <tr key={o.id} className="border-t border-border align-middle">
+                  <td className="max-w-[12rem] truncate px-4 py-1" title={o.label}>{o.label}</td>
+                  <td className="px-2 py-1 text-right font-mono" title={`bid ${cents(o.bid)} · ask ${cents(o.ask)}`}>{cents(o.price)}</td>
+                  {anyOther && <td className="px-2 py-1 text-right font-mono" title={o.other ? `bid ${cents(o.other.bid)} · ask ${cents(o.other.ask)}; both sides after fees ${o.other.afterFees == null ? "–" : fmtCents(o.other.afterFees)} a pair` : "Not listed word for word"}>{o.other ? cents(o.other.price) : "–"}</td>}
+                  <td className="px-2 py-1">{o.id ? <Path points={paths[`${card.venue}|${o.id}`]} /> : null}</td>
+                  <td className={`px-4 py-1 text-right font-mono ${(o.changeDay ?? 0) > 0 ? "text-up" : (o.changeDay ?? 0) < 0 ? "text-down" : "text-muted"}`}>{o.changeDay == null ? "–" : `${o.changeDay > 0 ? "+" : o.changeDay < 0 ? "−" : ""}${Math.abs(o.changeDay * 100).toFixed(0)}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {card.outcomeCount > card.outcomes.length && <p className="text-xs text-muted">The top {card.outcomes.length} of {card.outcomeCount} {card.exclusive ? "outcomes" : "lines"}; the full list is under "Every open question".</p>}
+        <p className="text-[11px] text-muted" suppressHydrationWarning>Stored quote {et(card.seenAt)}. Prices are the chance in cents; 24h is the day's move in points.</p>
+      </div>
+    </article>
+  );
+}
+
+function OpportunityList({ kind, items }: { kind: Opportunity["kind"]; items: Opportunity[] }) {
+  const head = KIND_HEAD[kind];
+  return (
+    <div className="min-w-0 rounded-xl border border-border">
+      <p className="border-b border-border px-3 py-2 sm:px-4">
+        <span className="text-sm font-semibold">{head.title}</span> <span className="text-xs text-muted">· {head.hint}</span>
+      </p>
+      {items.length ? (
+        <ul className="divide-y divide-border">
+          {items.map((o, i) => (
+            <li key={`${kind}-${i}`} className="px-3 py-2 text-sm sm:px-4">
+              <span className="block leading-snug">
+                {o.url ? (
+                  <a href={o.url} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+                    {o.title}
+                  </a>
+                ) : (
+                  o.title
+                )}
+              </span>
+              <span className="mt-0.5 block text-xs text-muted" suppressHydrationWarning>
+                {o.venue !== "both" ? `${VENUE[o.venue] ?? o.venue} · ` : ""}
+                {o.detail}
+                {o.at && kind !== "beat the price" ? ` · ${kind === "closing near even" ? "closes" : kind === "lock-in set" ? "checked" : "stored"} ${et(o.at)}` : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="px-4 py-3 text-sm text-muted">{head.empty}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The decision page: today's opportunities and one card per event. Reads the database only; a page view never asks
+ * either exchange anything.
+ */
+export function BetValuePage({ venue, onOpenTests }: { venue: "kalshi" | "polymarket" | "both"; onOpenTests?: () => void }) {
+  const read = useServerFn(loadValueBoard);
+  const [subject, setSubject] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [board, setBoard] = useState<ValueBoard | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setBusy(true);
+    read({ data: { venue, subject, offset } })
+      .then((b) => {
+        if (!live) return;
+        if (isFailed(b)) setFailed(b.failed);
+        else {
+          setBoard(b);
+          setFailed(null);
+        }
+      })
+      .catch(() => live && setFailed("The event cards could not be read just now."))
+      .finally(() => live && setBusy(false));
+    return () => {
+      live = false;
+    };
+  }, [read, venue, subject, offset, attempt]);
+  const name = VENUE[venue];
+  const onEdge = onOpenTests
+    ? () => {
+        onOpenTests();
+        window.setTimeout(() => document.getElementById("pm-edge")?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
+      }
+    : undefined;
+  const chip = (on: boolean) => `min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm ${on ? "border-primary bg-primary/15 text-fg" : "border-border text-muted hover:text-fg"}`;
+  const byKind = (k: Opportunity["kind"]) => (board?.opportunities ?? []).filter((o) => o.kind === k);
+  const allN = board?.subjects.reduce((s, c) => s + c.n, 0) ?? 0;
+  return (
+    <div className="space-y-4">
+      <Panel tone="accent" label="Today's opportunities">
+        <PanelHeader tone="accent" eyebrow={`${name} · stored list ${board ? et(board.asOf) : "…"}`} title="Today's opportunities">
+          Where there may be value right now, from the stored list and the site's own record. Money that locks in comes first; the rest is context. Nothing here is a tested edge unless it says so, and nothing here places an order.
+        </PanelHeader>
+        {failed && <Status kind="error" onRetry={() => setAttempt((n) => n + 1)}>{failed}</Status>}
+        {!board && !failed && <Status kind="loading">Reading the stored list and the record…</Status>}
+        {board && (
+          <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
+            <div className="grid gap-3 lg:grid-cols-2">
+              {KINDS.map((k) => (
+                <OpportunityList key={k} kind={k} items={byKind(k)} />
+              ))}
+              <div className="min-w-0 rounded-xl border border-border">
+                <p className="border-b border-border px-3 py-2 sm:px-4">
+                  <span className="text-sm font-semibold">Tests this page waits on</span> <span className="text-xs text-muted">· a site pick switches on only when one passes</span>
+                </p>
+                <ul className="divide-y divide-border">
+                  {board.tests.map((t) => (
+                    <li key={t.id} className="px-3 py-2 text-sm sm:px-4">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <Pill tone={STATE_TONE[t.state] ?? "muted"} dot>{STATE_WORD[t.state] ?? t.state}</Pill>
+                        <span className="min-w-0 flex-1 leading-snug">{t.name}</span>
+                      </span>
+                      <span className="mt-0.5 block text-xs text-muted">{t.line} <span className="font-mono">{t.id}</span></span>
+                    </li>
+                  ))}
+                </ul>
+                {onEdge && (
+                  <button type="button" onClick={onEdge} className="flex min-h-11 w-full items-center justify-between border-t border-border px-4 text-sm font-medium text-primary hover:bg-surface-2">
+                    Do we have an edge? Every test, including the ones that failed <span aria-hidden="true">→</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      <Panel label="Every event, one card each">
+        <PanelHeader eyebrow={`${name} · ${board ? `${board.total.toLocaleString("en-US")} open events` : "…"}`} title="Every event, one card each">
+          Each card gives the market's pick and what it costs after the fee, how sides priced like it have settled in our own record, and the site's pick only where a registered test passed after fees. {board && !board.anyPick ? "Today no test has, so no card names a site pick." : ""}
+        </PanelHeader>
+        {board && (
+          <div className={`space-y-3 px-3 py-3 sm:px-5 ${busy ? "opacity-70" : ""}`}>
+            <div role="group" aria-label="Subject" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 py-1">
+              <button type="button" aria-pressed={!subject} onClick={() => { setSubject(""); setOffset(0); }} className={chip(!subject)}>
+                All <span className="ml-1 font-mono text-xs opacity-70">{allN.toLocaleString("en-US")}</span>
+              </button>
+              {board.subjects.map((s) => (
+                <button key={s.subject} type="button" aria-pressed={subject === s.subject} onClick={() => { setSubject(s.subject); setOffset(0); }} className={chip(subject === s.subject)}>
+                  {s.subject} <span className="ml-1 font-mono text-xs opacity-70">{s.n.toLocaleString("en-US")}</span>
+                </button>
+              ))}
+            </div>
+            {board.cards.length ? (
+              <div className="grid gap-3 xl:grid-cols-2">
+                {board.cards.map((c) => (
+                  <Card key={c.key} card={c} paths={board.paths} onEdge={onEdge} showVenue={venue === "both"} />
+                ))}
+              </div>
+            ) : (
+              <p className="px-1 py-3 text-sm text-muted">– No open event here.</p>
+            )}
+            {board.total > board.pageSize && (
+              <div className="flex items-center justify-between gap-2 border-t border-border pt-1 text-sm text-muted">
+                <span>{(board.offset + 1).toLocaleString("en-US")}–{Math.min(board.offset + board.pageSize, board.total).toLocaleString("en-US")} of {board.total.toLocaleString("en-US")}, money on the table first, then the most traded</span>
+                <span className="flex gap-3">
+                  <button type="button" disabled={board.offset === 0} onClick={() => setOffset(Math.max(0, board.offset - board.pageSize))} className="min-h-11 px-2 text-primary disabled:text-muted">← Earlier</button>
+                  <button type="button" disabled={board.offset + board.pageSize >= board.total} onClick={() => setOffset(board.offset + board.pageSize)} className="min-h-11 px-2 text-primary disabled:text-muted">More →</button>
+                </span>
+              </div>
+            )}
+            <Fold inset summary="How the cards work" hint="where each line comes from">
+              <div className="space-y-2 text-xs text-muted">
+                <p>Market's pick: for a question where one outcome must win, the highest-priced outcome; for a single yes-or-no question, the likelier side (named when the exchange names both sides); for a question made of separate lines (a ladder of prices or dates), the likelier side of its most traded line. The chance is the stored price. "Pays only if its true chance is above" is the asking price plus the taker fee (Kalshi's on a 100-contract order, rounded up as Kalshi rounds it; Polymarket's at the market's listed rate, the highest listed rate, 5%, where none was read). Where the same question is listed word for word on the other exchange, its price after its own fee is set beside; the two exchanges' rules are not compared, so read both.</p>
+                <p>Our record at this price: every bet the site wrote down a day or more before its close and has since graded, both sides of each (Yes at its ask, No at one dollar less the bid), grouped by the exchange, the subject and the band of the side's price ({["2 to 10¢", "10 to 25¢", "25 to 50¢", "50 to 75¢", "75 to 90¢", "90 to 98¢"].join(", ")}). Under {30} sides in the subject, every subject on the exchange is used and the card says so. The interval is 95%, with one question's outcomes counted as one draw; bets settling the same day can still move together, so read it as a guide. It is descriptive: from settled results only, never a forecast, and not a tested edge. {board.record.settled ? `It holds ${board.record.settled.toLocaleString("en-US")} settled bets marked ${board.record.from} to ${board.record.to}, worked out ${et(board.record.at)}.` : "Nothing has settled in it yet."}</p>
+                <p>Site's pick: named only where a registered test for that kind of question passed after fees, with the outcome and the edge in cents from that test. The tests that can switch it on are listed under "Tests this page waits on" above; none has passed, so every card says "No pick". Buying the favourite has never beaten the price after costs here (edge audit 2026-12-08), which is why the market's pick is labelled "the market's own favourite, not an edge".</p>
+                <p>Money on the table: a set of bets that pays more than it costs whatever happens, as the regular check last found it at live prices after fees; the same question cheaper across the two exchanges after both fees, at the stored quotes; and a Yes plus a No on one question costing under $1 after fees at the stored quote. Each can be gone by the time you look, and the sizes on offer can be small.</p>
+                <p>The last-day line is the site's own record of the stored price (one point each time the list is re-read, up to every half hour); the 24h figure is the exchange's own day move. Nothing on this page is read from the exchanges when you open it.</p>
+              </div>
+            </Fold>
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}

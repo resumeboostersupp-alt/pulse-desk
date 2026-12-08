@@ -69,6 +69,8 @@ export type BoardBet = {
   exclusive: boolean;
   /** When the stored quote was read from the exchange (ISO). */
   seenAt: string | null;
+  /** The second named side of a two-sided bet (a game's other team), '' when the listing names one side only. */
+  otherName?: string;
 };
 
 /** Dollars traded in the last day: Polymarket's figure as given, Kalshi's contracts priced at the price (null price: 50¢). */

@@ -1131,6 +1131,10 @@ export const LEDGER: Record<string, LedgerSource> = {
     },
   },
   "2026-12-08-squeeze-v3-forward": { file: null, exportName: null, fields: [], name: "Whether squeeze-v3's frozen which-way chance holds on live stocks", read: async () => ({ registerId: "2026-12-08-squeeze-v3-forward", verdict: "not yet run", said: "Written down in advance. Rows are written from the first session after the history file is scored and the squeeze view carries v3's parts; graded 10 sessions later and judged at 300 big movers or on 2027-12-31." }) },
+  // Betsvalue 2026-12-08: two forward tests written down before any of their data existed. The bets tabs' event cards
+  // read their running state from the database (src/lib/bet-value.server.ts); the ledger says "running" until judged.
+  "2026-12-08-favourite-longshot-bands-forward": { file: null, exportName: null, fields: [], name: "Whether buying a side in some exchange, subject and price band at the ask pays after the fee (favourite-longshot lean, forward)", read: async () => ({ registerId: "2026-12-08-favourite-longshot-bands-forward", verdict: "running", said: "A forward record that fills over time in the site's store: the daily marks written from 2026-12-09, scored at settlement in 84 cells (exchange x subject x price band of the side bought) after the taker fee. Judged once on 2027-06-30; nothing has been judged yet." }) },
+  "2026-12-08-late-favourite-drift-forward": { file: null, exportName: null, fields: [], name: "Whether the favourite's price rises over the last day by more than buying it 24 hours out and selling 1 to 4 hours out costs (forward)", read: async () => ({ registerId: "2026-12-08-late-favourite-drift-forward", verdict: "running", said: "A forward record that fills over time in the site's store: each bets run copies the stored quote 20 to 28 hours and 1 to 4 hours before each close (bet_late). Judged once on 2027-06-30; nothing has been judged yet." }) },
 };
 
 /** The signals family's history tests scored on this machine (scripts/backtest-signals-family.mjs); the file writes ledger words. */

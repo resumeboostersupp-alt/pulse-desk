@@ -107,7 +107,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
     <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
       <Panel tone="accent" label="The crowd's favourites">
         <PanelHeader tone="accent" eyebrow="The crowd's favourites" title="The likeliest winners by the price, closing within a month">
-          The most traded questions with a clear favourite (60 to 95 in 100), surest first. The favourite is the exchange's price, not a pick by this site: no test of picking favourites has passed here.
+          The most traded questions with a clear favourite (60 to 95 in 100), surest first. Each is the market's own favourite, not an edge: buying the favourite has never beaten the price after costs in a test here (edge audit 2026-12-08), and no test of picking favourites has passed.
         </PanelHeader>
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
           <SegmentedControl size="sm" label="Spread" value={spreadCut} onChange={setSpreadCut} options={[{ value: "any", label: "Any spread" }, { value: "tight", label: `Spread ${Math.round(WIDE_SPREAD * 100)}¢ or less` }]} />
@@ -139,7 +139,8 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                     <span className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
                         <span className="block text-sm text-muted">{w.title}</span>
-                        <span className="mt-0.5 block text-lg font-semibold leading-snug group-hover:text-primary">Favourite: {p.pick.label}</span>
+                        <span className="mt-0.5 block text-lg font-semibold leading-snug group-hover:text-primary">Market's pick: {p.pick.label}</span>
+                        <span className="mt-0.5 block text-[13px] text-muted">the market's own favourite, not an edge</span>
                         <span className="mt-0.5 block text-[13px] text-muted" suppressHydrationWarning>
                           {only ? "" : `${VENUE[w.venue]} · `}{whenText(w, now)}
                         </span>

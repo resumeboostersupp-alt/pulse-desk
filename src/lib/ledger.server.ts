@@ -1009,6 +1009,8 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The list's counts for the health picture, kept right after every refresh (the only writer to bets), so health
     // reads one kv row instead of passing over every stored bet (collector round 2026-12-08). Never throws.
     const listKept = await import("@/lib/bets-health.server").then((m) => m.storeListSummary(sql)).catch(failed("list counts"));
+    // The event cards' price path and the late-drift record, copied from the list just stored (betsvalue 2026-12-08). No request.
+    const valueKept = await import("@/lib/bet-value.server").then((m) => m.writeValueSnaps(sql)).catch(failed("value snaps"));
     // Grading is separate from refreshing: it runs a few hundred closed bets at a time, at most once every five minutes.
     const graded = left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"));
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
@@ -1018,7 +1020,7 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
     const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
-    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${graded} · ${watched} · ${outside} · ${strategy}`;
+    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${valueKept} · ${graded} · ${watched} · ${outside} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;

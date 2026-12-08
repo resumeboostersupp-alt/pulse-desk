@@ -1,0 +1,711 @@
+// The Kalshi and Polymarket tabs as a decision page, not a database of bets (owner 2026-12-08: "It's only like a
+// database of bets. We need to get value. Also suggest who you should pick in each event box across kalshi and
+// polymarket"). Pure: no database, no network, so every rule is tested on made-up rows (bet-value.test.ts).
+//
+// Each event card says, in this order and honestly labelled:
+//   1. the market's pick: the outcome the price favours, its chance, what it costs after the fee (the break-even), and
+//      the better of the two exchanges' prices where the same question is listed on both. It is the market's own
+//      favourite, not an edge: buying the favourite has never beaten the price after costs here (edge ledger 2026-12-08);
+//   2. our record at this price: how sides priced in the same band (and subject) on the same exchange have settled in
+//      the site's own graded marks, with n, a 95% interval, and whether that beat the price after fees. Descriptive,
+//      from settled results only, each bet counted at its last mark written a day or more before its close;
+//   3. the site's pick: ONLY where a registered test for that kind of question passed after fees, naming the side and
+//      the edge in cents with the test's id. Where none has (today: everywhere) the card says so plainly;
+//   4. money on the table: sets that lock in money, cross-exchange gaps after fees, and Yes+No under $1 after fees.
+// Never sizing, orders or "buy" wording.
+import { kalshiOrderFee, sureSide } from "./bets.ts";
+import { polymarketFee } from "./bets-strategy.ts";
+import { crossGap, dollarsDay, subjectOf, type BoardBet, type OtherSide, type Subject } from "./bets-board.ts";
+
+// ------------------------------------------------------------------ bands, subjects, fees
+
+/**
+ * The price bands of the side bought, frozen in 2026-12-08-favourite-longshot-bands-forward: the cheap bands are the
+ * long shots, the dear ones the favourites. Prices under 2 or over 98 cents are all but decided and left out.
+ */
+export const VALUE_BANDS: ReadonlyArray<readonly [number, number]> = [
+  [0.02, 0.1],
+  [0.1, 0.25],
+  [0.25, 0.5],
+  [0.5, 0.75],
+  [0.75, 0.9],
+  [0.9, 0.98],
+];
+const EPS = 1e-9;
+
+/** The band a side's price falls in: [from, to), the last band closed at 98 cents. -1 outside 2 to 98 cents. */
+export function bandOf(price: number | null | undefined): number {
+  if (price == null || !Number.isFinite(price)) return -1;
+  for (let i = 0; i < VALUE_BANDS.length; i++) {
+    const [lo, hi] = VALUE_BANDS[i];
+    const last = i === VALUE_BANDS.length - 1;
+    if (price >= lo - EPS && (last ? price <= hi + EPS : price < hi - EPS)) return i;
+  }
+  return -1;
+}
+export const bandText = (i: number) => (i < 0 ? "–" : `${Math.round(VALUE_BANDS[i][0] * 100)} to ${Math.round(VALUE_BANDS[i][1] * 100)}¢`);
+
+/** Polymarket's highest listed taker rate: charged where a market's own rate was not stored (the same ceiling as favourite-quote.ts). */
+export const POLY_RATE_CEILING = 0.05;
+
+/**
+ * The taker fee on one share bought at `cost`. Kalshi: ceil(0.07 x 100 x c x (1 - c)) cents on a 100-contract order,
+ * per contract (the cheapest a buyer can do; favourite-quote.ts ORDER_CONTRACTS). Polymarket: rate x c x (1 - c) at
+ * the market's listed rate, the ceiling where none is known. 0 outside (0, 1).
+ */
+export function feePerShare(venue: string, cost: number, rate: number | null | undefined): number {
+  if (!(cost > 0 && cost < 1)) return 0;
+  if (venue === "kalshi") return (kalshiOrderFee(cost, 100) ?? 0) / 100;
+  return polymarketFee(cost, typeof rate === "number" && Number.isFinite(rate) ? rate : POLY_RATE_CEILING);
+}
+
+// ------------------------------------------------------------------ small statistics
+
+/**
+ * The standard error of a mean grouped by cluster (sandwich, with G/(G-1)): one question's outcomes settle together,
+ * so they are one draw. Every row its own cluster gives the ordinary standard error. 0 with fewer than two clusters.
+ * Same estimate as bets.ts clusteredSe, restated here on (value, cluster) pairs.
+ */
+export function groupedMean(xs: Array<{ v: number; q: string }>): { n: number; groups: number; mean: number; se: number } {
+  const n = xs.length;
+  if (!n) return { n: 0, groups: 0, mean: 0, se: 0 };
+  const mean = xs.reduce((s, x) => s + x.v, 0) / n;
+  const sums = new Map<string, number>();
+  for (const x of xs) sums.set(x.q, (sums.get(x.q) ?? 0) + (x.v - mean));
+  const g = sums.size;
+  if (g < 2) return { n, groups: g, mean, se: 0 };
+  let ss = 0;
+  for (const v of sums.values()) ss += v * v;
+  return { n, groups: g, mean, se: Math.sqrt((ss / (n * n)) * (g / (g - 1))) };
+}
+
+/** One-sided p from a t read as normal: P(Z >= t). */
+export function pAbove(t: number): number {
+  // Abramowitz and Stegun 26.2.17, ample for a multiple-testing rank.
+  const z = Math.abs(t);
+  const k = 1 / (1 + 0.2316419 * z);
+  const d = 0.3989422804014327 * Math.exp((-z * z) / 2);
+  const tail = d * k * (0.31938153 + k * (-0.356563782 + k * (1.781477937 + k * (-1.821255978 + k * 1.330274429))));
+  return t >= 0 ? tail : 1 - tail;
+}
+
+/** Benjamini-Hochberg at q: which of the p values are discoveries. */
+export function bhPass(ps: number[], q = 0.05): boolean[] {
+  const order = ps.map((p, i) => ({ p, i })).sort((a, b) => a.p - b.p);
+  let k = 0;
+  order.forEach((x, r) => {
+    if (x.p <= ((r + 1) / ps.length) * q) k = r + 1;
+  });
+  const out = ps.map(() => false);
+  for (let r = 0; r < k; r++) out[order[r].i] = true;
+  return out;
+}
+
+// ------------------------------------------------------------------ the graded marks and their two sides
+
+/** One settled bet as written down: its last mark at least a day before its close, and how it settled. */
+export type GradedMark = {
+  venue: string;
+  id: string;
+  /** The question (the exchange's event) the bet is an outcome of; the bet's own id when unknown. */
+  question: string;
+  subject: Subject;
+  day: string;
+  closesAt: string;
+  price: number;
+  bid: number;
+  ask: number;
+  /** The listing's fee rate written beside the mark (Polymarket), null when it was not. */
+  feeRate: number | null;
+  yes: boolean;
+};
+
+export type MarkSide = { side: "yes" | "no"; price: number; cost: number; fee: number; won: boolean; result: number };
+
+/**
+ * Both sides of a settled bet as a buyer at the ask would have held them: Yes at the price p, costing the ask; No at
+ * 1 - p, costing one dollar less the bid. Each with its taker fee and its result per share after the fee. A side
+ * without a usable cost is left out.
+ */
+export function sidesOf(m: Pick<GradedMark, "venue" | "price" | "bid" | "ask" | "feeRate" | "yes">): MarkSide[] {
+  const out: MarkSide[] = [];
+  const add = (side: "yes" | "no", price: number, cost: number, won: boolean) => {
+    if (!(cost > 0 && cost < 1) || !Number.isFinite(price)) return;
+    const fee = feePerShare(m.venue, cost, m.feeRate);
+    out.push({ side, price, cost, fee, won, result: (won ? 1 : 0) - cost - fee });
+  };
+  add("yes", m.price, m.ask, m.yes);
+  add("no", 1 - m.price, 1 - m.bid, !m.yes);
+  return out;
+}
+
+// ------------------------------------------------------------------ our record at this price (descriptive)
+
+export type RecordCell = {
+  venue: string;
+  /** A subject, or "All" for every subject on the exchange together. */
+  subject: Subject | "All";
+  band: number;
+  /** Sides counted, and the questions they come from. */
+  n: number;
+  questions: number;
+  /** How often a side priced in the band won, with a 95% interval (grouped by question), and the average price it carried. */
+  won: number;
+  wonLo: number;
+  wonHi: number;
+  price: number;
+  /** The average cost paid with the fee: the break-even win rate. */
+  paid: number;
+  /** The result per share after the fee, with a 95% interval. */
+  result: number;
+  resultLo: number;
+  resultHi: number;
+  /** beat: the interval sits above zero after fees; short: below; even: it covers zero; too few: under MIN_RECORD sides. */
+  verdict: "beat" | "short" | "even" | "too few";
+  from: string | null;
+  to: string | null;
+};
+/** Fewer sides than this in a cell and its figures are not read as a record. */
+export const MIN_RECORD = 30;
+
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+/** The descriptive record, per exchange x subject x band and per exchange x band over every subject ("All"). */
+export function recordCells(marks: GradedMark[]): RecordCell[] {
+  const cells = new Map<string, { venue: string; subject: Subject | "All"; band: number; rows: Array<{ s: MarkSide; q: string; day: string }> }>();
+  const put = (venue: string, subject: Subject | "All", band: number, s: MarkSide, q: string, day: string) => {
+    const k = `${venue}|${subject}|${band}`;
+    const c = cells.get(k) ?? { venue, subject, band, rows: [] };
+    c.rows.push({ s, q, day });
+    cells.set(k, c);
+  };
+  for (const m of marks) {
+    for (const s of sidesOf(m)) {
+      const b = bandOf(s.price);
+      if (b < 0) continue;
+      put(m.venue, m.subject, b, s, m.question, m.day);
+      put(m.venue, "All", b, s, m.question, m.day);
+    }
+  }
+  const out: RecordCell[] = [];
+  for (const c of cells.values()) {
+    const won = groupedMean(c.rows.map((r) => ({ v: r.s.won ? 1 : 0, q: r.q })));
+    const res = groupedMean(c.rows.map((r) => ({ v: r.s.result, q: r.q })));
+    const n = c.rows.length;
+    const days = c.rows.map((r) => r.day).sort();
+    const lo = res.mean - 1.96 * res.se;
+    const hi = res.mean + 1.96 * res.se;
+    out.push({
+      venue: c.venue,
+      subject: c.subject,
+      band: c.band,
+      n,
+      questions: won.groups,
+      won: won.mean,
+      wonLo: clamp01(won.mean - 1.96 * won.se),
+      wonHi: clamp01(won.mean + 1.96 * won.se),
+      price: c.rows.reduce((s, r) => s + r.s.price, 0) / n,
+      paid: c.rows.reduce((s, r) => s + r.s.cost + r.s.fee, 0) / n,
+      result: res.mean,
+      resultLo: lo,
+      resultHi: hi,
+      verdict: n < MIN_RECORD || res.groups < 2 ? "too few" : lo > 0 ? "beat" : hi < 0 ? "short" : "even",
+      from: days[0] ?? null,
+      to: days[days.length - 1] ?? null,
+    });
+  }
+  return out.sort((a, b) => a.venue.localeCompare(b.venue) || a.subject.localeCompare(b.subject) || a.band - b.band);
+}
+
+/** The record cell for a side: its own subject when that cell has enough sides, else every subject on the exchange. */
+export function recordFor(cells: RecordCell[], venue: string, subject: Subject, price: number): { cell: RecordCell; pooled: boolean } | null {
+  const band = bandOf(price);
+  if (band < 0) return null;
+  const own = cells.find((c) => c.venue === venue && c.subject === subject && c.band === band);
+  if (own && own.verdict !== "too few") return { cell: own, pooled: false };
+  const all = cells.find((c) => c.venue === venue && c.subject === "All" && c.band === band);
+  return all ? { cell: all, pooled: true } : own ? { cell: own, pooled: false } : null;
+}
+
+// ------------------------------------------------------------------ test (a): favourite-longshot bands, forward
+
+export const TEST_A = {
+  id: "2026-12-08-favourite-longshot-bands-forward",
+  /** Marks written on or after this day count. */
+  from: "2026-12-09",
+  /** Bets closing after this are left for later; judged once on judgeOn. */
+  closesBy: "2027-06-15T23:59:59Z",
+  judgeOn: "2027-06-30",
+  minPerHalf: 60,
+  q: 0.05,
+} as const;
+
+export type TestState = "collecting" | "passed" | "did not pass" | "too few to tell";
+export type ACell = { venue: string; subject: Subject; band: number; n: number; questions: number; mean: number; t: number; early: { mean: number; t: number; questions: number }; late: { mean: number; t: number; questions: number }; eligible: boolean; bh: boolean; pass: boolean };
+export type AStatus = { id: string; state: TestState; judgeOn: string; questions: number; sides: number; cells: ACell[]; passed: ACell[]; line: string };
+
+const tOf = (g: { mean: number; se: number }) => (g.se > 0 ? g.mean / g.se : 0);
+
+/** Splits rows at the median of `key` into an earlier and a later half (ties go to the earlier). */
+function halvesBy<T>(rows: T[], key: (r: T) => string): [T[], T[]] {
+  const sorted = [...rows].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+  const mid = Math.ceil(sorted.length / 2);
+  return [sorted.slice(0, mid), sorted.slice(mid)];
+}
+
+/**
+ * Test (a) as registered: marks from 2026-12-09, bets closing by 2027-06-15, 84 cells (exchange x subject x band of the
+ * side bought), return after the taker fee, grouped by question, halves at the cell's median close. Judged once on
+ * 2027-06-30: a cell passes with t >= 2 overall and in each half, 60+ questions a half, and Benjamini-Hochberg at 0.05
+ * over the cells that reached 60 a half. Before the judge date the state is "collecting" and no cell is a pick.
+ */
+export function testA(marks: GradedMark[], now: number): AStatus {
+  const scored = marks.filter((m) => m.day >= TEST_A.from && m.closesAt <= TEST_A.closesBy);
+  const by = new Map<string, { venue: string; subject: Subject; band: number; rows: Array<{ v: number; q: string; close: string }> }>();
+  let sides = 0;
+  for (const m of scored) {
+    for (const s of sidesOf(m)) {
+      const b = bandOf(s.price);
+      if (b < 0) continue;
+      sides += 1;
+      const k = `${m.venue}|${m.subject}|${b}`;
+      const c = by.get(k) ?? { venue: m.venue, subject: m.subject, band: b, rows: [] };
+      c.rows.push({ v: s.result, q: m.question, close: m.closesAt });
+      by.set(k, c);
+    }
+  }
+  const cells: ACell[] = [...by.values()].map((c) => {
+    const all = groupedMean(c.rows);
+    const [e, l] = halvesBy(c.rows, (r) => r.close);
+    const ge = groupedMean(e);
+    const gl = groupedMean(l);
+    const eligible = ge.groups >= TEST_A.minPerHalf && gl.groups >= TEST_A.minPerHalf;
+    return { venue: c.venue, subject: c.subject, band: c.band, n: all.n, questions: all.groups, mean: all.mean, t: tOf(all), early: { mean: ge.mean, t: tOf(ge), questions: ge.groups }, late: { mean: gl.mean, t: tOf(gl), questions: gl.groups }, eligible, bh: false, pass: false };
+  });
+  const due = now >= Date.parse(`${TEST_A.judgeOn}T00:00:00Z`);
+  const eligible = cells.filter((c) => c.eligible);
+  const bh = bhPass(eligible.map((c) => pAbove(c.t)), TEST_A.q);
+  eligible.forEach((c, i) => {
+    c.bh = bh[i];
+    c.pass = due && c.bh && c.mean > 0 && c.t >= 2 && c.early.t >= 2 && c.late.t >= 2;
+  });
+  const passed = cells.filter((c) => c.pass);
+  const questions = new Set(scored.map((m) => `${m.venue}|${m.question}`)).size;
+  const state: TestState = !due ? "collecting" : passed.length ? "passed" : eligible.length ? "did not pass" : "too few to tell";
+  const line =
+    state === "collecting"
+      ? `Collecting: ${questions.toLocaleString("en-US")} settled questions (${sides.toLocaleString("en-US")} sides) from marks written since ${TEST_A.from}; judged once on ${TEST_A.judgeOn}, never earlier.`
+      : state === "passed"
+        ? `Passed in ${passed.length} of ${cells.length} cells after fees: ${passed.map((c) => `${c.venue} ${c.subject} ${bandText(c.band)} (${fmtCents(c.mean)} a share)`).join("; ")}.`
+        : state === "did not pass"
+          ? `Did not pass: no cell beat the price after fees by 2 standard errors in both halves and the multiple-testing check (${eligible.length} cells had enough questions).`
+          : `Too few to tell: no cell reached ${TEST_A.minPerHalf} questions in each half by the judge date.`;
+  return { id: TEST_A.id, state, judgeOn: TEST_A.judgeOn, questions, sides, cells, passed, line };
+}
+
+// ------------------------------------------------------------------ test (c): late-favourite drift, forward
+
+export const TEST_C = { id: "2026-12-08-late-favourite-drift-forward", judgeOn: "2027-06-30", minPerHalf: 300, lo: 0.55, hi: 0.95, q: 0.05 } as const;
+
+/** One bet's entry (20-28 hours before its close) and exit (1-4 hours before) quotes, as bet_late keeps them. */
+export type LateRow = {
+  venue: string;
+  id: string;
+  question: string;
+  subject: Subject;
+  entryAt: string;
+  entryPrice: number;
+  entryBid: number;
+  entryAsk: number;
+  entryRate: number | null;
+  exitAt: string | null;
+  exitBid: number | null;
+  exitAsk: number | null;
+  exitRate: number | null;
+};
+export type DriftScore = { favourite: "yes" | "no"; chance: number; buy: number; sell: number; result: number; drift: number };
+
+/**
+ * One bet scored as registered: the favourite side at entry (Yes at 0.5 or more), scored only from 0.55 to 0.95;
+ * bought at the entry ask of that side and sold at the exit bid of that side, each leg paying its taker fee. The No
+ * side's ask is 1 - Yes bid and its bid 1 - Yes ask. null when out of range or without both quotes.
+ */
+export function driftScore(r: LateRow): DriftScore | null {
+  const yesFav = r.entryPrice >= 0.5;
+  const chance = yesFav ? r.entryPrice : 1 - r.entryPrice;
+  if (chance < TEST_C.lo - EPS || chance > TEST_C.hi + EPS) return null;
+  if (r.exitBid == null || r.exitAsk == null) return null;
+  const buy = yesFav ? r.entryAsk : 1 - r.entryBid;
+  const sell = yesFav ? r.exitBid : 1 - r.exitAsk;
+  if (!(buy > 0 && buy < 1) || !(sell >= 0 && sell <= 1)) return null;
+  const fees = feePerShare(r.venue, buy, r.entryRate) + (sell > 0 && sell < 1 ? feePerShare(r.venue, sell, r.exitRate) : 0);
+  const midNow = yesFav ? (r.exitBid + r.exitAsk) / 2 : 1 - (r.exitBid + r.exitAsk) / 2;
+  return { favourite: yesFav ? "yes" : "no", chance, buy, sell, result: sell - buy - fees, drift: midNow - chance };
+}
+
+export type CVenue = { venue: string; n: number; questions: number; mean: number; t: number; drift: number; early: { mean: number; t: number; questions: number }; late: { mean: number; t: number; questions: number }; eligible: boolean; bh: boolean; pass: boolean };
+export type CStatus = { id: string; state: TestState; judgeOn: string; entered: number; withExit: number; venues: CVenue[]; passed: CVenue[]; line: string };
+
+/** Test (c) as registered: per exchange, the drift return after both fees, grouped by question, halves at the median entry time; judged once on 2027-06-30. */
+export function testC(rows: LateRow[], now: number): CStatus {
+  const venues: CVenue[] = [];
+  for (const venue of ["kalshi", "polymarket"]) {
+    const scored = rows.filter((r) => r.venue === venue).map((r) => ({ r, s: driftScore(r) })).filter((x): x is { r: LateRow; s: DriftScore } => x.s != null);
+    const all = groupedMean(scored.map((x) => ({ v: x.s.result, q: x.r.question })));
+    const [e, l] = halvesBy(scored, (x) => x.r.entryAt);
+    const ge = groupedMean(e.map((x) => ({ v: x.s.result, q: x.r.question })));
+    const gl = groupedMean(l.map((x) => ({ v: x.s.result, q: x.r.question })));
+    const drift = scored.length ? scored.reduce((s, x) => s + x.s.drift, 0) / scored.length : 0;
+    venues.push({ venue, n: all.n, questions: all.groups, mean: all.mean, t: tOf(all), drift, early: { mean: ge.mean, t: tOf(ge), questions: ge.groups }, late: { mean: gl.mean, t: tOf(gl), questions: gl.groups }, eligible: ge.groups >= TEST_C.minPerHalf && gl.groups >= TEST_C.minPerHalf, bh: false, pass: false });
+  }
+  const due = now >= Date.parse(`${TEST_C.judgeOn}T00:00:00Z`);
+  const eligible = venues.filter((v) => v.eligible);
+  const bh = bhPass(eligible.map((v) => pAbove(v.t)), TEST_C.q);
+  eligible.forEach((v, i) => {
+    v.bh = bh[i];
+    v.pass = due && v.bh && v.mean > 0 && v.t >= 2 && v.early.t >= 2 && v.late.t >= 2;
+  });
+  const passed = venues.filter((v) => v.pass);
+  const entered = rows.length;
+  const withExit = rows.filter((r) => r.exitBid != null && r.exitAsk != null).length;
+  const state: TestState = !due ? "collecting" : passed.length ? "passed" : eligible.length ? "did not pass" : "too few to tell";
+  const line =
+    state === "collecting"
+      ? `Collecting: ${entered.toLocaleString("en-US")} bets entered a day before their close, ${withExit.toLocaleString("en-US")} with a quote 1 to 4 hours before it; judged once on ${TEST_C.judgeOn}.`
+      : state === "passed"
+        ? `Passed on ${passed.map((v) => `${v.venue} (${fmtCents(v.mean)} a share after both fees)`).join(" and ")}.`
+        : state === "did not pass"
+          ? "Did not pass: the favourite's rise over the last day did not beat the spread and both fees by 2 standard errors in both halves."
+          : `Too few to tell: fewer than ${TEST_C.minPerHalf} questions in a half by the judge date.`;
+  return { id: TEST_C.id, state, judgeOn: TEST_C.judgeOn, entered, withExit, venues, passed, line };
+}
+
+export const fmtCents = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}¢`;
+
+// ------------------------------------------------------------------ the event cards
+
+/** A stored market as the cards read it: the board's row with the second named side, when the listing has one. */
+export type CardBet = BoardBet & { otherName?: string };
+
+export type CardOutcome = {
+  id: string;
+  label: string;
+  price: number | null;
+  bid: number | null;
+  ask: number | null;
+  volumeDay: number;
+  changeDay: number | null;
+  changeHour: number | null;
+  /** The same outcome on the other exchange, by the strict match key, with the gap after fees. */
+  other: (OtherSide & { afterFees: number | null }) | null;
+};
+
+export type MarketPick = {
+  /** What the price favours, in words: an outcome's name, a named side, or "Yes"/"No" on a line. */
+  label: string;
+  /** The line it was read from, for a question of several separate lines; null for a field or a single bet. */
+  line: string | null;
+  side: "yes" | "no";
+  marketId: string;
+  /** The price's own chance for it (the stored price, Yes or 1 - Yes). */
+  chance: number;
+  /** What one share costs at the ask, the taker fee on it, and the two together: the break-even chance. null without an ask. */
+  ask: number | null;
+  fee: number | null;
+  breakEven: number | null;
+  /** The cheaper of the two exchanges after the fee, where the same question is on both. */
+  best: { venue: string; cost: number; other: { venue: string; cost: number } } | null;
+};
+
+export type MoneyItem = { kind: "lock-in set" | "cross gap" | "yes+no under $1"; text: string; profit: number; checkedAt: string | null; url: string | null };
+
+export type SitePick =
+  | { state: "none" }
+  | { state: "pick"; label: string; side: "yes" | "no"; edge: number; testId: string; note: string }
+  | { state: "model"; testId: string; note: string };
+
+export type EventCard = {
+  key: string;
+  venue: "kalshi" | "polymarket";
+  eventId: string;
+  title: string;
+  subject: Subject;
+  url: string;
+  closesAt: string | null;
+  /** One of the outcomes must win (a field), or each line is its own yes-or-no question. */
+  exclusive: boolean;
+  dollarsDay: number;
+  openInterest: number | null;
+  outcomes: CardOutcome[];
+  /** How many outcomes the event has in the stored list (the card shows the top few). */
+  outcomeCount: number;
+  /** The other exchange lists at least one outcome word for word. */
+  onBoth: boolean;
+  seenAt: string | null;
+  pick: MarketPick | null;
+  record: { cell: RecordCell; pooled: boolean } | null;
+  site: SitePick;
+  money: MoneyItem[];
+};
+
+/** Kept to the top of the card: how many outcomes it lists. */
+export const CARD_OUTCOMES = 6;
+
+const sideCost = (side: "yes" | "no", q: { bid: number | null; ask: number | null }): number | null => {
+  const c = side === "yes" ? q.ask : q.bid != null ? 1 - q.bid : null;
+  return c != null && c > 0 && c < 1 ? c : null;
+};
+
+/**
+ * The market's pick for an event. A field (one outcome must win, two or more priced): the highest-priced outcome, Yes
+ * on it (ties by name). A single bet: the likelier side, named when the listing names both sides. Several separate
+ * lines (a ladder or a list of yes-or-no questions): the most traded line's likelier side, named with its line. The
+ * chance is the stored price's; the break-even is the ask plus the taker fee (Kalshi on a 100-contract order).
+ */
+export function marketPick(rows: CardBet[], exclusive: boolean, otherFor: (r: CardBet) => OtherSide | null): MarketPick | null {
+  const priced = rows.filter((r) => r.price != null);
+  if (!priced.length) return null;
+  let from: CardBet;
+  let side: "yes" | "no";
+  let label: string;
+  let line: string | null = null;
+  if (exclusive && priced.length > 1) {
+    from = [...priced].sort((a, b) => (b.price as number) - (a.price as number) || a.outcome.localeCompare(b.outcome, "en") || (a.id < b.id ? -1 : 1))[0];
+    side = "yes";
+    label = from.outcome;
+  } else {
+    from = priced.length === 1 ? priced[0] : [...priced].sort((a, b) => dollarsDay(b) - dollarsDay(a) || (a.id < b.id ? -1 : 1))[0];
+    const s = sureSide(from.price, from.bid, from.ask);
+    if (!s) return null;
+    side = s.side === "Yes" ? "yes" : "no";
+    if (from.otherName) label = side === "yes" ? from.outcome : from.otherName;
+    else {
+      label = side === "yes" ? "Yes" : "No";
+      if (priced.length > 1 || (from.outcome && from.outcome !== from.event && !/^(yes|no)$/i.test(from.outcome.trim()))) line = from.outcome;
+    }
+  }
+  const chance = side === "yes" ? (from.price as number) : 1 - (from.price as number);
+  const ask = sideCost(side, from);
+  const fee = ask != null ? feePerShare(from.venue, ask, from.feeRate) : null;
+  const breakEven = ask != null && fee != null ? ask + fee : null;
+  let best: MarketPick["best"] = null;
+  const there = otherFor(from);
+  if (there && breakEven != null) {
+    const c = sideCost(side, there);
+    if (c != null) {
+      const cost = c + feePerShare(there.venue, c, there.feeRate);
+      best = cost < breakEven - EPS ? { venue: there.venue, cost, other: { venue: from.venue, cost: breakEven } } : { venue: from.venue, cost: breakEven, other: { venue: there.venue, cost } };
+    }
+  }
+  return { label, line, side, marketId: from.id, chance, ask, fee, breakEven, best };
+}
+
+/** A registered test that, once it has passed, may name a site pick on cards of its kind. */
+export type PickRule =
+  | { kind: "band"; testId: string; venue: string; subject: Subject; band: number; edge: number }
+  | { kind: "drift"; testId: string; venue: string; edge: number }
+  | { kind: "model"; testId: string; matches: (c: Pick<EventCard, "venue" | "subject" | "title">) => boolean; note: string };
+
+/**
+ * The site's pick for a card: only from a rule whose test has PASSED (the caller passes nothing else). A band cell:
+ * the card's line whose side is priced in the cell's band (the market's pick when it is; else the most traded line
+ * that has one). Drift: the market's pick when the card closes in 20 to 28 hours. A model test: named, with where
+ * its figure is. Nothing passed: { state: "none" }.
+ */
+export function sitePick(card: Pick<EventCard, "venue" | "subject" | "title" | "closesAt" | "pick" | "outcomes" | "exclusive">, rules: PickRule[], now: number): SitePick {
+  for (const r of rules) {
+    if (r.kind === "band") {
+      if (r.venue !== card.venue || r.subject !== card.subject) continue;
+      const p = card.pick;
+      if (p && bandOf(p.chance) === r.band) return { state: "pick", label: p.line ? `${p.label} on "${p.line}"` : p.label, side: p.side, edge: r.edge, testId: r.testId, note: `sides priced ${bandText(r.band)} in ${r.subject} on this exchange` };
+      for (const o of card.outcomes) {
+        if (o.price == null) continue;
+        const yesIn = bandOf(o.price) === r.band;
+        const noIn = !card.exclusive && bandOf(1 - o.price) === r.band;
+        if (yesIn || noIn) return { state: "pick", label: yesIn ? (card.exclusive ? o.label : `Yes on "${o.label}"`) : `No on "${o.label}"`, side: yesIn ? "yes" : "no", edge: r.edge, testId: r.testId, note: `sides priced ${bandText(r.band)} in ${r.subject} on this exchange` };
+      }
+    } else if (r.kind === "drift") {
+      if (r.venue !== card.venue || !card.pick || !card.closesAt) continue;
+      const h = (Date.parse(card.closesAt) - now) / 3600000;
+      const c = card.pick.chance;
+      if (h >= 20 && h <= 28 && c >= TEST_C.lo && c <= TEST_C.hi) return { state: "pick", label: card.pick.line ? `${card.pick.label} on "${card.pick.line}"` : card.pick.label, side: card.pick.side, edge: r.edge, testId: r.testId, note: "the favourite a day before the close, held to 1 to 4 hours before it" };
+    } else if (r.matches(card)) {
+      return { state: "model", testId: r.testId, note: r.note };
+    }
+  }
+  return { state: "none" };
+}
+
+/** A set that locks in money, as the regular check keeps it (mispriced.ts LockedRow, the fields the cards read). */
+export type KeptLock = { kind: string; venue: string; title: string; legs: Array<{ event: string; url: string }>; profit: number; outlay: number; checkedAt: string; url: string };
+
+/**
+ * Money on the table for one card: kept lock-in sets whose legs name this event on this exchange; cross-exchange gaps
+ * after fees from the stored quotes (the two listings' rules may differ); and a stored Yes ask plus No ask under $1
+ * after fees (a crossed quote: the Yes bid above the Yes ask by more than the fees). Most money first.
+ */
+export function moneyFor(card: Pick<EventCard, "venue" | "title" | "url" | "seenAt">, rows: CardBet[], outcomes: CardOutcome[], locks: KeptLock[]): MoneyItem[] {
+  const out: MoneyItem[] = [];
+  for (const l of locks) {
+    const venueOk = l.venue === card.venue || l.venue === "both";
+    if (!venueOk || !l.legs.some((g) => g.event === card.title)) continue;
+    out.push({ kind: "lock-in set", text: `${l.kind === "cross" ? "A pair across the two exchanges" : "A set of this question's outcomes"} locks in ${usd(l.profit)} on ${usd(l.outlay)} after fees`, profit: l.profit, checkedAt: l.checkedAt, url: l.url || null });
+  }
+  for (const o of outcomes) {
+    if (o.other?.afterFees != null && o.other.afterFees > EPS) out.push({ kind: "cross gap", text: `"${o.label}": holding both sides across the exchanges pays ${fmtCents(o.other.afterFees)} a pair after fees, at the stored quotes`, profit: o.other.afterFees, checkedAt: card.seenAt, url: o.other.url || null });
+  }
+  for (const r of rows) {
+    if (r.bid == null || r.ask == null) continue;
+    const noAsk = 1 - r.bid;
+    if (!(r.ask > 0 && r.ask < 1 && noAsk > 0 && noAsk < 1)) continue;
+    const cost = r.ask + feePerShare(r.venue, r.ask, r.feeRate) + noAsk + feePerShare(r.venue, noAsk, r.feeRate);
+    if (cost < 1 - EPS) out.push({ kind: "yes+no under $1", text: `"${r.outcome}": Yes at ${cents(r.ask)} and No at ${cents(noAsk)} cost ${cents(cost)} after fees for a $1 payout, at the stored quote`, profit: 1 - cost, checkedAt: r.seenAt, url: r.url || null });
+  }
+  return out.sort((a, b) => b.profit - a.profit);
+}
+
+const usd = (x: number) => `$${x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(2)}`;
+const cents = (x: number) => `${(x * 100).toFixed(1)}¢`;
+
+/** The strict cross-exchange match index: a key held by exactly one market on each exchange. */
+export function otherIndex(rows: CardBet[], matched: Set<string>): (r: CardBet) => OtherSide | null {
+  const byKey = new Map<string, CardBet>();
+  for (const x of rows) if (x.matchKey && matched.has(x.matchKey)) byKey.set(`${x.venue}|${x.matchKey}`, x);
+  return (r) => {
+    if (!r.matchKey || !matched.has(r.matchKey)) return null;
+    const t = byKey.get(`${r.venue === "kalshi" ? "polymarket" : "kalshi"}|${r.matchKey}`);
+    return t ? { venue: t.venue, id: t.id, bid: t.bid, ask: t.ask, price: t.price, feeRate: t.feeRate, url: t.url, seenAt: t.seenAt } : null;
+  };
+}
+
+/**
+ * Every open event on the stored list as a card, most traded first: its outcomes (top few, best first), the market's
+ * pick, the record at its price, the site's pick (from passed rules only) and the money on the table. `venue` keeps
+ * one exchange's events (the other's prices still shown beside matched outcomes); "both" keeps every event, a Kalshi
+ * event standing for the pair where the two are matched.
+ */
+export function buildCards(rows: CardBet[], opts: { venue: "kalshi" | "polymarket" | "both"; matched: Set<string>; cells: RecordCell[]; rules: PickRule[]; locks: KeptLock[]; now: number }): EventCard[] {
+  const otherFor = otherIndex(rows, opts.matched);
+  const groups = new Map<string, CardBet[]>();
+  for (const r of rows) {
+    if (opts.venue !== "both" && r.venue !== opts.venue) continue;
+    if (r.price == null) continue;
+    if (r.closesAt && Date.parse(r.closesAt) <= opts.now) continue;
+    const k = `${r.venue}|${r.eventId || r.id}`;
+    const list = groups.get(k);
+    if (list) list.push(r);
+    else groups.set(k, [r]);
+  }
+  const cards: EventCard[] = [];
+  const pairedPoly = new Set<string>();
+  const polyEvent = new Map(rows.filter((r) => r.venue === "polymarket").map((r) => [r.id, r.eventId]));
+  for (const [key, list] of groups) {
+    const head = list[0];
+    const exclusive = list.some((r) => r.exclusive) && list.length > 1;
+    const sorted = [...list].sort((a, b) => (exclusive ? (b.price ?? -1) - (a.price ?? -1) : dollarsDay(b) - dollarsDay(a)) || a.outcome.localeCompare(b.outcome, "en"));
+    const outcomes: CardOutcome[] = sorted.slice(0, CARD_OUTCOMES).map((r) => {
+      const there = otherFor(r);
+      return { id: r.id, label: r.outcome || r.event, price: r.price, bid: r.bid, ask: r.ask, volumeDay: r.volumeDay, changeDay: r.changeDay, changeHour: r.changeHour, other: there ? { ...there, afterFees: crossGap(r, there).afterFees } : null };
+    });
+    const onBoth = list.some((r) => otherFor(r) != null);
+    if (opts.venue === "both" && head.venue === "kalshi" && onBoth) {
+      for (const r of list) {
+        const t = otherFor(r);
+        if (t) pairedPoly.add(`polymarket|${polyEvent.get(t.id) || t.id}`);
+      }
+    }
+    const closes = list.map((r) => r.closesAt).filter((x): x is string => !!x).sort()[0] ?? null;
+    const seen = list.map((r) => r.seenAt).filter((x): x is string => !!x).sort();
+    const subject = subjectOf(head.category, head.event);
+    const pick = marketPick(list, exclusive, otherFor);
+    const oi = list.map((r) => r.openInterest).filter((x): x is number => x != null && Number.isFinite(x));
+    const card: EventCard = {
+      key,
+      venue: head.venue,
+      eventId: head.eventId || head.id,
+      title: head.event,
+      subject,
+      url: head.url,
+      closesAt: closes,
+      exclusive,
+      dollarsDay: list.reduce((s, r) => s + dollarsDay(r), 0),
+      openInterest: oi.length ? oi.reduce((s, x) => s + x, 0) : null,
+      outcomes,
+      outcomeCount: list.length,
+      onBoth,
+      seenAt: seen[seen.length - 1] ?? null,
+      pick,
+      record: pick ? recordFor(opts.cells, head.venue, subject, pick.chance) : null,
+      site: { state: "none" },
+      money: [],
+    };
+    card.site = sitePick(card, opts.rules, opts.now);
+    card.money = moneyFor(card, list, outcomes, opts.locks);
+    cards.push(card);
+  }
+  const kept = opts.venue === "both" ? cards.filter((c) => !pairedPoly.has(c.key)) : cards;
+  // Money on the table first, then the most traded.
+  return kept.sort((a, b) => (b.money.length ? 1 : 0) - (a.money.length ? 1 : 0) || b.dollarsDay - a.dollarsDay || a.key.localeCompare(b.key));
+}
+
+// ------------------------------------------------------------------ today's opportunities
+
+export type Opportunity = { kind: "lock-in set" | "cross gap" | "beat the price" | "moved in the hour" | "closing near even"; title: string; detail: string; venue: string; url: string | null; at: string | null; value: number };
+
+/**
+ * The top board: lock-in sets (kept by the regular check), cross-exchange gaps after fees at the stored quotes, price
+ * bands where our record beat the price after fees (descriptive, with n), the biggest moves in the last hour, and
+ * questions closing within a day with the market split near 50/50. At most `per` of each, most first.
+ */
+export function opportunities(input: {
+  rows: CardBet[];
+  matched: Set<string>;
+  cells: RecordCell[];
+  locks: KeptLock[];
+  /** The price about an hour ago, by venue|id, where the site kept one (Kalshi gives no hour move of its own). */
+  hourAgo: Map<string, number>;
+  venue: "kalshi" | "polymarket" | "both";
+  now: number;
+  per?: number;
+}): Opportunity[] {
+  const per = input.per ?? 5;
+  const venueOk = (v: string) => input.venue === "both" || v === input.venue || v === "both";
+  const open = input.rows.filter((r) => venueOk(r.venue) && r.price != null && (!r.closesAt || Date.parse(r.closesAt) > input.now));
+  const out: Opportunity[] = [];
+  const locks = input.locks.filter((l) => venueOk(l.venue) && l.profit > 0).sort((a, b) => b.profit - a.profit).slice(0, per);
+  for (const l of locks) out.push({ kind: "lock-in set", title: l.title, detail: `locks in ${usd(l.profit)} on ${usd(l.outlay)} after fees`, venue: l.venue, url: l.url || null, at: l.checkedAt, value: l.profit });
+  const otherFor = otherIndex(input.rows, input.matched);
+  const gaps: Opportunity[] = [];
+  for (const r of open) {
+    if (r.venue !== "kalshi") continue;
+    const t = otherFor(r);
+    if (!t) continue;
+    const g = crossGap(r, t).afterFees;
+    if (g != null && g > EPS) gaps.push({ kind: "cross gap", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${fmtCents(g)} a pair after fees at the stored quotes; the two exchanges' rules may differ`, venue: "both", url: r.url || null, at: r.seenAt, value: g });
+  }
+  out.push(...gaps.sort((a, b) => b.value - a.value).slice(0, per));
+  const beat = input.cells.filter((c) => c.subject !== "All" && venueOk(c.venue) && c.verdict === "beat").sort((a, b) => b.result - a.result).slice(0, per);
+  for (const c of beat) out.push({ kind: "beat the price", title: `${c.venue === "kalshi" ? "Kalshi" : "Polymarket"} ${c.subject}, sides priced ${bandText(c.band)}`, detail: `won ${(c.won * 100).toFixed(0)}% against ${(c.paid * 100).toFixed(0)}¢ paid with the fee: ${fmtCents(c.result)} a share over ${c.n.toLocaleString("en-US")} settled (${c.questions.toLocaleString("en-US")} questions). Our own record, not a tested edge`, venue: c.venue, url: null, at: c.to, value: c.result });
+  const moves: Opportunity[] = [];
+  for (const r of open) {
+    if (dollarsDay(r) < 1000 || r.bid == null || r.ask == null || r.ask - r.bid > 0.1) continue;
+    const then = input.hourAgo.get(`${r.venue}|${r.id}`);
+    const move = r.changeHour != null && Number.isFinite(r.changeHour) ? r.changeHour : then != null && r.price != null ? r.price - then : null;
+    if (move == null || Math.abs(move) < 0.05) continue;
+    moves.push({ kind: "moved in the hour", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `${move > 0 ? "+" : "−"}${Math.abs(move * 100).toFixed(0)} points in the last hour, now ${(((r.price as number) * 100)).toFixed(0)}¢. A move says the crowd changed its mind; nothing tested here says it carries on`, venue: r.venue, url: r.url || null, at: r.seenAt, value: Math.abs(move) });
+  }
+  out.push(...moves.sort((a, b) => b.value - a.value).slice(0, per));
+  const even: Opportunity[] = [];
+  const seenEvent = new Set<string>();
+  for (const r of [...open].sort((a, b) => dollarsDay(b) - dollarsDay(a))) {
+    if (!r.closesAt || Date.parse(r.closesAt) - input.now > 24 * 3600000) continue;
+    if (r.exclusive || dollarsDay(r) < 1000) continue;
+    const p = r.price as number;
+    if (p < 0.4 || p > 0.6 || seenEvent.has(`${r.venue}|${r.eventId}`)) continue;
+    seenEvent.add(`${r.venue}|${r.eventId}`);
+    even.push({ kind: "closing near even", title: r.outcome && r.outcome !== r.event ? `${r.event}: ${r.outcome}` : r.event, detail: `Yes ${(p * 100).toFixed(0)}¢, closing within a day, ${usd(dollarsDay(r))} traded today. The market cannot call it`, venue: r.venue, url: r.url || null, at: r.closesAt, value: dollarsDay(r) });
+    if (even.length >= per) break;
+  }
+  out.push(...even);
+  return out;
+}
