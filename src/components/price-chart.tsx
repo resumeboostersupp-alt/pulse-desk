@@ -19,6 +19,7 @@ import { coinChartCatalysts, coinPaneRows } from "@/lib/coin-chart";
 import { INTRADAY_SPANS, SESSION_NAME, SPAN_SPEC, SPAN_STORE_KEY, barWordOf, dayStarts, initialSpan, liveBadge, sessionBands, zoneFor, type IntradaySpan } from "@/lib/intraday";
 import { useIntraday } from "@/lib/use-intraday";
 import { ytdBars } from "@/lib/ticker-header";
+import { fmtSignedPct } from "@/components/ui/format";
 
 // The stock, coin or fund page's price chart: candles or a close line, overlays, a volume pane, one lower indicator
 // pane, the tested 12-month range where one exists, splits and dividends, and a regime label. A coin's chart is built
@@ -132,7 +133,7 @@ function testWords(id: OverlayId | PaneId): string | null {
 
 const num = (x: unknown, d = 2): string => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }) : DASH);
 const priceDigits = (p: number) => (p >= 1000 ? 0 : p >= 20 ? 2 : p >= 1 ? 3 : 5);
-const pctTxt = (x: number | null | undefined, d = 1) => (x == null || !Number.isFinite(x) ? DASH : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const pctTxt = (x: number | null | undefined, d = 1) => fmtSignedPct(x, d, DASH);
 const big = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : Math.abs(x) >= 1e9 ? `${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `${(x / 1e3).toFixed(1)}K` : x.toFixed(0));
 const signedBig = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? `${x < 0 ? "−" : "+"}${big(Math.abs(x))}` : DASH);
 const dayLabel = (t: number) => new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });

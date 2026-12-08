@@ -26,6 +26,7 @@ import { sessionsBetween } from "./nyse-calendar.ts";
 import { itemWords } from "./outside/edgar-search.ts";
 import type { BreakoutDigest, FinraDay } from "./cheap-breakout.ts";
 import { atsShare, type AtsShare, type SymbolWeeks } from "./outside/finra-ats.ts";
+import { fmtSignedPct } from "../components/ui/format.ts";
 
 const DAY_MS = 86400_000;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -703,7 +704,8 @@ export function usd(x: number | null | undefined): string {
   return `${sign}$${Math.round(a)}`;
 }
 /** A signed percentage; "–" when missing. */
-export const pct = (x: number | null | undefined, digits = 0): string => (x == null || !Number.isFinite(x) ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(digits)}%`);
+// The true minus and no sign on a figure that rounds to zero, as every other signed figure (math audit 2026-12-08).
+export const pct = (x: number | null | undefined, digits = 0): string => fmtSignedPct(x, digits, "–");
 /** A plain percentage share (0 to 1); "–" when missing. */
 export const share = (x: number | null | undefined): string => (x == null || !Number.isFinite(x) ? "–" : `${Math.round(x * 100)}%`);
 

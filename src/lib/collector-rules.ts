@@ -52,6 +52,38 @@ export function lastUsableBar(days: readonly string[], day: string, coin: boolea
   return end;
 }
 
+/**
+ * Why a coin's series gave no levels for its finished UTC day (lastUsableBar -1): "no close" when the source has a
+ * later day but left this one blank (Yahoo, 2026-12-05), "not yet" when the source's newest bar is still before the
+ * day (right after 00:00 UTC Yahoo can carry the finished day's bar with no close and no bar for the new day yet).
+ * Either way the coin waits for a later run; neither is a failed load.
+ */
+export function coinGap(days: readonly string[], day: string): "no close" | "not yet" {
+  return days.some((d) => d > day) ? "no close" : "not yet";
+}
+
+/**
+ * The entries step's note (math audit 2026-12-08). Ten of the week's failed collector runs said only "entries 0":
+ * coins read right after 00:00 UTC whose source had no close for the finished day yet (coinGap "not yet") were
+ * counted nowhere, so a run that only had to wait read as a failed load. A run that wrote nothing is now:
+ *   - failed, with the reason, when no price history loaded at all ("did not load");
+ *   - degraded when the source skipped the day's close ("skipped", as since 2026-12-05);
+ *   - waiting (routine) when the coins' finished-day close is not at the source yet, or a retry finds none yet;
+ *   - a bare "entries 0" (failed, as before) only when none of these explains it.
+ * What is written, and when, is unchanged: this is the note only.
+ */
+export function entriesNote(n: { rows: number; asked: number; loaded: number; noClose: number; notYet: number; wantOthers: boolean; retry: number | null; coinDay: string }): string {
+  const s = (k: number) => (k === 1 ? "" : "s");
+  const gap = n.noClose ? `; ${n.noClose} coin${s(n.noClose)} skipped, the price source has no close for ${n.coinDay}` : "";
+  const wait = n.notYet ? `; ${n.notYet} coin${s(n.notYet)} wait for the price source's ${n.coinDay} close` : "";
+  if (n.rows > 0) return `entries ${n.rows}${gap}${wait}`;
+  if (n.asked > 0 && n.loaded === 0) return `entries 0: price history did not load for any of ${n.asked} market${s(n.asked)}`;
+  if (gap) return `entries 0${gap}${wait}`;
+  if (wait) return `entries 0${wait}`;
+  if (!n.wantOthers && n.retry) return `entries 0; ${n.retry} coin${s(n.retry)} still wait for a usable ${n.coinDay} close`;
+  return "entries 0";
+}
+
 /** The stretch a ranking list is graded over: the ranking month's last session to the next month's last session (audit M7). */
 export function playsSpan(asOfMonth: string): { from: string; to: string } {
   const month = asOfMonth.slice(0, 7);

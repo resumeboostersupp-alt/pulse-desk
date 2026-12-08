@@ -11,7 +11,7 @@ import * as LIMITS from "@/lib/function-limits";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, creditDistributions, mark, openAccount, rebalance, type Account, type DayMove, type Distribution } from "@/lib/challenge";
 import { isMarketOpen, isSession, lastClosedSession } from "@/lib/nyse-calendar";
-import { afterClose as afterCloseAt, coinsToWrite, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
+import { afterClose as afterCloseAt, coinGap, coinsToWrite, entriesNote, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
 import { collectorDeadline, planStep, quarterHour, runState, stepDeadline, stepOrder, timedNote } from "@/lib/collector-budget";
 import { claimRun, finishRun, holderName } from "@/lib/run-lock";
 import { windowStart } from "@/lib/retention";
@@ -247,6 +247,8 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   // Coins whose finished day has no close at the source (Yahoo left 2026-12-05 blank for every coin). Their levels
   // wait rather than anchor on an older bar, and the run says so instead of reading as a failed load.
   let noCloseCoins = 0;
+  // Coins whose source has no bar with a close for the finished day yet (read just after 00:00 UTC): they wait too.
+  let notYetCoins = 0;
   for (const quote of quotes) {
     const got = history.get(quote.feed!);
     let series: DayBar[] | undefined = got?.bars;
@@ -258,7 +260,10 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
       rowDay = coin ? coinDay : day;
       const end = lastUsableBar(got.days, rowDay, coin);
       series = end >= 0 ? got.bars.slice(0, end + 1) : undefined;
-      if (coin && end < 0 && got.days.some((d) => d > rowDay)) noCloseCoins++;
+      if (coin && end < 0) {
+        if (coinGap(got.days, rowDay) === "no close") noCloseCoins++;
+        else notYetCoins++;
+      }
     }
     const scored = entryResults.classes.find((cls) => cls.kind === quote.kind);
     const grid = scored?.grid;
@@ -274,10 +279,8 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
     }
   }
   await writeEstimates(sql, rows);
-  const gap = noCloseCoins ? `; ${noCloseCoins} coin${noCloseCoins === 1 ? "" : "s"} skipped, the price source has no close for ${coinDay}` : "";
-  // A retry of a few coins that finds nothing usable yet is waiting, not a failed load ("entries 0" alone reads as one).
-  if (!rows.length && !gap && !wantOthers && coins.only) return `entries 0; ${coins.only.size} coin${coins.only.size === 1 ? "" : "s"} still wait for a usable ${coinDay} close`;
-  return `entries ${rows.length}${gap}`;
+  // A run that only has to wait reads as waiting, a source that answered nothing as failed with its reason (entriesNote).
+  return entriesNote({ rows: rows.length, asked: quotes.length, loaded: history.size, noClose: noCloseCoins, notYet: notYetCoins, wantOthers, retry: coins.only ? coins.only.size : null, coinDay });
 }
 
 /** Daily closes and their dates, for many symbols at once. No batch starts after `until`, so a slow host cannot spend the run. */

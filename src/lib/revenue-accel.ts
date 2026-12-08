@@ -87,7 +87,11 @@ export function yoySeries(quarters: readonly RevQuarter[], max = 8): YoyPoint[] 
   return out.slice(-max);
 }
 
-const pctWord = (x: number) => `${Math.round(x * 100)}%`;
+// The true minus, never "-0%" (math audit 2026-12-08: "speeding up: -25% → -1% → 27%" carried hyphens).
+const pctWord = (x: number) => {
+  const r = Math.round(x * 100);
+  return r < 0 ? `−${-r}%` : `${r}%`;
+};
 const mid = (p: YoyPoint): number => (p.yoyLo != null && p.yoyHi != null && Number.isFinite(p.yoyHi) ? (p.yoyLo + p.yoyHi) / 2 : (p.yoy ?? (p.yoyLo as number)));
 
 /**

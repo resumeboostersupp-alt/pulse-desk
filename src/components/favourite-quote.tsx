@@ -1,5 +1,5 @@
 import { Pill } from "@/components/ui/pill";
-import { favouriteLine, THIN_WORDS, verdictOf, type FavouriteLine, type RowQuote } from "@/lib/favourite-quote";
+import { etWhen, favouriteLine, THIN_WORDS, verdictOf, type FavouriteLine, type RowQuote } from "@/lib/favourite-quote";
 import { fmtSignedPct } from "@/components/ui/format";
 
 // The money line under each of "The likeliest winners" (owner 2026-12-07): both sides' bid and ask, the spread, the
@@ -8,12 +8,9 @@ import { fmtSignedPct } from "@/components/ui/format";
 
 const cents = (x: number | null) => (x == null ? "–" : `${(x * 100).toFixed(x * 100 < 10 || Math.round(x * 1000) % 10 ? 1 : 0)}¢`);
 const pct = (x: number | null) => fmtSignedPct(x, Math.abs(x ?? 0) < 0.1 ? 1 : 0, "–");
-const size = (x: number | null) => (x == null ? null : x >= 10000 ? `${Math.round(x / 1000)}k` : Math.round(x).toLocaleString());
+const size = (x: number | null) => (x == null ? null : x >= 10000 ? `${Math.round(x / 1000)}k` : Math.round(x).toLocaleString("en-US"));
 const ago = (ms: number | null) => (ms == null ? "time unknown" : ms < 90000 ? "just now" : ms < 3600000 ? `${Math.round(ms / 60000)} min ago` : `${(ms / 3600000).toFixed(ms < 36000000 ? 1 : 0)} h ago`);
-const when = (iso: string | null) => {
-  const t = iso ? Date.parse(iso) : NaN;
-  return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
-};
+const when = etWhen;
 
 /** The line worked out again at the visitor's clock, so a quote that has aged in the ten-minute board cache says so. */
 export function lineNow(venue: string, rq: RowQuote, now = Date.now()): FavouriteLine {

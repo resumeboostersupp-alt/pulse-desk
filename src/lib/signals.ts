@@ -446,7 +446,9 @@ export function analyze(bars: Bar[], market?: number[] | Bar[], marketLabel = "t
 export function fmt(n: number | null, digits = 2): string {
   if (n == null || !Number.isFinite(n)) return "—";
   const abs = Math.abs(n);
-  const d = abs >= 1000 ? 2 : abs >= 1 ? digits : 4;
+  // Under a tenth of a cent, four decimals wrote BONK ($0.00000191, 2026-12-08) as "0.00": keep three significant
+  // figures there instead (math audit 2026-12-08). Everything from 0.001 up is written as before.
+  const d = abs >= 1000 ? 2 : abs >= 1 ? digits : abs >= 0.001 || abs === 0 ? 4 : Math.min(12, Math.ceil(-Math.log10(abs)) + 2);
   // en-US, as every other figure on the site: the visitor's own locale wrote "2.296,00" beside "2,296.00" and could
   // differ between the server's render and the browser's. The true minus, so a column's signs line up.
   return n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d > 2 ? 2 : d }).replace("-", "−");

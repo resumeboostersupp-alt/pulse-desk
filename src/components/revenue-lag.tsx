@@ -3,8 +3,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { StockFactsFor } from "@/components/stock-facts";
 import { loadRevenueLagView, type LagRow, type RevenueLagView } from "@/lib/revenue-lag.functions";
+import { fmtSignedPct } from "@/components/ui/format";
 
-const pct = (x: number | null | undefined, d = 0) => (x == null ? "–" : `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%`);
+const pct = (x: number | null | undefined, d = 0) => fmtSignedPct(x, d, "–");
 const money = (x: number | null | undefined) => (x == null ? "–" : Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : `$${(x / 1e6).toFixed(0)}M`);
 const day = (iso: string | null) => (iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "–");
 const tone = (x: number | null | undefined) => (x == null ? "" : x > 0 ? "text-up" : x < 0 ? "text-down" : "");

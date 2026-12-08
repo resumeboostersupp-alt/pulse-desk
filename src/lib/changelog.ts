@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Accuracy check: coin prices under a tenth of a cent, collector runs that only had to wait, honest wording",
+    changes: [
+      { kind: "fix", text: "Crypto: a coin priced under a tenth of a cent showed \"0.00\" (Bonk, worth $0.00000191). Such prices now keep three significant figures; everything from $0.001 up reads as before." },
+      { kind: "fix", text: "Collector runs: a run whose coins were read in the minutes after midnight UTC, before the price source had the finished day's close, was written down as failed with a bare \"entries 0\" (10 of the week's failed runs). It now says the coins wait for that close and is not counted as a failure; a run where no price history loaded at all still fails, and says so." },
+      { kind: "fix", text: "Buying windows: \"What argues against it\" said \"20-session stretches\" for every window; it now names the window's own length (60 sessions for a high tight flag). The figure itself is unchanged." },
+      { kind: "fix", text: "Commodities: the basis against the nearest livestock contract now treats a contract as expired from noon Central time on its last day in summer as in winter (it used a fixed 18:00 UTC, an hour late from March to November)." },
+      { kind: "fix", text: "Kalshi and Polymarket likeliest winners: the event and close times are New York time and say \"ET\" (they showed the visitor's own clock with no zone). A Polymarket listing whose fee curve is not the usual shape is no longer read at the usual rate." },
+      { kind: "fix", text: "Signed percents on the Census, outside-feed, Under $10, revenue-trend and chart lines use the true minus and no sign on a figure that rounds to zero (\"−7.2%\", not \"-7.2%\")." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Options pages: empty columns explained, the chain always answers, signs written properly",
     changes: [
       { kind: "fix", text: "Option chain: a column that is empty on every row is now left out, with a line saying why. On an expiry's last day Alpaca's free feed gives no implied volatility or greeks (SPY's Dec 8 chain had none, while Dec 18 had them all), and before the open there are no trades, volume or sometimes open interest yet." },

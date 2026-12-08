@@ -270,7 +270,7 @@ function againstLine(i: WhyInput, kindIsStock: boolean): WhyLine {
   }
   const b = below50(i.leg.spark);
   if (b?.below) out.push(`The last close, ${usdWords(b.last)}, is below its 50-day average of ${usdWords(b.avg)}.`);
-  if (ok(i.leg.baseUp) && i.leg.baseUp < 0.3) out.push(`Before it opened, only ${shareWords(i.leg.baseUp)} of its 20-session stretches rose by more than ${(COST * 100).toFixed(1)}% (average ${pctWords(i.leg.baseR ?? null, 1)}).`);
+  if (ok(i.leg.baseUp) && i.leg.baseUp < 0.3) out.push(`Before it opened, only ${shareWords(i.leg.baseUp)} of its ${baseHorizon(i.leg)}-session stretches rose by more than ${(COST * 100).toFixed(1)}% (average ${pctWords(i.leg.baseR ?? null, 1)}).`);
   const text = out.length ? out.slice(0, 2).join(" ") : "None of the figures read flags a risk; the ones not read are marked above.";
   return { key: "against", label: WHY_LABELS.against, text, details: out.slice(2) };
 }
@@ -296,11 +296,23 @@ export function statusLabel(e: Pick<Evidence, "verdict" | "partPassed" | "afterC
   return v ? `Ledger: ${v}` : MISSING;
 }
 
-/** The base-rate sentence: what the window's own stock did over the closes the site kept before it opened. */
-export function baseWords(leg: Pick<Leg, "baseUp" | "baseR" | "signalId">, kind: "stock" | "fund" | "future" | "coin"): string | null {
-  if (leg.baseUp == null) return null;
+/**
+ * The stretch length the window's base rate (baseUp, baseR) was measured over, as buying-windows.ts openLegs used it:
+ * the window's own horizon in sessions (opened to endsOn), 21 for the monthly rules. The lines used to say
+ * "20-session stretches" for every signal, so a 60-session High tight flag window was described with the wrong length
+ * (math audit 2026-12-08). Wording only: the figure is unchanged.
+ */
+export function baseHorizon(leg: Pick<Leg, "signalId"> & Partial<Pick<Leg, "opened" | "endsOn">>): number {
   const def = signalDef(leg.signalId);
-  const h = def?.horizonSessions ?? 21;
+  if (def?.monthly) return 21;
+  const n = leg.opened && leg.endsOn ? sessionsBetween(leg.opened, leg.endsOn) : 0;
+  return n > 0 ? n : (def?.horizonSessions ?? 20);
+}
+
+/** The base-rate sentence: what the window's own stock did over the closes the site kept before it opened. */
+export function baseWords(leg: Pick<Leg, "baseUp" | "baseR" | "signalId"> & Partial<Pick<Leg, "opened" | "endsOn">>, kind: "stock" | "fund" | "future" | "coin"): string | null {
+  if (leg.baseUp == null) return null;
+  const h = baseHorizon(leg);
   const what = kind === "coin" ? "coin" : kind === "future" ? "future" : kind === "fund" ? "fund" : "stock";
   const falling = leg.baseR != null && leg.baseR < -0.1;
   return `This ${what}'s own recent record: over the up to ${BASE_CLOSES} daily closes (about ${Math.round(BASE_CLOSES / 21)} months) the site kept before it opened, ${shareWords(leg.baseUp)} of its ${h}-session stretches rose by more than ${(COST * 100).toFixed(1)}%, and the average stretch was ${pctWords(leg.baseR ?? null, 1)} (the stretches overlap).${falling ? " It was falling through most of that span, so this is its recent slide, not a long-run usual." : ""}`;

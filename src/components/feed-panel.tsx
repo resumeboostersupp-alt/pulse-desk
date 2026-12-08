@@ -8,7 +8,16 @@ export const UNTESTED = "Untested — shown as context, not used in any score.";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 export const dash = "–";
-export const pct = (x: number | null | undefined, d = 1, sign = true) => (ok(x) ? `${sign && x > 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : dash);
+/**
+ * A fraction as a percent: the true minus (−) like every other figure on the site (a hyphen wrote "-7.2%" beside
+ * "−0.79¢" on 2026-12-08), and a value that rounds to zero carries no sign ("0.0%", never "-0.0%").
+ */
+export const pct = (x: number | null | undefined, d = 1, sign = true) => {
+  if (!ok(x)) return dash;
+  const text = Math.abs(x * 100).toFixed(d);
+  if (Number(text) === 0) return `${(0).toFixed(d)}%`;
+  return `${x < 0 ? "−" : sign ? "+" : ""}${text}%`;
+};
 export const num = (x: number | null | undefined, d = 0) => (ok(x) ? x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : dash);
 export const usd = (x: number | null | undefined) => {
   if (!ok(x)) return dash;

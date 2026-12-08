@@ -24,7 +24,7 @@ export const STALE_MS = 60 * 60 * 1000;
 export const THIN_SIZE = 100;
 /**
  * The order the return and break-even are stated for: 100 contracts. Kalshi rounds its fee up to the cent per ORDER,
- * so one contract at 94 cents pays a whole cent (about 0.4 cents unrounded) and a hundred pay 37 cents. The 100-contract
+ * so one contract at 94 cents pays a whole cent (about 0.4 cents unrounded) and a hundred pay 40 cents (39.48 rounded up). The 100-contract
  * figure is the cheapest a buyer can do, so "makes money only if the true chance is above N" holds at every size; the
  * one-contract figure is shown beside it.
  */
@@ -141,9 +141,14 @@ export function tokensOf(market: unknown): { yes: string; no: string } | null {
 
 /** A gamma market's own taker rate: 0 when fees are off, the schedule's rate when on, null when the listing does not say. */
 export function polyRateOf(market: unknown): number | null {
-  const m = market as { feesEnabled?: unknown; feeSchedule?: { rate?: unknown } | null } | null;
+  const m = market as { feesEnabled?: unknown; feeSchedule?: { rate?: unknown; exponent?: unknown } | null } | null;
   if (!m || typeof m !== "object") return null;
   if (m.feesEnabled === false) return 0;
+  // The listing's schedule carries an exponent; every live listing read on 2026-12-08 (100 of the busiest) had 1, the
+  // rate x p x (1 - p) shape polymarketFee works out. A listing with any other exponent is a different fee curve, so
+  // its rate is not read as this one's (math audit 2026-12-08).
+  const exp = m.feeSchedule?.exponent;
+  if (exp != null && num(exp) !== 1) return null;
   const rate = num(m.feeSchedule?.rate);
   if (m.feesEnabled === true && rate != null && rate >= 0 && rate < 1) return rate;
   return null;
@@ -342,6 +347,17 @@ export function closeInfo(closeTime: string | null, eventTime: string | null): C
   const e = eventTime ? Date.parse(eventTime) : NaN;
   if (!Number.isFinite(e) || (Number.isFinite(c) && Math.abs(c - e) < 3600000)) return { closeTime, eventTime: null, closesLate: false };
   return { closeTime, eventTime, closesLate: Number.isFinite(c) && c - e >= 86400000 };
+}
+
+/**
+ * An event or close time as the rest of the site writes times: New York, en-US, marked "ET". The line used the
+ * visitor's own zone with no label (a 10:00 ET event read "3:00 PM" in London), and the server's zone on the first
+ * render (math audit 2026-12-08).
+ */
+export function etWhen(iso: string | null): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return "–";
+  return `${new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET`;
 }
 
 /** One row's quote as the board stores it beside the prediction: the line, the close facts and where they came from. */

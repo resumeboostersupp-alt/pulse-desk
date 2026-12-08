@@ -308,6 +308,18 @@ export function livestockLastTrade(id: string, month: string): string | null {
   return null;
 }
 
+/**
+ * 12:00 noon Central time on `day` (YYYY-MM-DD) as a UTC instant: CME livestock contracts stop trading at noon CT on
+ * their last day. 18:00 UTC in winter (CST) and 17:00 UTC in summer (CDT); a fixed 18:00 UTC kept an expired June or
+ * August contract as "nearest" for an hour after it stopped (math audit 2026-12-08).
+ */
+export function chicagoNoonUtc(day: string): number {
+  const at18 = Date.parse(`${day}T18:00:00Z`);
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(new Date(at18)));
+  // 18:00 UTC reads 12 in CST and 13 in CDT.
+  return at18 - (hour - 12) * 3600_000;
+}
+
 export type BasisFuture = { price: number; asOf: number | null; label: string; named: boolean };
 
 /**
@@ -328,8 +340,8 @@ export function basisFuture(
     .filter((p) => typeof p.price === "number" && p.price > 0 && typeof p.month === "string")
     .filter((p) => {
       const last = livestockLastTrade(id, p.month!);
-      // Past its last trading day (after that day's close, 18:00 UTC): expired. Without a rule, a past month is.
-      return last ? Date.parse(`${last}T18:00:00Z`) > now : p.month! >= nowMonth;
+      // Past its last trading day (after that day's 12:00 Central close): expired. Without a rule, a past month is.
+      return last ? chicagoNoonUtc(last) > now : p.month! >= nowMonth;
     })
     .sort((a, b) => (a.month! < b.month! ? -1 : a.month! > b.month! ? 1 : 0));
   const p = live[0];
