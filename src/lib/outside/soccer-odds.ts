@@ -96,9 +96,9 @@ const dec = (s: string | undefined) => {
 /** The matches in the fixtures file, each with every bookmaker's full set of home, draw and away odds. */
 export function parseFixturesCsv(csv: string): FdMatch[] {
   if (typeof csv !== "string") return [];
-  const lines = csv.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
+  const lines = csv.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length < 2) return [];
-  const head = csvCells(lines[0]).map((h) => h.replace(/^﻿/, ""));
+  const head = csvCells(lines[0]).map((h) => h.replace(/^\uFEFF/, ""));
   const at = (name: string) => head.indexOf(name);
   const [iDiv, iDate, iTime, iHome, iAway] = ["Div", "Date", "Time", "HomeTeam", "AwayTeam"].map(at);
   if ([iDiv, iDate, iHome, iAway].some((i) => i < 0)) return [];
@@ -340,7 +340,7 @@ export async function loadFdFixtures(now: number): Promise<{ matches: FdMatch[];
     const res = await fetch(FIXTURES_CSV, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
     if (res.status !== 200 || /html/i.test(res.headers.get("content-type") ?? "")) return { matches: [], fileAt: null };
     const text = await res.text();
-    if (!/^﻿?Div,/.test(text)) return { matches: [], fileAt: null };
+    if (!/^\uFEFF?Div,/.test(text)) return { matches: [], fileAt: null };
     const matches = parseFixturesCsv(text);
     const lm = Date.parse(res.headers.get("last-modified") ?? "");
     const fileAt = Number.isFinite(lm) ? new Date(lm).toISOString() : null;

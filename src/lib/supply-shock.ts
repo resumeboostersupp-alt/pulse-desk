@@ -361,7 +361,17 @@ export function baselineFor(counts: DayCounts, id: string, day: string, collecti
 
 // ------------------------------------------------------------------ the watch the page shows
 
-export type WatchHeadline = { title: string; outlet: string; url: string; at: string; kind: ShockKind; rules: string[]; regions: string[] };
+export type WatchHeadline = {
+  title: string;
+  outlet: string;
+  url: string;
+  at: string;
+  kind: ShockKind;
+  rules: string[];
+  regions: string[];
+  /** The other rows' names this same story is listed under (one headline naming gasoline sits under RBOB and heating oil). */
+  alsoUnder: string[];
+};
 export type WatchRow = {
   id: string;
   name: string;
@@ -423,7 +433,7 @@ export function watchRows(items: readonly ShockItem[], counts: DayCounts, nowMs:
       headlines: [...mine]
         .sort((a, b) => order(a.kind) - order(b.kind) || Date.parse(b.at) - Date.parse(a.at))
         .slice(0, 4)
-        .map((i) => ({ title: i.title, outlet: i.outlet, url: i.url, at: i.at, kind: i.kind, rules: [...i.shock, ...i.relief], regions: i.regions })),
+        .map((i) => ({ title: i.title, outlet: i.outlet, url: i.url, at: i.at, kind: i.kind, rules: [...i.shock, ...i.relief], regions: i.regions, alsoUnder: i.ids.filter((x) => x !== t.id).map((x) => shockTarget(x)?.name ?? x) })),
     };
   }).sort((a, b) => b.heat - a.heat || b.week - a.week || b.relief7 - a.relief7 || a.name.localeCompare(b.name));
 }

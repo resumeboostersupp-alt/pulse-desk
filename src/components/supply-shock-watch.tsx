@@ -96,6 +96,7 @@ function Row({ row, collecting }: { row: WatchRow; collecting: SupplyShockView["
               <a href={h.url} {...ext}>{h.title}</a>
               <span className="block text-[11px] text-muted">
                 {h.outlet}, {when(h.at)} · {h.rules.map(ruleLabel).join(", ")}
+                {h.alsoUnder?.length ? ` · also listed under ${h.alsoUnder.join(", ")}` : ""}
               </span>
             </li>
           ))}

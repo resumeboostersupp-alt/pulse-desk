@@ -150,7 +150,7 @@ export function parseWngsr(raw: unknown): GasStorage | null {
   let j: unknown = raw;
   if (typeof raw === "string") {
     try {
-      j = JSON.parse(raw.replace(/^﻿/, ""));
+      j = JSON.parse(raw.replace(/^\uFEFF/, ""));
     } catch {
       return null;
     }

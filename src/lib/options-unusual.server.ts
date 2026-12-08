@@ -496,7 +496,7 @@ export async function chipsFor(sql: Sql, symbols: string[]): Promise<Chips> {
   const out: Chips = {};
   const add = (s: string, c: string) => {
     if (!want.has(s)) return;
-    (out[s] ??= []).includes(c) || out[s].push(c);
+    if (!(out[s] ??= []).includes(c)) out[s].push(c);
   };
   for (const r of get<{ rows?: Array<{ s?: string; rvol?: number | null; parts?: number; media?: { n24?: number | null; usual24?: number | null } | null }> }>("explosive-board")?.rows ?? []) {
     const s = String(r.s ?? "").toUpperCase();

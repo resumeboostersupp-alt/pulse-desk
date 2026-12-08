@@ -290,7 +290,14 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
   const rec = dayRecord(stage.day, rows, markets.length, stage.failed);
   await writeDay(sql, rec);
   await kvSet(sql, RADAR_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), listed: markets.length, failed: stage.failed, rows } satisfies RadarStore);
-  await kvSet(sql, ASSET_READINGS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), rows: assetRowsOf(values) } satisfies AssetStore).catch(() => undefined);
+  // Display only, so a failed write never stops the test; but it is said in the step's note ("could not" reads as a
+  // failed step on the daily check), not swallowed (bug sweep 2026-12-07: a silent .catch hid an empty Explosive list).
+  let assetsNote = "";
+  try {
+    await kvSet(sql, ASSET_READINGS_KEY, { day: stage.day, at: new Date(nowMs).toISOString(), rows: assetRowsOf(values) } satisfies AssetStore);
+  } catch (e) {
+    assetsNote = `; the coin and futures readings could not be stored (${e instanceof Error ? e.message.slice(0, 120) : "unknown"})`;
+  }
   await kvDel(sql, READS_PREFIX + stage.day);
   await kvSet(sql, STAGE_KEY, { ...stage, note: "written" });
 
@@ -310,7 +317,7 @@ export async function collectBreakoutForward(sql: Sql, opts: { now?: Date; budge
     } else await kvSet(sql, GRADES_PREFIX + d.slot, g);
   }
   if (graded) await refreshTally(sql, win.day);
-  return `breakout forward wrote ${stage.day}: ${rows.length} markets read, ${stage.failed.length} not answered${graded ? `, ${graded} earlier session${graded === 1 ? "" : "s"} graded` : ""}`;
+  return `breakout forward wrote ${stage.day}: ${rows.length} markets read, ${stage.failed.length} not answered${graded ? `, ${graded} earlier session${graded === 1 ? "" : "s"} graded` : ""}${assetsNote}`;
 }
 
 /** Recounts the tally from every graded session; a judged verdict is kept as judged. */

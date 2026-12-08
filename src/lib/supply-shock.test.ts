@@ -158,6 +158,22 @@ test("the page rows: busiest first, headlines shock first, tone in words, quiet 
   assert.ok(cl.regions.some((r) => r.id === "Middle East"));
 });
 
+test("bug sweep 2026-12-07: a headline under several commodities says where else it is listed", () => {
+  const now = Date.parse("2026-12-10T18:00:00Z");
+  const items = [toItem(raw("Refinery fire halts gasoline output in Texas", "2026-12-10T14:00:00Z"), "g")!];
+  const { items: kept, added } = mergeItems([], items, now);
+  const rows = watchRows(kept, addCounts({}, added), now);
+  const rb = rows.find((r) => r.id === "RB")!;
+  const ho = rows.find((r) => r.id === "HO")!;
+  assert.equal(rb.headlines.length, 1);
+  assert.equal(ho.headlines.length, 1);
+  assert.deepEqual(rb.headlines[0].alsoUnder, ["Heating oil (ULSD)"]);
+  assert.deepEqual(ho.headlines[0].alsoUnder, ["RBOB gasoline"]);
+  const one = toItem(raw("Cocoa prices climb on Ivory Coast drought", "2026-12-10T10:00:00Z"), "g")!;
+  const cc = watchRows([one], addCounts({}, [one]), now).find((r) => r.id === "CC")!;
+  assert.deepEqual(cc.headlines[0].alsoUnder, []);
+});
+
 test("searches: oldest first, each topic every six hours, three a run", () => {
   const now = Date.parse("2026-12-10T12:00:00Z");
   assert.equal(dueTopics({}, now).length, TOPICS_PER_RUN);

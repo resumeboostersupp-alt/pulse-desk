@@ -174,7 +174,7 @@ export function nyToUtc(day: string, time: string): string | null {
 
 /** True when the text is the halts RSS feed (and not, say, a challenge page). */
 export function looksLikeHaltFeed(text: string): boolean {
-  const head = text.replace(/^﻿/, "").slice(0, 600);
+  const head = text.replace(/^\uFEFF/, "").slice(0, 600);
   return /<rss[\s>]/i.test(head) && /nasdaqtrader/i.test(head);
 }
 
@@ -185,14 +185,14 @@ export function looksLikeHaltFeed(text: string): boolean {
  */
 export function answerVerdict(status: number, contentType: string, text: string): "feed" | "refused" | "failed" {
   if (status === 403 || status === 429 || (status >= 300 && status < 400)) return "refused";
-  if (/text\/html/i.test(contentType) || /^\s*<(!doctype|html)/i.test(text.replace(/^﻿/, ""))) return "refused";
+  if (/text\/html/i.test(contentType) || /^\s*<(!doctype|html)/i.test(text.replace(/^\uFEFF/, ""))) return "refused";
   if (status !== 200) return "failed";
   return looksLikeHaltFeed(text) ? "feed" : "failed";
 }
 
 /** Every item in the feed. Items without a symbol, a halt date or a halt time are left out. */
 export function parseHaltFeed(xml: string): HaltFeed {
-  const text = xml.replace(/^﻿/, "");
+  const text = xml.replace(/^\uFEFF/, "");
   const channelHead = text.split("<item>")[0] ?? "";
   const pub = channelHead.match(/<pubDate>([^<]*)<\/pubDate>/)?.[1];
   const pubMs = pub ? Date.parse(pub) : NaN;

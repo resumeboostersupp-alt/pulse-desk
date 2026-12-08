@@ -509,8 +509,14 @@ export function cryptoOptionsSummary(json: unknown, coin: "BTC" | "ETH", nowMs: 
     const type = m[6] as "C" | "P";
     const oi = Number(r.open_interest);
     const vol = Number(r.volume);
-    if (Number.isFinite(oi) && oi > 0) type === "C" ? (callOi += oi) : (putOi += oi);
-    if (Number.isFinite(vol) && vol > 0) type === "C" ? (callVol += vol) : (putVol += vol);
+    if (Number.isFinite(oi) && oi > 0) {
+      if (type === "C") callOi += oi;
+      else putOi += oi;
+    }
+    if (Number.isFinite(vol) && vol > 0) {
+      if (type === "C") callVol += vol;
+      else putVol += vol;
+    }
     const iv = Number(r.mark_iv) / 100;
     const F = Number(r.underlying_price);
     if (iv > 0 && iv < 5 && F > 0) pts.push({ expiry: Date.UTC(2000 + Number(m[4]), DMONTHS[m[3]], Number(m[2]), 8), strike: Number(m[5].replace("d", ".")), type, iv, F });

@@ -280,6 +280,30 @@ test("C1: a refused or failed request writes nothing, even for bets past the cei
   assert.equal((await sql<{ n: number }>`select count(*)::int as n from bet_results`)[0].n, 0);
 });
 
+test("bug sweep 2026-12-07: a short grading share asks both exchanges in turn, and says what time left unasked", async () => {
+  const { sql, gradeBets, mark } = await grading();
+  for (let i = 0; i < 120; i++) await mark("kalshi", `K-${i}`, daysAgo(3));
+  await mark("polymarket", "201", daysAgo(3));
+  const asked: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL) => {
+    const url = String(input);
+    asked.push(url);
+    await new Promise((r) => setTimeout(r, 1500));
+    if (url.includes("kalshi.com")) return Response.json({ markets: [] });
+    return Response.json([{ id: 201, closed: true, umaResolutionStatus: "resolved", outcomePrices: "[\"0\",\"1\"]" }]);
+  }) as typeof fetch;
+  let note = "";
+  try {
+    // Room for two requests: Kalshi's 120 closed bets used to take both and Polymarket was never asked.
+    note = await gradeBets(sql, Date.now() + 4600);
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.ok(asked.some((u) => u.includes("polymarket.com")), "Polymarket is asked even when Kalshi alone could fill the share");
+  assert.match(note, /^bets graded 1 of 121 closed; 60 not asked before the time ran out \(Kalshi 60\)$/);
+});
+
 test("M9: two or three open rungs of a Kalshi ladder that add up to about one are not a field", async () => {
   const { aliasImports, migratedDb } = await import("./test-pglite.ts");
   aliasImports();

@@ -1022,3 +1022,21 @@ function modelUpgrade(part: "bigMove" | "boost" | "regime", name: string): Ledge
     },
   };
 }
+
+/**
+ * The one-line claim the Model tab's folded rows show: the claim's first sentence, unless that sentence is only the
+ * register's boilerplate for a record ("Descriptive only, with no pass or fail."), in which case the next sentence,
+ * which names what is recorded. Bug sweep 2026-12-07: two records both read "Descriptive only, with no pass or fail."
+ * when folded and could not be told apart.
+ */
+export function claimLine(claim: string): string {
+  const firstOf = (text: string) => {
+    const t = text.trim();
+    const m = t.match(/^(.+?[.?!])(?:\s|$)/);
+    return m ? m[1] : t;
+  };
+  const all = String(claim ?? "").trim();
+  const first = firstOf(all);
+  if (/^Descriptive only\b/i.test(first) && first.length < 60 && all.length > first.length) return firstOf(all.slice(first.length)) || first;
+  return first;
+}

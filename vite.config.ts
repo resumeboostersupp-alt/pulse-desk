@@ -146,7 +146,11 @@ function authPopupPlugin(): Plugin {
 // `0.0.0.0:8080` is the live-preview contract — don't change host/port.
 // The dev server starts once `src/router.tsx` and `src/routes/` exist — see
 // AGENTS.md § "First scaffold".
+/** One id per build, so an open page can tell that a newer build has been deployed (src/components/new-version-notice.tsx). */
+const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA || `local-${Date.now()}`;
+
 export default defineConfig(({ command, isPreview }) => ({
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   server: {
     host: "0.0.0.0",
     port: 8080,

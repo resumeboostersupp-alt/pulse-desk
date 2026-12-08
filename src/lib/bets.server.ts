@@ -373,39 +373,49 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
   const asked = new Set<string>();
   const refused = { kalshi: false, polymarket: false };
   let failed = 0;
+  // The two exchanges are asked in turn, a batch each (bug sweep 2026-12-07): Kalshi used to go first and its 300 closed
+  // bets could spend the whole grading share, so Polymarket went unasked run after run (0 graded in a day, 3,044 waiting).
   const kalshi = due.filter((d) => d.venue === "kalshi").map((d) => d.id);
-  for (let i = 0; i < kalshi.length && timeLeft(deadline) > 2000; i += 60) {
-    const batch = kalshi.slice(i, i + 60);
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, timeLeft(deadline));
-    if (isRefusal(status)) {
-      refused.kalshi = true;
-      break;
-    }
-    const markets = (body as { markets?: unknown } | null)?.markets;
-    if (status !== 200 || !Array.isArray(markets)) {
-      failed += 1;
-      continue;
-    }
-    // Only markets present in the reply get a verdict; a ticker left out of it says nothing.
-    readKalshiMarkets(batch, markets, read);
-    for (const id of batch) asked.add(`kalshi|${id}`);
-    await sleep(350);
-  }
   const poly = due.filter((d) => d.venue === "polymarket").map((d) => d.id);
-  for (let i = 0; i < poly.length && timeLeft(deadline) > 2000; i += 40) {
-    const batch = poly.slice(i, i + 40);
-    // Asked without closed=true: a market still trading comes back as open rather than being left out.
-    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${batch.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
-    if (isRefusal(status)) {
-      refused.polymarket = true;
-      break;
-    }
-    if (status !== 200 || !Array.isArray(body)) {
-      failed += 1;
+  const batches: Array<{ venue: "kalshi" | "polymarket"; ids: string[] }> = [];
+  for (let i = 0, j = 0; i < kalshi.length || j < poly.length; i += 60, j += 40) {
+    if (i < kalshi.length) batches.push({ venue: "kalshi", ids: kalshi.slice(i, i + 60) });
+    if (j < poly.length) batches.push({ venue: "polymarket", ids: poly.slice(j, j + 40) });
+  }
+  const unasked = { kalshi: 0, polymarket: 0 };
+  for (const { venue, ids: batch } of batches) {
+    if (refused[venue]) continue;
+    if (timeLeft(deadline) <= 2000) {
+      unasked[venue] += batch.length;
       continue;
     }
-    readPolymarketMarkets(batch, body, read);
-    for (const id of batch) asked.add(`polymarket|${id}`);
+    if (venue === "kalshi") {
+      const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, timeLeft(deadline));
+      if (isRefusal(status)) {
+        refused.kalshi = true;
+        continue;
+      }
+      const markets = (body as { markets?: unknown } | null)?.markets;
+      if (status !== 200 || !Array.isArray(markets)) {
+        failed += 1;
+        continue;
+      }
+      // Only markets present in the reply get a verdict; a ticker left out of it says nothing.
+      readKalshiMarkets(batch, markets, read);
+    } else {
+      // Asked without closed=true: a market still trading comes back as open rather than being left out.
+      const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${batch.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
+      if (isRefusal(status)) {
+        refused.polymarket = true;
+        continue;
+      }
+      if (status !== 200 || !Array.isArray(body)) {
+        failed += 1;
+        continue;
+      }
+      readPolymarketMarkets(batch, body, read);
+    }
+    for (const id of batch) asked.add(`${venue}|${id}`);
     await sleep(350);
   }
   await saveRefusals(sql);
@@ -425,7 +435,9 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
     );
   }
   const settled = rows.filter((r) => r.yes != null).length;
-  const why = [refused.kalshi ? "Kalshi refused a request" : "", refused.polymarket ? "Polymarket refused a request" : "", failed ? `${failed} request${failed === 1 ? "" : "s"} went unanswered` : ""].filter(Boolean).join(", ");
+  const late = unasked.kalshi + unasked.polymarket;
+  const lateText = late ? `${late} not asked before the time ran out (${[unasked.kalshi ? `Kalshi ${unasked.kalshi}` : "", unasked.polymarket ? `Polymarket ${unasked.polymarket}` : ""].filter(Boolean).join(", ")})` : "";
+  const why = [refused.kalshi ? "Kalshi refused a request" : "", refused.polymarket ? "Polymarket refused a request" : "", failed ? `${failed} request${failed === 1 ? "" : "s"} went unanswered` : "", lateText].filter(Boolean).join(", ");
   return `bets graded ${settled} of ${due.length} closed${rows.length - settled ? `, ${rows.length - settled} recorded as void` : ""}${why ? `; ${why}` : ""}`;
 }
 

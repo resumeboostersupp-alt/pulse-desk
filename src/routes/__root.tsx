@@ -3,6 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import { FamilyBadge } from "@/components/family-badge";
 import { StaleBuildReload } from "@/components/stale-build-reload";
+import { NewVersionNotice } from "@/components/new-version-notice";
 import appCss from "../styles.css?url";
 
 const APP_NAME = "Pulse Desk";
@@ -37,6 +38,7 @@ export const Route = createRootRoute({
       <body>
         <PreviewHostBridge />
         <StaleBuildReload />
+        <NewVersionNotice />
         <AuthProvider>
           <Outlet />
         </AuthProvider>

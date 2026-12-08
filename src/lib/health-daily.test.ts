@@ -122,6 +122,17 @@ test("collector: an old last run, killed runs, slow runs and failing step notes"
   assert.equal(h.ok, false);
 });
 
+test("collector: step names with a digit (squeeze v2, sweep 3) are named whole, not cut at the first digit (bug sweep 2026-12-07)", () => {
+  const f = healthy();
+  f.collector.runs[0] = { ...f.collector.runs[0], note: "via pinger · grade squeeze v2 skipped: out of time (5.1 s left) · sentiment v2 skipped: out of time (0.0 s left) · sweep 3 skipped: out of time (0.0 s left)" };
+  f.collector.runs[1] = { ...f.collector.runs[1], note: "via pinger · grade squeeze v2 skipped: out of time (4.8 s left)" };
+  const h = judgeDaily(f);
+  const amber = ids(h, "amber");
+  for (const id of ["step-grade-squeeze-v2", "step-sentiment-v2", "step-sweep-3"]) assert.ok(amber.includes(id), `${id} in ${amber.join(", ")}`);
+  assert.equal(amber.filter((id) => id.startsWith("step-grade-squeeze")).length, 1, "one line for the step, whatever the seconds left");
+  assert.match(h.items.find((i) => i.id === "step-grade-squeeze-v2")!.text, /^grade squeeze v2: stopped short in 2 runs/);
+});
+
 test("runs from /api/collect (via schedule) write no started marker and are not counted as killed", () => {
   const f = healthy();
   f.collector.runs.push({ at: minsAgo(600), ms: 90_000, ok: true, note: "via schedule · prices 12" });

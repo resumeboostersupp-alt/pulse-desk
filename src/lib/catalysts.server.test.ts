@@ -16,7 +16,7 @@ function fakeFetch(calls: Call[], refuseAt: RegExp | null = null) {
   return async (url: string) => {
     calls.push(url);
     if (refuseAt && refuseAt.test(url)) return new Response("<html>denied</html>", { status: 403, headers: { "content-type": "text/html" } });
-    const body = /earnings-date/.test(url) ? EARN("12/10/2026") : /dividends/.test(url) ? DIVS : /calendar\/splits/.test(url) ? { data: { rows: [{ symbol: "XYZ", ratio: "2 : 1", executionDate: "12/20/2026" }] } } : /ipo\/calendar/.test(url) ? { data: { priced: { rows: [] } } } : /release_dates/.test(url) ? { "Gross Domestic Product": { release_dates: ["2026-12-22T13:30:00Z"] } } : /fiscaldata/.test(url) ? { data: [] } : null;
+    const body = /earnings-date/.test(url) ? EARN("12/10/2026") : /dividends/.test(url) ? DIVS : /calendar\/splits/.test(url) ? { data: { rows: [{ symbol: "XYZ", ratio: "2 : 1", executionDate: "12/20/2026" }] } } : /ipo\/calendar/.test(url) ? { data: { priced: { rows: [] } } } : /release_dates/.test(url) ? { "Gross Domestic Product": { release_dates: ["2026-12-22T13:30:00Z"] }, "Gross Domestic Product by Industry": { release_dates: ["2026-12-22T13:30:00Z"] } } : /fiscaldata/.test(url) ? { data: [] } : null;
     if (/census\.gov/.test(url)) return new Response("<table></table>", { status: 200, headers: { "content-type": "text/html" } });
     return new Response(JSON.stringify(body), { status: body ? 200 : 404, headers: { "content-type": "application/json" } });
   };
@@ -38,6 +38,7 @@ test("collector: reads due stocks two requests each, stores the record and the l
   assert.equal(calls.length, before, "nothing due an hour later, and the agency calendars wait a day");
   const idx = await loadCatalystIndex(sql, NOW);
   assert.equal(idx.releases[0].kind, "gdp");
+  assert.equal(idx.releases.filter((r) => r.kind === "gdp").length, 1, "two BEA names on the same morning are one GDP line (bug sweep 2026-12-07)");
   assert.equal(idx.readCount, 2);
 });
 

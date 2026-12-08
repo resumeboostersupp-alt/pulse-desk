@@ -9,6 +9,25 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "An open page now picks up site updates",
+    changes: [
+      { kind: "fix", text: "A page left open kept running the version it was loaded with, so fixes (such as the Commodities group buttons) did not reach it until a manual reload. The page now checks every five minutes and whenever you come back to it: after a minute or more away it reloads itself; otherwise a bar at the bottom says the site has been updated, with a Reload button." },
+      { kind: "fix", text: "Commodities: a supply-shock headline that names several commodities (a gasoline story under both RBOB gasoline and heating oil) now says where else it is listed, so the same story is not mistaken for two." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Bug sweep: Polymarket grading, a doubled GDP line, record names on the Model tab, times in New York time",
+    changes: [
+      { kind: "fix", text: "Prediction markets: closed Polymarket bets were not being graded (none in a day, about 3,000 waiting), because Kalshi's bets were asked first and used up the grading time. The two exchanges are now asked in turn, and a run says how many bets it had no time to ask about." },
+      { kind: "fix", text: "Chart tab and catalyst calendars: the GDP release on Dec 23 was listed twice, because the agency lists more than one report under that name on the same morning. It is one line now." },
+      { kind: "fix", text: "Model tab: two descriptive records both read \"Descriptive only, with no pass or fail.\" when folded, so they could not be told apart. Each folded row now names what it records." },
+      { kind: "fix", text: "Explosive and Under $10 driver lists: \"built\" showed a UTC time, so an evening build read as tomorrow's date. It is New York time now, like the rest of the page." },
+      { kind: "fix", text: "Daily health check: a collector step with a number in its name (\"grade squeeze v2\", \"sweep 3\") was split into several lines, one per seconds-left figure; each step is one line now. A failed write of the Explosive list's coin and futures readings now shows on the check instead of being dropped silently." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Finding things: a page finder, pinned and recent pages, and a jump row on long pages",
     changes: [
       { kind: "feature", text: "Find any page or section by typing: press Ctrl-K (⌘K on a Mac) or / anywhere, or use the \"Find a page\" box at the top of the side menu (on a phone, at the top of More). It matches page names, their one-line descriptions, everyday words (bitcoin, forex, penny) and the headings inside pages, so \"developer\" finds the Crypto dev ranking and opening a section scrolls straight to it." },

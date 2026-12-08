@@ -23,7 +23,7 @@ export type SqueezeStockLoad = { row: SqueezeViewRow | null; siDate: string | nu
 
 /** One stock's squeeze panel (the stock page): the stored view's row, or FINRA and catalysts alone when not on a list. */
 export const loadSqueezeForStock = createServerFn({ method: "POST" })
-  .validator((input: { symbol: string }) => ({ symbol: typeof input?.symbol === "string" && /^[A-Za-z][A-Za-z0-9.\-]{0,9}$/.test(input.symbol) ? input.symbol.toUpperCase() : "" }))
+  .validator((input: { symbol: string }) => ({ symbol: typeof input?.symbol === "string" && /^[A-Za-z][A-Za-z0-9.-]{0,9}$/.test(input.symbol) ? input.symbol.toUpperCase() : "" }))
   .handler(async ({ data }): Promise<SqueezeStockLoad> => {
     if (!data.symbol) return { row: null, siDate: null, day: null, unavailable: "Not a stock symbol." };
     try {

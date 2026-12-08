@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { SourceRecord } from "@/lib/outside-observe.server";
-import { verdictFor, type Parts, type RegisterEntry, type Verdict } from "@/lib/test-ledger";
+import { claimLine, verdictFor, type Parts, type RegisterEntry, type Verdict } from "@/lib/test-ledger";
 
 export type { CalibrationBand, GroupedFigure, SourceRecord } from "@/lib/outside-observe.server";
 export type { Parts, Verdict } from "@/lib/test-ledger";
@@ -46,6 +46,7 @@ export type RegisteredTest = {
 };
 
 /** The first sentence of a claim (the whole claim when it has one sentence). */
+/** The first sentence of a claim (kept for callers; the Model tab uses claimLine, which skips record boilerplate). */
 export function firstSentence(claim: string): string {
   const s = (claim ?? "").trim();
   const m = s.match(/^(.+?[.?!])(?:\s|$)/);
@@ -62,7 +63,7 @@ export async function registeredTests(): Promise<RegisteredTest[]> {
       const id = String(e.id);
       const claimFull = typeof e.claim === "string" ? e.claim : "";
       const out = await verdictFor(id, entries);
-      return { id, date: typeof e.registered === "string" ? e.registered : "", claim: firstSentence(claimFull), claimFull, verdict: out.verdict, said: out.said ?? null, parts: out.parts ?? null, name: out.name, resultsFile: out.file };
+      return { id, date: typeof e.registered === "string" ? e.registered : "", claim: claimLine(claimFull), claimFull, verdict: out.verdict, said: out.said ?? null, parts: out.parts ?? null, name: out.name, resultsFile: out.file };
     }),
   );
 }

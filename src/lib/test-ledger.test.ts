@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { LEDGER, VERDICTS, fromPass, fromUnits, partsOf, valuesAt, verdictFor, type RegisterEntry } from "./test-ledger.ts";
+import { LEDGER, VERDICTS, claimLine, fromPass, fromUnits, partsOf, valuesAt, verdictFor, type RegisterEntry } from "./test-ledger.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const register = (JSON.parse(readFileSync(`${root}research/register.json`, "utf8")) as { entries: RegisterEntry[] }).entries.filter((e) => typeof e?.id === "string");
@@ -102,4 +102,12 @@ test("the verdict helpers", () => {
   assert.equal(fromUnits("a", false, u).verdict, "did not pass");
   assert.deepEqual(valuesAt({ a: [{ b: 1 }, { b: 2 }] }, "a.*.b"), [1, 2]);
   assert.deepEqual(valuesAt({ a: [{ b: 1 }, {}] }, "a.*.b"), [1, undefined]);
+});
+
+test("bug sweep 2026-12-07: the Model tab's one-line claim skips the records' boilerplate, so no two folded rows read the same", () => {
+  assert.equal(claimLine("Descriptive only, with no pass or fail. For 14 fixed asset classes: how they move. More."), "For 14 fixed asset classes: how they move.");
+  assert.equal(claimLine("A rule picks stocks that rise 2.5% more. Second sentence."), "A rule picks stocks that rise 2.5% more.");
+  assert.equal(claimLine("Descriptive only, with no pass or fail."), "Descriptive only, with no pass or fail.");
+  const lines = register.map((e) => claimLine(typeof e.claim === "string" ? e.claim : "")).filter((l) => /^Descriptive only, with no pass or fail\.$/.test(l));
+  assert.deepEqual(lines, [], "no register entry's line is the bare boilerplate");
 });

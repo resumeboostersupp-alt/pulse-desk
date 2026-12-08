@@ -215,3 +215,21 @@ test("explosive round 3: the finishing run stores each coin's and future's readi
   // One coin and one index future: classes under five markets leave the ranked readings empty.
   assert.equal(btc.flags.A1, null);
 });
+
+test("bug sweep 2026-12-07: a failed write of the coin and futures readings is named in the note and reads as a failed step", async () => {
+  const base = await memoryDb();
+  // The same database, except that any write of the asset readings key throws.
+  const sql = (async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    if (values.includes("explosive-asset-readings") && /insert into kv/.test(strings.join("?"))) throw new Error("value too long");
+    return (base as unknown as (s: TemplateStringsArray, ...v: unknown[]) => Promise<unknown[]>)(strings, ...values);
+  }) as unknown as Sql;
+  sql.query = base.query;
+  const f = feed("2026-12-07");
+  const note = await collectBreakoutForward(sql, { now: new Date("2026-12-07T22:00:00Z"), deps: deps(f.fetch) });
+  assert.match(note, /wrote 2026-12-07: 5 markets read/, "the session itself is still written");
+  assert.match(note, /coin and futures readings could not be stored \(value too long\)/);
+  assert.equal(noteState(note), "failed");
+  const view = await loadBreakoutRadar(base, Date.parse("2026-12-07T23:00:00Z"));
+  assert.ok(view.radar, "the radar is stored");
+  assert.equal(view.assets, null);
+});

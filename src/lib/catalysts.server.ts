@@ -298,10 +298,13 @@ async function readMacro(sql: Sql, f: Fetcher, now: number, nasdaqOk: boolean, g
   };
   // BEA: GDP and personal income and outlays (PCE).
   const bea = parseBeaDates(json(await tryHost("https://apps.bea.gov/API/signup/release_dates.json", "json")));
+  // BEA lists several releases under each name ("Gross Domestic Product", "GDP by Industry", "GDP by State" all name
+  // Gross Domestic Product) on the same morning; the calendar shows one GDP line per moment (bug sweep 2026-12-07).
+  const beaSeen = new Set<string>();
   for (const [name, list] of bea ?? []) {
     const kind = /Gross Domestic Product/i.test(name) ? "gdp" : /Personal Income and Outlays/i.test(name) ? "pce" : null;
     if (!kind) continue;
-    for (const at of list) if (at >= macro.at && at <= new Date(now + 60 * 86400_000).toISOString()) macro.releases.push({ kind, title: kind === "gdp" ? "GDP (Bureau of Economic Analysis)" : "Personal income and outlays, with PCE inflation", at, source: "Bureau of Economic Analysis release schedule", url: "https://www.bea.gov/news/schedule" });
+    for (const at of list) if (at >= macro.at && at <= new Date(now + 60 * 86400_000).toISOString() && !beaSeen.has(`${kind}|${at}`) && beaSeen.add(`${kind}|${at}`)) macro.releases.push({ kind, title: kind === "gdp" ? "GDP (Bureau of Economic Analysis)" : "Personal income and outlays, with PCE inflation", at, source: "Bureau of Economic Analysis release schedule", url: "https://www.bea.gov/news/schedule" });
   }
   // Census: retail sales, durable goods, housing.
   const census = await tryHost("https://www.census.gov/economic-indicators/calendar-listview.html", "html");

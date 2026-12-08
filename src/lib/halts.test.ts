@@ -114,7 +114,7 @@ test("dates, times, entities and New York time to UTC across daylight saving", (
 test("not the feed: a web page or empty text is refused; a feed with no items is empty, not an error", () => {
   assert.equal(looksLikeHaltFeed("<!DOCTYPE html><html><body>Request unsuccessful</body></html>"), false);
   assert.equal(looksLikeHaltFeed(""), false);
-  const empty = `﻿<?xml version="1.0"?><rss version="2.0" xmlns:ndaq="http://www.nasdaqtrader.com/"><channel><ndaq:numItems>0</ndaq:numItems></channel></rss>`;
+  const empty = `\uFEFF<?xml version="1.0"?><rss version="2.0" xmlns:ndaq="http://www.nasdaqtrader.com/"><channel><ndaq:numItems>0</ndaq:numItems></channel></rss>`;
   assert.ok(looksLikeHaltFeed(empty));
   assert.deepEqual(parseHaltFeed(empty), { pubDate: null, numItems: 0, halts: [] });
   assert.equal(HALTS_URL, "https://www.nasdaqtrader.com/rss.aspx?feed=tradehalts");

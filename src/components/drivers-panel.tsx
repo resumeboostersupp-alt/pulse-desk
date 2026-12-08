@@ -37,6 +37,12 @@ import { WatchStar } from "@/components/watch-star";
 // catalysts that could make the market re-value a stock. Registers 2026-12-07-drivers-ensemble-history and -forward.
 // No buy or sell, no sizing, no orders.
 
+/** A stored ISO time as New York time ("Dec 7, 07:32 PM"), like the Explosive board's line; it read in UTC, so an evening build looked like tomorrow (bug sweep 2026-12-07). */
+const nyTime = (iso: string) => {
+  const t = Date.parse(iso);
+  return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/New_York" }) : dash;
+};
+
 type Open = (m: { id: string; name: string; kind: "equity" | "crypto" | "futures" }) => void;
 type List = "explosive" | "under10";
 const H: DriversHistory = driversHistory;
@@ -505,7 +511,7 @@ export function DriversBoard({ list, onOpen }: { list: List; onOpen?: Open }) {
             </div>
             <LeanSummary rows={stocks} />
             <p className="mt-2 text-xs text-muted">
-              {stocks.length.toLocaleString("en-US")} of {all.filter((r) => r.d.kind === "equity").length.toLocaleString("en-US")} stocks · built {view.builtAt.slice(0, 16).replace("T", " ")} UTC from stored readings{view.notes.length ? ` · not read: ${view.notes.join("; ")}` : ""}
+              {stocks.length.toLocaleString("en-US")} of {all.filter((r) => r.d.kind === "equity").length.toLocaleString("en-US")} stocks · built {nyTime(view.builtAt)} New York time from stored readings{view.notes.length ? ` · not read: ${view.notes.join("; ")}` : ""}
             </p>
             {/* Phones: one card a stock. */}
             <ul className="mt-2 space-y-2 sm:hidden">

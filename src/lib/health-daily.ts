@@ -288,7 +288,10 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
     for (const part of String(r.note ?? "").split(" · ")) {
       const state = noteState(part);
       if (state === "ok") continue;
-      const step = part.replace(/^([a-z][a-z -]*?)(:|\s(stored|failed|skipped|stopped|refused|paused|graded|grading|\d)).*$/i, "$1").trim().slice(0, 40) || "a step";
+      // "<step> skipped: …" and "<step> failed: …" name the step whole, digits included ("grade squeeze v2", "sweep 3");
+      // other notes are cut at their first verb or count (bug sweep 2026-12-07: the digit split one step into several lines).
+      const named = /^([a-z][a-z0-9 -]*?) (?:skipped|failed):/i.exec(part);
+      const step = (named ? named[1] : part.replace(/^([a-z][a-z0-9 -]*?)(:|\s(stored|failed|skipped|stopped|refused|paused|graded|grading|\d)).*$/i, "$1")).trim().slice(0, 40) || "a step";
       const row = byStep.get(step) ?? { failed: 0, degraded: 0, example: part, latest: false };
       row[state === "failed" ? "failed" : "degraded"]++;
       if (i === 0) row.latest = true;
