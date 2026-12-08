@@ -20,7 +20,7 @@ function Table({ bands }: { bands: AccuracyBand[] }) {
           <th className="px-2 py-1.5 text-right font-medium" title="How many settled bets fell in this band">Bets</th>
           <th className="px-2 py-1.5 text-right font-medium" title="The average chance the price gave">Price said</th>
           <th className="px-2 py-1.5 text-right font-medium" title="How often those bets actually came true">Came true</th>
-          <th className="px-3 py-1.5 text-right font-medium" title="Came true less price said, in points; more than chance when it is two standard errors or more on 30 bets or more">Gap</th>
+          <th className="px-3 py-1.5 text-right font-medium" title="Came true less price said, in points; more than chance when it is two standard errors or more on 30 bets or more, counting several bets on one question as one group (they settle together)">Gap</th>
         </tr>
       </thead>
       <tbody className="font-mono text-xs">
@@ -91,7 +91,7 @@ export function AccuracyAudit() {
       <Venue id="polymarket" v={accuracy.polymarket} />
       <Venue id="kalshi" v={accuracy.kalshi} />
       <p className="text-xs text-muted">
-        Written down on {accuracy.registered} before the data was read. A gap marked "more than chance" is wider than two standard errors for that row alone; with this many rows, one or two such marks are expected by luck. Prices are the middle of the quote or the last trade, which nobody can buy at, and no fee is taken off, so a gap here is about accuracy, not yet about money.
+        Written down on {accuracy.registered} before the data was read. A gap marked "more than chance" is wider than two standard errors for that row alone, with several bets on one question counted as one group since they settle together; with this many rows, one or two such marks are expected by luck. Prices are the middle of the quote or the last trade, which nobody can buy at, and no fee is taken off, so a gap here is about accuracy, not yet about money.
       </p>
     </div>
   );

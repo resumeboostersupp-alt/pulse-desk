@@ -635,7 +635,8 @@ export function multipleTesting(tried: number, alpha = 0.05): TrialsNote {
     tNeeded,
     luckyBestT,
     words: N === 1
-      ? `One variant was tried, so the usual bar (|t| above ${tNeeded.toFixed(2)}) applies.`
+      // Math fix 2026-12-07: the registered bar is t of 2 or more, not 1.96; with one variant no adjustment is made.
+      ? "One variant was tried, so no adjustment for trying several is needed; the registered bar (t of 2 or more) applies."
       : `${N} variants were tried, so each needs |t| above ${tNeeded.toFixed(2)} (Bonferroni, p below ${a.toPrecision(2)}); the best of ${N} variants with no edge would reach about t ${luckyBestT.toFixed(2)} by luck.`,
   };
 }

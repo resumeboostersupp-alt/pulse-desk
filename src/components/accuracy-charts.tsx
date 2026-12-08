@@ -46,6 +46,11 @@ export function wilson(p: number, n: number, z = 1.96): [number, number] {
   return [Math.max(0, mid - half), Math.min(1, mid + half)];
 }
 
+/** A band's sample size for its bar: n over its design effect when the file counted bets by question, else n. */
+export function effectiveN(b: { n: number; nEff?: number }): number {
+  return typeof b.nEff === "number" && Number.isFinite(b.nEff) && b.nEff > 0 ? Math.min(b.n, b.nEff) : b.n;
+}
+
 /** What the price said against how often bets came true, per price band, with 95% bars on "came true". */
 export function CalibrationCurve({ bands, caption }: { bands: readonly CalibrationBand[]; caption: string }) {
   const { sx, sy } = scales(0);
@@ -55,12 +60,14 @@ export function CalibrationCurve({ bands, caption }: { bands: readonly Calibrati
     <figure className="rounded-lg border border-border p-2">
       <Frame label={caption} xLabel="Price said" yLabel="Came true">
         {shown.map((b) => {
-          const [lo, hi] = wilson(b.came, b.n);
+          // Math fix 2026-12-07: several bets on one question move together, so the bar uses the band's effective
+          // size (n over its design effect, counted by question) where the results file carries it.
+          const [lo, hi] = wilson(b.came, effectiveN(b));
           const off = Math.abs(b.z) >= 2;
           const color = off ? (b.came > b.said ? "var(--color-up)" : "var(--color-down)") : "var(--color-fg)";
           return (
             <g key={b.from}>
-              <title>{`Priced ${Math.round(b.from * 100)} to ${Math.round(b.to * 100)}: ${b.n} bets, said ${pct(b.said)}, came true ${pct(b.came)} (95% bar ${pct(lo)} to ${pct(hi)})`}</title>
+              <title>{`Priced ${Math.round(b.from * 100)} to ${Math.round(b.to * 100)}: ${b.n} bets, said ${pct(b.said)}, came true ${pct(b.came)} (95% bar ${pct(lo)} to ${pct(hi)}${b.questions != null ? `; ${b.questions} questions` : ""})`}</title>
               <line x1={sx(b.said)} x2={sx(b.said)} y1={sy(lo)} y2={sy(hi)} stroke={color} strokeWidth={1} />
               <circle cx={sx(b.said)} cy={sy(b.came)} r={Math.max(2, Math.min(5, Math.sqrt(b.n) / 3))} fill={color} />
             </g>
@@ -68,7 +75,7 @@ export function CalibrationCurve({ bands, caption }: { bands: readonly Calibrati
         })}
       </Frame>
       <figcaption className="px-1 text-[11px] text-muted">
-        {caption}. Dashed line: came true exactly as often as priced. Bars: 95% range for the share that came true (Wilson); coloured where the gap is two standard errors or more. Dot size grows with the number of bets.
+        {caption}. Dashed line: came true exactly as often as priced. Bars: 95% range for the share that came true (Wilson){shown.some((b) => b.nEff != null) ? ", widened where several bets share one question, since those settle together" : ""}; coloured where the gap is two standard errors or more{shown.some((b) => b.nEff != null) ? ", counted the same way" : ""}. Dot size grows with the number of bets.
       </figcaption>
     </figure>
   );

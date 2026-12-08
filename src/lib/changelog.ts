@@ -19,6 +19,17 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "The proof: fixes from the check of the shared statistics",
+    changes: [
+      { kind: "fix", text: "Bets: the charts and tables of how often bets came true against their price now count several bets on one question as one group, because they settle together. The 95% bars are a little wider and a gap is called \"more than chance\" less readily. Four rows that used to be marked lost the mark: in the large Polymarket audit, bets priced 10 to 20 (2.1 standard errors before, 1.9 now), \"Other\" questions priced 10 to 20, \"Politics and world\" priced 90 to 100, and one four-bet \"Weather and science\" row. No test's verdict depended on these marks." },
+      { kind: "fix", text: "Model tab: a test with several parts that the register names together (both exchanges, three exit rules, two yearly rules and the like) now reads \"passed in part\" if only some parts pass, never fully \"passed\". Only a test whose claim is about \"some\" or \"at least one\" of a list reads \"passed\" on one part. No verdict shown today changed: none of these tests had a lone passing part." },
+      { kind: "fix", text: "Model tab: a test whose placebo produced no figure at all (for example, no group formed to score) now says \"the placebo could not run\" wherever it is listed, instead of reading as if the placebo had been passed. Today this applies to the rebuilt squeeze score." },
+      { kind: "fix", text: "Model tab: the breakout test tried 36 rules at once; beside its verdict (which stands) a labelled line now gives the result adjusted for that many tries (Benjamini-Hochberg, 5% false discovery rate). Adjusted, neither of its two passing rules (high tight flag on stocks, trend template on futures) would clear: adjusted p 0.14 for both." },
+      { kind: "fix", text: "Model tab: the soccer odds test now says it scored 154,370 matches, the number its figures come from (it said 154,374, which counted four matches with no recorded result). The model notes for a test that tried one variant now name the registered bar, t of 2 or more, instead of 1.96." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Bets and sports: a check of the arithmetic",
     changes: [
       { kind: "fix", text: "Other sports: in the record of how often the exchanges' favourite wins, a favourite priced at exactly 60 or 70 cents was counted in the band below (50 to 60, or 60 to 70) because of a rounding slip. It now counts in its own band. No game had been graded yet, so no figure shown changes." },

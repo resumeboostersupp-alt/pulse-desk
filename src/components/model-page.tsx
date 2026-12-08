@@ -390,7 +390,7 @@ function AccuracySection({ tests }: { tests: RegisteredTest[] | null }) {
         </p>
       </Fold>
       <Fold summary="Polymarket: priced against came true, by price band" hint={`${p.bands.filter((b) => b.n >= AUDIT_MIN).length} bands with ${AUDIT_MIN}+ bets`} inset>
-        <BandTable bands={p.bands} caption={`Prices and outcomes in 100s. * marks a gap wider than chance (${AUDIT_Z} standard errors). Bands under ${AUDIT_MIN} bets are too few to read.`} />
+        <BandTable bands={p.bands} caption={`Prices and outcomes in 100s. * marks a gap wider than chance (${AUDIT_Z} standard errors, with several bets on one question counted as one group since they settle together). Bands under ${AUDIT_MIN} bets are too few to read.`} />
       </Fold>
       <Fold summary="Corrections tried on the price" hint={`${p.corrections.filter((c) => c.pass).length} of ${p.corrections.length} passed`} inset>
         <CorrectionList corrections={p.corrections} />

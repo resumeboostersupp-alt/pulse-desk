@@ -6,6 +6,8 @@
 // field's fixed list throws, so the entry shows "see results file" and the ledger test fails, instead of a pass quietly
 // reading as "did not pass".
 import { readLead, readWord } from "./verdict-words.ts";
+import { RESULTS_FILES } from "./results-files.ts";
+import { bhAdjust, weakestP } from "./multiple-testing.ts";
 
 /**
  * passed: the register's pass rule is met and every part of it passed. passed in part: the rule is met for some
@@ -72,6 +74,22 @@ export function fromPass(registerId: string, pass: boolean | null, said: string 
 
 type Unit = { label: string; ok: boolean; verdict: string };
 
+/**
+ * Math fix 2026-12-07: a test with several arms (exchanges, rules, classes) whose register claim names them all is not
+ * fully "passed" when only some arms pass: it reads "passed in part", with the arms that did and did not. Only a claim
+ * that is explicitly about "some" or "at least one" of a list (SOME_CLAIM below) reads "passed" on any one arm.
+ */
+export function fromArms(registerId: string, arms: Array<{ label: string; ok: boolean; verdict?: string }>, said: string | null = null): Outcome {
+  const units = arms.map((a) => ({ label: a.label, ok: a.ok, verdict: a.verdict ?? (a.ok ? "passed" : "did not pass") }));
+  return fromUnits(registerId, units.some((u) => u.ok), units, said);
+}
+
+/**
+ * The register entries whose claim is explicitly "some"/"at least one" of a list, so one passing arm is the claim
+ * passing (the test file checks each claim says so). Every other several-armed test goes through fromArms.
+ */
+export const SOME_CLAIM: readonly string[] = ["2026-11-30-published-signals", "2026-11-30-likelier-side", "2026-12-01-short-horizon-signals", "2026-12-02-archive-discover-confirm", "2026-12-02-rule-sweep"];
+
 /** Group the parts that did not pass by the file's verdict words (with any bracketed figures dropped). */
 export function partsOf(units: Unit[]): Parts {
   const not = new Map<string, string[]>();
@@ -87,6 +105,22 @@ export function fromUnits(registerId: string, pass: boolean, units: Unit[], said
   if (!pass || !units.some((u) => u.ok)) return fromPass(registerId, false, said);
   if (units.every((u) => u.ok)) return { registerId, verdict: "passed", said };
   return { registerId, verdict: "passed in part", said, parts: partsOf(units) };
+}
+
+/**
+ * Math fix 2026-12-07, a disclosure beside the registered verdict (which stands): the breakout test tried 36 rules at
+ * once. Each rule's p is its weakest needed z (excess and matched, both halves; intersection-union), and the
+ * Benjamini-Hochberg adjustment over all 36 (rules too thin to read count, at p = 1) says whether a pass would survive
+ * a 5% false discovery rate.
+ */
+export function breakoutBhLine(r: { passed: Array<{ kind: string; id: string }>; classes: Record<string, { rules: Array<{ id: string; halves: Array<{ z: number | null; matchedZ: number | null }> }> } | undefined> }): string | null {
+  const rules = (["equity", "crypto", "futures"] as const).flatMap((k) => (r.classes[k]?.rules ?? []).map((u) => ({ kind: k as string, id: u.id, p: weakestP(u.halves.flatMap((h) => [h.z, h.matchedZ])) })));
+  if (!rules.length || !r.passed.length) return null;
+  const q = bhAdjust(rules.map((x) => x.p));
+  const named = (kind: string) => (kind === "equity" ? "stocks" : kind);
+  const rows = r.passed.map((p) => { const i = rules.findIndex((x) => x.kind === p.kind && x.id === p.id); return { label: `${p.id} (${named(p.kind)})`, q: i >= 0 ? q[i] : 1 }; });
+  const survive = rows.filter((x) => x.q <= 0.05).length;
+  return `Not part of the registered verdict: adjusted for trying ${rules.length} rules at once (Benjamini-Hochberg, 5% false discovery rate, each rule judged on its weakest needed z), ${survive} of the ${rows.length} passing rules would still clear (${rows.map((x) => `${x.label} adjusted p ${x.q.toFixed(2)}`).join("; ")}).`;
 }
 
 /** A forward record: the register's own rule says it shows "filling in" until it decides. */
@@ -203,14 +237,14 @@ function explosiveDirection(which: "vote" | "logit", exportName: string, name: s
 export const LEDGER: Record<string, LedgerSource> = {
   "2026-11-30-published-signals": { file: "src/lib/signal-results.ts", exportName: "signalResults", fields: ["registerId", "usable"], read: async () => { const r = (await import("./signal-results.ts")).signalResults; return fromPass(r.registerId, r.usable.length > 0); } },
   "2026-11-30-likelier-side": { file: "src/lib/bets-backtest.ts", exportName: "betsBacktest", fields: ["registerId", "paid"], read: async () => { const r = (await import("./bets-backtest.ts")).betsBacktest; return fromPass(r.registerId, r.paid.length > 0); } },
-  "2026-11-30-fund-entry-exit": { file: "src/lib/fund-timing-results.ts", exportName: "fundTiming", fields: ["registerId", "pullback.pass", "dailyPass", "stopPass"], read: async () => { const r = (await import("./fund-timing-results.ts")).fundTiming; return fromPass(r.registerId, r.pullback.pass || r.dailyPass || r.stopPass); } },
+  "2026-11-30-fund-entry-exit": { file: "src/lib/fund-timing-results.ts", exportName: "fundTiming", fields: ["registerId", "pullback.pass", "dailyPass", "stopPass"], read: async () => { const r = (await import("./fund-timing-results.ts")).fundTiming; return fromArms(r.registerId, [{ label: "A: buying on a pullback", ok: r.pullback.pass }, { label: "B: checking every day", ok: r.dailyPass }, { label: "C: a 10% trailing stop", ok: r.stopPass }]); } },
   "2026-11-30-pullback-repeat": withdrawn("2026-11-30-pullback-repeat"),
   // Its rule needs ORIGINAL HOLDS (not in this file) AND a repeat of REPEATED or PARTLY: "not repeated" alone settles
   // it as not passed; any other repeat verdict cannot be settled from this file.
   "2026-11-30-pullback-corrected": { file: "src/lib/pullback-repeat-results.ts", exportName: "pullbackRepeat", fields: ["registerId", "verdict"], read: async () => { const r = (await import("./pullback-repeat-results.ts")).pullbackRepeat; return fromPass(r.registerId, readWord(r.verdict, "pullbackRepeat") === "not repeated" ? false : null, r.verdict); } },
   "2026-12-01-short-horizon-signals": { file: "src/lib/short-signal-results.ts", exportName: "shortSignalResults", fields: ["registerId", "usable"], read: async () => { const r = (await import("./short-signal-results.ts")).shortSignalResults; return fromPass(r.registerId, r.usable.length > 0); } },
-  "2026-12-01-bet-trend-attention": { file: "src/lib/bet-trend-results.ts", exportName: "betTrend", fields: ["registerId", "passed"], read: async () => { const r = (await import("./bet-trend-results.ts")).betTrend; return fromPass(r.registerId, r.passed.length > 0); } },
-  "2026-12-01-better-than-price": { file: "src/lib/calibration-results.ts", exportName: "calibration", fields: ["registerId", "polymarket.passed", "kalshi.passed"], read: async () => { const r = (await import("./calibration-results.ts")).calibration; return fromPass(r.registerId, r.polymarket.passed.length + r.kalshi.passed.length > 0); } },
+  "2026-12-01-bet-trend-attention": { file: "src/lib/bet-trend-results.ts", exportName: "betTrend", fields: ["registerId", "passed", "polymarket.trend.pass", "kalshi.trend.pass", "attention.pass"], read: async () => { const r = (await import("./bet-trend-results.ts")).betTrend; return fromArms(r.registerId, [{ label: "Polymarket price trend", ok: r.polymarket.trend.pass }, { label: "Kalshi price trend", ok: r.kalshi.trend.pass }, { label: "public attention", ok: r.attention.pass }]); } },
+  "2026-12-01-better-than-price": { file: "src/lib/calibration-results.ts", exportName: "calibration", fields: ["registerId", "polymarket.passed", "kalshi.passed"], read: async () => { const r = (await import("./calibration-results.ts")).calibration; return fromArms(r.registerId, [{ label: "Polymarket", ok: r.polymarket.passed.length > 0 }, { label: "Kalshi", ok: r.kalshi.passed.length > 0 }]); } },
   "2026-12-01-polymarket-shrink": { file: "src/lib/shrink-results.ts", exportName: "shrinkResults", fields: ["registerId", "pass"], read: async () => { const r = (await import("./shrink-results.ts")).shrinkResults; return fromPass(r.registerId, r.pass); } },
   "2026-12-01-polymarket-cheap-yes": { file: "src/lib/cheap-yes-results.ts", exportName: "cheapYes", fields: ["registerId", "pass"], read: async () => { const r = (await import("./cheap-yes-results.ts")).cheapYes; return fromPass(r.registerId, r.pass); } },
   "2026-12-01-cheap-yes-forward": running("2026-12-01-cheap-yes-forward"),
@@ -218,7 +252,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-01-turn-of-month": { file: "src/lib/turn-of-month-results.ts", exportName: "turnOfMonth", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./turn-of-month-results.ts")).turnOfMonth; return fromPass(r.registerId, r.pass, r.verdict); } },
   "2026-12-01-derisking-matched-risk": { file: "src/lib/matched-risk-results.ts", exportName: "matchedRisk", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./matched-risk-results.ts")).matchedRisk; return fromPass(r.registerId, r.pass, r.verdict); } },
   "2026-12-01-lowvar-alpha": { file: "src/lib/lowvar-results.ts", exportName: "lowvar", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./lowvar-results.ts")).lowvar; return fromPass(r.registerId, r.pass, r.verdict); } },
-  "2026-12-01-accuracy-audit": { file: "src/lib/accuracy-results.ts", exportName: "accuracy", fields: ["registerId", "polymarket.corrections", "kalshi.corrections"], read: async () => { const r = (await import("./accuracy-results.ts")).accuracy; return fromPass(r.registerId, [...r.polymarket.corrections, ...r.kalshi.corrections].some((c) => c.pass)); } },
+  "2026-12-01-accuracy-audit": { file: "src/lib/accuracy-results.ts", exportName: "accuracy", fields: ["registerId", "polymarket.corrections", "kalshi.corrections"], read: async () => { const r = (await import("./accuracy-results.ts")).accuracy; return fromArms(r.registerId, [{ label: "Polymarket", ok: r.polymarket.corrections.some((c) => c.pass) }, { label: "Kalshi", ok: r.kalshi.corrections.some((c) => c.pass) }]); } },
   "2026-12-01-below-line-swing": { file: "src/lib/below-line-swing-results.ts", exportName: "belowLineSwing", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./below-line-swing-results.ts")).belowLineSwing; return fromPass(r.registerId, r.pass, r.verdict); } },
   "2026-12-01-check-flip-chance": { file: "src/lib/flip-chance-results.ts", exportName: "flipChance", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./flip-chance-results.ts")).flipChance; return fromPass(r.registerId, r.pass, r.verdict); } },
   "2026-12-01-volshare-episodes": { file: "src/lib/volshare-results.ts", exportName: "volShare", fields: ["registerId", "pass", "verdict"], read: async () => { const r = (await import("./volshare-results.ts")).volShare; return fromPass(r.registerId, r.pass, r.verdict); } },
@@ -234,7 +268,8 @@ export const LEDGER: Record<string, LedgerSource> = {
       const said = r.classes.map((c) => `${c.id}: ${c.verdict}`).join("; ");
       // Every class decided nothing: the test's own check failed everywhere, so it is void, not a fail.
       if (!r.pass && r.classes.length && r.classes.every((c) => c.verdictKind === "decided nothing")) return { registerId: r.registerId, verdict: "void", said };
-      return fromPass(r.registerId, r.pass, said);
+      // One unit per market class (E1-E3): one class passing is "passed in part", not "passed" (math fix 2026-12-07).
+      return fromArms(r.registerId, r.classes.map((c) => ({ label: c.id, ok: String(c.verdictKind).startsWith("PASS"), verdict: c.verdictKind })), said);
     },
   },
   "2026-12-01-century-trend-yearly": {
@@ -245,12 +280,13 @@ export const LEDGER: Record<string, LedgerSource> = {
       const r = (await import("./century-trend-results.ts")).centuryTrend;
       const said = r.rules.map((x) => `${x.id}: ${x.verdict}`).join("; ");
       if (!r.pass && r.rules.length && r.rules.every((x) => readLead(x.verdict, "centuryRule") === "decided nothing")) return { registerId: r.registerId, verdict: "void", said };
-      return fromPass(r.registerId, r.pass, said);
+      // The claim is "each of two yearly rules": one rule passing is "passed in part" (math fix 2026-12-07).
+      return fromArms(r.registerId, r.rules.map((x) => ({ label: x.id, ok: x.pass })), said);
     },
   },
-  "2026-12-01-walkforward-family": { file: "src/lib/walkforward-results.ts", exportName: "walkforward", fields: ["registerId", "pass", "siteSentence"], read: async () => { const r = (await import("./walkforward-results.ts")).walkforward; return fromPass(r.registerId, r.pass, r.siteSentence); } },
+  "2026-12-01-walkforward-family": { file: "src/lib/walkforward-results.ts", exportName: "walkforward", fields: ["registerId", "pass", "siteSentence", "classes.*.id", "classes.*.pass"], read: async () => { const r = (await import("./walkforward-results.ts")).walkforward; return fromArms(r.registerId, r.classes.map((c) => ({ label: c.id, ok: c.pass })), r.siteSentence); } },
   "2026-12-02-outside-forward": running("2026-12-02-outside-forward"),
-  "2026-12-02-kalshi-longshot-fills": { file: "src/lib/kalshi-fills-results.ts", exportName: "kalshiFills", fields: ["registerId", "armA.pass", "armB.pass", "armA.verdict", "armB.verdict"], read: async () => { const r = (await import("./kalshi-fills-results.ts")).kalshiFills; return fromPass(r.registerId, r.armA.pass || r.armB.pass, words(r.armA.verdict && `(A) ${r.armA.verdict}`, r.armB.verdict && `(B) ${r.armB.verdict}`)); } },
+  "2026-12-02-kalshi-longshot-fills": { file: "src/lib/kalshi-fills-results.ts", exportName: "kalshiFills", fields: ["registerId", "armA.pass", "armB.pass", "armA.verdict", "armB.verdict"], read: async () => { const r = (await import("./kalshi-fills-results.ts")).kalshiFills; return fromArms(r.registerId, [{ label: "(A) cheap yes fills", ok: r.armA.pass }, { label: "(B) resting no orders", ok: r.armB.pass }], words(r.armA.verdict && `(A) ${r.armA.verdict}`, r.armB.verdict && `(B) ${r.armB.verdict}`)); } },
   "2026-12-02-weather-bias-correction": { file: "src/lib/weather-bias-results.ts", exportName: "weatherBias", fields: ["registerId", "pass", "verdict", "kill.void"], read: async () => { const r = (await import("./weather-bias-results.ts")).weatherBias; return r.kill.void ? { registerId: r.registerId, verdict: "void", said: r.verdict } : fromPass(r.registerId, r.pass, r.verdict); } },
   "2026-12-02-archive-calibration-atlas": {
     file: "src/lib/archive-atlas-results.ts",
@@ -522,7 +558,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-02-entry-all-at-once-or-spread": { file: "src/lib/entry-spread-results.ts", exportName: "entrySpreadResults", name: "Going in all at once against spreading it over months", fields: ["registerId", "void", "headline", "cells.*.label", "cells.*.verdict"], read: async () => { const r = (await import("./entry-spread-results.ts")).entrySpreadResults; if (r.void || r.cells.every((c) => readWord(c.verdict, "entrySpread") === "VOID")) return { registerId: r.registerId, verdict: "void", said: r.headline }; const units = r.cells.map((c) => ({ label: c.label, ok: readWord(c.verdict, "entrySpread") === "PASSES", verdict: c.verdict.toLowerCase() })); if (!units.some((u) => u.ok)) return { registerId: r.registerId, verdict: r.cells.every((c) => readWord(c.verdict, "entrySpread") === "TOO FEW TO TELL") ? "too few to tell" : "did not pass", said: r.headline }; return fromUnits(r.registerId, true, units, r.headline); } },
   "2026-12-02-entry-after-earnings-gap": { file: "src/lib/entry-earnings-results.ts", exportName: "entryEarningsResults", name: "Whether the day after a strong earnings report is a better entry", fields: ["registerId", "headline"], read: async () => { const r = (await import("./entry-earnings-results.ts")).entryEarningsResults; const up = r.arms.find((a) => a.id === "UP"); return { registerId: r.registerId, verdict: r.void ? "void" : up && readWord(up.verdict, "passNoEdgeVoid") === "PASS" ? "passed" : "did not pass", said: r.headline }; } },
   "2026-12-02-exploder-score-forward": { file: null, exportName: null, fields: [], name: "The sharp-rise score, tested on picks written down in advance", read: async () => ({ registerId: "2026-12-02-exploder-score-forward", verdict: "running", said: "A forward record that fills over time in the database: each week the score's top tenth is written down before the next session opens and graded 60 sessions later against every eligible stock; it is judged once at 26 graded weeks or on 2028-01-31, and nothing has been judged yet." }) },
-  "2026-12-02-exploder-exit-rules": { file: "src/lib/exploder-exits-results.ts", exportName: "exploderExitsResults", name: "Whether an exit rule keeps the sharp rises and cuts the collapses", fields: ["registerId", "anyPass", "verdicts", "findings"], read: async () => { const r = (await import("./exploder-exits-results.ts")).exploderExitsResults; return fromPass(r.registerId, r.anyPass, `${r.findings[0]} History only.`); } },
+  "2026-12-02-exploder-exit-rules": { file: "src/lib/exploder-exits-results.ts", exportName: "exploderExitsResults", name: "Whether an exit rule keeps the sharp rises and cuts the collapses", fields: ["registerId", "anyPass", "verdicts", "findings"], read: async () => { const r = (await import("./exploder-exits-results.ts")).exploderExitsResults; return fromArms(r.registerId, Object.entries(r.verdicts).map(([arm, v]) => ({ label: arm, ok: v === "PASSES", verdict: v.toLowerCase() })), `${r.findings[0]} History only.`); } },
   "2026-12-02-picks-engine": { file: "src/lib/picks-engine-results.ts", exportName: "picksEngineResults", name: "A score re-learned each month from past data, picking stocks to hold and to avoid", fields: ["registerId", "verdicts", "headline"], read: async () => { const r = (await import("./picks-engine-results.ts")).picksEngineResults; const b = readWord(r.verdicts.buy, "onHistory"); const a = readWord(r.verdicts.avoid, "onHistory"); const said = `${r.headline.buy} ${r.headline.avoid} History only: the forward record, kept in the database and judged once at 36 graded months, is the final word.`; if (b === "VOID" || a === "VOID") return { registerId: r.registerId, verdict: "void", said }; if (b === "PASS ON HISTORY" && a === "PASS ON HISTORY") return { registerId: r.registerId, verdict: "passed", said }; if (b !== "PASS ON HISTORY" && a !== "PASS ON HISTORY") return { registerId: r.registerId, verdict: "did not pass", said }; return { registerId: r.registerId, verdict: "passed in part", said, parts: { passed: [b === "PASS ON HISTORY" ? "the highest-ranked list, on history, flattered by missing failed companies" : "the lowest-ranked list, on history, flattered by missing failed companies"], not: [{ verdict: "no edge", items: [b === "PASS ON HISTORY" ? "the lowest-ranked list" : "the highest-ranked list"] }, { verdict: "not yet decided", items: ["the forward record, which is the final word"] }] } }; } },
   "2026-12-02-price-target-12m": { file: "src/lib/price-target-results.ts", exportName: "priceTargetResults", name: "A 12-month price range and target for each stock, from its own swing", fields: ["registerId", "verdict", "headline"], read: async () => { const r = (await import("./price-target-results.ts")).priceTargetResults; return fromPass("2026-12-02-price-target-12m", readWord(r.verdict, "passFail") === "PASS", r.headline); } },
   "2026-12-02-rule-sweep": { file: "src/lib/rule-sweep-results.ts", exportName: "ruleSweepResults", fields: ["registerId", "passed.buy", "passed.sell", "voided"], read: async () => { const r = (await import("./rule-sweep-results.ts")).ruleSweepResults; return fromPass(r.registerId, r.voided ? null : r.passed.buy.length + r.passed.sell.length > 0, `${r.passed.buy.length} buy rules and ${r.passed.sell.length} sell rules passed`); } },
@@ -535,7 +571,7 @@ export const LEDGER: Record<string, LedgerSource> = {
   "2026-12-06-nfl-game-anchored-forward": { file: null, exportName: null, fields: [], name: "A market-anchored NFL chance (injuries, quarterback, rest, travel, weather), written down before each kickoff", read: async () => ({ registerId: "2026-12-06-nfl-game-anchored-forward", verdict: "running", said: "A forward record that fills over time in the site's kv store: from 2026 week 14 the market's chance moved by small fixed amounts (at most 5 points) is written before each kickoff and graded on the final score against the market's own chance by log loss and Brier; nothing is decided until 400 graded games or 2028-01-10, and fewer than 100 games with a move is too few to tell." }) },
   "2026-12-07-sports-exchange-favourites-forward": { file: null, exportName: null, fields: [], name: "How often the exchanges' favourite wins NHL games, written down before each start", read: async () => ({ registerId: "2026-12-07-sports-exchange-favourites-forward", verdict: "running", said: "A descriptive forward record that fills over time in the site's kv store: from 2026-12-08 the stored Kalshi and Polymarket prices for each NHL game are written down before the start and graded on the NHL's final score (favourite won, log loss, Brier, price bands). No pass or fail; published whatever it shows." }) },
   "2026-12-07-dfs-projection-vs-salary-forward": { file: null, exportName: null, fields: [], name: "Whether a DFS site's projection ranks DraftKings points better than the salary alone", read: async () => ({ registerId: "2026-12-07-dfs-projection-vs-salary-forward", verdict: "running", said: "A forward record that fills over time in the database: from 2026-12-07 Daily Fantasy Fuel's public DraftKings projections are stored before each slate locks and checked after the games (NFL from nflverse, NHL from the NHL's box scores) against the salary alone. Nothing is decided until 20 graded slates per sport." }) },
-  "2026-12-05-breakout-rules-history": { file: "src/lib/breakout-results.ts", exportName: "breakoutResults", name: "Whether breakout chart patterns came before sharp rises", fields: ["registerId", "passed", "classes"], read: async () => { const r = (await import("./breakout-results.ts")).breakoutResults; const units = (["equity", "crypto", "futures"] as const).flatMap((k) => (r.classes[k]?.rules ?? []).map((u) => ({ label: `${k === "equity" ? "stocks" : k === "crypto" ? "coins" : "futures"}: ${u.id}`, ok: u.verdict === "PASS", verdict: u.verdict.toLowerCase() }))); return fromUnits(r.registerId, r.passed.length > 0, units, r.passed.length ? `Passed: ${r.passed.map((p) => `${p.id} (${p.kind === "equity" ? "stocks" : p.kind})`).join(", ")}. None beat the average return; every other rule showed no edge or too few cases.` : "No rule passed."); } },
+  "2026-12-05-breakout-rules-history": { file: "src/lib/breakout-results.ts", exportName: "breakoutResults", name: "Whether breakout chart patterns came before sharp rises", fields: ["registerId", "passed", "classes"], read: async () => { const r = (await import("./breakout-results.ts")).breakoutResults; const units = (["equity", "crypto", "futures"] as const).flatMap((k) => (r.classes[k]?.rules ?? []).map((u) => ({ label: `${k === "equity" ? "stocks" : k === "crypto" ? "coins" : "futures"}: ${u.id}`, ok: u.verdict === "PASS", verdict: u.verdict.toLowerCase() }))); return fromUnits(r.registerId, r.passed.length > 0, units, words(r.passed.length ? `Passed: ${r.passed.map((p) => `${p.id} (${p.kind === "equity" ? "stocks" : p.kind})`).join(", ")}. None beat the average return; every other rule showed no edge or too few cases.` : "No rule passed.", breakoutBhLine(r))); } },
   "2026-12-05-breakout-rules-forward": { file: null, exportName: null, fields: [], name: "Breakout rules, written down each session before the outcome", read: async () => ({ registerId: "2026-12-05-breakout-rules-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-07 session every rule is written down for a frozen list of stocks, coins and futures and graded 60 sessions later; it is judged on 2028-01-31 or at 200 graded flags (stocks) or 60 (coins, futures), and nothing has been judged yet." }) },
   "2026-12-05-options-lean-history": { file: "src/lib/options-lean-results.ts", exportName: "optionsLeanResults", name: "Whether leaning calls or puts says which way a stock goes next", fields: ["registerId", "status", "void", "tooFew", "pass", "cells", "headline"], read: async () => { const r = (await import("./options-lean-results.ts")).optionsLeanResults; if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline }; if (r.void) return { registerId: r.registerId, verdict: "void", said: r.headline }; if (r.tooFew) return { registerId: r.registerId, verdict: "too few to tell", said: r.headline }; return fromUnits(r.registerId, r.pass, r.cells.map((c) => ({ label: c.label, ok: c.pass, verdict: c.verdict.toLowerCase() })), r.headline); } },
   "2026-12-06-explosive-h1-days-to-cover": explosiveHistory("2026-12-06-explosive-h1-days-to-cover", "explosiveH1", "H1: whether heavily shorted stocks (days to cover) do worse afterwards"),
@@ -937,8 +973,9 @@ export const LEDGER: Record<string, LedgerSource> = {
       if (!["passed", "did not pass", "too few to tell", "void"].includes(r.verdict)) throw new Error(`squeeze rebuilt verdict "${String(r.verdict)}" is not one of the script's words`);
       // Math audit 2026-12-07: with the parts shuffled no stock reached twice the base rate, so the placebo had no
       // "likely" group to score; it could not void the result, and it did not test the measure either. Said, not hidden.
+      // The site-wide check (withPlaceboCheck) adds the standard words; this names why for this test.
       const emptyPlacebo = r.placebo.early.meanE == null && r.placebo.late.meanE == null;
-      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: `${r.headline} ${r.answer}${emptyPlacebo ? " Its placebo (parts shuffled within each date) formed no 'likely' group at all, so it could not void the result but did not check the measure either." : ""}` };
+      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: `${r.headline} ${r.answer}${emptyPlacebo ? ` Its placebo (parts shuffled within each date) formed no 'likely' group at all. ${PLACEBO_COULD_NOT_RUN}` : ""}` };
     },
   },
   "2026-12-07-drivers-weighted-history": {
@@ -1051,13 +1088,81 @@ export function valuesAt(obj: unknown, path: string): unknown[] {
 }
 
 /** Read one register entry's verdict through the ledger; a missing mapping or an unreadable file shows "see results file". */
+// ------------------------------------------------------------------ placebos that produced no statistic (2026-12-07)
+
+/** Keys that hold a placebo's statistic (its t, z, p, mean gap, pass share and the like), not its settings. */
+const PLACEBO_STAT = /^(t|z|p|mean|meanE|meanGain|gain|gainBase|hit|rho|rate|share|passShare|beaten|median|p95|tClustered|meanDbar|meanZ|placeboP|pPlacebo|placeboT|placeboShare|placeboPassShare|placeboBeaten)$/;
+/** Paths that are settings, prose or a part that decides nothing (a development fold, a descriptive line). */
+const PLACEBO_SKIP = /(^|\.)(settings|method|rule|plainWords|mustAlsoReport|development|fallingDescriptive|verdict)(\.|\[|$)/;
+
+/**
+ * Where a results file's placebo produced no statistic: the placebo is null, or every statistic it carries is
+ * null/not a number (e.g. no 'likely' group formed, so nothing was scored). A placebo like that cannot void the
+ * result, but it did not check the measure either, so it must never read as a placebo that passed.
+ */
+export function placeboGaps(x: unknown, path = ""): string[] {
+  if (!x || typeof x !== "object") return [];
+  if (PLACEBO_SKIP.test(path)) return [];
+  if (Array.isArray(x)) return x.flatMap((v, i) => placeboGaps(v, `${path}[${i}]`));
+  const out: string[] = [];
+  // A part (a row with its own verdict) that did not pass is not reported: its placebo decides nothing either way.
+  if (path && partNotPassed(x as Record<string, unknown>)) return [];
+  for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
+    const p = path ? `${path}.${k}` : k;
+    if (PLACEBO_SKIP.test(p)) continue;
+    if (/placebo/i.test(k)) {
+      if (v === null && /^(placebo|placebos|placeboP|pPlacebo|placeboT|placeboPassShare)$/.test(k)) out.push(p);
+      else if (v && typeof v === "object" && !Array.isArray(v) && !noStatistic(v as Record<string, unknown>)) continue;
+      else if (v && typeof v === "object" && !Array.isArray(v)) out.push(p);
+      continue;
+    }
+    if (v && typeof v === "object") out.push(...placeboGaps(v, p));
+  }
+  return out;
+}
+
+/** A row inside a results file that carries its own verdict or pass flag and did not pass. */
+function partNotPassed(o: Record<string, unknown>): boolean {
+  if (o.pass === false || o.passes === false || o.ok === false) return true;
+  return typeof o.verdict === "string" && !/^pass/i.test(o.verdict.trim());
+}
+
+/** True when a placebo object (or every sub-object holding its statistics) has statistic keys and none is a number. */
+function noStatistic(o: Record<string, unknown>): boolean {
+  const stats: unknown[] = [];
+  const walk = (v: unknown, depth: number) => {
+    if (!v || typeof v !== "object" || depth > 3) return;
+    for (const [k, w] of Object.entries(v as Record<string, unknown>)) {
+      if (PLACEBO_STAT.test(k) && (w === null || typeof w === "number")) stats.push(w);
+      else if (w && typeof w === "object" && !Array.isArray(w)) walk(w, depth + 1);
+    }
+  };
+  walk(o, 0);
+  return stats.length > 0 && stats.every((w) => w == null || !Number.isFinite(w as number));
+}
+
+/** The words every page shows for a test whose placebo produced no statistic. */
+export const PLACEBO_COULD_NOT_RUN = "The placebo could not run (it produced no statistic), so it could not void the result and did not check the measure either.";
+
+/** A passed or passed-in-part outcome whose file has a placebo with no statistic says so, and never "placebo passed". */
+export async function withPlaceboCheck(src: LedgerSource, out: Outcome): Promise<Outcome> {
+  if (!verdictIs(out.verdict, "passed", "passed in part") || !src.file || !src.exportName) return out;
+  const load = Object.hasOwn(RESULTS_FILES, src.file) ? RESULTS_FILES[src.file] : null;
+  if (!load) throw new Error(`${src.file} is not in RESULTS_FILES, so its placebo cannot be checked`);
+  const mod = await load();
+  if (placeboGaps(mod[src.exportName]).length === 0) return out;
+  const said = (out.said ?? "").replace(/\s*[^.]*\bplacebo\b[^.]*\b(passed|cleared)\b[^.]*\./gi, "").trim();
+  return { ...out, said: /placebo could not run/i.test(said) ? said : words(said, PLACEBO_COULD_NOT_RUN) };
+}
+
 export async function verdictFor(id: string, register: RegisterEntry[]): Promise<Outcome & { file: string | null; name: string | null }> {
   const src = LEDGER[id];
   if (!src) return { registerId: id, verdict: "see results file", said: null, file: null, name: null };
   try {
-    const out = await src.read(register);
+    const read = await src.read(register);
     // A file that names another test is not this test's result.
-    if (out.registerId !== id) return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
+    if (read.registerId !== id) return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };
+    const out = await withPlaceboCheck(src, read);
     return { ...out, file: src.file, name: src.name ?? null };
   } catch {
     return { registerId: id, verdict: "see results file", said: null, file: src.file, name: src.name ?? null };

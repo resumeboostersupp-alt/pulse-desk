@@ -1901,7 +1901,7 @@ export const combinedHarness: CombinedHarness = {
   "tried": 1,
   "tNeeded": 1.96,
   "luckyBestT": 0,
-  "words": "One variant was tried, so the usual bar (|t| above 1.96) applies."
+  "words": "One variant was tried, so no adjustment for trying several is needed; the registered bar (t of 2 or more) applies."
  }
 };
 
