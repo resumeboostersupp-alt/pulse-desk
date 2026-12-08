@@ -5,7 +5,9 @@
 // A feed with no cadence recorded yet is "unknown": it is counted and said plainly, never shown as an alarm, because
 // each feed records its cadence at its next read. Pure, so it is tested in node (feed-chip.test.ts).
 
-export type FeedsBlock = { text: string; counts: Partial<Record<"ok" | "late" | "paused" | "failing" | "empty" | "unknown", number>>; problems: Array<{ key: string; state: string; text: string }> };
+/** The always-live block (feed-live.ts): per warmed feed, the share of the last 24 hours within its cadence. */
+export type LiveBlockLite = { target: number; samples: number; level: string; worst: { key: string; share: number } | null; below: Array<{ key: string; share: number }>; text: string };
+export type FeedsBlock = { text: string; counts: Partial<Record<"ok" | "late" | "paused" | "failing" | "empty" | "unknown", number>>; problems: Array<{ key: string; state: string; text: string }>; live?: LiveBlockLite | null };
 export type HealthBody = { ok?: boolean; checks?: Array<{ id: string; ok: boolean; text: string }>; feeds?: FeedsBlock | null };
 export type ChipTone = "up" | "warn" | "down" | "muted";
 export type FeedChip = { tone: ChipTone; label: string; title: string; lines: Array<{ tone: ChipTone; text: string; /** The feed's key, for a feed line ("feed:coin-tape:ALGO"). */ key?: string }> };
@@ -29,6 +31,11 @@ export function feedChip(body: HealthBody | null | undefined): FeedChip {
   const lines: FeedChip["lines"] = [];
   for (const check of badChecks) lines.push({ tone: "down", text: check.text });
   for (const p of f?.problems ?? []) lines.push({ tone: p.state === "late" ? "warn" : "down", text: p.text, key: p.key });
+  // Feeds round 3: the always-live monitor names the worst warmed feed of the last 24 hours (the header's "worst one").
+  const live = f?.live ?? null;
+  const pctOf = (x: number) => `${(Math.floor(x * 1000) / 10).toFixed(1)}%`;
+  const under = live ? live.below.length : 0;
+  if (live?.worst) lines.push({ tone: live.worst.share < live.target ? "warn" : "up", text: `${live.worst.key}: within its cadence ${pctOf(live.worst.share)} of the last 24 hours (target ${pctOf(live.target)}); the worst warmed feed.`, key: live.worst.key });
   const sentence = f?.text ?? (f === null ? "The feed list was not part of this answer." : "");
   const broken = failing + empty;
   let tone: ChipTone;
@@ -42,6 +49,9 @@ export function feedChip(body: HealthBody | null | undefined): FeedChip {
   } else if (late) {
     tone = "warn";
     label = `${plural(late, "feed", "feeds")} late`;
+  } else if (under && live?.worst) {
+    tone = "warn";
+    label = `${plural(under, "feed", "feeds")} under ${pctOf(live.target)} live`;
   } else if (!f || total === 0) {
     tone = "muted";
     label = "Feeds –";

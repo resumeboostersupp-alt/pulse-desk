@@ -257,7 +257,11 @@ export async function runDailyHealth(sql: Sql, deps: Deps, now: Date = new Date(
 export async function loadDailyHealth(sql: Sql): Promise<{ health: StoredDaily | null; ageHours: number | null; log: DailyLogEntry[] }> {
   const h = await safe(() => kvGet<StoredDaily>(sql, DAILY_KEY), null);
   const l = await safe(() => kvGet<DailyLogEntry[]>(sql, DAILY_LOG_KEY), null);
-  return { health: h?.value ?? null, ageHours: h?.ageHours ?? null, log: Array.isArray(l?.value) ? l!.value : [] };
+  // The stored result re-read against today's accepted refusals (feeds round 3): no stale red for a refusal accepted since.
+  const { reconcileAccepted } = await import("./health-daily.ts");
+  const { PAUSE_KEYS } = await import("./source-watch.ts");
+  const health = h?.value && Array.isArray(h.value.items) ? reconcileAccepted(h.value, PAUSE_KEYS) : (h?.value ?? null);
+  return { health, ageHours: h?.ageHours ?? null, log: Array.isArray(l?.value) ? l!.value : [] };
 }
 
 /**

@@ -329,6 +329,30 @@ export function oddsApiKey(): string | null {
   return typeof k === "string" && k.trim() ? k.trim() : null;
 }
 
+/**
+ * The shared quota in the database (feeds round 3, ingest/quota.server.ts; owner D5/D7: kept in the DB, stop at 80%).
+ * The in-process caps above stay as the floor; the database adds the count across every instance and lane, and the
+ * provider's own report of its use. Without a database URL (tests, local runs) only the in-process caps apply.
+ */
+export type OddsQuotaGate = { take: (now: number) => Promise<boolean>; note: (used: number | null, remaining: number | null) => Promise<void> };
+const DB_GATE: OddsQuotaGate = {
+  take: async (now) => {
+    if (typeof process === "undefined" || !process.env?.DATABASE_URL) return true;
+    const [{ getSql }, { takeQuota }] = await Promise.all([import("../db.ts"), import("../ingest/quota.server.ts")]);
+    return (await takeQuota(await getSql(), "the-odds-api", now)).ok;
+  },
+  note: async (used, remaining) => {
+    if (typeof process === "undefined" || !process.env?.DATABASE_URL) return;
+    const [{ getSql }, { noteProviderQuota }] = await Promise.all([import("../db.ts"), import("../ingest/quota.server.ts")]);
+    await noteProviderQuota(await getSql(), "the-odds-api", { used, remaining });
+  },
+};
+let quotaGate: OddsQuotaGate = DB_GATE;
+/** For tests: replace the database gate (null restores it). */
+export function setOddsQuotaGate(g: OddsQuotaGate | null): void {
+  quotaGate = g ?? DB_GATE;
+}
+
 /** One sport's list, read at most once every six hours and only within the day's and month's allowance. Never throws. */
 export async function loadSport(route: Route, key: string, now: number): Promise<Kept | null> {
   const id = `${route.sport}|${route.region}`;
@@ -346,6 +370,7 @@ export async function loadSport(route: Route, key: string, now: number): Promise
   const running = inFlight.get(id);
   if (running) return running;
   const job = (async (): Promise<Kept | null> => {
+    if (!(await quotaGate.take(now).catch(() => true))) return kept ?? null;
     state.calls += 1;
     try {
       // The key goes in the header only; this address is never returned or logged.
@@ -356,6 +381,8 @@ export async function loadSport(route: Route, key: string, now: number): Promise
         return kept ?? null;
       }
       const remaining = Number(res.headers.get("x-requests-remaining"));
+      const usedNow = Number(res.headers.get("x-requests-used"));
+      await quotaGate.note(Number.isFinite(usedNow) && res.headers.get("x-requests-used") != null ? usedNow : null, Number.isFinite(remaining) && res.headers.get("x-requests-remaining") != null ? remaining : null).catch(() => undefined);
       if (res.headers.get("x-requests-remaining") != null && Number.isFinite(remaining) && remaining < RESERVE) state.outUntilMonth = month;
       if (res.status !== 200) return kept ?? null;
       const body = await res.json();

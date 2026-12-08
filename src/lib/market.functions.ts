@@ -310,10 +310,12 @@ async function kalshiGate(url: string): Promise<void> {
 async function getJson(url: string, ms = 12000): Promise<unknown> {
   // Kalshi requests take their turn in the site-wide queue and respect a refusal's cooling-off time.
   await kalshiGate(url);
-  const res = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
-    signal: AbortSignal.timeout(ms),
-  });
+  const headers = { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" };
+  // Coinbase Exchange takes its turn with every other Coinbase reader at its published pace (polite-fetch.ts
+  // HOST_MIN_GAP_MS, feeds round 3): the board's candle reads used to go out all at once beside the collector's.
+  const res = /(^|\.)coinbase\.com\//.test(new URL(url).host + "/")
+    ? await (await import("@/lib/polite-fetch")).politeFetch(url, { headers, timeoutMs: ms })
+    : await fetch(url, { headers, signal: AbortSignal.timeout(ms) });
   if ((res.status === 429 || res.status === 403) && url.includes("kalshi.com")) (await import("@/lib/bets-guard")).noteRefusal(new URL(url).host);
   if (!res.ok) throw new Error(`Upstream ${res.status}`);
   return res.json();

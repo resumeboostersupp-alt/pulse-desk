@@ -1,0 +1,29 @@
+// Quotas counted in the database for every instance and lane (backend plan phase 3, apiaudit OD1, owner D5/D7). Pure:
+// the limits and the rules; quota.server.ts keeps the counts in api_quota and api_quota_provider (migration 0052).
+//
+// A request is taken from the quota BEFORE it is made (an insert-or-increment that only succeeds under the cap), so two
+// instances can never both spend the last one. A provider that reports its own use (The Odds API's x-requests-used and
+// x-requests-remaining) is believed over our count: past STOP_SHARE of its limit, no keyed reader asks it again until
+// the period turns (owner D7: "stop at 80%").
+
+export type QuotaRule = { id: string; name: string; perDay?: number; perMonth?: number; providerLimit?: number };
+export const STOP_SHARE = 0.8;
+
+export const QUOTA_RULES: Readonly<Record<string, QuotaRule>> = {
+  "the-odds-api": { id: "the-odds-api", name: "The Odds API", perDay: 15, perMonth: 400, providerLimit: 500 },
+  "alpha-vantage": { id: "alpha-vantage", name: "Alpha Vantage", perDay: 20 },
+  gnews: { id: "gnews", name: "GNews", perDay: 80 },
+  "coingecko-demo": { id: "coingecko-demo", name: "CoinGecko demo key", perMonth: 8000 },
+};
+
+/** The UTC day and month a time falls in. */
+export const periods = (now: number) => ({ day: new Date(now).toISOString().slice(0, 10), month: new Date(now).toISOString().slice(0, 7) });
+
+/** Whether the provider's own report stops the readers: used at or past STOP_SHARE of its limit, this period. */
+export function providerStops(rule: QuotaRule, report: { used: number | null; limit: number | null; remaining: number | null; reportedAt: number } | null, now: number): boolean {
+  if (!report) return false;
+  if (periods(report.reportedAt).month !== periods(now).month) return false;
+  const limit = report.limit ?? rule.providerLimit ?? null;
+  const used = report.used ?? (limit != null && report.remaining != null ? limit - report.remaining : null);
+  return limit != null && used != null && used >= STOP_SHARE * limit;
+}

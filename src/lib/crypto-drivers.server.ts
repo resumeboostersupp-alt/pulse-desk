@@ -17,6 +17,7 @@
 // 'coin-drivers-day', kept 400 days) and the strip summary in kv 'coin-drivers-strip'; "grade coin drivers" grades
 // them from Coinbase hourly candles and keeps the tally in kv 'coin-drivers-forward-tally'.
 import type { Sql } from "./db.ts";
+import { SHARED_FETCH } from "./polite-fetch.ts";
 import { FeedRefused, loadFeed, makeGetter, safeFeed, type FeedDeps, type FeedView, type Getter } from "./feed-cache.server.ts";
 import { COINBASE_API, coinOf, fundingIntervalHours, fundingPer8h, lastDayTaker, oiChange, parseCoinbaseCandles, type Candle } from "./coin-flow.ts";
 import { BOARD_COIN_IDS } from "./market-lists.ts";
@@ -309,10 +310,24 @@ export async function loadDriverStrip(deps: FeedDeps = {}): Promise<{ day: strin
 
 // ------------------------------------------------------------------ the collector: one snapshot per coin and UTC day
 
-type Pause = Record<string, number>;
+/**
+ * The collector's refusal record per host. Feeds round 3 (2026-12-08): the record keeps the answer and the host's
+ * Retry-After, so a rate limit (429, or 418) pauses the host for its Retry-After, at least an hour (backend plan
+ * host_state rule), and only a refusal proper (403, 451, a challenge) for a day. Before this every refusal paused the
+ * host for a day, so one 429 from Coinbase's candles endpoint left 17 coins without a snapshot for the whole write
+ * window ("coin drivers day: paused: api.exchange.coinbase.com"). An older record (a bare time) still pauses a day.
+ */
+type PauseEntry = number | { at: number; status: number; until: number };
+type Pause = Record<string, PauseEntry>;
+/** When a refusal recorded at `at` with `status` (and the host's Retry-After) stops pausing the host. */
+export function pauseUntil(at: number, status: number, retryAfterMs: number | null): number {
+  const rateLimit = status === 429 || status === 418;
+  return rateLimit ? at + Math.max(HOUR, retryAfterMs ?? 0) : at + DAY;
+}
+const untilOf = (e: PauseEntry): number => (typeof e === "number" ? e + DAY : e.until);
 async function pausedHosts(sql: Sql, now: number): Promise<Pause> {
   const p = (await readJson<Pause>(sql, PAUSE_KEY).catch(() => null)) ?? {};
-  for (const [h, at] of Object.entries(p)) if (now - at >= DAY) delete p[h];
+  for (const [h, e] of Object.entries(p)) if (now >= untilOf(e)) delete p[h];
   return p;
 }
 async function savePause(sql: Sql, p: Pause) {
@@ -326,12 +341,16 @@ function guarded(sql: Sql, get: Getter, p: Pause, now: number): Getter {
       return await get(url, init);
     } catch (e) {
       if (e instanceof FeedRefused) {
-        p[host] = now;
+        p[host] = { at: now, status: e.status, until: pauseUntil(now, e.status, e.retryAfterMs) };
         await savePause(sql, p);
       }
       return null;
     }
   };
+}
+/** The pause note: each paused host with its answer and when it is asked again. */
+function pauseNote(p: Pause): string {
+  return Object.entries(p).map(([h, e]) => (typeof e === "number" ? h : `${h} (answer ${e.status}, asked again after ${new Date(e.until).toISOString().slice(11, 16)} UTC)`)).join(", ");
 }
 
 export type SnapshotRecord = {
@@ -367,7 +386,7 @@ export async function collectCoinDriversDay(sql: Sql, opts: { now?: number; fetc
   const have = await sql<{ subject: string }>`select subject from estimates where kind = ${D.RECORD_KIND} and slot = ${day}`;
   const todo = coins.filter((c) => !have.some((h) => h.subject === c));
   if (!todo.length) return `coin drivers day ${day}: already written`;
-  const fetchImpl = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  const fetchImpl = opts.fetch ?? (SHARED_FETCH as typeof fetch);
   const deps: FeedDeps = { sql, fetch: fetchImpl, now };
   const [fng, stables, macro] = await Promise.all([safeFeed(loadFngHistory(deps), "alternative.me"), safeFeed(loadStablesChart(deps), "DefiLlama"), safeFeed(loadMacroDaily(deps), "Yahoo")]);
   const market: D.Market = { fng: fng.data ?? [], stables: stables.data ?? [], dxy: macro.data?.dxy ?? [], tnx: macro.data?.tnx ?? [] };
@@ -414,8 +433,8 @@ export async function collectCoinDriversDay(sql: Sql, opts: { now?: number; fetc
   strip.at = new Date(now).toISOString();
   await sql`insert into kv (key, value, at) values (${STRIP_KEY}, ${JSON.stringify(strip)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`.catch(() => undefined);
   await sql`delete from estimates where kind = ${D.RECORD_KIND} and made_at < now() - make_interval(days => ${D.KEEP_DAYS})`.catch(() => undefined);
-  const paused = Object.keys(p);
-  return `coin drivers day ${day}: ${wrote} written, ${todo.length - wrote - skipped.length} left for the next pass${skipped.length ? `, nothing formed for ${skipped.join(", ")}` : ""}${paused.length ? `; paused: ${paused.join(", ")}` : ""}`;
+  const paused = Object.keys(p).length ? pauseNote(p) : "";
+  return `coin drivers day ${day}: ${wrote} written, ${todo.length - wrote - skipped.length} left for the next pass${skipped.length ? `, nothing formed for ${skipped.join(", ")}` : ""}${paused ? `; paused: ${paused}` : ""}`;
 }
 
 // ------------------------------------------------------------------ grading
@@ -450,7 +469,7 @@ export async function gradeCoinDrivers(sql: Sql, opts: { now?: number; fetch?: t
   let touched = 0;
   if (due.length) {
     const p = await pausedHosts(sql, now);
-    const get = guarded(sql, makeGetter(opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 8000, Date.now() + (opts.budgetMs ?? 20_000)), p, now);
+    const get = guarded(sql, makeGetter(opts.fetch ?? (SHARED_FETCH as typeof fetch), 8000, Date.now() + (opts.budgetMs ?? 20_000)), p, now);
     for (const r of due) {
       const rec = (typeof r.detail === "string" ? JSON.parse(r.detail) : r.detail) as SnapshotRecord;
       const prior = (r.outcome == null ? null : typeof r.outcome === "string" ? JSON.parse(r.outcome) : r.outcome) as DriversOutcome | null;

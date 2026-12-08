@@ -29,6 +29,8 @@ export const finishedUtcDay = (ms: number): string => new Date(ms - 86_400_000).
  * for it, `before` those written for the day before. Nothing written yet: every coin (`only` null). Some written: only
  * the coins that had levels the day before and have none today, so a coin the price source left without a close on
  * the first pass is written once its close appears (it used to wait a whole day: one written coin closed the day).
+ * Feeds round 3: `before` is the union of the last COIN_RETRY_DAYS days' coins, so a coin missed two days running is
+ * still retried (with only yesterday's, a coin skipped twice dropped out of the retry set for good).
  */
 export function coinsToWrite(today: readonly string[], before: readonly string[]): { want: boolean; only: Set<string> | null } {
   if (!today.length) return { want: true, only: null };
@@ -58,9 +60,22 @@ export function lastUsableBar(days: readonly string[], day: string, coin: boolea
  * day (right after 00:00 UTC Yahoo can carry the finished day's bar with no close and no bar for the new day yet).
  * Either way the coin waits for a later run; neither is a failed load.
  */
-export function coinGap(days: readonly string[], day: string): "no close" | "not yet" {
+export function coinGap(days: readonly string[], day: string, now?: number): "no close" | "not yet" {
+  // Feeds round 3 (2026-12-08): within COIN_CLOSE_GRACE_MS of the day's end the source may still be filling the close
+  // in (Yahoo carried a 2026-12-08 bar with 2026-12-07's close blank at 00:07 UTC): that is "not yet", and the coin is
+  // retried on the next run, not counted as skipped.
+  if (now != null && now - (Date.parse(`${day}T00:00:00Z`) + 86_400_000) < COIN_CLOSE_GRACE_MS) return "not yet";
   return days.some((d) => d > day) ? "no close" : "not yet";
 }
+
+/** A coin's finished UTC day is not read before this long after midnight UTC: the price source publishes the close then. */
+export const COIN_CLOSE_WAIT_MS = 30 * 60_000;
+/** Within this long after midnight UTC a blank close is "not yet" (retried), not "skipped". */
+export const COIN_CLOSE_GRACE_MS = 6 * 3_600_000;
+/** Whether the coins' finished-day closes may be read at `now` (after COIN_CLOSE_WAIT_MS past midnight UTC). */
+export const coinClosesReady = (now: number): boolean => now % 86_400_000 >= COIN_CLOSE_WAIT_MS;
+/** How many earlier UTC days' written coins the entries step retries a missing coin from (coinsToWrite's `before`). */
+export const COIN_RETRY_DAYS = 3;
 
 /**
  * The entries step's note (math audit 2026-12-08). Ten of the week's failed collector runs said only "entries 0":

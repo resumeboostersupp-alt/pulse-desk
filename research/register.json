@@ -3139,6 +3139,23 @@
       "kill": "If NO EDGE: the Explosive and Squeeze tabs add 'options already price these swings' beside the score.",
       "display": "None until judged. No orders, sizing or advice.",
       "barNote": "Registered 2026-12-08 by the edge-audit builder before any squeeze-v2-forward row was graded and before any implied-volatility ratio was computed for any scored stock."
+    },
+    {
+      "id": "2026-12-08-coverage-spike-forward",
+      "registered": "2026-12-08",
+      "planItem": "feeds3-brief.md, Catalyst detection from news: 'does a coverage spike predict a larger move (size, not direction) over 1-5 days'.",
+      "claim": "US stocks flagged as a news COVERAGE SPIKE by the collector's whole-universe scan (src/lib/coverage.ts COVERAGE_RULE as built 2026-12-08) move more in absolute terms over the next 1 and 5 sessions than the other companies judged the same day.",
+      "why": "Coverage bursts are known to come with larger moves either way. This asks whether the site's own count of its kept headlines, scanned for every tagged company each collector run (not only the stocks a page view reads), carries that information. Direction is reported, not judged.",
+      "data": "FORWARD from the 2026-12-08 UTC day. Collector step 'news coverage' (src/lib/coverage.server.ts) writes one estimates row per UTC day D (kind 'coverage-spike-day', subject 'all', slot D) at its first run at or after 21:00 UTC on D, never rewritten. COUNT: distinct news_items clusters per ticker tag (syndicated copies count once) by item time (published, else first seen). USUAL: the mean of the company's daily counts over the counted days of the 30 full UTC days before D (a counted day is one on which news_items kept any item at all; a company's missing count on a counted day is 0); SD the sample standard deviation with a floor of 1; at least 10 counted days. JUDGED: every company with at least one story in the 24 hours before the write. SPIKE: Z = (stories in the 24 hours before the write - usual) / max(SD, 1) >= 3 AND at least 3 stories.",
+      "procedure": "Entry: the close of the first US session that closes after the write. Outcomes |r1| and |r5|: the absolute return from the entry close to the close 1 and 5 sessions later, from the site's stored daily closes. Companies without both closes are left out and counted. Records written after a missed day are not back-filled.",
+      "test": "Two cells (h = 1, 5). PRIMARY per counted day (at least 3 flagged and at least 30 judged companies with both closes): mean |r_h| of flagged minus mean |r_h| of all judged. Newey-West (Bartlett, h lags) t over counted days.",
+      "passRule": "A cell PASSES when the mean is above 0 with t >= 2.0 AND both halves of counted days (split at the middle day) have means above 0, and the cell survives Benjamini-Hochberg at q = 0.10 (owner D2) taken together with 2026-12-07-attention-accel-forward's primary cell (three cells in the family). Judged once at 120 counted days, or on 2027-12-31 with fewer (TOO FEW TO TELL). Until then 'collecting'.",
+      "placebo": "200 draws, seed 20261208 (mulberry32): the spike flags shuffled among each day's judged companies; more than 10% of draws passing makes the cell VOID.",
+      "mustAlsoReport": "Days written, counted, missed; flagged companies per day; companies without closes; the mean signed r_h of flagged against all (reported, not judged); the overlap with 2026-12-07-attention-accel-forward's accelerating flags on the same days.",
+      "power": "A few flagged companies a day at most; days with fewer than 3 do not count, so 120 counted days may take most of 2027.",
+      "kill": "No change to COVERAGE_RULE, the count, the usual or the horizons on forward rows; any change is a new entry. A PASS is shown only as a tested association, never as a forecast.",
+      "display": "Stock page attention card: 'News coverage spike: N distinct stories in the last 24 hours against a usual X a day' with 'whether spikes come before larger moves is an open test'.",
+      "barNote": "Registered 2026-12-08 by the feeds3 builder before the step that writes the records had run anywhere and before any record or outcome existed. The grading step is not built yet; it reads the stored closes and is a later round's work. Related, not a duplicate: 2026-12-07-attention-accel-forward uses the per-stock 24-hour headline counts read on page views with Z >= 2 and a 5-day trend and only |r5|; this entry scans every tagged company each run, needs Z >= 3 and 3 stories, and adds |r1|. Both sit in one BH family."
     }
   ]
 }

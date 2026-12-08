@@ -6,7 +6,22 @@
 import { noteState } from "./collector-budget.ts";
 import { RUN_LIMIT_MIN, PRICE_LIMIT_MIN } from "./health.ts";
 import { lastClosedSession, previousSession, weekdaysBetween } from "./nyse-calendar.ts";
-import type { Pause, SourceWatch } from "./source-watch.ts";
+import { ACCEPTED_REFUSALS, ACCEPTED_REFUSED_HOSTS, type Pause, type SourceWatch } from "./source-watch.ts";
+
+/**
+ * Whether a stored refusal is one the site has since accepted for good (feeds round 3, 2026-12-08). The daily check
+ * reads the source watch's STORED verdict and pause list; a refusal accepted after they were stored (AAA, feeds round 2)
+ * kept the check red until the watch ran again. The check now re-reads the accepted list itself: an alarm or pause
+ * whose every connection or host is accepted is reported green, "accepted", with the reason.
+ */
+export function acceptedNow(item: { id?: string; key?: string; connections?: readonly string[]; hosts?: readonly string[] | null }): string | null {
+  if (item.id && ACCEPTED_REFUSALS[item.id]) return ACCEPTED_REFUSALS[item.id];
+  const conns = item.connections ?? [];
+  if (conns.length && conns.every((c) => ACCEPTED_REFUSALS[c])) return ACCEPTED_REFUSALS[conns[0]];
+  const hosts = item.hosts ?? [];
+  if (hosts.length && hosts.every((h) => ACCEPTED_REFUSED_HOSTS.has(h))) return `${hosts.join(", ")} refused this site for good; accepted and no longer asked.`;
+  return null;
+}
 import { priceAge, thinFxPair, type PriceKind } from "./feed-freshness.ts";
 import { judgeLatency, type LatencyRow } from "./latency.ts";
 import { judgeAudit, type PriceAudit } from "./price-audit.ts";
@@ -18,6 +33,28 @@ export type DailyItem = { id: string; group: ItemGroup; level: Level; text: stri
 export type DailyHealth = { at: string; level: Level; ok: boolean; counts: Record<Level, number>; items: DailyItem[] };
 /** One day's summary in the 90-day log: enough to see when an item first went red. */
 export type DailyLogEntry = { at: string; level: Level; red: string[]; amber: string[] };
+
+/**
+ * A stored daily result re-read against the accepted refusals as they are NOW (feeds round 3): a "pause-<key>" item
+ * whose refusal has since been accepted for good is shown green with the reason, and the overall level, ok and counts
+ * are worked out again. The stored check itself is not rewritten; the next daily run judges afresh.
+ */
+export function reconcileAccepted<T extends DailyHealth>(h: T, pauseConnections: Readonly<Record<string, { connections: readonly string[] }>>): T {
+  let changed = false;
+  const items = h.items.map((it) => {
+    if (it.level === "green" || !it.id.startsWith("pause-")) return it;
+    const key = it.id.slice("pause-".length);
+    const why = acceptedNow({ id: key, connections: pauseConnections[key]?.connections });
+    if (!why) return it;
+    changed = true;
+    return { ...it, level: "green" as Level, text: `${it.text} Since accepted for good, not an alarm: ${why}` };
+  });
+  if (!changed) return h;
+  const counts: Record<Level, number> = { green: 0, amber: 0, red: 0 };
+  for (const it of items) counts[it.level]++;
+  const level: Level = counts.red ? "red" : counts.amber ? "amber" : "green";
+  return { ...h, items, counts, level, ok: counts.red === 0 };
+}
 
 export const GROUP_TITLE: Record<ItemGroup, string> = {
   collector: "Collector",
@@ -356,12 +393,21 @@ export function judgeDaily(f: DailyFacts): DailyHealth {
   const wAge = num(src.watchAgeHours);
   if (!w) add("sources", "watch", "red", "No source watch verdict is stored.");
   else {
-    const alarms = Array.isArray(w.alarms) ? w.alarms : [];
-    add("sources", "watch", alarms.length ? "red" : "green", alarms.length ? `The source watch has ${plural(alarms.length, "alarm")}: ${alarms.map((a) => a.text).join(" ")}` : "The source watch has no alarm.");
+    const all = Array.isArray(w.alarms) ? w.alarms : [];
+    const pauseOf = (id: string) => (Array.isArray(src.pauses) ? src.pauses : []).find((p) => p.key === id);
+    const accepted = all.filter((a) => acceptedNow({ id: a.id, connections: pauseOf(a.id)?.connections, hosts: pauseOf(a.id)?.hosts }));
+    const alarms = all.filter((a) => !accepted.includes(a));
+    const acc = accepted.length ? ` ${plural(accepted.length, "stored alarm is", "stored alarms are")} now an accepted refusal (${accepted.map((a) => a.name).join(", ")}), not an alarm.` : "";
+    add("sources", "watch", alarms.length ? "red" : "green", alarms.length ? `The source watch has ${plural(alarms.length, "alarm")}: ${alarms.map((a) => a.text).join(" ")}${acc}` : `The source watch has no alarm.${acc}`);
   }
   if (w) add("sources", "watch-age", wAge == null || wAge > 26 ? "amber" : "green", `The source watch last ran ${ageText(wAge)} ago.`);
   for (const pz of Array.isArray(src.pauses) ? src.pauses : []) {
     if (!pz.active) continue;
+    const why = acceptedNow({ id: pz.key, connections: pz.connections, hosts: pz.hosts });
+    if (why) {
+      add("sources", `pause-${pz.key}`, "green", `${pz.source}: refused ${ageText(pz.hours)} ago; accepted for good, not asked again (${why})`);
+      continue;
+    }
     const level: Level = pz.rule === "manual" && !pz.until && pz.hours >= 24 ? "red" : "amber";
     add("sources", `pause-${pz.key}`, level, `${pz.source}: paused itself ${ageText(pz.hours)} ago (${pz.until ? `until ${pz.until.slice(0, 16).replace("T", " ")} UTC` : pz.rule === "manual" ? "until a person clears it" : "for a day"}).`);
   }

@@ -21,12 +21,25 @@ async function storedDatabase(sql: Awaited<ReturnType<typeof import("@/lib/db").
   }
 }
 
-/** Every kept feed's state against its own cadence: a sentence, the counts and the late, failing or empty ones. */
-async function feedCheck(sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>): Promise<{ text: string; counts: Record<string, number>; problems: Array<{ key: string; state: string; text: string }> } | null> {
+/**
+ * Every kept feed's state against its own cadence: a sentence, the WARMED feeds' counts (the header's figures), the late,
+ * failing or empty ones, the on-view feeds' counts, and the always-live block (feed-live.ts: per warmed feed, the share
+ * of the last 24 hours it was within its cadence; the worst one is named).
+ */
+async function feedCheck(sql: Awaited<ReturnType<typeof import("@/lib/db").getSql>>): Promise<{ text: string; counts: Record<string, number>; problems: Array<{ key: string; state: string; cls: string; text: string }>; onView: { total: number; failing: number; empty: number; paused: number }; unlisted: number; live: import("@/lib/feed-live").LiveBlock | null; monitors: { text: string; at: string | null; findings: Array<{ id: string; feed: string; kind: string; level: string; text: string }> } } | null> {
   try {
     const { FEED_ROWS_SQL, feedsSentence, judgeFeeds } = await import("@/lib/feed-cadence");
-    const v = judgeFeeds(await sql.query<{ key: string; value: unknown }>(FEED_ROWS_SQL), Date.now());
-    return { text: feedsSentence(v), counts: v.counts, problems: v.problems.map((p) => ({ key: p.key, state: p.state, text: p.text })) };
+    const { judgeLive, LIVE_KEY } = await import("@/lib/feed-live");
+    const now = Date.now();
+    const v = judgeFeeds(await sql.query<{ key: string; value: unknown }>(FEED_ROWS_SQL), now);
+    const [liveRow] = await sql<{ value: unknown }>`select value from kv where key = ${LIVE_KEY}`.catch(() => [] as Array<{ value: unknown }>);
+    const live = judgeLive(liveRow?.value ?? null, now);
+    // The per-feed data-quality monitors (feed-monitors.ts): amber findings only, never part of "ok".
+    const { loadFeedMonitors } = await import("@/lib/feed-monitors.server");
+    const { monitorsSentence } = await import("@/lib/feed-monitors");
+    const report = await loadFeedMonitors(sql).catch(() => null);
+    const monitors = { text: monitorsSentence(report), at: report?.at ?? null, findings: (report?.findings ?? []).filter((f) => f.level === "amber") };
+    return { text: `${feedsSentence(v)} ${live.text}`, counts: v.counts, problems: v.problems.map((p) => ({ key: p.key, state: p.state, cls: p.cls, text: p.text })), onView: v.onView, unlisted: v.unlisted, live, monitors };
   } catch {
     return null;
   }
@@ -36,6 +49,13 @@ export const Route = createFileRoute("/api/health")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        // Feeds round 3: one answer shape for the site's /api (api-http.ts): a meta block, an ETag, a plain error body,
+        // a checked query and a per-address allowance for callers outside the site.
+        const { apiJson, apiError, checkQuery, limitOutside } = await import("@/lib/api-http");
+        const limited = limitOutside(request, "/api/health");
+        if (limited) return limited;
+        const bad = checkQuery(new URL(request.url), { detail: { pattern: /^[01]$/, says: "1 (or 0)" } });
+        if (bad) return apiError("/api/health", 400, "bad_query", bad);
         try {
           const { getSql } = await import("@/lib/db");
           const { judgeHealth, BETS_LIMIT_MIN } = await import("@/lib/health");
@@ -100,9 +120,11 @@ export const Route = createFileRoute("/api/health")({
           // worst, never part of "ok".
           const jobs = detail ? await (await import("@/lib/jobs/jobs-health.server")).jobsBlock(sql).catch(() => null) : undefined;
           const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}) };
-          return Response.json(body, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
+          // As of: the newest of the collector's last run and the newest stored price the checks read.
+          const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
+          return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });
         } catch {
-          return Response.json({ ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, headers: { "cache-control": "no-store" } });
+          return apiJson(request, "/api/health", { ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, cache: "no-store", asOf: null, source: "the site's own database" });
         }
       },
     },

@@ -22,6 +22,14 @@ export const RETRY_STATUSES: ReadonlySet<number> = new Set([500, 502, 503, 504])
 export const HOST_HOLD_MS = 60 * 60_000;
 /** Hosts that may take two requests at once (everything else: one). */
 export const HOST_LANES: Readonly<Record<string, number>> = { "query1.finance.yahoo.com": 2, "query2.finance.yahoo.com": 2 };
+/**
+ * Least time between the starts of two requests to a host, from the host's own published limit (feeds round 3,
+ * 2026-12-08). Coinbase Exchange's public REST endpoints allow 10 requests a second per IP; the collector's lanes run in
+ * separate instances that can share an outgoing address, so each instance keeps to one request every 250 ms (4 a second)
+ * and three lanes together stay under the limit. A 429 from it (the "coin drivers day: paused: api.exchange.coinbase.com"
+ * note of 2026-12-08) is answered by pacing and by its Retry-After, never by switching host.
+ */
+export const HOST_MIN_GAP_MS: Readonly<Record<string, number>> = { "api.exchange.coinbase.com": 250 };
 /** No retry starts with less than this left before the deadline (after its wait). */
 export const RETRY_FLOOR_MS = 1500;
 
@@ -30,7 +38,7 @@ export type Validators = { etag?: string | null; lastModified?: string | null };
 export type PoliteOutcome<T> =
   | { kind: "ok"; status: 200 | 206; value: T; validators: Validators; tries: number }
   | { kind: "not-modified"; status: 304; tries: number }
-  | { kind: "refused"; status: number; host: string; challenge: boolean; tries: number }
+  | { kind: "refused"; status: number; host: string; challenge: boolean; tries: number; /** The host's Retry-After in ms, when it sent one. */ retryAfterMs?: number | null }
   | { kind: "failed"; status: number | null; reason: string; tries: number };
 
 export type PoliteInit = {
@@ -60,7 +68,7 @@ export type PoliteDeps = {
 };
 
 type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
-type HostState = { busy: number; waiting: Array<() => void>; heldUntil: number; heldStatus: number };
+type HostState = { busy: number; waiting: Array<() => void>; heldUntil: number; heldStatus: number; lastStart: number };
 
 /** Per fetch function, per host: its turns and its hold. Keyed by the function so tests never share a host's state. */
 const STATE = new WeakMap<object, Map<string, HostState>>();
@@ -69,7 +77,7 @@ function hostState(fetchFn: object, host: string): HostState {
   let byHost = STATE.get(fetchFn);
   if (!byHost) STATE.set(fetchFn, (byHost = new Map()));
   let s = byHost.get(host);
-  if (!s) byHost.set(host, (s = { busy: 0, waiting: [], heldUntil: 0, heldStatus: 0 }));
+  if (!s) byHost.set(host, (s = { busy: 0, waiting: [], heldUntil: 0, heldStatus: 0, lastStart: 0 }));
   return s;
 }
 
@@ -131,6 +139,15 @@ const drop = (res: Response) => {
 
 const isTimeout = (e: unknown) => e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError");
 
+/** A Retry-After header in ms (seconds, or an HTTP date), or null. Never negative; capped at a day. */
+export function retryAfterMs(value: string | null | undefined, now: number): number | null {
+  if (!value) return null;
+  const v = value.trim();
+  if (/^\d+$/.test(v)) return Math.min(86_400_000, Number(v) * 1000);
+  const at = Date.parse(v);
+  return Number.isFinite(at) ? Math.min(86_400_000, Math.max(0, at - now)) : null;
+}
+
 /** A Cloudflare (or similar) challenge page: a refusal whatever its status. */
 export const isChallenge = (res: Pick<Response, "headers">) => (res.headers.get("cf-mitigated") ?? "").toLowerCase() === "challenge";
 
@@ -162,6 +179,16 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
     const release = await takeTurn(s, HOST_LANES[host] ?? 1, init.deadline, clock);
     if (!release) return tries ? last : { kind: "failed", status: null, reason: "out of time waiting for its turn", tries };
     try {
+      // The host's published pace (HOST_MIN_GAP_MS): wait out the gap since the last start, inside the turn.
+      const gap = HOST_MIN_GAP_MS[host] ?? 0;
+      if (gap > 0) {
+        const wait = s.lastStart + gap - clock();
+        if (wait > 0) {
+          if (init.deadline - clock() <= wait) return { kind: "failed", status: null, reason: "out of time waiting for its turn", tries };
+          await sleep(wait);
+        }
+        s.lastStart = clock();
+      }
       const left = init.deadline - clock();
       if (left <= 0) return { kind: "failed", status: null, reason: "out of time", tries };
       tries++;
@@ -177,11 +204,12 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
       const challenge = isChallenge(res);
       if (challenge || REFUSAL_STATUSES.has(res.status)) {
         drop(res);
+        const after = retryAfterMs(res.headers.get("retry-after"), clock());
         if (holds) {
-          s.heldUntil = clock() + HOST_HOLD_MS;
+          s.heldUntil = clock() + Math.max(HOST_HOLD_MS, after ?? 0);
           s.heldStatus = res.status;
         }
-        return { kind: "refused", status: res.status, host, challenge, tries };
+        return { kind: "refused", status: res.status, host, challenge, tries, retryAfterMs: after };
       }
       if (res.status === 304) {
         drop(res);
@@ -247,7 +275,7 @@ export async function politeFetch(url: string, init: PoliteFetchInit = {}, deps:
   );
   if (out.kind === "ok") return new Response(out.value.body, { status: 200, headers: out.value.headers });
   if (out.kind === "not-modified") return new Response(null, { status: 304 });
-  if (out.kind === "refused") return new Response(null, { status: out.challenge ? 403 : out.status || 429, headers: out.challenge ? { "cf-mitigated": "challenge" } : {} });
+  if (out.kind === "refused") return new Response(null, { status: out.challenge ? 403 : out.status || 429, headers: out.challenge ? { "cf-mitigated": "challenge" } : out.retryAfterMs != null ? { "retry-after": String(Math.ceil(out.retryAfterMs / 1000)) } : {} });
   if (out.status != null && out.status !== 200) return new Response(null, { status: out.status });
   if (/timed out|out of time/.test(out.reason)) throw new DOMException(`${hostOf(url)} ${out.reason}`, "TimeoutError");
   throw new TypeError(`fetch failed: ${hostOf(url)} ${out.reason}`);

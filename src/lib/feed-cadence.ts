@@ -11,13 +11,33 @@
 //   empty    its last 3 or more reads answered with nothing (a feed that "works" but writes nothing)
 //   ok       none of these
 //   unknown  no cadence recorded yet (a copy written before 2026-12-08; the next read records it)
-// Feeds read only when a tab opens can be late simply because nobody opened the tab; the daily check's max-age rule
-// (FEED_MAX_AGE_HOURS in source-watch.ts) allows for that. This check is the stricter, cadence-based one.
+// Feeds round 3 (2026-12-08): every feed has a class and a cadence in feed-classes.ts. A WARMED feed (the collector keeps
+// it fresh) is judged by wall-clock age against its warmed cadence (its own, never under the collector's half-hour
+// beat), even when its kv copy carries no "every" yet, and a warmed feed with no copy at all is late ("never read").
+// An ON-VIEW feed (per symbol, or the page's own question) is judged "fresh when viewed": its reader reads through
+// whenever its copy is older than its cadence, so its age says nothing; it is listed only when its reads fail or come
+// back empty. RETIRED keys are not judged. The counts (and the header) cover warmed feeds only; on-view and unlisted
+// keys are counted beside them.
+
+import { FEED_RULES, ruleFor, warmedCadenceMs, type FeedClass } from "./feed-classes.ts";
 
 export type FeedRow = { key: string; value: unknown };
 export type FeedState = "ok" | "late" | "paused" | "failing" | "empty" | "unknown";
-export type FeedCheck = { key: string; state: FeedState; everyHours: number | null; ageHours: number | null; failures: number; emptyReads: number; text: string };
-export type FeedVerdict = { counts: Record<FeedState, number>; total: number; problems: FeedCheck[]; feeds: FeedCheck[] };
+/** "unlisted": a kept key no rule in feed-classes.ts names (an old copy, or a reader added without a rule). */
+export type FeedCls = FeedClass | "unlisted";
+export type FeedCheck = { key: string; state: FeedState; cls: FeedCls; everyHours: number | null; ageHours: number | null; /** The last good read (ISO), or null. */ readAt?: string | null; failures: number; emptyReads: number; text: string };
+export type FeedVerdict = {
+  /** Warmed feeds only: these are the header's figures. */
+  counts: Record<FeedState, number>;
+  total: number;
+  /** Warmed feeds that are late, failing or empty, and on-view feeds that are failing or empty. */
+  problems: FeedCheck[];
+  feeds: FeedCheck[];
+  /** On-view feeds (judged when viewed): how many, and how many fail or answer empty. */
+  onView: { total: number; failing: number; empty: number; paused: number };
+  /** Kept keys no rule names; never part of the header. */
+  unlisted: number;
+};
 
 /** Failed (or empty) reads in a row before a feed is listed. */
 export const STREAK = 3;
@@ -40,15 +60,25 @@ const span = (h: number) => (h < 1 ? `${Math.max(1, Math.round(h * 60))} minutes
 
 export function judgeFeed(row: FeedRow, now: number): FeedCheck {
   const v = asObject(row.value) ?? {};
+  const rule = ruleFor(row.key);
+  const cls: FeedCls = rule ? rule.cls : "unlisted";
   const at = num(v.at);
-  const every = num(v.every);
+  // A warmed feed is held to its warmed cadence; the others to the "every" their reader stored (or their rule's).
+  const every = rule?.cls === "warmed" ? warmedCadenceMs(rule) : (num(v.every) ?? rule?.everyMs ?? null);
   const pausedAt = num(v.pausedAt);
   const failures = num(v.failures) ?? 0;
   const emptyReads = num(v.emptyReads) ?? 0;
   const ageHours = at != null && at > 0 ? hours(now - at) : null;
   const everyHours = every != null && every > 0 ? hours(every) : null;
-  const base = { key: row.key, everyHours, ageHours, failures, emptyReads };
+  const base = { key: row.key, cls, everyHours, ageHours, readAt: at != null && at > 0 ? new Date(at).toISOString() : null, failures, emptyReads };
   if (pausedAt != null && now - pausedAt < DAY) return { ...base, state: "paused", text: `${row.key}: paused after a refusal ${span((now - pausedAt) / HOUR)} ago; asked again a day after it.` };
+  if (cls === "retired") return { ...base, state: "ok", text: `${row.key}: retired (${rule?.why ?? "no longer read"}).` };
+  if (cls === "on-view") {
+    // Fresh when viewed: the reader reads through on a view of a stale copy, so only failed or empty reads count.
+    if (failures >= STREAK) return { ...base, state: "failing", text: `${row.key}: its last ${failures} reads (on a page view) failed.` };
+    if (emptyReads >= STREAK) return { ...base, state: "empty", text: `${row.key}: its last ${emptyReads} reads (on a page view) answered with nothing.` };
+    return { ...base, state: "ok", text: `${row.key}: read when a page asks${ageHours != null ? `; last read ${span(ageHours)} ago` : ""}.` };
+  }
   if (every == null || every <= 0) return { ...base, state: "unknown", text: `${row.key}: no cadence recorded yet${ageHours != null ? `; last read ${span(ageHours)} ago` : ""}.` };
   if (at == null || at <= 0) return { ...base, state: failures >= STREAK ? "failing" : "late", text: `${row.key}: never read successfully${failures ? ` (${failures} failed reads in a row)` : ""}.` };
   if (now - at > 2 * every) return { ...base, state: "late", text: `${row.key}: last read ${span(ageHours!)} ago, past twice its ${span(everyHours!)} cadence${failures ? `; ${failures} failed reads since` : ""}.` };
@@ -62,20 +92,39 @@ export const SECTION_PREFIXES = ["activity-index:", "rates-extra:", "hazards:", 
 /** A kept feed copy: a "feed:" key, or a section store's key that is not one of its host pauses. */
 export const isFeedKey = (key: string) => key.startsWith("feed:") || (SECTION_PREFIXES.some((p) => key.startsWith(p)) && !key.includes(":pause:"));
 
-/** Every kept feed's state; problems are the late, failing and empty ones, the latest first. */
+/** The warmed feeds a rule names that have no kv copy at all: late, never read. */
+function missingWarmed(seen: ReadonlySet<string>): FeedCheck[] {
+  return FEED_RULES.filter((r) => r.cls === "warmed" && !r.prefix && !seen.has(r.key)).map((r) => ({ key: r.key, cls: "warmed" as const, state: "late" as const, everyHours: hours(warmedCadenceMs(r)), ageHours: null, failures: 0, emptyReads: 0, text: `${r.key}: never read yet; the collector's warm step reads it.` }));
+}
+
+/**
+ * Every kept feed's state. The counts are the WARMED feeds' (a warmed feed with no copy at all counts as late);
+ * problems are the warmed feeds that are late, failing or empty, then on-view feeds whose reads fail or come back empty,
+ * the latest first. Retired keys are left out; unlisted keys are counted only.
+ */
 export function judgeFeeds(rows: FeedRow[], now: number): FeedVerdict {
-  const feeds = rows.filter((r) => typeof r.key === "string" && isFeedKey(r.key)).map((r) => judgeFeed(r, now));
+  const kept = rows.filter((r) => typeof r.key === "string" && isFeedKey(r.key));
+  const judged = kept.map((r) => judgeFeed(r, now));
+  const feeds = [...judged.filter((f) => f.cls !== "retired"), ...missingWarmed(new Set(kept.map((r) => r.key)))];
   const counts: Record<FeedState, number> = { ok: 0, late: 0, paused: 0, failing: 0, empty: 0, unknown: 0 };
-  for (const f of feeds) counts[f.state]++;
-  const problems = feeds.filter((f) => f.state === "late" || f.state === "failing" || f.state === "empty").sort((a, b) => (b.ageHours ?? Infinity) / (b.everyHours ?? 1) - (a.ageHours ?? Infinity) / (a.everyHours ?? 1));
-  return { counts, total: feeds.length, problems, feeds };
+  const warmed = feeds.filter((f) => f.cls === "warmed");
+  for (const f of warmed) counts[f.state]++;
+  const onViewList = feeds.filter((f) => f.cls === "on-view");
+  const onView = { total: onViewList.length, failing: onViewList.filter((f) => f.state === "failing").length, empty: onViewList.filter((f) => f.state === "empty").length, paused: onViewList.filter((f) => f.state === "paused").length };
+  const ratio = (f: FeedCheck) => (f.ageHours ?? Infinity) / (f.everyHours ?? 1);
+  const bad = (f: FeedCheck) => f.state === "late" || f.state === "failing" || f.state === "empty";
+  const problems = [...warmed.filter(bad).sort((a, b) => ratio(b) - ratio(a)), ...onViewList.filter(bad).sort((a, b) => ratio(b) - ratio(a))];
+  return { counts, total: warmed.length, problems, feeds, onView, unlisted: feeds.filter((f) => f.cls === "unlisted").length };
 }
 
 /** One sentence for a health page. */
-export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total">): string {
+export function feedsSentence(v: Pick<FeedVerdict, "counts" | "total"> & Partial<Pick<FeedVerdict, "onView" | "unlisted">>): string {
   const c = v.counts;
   const parts = [`${c.ok} on time`, c.late ? `${c.late} late (past twice their cadence)` : null, c.failing ? `${c.failing} failing` : null, c.empty ? `${c.empty} answering with nothing` : null, c.paused ? `${c.paused} paused after a refusal` : null, c.unknown ? `${c.unknown} with no cadence recorded yet` : null].filter(Boolean);
-  return `Of ${v.total} kept feeds: ${parts.join(", ")}.`;
+  const ov = v.onView;
+  const onView = ov && ov.total ? ` Besides these, ${ov.total} feed${ov.total === 1 ? " is" : "s are"} read when a page asks (judged when viewed${ov.failing + ov.empty ? `: ${ov.failing + ov.empty} failing or empty` : ""}).` : "";
+  const unlisted = v.unlisted ? ` ${v.unlisted} kept cop${v.unlisted === 1 ? "y is" : "ies are"} not named by any reader rule.` : "";
+  return `Of ${v.total} feeds the collector keeps warm: ${parts.join(", ")}.${onView}${unlisted}`;
 }
 
 /** The kv read behind judgeFeeds: only the small fields, never the feeds' data. */

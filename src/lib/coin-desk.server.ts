@@ -13,6 +13,7 @@
 // estimates, kind 'coin-flow-hour' (register 2026-12-07-crypto-orderflow-forward), kept 400 days; graded from Coinbase
 // 5-minute candles; the tally is kept in kv 'coin-flow-forward-tally' so a page view never recomputes it.
 import type { Sql } from "./db.ts";
+import { SHARED_FETCH } from "./polite-fetch.ts";
 import { FeedRefused, loadFeed, makeGetter, safeFeed, type FeedDeps, type FeedView, type Getter } from "./feed-cache.server.ts";
 import { bookStats, cbUrls, coinOf, lastDayTaker, oiChange, okxUrls, parseCoinbaseBook, parseCoinbaseCandles, parseCoinbaseStats, parseCoinbaseTrades, parseOkxFunding, parseOkxOi, parseOkxTaker, tapeSample, hourClose, TOP_COINS, type BookStats, type TakerBar, type TapeSample } from "./coin-flow.ts";
 import { coinCatalysts, halvingCountdown, type CoinCatalyst } from "./coin-catalysts.ts";
@@ -221,7 +222,7 @@ export async function collectCoinFlowHour(sql: Sql, opts: { now?: number; fetch?
   const todo = TOP_COINS.filter((c) => !have.some((h) => h.subject === c));
   if (!todo.length) return `coin flow hour ${hour}: already written`;
   const p = await pausedHosts(sql, now);
-  const get = guarded(sql, makeGetter(opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 8000, Date.now() + (opts.budgetMs ?? 25_000)), p, now);
+  const get = guarded(sql, makeGetter(opts.fetch ?? (SHARED_FETCH as typeof fetch), 8000, Date.now() + (opts.budgetMs ?? 25_000)), p, now);
   const e = Date.parse(hour);
   let wrote = 0;
   const skipped: string[] = [];
@@ -260,7 +261,7 @@ export async function gradeCoinFlow(sql: Sql, opts: { now?: number; fetch?: type
   let graded = 0;
   if (due.length) {
     const p = await pausedHosts(sql, now);
-    const get = guarded(sql, makeGetter(opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a)), 8000, Date.now() + (opts.budgetMs ?? 20_000)), p, now);
+    const get = guarded(sql, makeGetter(opts.fetch ?? (SHARED_FETCH as typeof fetch), 8000, Date.now() + (opts.budgetMs ?? 20_000)), p, now);
     const byCoin = new Map<string, Array<{ id: number; rec: FlowRecord }>>();
     for (const r of due) {
       const rec = (typeof r.detail === "string" ? JSON.parse(r.detail) : r.detail) as FlowRecord;

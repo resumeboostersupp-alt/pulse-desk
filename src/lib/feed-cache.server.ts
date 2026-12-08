@@ -32,10 +32,13 @@ const DAY = 86400_000;
 export class FeedRefused extends Error {
   status: number;
   host: string;
-  constructor(status: number, host: string) {
+  /** The host's Retry-After in ms, when it sent one (feeds round 3). */
+  retryAfterMs: number | null;
+  constructor(status: number, host: string, retryAfterMs: number | null = null) {
     super(`refused ${status}`);
     this.status = status;
     this.host = host;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -131,7 +134,7 @@ export function makeGetter(fetchImpl: typeof fetch, defaultTimeout: number, dead
       async (res) => (init.as === "text" ? await res.text() : init.as === "bytes" ? new Uint8Array(await res.arrayBuffer()) : ((await res.json()) as unknown)),
       { clock, shareHolds: fetchImpl === GLOBAL_FETCH },
     );
-    if (out.kind === "refused") throw new FeedRefused(out.status, out.host);
+    if (out.kind === "refused") throw new FeedRefused(out.status, out.host, out.retryAfterMs ?? null);
     if (out.kind === "not-modified") throw new FeedNotModified();
     if (out.kind !== "ok") return null;
     if (conditional && (out.validators.etag || out.validators.lastModified)) book[url] = { etag: out.validators.etag ?? null, lastModified: out.validators.lastModified ?? null };

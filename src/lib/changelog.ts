@@ -9,6 +9,19 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Feeds kept warm by the collector, a live check on Sources, and news coverage spikes",
+    changes: [
+      { kind: "fix", text: "Sources and health: every feed now has a class. About 110 feeds (weather, storm and space-weather alerts, tides, rates, Treasury and fiscal figures, commodities, crypto open interest and others) are read by the collector every half hour when due, so they no longer go stale between page views. Feeds read only when a page asks (coin tapes and history) are judged when viewed, and the header counts the warmed feeds only." },
+      { kind: "feature", text: "Sources: a \"feeds always live\" panel shows, for each warmed feed, the share of the last 24 hours it was within its cadence (target 99%), and the header names the worst one." },
+      { kind: "feature", text: "Sources and /api/health: checks on the data itself: a feed whose answer changed shape, Treasury yields or the Kp index out of range, the Treasury 10-year against FRED's on the same day, Coinbase's Bitcoin price against Kraken's, and gaps, repeats and jumps in Deribit's and Bitfinex's open interest." },
+      { kind: "fix", text: "Coinbase: reads are paced to a quarter second apart and a refusal waits as long as Coinbase asks (its Retry-After), not a whole day. Coin closes are written from 00:30 UTC, and a coin whose close was not out yet is tried again on the next runs for up to 3 days instead of being skipped." },
+      { kind: "fix", text: "Daily check: a host refusal the site has accepted for good (such as AAA's gas prices) is no longer shown red from an older stored check." },
+      { kind: "feature", text: "Stock pages: the attention card says when a company's news coverage is well above its own usual: distinct stories in the last 24 hours (syndicated copies counted once) against its 30-day usual, with at least 3 stories needed. A fact about coverage, not a forecast; whether such spikes come before larger moves is a registered test that has not been judged." },
+      { kind: "data", text: "Our own API: /api/ lists the endpoints, /api/feeds lists every feed with its class, state, cadence, last read and source, and answers carry their as-of time and source, cache headers and plain error messages. Callers from outside the site are limited to 30 requests a minute." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Behind the scenes: the collector can now run in five lanes at once (built, switched off for now)",
     changes: [
       { kind: "feature", text: "The collector's 117 steps are split into five lanes (grading, stocks, feeds, bets and housekeeping), each its own server call with its own four and a half minutes, started together inside the same ten-minute database window. Grading goes first in every lane, so no grading step waits behind a download. No step's sources or rules changed. The lanes ship switched off: five lanes together would ask Yahoo from five places at once, so they wait for the shared quotes job, and the single collector runs as before." },

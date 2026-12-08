@@ -54,6 +54,8 @@ export type AttentionView = {
   readAt: string | null;
   /** The site's own count and lean of kept headlines (house-news.ts); no outside request. */
   house: HouseNews | null;
+  /** The news coverage engine's reading for this company (coverage.ts), when above its usual; store only. */
+  coverage: { at: string; spike: boolean; line: string } | null;
 };
 
 export const ATTENTION_PAUSE_KEY = "attention-pause";
@@ -97,7 +99,7 @@ export type AttentionDeps = {
 export async function loadAttention(symbolIn: string, nameIn: string, now: number = Date.now(), deps: AttentionDeps = {}): Promise<AttentionView> {
   const symbol = String(symbolIn ?? "").trim().toUpperCase();
   const name = String(nameIn ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
-  const view: AttentionView = { symbol, name, article: null, views: null, wikiNote: null, wikiPausedUntil: null, news: null, headlines: [], headlinesPending: false, newsNote: null, newsPausedUntil: null, readAt: null, house: null };
+  const view: AttentionView = { symbol, name, article: null, views: null, wikiNote: null, wikiPausedUntil: null, news: null, headlines: [], headlinesPending: false, newsNote: null, newsPausedUntil: null, readAt: null, house: null, coverage: null };
   if (!SYMBOL.test(symbol) || name.length < 2) return { ...view, wikiNote: "Not shown: this needs a company's symbol and name.", newsNote: "Not shown: this needs a company's symbol and name." };
   let sql: Sql | null = deps.sql ?? null;
   if (deps.sql === undefined) {
@@ -174,7 +176,17 @@ export async function loadAttention(symbolIn: string, nameIn: string, now: numbe
     }
   };
 
-  await Promise.all([wiki().catch(() => undefined), house()]);
+  const coverage = async () => {
+    try {
+      const [{ coverageFor }, { coverageLine }] = await Promise.all([import("./coverage.server.ts"), import("./coverage.ts")]);
+      const got = await coverageFor(db, `t:${symbol}`);
+      view.coverage = got ? { at: got.at, spike: got.c.spike, line: coverageLine(got.c) } : null;
+    } catch {
+      view.coverage = null;
+    }
+  };
+
+  await Promise.all([wiki().catch(() => undefined), house(), coverage()]);
   if (changed) await writeKv(db, key, stored).catch(() => undefined);
 
   // ---------------------------------------------------------------- the view

@@ -6,7 +6,10 @@ import { BUILD_ID } from "@/lib/build-id";
 export const Route = createFileRoute("/api/version")({
   server: {
     handlers: {
-      GET: () => Response.json({ build: BUILD_ID }, { headers: { "cache-control": "no-store" } }),
+      GET: async ({ request }) => {
+        const { apiJson, limitOutside } = await import("@/lib/api-http");
+        return limitOutside(request, "/api/version") ?? apiJson(request, "/api/version", { build: BUILD_ID }, { cache: "no-store", asOf: null, source: "this deployment" });
+      },
     },
   },
 });

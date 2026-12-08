@@ -181,6 +181,12 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "market wide feeds": { lane: "feeds", hosts: ["data.financialresearch.gov", "stats.bis.org", "www.financialresearch.gov"] },
   "nass quick stats": { lane: "feeds", hosts: ["quickstats.nass.usda.gov"] },
   "more keyless feeds": { lane: "feeds", hosts: ["api-pub.bitfinex.com", "api.coingecko.com", "api.collegefootballdata.com", "api.stlouisfed.org", "api.themoviedb.org", "crates.io", "data.cdc.gov", "noaa-nbm-grib2-pds.s3.amazonaws.com", "www.atlantafed.org", "www.deribit.com"] },
+  // Feeds round 3 (feed-warm.server.ts): each lane's warm step reads only that lane's warmed feeds (feed-classes.ts
+  // warmHosts); the news coverage step reads the store only.
+  "warm feeds": { lane: "feeds", hosts: ["api-pub.bitfinex.com", "api.alternative.me", "api.bls.gov", "api.coingecko.com", "api.coinpaprika.com", "api.collegefootballdata.com", "api.data.chicagofed.org", "api.eia.gov", "api.fda.gov", "api.fiscaldata.treasury.gov", "api.hyperliquid.xyz", "api.llama.fi", "api.riksbank.se", "api.stlouisfed.org", "api.themoviedb.org", "api.tidesandcurrents.noaa.gov", "api.usaspending.gov", "api.votehub.com", "api.weather.gov", "apps.bea.gov", "aviationweather.gov", "clinicaltrials.gov", "crates.io", "data.cdc.gov", "data.financialresearch.gov", "data.norges-bank.no", "data.snb.ch", "docs.house.gov", "earthquake.usgs.gov", "epoch.ai", "ftp.cpc.ncep.noaa.gov", "futures.kraken.com", "home.treasury.gov", "huggingface.co", "ir.eia.gov", "markets.newyorkfed.org", "mastodon.social", "mempool.space", "mpr.datamart.ams.usda.gov", "noaa-nbm-grib2-pds.s3.amazonaws.com", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "quickstats.nass.usda.gov", "raw.githubusercontent.com", "services.swpc.noaa.gov", "stablecoins.llama.fi", "stats.bis.org", "thedocs.worldbank.org", "ultrasound.money", "usda.library.cornell.edu", "usdmdataservices.unl.edu", "www.atlantafed.org", "www.census.gov", "www.cpc.ncep.noaa.gov", "www.dallasfed.org", "www.deribit.com", "www.fao.org", "www.federalreserve.gov", "www.fema.gov", "www.financialresearch.gov", "www.ncei.noaa.gov", "www.newyorkfed.org", "www.nhc.noaa.gov", "www.nohrsc.noaa.gov", "www.okx.com", "www.rba.gov.au", "www.sca.isr.umich.edu", "www.spc.noaa.gov", "www.tftc.io", "www.treasurydirect.gov", "www.worldbank.org"] },
+  "warm exchange feeds": { lane: "bets", hosts: ["clob.polymarket.com", "data-api.polymarket.com", "gamma-api.polymarket.com", "github.com"] },
+  "warm stock feeds": { lane: "stocks", hosts: ["api.finra.org", "esmis.nal.usda.gov", "www.census.gov", "www.nasdaqtrader.com"] },
+  "news coverage": { lane: "feeds", hosts: [] },
   "bets": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "api.fiscaldata.treasury.gov"] },
 };
 
@@ -188,38 +194,47 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
 export const EXCHANGE_HOSTS: readonly string[] = ["api.elections.kalshi.com", "gamma-api.polymarket.com", "clob.polymarket.com", "data-api.polymarket.com", "xtracker.polymarket.com"];
 
 /**
- * Hosts more than one lane reaches, each with its owner (the lane with the most direct readers) and why. 18 of the 27
+ * Hosts more than one lane reaches, each with its owner (the lane with the most direct readers) and why. Of the first 27, 18
  * are reached by a second lane only through the bets lane's question answers, which read a host only when a question
  * names its subject. Making every host single-lane needs those readers to read stored copies (backend plan phase 3),
  * which would change the steps' inputs, so it is an owner decision (D11 in the phase-1 report), not done here.
  */
 export const SHARED_HOSTS: Readonly<Record<string, { owner: Lane; lanes: readonly Lane[]; why: string }>> = {
   "api.alternative.me": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.bls.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
   "api.coingecko.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.eia.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
   "api.exchange.coinbase.com": { owner: "feeds", lanes: ["bets", "feeds", "grade", "house"], why: "read directly by grade (2 steps), house (2 steps); reached by the bets lane's question answers" },
-  "api.fiscaldata.treasury.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "read directly by bets (1 step)" },
+  "api.fiscaldata.treasury.gov": { owner: "stocks", lanes: ["bets", "feeds", "stocks"], why: "read directly by bets (1 step); read by feeds' warm step (feeds round 3)" },
   "api.govinfo.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.hyperliquid.xyz": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
   "api.nasdaq.com": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
   "api.stlouisfed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.votehub.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
+  "api.weather.gov": { owner: "bets", lanes: ["bets", "feeds"], why: "read directly by bets (2 weather forward steps); read by feeds' warm step (feeds round 3)" },
   "api.worldbank.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
-  "apps.bea.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "apps.bea.gov": { owner: "stocks", lanes: ["bets", "feeds", "stocks"], why: "reached by the bets lane's question answers; read by feeds' warm step (feeds round 3)" },
   "cdn.cboe.com": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
   "data-api.ecb.europa.eu": { owner: "house", lanes: ["bets", "house"], why: "reached by the bets lane's question answers" },
   "data.alpaca.markets": { owner: "stocks", lanes: ["house", "stocks"], why: "read directly by house (1 step)" },
   "data.cdc.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "earthquake.usgs.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
   "efts.sec.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "futures.kraken.com": { owner: "stocks", lanes: ["feeds", "stocks"], why: "read directly by stocks (explosive forward); read by feeds' warm step (feeds round 3)" },
   "home.treasury.gov": { owner: "feeds", lanes: ["bets", "feeds", "grade"], why: "read directly by grade (1 step); reached by the bets lane's question answers" },
+  "huggingface.co": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
   "markets.newyorkfed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
   "publicreporting.cftc.gov": { owner: "feeds", lanes: ["feeds", "grade"], why: "read directly by grade (1 step)" },
   "query1.finance.yahoo.com": { owner: "stocks", lanes: ["bets", "feeds", "grade", "house", "stocks"], why: "read directly by feeds (5 steps), grade (18 steps), house (2 steps); reached by the bets lane's question answers" },
-  "raw.githubusercontent.com": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "raw.githubusercontent.com": { owner: "stocks", lanes: ["bets", "feeds", "stocks"], why: "reached by the bets lane's question answers; read by feeds' warm step (feeds round 3)" },
   "www.atlantafed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
-  "www.census.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "www.census.gov": { owner: "stocks", lanes: ["bets", "feeds", "stocks"], why: "reached by the bets lane's question answers; read by feeds' warm step (feeds round 3)" },
   "www.deribit.com": { owner: "feeds", lanes: ["bets", "feeds", "stocks"], why: "read directly by stocks (1 step); reached by the bets lane's question answers" },
   "www.eia.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
   "www.fda.gov": { owner: "feeds", lanes: ["feeds", "stocks"], why: "read directly by stocks (1 step)" },
   "www.federalreserve.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read directly by bets (1 step)" },
   "www.newyorkfed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "www.nhc.noaa.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read by feeds' warm step (feeds round 3); reached by the bets lane's question answers" },
   "www.okx.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
 };
 

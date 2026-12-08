@@ -11,7 +11,7 @@ import * as LIMITS from "@/lib/function-limits";
 import { estimateBtc } from "@/lib/btc-estimate";
 import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, creditDistributions, mark, openAccount, rebalance, type Account, type DayMove, type Distribution } from "@/lib/challenge";
 import { isMarketOpen, isSession, lastClosedSession } from "@/lib/nyse-calendar";
-import { afterClose as afterCloseAt, coinGap, coinsToWrite, entriesNote, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
+import { afterClose as afterCloseAt, coinClosesReady, coinGap, COIN_RETRY_DAYS, coinsToWrite, entriesNote, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
 import { collectorDeadline, planStep, quarterHour, runState, stepDeadline, stepOrder, timedNote } from "@/lib/collector-budget";
 import { claimRun, finishRun, holderName } from "@/lib/run-lock";
 import { windowStart } from "@/lib/retention";
@@ -232,13 +232,15 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
   const [seen] = await sql<{ others: number }>`
     select count(*)::int as others from estimates where kind = 'exit' and detail->>'kind' <> 'crypto' and slot like ${`${day}|%`}`;
   // Coins are judged one by one (coinsToWrite): one coin written used to close the day for the rest.
-  const prevCoinDay = finishedUtcDay(now.getTime() - 86_400_000);
+  // Feeds round 3: a missing coin is retried from the last COIN_RETRY_DAYS days' coins, and no coin is read before the
+  // price source has published the finished day's close (COIN_CLOSE_WAIT_MS after midnight UTC).
+  const prevCoinDays = Array.from({ length: COIN_RETRY_DAYS }, (_, k) => finishedUtcDay(now.getTime() - (k + 1) * 86_400_000));
   const coinRows = await sql<{ subject: string; d: string }>`
     select distinct subject, split_part(slot, '|', 1) as d from estimates
-    where kind = 'exit' and detail->>'kind' = 'crypto' and (slot like ${`${coinDay}|%`} or slot like ${`${prevCoinDay}|%`})`;
-  const coins = coinsToWrite(coinRows.filter((r) => r.d === coinDay).map((r) => r.subject), coinRows.filter((r) => r.d === prevCoinDay).map((r) => r.subject));
+    where kind = 'exit' and detail->>'kind' = 'crypto' and split_part(slot, '|', 1) = any(${[coinDay, ...prevCoinDays]}::text[])`;
+  const coins = coinsToWrite(coinRows.filter((r) => r.d === coinDay).map((r) => r.subject), coinRows.filter((r) => prevCoinDays.includes(r.d)).map((r) => r.subject));
   const wantOthers = equitiesOpen && isSession(day) && !Number(seen?.others);
-  const wantCoins = coins.want;
+  const wantCoins = coins.want && coinClosesReady(now.getTime());
   if (!wantOthers && !wantCoins) return equitiesOpen ? "entries done for this session" : "entries wait for the close";
   const quotes = (await scoredBoardQuotes()).filter((q) => q.feed && (q.kind === "crypto" ? wantCoins && (!coins.only || coins.only.has(q.feed)) : wantOthers));
   const history = await recentRanges(quotes.map((q) => q.feed!));
@@ -262,7 +264,7 @@ async function collectEntries(sql: Sql, force: boolean): Promise<string> {
       const end = lastUsableBar(got.days, rowDay, coin);
       series = end >= 0 ? got.bars.slice(0, end + 1) : undefined;
       if (coin && end < 0) {
-        if (coinGap(got.days, rowDay) === "no close") noCloseCoins++;
+        if (coinGap(got.days, rowDay, now.getTime()) === "no close") noCloseCoins++;
         else notYetCoins++;
       }
     }
@@ -1296,6 +1298,16 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // Sources round 3 (sources3.server.ts, 2026-12-08): Deribit and Bitfinex open interest, CDC NHSN, BLS dates from FRED,
     // the Atlanta Fed tracker, NBM station text, crates.io, CoinGecko community, and TMDB/CFBD warm-ups, each when due.
     "more keyless feeds": async (until) => (await import("@/lib/sources3.server")).warmSources3(until),
+    // Feeds round 3 (feed-warm.server.ts, 2026-12-08, "feeds always live"): every WARMED feed of feed-classes.ts read
+    // here when its kept copy is due (weather, NWS, METAR, climate reports, hazards, tides, rates, fiscal, crypto
+    // structure, context feeds), most overdue first, each job only when its whole budget fits; one step per lane, as
+    // each lane owns its hosts. The feeds step ends with the half-hourly always-live sample (feed-live.ts).
+    "warm feeds": async (until) => (await import("@/lib/feed-warm.server")).warmFeeds(sql, "feeds", until),
+    "warm exchange feeds": async (until) => (await import("@/lib/feed-warm.server")).warmFeeds(sql, "bets", until),
+    "warm stock feeds": async (until) => (await import("@/lib/feed-warm.server")).warmFeeds(sql, "stocks", until),
+    // The news coverage engine (coverage.ts): distinct stories per company, coin, sector and topic against their own
+    // 30-day usual, from the kept headlines only (no outside request); after 21:00 UTC also the day's forward record.
+    "news coverage": async () => (await import("@/lib/coverage.server")).collectCoverage(sql),
   };
   // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
   // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written

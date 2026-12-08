@@ -9,6 +9,7 @@ import { countsSentence } from "@/lib/source-watch";
 import { loadSourceWatchView, type SourceWatch } from "@/lib/model.functions";
 import { Fold } from "@/components/ui/fold";
 import { CoverageCard } from "@/components/coverage";
+import { FeedsLiveBlock } from "@/components/feeds-live";
 
 /**
  * The source watch's last stored verdict, whole: whether anything needs a person, the counts, every alarm, everything
@@ -118,6 +119,8 @@ export function SourcesPage() {
       <div id="source-watch" className="scroll-mt-28">
         <SourceWatchBlock />
       </div>
+
+      <FeedsLiveBlock />
 
       <DataQualityBlock />
 

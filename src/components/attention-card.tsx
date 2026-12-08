@@ -109,6 +109,11 @@ export function AttentionCard({ symbol, name }: { symbol: string; name: string }
           <div className="mt-4 border-t border-border pt-3">
             <h3 className="text-sm font-medium">News count and lean (the site's own count)</h3>
             {view.newsNote && <p className="mt-1 text-xs text-muted">{view.newsNote}</p>}
+            {view.coverage && (
+              <p className={`mt-1 text-xs ${view.coverage.spike ? "font-medium" : "text-muted"}`}>
+                {view.coverage.line} Counted {when(view.coverage.at)}.
+              </p>
+            )}
             {h && (
               <>
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">

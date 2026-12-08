@@ -29,9 +29,12 @@ test("feed cadence: late is past twice the feed's own refresh time; paused, fail
   assert.equal(judgeFeed(row("feed:g", { every: H, failures: 5 }), NOW).state, "failing");
   assert.equal(judgeFeed({ key: "feed:h", value: JSON.stringify({ at: NOW - 10 * H, every: H }) }, NOW).state, "late", "a JSON string value is read too");
   const v = judgeFeeds([row("feed:a", { at: NOW - 3 * H, every: 2 * H }), row("feed:b", { at: NOW - 5 * H, every: 2 * H }), row("feed:z", { at: NOW - 30 * H, every: 2 * H }), row("other:x", { at: 0 }), row("hazards:pause:x.gov", { at: 1 })], NOW);
-  assert.equal(v.total, 3, "only kept feed copies: no other keys, no host pauses");
-  assert.deepEqual(v.problems.map((p) => p.key), ["feed:z", "feed:b"], "the latest (by multiples of cadence) first");
-  assert.equal(feedsSentence(v), "Of 3 kept feeds: 1 on time, 2 late (past twice their cadence).");
+  // Feeds round 3 (2026-12-08): the counts cover the WARMED feeds of feed-classes.ts only; a copy no reader rule names
+  // is counted apart, and a warmed feed with no copy at all is late ("never read yet").
+  assert.equal(v.unlisted, 3, "only kept feed copies: no other keys, no host pauses");
+  assert.ok(v.total > 50 && v.counts.late === v.total, "every warmed feed without a copy is late");
+  assert.ok(!v.problems.some((p) => /^feed:[abz]$/.test(p.key)), "unlisted copies are not in the warmed problems");
+  assert.match(feedsSentence(v), /^Of \d+ feeds the collector keeps warm: 0 on time, \d+ late \(past twice their cadence\)\. 3 kept copies are not named by any reader rule\.$/);
 });
 
 test("collector week: starved runs, killed runs and step times are read from the notes", () => {
