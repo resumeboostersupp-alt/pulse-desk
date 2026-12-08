@@ -11,6 +11,8 @@ import { moversSince } from "@/lib/proof-tabs";
 import { wordIs } from "@/lib/verdict-words";
 import { StockFactsFor } from "@/components/stock-facts";
 import { fmtSignedPct } from "@/components/ui/format";
+import { picksEngineHarness } from "@/lib/picks-models-results";
+import { verdictOf } from "@/lib/picks-models";
 
 /** Matches the shape of LivePrice in use-live-prices.ts: asOf may be unknown. */
 export type LivePrices = Record<string, { price: number; asOf: number | null; /** False when the quote is a last print: market closed, or delayed. */ live?: boolean }>;
@@ -113,6 +115,19 @@ function PaperBox({ paper, live }: { paper: PaperAccount; live?: LivePrices }) {
         Fake dollars only: nothing is bought or sold anywhere, and {dollars(paper.costPaid)} of pretend cost has been taken off so far. Each month-end balance is fixed before the next month's prices exist. Prices do not fold in dividends, on either side. One month, or a few, says nothing about whether the rule works; its history test did not pass.
       </p>
     </section>
+  );
+}
+
+/** The shared harness's after-cost record of the site's learned picks score (research/models4-design.md section 6), read from the stored file. */
+function HarnessRecord() {
+  const r = picksEngineHarness;
+  const v = verdictOf(r);
+  const e = r.excess;
+  if (!v || !e || e.mean == null) return null;
+  return (
+    <p className="mt-2 text-xs text-muted">
+      For comparison, the site's learned picks score (a different ranking from this rule) was re-tested through the shared test harness after a {(r.cost * 100).toFixed(1)}% round-trip cost: its {r.months}-month record was {e.mean >= 0 ? "ahead of" : "behind"} the average stock by {Math.abs(e.mean * 100).toFixed(2)}% a month (t {e.t == null ? "–" : e.t.toFixed(2)}, 2 needed), so it {v === "passed" ? "passed" : v === "void" ? "decided nothing" : "did not pass"}. Neither is advice.
+    </p>
   );
 }
 
@@ -485,6 +500,7 @@ export function ModelPortfolio({ live }: { live?: LivePrices }) {
             />
           );
         })()}
+        <HarnessRecord />
         <Fold summary="How this works" hint="the rule, how long holdings stay, limits" className="mt-3" inset>
         <p className="text-sm text-muted">
           One fixed rule, written down before it was run. At each month-end it ranks every stock in the site's list (US stocks worth $1 billion or more) by its gain over the twelve months ending a month earlier, and holds {MODEL_RULE.slots} of them in equal amounts, at most {MODEL_RULE.maxPerSector} from one sector.

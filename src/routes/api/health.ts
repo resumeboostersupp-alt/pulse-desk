@@ -119,7 +119,16 @@ export const Route = createFileRoute("/api/health")({
           // steps, lease state, the shadow week's grading comparison and host_state's paused hosts. Detail only, amber at
           // worst, never part of "ok".
           const jobs = detail ? await (await import("@/lib/jobs/jobs-health.server")).jobsBlock(sql).catch(() => null) : undefined;
-          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}) };
+          // The point-in-time feature store's coverage (models4, migration 0068): rows, periods, revisions and last
+          // known time per series, each feature's span, and any feature row dated before its input was known (none
+          // expected). Detail only, never part of "ok"; null until the migration is applied.
+          const featureStore = detail
+            ? await (async () => {
+                const m = await import("@/lib/store/pit.server");
+                return { ...(await m.storeCoverage(sql)), lookAhead: await m.lookAheadRows(sql, 5) };
+              })().catch(() => null)
+            : undefined;
+          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}), ...(featureStore !== undefined ? { featureStore } : {}) };
           // As of: the newest of the collector's last run and the newest stored price the checks read.
           const asOf = [run?.age, price?.age].filter((a): a is number => a != null).map((a) => new Date(now.getTime() - Number(a) * 60_000).toISOString()).sort().pop() ?? null;
           return apiJson(request, "/api/health", body, { status: ok ? 200 : 503, cache: "no-store", asOf, source: "the site's own database (collector runs, prices, scans, bets, kept feeds)" });

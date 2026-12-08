@@ -1309,6 +1309,10 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // and the BIS policy rates, each read only when its kept copy is due (12 or 24 hours), at most 5 requests a day; a
     // page view reads the kept copies only. Skipped when under 22 s are left, so it never starves the steps before it.
     "market wide feeds": async (until) => (until - Date.now() < 22_000 ? "market wide feeds skipped: out of time" : (await import("@/lib/market-wide.server")).collectMarketWide(Date.now(), { budgetMs: Math.min(20_000, until - Date.now() - 2_000) })),
+    // The point-in-time feature store (store/collect.server.ts, models4 2026-12-08): copies the kept OFR, BIS, CFTC and
+    // CoinGecko readings into observations (vintages, never overwritten), reads its own fund, coin and funding closes at
+    // most once a day (7 requests), and writes the day's features for the signals family (sig-02/03/04/15/17/19/21/25).
+    "feature store": async (until) => (until - Date.now() < 12_000 ? "feature store skipped: out of time" : (await import("@/lib/store/collect.server")).collectFeatureStore(sql, { budgetMs: Math.min(25_000, until - Date.now() - 3_000) })),
     // USDA NASS Quick Stats (nass-quickstats.server.ts, feeds round 2 2026-12-08): farm prices received, grain stocks and
     // herd counts with the owner's key, each read only when due (24 or 72 hours), about 9 requests a day; no key, no
     // request. A page view reads the kept copies only. Skipped when under 22 s are left.

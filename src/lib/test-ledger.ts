@@ -1096,24 +1096,24 @@ export const LEDGER: Record<string, LedgerSource> = {
   // before any of their data was read; judged together under Benjamini-Hochberg at q = 0.10 (owner D2). None scored yet.
   "2026-12-08-sig-01-weather-prob-vs-price": { ...notYetRun("2026-12-08-sig-01-weather-prob-vs-price"), name: "Whether a corrected weather forecast's bucket chances beat the Kalshi price on daily high temperatures" },
   "2026-12-08-sig-02-industry-momentum": familyResult("2026-12-08-sig-02-industry-momentum", "sig02Results", "Whether the industries that rose most over the past year beat the average industry next month"),
-  "2026-12-08-sig-03-coin-xs-momentum": { ...notYetRun("2026-12-08-sig-03-coin-xs-momentum"), name: "Whether the coins that rose most recently beat the average coin next week" },
-  "2026-12-08-sig-04-crypto-carry-crash": { ...notYetRun("2026-12-08-sig-04-crypto-carry-crash"), name: "Whether very high perpetual funding warns of a 15% fall in Bitcoin or Ether" },
+  "2026-12-08-sig-03-coin-xs-momentum": models4Signal("sig-03", "Whether the coins that rose most recently beat the average coin next week"),
+  "2026-12-08-sig-04-crypto-carry-crash": models4Signal("sig-04", "Whether very high perpetual funding warns of a 15% fall in Bitcoin or Ether"),
   "2026-12-08-sig-05-sportsbook-consensus-vs-exchange": { ...notYetRun("2026-12-08-sig-05-sportsbook-consensus-vs-exchange"), name: "Whether the sportsbooks' fair chance beats the exchange price on the same game" },
   "2026-12-08-sig-06-iv-spread": { ...notYetRun("2026-12-08-sig-06-iv-spread"), name: "Whether stocks whose call options are dear against their puts beat those where puts are dear" },
   "2026-12-08-sig-08-longshot-by-category-horizon": { ...notYetRun("2026-12-08-sig-08-longshot-by-category-horizon"), name: "Whether correcting Kalshi prices for long-shot bias, by category and horizon, beats the raw price" },
-  "2026-12-08-sig-09-pre2001-osap-composite": { ...notYetRun("2026-12-08-sig-09-pre2001-osap-composite"), name: "Whether a composite of stock factors that held before 2001 still beats the market after" },
+  "2026-12-08-sig-09-pre2001-osap-composite": models4Signal("sig-09", "Whether a composite of stock factors that held before 2001 still beats the market after"),
   "2026-12-08-sig-11-opportunistic-insider-buys": { ...notYetRun("2026-12-08-sig-11-opportunistic-insider-buys"), name: "Whether insiders' out-of-routine buys are followed by higher returns" },
   "2026-12-08-sig-13-weather-intraday-observed": { ...notYetRun("2026-12-08-sig-13-weather-intraday-observed"), name: "Whether the day's observed temperatures so far beat the Kalshi price late in the day" },
   "2026-12-08-sig-15-vol-managed-exposure": familyResult("2026-12-08-sig-15-vol-managed-exposure", "sig15Results", "Whether holding less stock when recent swings are high gives a better return for the risk"),
   "2026-12-08-sig-16-implied-borrow": { ...notYetRun("2026-12-08-sig-16-implied-borrow"), name: "Whether stocks that options say are costly to borrow do worse" },
-  "2026-12-08-sig-17-fx-carry": { ...notYetRun("2026-12-08-sig-17-fx-carry"), name: "Whether high-interest currencies beat low-interest ones after costs" },
+  "2026-12-08-sig-17-fx-carry": models4Signal("sig-17", "Whether high-interest currencies beat low-interest ones after costs"),
   "2026-12-08-sig-18-commodity-basis": { ...notYetRun("2026-12-08-sig-18-commodity-basis"), name: "Whether commodities whose futures curve slopes down beat those whose curve slopes up" },
-  "2026-12-08-sig-19-cot-hedging-pressure": { ...notYetRun("2026-12-08-sig-19-cot-hedging-pressure"), name: "Whether heavy producer hedging in the CFTC report says which way a future goes" },
+  "2026-12-08-sig-19-cot-hedging-pressure": models4Signal("sig-19", "Whether heavy producer hedging in the CFTC report says which way a future goes"),
   "2026-12-08-sig-20-fed-futures-vs-kalshi": { ...notYetRun("2026-12-08-sig-20-fed-futures-vs-kalshi"), name: "Whether Fed funds futures beat Kalshi's price on the Fed's decision" },
   "2026-12-08-sig-21-stress-conditioned-ranges": { ...notYetRun("2026-12-08-sig-21-stress-conditioned-ranges"), name: "Whether widening the site's weekly price ranges on stressful days keeps them right as often as they say" },
   "2026-12-08-sig-22-cpi-nowcast-vs-kalshi": { ...notYetRun("2026-12-08-sig-22-cpi-nowcast-vs-kalshi"), name: "Whether the Cleveland Fed's inflation nowcast beats Kalshi's price on the CPI print" },
   "2026-12-08-sig-23-crypto-threshold-options-implied": { ...notYetRun("2026-12-08-sig-23-crypto-threshold-options-implied"), name: "Whether coin options' chances beat Kalshi and Polymarket on coin price questions" },
-  "2026-12-08-sig-25-country-etf-value-momentum": { ...notYetRun("2026-12-08-sig-25-country-etf-value-momentum"), name: "Whether cheap, rising country funds beat the average country fund" },
+  "2026-12-08-sig-25-country-etf-value-momentum": models4Signal("sig-25", "Whether cheap, rising country funds beat the average country fund"),
   // Squeeze-v3 (signals2 builder, research/squeeze3-design.md): which way a big mover goes, registered before any fit.
   "2026-12-08-squeeze-v3-direction-history": {
     file: "src/lib/squeeze-v3-results.ts",
@@ -1131,6 +1131,9 @@ export const LEDGER: Record<string, LedgerSource> = {
       ], words(r.headline, r.answer));
     },
   },
+  // Models4 (research/models4-design.md): its own two history tests, registered before any fit.
+  "2026-12-08-m4-vol-forecast-history": models4Test("vol", "Whether boosted trees on top of the standard volatility model forecast the next month's swing size better"),
+  "2026-12-08-m4-direction-once-history": models4Test("dir", "Whether a simple learned model tells next week's direction for SPY well enough to beat holding it after costs"),
   "2026-12-08-squeeze-v3-forward": { file: null, exportName: null, fields: [], name: "Whether squeeze-v3's frozen which-way chance holds on live stocks", read: async () => ({ registerId: "2026-12-08-squeeze-v3-forward", verdict: "not yet run", said: "Written down in advance. Rows are written from the first session after the history file is scored and the squeeze view carries v3's parts; graded 10 sessions later and judged at 300 big movers or on 2027-12-31." }) },
   // Betsvalue 2026-12-08: two forward tests written down before any of their data existed. The bets tabs' event cards
   // read their running state from the database (src/lib/bet-value.server.ts); the ledger says "running" until judged.
@@ -1151,6 +1154,40 @@ function familyResult(id: string, exportName: "sig02Results" | "sig15Results", n
       const v = r.verdict as string;
       if (!["passed", "did not pass", "too few to tell", "void"].includes(v)) throw new Error(`${id} verdict "${v}" is not one of the script's words`);
       return { registerId: r.registerId, verdict: v as Verdict, said: words(r.headline, r.why) };
+    },
+  };
+}
+
+const LEDGER_WORDS: readonly string[] = ["passed", "did not pass", "too few to tell", "void", "not yet run"];
+
+/** Signals-family entries whose inputs models4 built, scored by scripts/backtest-models4-signals.mjs; the file writes ledger words. */
+function models4Signal(key: "sig-03" | "sig-04" | "sig-09" | "sig-17" | "sig-19" | "sig-25", name: string): LedgerSource {
+  return {
+    file: "src/lib/models4-signals-results.ts",
+    exportName: `m4${key.replace("sig-", "Sig")}`,
+    fields: ["registerId", "status", "verdict", "headline"],
+    name,
+    read: async () => {
+      const m = await import("./models4-signals-results.ts");
+      const r = ({ "sig-03": m.m4Sig03, "sig-04": m.m4Sig04, "sig-09": m.m4Sig09, "sig-17": m.m4Sig17, "sig-19": m.m4Sig19, "sig-25": m.m4Sig25 } as const)[key] as { registerId: string; verdict: string; headline: string; why: string | null };
+      if (!LEDGER_WORDS.includes(r.verdict)) throw new Error(`${key} verdict "${r.verdict}" is not one of the script's words`);
+      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: words(r.headline, r.why) };
+    },
+  };
+}
+
+/** Models4's own two tests (scripts/backtest-models4.mjs); the file writes ledger words. */
+function models4Test(key: "vol" | "dir", name: string): LedgerSource {
+  return {
+    file: "src/lib/models4-results.ts",
+    exportName: key === "vol" ? "m4Vol" : "m4Dir",
+    fields: ["registerId", "status", "verdict", "headline"],
+    name,
+    read: async () => {
+      const m = await import("./models4-results.ts");
+      const r = (key === "vol" ? m.m4Vol : m.m4Dir) as { registerId: string; verdict: string; headline: string; why: string | null };
+      if (!LEDGER_WORDS.includes(r.verdict)) throw new Error(`models4 ${key} verdict "${r.verdict}" is not one of the script's words`);
+      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: words(r.headline, r.why) };
     },
   };
 }

@@ -20,6 +20,18 @@ export const CHANGELOG: Release[] = [
       { kind: "feature", text: "Very long cards (Explosive's board and squeeze watch, the breakout radar, options lists) scroll inside their card past about a screen, with \"Show the whole card\" to let them run full length. Nothing is removed. The Under $10 lists are never boxed in." },
       { kind: "feature", text: "A density button in the header switches between compact and comfortable rows, kept in this browser; one focus ring for every control." },
       { kind: "fix", text: "A market whose name is not known yet is called by its symbol once in the breadcrumb and browser tab (\"AAPL\", not \"AAPL · AAPL\")." },
+      { kind: "fix", text: "The at-a-glance row says \"903 up · 992 down\" under \"Names up / down today\" (it read \"903 / 992\", which looked like 903 out of 992)." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Eight more tests scored on stored history (none passed), a point-in-time data store, and one shared test harness",
+    changes: [
+      { kind: "model", text: "A boosted-tree volatility forecast built on top of the standard model (HAR) forecast the next 20 sessions' swing size 3.3% more accurately across 63 assets since 2008, but its shuffled check matched it: most of the gain is a per-class correction of the standard model, not new information. Void, so nothing changes on screen." },
+      { kind: "model", text: "One honest try at SPY's next-week direction (a simple learned model, in SPY or in bills after a 0.02% switch cost) did not beat holding SPY: it was right 56.2% of weeks against 58.0% for always-up. No edge, so no direction forecast is shown." },
+      { kind: "model", text: "Six of the 25 signal ideas written down this morning were scored once their data was gathered: coin momentum, currency carry, producer hedging in the CFTC report, a high-funding crash warning for Bitcoin and Ether, a stock-factor composite chosen on pre-2001 data, and country funds by value and momentum. None passed: three had no edge and three were void because their shuffled checks also reached the line. Each signal's chip and the \"What passed a test\" ledger show the result." },
+      { kind: "data", text: "A new point-in-time store keeps each reading with the time it became known, so later tests can replay exactly what was known on a past date. The collector now fills it daily (sector and country fund closes, coin closes and volume, perpetual funding, stress index, policy rates, CFTC positions)." },
+      { kind: "feature", text: "The model portfolio now shows the learned picks score's after-cost re-test record beside its own: behind the average stock by 0.03% a month (t -0.12), so it did not pass." },
     ],
   },
   {

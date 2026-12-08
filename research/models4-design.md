@@ -154,3 +154,19 @@ A model or signal line shows on a tab only when its registered test passed after
 Otherwise it stays in research: the Tests page lists it, folded, with its result in plain words. "Model picks score" and
 the model portfolio carry one line from the harness's after-cost record (2026-12-07-picks-engine-harness) and the
 models4 results. No advice, sizing or orders.
+
+## 8. Results (scored 2026-12-08, after registration; bars unchanged)
+
+| Test | Verdict | Key figures |
+|---|---|---|
+| M4-VOL (GBT on HAR residuals, 63 assets, weekly, 2008-2026) | VOID (placebo) | MSE 3.3% below HAR; halves t 2.08 / 3.76; beats persistence t 7.5 / 7.1; family BH adj. p 0.076 (survives). Placebo: 100% of half-tests over |t| 2. The placebo keeps asset class and shuffles the other inputs, so the shared gain is a per-class level correction of HAR. SPY vol-target (report only): Sharpe 0.80 vs 0.80. |
+| M4-DIR (SPY 5-session logistic, once) | NO EDGE | Brier gain t -0.65 / -2.51; after-cost return gain -0.048% / -0.025% a week (t -0.90 / -1.58); hit 56.2% vs always-up 58.0%; deflated Sharpe 0.0003 (30 trials). Placebo clean (0%). |
+| sig-03 coin momentum | NO EDGE | net +0.24%/wk (t 0.62, first half too few coins) / +0.32%/wk (t 1.12); BTC in top 5 in 41% of weeks; turnover 0.31/wk. |
+| sig-04 funding crash warning | VOID (placebo) | top-decile minus all-days 15%-fall rate -3.0 / -5.5 points (later half: falls rarer after high funding); placebo 14%. |
+| sig-09 pre-2001 OSAP composite (40 members of 167) | VOID (placebo) | VW net -0.16% / -0.36% a month (t -1.33 / -3.09); EW -0.16% / -0.39%; before cost +0.19% / -0.01%; placebo 60.5% (a random favoured tenth differs from the VW market). Per D4 this does not retire stock-factor promotion. |
+| sig-17 FX carry | NO EDGE | net +0.32% / +0.07% a month (t 1.64 / 0.59); worst 2008-10 -10.6%. Spot from FRED H.10 (deviation: Yahoo starts 2003). |
+| sig-19 CFTC hedging pressure | VOID (placebo) | net -0.60% / -0.60% per 4 weeks (t -1.54 / -1.82); placebo 14.5%. |
+| sig-25 country funds value+momentum | VOID (placebo) | net -0.18% / +0.02% a month (t -1.16 / 0.14); placebo 26%. |
+| sig-21 stress-scaled ranges | not scored | needs the weekly ranges rebuilt from stored variances. |
+
+Two corrections were made to data reading after a first run and logged in scripts/backtest-models4-signals.mjs (FX quote direction for sig-17; monthly bars read as daily for sig-19); both first runs were also not passes. Nothing shows on screen as a model; every result lives in the test ledger and the signal chips.

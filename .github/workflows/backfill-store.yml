@@ -1,0 +1,37 @@
+name: Feature store backfill
+
+# Models4 (research/models4-design.md section 2): reads the public history the point-in-time feature store needs
+# (OFR stress index, BIS policy rates, CFTC disaggregated positions, Deribit funding, Coinbase daily candles, Yahoo
+# country-fund months and futures days) one request per host at a time, then writes it into the store's observations
+# table with known_at set by each series' publication-lag rule. Run by hand only. Needs the repository secret
+# DATABASE_URL (an owner step); without it the job reads nothing and stops.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backfill-store
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Stop without the database secret
+        run: |
+          if [ -z "$DATABASE_URL" ]; then echo "DATABASE_URL is not set for this repository; nothing to load."; exit 1; fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Read the public history (polite, one request per host at a time)
+        run: node --experimental-strip-types scripts/jobs-backfill-store.mjs fetch
+      - name: Write it into the store
+        run: node --experimental-strip-types scripts/jobs-backfill-store.mjs load

@@ -184,6 +184,7 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "page answers": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "finance.yahoo.com", "mesonet.agron.iastate.edu", "previous-runs-api.open-meteo.com", "www.federalreserve.gov"] },
   "keyless feeds": { lane: "stocks", hosts: ["api.finra.org", "esmis.nal.usda.gov", "www.census.gov"] },
   "market wide feeds": { lane: "feeds", hosts: ["data.financialresearch.gov", "stats.bis.org", "www.financialresearch.gov"] },
+  "feature store": { lane: "feeds", hosts: ["query1.finance.yahoo.com", "www.deribit.com"] },
   "nass quick stats": { lane: "feeds", hosts: ["quickstats.nass.usda.gov"] },
   "more keyless feeds": { lane: "feeds", hosts: ["api-pub.bitfinex.com", "api.coingecko.com", "api.collegefootballdata.com", "api.stlouisfed.org", "api.themoviedb.org", "crates.io", "data.cdc.gov", "noaa-nbm-grib2-pds.s3.amazonaws.com", "www.atlantafed.org", "www.deribit.com"] },
   // Feeds round 3 (feed-warm.server.ts): each lane's warm step reads only that lane's warmed feeds (feed-classes.ts
