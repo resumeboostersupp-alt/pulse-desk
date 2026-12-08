@@ -1,0 +1,44 @@
+{
+ "count": 4,
+ "message": null,
+ "nextPage": null,
+ "previousPage": null,
+ "packages": [
+  {
+   "congress": null,
+   "dateIssued": "2026-12-03",
+   "docClass": "FR",
+   "lastModified": "2026-12-07T21:02:45Z",
+   "packageId": "FR-2026-12-03",
+   "packageLink": "https://api.govinfo.gov/packages/FR-2026-12-03/summary",
+   "title": "Federal Register Volume 91 Issue 231 (December 3, 2026)"
+  },
+  {
+   "congress": null,
+   "dateIssued": "2026-12-07",
+   "docClass": "FR",
+   "lastModified": "2026-12-05T07:30:04Z",
+   "packageId": "FR-2026-12-07",
+   "packageLink": "https://api.govinfo.gov/packages/FR-2026-12-07/summary",
+   "title": "Federal Register Volume 91 Issue 233 (December 7, 2026)"
+  },
+  {
+   "congress": null,
+   "dateIssued": "2026-12-04",
+   "docClass": "FR",
+   "lastModified": "2026-12-04T15:48:03Z",
+   "packageId": "FR-2026-12-04",
+   "packageLink": "https://api.govinfo.gov/packages/FR-2026-12-04/summary",
+   "title": "Federal Register Volume 91 Issue 232 (December 4, 2026)"
+  },
+  {
+   "congress": null,
+   "dateIssued": "2026-12-02",
+   "docClass": "FR",
+   "lastModified": "2026-12-04T14:59:08Z",
+   "packageId": "FR-2026-12-02",
+   "packageLink": "https://api.govinfo.gov/packages/FR-2026-12-02/summary",
+   "title": "Federal Register Volume 91 Issue 230 (December 2, 2026)"
+  }
+ ]
+}

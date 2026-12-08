@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "GovInfo: the Federal Register and public laws",
+    changes: [
+      { kind: "data", text: "New source: GovInfo, the Government Publishing Office's official copy of the Federal Register and the public laws, read with the api.data.gov key the site already uses for Congress.gov and openFEC. The site reads it at most every 2 hours on weekdays and keeps presidential documents and a short list of market-relevant rules and notices (tariffs and Section 232, critical minerals, the Defense Production Act, energy, sanctions, SEC and CFTC rules, FDA approvals)." },
+      { kind: "feature", text: "Bets: questions about an executive order or a bill becoming law now show what GovInfo says, for example \"EO 14257 signed Apr 2, 2025 (90 FR 15041)\" or \"H.R. 8552 became Public Law 119-149\". Only an exact order or bill number counts as a settlement fact; a match on title words is shown as a \"possible match\" and settles nothing. Nothing here changes any chance or pick." },
+      { kind: "feature", text: "Strategic materials: a new \"Federal actions\" list of Federal Register documents that name the Defense Production Act, Section 232 or critical minerals, with dates and links. Context only." },
+      { kind: "feature", text: "News: a short \"New in the Federal Register\" line naming the newest issue's executive orders, proclamations and other presidential documents." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Bets: the open questions from the arithmetic check, fixed",
     changes: [
       { kind: "fix", text: "Bets, the exchange's own grade (\"most sure to win\" record): the standard errors beside each band treated every settled bet as a separate draw, but the outcomes of one question settle together (one wins, the rest lose). They are now grouped by question, so a question with many outcomes counts once, and the row says how many questions the bets came from. The green and red colours at plus or minus 2 use the grouped figure." },

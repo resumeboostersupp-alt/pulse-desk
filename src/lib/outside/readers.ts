@@ -69,6 +69,7 @@ import eiaEnergyReader from "./eia-energy.ts";
 import beaReleasesReader from "./bea-releases.ts";
 import congressBillsReader from "./congress-bills.ts";
 import fecTotalsReader from "./fec-totals.ts";
+import govinfoReader from "../govinfo.server.ts";
 
 /** Every outside reader, in the order their reads are shown: market-implied figures, other forecasters, official forecasts and models, then background. */
 export const READERS: OutsideReader[] = [
@@ -124,6 +125,7 @@ export const READERS: OutsideReader[] = [
   readWorldData,
   readReleaseCalendar,
   congressBillsReader,
+  govinfoReader,
   readEarningsCalendar,
   readAlphaVantageEarnings,
   readPolymarketBook,

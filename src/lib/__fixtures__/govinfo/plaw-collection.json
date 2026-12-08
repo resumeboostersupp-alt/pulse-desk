@@ -1,0 +1,35 @@
+{
+ "count": 3,
+ "message": null,
+ "nextPage": null,
+ "previousPage": null,
+ "packages": [
+  {
+   "congress": "119",
+   "dateIssued": "2026-11-23",
+   "docClass": "PUBLIC",
+   "lastModified": "2026-12-07T21:02:27Z",
+   "packageId": "PLAW-119publ149",
+   "packageLink": "https://api.govinfo.gov/packages/PLAW-119publ149/summary",
+   "title": "Veterans' Compensation Cost-of-Living Adjustment Act of 2026"
+  },
+  {
+   "congress": "119",
+   "dateIssued": "2026-11-23",
+   "docClass": "PUBLIC",
+   "lastModified": "2026-12-07T21:02:27Z",
+   "packageId": "PLAW-119publ148",
+   "packageLink": "https://api.govinfo.gov/packages/PLAW-119publ148/summary",
+   "title": "An act to expand the sharing of information with respect to suspected violations of intellectual property rights in trade."
+  },
+  {
+   "congress": "119",
+   "dateIssued": "2026-11-23",
+   "docClass": "PUBLIC",
+   "lastModified": "2026-12-07T21:02:27Z",
+   "packageId": "PLAW-119publ147",
+   "packageLink": "https://api.govinfo.gov/packages/PLAW-119publ147/summary",
+   "title": "Strengthening America's Turning Point Act"
+  }
+ ]
+}

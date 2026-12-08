@@ -135,6 +135,8 @@ export const PAUSE_KEYS: Record<string, PauseDef> = {
   // Crypto developer activity (crypto-dev.server.ts): host-keyed; a refused host is not asked again for a day.
   "crypto-dev-refusals": { source: "Crypto developer activity (GitHub and npm)", rule: "day", connections: ["github-api", "npm-downloads"] },
   // The Commodities supply-shock watch (supply-shock.server.ts): host-keyed; a refusal stops its Google News searches.
+  // GovInfo (govinfo.server.ts): a refusal pauses the reader for a day and it starts again by itself.
+  "govinfo-refusal": { source: "GovInfo (Federal Register, public laws)", rule: "day", connections: ["govinfo"] },
   "supply-shock-refusals": { source: "Google News search (Commodities supply-shock watch)", rule: "manual", connections: ["google-news"] },
 };
 
@@ -415,6 +417,8 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   // crypto developer activity (2026-12-07): the collector reads a few repositories each run and every repository's
   // commit weeks every 3 days, so four days without anything new means it has stopped
   "feed:crypto-dev": D4,
+  // GovInfo (2026-12-07): read every 2 hours on New York weekdays, so a weekend leaves it about 58 hours old
+  "feed:govinfo": D4,
 };
 
 /** A feed key's max age in hours: its rule, or null when it has none (the test fails on that). */

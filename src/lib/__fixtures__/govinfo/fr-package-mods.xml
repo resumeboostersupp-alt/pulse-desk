@@ -1,0 +1,895 @@
+<!-- Trimmed from GET https://api.govinfo.gov/packages/FR-2026-12-04/mods (read 2026-12-07 with DEMO_KEY): the package header and 9 of its 114 documents; the last document is a constructed presidential one, see its note. -->
+<mods xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.loc.gov/mods/v3" version="3.3" xsi:schemaLocation="http://www.loc.gov/mods/v3 http://www.loc.gov/standards/mods/v3/mods-3-3.xsd" ID="P0b002ee1ea06d443">
+    <name type="corporate">
+         <namePart>United States Government Publishing Office</namePart>
+         <role>
+              <roleTerm authority="marcrelator" type="text">publisher</roleTerm>
+              <roleTerm authority="marcrelator" type="code">pbl</roleTerm>
+        </role>
+         <role>
+              <roleTerm authority="marcrelator" type="text">distributor</roleTerm>
+              <roleTerm authority="marcrelator" type="code">dst</roleTerm>
+        </role>
+    </name>
+    <name type="corporate">
+         <namePart>United States</namePart>
+         <namePart>National Archives and Records Administration</namePart>
+         <namePart>Office of the Federal Register</namePart>
+         <role>
+              <roleTerm authority="marcrelator" type="text">author</roleTerm>
+              <roleTerm authority="marcrelator" type="code">aut</roleTerm>
+        </role>
+         <description>Government Organization</description>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">government publication</genre>
+    <language>
+         <languageTerm type="code" authority="iso639-2b">eng</languageTerm>
+    </language>
+    <extension>
+         <collectionCode>FR</collectionCode>
+         <category>Regulatory Information</category>
+         <waisDatabaseName>2026_register</waisDatabaseName>
+         <branch>executive</branch>
+         <dateIngested>2026-12-04</dateIngested>
+    </extension>
+    <titleInfo>
+         <title>Federal Register</title>
+         <partNumber>Vol. 91, no. 232</partNumber>
+    </titleInfo>
+    <originInfo>
+         <publisher>Office of the Federal Register, National Archives and Records Administration</publisher>
+         <dateIssued encoding="w3cdtf">2026-12-04</dateIssued>
+         <issuance>continuing</issuance>
+         <frequency>daily</frequency>
+    </originInfo>
+    <physicalDescription>
+         <note type="source content type">deposited</note>
+         <digitalOrigin>born digital</digitalOrigin>
+         <extent>438 p.</extent>
+    </physicalDescription>
+    <tableOfContents xlink:href="https://www.govinfo.gov/app/frtoc/2026-12-04">    
+		  Table of Contents: 
+		</tableOfContents>
+    <classification authority="sudocs">AE 2.7:</classification>
+    <classification authority="sudocs">GS 4.107:</classification>
+    <classification authority="sudocs">AE 2.106:</classification>
+    <classification authority="lcc">KF70.A2</classification>
+    <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04</identifier>
+    <identifier type="local">P0b002ee1ea06d443</identifier>
+    <identifier type="issn">0097-6326</identifier>
+    <identifier type="issn">0042-1219</identifier>
+    <identifier type="issn">0364-1406</identifier>
+    <identifier type="stock number">769-004-00000-9</identifier>
+    <identifier type="ILS system id">000582072</identifier>
+    <identifier type="former identifier">f:fr04de26</identifier>
+    <location>
+         <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04</url>
+         <url displayLabel="XHTML rendition" access="raw object">https://www.govinfo.gov/content/pkg/FR-2026-12-04/xhtml/FR-2026-12-04.html</url>
+         <url displayLabel="PDF rendition" access="raw object">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/FR-2026-12-04.pdf</url>
+         <url displayLabel="XML rendition" access="raw object">https://www.govinfo.gov/content/pkg/FR-2026-12-04/xml/FR-2026-12-04.xml</url>
+    </location>
+    <accessCondition type="GPO scope determination">fdlp</accessCondition>
+    <part type="issue">
+         <extent unit="pages">
+              <start>79463</start>
+              <end>79891</end>
+        </extent>
+    </part>
+    <recordInfo>
+         <recordContentSource authority="marcorg">DGPO</recordContentSource>
+         <recordCreationDate encoding="w3cdtf">2026-12-04</recordCreationDate>
+         <recordChangeDate encoding="w3cdtf">2026-12-04</recordChangeDate>
+         <recordIdentifier source="DGPO">FR-2026-12-04</recordIdentifier>
+         <recordOrigin>machine generated</recordOrigin>
+         <languageOfCataloging>
+              <languageTerm type="code" authority="iso639-2b">eng</languageTerm>
+        </languageOfCataloging>
+    </recordInfo>
+    <extension>
+         <docClass>FR</docClass>
+         <accessId>FR-2026-12-04</accessId>
+         <volume>91</volume>
+         <issue>232</issue>
+    </extension>
+    <relatedItem type="constituent" ID="id-2026-24680" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24680/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Supplement to Commission Guidance Regarding Proxy Voting Responsibilities of Investment Advisers</title>
+              <partName>Rules and Regulations</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24680.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea07963f</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24680.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea0796ca</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Securities and Exchange Commission</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <abstract>The Securities and Exchange Commission (the &quot;Commission&quot; or the &quot;SEC&quot;) is publishing supplementary guidance regarding the proxy voting responsibilities of investment advisers under the Investment Advisers Act of 1940 (the &quot;Advisers Act&quot;) and the regulations thereunder, in light of the evolving proxy landscape, including the development of additional types of proxy voting arrangements.</abstract>
+         <identifier type="FR citation">91 FR 79490</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24680</identifier>
+         <identifier type="FR Doc No.">2026-24680</identifier>
+         <identifier type="former granule identifier">fr04de26-12</identifier>
+         <identifier type="billing code">8011-01-P</identifier>
+         <identifier type="department code">Release No. IA-7041</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24680</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24680.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24680.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>3 p.</extent>
+        </physicalDescription>
+         <part type="Rules and Regulations">
+              <extent unit="pages">
+                   <start>79490</start>
+                   <end>79492</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79490</identifier>
+         <relatedItem type="isReferencedBy">
+              <titleInfo>
+                   <title>Code of Federal Regulations</title>
+                   <partNumber>Title 17 Part 276</partNumber>
+            </titleInfo>
+              <identifier type="CFR citation">17 CFR Part  276</identifier>
+        </relatedItem>
+         <extension>
+              <searchTitle>Supplement to Commission Guidance Regarding Proxy Voting Responsibilities of Investment Advisers; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>RULE</granuleClass>
+              <accessId>2026-24680</accessId>
+              <agency order="1">SECURITIES AND EXCHANGE COMMISSION</agency>
+              <effectiveDate>2026-12-04</effectiveDate>
+              <departmentDoc>Release No. IA-7041</departmentDoc>
+              <billingCode>8011-01-P</billingCode>
+              <frDocNumber>2026-24680</frDocNumber>
+              <action>Guidance.</action>
+              <summary>The Securities and Exchange Commission (the &quot;Commission&quot; or the &quot;SEC&quot;) is publishing supplementary guidance regarding the proxy voting responsibilities of investment advisers under the Investment Advisers Act of 1940 (the &quot;Advisers Act&quot;) and the regulations thereunder, in light of the evolving proxy landscape, including the development of additional types of proxy voting arrangements.</summary>
+              <dates>Effective Date: December 4, 2026.</dates>
+              <contact>Robert Bagnall, Acting Chief Counsel, at (202) 551-6825 or IMOCC@sec.gov, Chief Counsel&apos;s Office, Division of Investment Management, Securities and Exchange Commission, 100 F Street NE, Washington, DC 20549-8549.</contact>
+              <cfr title="17">
+                                        
+                   <part number="276"></part>
+                                    
+            </cfr>
+              <tocDoc>Supplement to Commission Guidance Regarding Proxy Voting Responsibilities of Investment Advisers, </tocDoc>
+              <emailRef>IMOCC@sec.gov</emailRef>
+              <urlRef>https://corpgov.law.harvard.edu/2026/06/04/mirroring-the-market-passive-voting-and-outcome-non-neutrality/</urlRef>
+              <urlRef>https://doi.org/10.1093/rfs/hhad066</urlRef>
+              <urlRef>https://www.ecgi.global/sites/default/files/2026-09/law-940-2026_mirror_voting.pdf</urlRef>
+              <urlRef>https://www.sec.gov/interps/legal/cfslb20.htm</urlRef>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24611" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24611/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Publication of a Cuba-Related Determination</title>
+              <partName>Rules and Regulations</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24611.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea079642</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24611.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea0796cd</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Department of the Treasury</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Office of Foreign Assets Control</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <abstract>The Department of the Treasury&apos;s Office of Foreign Assets Control (OFAC) is publishing a sector determination pursuant to a May 1, 2026 Executive Order. The determination was previously issued on OFAC&apos;s website.</abstract>
+         <identifier type="FR citation">91 FR 79497</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24611</identifier>
+         <identifier type="FR Doc No.">2026-24611</identifier>
+         <identifier type="former granule identifier">fr04de26-15</identifier>
+         <identifier type="billing code">4810-AL-P</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24611</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24611.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24611.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>1 p.</extent>
+        </physicalDescription>
+         <part type="Rules and Regulations">
+              <extent unit="pages">
+                   <start>79497</start>
+                   <end>79497</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79497</identifier>
+         <relatedItem type="isReferencedBy">
+              <titleInfo>
+                   <title>Code of Federal Regulations</title>
+                   <partNumber>Title 31 Part 516</partNumber>
+            </titleInfo>
+              <identifier type="CFR citation">31 CFR Part  516</identifier>
+        </relatedItem>
+         <extension>
+              <searchTitle>Publication of a Cuba-Related Determination; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>RULE</granuleClass>
+              <accessId>2026-24611</accessId>
+              <agency order="1">DEPARTMENT OF THE TREASURY</agency>
+              <agency order="2">Office of Foreign Assets Control</agency>
+              <billingCode>4810-AL-P</billingCode>
+              <frDocNumber>2026-24611</frDocNumber>
+              <action>Publication of a determination.</action>
+              <summary>The Department of the Treasury&apos;s Office of Foreign Assets Control (OFAC) is publishing a sector determination pursuant to a May 1, 2026 Executive Order. The determination was previously issued on OFAC&apos;s website.</summary>
+              <dates>The determination was issued on November 5, 2026. See SUPPLEMENTARY INFORMATION for additional relevant dates.</dates>
+              <contact>OFAC: Assistant Director for Regulatory Affairs, 202-622-4855; or https://ofac.treasury.gov/contact- ofac.</contact>
+              <cfr title="31">
+                                        
+                   <part number="516"></part>
+                                    
+            </cfr>
+              <tocDoc>Publication of a Cuba-Related Determination, </tocDoc>
+              <urlRef>https://ofac.treasury.gov/</urlRef>
+              <urlRef>https://ofac.treasury.gov/contact-ofac</urlRef>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24642" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24642/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Interior Priorities and Allocation System</title>
+              <partName>Rules and Regulations</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24642.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea079647</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24642.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea0796d6</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Department of the Interior</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Office of the Secretary</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <abstract>The interim final rule that the Department of the Interior (DOI) is promulgating here establishes procedures for approving requests for assistance, placing rated orders, providing special priorities assistance, and issuing allocation orders under section 101 of the Defense Production Act (DPA), among other procedural and administrative provisions. In all cases, these provisions are based on the existing regulations that guide DOE&apos;s exercise of the same authority to implement section 101 of the DPA with respect to energy, with minor edits to reflect changes in delegations. Those provisions are summarized below.</abstract>
+         <identifier type="FR citation">91 FR 79526</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24642</identifier>
+         <identifier type="FR Doc No.">2026-24642</identifier>
+         <identifier type="former granule identifier">fr04de26-20</identifier>
+         <identifier type="Regulation ID Number">RIN 1093-AA31</identifier>
+         <identifier type="billing code">4334-12-P</identifier>
+         <identifier type="department code">DOI-2026-0364, 278D0102DM DS60000000 DLSN00000.000000 DX60001</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24642</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24642.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24642.pdf</url>
+        </location>
+         <subject>
+              <topic>Energy</topic>
+              <topic>Mineral Resources</topic>
+              <topic>Natural Gas</topic>
+              <topic>Oil and Gas Exploration</topic>
+              <topic>Petroleum</topic>
+              <topic>Pipelines</topic>
+        </subject>
+         <physicalDescription>
+              <extent>20 p.</extent>
+        </physicalDescription>
+         <part type="Rules and Regulations">
+              <extent unit="pages">
+                   <start>79526</start>
+                   <end>79545</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79526</identifier>
+         <relatedItem type="isReferencedBy">
+              <titleInfo>
+                   <title>Code of Federal Regulations</title>
+                   <partNumber>Title 43 Part 52</partNumber>
+            </titleInfo>
+              <identifier type="CFR citation">43 CFR Part  52</identifier>
+        </relatedItem>
+         <relatedItem type="isReferencedBy">
+              <titleInfo>
+                   <title>Code of Federal Regulations</title>
+                   <partNumber>Title 43 Part 53</partNumber>
+            </titleInfo>
+              <identifier type="CFR citation">43 CFR Part  53</identifier>
+        </relatedItem>
+         <relatedItem type="isReferencedBy">
+              <titleInfo>
+                   <title>Regulation Identification Number 1093-AA31</title>
+            </titleInfo>
+              <identifier type="regulation ID number">RIN 1093-AA31</identifier>
+        </relatedItem>
+         <extension>
+              <searchTitle>Interior Priorities and Allocation System; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>RULE</granuleClass>
+              <accessId>2026-24642</accessId>
+              <agency order="1">DEPARTMENT OF THE INTERIOR</agency>
+              <agency order="2">Office of the Secretary</agency>
+              <effectiveDate>2026-12-04</effectiveDate>
+              <commentDate>2027-02-02</commentDate>
+              <departmentDoc>DOI-2026-0364, 278D0102DM DS60000000 DLSN00000.000000 DX60001</departmentDoc>
+              <rin number="1093-AA31"></rin>
+              <billingCode>4334-12-P</billingCode>
+              <frDocNumber>2026-24642</frDocNumber>
+              <action>Interim final rule, request for comments.</action>
+              <summary>The interim final rule that the Department of the Interior (DOI) is promulgating here establishes procedures for approving requests for assistance, placing rated orders, providing special priorities assistance, and issuing allocation orders under section 101 of the Defense Production Act (DPA), among other procedural and administrative provisions. In all cases, these provisions are based on the existing regulations that guide DOE&apos;s exercise of the same authority to implement section 101 of the DPA with respect to energy, with minor edits to reflect changes in delegations. Those provisions are summarized below.</summary>
+              <dates>The interim final rule is effective December 4, 2026. Comments must be postmarked (for mailed comments), delivered (for personal or messenger delivery comments), or filed (for electronic comments) no later than February 2, 2027. The Department will not consider any comments received after the above date in making its decision.</dates>
+              <contact>Charles Yudson, Office of the Executive Secretariat and Regulatory Affairs, by phone at 202-513-0357, or by email at charles_yudson@ios.doi.gov. Please use &quot;RIN 1093-AA31&quot; in the subject line. Individuals in the United States who are deaf, deafblind, hard of hearing, or have a speech disability may dial 711 (TTY, TDD, or TeleBraille) to access telecommunications relay services. Individuals outside the United States should use the relay services offered within their country to make international calls to the point- of-contact in the United States.</contact>
+              <cfr title="43">
+                                        
+                   <part number="52"></part>
+                                        
+                   <subject>Energy</subject>
+                                        
+                   <subject>Mineral Resources</subject>
+                                        
+                   <subject>Natural Gas</subject>
+                                        
+                   <subject>Oil and Gas Exploration</subject>
+                                        
+                   <subject>Petroleum</subject>
+                                        
+                   <subject>Pipelines</subject>
+                                    
+            </cfr>
+              <cfr title="43">
+                                        
+                   <part number="53"></part>
+                                    
+            </cfr>
+              <tocDoc>Interior Priorities and Allocation System, </tocDoc>
+              <emailRef>charles_yudson@ios.doi.gov</emailRef>
+              <emailRef>DOI-PRA@doi.gov</emailRef>
+              <urlRef>https://www.regulations.gov</urlRef>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24567" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24567/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Chromium Trioxide From India: Countervailing Duty Order</title>
+              <partName>Notices</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24567.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea07966a</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24567.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea0796f5</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Department of Commerce</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>International Trade Administration</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <abstract>Based on affirmative final determination by the U.S. Department of Commerce (Commerce) and the International Trade Commission (ITC), Commerce is issuing the countervailing duty (CVD) order on chromium trioxide from India.</abstract>
+         <identifier type="FR citation">91 FR 79676</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24567</identifier>
+         <identifier type="FR Doc No.">2026-24567</identifier>
+         <identifier type="former granule identifier">fr04de26-51</identifier>
+         <identifier type="billing code">3510-DS-P</identifier>
+         <identifier type="department code">C-533-945</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24567</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24567.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24567.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>3 p.</extent>
+        </physicalDescription>
+         <part type="Notices">
+              <extent unit="pages">
+                   <start>79676</start>
+                   <end>79678</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79676</identifier>
+         <extension>
+              <searchTitle>Chromium Trioxide From India: Countervailing Duty Order; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>NOTICE</granuleClass>
+              <accessId>2026-24567</accessId>
+              <agency order="1">DEPARTMENT OF COMMERCE</agency>
+              <agency order="2">International Trade Administration</agency>
+              <departmentDoc>C-533-945</departmentDoc>
+              <billingCode>3510-DS-P</billingCode>
+              <frDocNumber>2026-24567</frDocNumber>
+              <summary>Based on affirmative final determination by the U.S. Department of Commerce (Commerce) and the International Trade Commission (ITC), Commerce is issuing the countervailing duty (CVD) order on chromium trioxide from India.</summary>
+              <dates>Applicable December 4, 2026.</dates>
+              <contact>Stefan Smith at (202) 482-4342, AD/CVD Operations, Office I, Enforcement and Compliance, International Trade Administration, U.S. Department of Commerce, 1401 Constitution Avenue NW, Washington, DC 20230.</contact>
+              <tocSubject1>Antidumping or Countervailing Duty Investigations, Orders, or Reviews</tocSubject1>
+              <tocDoc>Chromium Trioxide from India, </tocDoc>
+              <urlRef>https://access.trade.gov</urlRef>
+              <urlRef>https://www.trade.gov/data-visualization/adcvd-proceedings</urlRef>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24644" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24644/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Combined Notice of Filings #1</title>
+              <partName>Notices</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24644.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea07967a</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24644.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea079704</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Department of Energy</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Federal Energy Regulatory Commission</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <identifier type="FR citation">91 FR 79702</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24644</identifier>
+         <identifier type="FR Doc No.">2026-24644</identifier>
+         <identifier type="former granule identifier">fr04de26-63</identifier>
+         <identifier type="billing code">6717-01-P</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24644</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24644.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24644.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>2 p.</extent>
+        </physicalDescription>
+         <part type="Notices">
+              <extent unit="pages">
+                   <start>79702</start>
+                   <end>79703</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79702</identifier>
+         <extension>
+              <searchTitle>Combined Notice of Filings #1; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>NOTICE</granuleClass>
+              <accessId>2026-24644</accessId>
+              <agency order="1">DEPARTMENT OF ENERGY</agency>
+              <agency order="2">Federal Energy Regulatory Commission</agency>
+              <billingCode>6717-01-P</billingCode>
+              <frDocNumber>2026-24644</frDocNumber>
+              <dates>12/1/26.</dates>
+              <tocDoc>Combined Filings, </tocDoc>
+              <emailRef>OPP@ferc.gov</emailRef>
+              <urlRef>http://www.ferc.gov/docs-filing/efiling/filing-req.pdf</urlRef>
+              <urlRef>https://elibrary.ferc.gov/idmws/search/fercgensearch.asp</urlRef>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24603" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24603/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>AstraZeneca AB: Determination That the License for ANDEXXA (Coagulation Factor Xa (Recombinant), Inactivated-zhzo) Was Revoked for Reasons of Safety, Purity or Potency</title>
+              <partName>Notices</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24603.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea079688</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24603.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea079715</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Department of Health and Human Services</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Food and Drug Administration</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <abstract>The Food and Drug Administration (FDA or Agency) is announcing the revocation of the biologics license for ANDEXXA (coagulation factor Xa (recombinant), inactivated-zhzo) (a recombinant modified human factor Xa (FXa) protein). AstraZeneca AB requested revocation of the biologics license and has waived its opportunity for a hearing. FDA has determined that the biologics license for ANDEXXA was revoked for reasons of safety, purity or potency.</abstract>
+         <identifier type="FR citation">91 FR 79711</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24603</identifier>
+         <identifier type="FR Doc No.">2026-24603</identifier>
+         <identifier type="former granule identifier">fr04de26-77</identifier>
+         <identifier type="billing code">4164-01-P</identifier>
+         <identifier type="department code">Docket No. FDA-2026-N-14724</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24603</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24603.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24603.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>1 p.</extent>
+        </physicalDescription>
+         <part type="Notices">
+              <extent unit="pages">
+                   <start>79711</start>
+                   <end>79711</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79711</identifier>
+         <extension>
+              <searchTitle>AstraZeneca AB: Determination That the License for ANDEXXA (Coagulation Factor Xa (Recombinant), Inactivated-zhzo) Was Revoked for Reasons of Safety, Purity or Potency; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>NOTICE</granuleClass>
+              <accessId>2026-24603</accessId>
+              <agency order="1">DEPARTMENT OF HEALTH AND HUMAN SERVICES</agency>
+              <agency order="2">Food and Drug Administration</agency>
+              <departmentDoc>Docket No. FDA-2026-N-14724</departmentDoc>
+              <billingCode>4164-01-P</billingCode>
+              <frDocNumber>2026-24603</frDocNumber>
+              <action>Notice.</action>
+              <summary>The Food and Drug Administration (FDA or Agency) is announcing the revocation of the biologics license for ANDEXXA (coagulation factor Xa (recombinant), inactivated-zhzo) (a recombinant modified human factor Xa (FXa) protein). AstraZeneca AB requested revocation of the biologics license and has waived its opportunity for a hearing. FDA has determined that the biologics license for ANDEXXA was revoked for reasons of safety, purity or potency.</summary>
+              <dates>Revoked as of December 23, 2025.</dates>
+              <contact>Rhea Chakraborty, Center for Biologics Evaluation and Research, Food and Drug Administration, 240-402-7911.</contact>
+              <tocSubject1>Licenses; Exemptions, Applications, Amendments, etc.</tocSubject1>
+              <tocDoc>AstraZeneca AB; Determination That the License for Andexxa (Coagulation Factor Xa (recombinant), Inactivated-zhzo) Was Revoked for Reasons of Safety, Purity or Potency, </tocDoc>
+              <urlRef>https://purplebooksearch.fda.gov/index.cfm?event=simplesearch&amp;proprietary=Andexxa&amp;proper=Coagulation%20Factor%20Xa%20</urlRef>
+              <urlRef>https://www.fda.gov/media/183679/download</urlRef>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24582" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24582/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Homestake Mining Company of California; Establishment of Atomic Safety and Licensing Board</title>
+              <partName>Notices</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24582.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea07969d</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24582.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea079728</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Nuclear Regulatory Commission</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <identifier type="FR citation">91 FR 79732</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24582</identifier>
+         <identifier type="FR Doc No.">2026-24582</identifier>
+         <identifier type="former granule identifier">fr04de26-96</identifier>
+         <identifier type="billing code">7590-01-P</identifier>
+         <identifier type="department code">Docket No. 40-8903-LA-2</identifier>
+         <identifier type="department code">ASLBP No. 27-997-01-LA-BD01</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24582</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24582.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24582.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>1 p.</extent>
+        </physicalDescription>
+         <part type="Notices">
+              <extent unit="pages">
+                   <start>79732</start>
+                   <end>79732</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79732</identifier>
+         <extension>
+              <searchTitle>Homestake Mining Company of California; Establishment of Atomic Safety and Licensing Board; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>NOTICE</granuleClass>
+              <accessId>2026-24582</accessId>
+              <agency order="1">NUCLEAR REGULATORY COMMISSION</agency>
+              <departmentDoc>Docket No. 40-8903-LA-2</departmentDoc>
+              <departmentDoc>ASLBP No. 27-997-01-LA-BD01</departmentDoc>
+              <billingCode>7590-01-P</billingCode>
+              <frDocNumber>2026-24582</frDocNumber>
+              <tocSubject1>Atomic Safety and Licensing Board</tocSubject1>
+              <tocDoc>Homestake Mining Co. of California (Grants Reclamation Project), </tocDoc>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24591" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24591/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Self-Regulatory Organizations; BOX Exchange LLC; Notice of Filing and Immediate Effectiveness of a Proposed Rule Change To Amend the Fee Schedule for Trading on the BOX Options Market LLC Facility To Establish Transaction Fees for Away Market Maker and Away Market Maker Facilitation Transactions on the Trading Floor</title>
+              <partName>Notices</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24591.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea07969f</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24591.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea07972a</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Securities and Exchange Commission</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <identifier type="FR citation">91 FR 79733</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24591</identifier>
+         <identifier type="FR Doc No.">2026-24591</identifier>
+         <identifier type="former granule identifier">fr04de26-98</identifier>
+         <identifier type="billing code">8011-01-P</identifier>
+         <identifier type="department code">Release No. 34-107022</identifier>
+         <identifier type="department code">File No. SR-BOX-2026-25</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24591</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24591.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24591.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>4 p.</extent>
+        </physicalDescription>
+         <part type="Notices">
+              <extent unit="pages">
+                   <start>79733</start>
+                   <end>79736</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79733</identifier>
+         <extension>
+              <searchTitle>Self-Regulatory Organizations; BOX Exchange LLC; Notice of Filing and Immediate Effectiveness of a Proposed Rule Change To Amend the Fee Schedule for Trading on the BOX Options Market LLC Facility To Establish Transaction Fees for Away Market Maker and Away Market Maker Facilitation Transactions on the Trading Floor; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>NOTICE</granuleClass>
+              <accessId>2026-24591</accessId>
+              <agency order="1">SECURITIES AND EXCHANGE COMMISSION</agency>
+              <departmentDoc>Release No. 34-107022</departmentDoc>
+              <departmentDoc>File No. SR-BOX-2026-25</departmentDoc>
+              <billingCode>8011-01-P</billingCode>
+              <frDocNumber>2026-24591</frDocNumber>
+              <tocSubject1>Self-Regulatory Organizations; Proposed Rule Changes</tocSubject1>
+              <tocDoc>BOX Exchange LLC, </tocDoc>
+              <emailRef>rule-comments@sec.gov</emailRef>
+              <urlRef>https://rules.boxexchange.com/rulefilings</urlRef>
+              <urlRef>https://www.sec.gov/rules/sro.shtml</urlRef>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2026-24600" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2026-12-04/2026-24600/mods.xml">
+         <genre authority="marcgt">article</genre>
+         <titleInfo>
+              <title>Technical Corrections to the Harmonized Tariff Schedule of the United States</title>
+              <partName>Notices</partName>
+        </titleInfo>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24600.htm">
+              <identifier type="FDsys Unique ID">D09002ee1ea0796ad</identifier>
+        </relatedItem>
+         <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24600.pdf">
+              <identifier type="FDsys Unique ID">D09002ee1ea07973a</identifier>
+        </relatedItem>
+         <name type="corporate">
+              <namePart>United States</namePart>
+              <namePart>Office of the United States Trade Representative</namePart>
+              <role>
+                   <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+                   <roleTerm authority="marcrelator" type="code">org</roleTerm>
+            </role>
+              <description>United States Government Agency or Subagency</description>
+        </name>
+         <abstract>The United States Trade Representative (Trade Representative) is making technical corrections to the Harmonized Tariff Schedule of the United States (HTSUS), as set forth in the Annex to this notice.</abstract>
+         <identifier type="FR citation">91 FR 79782</identifier>
+         <identifier type="uri">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24600</identifier>
+         <identifier type="FR Doc No.">2026-24600</identifier>
+         <identifier type="former granule identifier">fr04de26-110</identifier>
+         <identifier type="billing code">3390-F4-P</identifier>
+         <location>
+              <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2026-12-04/2026-24600</url>
+              <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/html/2026-24600.htm</url>
+              <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2026-12-04/pdf/2026-24600.pdf</url>
+        </location>
+         <physicalDescription>
+              <extent>1 p.</extent>
+        </physicalDescription>
+         <part type="Notices">
+              <extent unit="pages">
+                   <start>79782</start>
+                   <end>79782</end>
+            </extent>
+        </part>
+         <identifier type="preferred citation">91 FR 79782</identifier>
+         <extension>
+              <searchTitle>Technical Corrections to the Harmonized Tariff Schedule of the United States; Federal Register Vol. 91, Issue </searchTitle>
+              <granuleClass>NOTICE</granuleClass>
+              <accessId>2026-24600</accessId>
+              <agency order="1">OFFICE OF THE UNITED STATES TRADE REPRESENTATIVE</agency>
+              <effectiveDate>2026-12-04</effectiveDate>
+              <billingCode>3390-F4-P</billingCode>
+              <frDocNumber>2026-24600</frDocNumber>
+              <action>Notice.</action>
+              <summary>The United States Trade Representative (Trade Representative) is making technical corrections to the Harmonized Tariff Schedule of the United States (HTSUS), as set forth in the Annex to this notice.</summary>
+              <dates>The technical corrections announced in the Annex to this notice are effective as of December 4, 2026.</dates>
+              <contact>Darrian Frazier, Deputy Director of Panama and the Caribbean, at (202) 395-9430 or Leigh Bacon, Chief Counsel, Negotiations, Legislation, and Administrative Law, at (202) 395-5859.</contact>
+              <tocDoc>Harmonized Tariff Schedule of the United States; Technical Corrections, </tocDoc>
+        </extension>
+    </relatedItem>
+    <relatedItem type="constituent" ID="id-2025-06063" xlink:href="https://www.govinfo.gov/metadata/granule/FR-2025-04-07/2025-06063/mods.xml">
+<!-- Built for this test from the real granule record of EO 14257 (FR-2025-04-07/2025-06063), placed in this issue so the issue holds a presidential document. -->
+<genre authority="marcgt">article</genre>
+    <titleInfo>
+        <title>Regulating Imports With a Reciprocal Tariff To Rectify Trade Practices That Contribute to Large and Persistent Annual United States Goods Trade Deficits</title>
+        <partNumber>Part II</partNumber>
+        <partName>Presidential Documents</partName>
+    </titleInfo>
+    <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2025-04-07/html/2025-06063.htm">
+        <identifier type="FDsys Unique ID">D09002ee1d1875308</identifier>
+    </relatedItem>
+    <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2025-04-07/pdf/2025-06063.pdf">
+        <identifier type="FDsys Unique ID">D09002ee1d1875352</identifier>
+    </relatedItem>
+    <name type="corporate">
+        <namePart>United States</namePart>
+        <namePart>Executive Office of the President</namePart>
+        <role>
+            <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+            <roleTerm authority="marcrelator" type="code">org</roleTerm>
+        </role>
+        <description>United States Government Agency or Subagency</description>
+    </name>
+    <name type="personal">
+        <namePart>Donald J. Trump</namePart>
+        <role>
+            <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+            <roleTerm authority="marcrelator" type="code">org</roleTerm>
+        </role>
+        <description>President of the United States</description>
+    </name>
+    <identifier type="FR citation">90 FR 15041</identifier>
+    <identifier type="uri">https://www.govinfo.gov/app/details/FR-2025-04-07/2025-06063</identifier>
+    <identifier type="FR Doc No.">2025-06063</identifier>
+    <identifier type="former granule identifier">fr07ap25-68</identifier>
+    <identifier type="presidential executive order number">Executive Order 14257</identifier>
+    <identifier type="billing code">3395-F4-P</identifier>
+    <location>
+        <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2025-04-07/2025-06063</url>
+        <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2025-04-07/html/2025-06063.htm</url>
+        <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2025-04-07/pdf/2025-06063.pdf</url>
+    </location>
+    <physicalDescription>
+        <extent>69 p.</extent>
+    </physicalDescription>
+    <part type="Part II">
+        <extent unit="pages">
+            <start>15041</start>
+            <end>15109</end>
+        </extent>
+    </part>
+    <identifier type="preferred citation">90 FR 15041</identifier>
+    <relatedItem type="isReferencedBy">
+        <titleInfo>
+            <title>Presidential Executive Order Number 14257</title>
+        </titleInfo>
+        <identifier type="presidential executive order number">Executive Order 14257</identifier>
+    </relatedItem>
+    <extension>
+        <searchTitle>Regulating Imports With a Reciprocal Tariff To Rectify Trade Practices That Contribute to Large and Persistent Annual United States Goods Trade Deficits; Federal Register Vol. 90, Issue </searchTitle>
+        <granuleClass>PRESDOCU</granuleClass>
+        <accessId>2025-06063</accessId>
+        <partNumber>II</partNumber>
+        <agency order="1">Executive Office of the President</agency>
+        <billingCode>3395-F4-P</billingCode>
+        <frDocNumber>2025-06063</frDocNumber>
+        <presidentialDoc date="2025-04-02" number="14257" type="EXECORD"/>
+        <president id="DJT" number="47" party="R" yearsInOffice="2025-">
+                                    
+            <name type="authority-lnf">Trump, Donald J.</name>
+                                    
+            <name type="authority-fnf">Donald J. Trump</name>
+                                    
+            <name type="authority-other">Donald Trump</name>
+                                    
+            <name type="authority-other">Donald John Trump</name>
+                                
+        </president>
+        <tocDoc>Import Regulation With Reciprocal Tariffs; Rectification of Trade Practices Contributing to Large and Persistent Annual U.S. Goods Trade Deficits (EO 14257), </tocDoc>
+    </extension>
+    <relatedItem type="host" ID="P0b002ee1d1873332" xlink:href="https://www.govinfo.gov/metadata/pkg/FR-2025-04-07/mods.xml">
+        <titleInfo>
+            <title>Federal Register</title>
+            <partNumber>Vol. 90, no. 65</partNumber>
+        </titleInfo>
+        <originInfo>
+            <publisher>Office of the Federal Register, National Archives and Records Administration</publisher>
+            <dateIssued encoding="w3cdtf">2025-04-07</dateIssued>
+            <issuance>continuing</issuance>
+            <frequency>daily</frequency>
+        </originInfo>
+        <physicalDescription>
+            <note type="source content type">deposited</note>
+            <digitalOrigin>born digital</digitalOrigin>
+            <extent>219 p.</extent>
+        </physicalDescription>
+        <tableOfContents xlink:href="https://www.govinfo.gov/app/frtoc/2025-04-07">    
+		  Table of Contents: 
+		</tableOfContents>
+        <classification authority="sudocs">AE 2.7:</classification>
+        <classification authority="sudocs">GS 4.107:</classification>
+        <classification authority="sudocs">AE 2.106:</classification>
+        <classification authority="lcc">KF70.A2</classification>
+        <identifier type="uri">https://www.govinfo.gov/app/details/FR-2025-04-07</identifier>
+        <identifier type="local">P0b002ee1d1873332</identifier>
+        <identifier type="issn">0097-6326</identifier>
+        <identifier type="issn">0042-1219</identifier>
+        <identifier type="issn">0364-1406</identifier>
+        <identifier type="stock number">769-004-00000-9</identifier>
+        <identifier type="ILS system id">000582072</identifier>
+        <identifier type="former identifier">f:fr07ap25</identifier>
+        <location>
+            <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2025-04-07</url>
+            <url displayLabel="PDF rendition" access="raw object">https://www.govinfo.gov/content/pkg/FR-2025-04-07/pdf/FR-2025-04-07.pdf</url>
+            <url displayLabel="XML rendition" access="raw object">https://www.govinfo.gov/content/pkg/FR-2025-04-07/xml/FR-2025-04-07.xml</url>
+        </location>
+        <accessCondition type="GPO scope determination">fdlp</accessCondition>
+        <part type="issue">
+            <extent unit="pages">
+                <start>14897</start>
+                <end>15109</end>
+            </extent>
+        </part>
+        <recordInfo>
+            <recordContentSource authority="marcorg">DGPO</recordContentSource>
+            <recordCreationDate encoding="w3cdtf">2025-04-05</recordCreationDate>
+            <recordChangeDate encoding="w3cdtf">2025-04-05</recordChangeDate>
+            <recordIdentifier source="DGPO">FR-2025-04-07</recordIdentifier>
+            <recordOrigin>machine generated</recordOrigin>
+            <languageOfCataloging>
+                <languageTerm type="code" authority="iso639-2b">eng</languageTerm>
+            </languageOfCataloging>
+        </recordInfo>
+        <extension>
+            <docClass>FR</docClass>
+            <accessId>FR-2025-04-07</accessId>
+            <volume>90</volume>
+            <issue>65</issue>
+        </extension>
+    </relatedItem>
+</relatedItem>
+</mods>

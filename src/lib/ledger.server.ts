@@ -1221,6 +1221,8 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // Strategic materials tab (strategic.server.ts, 2026-12-07): once a day, one Yahoo spark read for the listed tickers' first-action
     // closes and three USAspending searches for awards to the listed recipients since the hand-checked list's date (kv only).
     "strategic materials": async (until) => (await import("@/lib/strategic.server")).collectStrategic(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now() - 2_000)) }),
+    // GovInfo (govinfo.server.ts, 2026-12-07): new Federal Register issues, public laws and enrolled bills, at most every 2 hours on weekdays (kv only).
+    govinfo: async (until) => (await import("@/lib/govinfo.server")).collectGovInfo({ budgetMs: Math.max(0, Math.min(25_000, until - Date.now() - 2_000)) }),
     // Futures and Currencies tab feeds (kv only): CFTC TFF, contract months, the Treasury curve and five policy rates.
     "macro markets": async (until) => (await import("@/lib/macro-markets.server")).collectMacroMarkets(sql, { budgetMs: Math.max(0, Math.min(20_000, until - Date.now())) }),
     spikes: () => collectSpikes(sql),

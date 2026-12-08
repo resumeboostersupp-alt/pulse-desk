@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { loadNewsBoard, type NewsBoard as Board, type NewsItem } from "@/lib/news-board.functions";
 import { ReadAt } from "@/components/ui/read-at";
+import { FederalRegisterToday } from "@/components/federal-register";
 
 const TOPIC_LABELS: Array<[NewsItem["topic"], string]> = [
   ["markets", "Markets"],
@@ -71,6 +72,7 @@ export function NewsBoard() {
         {board && <ReadAt at={board.at} every="10 min" />}
       </div>
       <p className="mt-1 text-sm text-muted">{NOT_A_SIGNAL}</p>
+      <FederalRegisterToday />
       {board === undefined && <p className="mt-2 text-sm text-muted">Reading the news feeds…</p>}
       {board === null && <p className="mt-2 text-sm text-muted">The news could not be read just now.</p>}
       {board && (

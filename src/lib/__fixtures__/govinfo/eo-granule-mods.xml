@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?><mods xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.loc.gov/mods/v3" version="3.3" xsi:schemaLocation="http://www.loc.gov/mods/v3 http://www.loc.gov/standards/mods/v3/mods-3-3.xsd" ID="id-2025-06063">
+    <name type="corporate">
+        <namePart>United States Government Publishing Office</namePart>
+        <role>
+            <roleTerm authority="marcrelator" type="text">publisher</roleTerm>
+            <roleTerm authority="marcrelator" type="code">pbl</roleTerm>
+        </role>
+        <role>
+            <roleTerm authority="marcrelator" type="text">distributor</roleTerm>
+            <roleTerm authority="marcrelator" type="code">dst</roleTerm>
+        </role>
+    </name>
+    <name type="corporate">
+        <namePart>United States</namePart>
+        <namePart>National Archives and Records Administration</namePart>
+        <namePart>Office of the Federal Register</namePart>
+        <role>
+            <roleTerm authority="marcrelator" type="text">author</roleTerm>
+            <roleTerm authority="marcrelator" type="code">aut</roleTerm>
+        </role>
+        <description>Government Organization</description>
+    </name>
+    <typeOfResource>text</typeOfResource>
+    <genre authority="marcgt">government publication</genre>
+    <language>
+        <languageTerm type="code" authority="iso639-2b">eng</languageTerm>
+    </language>
+    <extension>
+        <collectionCode>FR</collectionCode>
+        <category>Regulatory Information</category>
+        <waisDatabaseName>2025_register</waisDatabaseName>
+        <branch>executive</branch>
+        <dateIngested>2025-04-05</dateIngested>
+    </extension>
+    <genre authority="marcgt">article</genre>
+    <titleInfo>
+        <title>Regulating Imports With a Reciprocal Tariff To Rectify Trade Practices That Contribute to Large and Persistent Annual United States Goods Trade Deficits</title>
+        <partNumber>Part II</partNumber>
+        <partName>Presidential Documents</partName>
+    </titleInfo>
+    <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2025-04-07/html/2025-06063.htm">
+        <identifier type="FDsys Unique ID">D09002ee1d1875308</identifier>
+    </relatedItem>
+    <relatedItem type="otherFormat" xlink:href="https://www.govinfo.gov/content/pkg/FR-2025-04-07/pdf/2025-06063.pdf">
+        <identifier type="FDsys Unique ID">D09002ee1d1875352</identifier>
+    </relatedItem>
+    <name type="corporate">
+        <namePart>United States</namePart>
+        <namePart>Executive Office of the President</namePart>
+        <role>
+            <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+            <roleTerm authority="marcrelator" type="code">org</roleTerm>
+        </role>
+        <description>United States Government Agency or Subagency</description>
+    </name>
+    <name type="personal">
+        <namePart>Donald J. Trump</namePart>
+        <role>
+            <roleTerm authority="marcrelator" type="text">originator</roleTerm>
+            <roleTerm authority="marcrelator" type="code">org</roleTerm>
+        </role>
+        <description>President of the United States</description>
+    </name>
+    <identifier type="FR citation">90 FR 15041</identifier>
+    <identifier type="uri">https://www.govinfo.gov/app/details/FR-2025-04-07/2025-06063</identifier>
+    <identifier type="FR Doc No.">2025-06063</identifier>
+    <identifier type="former granule identifier">fr07ap25-68</identifier>
+    <identifier type="presidential executive order number">Executive Order 14257</identifier>
+    <identifier type="billing code">3395-F4-P</identifier>
+    <location>
+        <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2025-04-07/2025-06063</url>
+        <url access="raw object" displayLabel="HTML rendition">https://www.govinfo.gov/content/pkg/FR-2025-04-07/html/2025-06063.htm</url>
+        <url access="raw object" displayLabel="PDF rendition">https://www.govinfo.gov/content/pkg/FR-2025-04-07/pdf/2025-06063.pdf</url>
+    </location>
+    <physicalDescription>
+        <extent>69 p.</extent>
+    </physicalDescription>
+    <part type="Part II">
+        <extent unit="pages">
+            <start>15041</start>
+            <end>15109</end>
+        </extent>
+    </part>
+    <identifier type="preferred citation">90 FR 15041</identifier>
+    <relatedItem type="isReferencedBy">
+        <titleInfo>
+            <title>Presidential Executive Order Number 14257</title>
+        </titleInfo>
+        <identifier type="presidential executive order number">Executive Order 14257</identifier>
+    </relatedItem>
+    <extension>
+        <searchTitle>Regulating Imports With a Reciprocal Tariff To Rectify Trade Practices That Contribute to Large and Persistent Annual United States Goods Trade Deficits; Federal Register Vol. 90, Issue </searchTitle>
+        <granuleClass>PRESDOCU</granuleClass>
+        <accessId>2025-06063</accessId>
+        <partNumber>II</partNumber>
+        <agency order="1">Executive Office of the President</agency>
+        <billingCode>3395-F4-P</billingCode>
+        <frDocNumber>2025-06063</frDocNumber>
+        <presidentialDoc date="2025-04-02" number="14257" type="EXECORD"/>
+        <president id="DJT" number="47" party="R" yearsInOffice="2025-">
+                                    
+            <name type="authority-lnf">Trump, Donald J.</name>
+                                    
+            <name type="authority-fnf">Donald J. Trump</name>
+                                    
+            <name type="authority-other">Donald Trump</name>
+                                    
+            <name type="authority-other">Donald John Trump</name>
+                                
+        </president>
+        <tocDoc>Import Regulation With Reciprocal Tariffs; Rectification of Trade Practices Contributing to Large and Persistent Annual U.S. Goods Trade Deficits (EO 14257), </tocDoc>
+    </extension>
+    <relatedItem type="host" ID="P0b002ee1d1873332" xlink:href="https://www.govinfo.gov/metadata/pkg/FR-2025-04-07/mods.xml">
+        <titleInfo>
+            <title>Federal Register</title>
+            <partNumber>Vol. 90, no. 65</partNumber>
+        </titleInfo>
+        <originInfo>
+            <publisher>Office of the Federal Register, National Archives and Records Administration</publisher>
+            <dateIssued encoding="w3cdtf">2025-04-07</dateIssued>
+            <issuance>continuing</issuance>
+            <frequency>daily</frequency>
+        </originInfo>
+        <physicalDescription>
+            <note type="source content type">deposited</note>
+            <digitalOrigin>born digital</digitalOrigin>
+            <extent>219 p.</extent>
+        </physicalDescription>
+        <tableOfContents xlink:href="https://www.govinfo.gov/app/frtoc/2025-04-07">    
+		  Table of Contents: 
+		</tableOfContents>
+        <classification authority="sudocs">AE 2.7:</classification>
+        <classification authority="sudocs">GS 4.107:</classification>
+        <classification authority="sudocs">AE 2.106:</classification>
+        <classification authority="lcc">KF70.A2</classification>
+        <identifier type="uri">https://www.govinfo.gov/app/details/FR-2025-04-07</identifier>
+        <identifier type="local">P0b002ee1d1873332</identifier>
+        <identifier type="issn">0097-6326</identifier>
+        <identifier type="issn">0042-1219</identifier>
+        <identifier type="issn">0364-1406</identifier>
+        <identifier type="stock number">769-004-00000-9</identifier>
+        <identifier type="ILS system id">000582072</identifier>
+        <identifier type="former identifier">f:fr07ap25</identifier>
+        <location>
+            <url displayLabel="Content Detail" access="object in context">https://www.govinfo.gov/app/details/FR-2025-04-07</url>
+            <url displayLabel="PDF rendition" access="raw object">https://www.govinfo.gov/content/pkg/FR-2025-04-07/pdf/FR-2025-04-07.pdf</url>
+            <url displayLabel="XML rendition" access="raw object">https://www.govinfo.gov/content/pkg/FR-2025-04-07/xml/FR-2025-04-07.xml</url>
+        </location>
+        <accessCondition type="GPO scope determination">fdlp</accessCondition>
+        <part type="issue">
+            <extent unit="pages">
+                <start>14897</start>
+                <end>15109</end>
+            </extent>
+        </part>
+        <recordInfo>
+            <recordContentSource authority="marcorg">DGPO</recordContentSource>
+            <recordCreationDate encoding="w3cdtf">2025-04-05</recordCreationDate>
+            <recordChangeDate encoding="w3cdtf">2025-04-05</recordChangeDate>
+            <recordIdentifier source="DGPO">FR-2025-04-07</recordIdentifier>
+            <recordOrigin>machine generated</recordOrigin>
+            <languageOfCataloging>
+                <languageTerm type="code" authority="iso639-2b">eng</languageTerm>
+            </languageOfCataloging>
+        </recordInfo>
+        <extension>
+            <docClass>FR</docClass>
+            <accessId>FR-2025-04-07</accessId>
+            <volume>90</volume>
+            <issue>65</issue>
+        </extension>
+    </relatedItem>
+</mods>

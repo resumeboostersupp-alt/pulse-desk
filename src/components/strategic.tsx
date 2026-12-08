@@ -12,6 +12,7 @@ import { STRATEGIC, STRATEGIC_CHECKED, STRATEGIC_DROPPED } from "@/lib/strategic
 import { IMPORTANCE, IMPORTANCE_CHECKED, MCS_2026_URL, USGS_LIST_URL, DOE_LIST_URL, type MaterialId } from "@/lib/strategic-importance";
 import { KIND_ORDER, KIND_WORDS, SORT_WORDS, byMaterial, capNow, passes, pctSigned, sortRows, tableRow, timeline, usdShort, type Filters, type SortKey, type TableRow } from "@/lib/strategic";
 import type { SupportKind } from "@/lib/strategic-data";
+import { FederalActions } from "@/components/federal-register";
 
 const dash = "–";
 const TICKERS = STRATEGIC.map((r) => r.ticker);
@@ -431,6 +432,8 @@ export function StrategicMaterials() {
           . Checked {IMPORTANCE_CHECKED}.
         </p>
       </section>
+
+      <FederalActions />
 
       <Fold summary="How this list was made" hint={`checked ${STRATEGIC_CHECKED}`}>
         <div className="space-y-2">
