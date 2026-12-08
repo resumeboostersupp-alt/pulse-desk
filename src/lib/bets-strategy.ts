@@ -407,7 +407,11 @@ export function fillResult(f: PaperFill, yes: boolean): number {
 
 export const MM_BAR = { minFills: 300, minMarkets: 40, judgeOn: "2027-06-30" } as const;
 
-export type MMStatus = { fills: number; settled: number; markets: number; all: Stat; early: Stat; late: Stat; placebo: Stat; state: ForwardState; why: string };
+/**
+ * `markets` counts the markets with a SETTLED fill (the bar's 40); `fillMarkets` counts every market with any paper fill.
+ * The board once printed "0 markets" beside 92 fills: that was the settled count, read as if it were the fills' count.
+ */
+export type MMStatus = { fills: number; settled: number; markets: number; fillMarkets: number; all: Stat; early: Stat; late: Stat; placebo: Stat; state: ForwardState; why: string };
 
 /**
  * The registered verdict. PASSED: the settled result per contract is above zero by 2 standard errors (grouped by
@@ -440,7 +444,8 @@ export function mmStatus(fills: PaperFill[], results: Map<string, boolean>, now:
     }
   }
   const why = `${rows.length} settled paper fills in ${markets.size} markets (the bar is ${MM_BAR.minFills} in ${MM_BAR.minMarkets}); ${fills.length - settled.length} more wait for their market to settle.`;
-  return { fills: fills.length, settled: rows.length, markets: markets.size, all, early, late, placebo, state, why };
+  const fillMarkets = new Set(fills.map((f) => `${f.venue}|${f.id}`)).size;
+  return { fills: fills.length, settled: rows.length, markets: markets.size, fillMarkets, all, early, late, placebo, state, why };
 }
 
 // ------------------------------------------------------------------ cross-venue lead/lag (registered rule)

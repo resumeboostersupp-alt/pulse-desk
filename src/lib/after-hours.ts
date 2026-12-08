@@ -11,6 +11,7 @@
 // Alpaca's free feed is the IEX exchange only, which trades 08:00-17:00, so its volume and trade counts are a thin slice.
 import { closeMinuteOf, isSession, newYorkNow, nextSession, OPEN_MINUTE, previousSession } from "./nyse-calendar.ts";
 import { easternToUtc } from "./outside/release-calendar.ts";
+import { fmtSignedPct as signedPct } from "../components/ui/format.ts";
 
 export const AH_VERSION = "ah-v1";
 export const HISTORY_ID = "2026-12-07-after-hours-to-open-history";
@@ -227,7 +228,8 @@ export const volumeMultiple = (r: Pick<AhRow, "iex" | "usualIexV">): number | nu
 /** "12x", "3.1x", "<0.1x". */
 export const multipleText = (x: number): string => (x >= 10 ? `${Math.round(x)}x` : x < 0.1 ? "<0.1x" : `${x.toFixed(1)}x`);
 
-const signed = (x: number, d = 1) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%`;
+// Signed percent: true minus, no sign on a move that rounds to zero (it read "−0.0%").
+const signed = (x: number, d = 1) => signedPct(x, d);
 
 /** "After hours +6.2% (3.1x usual move, 12x usual volume) · earnings after close". */
 export function chipText(r: AhRow): string {

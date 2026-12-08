@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Link2, Plus, X } from "lucide-react";
 import { LiveQuote } from "@/components/ui/live-quote";
+import { fmtSignedPct as signedPct } from "@/components/ui/format";
 import { useStockCatalystList } from "@/components/catalysts";
 import { useCoinDesk } from "@/components/coin-desk";
 import { useStockFacts } from "@/components/stock-facts";
@@ -22,7 +23,8 @@ type Kind = "equity" | "crypto" | "fx" | "futures";
 type Market = { id: string; symbol: string; name: string; kind: Kind; feed?: string };
 
 const DASH = "–";
-const pctTxt = (x: number | null | undefined, d = 2) => (x == null || !Number.isFinite(x) ? DASH : `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`);
+// Signed percent: true minus, no sign on a change that rounds to zero (it read "+0.00%" on a flat day).
+const pctTxt = (x: number | null | undefined, d = 2) => signedPct(x, d, DASH);
 const priceTxt = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : x.toLocaleString("en-US", { minimumFractionDigits: x < 10 ? 4 : 2, maximumFractionDigits: x < 10 ? 4 : 2 }));
 const dayTxt = (day: string | null | undefined) => (day ? new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }) : DASH);
 const money = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? DASH : `$${bigWords(x)}`);

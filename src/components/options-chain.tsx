@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
 import { LiveQuote } from "@/components/ui/live-quote";
 import { nyTime } from "@/lib/feed-freshness";
 import { loadOptionChain, type ChainLoad } from "@/lib/options-chain.functions";
-import { atmIv, atmRow, expectedMoveAtSpot, ivMove, ladder, newestQuote, ratios, unusualActivity, UNUSUAL_MIN_VOLUME } from "@/lib/options-chain";
+import { atmIv, atmRow, blankChainColumns, CHAIN_COLUMNS, expectedMoveAtSpot, ivMove, ladder, newestQuote, ratios, unusualActivity, UNUSUAL_MIN_VOLUME, type ChainColumn } from "@/lib/options-chain";
+import { chainRead } from "@/lib/options-chain-read";
 import type { LiveContract } from "@/lib/outside/alpaca-options";
 import { useOnScreen } from "@/lib/use-stream-price";
 
@@ -52,8 +53,12 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
   }, [symbol]);
 
   const refreshMs = load?.view?.refreshMs ?? 15_000;
+  // The first read happens whether or not the section is on screen (it used to wait for a scroll, so a page read
+  // without scrolling showed "Loading the chain…" for ever); refreshes only run while it is on screen. Every read has
+  // a budget: past it the box says "Not read: …" instead of loading on.
+  const first = load == null;
   useEffect(() => {
-    if (!onScreen) return;
+    if (!onScreen && !first) return;
     let alive = true;
     let timer = 0;
     const run = async () => {
@@ -63,21 +68,21 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
       }
       setBusy(true);
       try {
-        const got = await fetchChain({ data: { symbol, expiry } });
+        const got = await chainRead(() => fetchChain({ data: { symbol, expiry } }));
         if (!alive) return;
-        setLoad(got);
-      } catch {
-        if (alive) setLoad((cur) => cur ?? { view: null, unavailable: "The chain could not be read." });
+        // A failed refresh keeps the chain already shown; a failed first read shows its reason.
+        setLoad((cur) => (got.view || !cur?.view ? got : cur));
       } finally {
         if (alive) setBusy(false);
       }
-      if (alive) timer = window.setTimeout(run, refreshMs);
+      if (alive && onScreen) timer = window.setTimeout(run, refreshMs);
     };
     void run();
     return () => {
       alive = false;
       window.clearTimeout(timer);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` only gates the first read; it is not a refresh trigger
   }, [symbol, expiry, onScreen, refreshMs, fetchChain]);
 
   const view = load?.view ?? null;
@@ -90,6 +95,8 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
   const unusual = useMemo(() => (view ? unusualActivity(view.contracts) : []), [view]);
   const quoteAt = view ? newestQuote(view.contracts) : null;
   const atmIndex = atm ? rows.indexOf(atm) : -1;
+  const blank = useMemo(() => (view ? blankChainColumns(rows, { expiry: view.expiry, today: view.today ?? "", marketOpen: view.marketOpen ?? view.refreshMs < 60_000, oiNote: view.openInterest.note }) : null), [rows, view]);
+  const cols = CHAIN_COLUMNS.filter((h) => !blank?.hidden.has(h));
   const shown = showAll || atmIndex < 0 ? rows : rows.slice(Math.max(0, atmIndex - NEAR), atmIndex + NEAR + 1);
   const term = (view?.term ?? []).filter((t) => t.atmIv != null).map((t) => ({ expiry: t.expiry, label: `${day(t.expiry)} (${t.dte}d)`, iv: Math.round((t.atmIv ?? 0) * 1000) / 10, move: t.moveFraction != null ? Math.round(t.moveFraction * 1000) / 10 : null }));
 
@@ -179,14 +186,14 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
             <table className="w-full min-w-[1100px] border-collapse font-mono text-xs tabular-nums">
               <thead>
                 <tr className="text-muted">
-                  <th colSpan={11} className="border-b border-border py-1 text-left font-sans font-semibold">Calls</th>
+                  <th colSpan={cols.length} className="border-b border-border py-1 text-left font-sans font-semibold">Calls</th>
                   <th className="border-b border-border py-1 font-sans font-semibold">Strike</th>
-                  <th colSpan={11} className="border-b border-border py-1 text-right font-sans font-semibold">Puts</th>
+                  <th colSpan={cols.length} className="border-b border-border py-1 text-right font-sans font-semibold">Puts</th>
                 </tr>
                 <tr className="text-muted">
-                  {SIDE_HEAD.map((h) => <th key={`c${h}`} className="px-1 py-1 text-right font-normal">{h}</th>)}
+                  {cols.map((h) => <th key={`c${h}`} className="px-1 py-1 text-right font-normal">{h}</th>)}
                   <th className="px-2 py-1 font-normal" />
-                  {SIDE_HEAD.map((h) => <th key={`p${h}`} className="px-1 py-1 text-right font-normal">{h}</th>)}
+                  {cols.map((h) => <th key={`p${h}`} className="px-1 py-1 text-right font-normal">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -194,9 +201,9 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
                   const isAtm = atm?.strike === row.strike;
                   return (
                     <tr key={row.strike} className={`border-t border-border/50 ${isAtm ? "bg-surface-2" : ""}`}>
-                      <Side c={row.call} itm={row.strike < view.spot} />
+                      <Side c={row.call} itm={row.strike < view.spot} cols={cols} />
                       <td className={`px-2 py-1 text-center font-semibold ${isAtm ? "text-primary" : ""}`}>{Number.isInteger(row.strike) ? row.strike.toFixed(0) : row.strike.toFixed(2)}</td>
-                      <Side c={row.put} itm={row.strike > view.spot} />
+                      <Side c={row.put} itm={row.strike > view.spot} cols={cols} />
                     </tr>
                   );
                 })}
@@ -208,6 +215,7 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
               {showAll ? `Show the ${NEAR * 2 + 1} strikes nearest the price` : `Show all ${rows.length} strikes`}
             </button>
           ) : null}
+          {blank?.reasons.length ? <p className="mt-1 text-xs text-muted">Left out, blank on every row: {blank.reasons.join(" ")}</p> : null}
           <p className="mt-1 text-xs text-muted">Shaded strikes are in the money. "Quote" is the time of each contract's indicative quote (ET). Δ delta, Γ gamma, Θ theta (per day), V vega (per 1 point of IV), from Alpaca.</p>
 
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -281,24 +289,21 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
   );
 }
 
-const SIDE_HEAD = ["Bid", "Ask", "Last", "Vol", "OI", "IV", "Δ", "Γ", "Θ", "V", "Quote"];
-
-function Side({ c, itm }: { c: LiveContract | null; itm: boolean }) {
-  if (!c) return <>{SIDE_HEAD.map((h) => <td key={h} className="px-1 py-1 text-right text-muted">–</td>)}</>;
+function Side({ c, itm, cols }: { c: LiveContract | null; itm: boolean; cols: readonly ChainColumn[] }) {
+  if (!c) return <>{cols.map((h) => <td key={h} className="px-1 py-1 text-right text-muted">–</td>)}</>;
   const bg = itm ? "bg-primary/5" : "";
-  return (
-    <>
-      <td className={`px-1 py-1 text-right ${bg}`} title={ok(c.bidSize) ? `${c.bidSize} contracts` : undefined}>{px(c.bid)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`} title={ok(c.askSize) ? `${c.askSize} contracts` : undefined}>{px(c.ask)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`} title={c.lastAt ? `last trade ${clock(c.lastAt)} (15 min late)${ok(c.lastSize) ? `, ${c.lastSize} contracts` : ""}` : undefined}>{px(c.last)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`}>{whole(c.volume)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`}>{whole(c.openInterest)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`}>{pct(c.iv)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`}>{g(c.delta, 2)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`}>{g(c.gamma, 3)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`}>{g(c.theta, 3)}</td>
-      <td className={`px-1 py-1 text-right ${bg}`}>{g(c.vega, 3)}</td>
-      <td className={`px-1 py-1 text-right text-muted ${bg}`}>{ok(c.quoteAt) ? new Date(c.quoteAt).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", second: "2-digit" }) : "–"}</td>
-    </>
-  );
+  const cell: Record<ChainColumn, () => ReactNode> = {
+    Bid: () => <td key="Bid" className={`px-1 py-1 text-right ${bg}`} title={ok(c.bidSize) ? `${c.bidSize} contracts` : undefined}>{px(c.bid)}</td>,
+    Ask: () => <td key="Ask" className={`px-1 py-1 text-right ${bg}`} title={ok(c.askSize) ? `${c.askSize} contracts` : undefined}>{px(c.ask)}</td>,
+    Last: () => <td key="Last" className={`px-1 py-1 text-right ${bg}`} title={c.lastAt ? `last trade ${clock(c.lastAt)} (15 min late)${ok(c.lastSize) ? `, ${c.lastSize} contracts` : ""}` : undefined}>{px(c.last)}</td>,
+    Vol: () => <td key="Vol" className={`px-1 py-1 text-right ${bg}`}>{whole(c.volume)}</td>,
+    OI: () => <td key="OI" className={`px-1 py-1 text-right ${bg}`}>{whole(c.openInterest)}</td>,
+    IV: () => <td key="IV" className={`px-1 py-1 text-right ${bg}`}>{pct(c.iv)}</td>,
+    "Δ": () => <td key="Δ" className={`px-1 py-1 text-right ${bg}`}>{g(c.delta, 2)}</td>,
+    "Γ": () => <td key="Γ" className={`px-1 py-1 text-right ${bg}`}>{g(c.gamma, 3)}</td>,
+    "Θ": () => <td key="Θ" className={`px-1 py-1 text-right ${bg}`}>{g(c.theta, 3)}</td>,
+    V: () => <td key="V" className={`px-1 py-1 text-right ${bg}`}>{g(c.vega, 3)}</td>,
+    Quote: () => <td key="Quote" className={`px-1 py-1 text-right text-muted ${bg}`}>{ok(c.quoteAt) ? new Date(c.quoteAt).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", second: "2-digit" }) : "–"}</td>,
+  };
+  return <>{cols.map((h) => cell[h]())}</>;
 }

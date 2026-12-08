@@ -371,7 +371,7 @@ const listKey = (def: SignalDef): string =>
 // ------------------------------------------------------------------ forward records, from the stores they keep
 
 type Stat = { n?: number; mean?: number | null; t?: number | null };
-type Strategy = { mm?: { fills?: number; settled?: number; markets?: number; all?: Stat; state?: string }; lead?: { intervals?: number; pairs?: number; state?: string }; flow?: { events?: number; markets?: number; afterCost?: Stat; state?: string } };
+type Strategy = { mm?: { fills?: number; settled?: number; markets?: number; fillMarkets?: number; all?: Stat; state?: string }; lead?: { intervals?: number; pairs?: number; state?: string }; flow?: { events?: number; markets?: number; afterCost?: Stat; state?: string } };
 type CheapArm = { written?: number; graded?: number; jumps?: number; jumpRate?: number | null; status?: string; statusNote?: string };
 type CheapTally = { arms?: Record<string, CheapArm>; base?: { jumpRate?: number | null } };
 type BreakoutTally = { daysGraded?: number; rules?: Array<{ id: string; kind: string; verdict: string; compare?: { n?: number; rate?: number | null; baseRate?: number | null } }> };
@@ -381,10 +381,25 @@ type SentimentTally = { status?: string; written?: number; counted?: number; gra
 
 const MM_ID = "2026-12-06-paper-market-making";
 
+/**
+ * The paper market maker's line. The store's `markets` is the count of markets with a SETTLED fill, so "0 markets"
+ * beside 92 fills read as a contradiction: the fills' own market count (`fillMarkets`, stored from 2026-12-08) is
+ * named with the fills and the settled count with the settled fills.
+ */
+export function mmNote(mm: NonNullable<Strategy["mm"]>): string {
+  const fills = num(mm.fills);
+  const fillMarkets = num(mm.fillMarkets);
+  const settled = num(mm.settled) ?? 0;
+  const settledMarkets = num(mm.markets) ?? 0;
+  const head = fills != null && fillMarkets != null ? `${fills} paper fills in ${fillMarkets} markets` : `${fills ?? "–"} paper fills`;
+  const result = settled > 0 ? `${settled} settled in ${settledMarkets} markets; settled result per contract so far ${pct(num(mm.all?.mean), 2)}${num(mm.all?.t) != null ? ` (t ${num(mm.all?.t)!.toFixed(2)})` : ""}` : "none settled yet, so no result";
+  return `${head}; ${result}.`;
+}
+
 function strategyForward(kv: Map<string, { value: unknown }>, which: "mm" | "lead" | "flow", registerId: string): Partial<ForwardRecord> | null {
   const s = kv.get(STORE_KEYS.strategy)?.value as Strategy | undefined;
   if (!s) return null;
-  if (which === "mm" && s.mm) return { registerId, status: forwardWord(s.mm.state), firings: num(s.mm.fills), graded: num(s.mm.settled), unit: "paper fills", note: `${num(s.mm.markets) ?? "–"} markets; ${num(s.mm.all?.mean) == null ? "no fill settled yet" : `settled result per contract so far ${pct(num(s.mm.all?.mean), 2)}`}${num(s.mm.all?.t) != null ? ` (t ${num(s.mm.all?.t)!.toFixed(2)})` : ""}.` };
+  if (which === "mm" && s.mm) return { registerId, status: forwardWord(s.mm.state), firings: num(s.mm.fills), graded: num(s.mm.settled), unit: "paper fills", note: mmNote(s.mm) };
   if (which === "lead" && s.lead) return { registerId, status: forwardWord(s.lead.state), firings: num(s.lead.intervals), unit: "intervals", note: `${num(s.lead.pairs) ?? "–"} pairs so far.` };
   if (which === "flow" && s.flow) return { registerId, status: forwardWord(s.flow.state), firings: num(s.flow.events), unit: "events", note: `${num(s.flow.markets) ?? "–"} markets; after-cost result so far ${pct(num(s.flow.afterCost?.mean), 2)}.` };
   return null;

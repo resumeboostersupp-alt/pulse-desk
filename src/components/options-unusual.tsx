@@ -10,9 +10,11 @@ import { ReadAt } from "@/components/ui/read-at";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/states";
 import { nyTime } from "@/lib/feed-freshness";
 import { useLivePrices } from "@/lib/use-live-prices";
-import { GEX_ASSUMPTION, GEX_LABEL, IV_RANK_MIN_DAYS, UNUSUAL_STRIKE } from "@/lib/options-card";
+import { GEX_ASSUMPTION, GEX_LABEL, IV_RANK_MIN_DAYS, oiChangeLine, UNUSUAL_STRIKE } from "@/lib/options-card";
 import { applyFilters, CLUSTER_TEST, EXCLUSION_WORDS, PAID_TAPES, RANKING_NOTE, SIDE_NOTE, UNUSUAL_RULE, type Filters, type UnusualRow } from "@/lib/options-unusual";
 import { CARD_TESTS, TEST_IDS } from "@/lib/options-tests";
+import { fmtSigned as signedNum, fmtSignedPct as signedPctText, fmtUsd } from "@/components/ui/format";
+import { allBlank } from "@/lib/table-columns";
 import { decodePrefs, encodePrefs, whyParts, AFTER_SESSIONS, type FeedPrefs } from "@/lib/options-explorer";
 import { loadUnusualAfter, type PastView } from "@/lib/options-explorer.functions";
 import { loadCryptoOptionsMarket, loadOptionsCard, loadUnusualOptions, type StockCardView, type TestsTally, type UnusualView } from "@/lib/options-unusual.functions";
@@ -21,9 +23,16 @@ const UNTESTED = "Untested — shown as context, not used in any score.";
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 const pct = (x: number | null | undefined, d = 1) => (ok(x) ? `${(x * 100).toFixed(d)}%` : "–");
-const signedPct = (x: number | null | undefined, d = 2) => (ok(x) ? `${x >= 0 ? "+" : ""}${(x * 100).toFixed(d)}%` : "–");
+// Signed figures: true minus, no sign on a figure that rounds to zero (format.ts).
+const signedPct = (x: number | null | undefined, d = 2) => signedPctText(x, d);
 const ratio = (x: number | null | undefined, d = 2) => (ok(x) ? x.toFixed(d) : "–");
-const money = (x: number | null | undefined) => (!ok(x) ? "–" : Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `$${Math.round(x / 1e3)}k` : `$${Math.round(x)}`);
+const moneyBody = (a: number) => (a >= 1e9 ? `$${(a / 1e9).toFixed(2)}B` : a >= 1e6 ? `$${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `$${Math.round(a / 1e3)}k` : `$${Math.round(a)}`);
+// The minus goes before the dollar sign ("−$350.00M", not "$-350.00M").
+const money = (x: number | null | undefined) => (!ok(x) ? "–" : `${x < 0 && moneyBody(-x) !== "$0" ? "−" : ""}${moneyBody(Math.abs(x))}`);
+/** Short dollars for the gamma axis: "−$350M", "$1.4B". */
+const axisMoney = (x: number) => fmtUsd(x);
+/** A signed whole count: "+1,200", "−300", "0". */
+const signedWhole = (x: number) => signedNum(x, 0).replace(/\d+/, (d) => Number(d).toLocaleString("en-US"));
 const price = (x: number | null | undefined) => (ok(x) ? `$${x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toFixed(4)}` : "–");
 const strike = (x: number) => `$${Number.isInteger(x) ? x.toFixed(0) : x.toFixed(2)}`;
 const day = (iso: string | null | undefined) => {
@@ -121,6 +130,9 @@ function WhyRow({ r }: { r: UnusualRow }) {
 function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: UnusualRow[]; view: UnusualView; live: ReadonlyMap<string, number>; sortBy: "time" | "score"; fresh?: string | null; onName?: (symbol: string) => void }) {
   const sorted = useMemo(() => [...rows].sort((a, b) => (sortBy === "time" ? b.to.localeCompare(a.to) || b.score - a.score : b.score - a.score || b.premium - a.premium)), [rows, sortBy]);
   const [open, setOpen] = useState<string | null>(null);
+  // "vs own avg" needs UNUSUAL_RULE.ownAvgMinDays stored days of a contract's volume; until any shown row has them the column is left out with a line.
+  const noOwnAvg = allBlank(sorted.slice(0, 150), (r) => (ok(r.ownMean) && r.ownMean > 0 ? r.ownMean : null));
+  const cols = noOwnAvg ? 12 : 13;
   if (!sorted.length) return <p className="mt-2 text-sm text-muted">No print passes these filters.</p>;
   return (
     <div className="mt-2 overflow-x-auto">
@@ -134,7 +146,7 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: Unusu
             <th className="py-1 pr-2 text-right font-normal" title="Contracts added in the window">Print</th>
             <th className="py-1 pr-2 text-right font-normal" title="Print x mid (or last) x 100: an estimate, not traded value">Est. premium</th>
             <th className="py-1 pr-2 text-right font-normal">Vol / OI</th>
-            <th className="py-1 pr-2 text-right font-normal" title="Today's volume over the contract's own mean daily volume">vs own avg</th>
+            {!noOwnAvg && <th className="py-1 pr-2 text-right font-normal" title="Today's volume over the contract's own mean daily volume">vs own avg</th>}
             <th className="py-1 pr-2 text-right font-normal">Days</th>
             <th className="py-1 pr-2 text-right font-normal">OTM</th>
             <th className="py-1 pr-2 font-normal">Side</th>
@@ -176,7 +188,7 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: Unusu
                   <td className="py-1 pr-2 text-right font-mono">{whole(r.print)}</td>
                   <td className="py-1 pr-2 text-right font-mono">{money(r.premium)}</td>
                   <td className="py-1 pr-2 text-right font-mono">{ratio(r.volOi, 1)}</td>
-                  <td className="py-1 pr-2 text-right font-mono">{ok(r.ownMean) && r.ownMean > 0 ? `${(r.dayVolume / r.ownMean).toFixed(1)}x` : "–"}</td>
+                  {!noOwnAvg && <td className="py-1 pr-2 text-right font-mono">{ok(r.ownMean) && r.ownMean > 0 ? `${(r.dayVolume / r.ownMean).toFixed(1)}x` : "–"}</td>}
                   <td className="py-1 pr-2 text-right font-mono">{r.dte}</td>
                   <td className="py-1 pr-2 text-right font-mono">{ok(r.otm) ? (r.otm >= 0 ? pct(r.otm, 0) : `ITM ${pct(-r.otm, 0)}`) : "–"}</td>
                   <td className="py-1 pr-2">
@@ -197,7 +209,7 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: Unusu
                 </tr>
                 {open === key && (
                   <tr className="border-t border-border/50 bg-bg">
-                    <td colSpan={13} className="px-2">
+                    <td colSpan={cols} className="px-2">
                       <WhyRow r={r} />
                     </td>
                   </tr>
@@ -207,6 +219,7 @@ function UnusualTable({ rows, view, live, sortBy, fresh, onName }: { rows: Unusu
           })}
         </tbody>
       </table>
+      {noOwnAvg && <p className="mt-1 text-xs text-muted">"vs own avg" (today's volume against the contract's own daily average) is left out: it needs {UNUSUAL_RULE.ownAvgMinDays} stored days of each contract's volume, and none of these contracts has them yet.</p>}
     </div>
   );
 }
@@ -552,7 +565,7 @@ function IndexStrip({ view }: { view: UnusualView }) {
           <div key={c.coin} className="rounded-lg border border-border p-2 text-xs">
             <p className="font-mono font-semibold">{c.coin} options (Deribit)</p>
             <p>Put/call OI {ratio(c.pcOi)} · 24h volume {ratio(c.pcVolume)}</p>
-            <p>25-delta skew {ok(c.skew25) ? `${c.skew25 >= 0 ? "+" : ""}${(c.skew25 * 100).toFixed(1)} pts` : "–"} ({day(c.expiry)})</p>
+            <p>25-delta skew {ok(c.skew25) ? signedNum(c.skew25 * 100, 1, " pts") : "–"} ({day(c.expiry)})</p>
             <p>DVOL {ok(dv?.dvol) ? dv!.dvol!.toFixed(1) : "–"}{ok(dv?.dvol30dAgo) ? ` (30 days ago ${dv!.dvol30dAgo!.toFixed(1)})` : ""}</p>
             <p className="text-muted">Read {when(crypto?.summary?.readAt)}</p>
           </div>
@@ -663,7 +676,7 @@ export function OptionsCardPanel({ symbol }: { symbol: string }) {
               detail={c.ivRank.rank == null ? `${c.ivRank.days} of ${IV_RANK_MIN_DAYS} stored days so far (one per session read after the close)` : `Against ${c.ivRank.days} stored days: low ${pct(c.ivRank.low)}, high ${pct(c.ivRank.high)}`}
               status={`${TEST_IDS.ivRank}: ${t?.ivRank.verdict ?? "collecting"}`}
             />
-            <Reading name="25-delta skew" value={c.skew ? `${c.skew.skew >= 0 ? "+" : ""}${(c.skew.skew * 100).toFixed(1)} pts` : "–"} detail={c.skew ? `Put ${pct(c.skew.put)} vs call ${pct(c.skew.call)}, ${day(c.skew.expiry)}${ok(c.skewChange) ? `; ${c.skewChange >= 0 ? "+" : ""}${(c.skewChange * 100).toFixed(1)} pts since the last stored day` : ""}` : "Not enough quoted strikes"} status={`${TEST_IDS.skew}: ${t?.skew.verdict ?? "collecting"}`} />
+            <Reading name="25-delta skew" value={c.skew ? signedNum(c.skew.skew * 100, 1, " pts") : "–"} detail={c.skew ? `Put ${pct(c.skew.put)} vs call ${pct(c.skew.call)}, ${day(c.skew.expiry)}${ok(c.skewChange) ? `; ${signedNum(c.skewChange * 100, 1, " pts")} since the last stored day` : ""}` : "Not enough quoted strikes"} status={`${TEST_IDS.skew}: ${t?.skew.verdict ?? "collecting"}`} />
             <Reading name="Term structure" value={c.term.shape === "–" ? "–" : c.term.shape} detail={c.term.front && c.term.next ? `${day(c.term.front.expiry)} ${pct(c.term.front.iv)} vs ${day(c.term.next.expiry)} ${pct(c.term.next.iv)} (ratio ${ratio(c.term.ratio)})` : undefined} status={UNTESTED} />
             <Reading name="Expected move, next expiry" value={c.moveNext ? `±${pct(c.moveNext.move)}` : "–"} detail={c.moveNext ? `To ${day(c.moveNext.expiry)} (${c.moveNext.dte} days), ATM straddle ≈ ±${price(c.moveNext.move * s.spot)}` : undefined} status={UNTESTED} />
             <Reading name="Expected move, through earnings" value={c.moveEarnings ? `±${pct(c.moveEarnings.move)}` : "–"} detail={c.moveEarnings ? `Earnings ${day(c.moveEarnings.earnings)}; straddle of the ${day(c.moveEarnings.expiry)} expiry` : "No earnings date stored inside the listed expiries"} status={UNTESTED} />
@@ -682,7 +695,7 @@ export function OptionsCardPanel({ symbol }: { symbol: string }) {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={c.gex.byStrike}>
                       <XAxis dataKey="strike" tick={{ fontSize: 10 }} />
-                      <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => money(v)} width={56} />
+                      <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => axisMoney(v)} width={56} />
                       <Tooltip formatter={(v: number) => money(v)} labelFormatter={(k: number) => `Strike ${strike(k)}`} />
                       <ReferenceLine x={c.gex.byStrike.reduce((a, b) => (Math.abs(b.strike - s.spot) < Math.abs(a.strike - s.spot) ? b : a)).strike} stroke="currentColor" strokeDasharray="3 3" />
                       <Bar dataKey="gex" fill="var(--color-primary, #3b82f6)" />
@@ -695,8 +708,7 @@ export function OptionsCardPanel({ symbol }: { symbol: string }) {
               <p className="text-sm font-medium">Open interest</p>
               <p className="mt-1">Where it sits by expiry: {c.expiryShare.length ? c.expiryShare.map((e) => `${day(e.expiry)} ${pct(e.share, 0)}`).join(", ") : "–"}.</p>
               <p className="mt-1">
-                Change by strike since {day(c.oiChangeSince)}:{" "}
-                {c.oiChange?.length ? c.oiChange.map((o) => `${strike(o.strike)} calls ${o.calls >= 0 ? "+" : ""}${whole(o.calls)}, puts ${o.puts >= 0 ? "+" : ""}${whole(o.puts)}`).join("; ") : c.oiChange ? "no change" : "needs a second day read"}
+                {oiChangeLine(c, day, (o) => `${strike(o.strike)} calls ${signedWhole(o.calls)}, puts ${signedWhole(o.puts)}`)}
               </p>
               <p className="mt-1">
                 Unusual strikes (volume over {UNUSUAL_STRIKE.volOi}x OI and over {UNUSUAL_STRIKE.minVolume}):{" "}
@@ -745,7 +757,7 @@ export function OptionsChainReadings({ symbol }: { symbol: string }) {
   if (!c) return null;
   const items: Array<[string, string, string]> = [
     ["IV rank", c.ivRank.rank == null ? `collecting (${c.ivRank.days} days)` : `${Math.round(c.ivRank.rank * 100)}`, t?.ivRank.verdict ?? "collecting"],
-    ["25-delta skew", c.skew ? `${c.skew.skew >= 0 ? "+" : ""}${(c.skew.skew * 100).toFixed(1)} pts` : "–", t?.skew.verdict ?? "collecting"],
+    ["25-delta skew", c.skew ? signedNum(c.skew.skew * 100, 1, " pts") : "–", t?.skew.verdict ?? "collecting"],
     ["Put/call OI", ratio(c.ratios.pcOi), "untested"],
     ["Unusual call strikes", String(c.unusualStrikes.filter((u) => u.type === "C").length), t?.strikes.verdict ?? "collecting"],
     ["Dealer gamma (est.)", c.gex ? (c.gex.total >= 0 ? "positive" : "negative") : "–", t?.gex.verdict ?? "collecting"],

@@ -57,6 +57,9 @@ export type ChainView = {
   openInterest: { readAt: number | null; date: string | null; note: string | null };
   /** How long the server keeps a read before asking Alpaca again, ms. */
   refreshMs: number;
+  /** Whether the market was open at the read, and the New York date: the table says why a column is blank. */
+  marketOpen?: boolean;
+  today?: string;
 };
 
 export type ChainLoad = { view: ChainView; unavailable: null } | { view: null; unavailable: string };
@@ -177,6 +180,8 @@ export async function loadChainView(rawSymbol: string, rawExpiry: string | null,
       overviewAt: overview.at,
       openInterest: { readAt: oi?.at ?? null, date: oiDate, note: oiNote ?? (oiMap.size ? null : "No open interest listed for this expiry.") },
       refreshMs: liveTtl,
+      marketOpen: open,
+      today,
     },
   };
 }

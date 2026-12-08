@@ -33,11 +33,13 @@ import type { LivePrice } from "@/lib/use-live-prices";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
+import { fmtSignedPct as signedPct } from "@/components/ui/format";
 
 export const AH_EVERY_MS = 5 * 60_000;
 const dash = "–";
 const num = (x: number | null | undefined): x is number => x != null && Number.isFinite(x);
-const signed = (x: number | null | undefined, d = 1) => (num(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x * 100).toFixed(d)}%` : dash);
+// Signed percent: true minus, no sign on a move that rounds to zero (it read "DAX −0.0%").
+const signed = (x: number | null | undefined, d = 1) => signedPct(x, d, dash);
 const tone = (x: number | null | undefined) => (!num(x) ? "text-muted" : x > 0 ? "text-up" : x < 0 ? "text-down" : "text-muted");
 const price = (x: number | null | undefined) => (!num(x) ? dash : x < 10 ? x.toFixed(2) : x.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 }));
 const etTime = (ms: number | null | undefined) => (num(ms) ? `${new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : dash);
@@ -287,7 +289,7 @@ export function AfterHoursLeadView({ now, prices, load, loading }: { now: number
                         <td className="px-2 py-1 font-mono">{r.s}<span className="ml-1 text-[10px] text-muted">{r.leg === "pre" ? "pre" : "post"}</span></td>
                         <td className="px-2 py-1 text-right tabular-nums" title={`Last extended five-minute close at ${etTime(r.lastAt)}`}>{price(r.last)}</td>
                         <td className={`px-2 py-1 text-right tabular-nums ${tone(r.move)}`} title={r.postMove != null && r.leg === "pre" ? `After hours alone: ${signed(r.postMove)}` : undefined}>{signed(r.move)}</td>
-                        <td className="px-2 py-1 text-right tabular-nums" title={r.usual != null ? `Usual daily move ${signed(r.usual)} (stored sessions)` : "No usual move stored"}>{num(r.mult) ? `${r.mult >= 0 ? "" : "−"}${Math.abs(r.mult).toFixed(1)}x` : dash}</td>
+                        <td className="px-2 py-1 text-right tabular-nums" title={r.usual != null ? `Usual daily move ${signed(r.usual)} (stored sessions)` : "No usual move stored"}>{num(r.mult) ? `${r.mult < 0 && Number(Math.abs(r.mult).toFixed(1)) !== 0 ? "−" : ""}${Math.abs(r.mult).toFixed(1)}x` : dash}</td>
                         <td className="px-2 py-1 text-right tabular-nums" title={r.iex ? `IEX ${r.iex.v.toLocaleString("en-US")} shares; usual ${num(r.usualIexV) ? Math.round(r.usualIexV).toLocaleString("en-US") : "– (still being stored)"}` : "No IEX read"}>{num(vm) ? multipleText(vm) : dash}</td>
                         <td className={`px-2 py-1 text-xs ${isThin(r) ? "text-down" : "text-muted"}`}>{thinText(r)}</td>
                         <td className="px-2 py-1 text-xs">{r.reason ?? <span className="text-muted">{dash}</span>}</td>

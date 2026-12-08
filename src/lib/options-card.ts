@@ -368,3 +368,12 @@ export function cardDay(c: OptionsCard): CardDay {
     spot: c.spot,
   };
 }
+
+/**
+ * The card's "change in open interest by strike" line, in words. Without a stored earlier day it says so and names
+ * the first day read ("needs a second day's read; first read Dec 8"), never "since –".
+ */
+export function oiChangeLine(c: Pick<OptionsCard, "oiChange" | "oiChangeSince" | "day">, dayText: (iso: string) => string, item: (o: { strike: number; calls: number; puts: number }) => string): string {
+  if (!c.oiChange || !c.oiChangeSince) return `Change in open interest by strike: needs a second day's read; first read ${dayText(c.day)}.`;
+  return `Change by strike since ${dayText(c.oiChangeSince)}: ${c.oiChange.length ? c.oiChange.map(item).join("; ") : "no change"}`;
+}

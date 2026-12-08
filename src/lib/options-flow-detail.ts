@@ -17,12 +17,16 @@
 // Display only and untested: nothing here feeds a pick, a score or a registered test.
 import { FLOW_RULE, type FlagKind } from "./options-flow.ts";
 import { UNUSUAL_RULE, type Exclusion } from "./options-unusual.ts";
+import { fmtSignedPct as signedPct } from "../components/ui/format.ts";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const whole = (x: number) => Math.round(x).toLocaleString("en-US");
-export const moneyText = (x: number | null | undefined) => (!ok(x) ? "–" : Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(1)}M` : Math.abs(x) >= 1e3 ? `$${Math.round(x / 1e3)}k` : `$${Math.round(x)}`);
+const moneyBody = (a: number) => (a >= 1e9 ? `$${(a / 1e9).toFixed(2)}B` : a >= 1e6 ? `$${(a / 1e6).toFixed(1)}M` : a >= 1e3 ? `$${Math.round(a / 1e3)}k` : `$${Math.round(a)}`);
+/** Dollars, short; a negative sum is "−$350.0M" (the true minus before the dollar sign), never "$-350.0M". */
+export const moneyText = (x: number | null | undefined) => (!ok(x) ? "–" : `${x < 0 && moneyBody(-x) !== "$0" ? "−" : ""}${moneyBody(Math.abs(x))}`);
 const pctText = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`;
-const signed = (x: number, d = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%`;
+// Signed percent: true minus, no sign on a figure that rounds to zero (it read "+0.0%" / "−0.0%").
+const signed = (x: number, d = 1) => signedPct(x, d);
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /** What the table knows about one flagged contract. */

@@ -4,6 +4,7 @@
 // unusual activity (today's volume above yesterday's open interest). Tested in options-chain.test.ts.
 
 import type { LiveContract } from "./outside/alpaca-options.ts";
+import { allBlank } from "./table-columns.ts";
 
 /** Calendar days from `today` (YYYY-MM-DD) to an expiry. */
 export function daysTo(expiry: string, today: string): number {
@@ -198,3 +199,53 @@ export function newestQuote(contracts: readonly LiveContract[]): number | null {
   for (const c of contracts) if (c.quoteAt != null && (n == null || c.quoteAt > n)) n = c.quoteAt;
   return n;
 }
+
+/** The chain table's per-side columns, in order. */
+export const CHAIN_COLUMNS = ["Bid", "Ask", "Last", "Vol", "OI", "IV", "Δ", "Γ", "Θ", "V", "Quote"] as const;
+export type ChainColumn = (typeof CHAIN_COLUMNS)[number];
+
+const PICK: Record<ChainColumn, (c: LiveContract) => unknown> = {
+  Bid: (c) => c.bid,
+  Ask: (c) => c.ask,
+  Last: (c) => c.last,
+  // A contract with no daily bar reads 0 traded; a column of zeros is "nothing traded yet", so it counts as blank.
+  Vol: (c) => (c.volume > 0 ? c.volume : null),
+  OI: (c) => c.openInterest,
+  IV: (c) => c.iv,
+  "Δ": (c) => c.delta,
+  "Γ": (c) => c.gamma,
+  "Θ": (c) => c.theta,
+  V: (c) => c.vega,
+  Quote: (c) => c.quoteAt,
+};
+
+const GREEKS: ChainColumn[] = ["IV", "Δ", "Γ", "Θ", "V"];
+
+/**
+ * The chain columns that are blank on every call and put of the expiry shown, grouped with the plain reason each is
+ * blank, so the table can leave them out and say why. `today` is the New York date; `marketOpen` the session state;
+ * `oiNote` the server's open-interest note, if any.
+ */
+export function blankChainColumns(rows: readonly LadderRow[], ctx: { expiry: string | null; today: string; marketOpen: boolean; oiNote: string | null }): { hidden: Set<ChainColumn>; reasons: string[] } {
+  const contracts = rows.flatMap((r) => [r.call, r.put]).filter((c): c is LiveContract => c != null);
+  const hidden = new Set<ChainColumn>();
+  for (const k of CHAIN_COLUMNS) if (allBlank(contracts, PICK[k])) hidden.add(k);
+  const reasons: string[] = [];
+  const greeks = GREEKS.filter((k) => hidden.has(k));
+  if (greeks.length) {
+    const why =
+      ctx.expiry === ctx.today
+        ? "Alpaca's indicative feed gives no implied volatility or greeks for contracts on their expiry day"
+        : ctx.marketOpen
+          ? "Alpaca's feed returned no implied volatility or greeks for this expiry"
+          : "Alpaca's feed returned no implied volatility or greeks for this expiry while the market is closed (it works them out from live quotes)";
+    reasons.push(`${greeks.join(", ")}: ${why}.`);
+  }
+  if (hidden.has("Last")) reasons.push(`Last: no contract in this expiry has a trade on the feed${ctx.marketOpen ? " yet" : ""}.`);
+  if (hidden.has("Vol")) reasons.push(`Vol: nothing in this expiry has traded ${ctx.marketOpen ? "yet today" : "in today's session (the market is closed; the count starts at the open)"}.`);
+  if (hidden.has("OI")) reasons.push(`OI: ${ctx.oiNote ?? "Alpaca's contracts list gave no open interest for this expiry."}`);
+  const quoteCols = (["Bid", "Ask", "Quote"] as ChainColumn[]).filter((k) => hidden.has(k));
+  if (quoteCols.length) reasons.push(`${quoteCols.join(", ")}: the feed has no quote for any contract in this expiry.`);
+  return { hidden, reasons };
+}
+

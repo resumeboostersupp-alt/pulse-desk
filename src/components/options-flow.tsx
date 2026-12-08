@@ -5,6 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { Bar, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
+import { fmtSignedPct as signedPctText } from "@/components/ui/format";
+import { allBlank } from "@/lib/table-columns";
 import { useWatchSymbols } from "@/components/watch-star";
 import { useLivePrices, type LivePrice } from "@/lib/use-live-prices";
 import { flagReasons, likelyTypes, needsOf, SIDE_HONESTY, sortValue, spreadSide, summaryLine, TYPE_RULES, type FlowSort, type PrintMatch } from "@/lib/options-flow-detail";
@@ -18,7 +20,9 @@ const ok = (x: number | null | undefined): x is number => typeof x === "number" 
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 const pct = (x: number | null | undefined, d = 1) => (ok(x) ? `${(x * 100).toFixed(d)}%` : "–");
 const ratio = (x: number | null | undefined) => (ok(x) ? x.toFixed(1) : "–");
-const money = (x: number | null | undefined) => (!ok(x) ? "–" : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${Math.round(x / 1e3)}k` : `$${Math.round(x)}`);
+const moneyBody = (a: number) => (a >= 1e6 ? `$${(a / 1e6).toFixed(2)}M` : a >= 1e3 ? `$${Math.round(a / 1e3)}k` : `$${Math.round(a)}`);
+// The minus goes before the dollar sign ("−$350.00M"), never a raw "$-350000000".
+const money = (x: number | null | undefined) => (!ok(x) ? "–" : `${x < 0 && moneyBody(-x) !== "$0" ? "−" : ""}${moneyBody(Math.abs(x))}`);
 const strike = (x: number) => `$${Number.isInteger(x) ? x.toFixed(0) : x.toFixed(2)}`;
 const day = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(`${iso.slice(0, 10)}T12:00:00Z`) : NaN;
@@ -90,15 +94,18 @@ function work(r: FlowRow, ctx: FlowContext | null | undefined, live: ReadonlyMap
   };
 }
 
-const signedPct = (x: number | null | undefined, d = 1) => (ok(x) ? `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(d)}%` : "–");
+// Signed percent: true minus, no sign on a move that rounds to zero (it read "−0.0%").
+const signedPct = (x: number | null | undefined, d = 1) => signedPctText(x, d);
 
 function SidePill({ w }: { w: Worked }) {
   if (w.side.bought) return <Pill tone="accent" title={w.side.title}>Bought-side likely (at ask)</Pill>;
   return <span className="text-xs text-muted" title={w.side.title}>{w.side.label}</span>;
 }
 
-function FlowTable({ rows, showConfirm, empty }: { rows: Worked[]; showConfirm: boolean; empty: string }) {
+function FlowTable({ rows, showConfirm, empty, noDeltaWhy }: { rows: Worked[]; showConfirm: boolean; empty: string; noDeltaWhy?: string }) {
   if (!rows.length) return <p className="mt-2 text-sm text-muted">{empty}</p>;
+  // Delta is worked from our IV; a table where no row has one leaves the column out and says why.
+  const noDelta = allBlank(rows, (w) => w.delta);
   return (
     <>
       {/* Phones: one plain line per row. */}
@@ -126,7 +133,7 @@ function FlowTable({ rows, showConfirm, empty }: { rows: Worked[]; showConfirm: 
               <th className="py-1 pr-2 font-normal" title="Breakeven at expiry for a buyer and the move from the price needed to reach it, against the move the options price by then (our IV)">What it needs</th>
               <th className="py-1 pr-2 font-normal" title={`Fixed rules: deep in the money (delta beyond ${TYPE_RULES.deepItmDelta} or ITM > ${TYPE_RULES.deepItm * 100}%), spread leg / roll / dividend play (options round 2 rules), closing (open interest fell next day), long-dated (> ${TYPE_RULES.leapsDays} days)`}>Likely type</th>
               <th className="py-1 pr-2 text-right font-normal" title="Our implied volatility from the mid; the stock's 30-day IV rank beneath (its own stored days)">IV / rank</th>
-              <th className="py-1 pr-2 text-right font-normal" title="Our delta from that IV (4% rate, no dividends)">Delta</th>
+              {!noDelta && <th className="py-1 pr-2 text-right font-normal" title="Our delta from that IV (4% rate, no dividends)">Delta</th>}
               <th className="py-1 pr-2 text-right font-normal" title="The stock's move today from the previous close (live stream or poll)">Stock today</th>
               {showConfirm && <th className="py-1 pr-2 font-normal">Next-day check</th>}
             </tr>
@@ -182,7 +189,7 @@ function FlowTable({ rows, showConfirm, empty }: { rows: Worked[]; showConfirm: 
                       {ok(w.card?.ivRank) ? `rank ${Math.round(w.card!.ivRank! * 100)}` : w.card ? `rank – (${w.card.ivDays}d)` : "rank –"}
                     </div>
                   </td>
-                  <td className="py-1 pr-2 text-right font-mono text-xs">{ok(w.delta) ? w.delta.toFixed(2) : "–"}</td>
+                  {!noDelta && <td className="py-1 pr-2 text-right font-mono text-xs">{ok(w.delta) ? w.delta.toFixed(2) : "–"}</td>}
                   <td className="py-1 pr-2 text-right font-mono text-xs" title={w.live ? `${w.live.source === "stream" ? "Live stream" : "Poll"}, from the ${w.live.changeBasis}` : "No live price"}>
                     {signedPct(w.live?.change ?? null)}
                   </td>
@@ -197,6 +204,7 @@ function FlowTable({ rows, showConfirm, empty }: { rows: Worked[]; showConfirm: 
           </tbody>
         </table>
       </div>
+      {noDelta && <p className="mt-1 hidden text-xs text-muted sm:block">Delta is left out: no row here has an implied volatility to work it from{noDeltaWhy ? ` (${noDeltaWhy})` : " (no two-sided quote or last price it could be solved from)"}.</p>}
     </>
   );
 }
@@ -329,7 +337,7 @@ export function BigCallsToday() {
                 Opened (confirmed next day): open interest rose by at least half the flagged volume overnight. Otherwise likely closed or rolled.
                 {confirmed.pending.length ? ` Waiting for the overnight update: ${confirmed.pending.join(", ")}.` : ""}
               </p>
-              <FlowTable rows={confirmedRows} showConfirm empty="No flagged call has had its next-morning check yet." />
+              <FlowTable rows={confirmedRows} showConfirm empty="No flagged call has had its next-morning check yet." noDeltaWhy="the previous session's stored flags keep no quote or implied volatility, and delta is worked from the IV" />
             </div>
           )}
           {byPremium.length > 0 && (

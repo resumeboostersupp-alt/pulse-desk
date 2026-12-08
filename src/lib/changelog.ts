@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Options pages: empty columns explained, the chain always answers, signs written properly",
+    changes: [
+      { kind: "fix", text: "Option chain: a column that is empty on every row is now left out, with a line saying why. On an expiry's last day Alpaca's free feed gives no implied volatility or greeks (SPY's Dec 8 chain had none, while Dec 18 had them all), and before the open there are no trades, volume or sometimes open interest yet." },
+      { kind: "fix", text: "Option chain on a stock's page: it is now read when the page opens, not only once you scroll to it, and a read that fails or takes more than 20 seconds says \"Not read:\" and the reason instead of \"Loading the chain…\" for good." },
+      { kind: "fix", text: "Options tab: the \"vs own avg\" column (blank on every row, since it needs three stored days of each contract's volume) and the Delta column of the next-morning check table (the stored flags keep no implied volatility to work it from) are left out with a line saying why." },
+      { kind: "fix", text: "Signed figures on the options and after-hours views use the true minus and no sign at all when a figure rounds to zero: \"0.0%\" instead of \"−0.0%\" (the world strip's DAX), and the gamma chart's axis reads \"−$350M\" instead of \"$-350.00M\"." },
+      { kind: "fix", text: "Options card: the open-interest change line reads \"needs a second day's read; first read Dec 7\" instead of \"since –\"." },
+      { kind: "fix", text: "Today's board: the paper market maker said \"0 markets\" beside 92 paper fills. Both came from the same store, but the 0 counted markets with a settled fill (none yet). The line now gives the fills' own market count and says that none has settled yet." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Figures read right on every tab: no \"−0.0%\", the header's feed chip from the site's own health check, empty columns hidden",
     changes: [
       { kind: "fix", text: "A change too small to show is now written 0.0% with no sign. Before, tiny falls read \"−0.0%\" or \"-0.00%\" (and tiny rises \"+0.0%\") on the Stocks, Futures, Currencies, Commodities, Live and Politicians' trades tabs and the stock pages, claiming a direction the figure does not have. Every minus is now the same true minus sign, so columns line up." },
