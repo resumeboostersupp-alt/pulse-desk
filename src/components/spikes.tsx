@@ -242,6 +242,10 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         </section>
       )}
 
+      {/* Owner 2026-12-07 ("don't care about this stuff"): what stored spikes went on to do and the hold-or-fake study
+          sit in one closed fold. */}
+      <Fold summary="Research behind this tab" hint="what past spikes went on to do, and whether a spike holds" className="rounded-xl border border-border bg-surface">
+        <div className="space-y-4">
       <SpikeFollowTable follow={follow} />
 
       <section className="rounded-xl border border-border bg-surface">
@@ -307,6 +311,8 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
         </ul>
         </Fold>
       </section>
+        </div>
+      </Fold>
     </div>
   );
 }

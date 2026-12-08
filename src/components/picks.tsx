@@ -807,12 +807,13 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
         <NotLiveLists r={history} onOpen={onOpen} />
       )}
 
-      <LiveRecordMonthly board={board} />
-      <CalibrationCharts />
-      <ModelUpgrades />
       <Balances plain={board?.plain ?? null} stops={board?.stops ?? null} />
-      <Fold summary="The record and how the model was tested" hint="live record, history and rule sweep" className="rounded-xl border border-border bg-surface">
+      {/* Owner 2026-12-07 ("hide anything similar"): the record, calibration charts and model tests sit in one closed fold. */}
+      <Fold summary="Research behind this tab" hint="live record, calibration, model tests, history and rule sweep" className="rounded-xl border border-border bg-surface">
         <div className="space-y-4">
+          <LiveRecordMonthly board={board} />
+          <CalibrationCharts />
+          <ModelUpgrades />
           <Record board={board} history={history} />
           <PicksHistory results={history} />
           <HistoryMonths />

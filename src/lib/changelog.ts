@@ -12,6 +12,7 @@ export const CHANGELOG: Release[] = [
     title: "Explosive stocks & assets: research tables folded away",
     changes: [
       { kind: "feature", text: "Explosive stocks & assets: the long tables of every ingredient tested, the six lifecycle stages and the ranking metrics now sit folded under one line, \"Research behind the list\", instead of filling the page. Nothing was removed; open the fold to see them." },
+      { kind: "feature", text: "The same on other tabs: on Explosive stocks & assets the signals-tested panel, the exploder study and the research map; on Picks the live record, calibration charts and model tests; on Options how the options lean was tested; on Volume spikes what past spikes went on to do and the hold-or-fake study. Each tab keeps its answer line and lists on show, and puts the research in one closed \"Research behind this tab\" fold." },
     ],
   },
   {

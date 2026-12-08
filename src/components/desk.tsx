@@ -1264,14 +1264,19 @@ export function Desk() {
           <Suspense fallback={<p className="text-sm text-muted">Loading the board…</p>}>
             <BackdropStrip />
             <div className="mb-4"><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></div>
-            <div className="mb-4"><ExplosiveV3 /></div>
             <div className="mb-4"><ExplosiveV2 onOpen={openBreakout} /></div>
             <div className="mb-4"><ExplosiveBoard onOpen={openBreakout} /></div>
             <div className="mb-4"><DriversBoard list="explosive" onOpen={openBreakout} /></div>
             <div className="mb-4"><SqueezeWatch list="explosive" onOpen={openBreakout} /></div>
             <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
-            <div className="mb-4"><ExploderStudy /></div>
-            <ExplosiveResearch />
+            {/* Owner 2026-12-07 ("hide anything similar"): the research panels sit in one closed fold at the bottom. */}
+            <Fold summary="Research behind this tab" hint="the signals tested, the exploder study and the research map" className="mb-4 rounded-xl border border-border bg-surface">
+              <div className="space-y-4">
+                <ExplosiveV3 />
+                <ExploderStudy />
+                <ExplosiveResearch />
+              </div>
+            </Fold>
             <div className="mt-4"><TrialsSweep2Card /></div>
           </Suspense>
         ) : tab === "cheap" ? (
@@ -1283,7 +1288,9 @@ export function Desk() {
             <BigCallsToday />
             <Suspense fallback={null}><OptionsChain pickable /></Suspense>
             <OptionsActivity />
-            <OptionsLeanTabEvidence />
+            <Fold summary="Research behind this tab" hint="how the options lean was tested" className="rounded-xl border border-border bg-surface">
+              <OptionsLeanTabEvidence />
+            </Fold>
             <SentimentToday />
             <SentimentGauges />
             <div className="mt-4"><OptionsSweepCard /></div>
