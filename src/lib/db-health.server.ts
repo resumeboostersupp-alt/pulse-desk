@@ -198,7 +198,8 @@ export async function dbUpkeep(sql: Sql, opts: { budgetMs: number }, deps: Upkee
 // ------------------------------------------------------------------ plans of the hot queries
 
 /**
- * EXPLAIN (plan only, nothing executed) of the queries the 2026-12-07 read found hottest, so the integrator can confirm
+ * EXPLAIN (plan only, nothing executed) of the queries the 2026-12-07 read found hottest, and the questions list's
+ * grouping measured with EXPLAIN ANALYZE (a read-only select), so the integrator can confirm
  * after a deploy that each uses an index. Behind the cron secret (/api/collect?only=db-explain).
  */
 export async function explainHot(sql: Sql): Promise<Record<string, string[]>> {
@@ -210,6 +211,25 @@ export async function explainHot(sql: Sql): Promise<Record<string, string[]>> {
     } catch (e) {
       out[name] = [`could not plan: ${errText(e)}`];
     }
+  }
+  // The questions list (collector round 2026-12-08): its one grouping statement, run once with EXPLAIN (ANALYZE,
+  // BUFFERS) so its temp-disk use can be read live ("temp written=" on a Buffers line; none is the goal). ANALYZE
+  // executes it: a read-only select of one list page, as a visitor's page view runs it.
+  try {
+    const { searchQuestions } = await import("./bets.server.ts");
+    const spy = new Proxy(sql, {
+      get(target, key, receiver) {
+        if (key !== "query") return Reflect.get(target, key, receiver);
+        return async (text: string, params?: unknown[]) => {
+          if (!out.questions && /\bpage as \(/.test(text)) out.questions = ((await target.query(`explain (analyze, buffers) ${text}`, params)) as Array<Record<string, unknown>>).map((r) => String(Object.values(r)[0]));
+          return target.query(text, params);
+        };
+      },
+    });
+    await searchQuestions(spy, {}, { pageSize: 300, outcomes: false });
+    out.questions ??= ["the questions statement was not run"];
+  } catch (e) {
+    out.questions = [`could not plan: ${errText(e)}`];
   }
   return out;
 }

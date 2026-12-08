@@ -98,7 +98,9 @@ export function judgeDatabase(out: Record<string, unknown>): DbVerdict {
   for (const r of statements) if ((num(r.mean_ms) ?? 0) > 3000) problems.push(`a statement averages ${r.mean_ms} ms over ${r.calls} calls: ${String(r.query).slice(0, 90)}`);
   // The collector over the last seven days: more than 5% of runs starved (a step skipped for want of time), or any run
   // killed by the host before it finished, needs a look (2026-12-08).
-  const stats = out.collectorStats as { runs?: number; starved?: number; starvedPct?: number | null; unfinished?: number } | undefined;
+  const stats = out.collectorStats as { runs?: number; starved?: number; starvedPct?: number | null; unfinished?: number; gradingSkipped?: number } | undefined;
+  // No grading step may be skipped for want of time (collector round 2026-12-08): grading has its own place and reserve.
+  if (stats && (stats.gradingSkipped ?? 0) > 0) problems.push(`grading steps were skipped for want of time ${stats.gradingSkipped} time(s) in the last week`);
   if (stats && (stats.runs ?? 0) >= 50 && (stats.starvedPct ?? 0) > 5) problems.push(`${stats.starvedPct}% of the last week's collector runs skipped a step for want of time (${stats.starved} of ${stats.runs})`);
   if (stats && (stats.unfinished ?? 0) > 0) problems.push(`${stats.unfinished} collector run(s) in the last week started and never finished (stopped by the host)`);
   return { ok: problems.length === 0, problems, sizeMb, cacheHitPct, worstDeadPct, slowestMeanMs };

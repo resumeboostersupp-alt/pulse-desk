@@ -2,6 +2,12 @@
 // skipped for want of time), how many never finished (the host killed them: a "started" marker with no finished row
 // after it), run length percentiles, and each step's time from the "(12 s)" each note carries (timedNote in
 // collector-budget.ts). Pure; db-audit.server.ts reads the rows and hands them here.
+//
+// Collector round 2026-12-08: the audit could say 14 runs failed but not why. `failedBy` names, for each failed run,
+// the step notes that made it fail (noteState, the very rule runCollector judges a run by, or a step that threw), so
+// the next audit reads the causes instead of guessing; `gradingSkipped` counts grading steps skipped for want of time,
+// which the round's goal holds at zero.
+import { isGradingStep, noteState } from "./collector-budget.ts";
 
 export type RunRow = { ms: number | string | null; ok: boolean | null; note: string | null };
 export type StepStat = { step: string; runs: number; medianS: number; p90S: number; maxS: number; totalS: number };
@@ -20,6 +26,10 @@ export type CollectorStats = {
   skipped: Array<{ step: string; times: number }>;
   /** The slowest steps by total time. */
   steps: StepStat[];
+  /** Grading steps skipped for want of time, all runs together. */
+  gradingSkipped: number;
+  /** What made the failed runs fail: each failing step's name, how many runs, and the latest such note (cut short). */
+  failedBy: Array<{ step: string; times: number; last: string }>;
 };
 
 const pct = (sorted: number[], p: number) => (sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : null);
@@ -32,15 +42,31 @@ export function collectorStats(rows: RunRow[]): CollectorStats {
   const ms = done.map((r) => Number(r.ms)).filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
   const skipped = new Map<string, number>();
   const times = new Map<string, number[]>();
+  const failedBy = new Map<string, { times: number; last: string }>();
   let starved = 0;
+  let gradingSkipped = 0;
   for (const r of done) {
     let any = false;
-    for (const part of String(r.note).split(" · ")) {
+    const failing = new Set<string>();
+    for (const [i, part] of String(r.note).split(" · ").entries()) {
       const skip = /^(.*?) skipped: out of time/.exec(part);
       if (skip) {
         any = true;
         skipped.set(skip[1], (skipped.get(skip[1]) ?? 0) + 1);
+        if (isGradingStep(skip[1])) gradingSkipped++;
         continue;
+      }
+      // The first part says what set the run off ("via schedule"); every other part is one step's note.
+      if (r.ok === false && i > 0) {
+        const bare = part.replace(/\s*\([\d.]+ s\)\s*$/, "");
+        if (noteState(bare) === "failed") {
+          const name = stepName(part) || bare.slice(0, 40);
+          if (!failing.has(name)) {
+            failing.add(name);
+            const was = failedBy.get(name);
+            failedBy.set(name, { times: (was?.times ?? 0) + 1, last: bare.slice(0, 160) });
+          }
+        }
       }
       const t = /\(([\d.]+) s\)\s*$/.exec(part);
       if (t) {
@@ -70,6 +96,8 @@ export function collectorStats(rows: RunRow[]): CollectorStats {
     runMs: { median: pct(ms, 0.5), p90: pct(ms, 0.9), max: ms.length ? ms[ms.length - 1] : null },
     skipped: [...skipped.entries()].map(([step, n]) => ({ step, times: n })).sort((a, b) => b.times - a.times).slice(0, 15),
     steps,
+    gradingSkipped,
+    failedBy: [...failedBy.entries()].map(([step, v]) => ({ step, ...v })).sort((a, b) => b.times - a.times).slice(0, 15),
   };
 }
 

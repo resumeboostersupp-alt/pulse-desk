@@ -11,6 +11,20 @@
 // Order. The grading steps used to run last, so a run cut short never graded. stepOrder() alternates: on one run the
 // collecting steps go first, on the next the grading steps do, so each group is first at least every other run.
 //
+// Starving (collector round 2026-12-08, db-audit of 529 runs: 5.7% starved). Two causes, both fixed here:
+//  1. A heavy step's floor was applied before the step could say it had nothing to do: "plays" (40 s floor) and
+//     "grade plays" (30 s) were skipped 24 and 26 times with 27-37 s left while the stored ranking was fresh and no
+//     list was due, "spikes" 10 times while up to date. A heavy step may now carry an idle check (runCollector's
+//     `idle`): with less than its floor left but at least STEP_FLOOR_MS, the check runs and its note stands when there
+//     is no work. planStep() is unchanged for work that is due.
+//  2. On collecting-first runs the grading steps came after every collecting step, so a long run (crowd, growth any,
+//     options flow, after hours: ~120 s together) left them nothing: 13 grading steps were skipped together on 7 runs.
+//     Now on those runs grading goes right after the early collecting steps (before GRADE_BEFORE, "after hours": the
+//     reads that take as much time as is left and carry the rest over all come after it), and the early steps keep
+//     GRADING_RESERVE_MS of the run back for grading (stepDeadline). The collecting steps keep their own order, so no
+//     step reads another's output any earlier or later than before; grading reads only what earlier runs wrote (on the
+//     other runs it already goes first).
+//
 // H3. Most steps catch their own errors and return a note, so a run "finished every step" even when Yahoo was down.
 // noteState() reads a step's note: "failed" for a note that says the step did not do its work, "degraded" for one
 // that says it stopped early or skipped for want of time or a source, else "ok".
@@ -31,7 +45,9 @@ export const HEAVY_STEPS: Record<string, { floorMs: number; ceilingMs: number }>
   plays: { floorMs: 40_000, ceilingMs: 70_000 },
   "grade plays": { floorMs: 30_000, ceilingMs: 60_000 },
   spikes: { floorMs: 20_000, ceilingMs: 45_000 },
-  "grade crowd": { floorMs: 15_000, ceilingMs: 40_000 },
+  // gradeCrowd checks its deadline before every ticker and carries the rest to the next run, so it needs no floor of its
+  // own: a 15 s floor skipped it 12 times in a week when a few seconds would have graded some (2026-12-08).
+  "grade crowd": { floorMs: STEP_FLOOR_MS, ceilingMs: 40_000 },
   options: { floorMs: 15_000, ceilingMs: 40_000 },
   // The wider scan (symbol-master.server.ts): a slice of the listed stocks outside the $1B+ list each run; it starts no
   // round of reads that could pass this ceiling, and the rest waits for the next run.
@@ -45,11 +61,14 @@ export function collectorDeadline(started: number, reserveMs = COLLECTOR_BETS_RE
 
 export type StepPlan = { run: true; until: number } | { run: false; note: string };
 
-/** Whether a step may start now, and the deadline it should keep to if it does. */
-export function planStep(name: string, now: number, deadline: number): StepPlan {
+/**
+ * Whether a step may start now, and the deadline it should keep to if it does. `idle: true` means the step has said
+ * it has no work due (its idle check), so only the ordinary floor applies: a heavy floor is for heavy work.
+ */
+export function planStep(name: string, now: number, deadline: number, opts: { idle?: boolean } = {}): StepPlan {
   const left = deadline - now;
   const heavy = HEAVY_STEPS[name];
-  const floor = heavy?.floorMs ?? STEP_FLOOR_MS;
+  const floor = heavy && !opts.idle ? heavy.floorMs : STEP_FLOOR_MS;
   if (!(left >= floor)) return { run: false, note: `${name} skipped: out of time (${seconds(Math.max(0, left))} left)` };
   return { run: true, until: heavy ? Math.min(deadline, now + heavy.ceilingMs) : deadline };
 }
@@ -64,16 +83,36 @@ export function timedNote(note: string, ms: number): string {
 /** Whether a step name is a grading step (it reads outcomes of rows written earlier). */
 export const isGradingStep = (name: string) => /^(grade|settle) /.test(name);
 
+/** On collecting-first runs the grading steps go just before this collecting step (and every one after it). */
+export const GRADE_BEFORE = "after hours";
+/** Kept back for the grading steps by the collecting steps that run before them. */
+export const GRADING_RESERVE_MS = 25_000;
+
 /**
  * The steps in the order this run should take them. `runNumber` is any counter that moves by one each run (the
- * quarter-hour of the start works): on even runs the collecting steps go first, on odd runs the grading steps do.
- * Within each group the given order is kept, so a step that depends on an earlier one (spikes after scan) still
- * follows it.
+ * quarter-hour of the start works): on odd runs the grading steps go first; on even runs the collecting steps before
+ * `gradeBefore` go first, then the grading steps, then the rest of the collecting steps (when `gradeBefore` is not a
+ * step, the grading steps go last, as before). Within each group the given order is kept, so a step that depends on
+ * an earlier one (spikes after scan) still follows it.
  */
-export function stepOrder<T extends string>(steps: readonly T[], runNumber: number): T[] {
+export function stepOrder<T extends string>(steps: readonly T[], runNumber: number, gradeBefore: string = GRADE_BEFORE): T[] {
   const grading = steps.filter(isGradingStep);
   const collecting = steps.filter((s) => !isGradingStep(s));
-  return Math.abs(Math.trunc(runNumber)) % 2 === 1 ? [...grading, ...collecting] : [...collecting, ...grading];
+  if (Math.abs(Math.trunc(runNumber)) % 2 === 1) return [...grading, ...collecting];
+  const at = collecting.indexOf(gradeBefore as T);
+  const cut = at < 0 ? collecting.length : at;
+  return [...collecting.slice(0, cut), ...grading, ...collecting.slice(cut)];
+}
+
+/**
+ * The deadline a step plans against: the run's own, less GRADING_RESERVE_MS for a collecting step that runs before
+ * any grading step in this order, so the collecting steps ahead of grading can never use up its time.
+ */
+export function stepDeadline(name: string, order: readonly string[], deadline: number, reserveMs = GRADING_RESERVE_MS): number {
+  if (isGradingStep(name)) return deadline;
+  const firstGrade = order.findIndex(isGradingStep);
+  const at = order.indexOf(name);
+  return firstGrade >= 0 && at >= 0 && at < firstGrade ? deadline - Math.max(0, reserveMs) : deadline;
 }
 
 /** The quarter-hour number of a time: moves by one every 15 minutes, so consecutive nudges alternate. */

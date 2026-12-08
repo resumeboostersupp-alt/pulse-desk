@@ -78,6 +78,12 @@ export type BetsPicture = {
   gaps: { lastCheckAt: string | null; lastCheckAgeMin: number | null; checksDay: number };
   forward: { rows: SourceRow[]; today: number; all: number; settled: number; rev2All: number; lastAt: string | null; lastAgeMin: number | null };
   observations: { rows: ObservationRow[]; today: number; all: number; lastAgeMin: number | null };
+  /**
+   * When the stored-list counts (open, seen in the last 30/120/1,440 minutes, the quote checks, closed but listed) were
+   * counted, if they come from the summary the exchanges' run keeps (bets-health.server.ts, LIST_SUMMARY_KEY) rather
+   * than a pass over every stored bet; absent or null when counted live. The ages are always worked out now.
+   */
+  listAsOf?: string | null;
   /** The bets step's own notes, newest first, when the collector keeps them (kv 'bets-notes'); notesKept is false when it does not. */
   notes: CollectorNote[];
   notesKept: boolean;
@@ -169,15 +175,17 @@ export function venueFindings(p: BetsPicture, venue: Venue, clock: (iso: string)
   }
 
   if (v.open) {
+    // Counted from the summary the exchanges' run keeps: said with the time it was counted (its windows end then).
+    const asOf = p.listAsOf ? ` (counted ${whenWords(p.listAsOf, null, clock)})` : "";
     // How much of what is shown was read recently.
     const dayShare = v.seen1440 / v.open;
-    if (dayShare < SEEN_DAY_WATCH_SHARE) add("stored", "watch", `${v.seen1440 ? `Only ${pct(v.seen1440, v.open)}%` : "None"} of the ${plural(v.open, "open bet")} stored for ${name} were read in the last day; ${v.seen1440 ? "the rest are" : "all are"} stored quotes up to two days old.`, v.seen1440);
+    if (dayShare < SEEN_DAY_WATCH_SHARE) add("stored", "watch", `${v.seen1440 ? `Only ${pct(v.seen1440, v.open)}%` : "None"} of the ${plural(v.open, "open bet")} stored for ${name} were read in the last day${asOf}; ${v.seen1440 ? "the rest are" : "all are"} stored quotes up to two days old.`, v.seen1440);
     // Quotes the store should never hold.
     if (v.bidAboveAsk >= BAD_QUOTE_BROKEN) add("crossed", "broken", `${plural(v.bidAboveAsk, "stored bet")} for ${name} ${verb(v.bidAboveAsk, "shows", "show")} a bid above the ask, which the store is meant to refuse.`, v.bidAboveAsk);
     if (v.outsideUnit >= BAD_QUOTE_BROKEN) add("unit", "broken", `${plural(v.outsideUnit, "stored bet")} for ${name} ${verb(v.outsideUnit, "carries", "carry")} a price outside 0 to 1, which the store is meant to refuse.`, v.outsideUnit);
     if (v.emptyOutcome > 0) add("label", "watch", `${plural(v.emptyOutcome, "stored bet")} for ${name} ${verb(v.emptyOutcome, "has", "have")} no outcome name.`, v.emptyOutcome);
     if (v.twoSided / v.open < TWO_SIDED_WATCH_SHARE) add("quotes", "watch", `Only ${pct(v.twoSided, v.open)}% of ${name}'s stored bets have both a price to buy and a price to sell (a two-sided quote).`, v.twoSided);
-    if (v.closedListed / v.open > CLOSED_LISTED_WATCH_SHARE) add("closed", "watch", `${plural(v.closedListed, "bet")} on ${name} closed over a day ago but ${verb(v.closedListed, "is", "are")} still listed.`, v.closedListed);
+    if (v.closedListed / v.open > CLOSED_LISTED_WATCH_SHARE) add("closed", "watch", `${plural(v.closedListed, "bet")} on ${name} closed over a day ago but ${verb(v.closedListed, "is", "are")} still listed${asOf}.`, v.closedListed);
   }
 
   // Grading of settled bets.

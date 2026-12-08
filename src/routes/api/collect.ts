@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/collect")({
           if (params.get("only") === "props-gate-export") { const { getSql } = await import("@/lib/db"); return Response.json(await (await import("@/lib/props-gate.server")).exportPropsGate(await getSql())); }
           // Read-only database audit for the owner: catalog and statistics reads, changes nothing.
           // The daily check's Database section, read live (catalog reads only; it stores nothing), and the plans of the
-          // hot queries (EXPLAIN without ANALYZE: nothing is executed).
+          // hot queries (EXPLAIN without ANALYZE: nothing is executed; the questions list alone is measured with ANALYZE, a read-only select).
           if (params.get("only") === "db-health") {
             const { getSql } = await import("@/lib/db");
             const facts = await (await import("@/lib/db-health.server")).readDbFacts(await getSql());

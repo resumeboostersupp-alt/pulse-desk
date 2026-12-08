@@ -75,6 +75,7 @@ export function emptyPicture(error: string | null = null): BetsPicture {
     observations: { rows: [], today: 0, all: 0, lastAgeMin: null },
     notes: [],
     notesKept: false,
+    listAsOf: null,
   };
 }
 
@@ -93,6 +94,77 @@ async function keptQuestions(sql: Sql, nowMs: number): Promise<Array<{ venue: st
   }
 }
 
+/**
+ * The stored list's counts per exchange: the one part of the picture that cannot use an index (out-of-range prices,
+ * empty outcomes and closed rows are counted over every stored bet). ~2,300 full reads a day before 2026-12-08.
+ */
+export const LIST_SQL = `select venue, count(*)::int as open,
+           ${iso("max(seen_at)")} as newest, ${iso("min(seen_at)")} as oldest,
+           extract(epoch from max(seen_at)) * 1000 as newest_ms, extract(epoch from min(seen_at)) * 1000 as oldest_ms,
+           extract(epoch from (now() - max(seen_at))) / 60 as newest_age, extract(epoch from (now() - min(seen_at))) / 60 as oldest_age,
+           count(*) filter (where seen_at > now() - interval '30 minutes')::int as seen30,
+           count(*) filter (where seen_at > now() - interval '120 minutes')::int as seen120,
+           count(*) filter (where seen_at > now() - interval '1440 minutes')::int as seen1440,
+           count(*) filter (where bid is not null and ask is not null)::int as two_sided,
+           count(*) filter (where bid is not null and ask is not null and bid > ask)::int as crossed,
+           count(*) filter (where price < 0 or price > 1 or bid < 0 or bid > 1 or ask < 0 or ask > 1)::int as outside_unit,
+           count(*) filter (where btrim(outcome) = '')::int as empty_outcome,
+           count(*) filter (where closes_at < now() - interval '1 day')::int as closed_listed
+         from bets group by venue`;
+
+/**
+ * The list's counts kept in kv by the exchanges' run right after it refreshes the list (collector round 2026-12-08):
+ * LIST_SQL's own rows, the newest stored bet's time they were counted at (`seen`) and when (`at`, the database's
+ * clock). Every write to bets is made by that refresh, which is always followed by storeListSummary, so while no bet
+ * has been stored since (`seen` still the newest) the counts are exactly a full pass's at `at`; the windows (seen in
+ * the last 30/120/1,440 minutes, closed over a day ago) end at `at`, which the picture names (listAsOf). The ages are
+ * worked out at read time from the kept newest and oldest times, to the millisecond, as the live pass would.
+ */
+export const LIST_SUMMARY_KEY = "bets-list-summary";
+/** How old the kept counts may be before the picture counts live again (the list is refreshed every half hour). */
+export const LIST_SUMMARY_MAX_MS = 40 * 60_000;
+type ListSummary = { seen: string | null; at: number; rows: Array<Record<string, unknown>> };
+const isListSummary = (x: unknown): x is ListSummary =>
+  x != null && typeof x === "object" && typeof (x as ListSummary).at === "number" && Array.isArray((x as ListSummary).rows) && ((x as ListSummary).seen === null || typeof (x as ListSummary).seen === "string");
+
+/** Counts the list once and keeps the counts (one statement, so the counts and `seen` are one snapshot). Never throws. */
+export async function storeListSummary(sql: Sql): Promise<string> {
+  try {
+    const [row] = await sql.query<{ seen: string | null; ms: unknown; rows: unknown }>(
+      `with l as (${LIST_SQL}) select (select max(seen_at)::text from bets) as seen, extract(epoch from now()) * 1000 as ms, coalesce((select json_agg(l) from l), '[]'::json) as rows`,
+    );
+    const rowsIn = typeof row?.rows === "string" ? JSON.parse(row.rows) : row?.rows;
+    const value: ListSummary = { seen: row?.seen ?? null, at: Number(row?.ms), rows: Array.isArray(rowsIn) ? rowsIn : [] };
+    if (!Number.isFinite(value.at)) throw new Error("no clock");
+    await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [LIST_SUMMARY_KEY, JSON.stringify(value)]);
+    return `list counts kept (${value.rows.reduce((n, r) => n + num(r.open), 0)} bets)`;
+  } catch (error) {
+    // Counts that could not be kept must not stand in for the list afterwards: the old copy goes, the picture counts live.
+    await sql.query(`delete from kv where key = $1`, [LIST_SUMMARY_KEY]).catch(() => undefined);
+    return `list counts not kept: ${error instanceof Error ? error.message : "unknown"}`;
+  }
+}
+
+/** The kept counts when they are current (no bet stored since, under LIST_SUMMARY_MAX_MS old), with ages worked out at `nowMs`; else null. */
+export function keptListRows(value: unknown, seenNow: string | null, nowMs: number, maxMs = LIST_SUMMARY_MAX_MS): { rows: Array<Record<string, unknown>>; asOf: string } | null {
+  const v = parseKept(value, isListSummary);
+  if (!v || (v.seen ?? null) !== (seenNow ?? null) || !(nowMs - v.at < maxMs) || v.at > nowMs + 60_000) return null;
+  const age = (ms: unknown) => (ms == null || !Number.isFinite(Number(ms)) ? null : (nowMs - Number(ms)) / 60_000);
+  return { rows: v.rows.map((r) => ({ ...r, newest_age: age(r.newest_ms), oldest_age: age(r.oldest_ms) })), asOf: new Date(v.at).toISOString() };
+}
+
+/** The list's counts: the kept summary when current, else one pass over the stored bets (as before). */
+async function listRows(sql: Sql, nowMs: number, failed: string[]): Promise<{ rows: Array<Record<string, unknown>>; asOf: string | null }> {
+  try {
+    const [row] = await sql.query<{ value: unknown; seen: string | null }>(`select (select value from kv where key = $1) as value, (select max(seen_at)::text from bets) as seen`, [LIST_SUMMARY_KEY]);
+    const kept = keptListRows(row?.value, row?.seen ?? null, nowMs);
+    if (kept) return kept;
+  } catch {
+    // An unreadable summary is counted live below.
+  }
+  return { rows: await rows(sql, LIST_SQL, [], failed, "list"), asOf: null };
+}
+
 /** The picture. Never throws: a database that does not answer gives an empty picture carrying the reason. */
 export async function betsPicture(sql: Sql): Promise<BetsPicture> {
   try {
@@ -107,24 +179,10 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
 
     const failed: string[] = [];
     const [list, questions, kv, graded, waiting, marks, seen, forward, forwardMeta, observations, obsMeta, gaps] = await Promise.all([
-      rows(
-        sql,
-        `select venue, count(*)::int as open,
-           ${iso("max(seen_at)")} as newest, ${iso("min(seen_at)")} as oldest,
-           extract(epoch from (now() - max(seen_at))) / 60 as newest_age, extract(epoch from (now() - min(seen_at))) / 60 as oldest_age,
-           count(*) filter (where seen_at > now() - interval '30 minutes')::int as seen30,
-           count(*) filter (where seen_at > now() - interval '120 minutes')::int as seen120,
-           count(*) filter (where seen_at > now() - interval '1440 minutes')::int as seen1440,
-           count(*) filter (where bid is not null and ask is not null)::int as two_sided,
-           count(*) filter (where bid is not null and ask is not null and bid > ask)::int as crossed,
-           count(*) filter (where price < 0 or price > 1 or bid < 0 or bid > 1 or ask < 0 or ask > 1)::int as outside_unit,
-           count(*) filter (where btrim(outcome) = '')::int as empty_outcome,
-           count(*) filter (where closes_at < now() - interval '1 day')::int as closed_listed
-         from bets group by venue`,
-        [],
-        failed,
-        "list",
-      ),
+      listRows(sql, nowMs, failed).then((r) => {
+        p.listAsOf = r.asOf;
+        return r.rows;
+      }),
       // Questions as the tabs count them (the same rule as FIELDS in bets.server.ts): a field of outcomes of which one
       // wins is one question; any other bet is its own. Read from the figures refreshBetFields keeps in kv beside the
       // grouping when they are under two hours old and no bet was stored since; otherwise worked out live. The live

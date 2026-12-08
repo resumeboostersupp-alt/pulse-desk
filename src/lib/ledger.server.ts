@@ -12,7 +12,7 @@ import { estimateBtc } from "@/lib/btc-estimate";
 import { applySplits, CHALLENGE_RULE, CHALLENGE_SHARE, creditDistributions, mark, openAccount, rebalance, type Account, type DayMove, type Distribution } from "@/lib/challenge";
 import { isMarketOpen, isSession, lastClosedSession } from "@/lib/nyse-calendar";
 import { afterClose as afterCloseAt, coinsToWrite, finishedUtcDay, lastUsableBar, playsSpan, scanDone, sessionDay as sessionDayAt, SETTLE_MINUTES, spanIndexes, spikesDone } from "@/lib/collector-rules";
-import { collectorDeadline, planStep, quarterHour, runState, stepOrder, timedNote } from "@/lib/collector-budget";
+import { collectorDeadline, planStep, quarterHour, runState, stepDeadline, stepOrder, timedNote } from "@/lib/collector-budget";
 import { claimRun, finishRun, holderName } from "@/lib/run-lock";
 import { windowStart } from "@/lib/retention";
 import { crowdBandsDaily, crowdBandsLast, crowdPaired, kindCounts, screenTallySql, type BandCell, type KindCount } from "@/lib/ledger-sql";
@@ -359,6 +359,22 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
   return `scan stored ${rows.length} of ${universe.markets.length}${backfill.length ? `, ${backfill.length} earlier rows filled in or kept` : ""}`;
 }
 
+/** The ranking's note when it has nothing to do this run (fresh, waiting, or retrying later), else null: the download is due. */
+async function playsIdle(sql: Sql): Promise<string | null> {
+  // A month has ended and the stored ranking is from the one before: re-rank now, not at the next close.
+  const [stored] = await sql<{ as_of: string | null; age: number | null }>`select value->>'asOf' as as_of, extract(epoch from (now() - at)) as age from kv where key = 'plays'`;
+  const behind = stored?.as_of != null && stored.as_of < lastFullMonth(new Date());
+  if (behind) {
+    // If the feed has no finished month yet, try again in two hours rather than every run.
+    if (Number(stored?.age ?? Infinity) < 2 * 3600) return "plays re-rank retries later";
+  } else {
+    const [fresh] = await sql<{ n: number }>`select count(*) as n from kv where key = 'plays' and at > now() - interval '20 hours'`;
+    if (fresh?.n) return "plays fresh";
+    if (!afterClose(new Date())) return "plays wait for the close";
+  }
+  return null;
+}
+
 /**
  * Once a day: every stock in the universe ranked by each selection rule, from
  * ten years of month-end closes. The lists are stored for the Plays tab, and
@@ -366,17 +382,8 @@ async function collectScreen(sql: Sql, force: boolean, until = Infinity): Promis
  */
 async function collectPlays(sql: Sql, force: boolean): Promise<string> {
   if (!force) {
-    // A month has ended and the stored ranking is from the one before: re-rank now, not at the next close.
-    const [stored] = await sql<{ as_of: string | null; age: number | null }>`select value->>'asOf' as as_of, extract(epoch from (now() - at)) as age from kv where key = 'plays'`;
-    const behind = stored?.as_of != null && stored.as_of < lastFullMonth(new Date());
-    if (behind) {
-      // If the feed has no finished month yet, try again in two hours rather than every run.
-      if (Number(stored?.age ?? Infinity) < 2 * 3600) return "plays re-rank retries later";
-    } else {
-      const [fresh] = await sql<{ n: number }>`select count(*) as n from kv where key = 'plays' and at > now() - interval '20 hours'`;
-      if (fresh?.n) return "plays fresh";
-      if (!afterClose(new Date())) return "plays wait for the close";
-    }
+    const idle = await playsIdle(sql);
+    if (idle) return idle;
   }
   const { universe } = await import("@/lib/universe-data");
   const info = new Map(universe.markets.map((m) => [m.s, m]));
@@ -464,15 +471,20 @@ async function collectPlays(sql: Sql, force: boolean): Promise<string> {
 /** A list that still cannot be graded this long after it was written is closed without a verdict (audit L6). */
 const PLAYS_VOID_DAYS = 60;
 
-async function gradePlays(sql: Sql, until = Infinity): Promise<string> {
+/** The ranking lists old enough to grade, and the newest stored session; none ready means no download this run. */
+async function playsReady(sql: Sql): Promise<{ ready: Open[]; day: string | null }> {
   const open = await openOf(sql, "factor", 12);
-  if (!open.length) return "plays graded 0";
+  if (!open.length) return { ready: [], day: null };
   const [end] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
-  if (!end?.day) return "plays graded 0";
+  if (!end?.day) return { ready: [], day: null };
   // Is any list old enough to grade? Checked before the download, which is only worth making once a month.
-  const span = (row: Open) => playsSpan(String(asDetail(row.detail).asOf ?? row.slot));
-  const ready = open.filter((row) => end.day! >= span(row).to);
+  return { ready: open.filter((row) => end.day! >= playsSpan(String(asDetail(row.detail).asOf ?? row.slot)).to), day: end.day };
+}
+
+async function gradePlays(sql: Sql, until = Infinity): Promise<string> {
+  const { ready } = await playsReady(sql);
   if (!ready.length) return "plays graded 0";
+  const span = (row: Open) => playsSpan(String(asDetail(row.detail).asOf ?? row.slot));
   // Each stock's move is read from one freshly fetched series, which the feed has already
   // restated for splits. Stored closes from different days cannot be compared that way:
   // a two-for-one split between them would look like a fall of half.
@@ -792,17 +804,33 @@ export async function runClaimed(options: Parameters<typeof runCollector>[0] & {
 
 export type Spike = { symbol: string; ret1: number; z: number; volumeRatio: number; closeAt: number; close: number; kinds: string[]; /** Shares traded that day and the average of the 20 sessions before (display only; absent on rows stored before 2026-12-05). */ volume?: number; avgVolume?: number };
 
+/** The newest stored session and what the spikes step has done for it. */
+async function spikesState(sql: Sql): Promise<{ day: string | null; have: { checked: number | null; moved: number | null; tries: number | null } | undefined }> {
+  const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
+  if (!meta?.day) return { day: null, have: undefined };
+  const [have] = await sql<{ checked: number | null; moved: number | null; tries: number | null }>`select (value->>'checked')::int as checked, (value->>'moved')::int as moved, coalesce((value->>'tries')::int, 1) as tries from kv where key = 'spikes' and value->>'day' = ${meta.day}`;
+  return { day: meta.day, have };
+}
+
+/** The spikes step's note when it has nothing to read this run, else null. */
+async function spikesIdle(sql: Sql): Promise<string | null> {
+  const { day, have } = await spikesState(sql);
+  if (!day) return "spikes wait for a stored session";
+  // Done when every big mover was read, or after three tries for the session (audit M15).
+  return spikesDone(have) ? "spikes up to date" : null;
+}
+
 /**
  * Heavy-volume days from the latest stored session. The scan has no volume, so
  * the stocks that moved at least twice their usual amount are looked up one by
  * one, and the ones on at least three times their usual volume are kept.
  */
 async function collectSpikes(sql: Sql): Promise<string> {
-  const [meta] = await sql<{ day: string | null }>`select max(day)::text as day from screen_days`;
-  if (!meta?.day) return "spikes wait for a stored session";
+  const { day, have } = await spikesState(sql);
+  if (!day) return "spikes wait for a stored session";
   // Done when every big mover was read, or after three tries for the session (audit M15).
-  const [have] = await sql<{ checked: number | null; moved: number | null; tries: number | null }>`select (value->>'checked')::int as checked, (value->>'moved')::int as moved, coalesce((value->>'tries')::int, 1) as tries from kv where key = 'spikes' and value->>'day' = ${meta.day}`;
   if (spikesDone(have)) return "spikes up to date";
+  const meta = { day };
   const moved = await sql<{ symbol: string; z: number }>`select symbol, z from screen_days where day = ${meta.day}::date and z is not null and abs(z) >= ${SPIKE_MOVE} order by abs(z) desc limit 160`;
   const rows: Spike[] = [];
   let read = 0;
@@ -981,6 +1009,9 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     const refreshed = await bets.refreshBets(sql, force, share(LIMITS.BETS_SHARES.refresh)).catch(failed("refresh"));
     // The question grouping the lists read, worked out once per pass instead of on every list load (audit 2026-12-06).
     const fieldsKept = await bets.refreshBetFields(sql).catch(failed("question groups"));
+    // The list's counts for the health picture, kept right after every refresh (the only writer to bets), so health
+    // reads one kv row instead of passing over every stored bet (collector round 2026-12-08). Never throws.
+    const listKept = await import("@/lib/bets-health.server").then((m) => m.storeListSummary(sql)).catch(failed("list counts"));
     // Grading is separate from refreshing: it runs a few hundred closed bets at a time, at most once every five minutes.
     const graded = left() < LIMITS.BETS_SHARES.gradeFloor ? "grading skipped: out of time" : !(await bets.claim(sql, "grade-run", 5)) ? "graded recently" : await bets.gradeBets(sql, share(LIMITS.BETS_SHARES.grade)).catch(failed("grading"));
     // The comparison of the two exchanges rides along, so a gap is written down within a quarter of an hour of opening.
@@ -990,7 +1021,7 @@ export async function runBets(force = false, deadline = Date.now() + BETS_RUN_MS
     // The strategy view's forward tests (registered 2026-12-06): quotes and trade tapes, at most every ten minutes. Runs
     // last, with what time is left, so it never squeezes the list refresh, grading or the outside marks.
     const strategy = left() < 10_000 ? "strategy skipped: out of time" : await import("@/lib/bets-strategy.server").then((m) => m.collectStrategy(sql, share(25_000))).catch(failed("strategy"));
-    const note = `${refreshed} · ${fieldsKept} · ${graded} · ${watched} · ${outside} · ${strategy}`;
+    const note = `${refreshed} · ${fieldsKept} · ${listKept} · ${graded} · ${watched} · ${outside} · ${strategy}`;
     // The last five notes are kept so the health picture can show what the bets step last said, and when.
     try {
       const [kept] = await sql<{ value: unknown }>`select value from kv where key = 'bets-notes'`;
@@ -1267,14 +1298,33 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // whole budget fits, so it never starves the steps before it), so a page view only reads the store (FINRA's page reads never ask FINRA at all).
     "keyless feeds": async (until) => (await import("@/lib/keyed-sources.server")).warmKeylessFeeds(until),
   };
+  // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
+  // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written
+  // down with that note instead of "skipped: out of time"; due work keeps its floor.
+  const idle: Record<string, () => Promise<string | null>> = {
+    plays: () => (options.forcePlays === true ? Promise.resolve(null) : playsIdle(sql)),
+    "grade plays": async () => ((await playsReady(sql)).ready.length ? null : "plays graded 0"),
+    spikes: () => spikesIdle(sql),
+  };
+  const order = stepOrder(Object.keys(steps), quarterHour(started));
   const step = async (name: string, work: (until: number) => Promise<string>) => {
-    const plan = planStep(name, Date.now(), deadline);
+    const until = stepDeadline(name, order, deadline);
+    const t0 = Date.now();
+    let plan = planStep(name, t0, until);
+    if (!plan.run && idle[name] && planStep(name, t0, until, { idle: true }).run) {
+      const quiet = await idle[name]().catch(() => null);
+      if (quiet != null) {
+        stepNotes.push(quiet);
+        notes.push(timedNote(quiet, Date.now() - t0));
+        return;
+      }
+      plan = planStep(name, Date.now(), until);
+    }
     if (!plan.run) {
       stepNotes.push(plan.note);
       notes.push(plan.note);
       return;
     }
-    const t0 = Date.now();
     try {
       const note = await work(plan.until);
       // The note's own words decide too: "scan stored 0 of 2488" is a failure even though nothing threw (audit H3).
@@ -1289,7 +1339,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
   };
   let ok = true;
   try {
-    for (const name of stepOrder(Object.keys(steps), quarterHour(started))) await step(name, steps[name]);
+    for (const name of order) await step(name, steps[name]);
   } finally {
     ok = runState(stepNotes, threw) !== "failed";
     const ms = Date.now() - started;

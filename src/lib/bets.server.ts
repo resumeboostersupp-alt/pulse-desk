@@ -1547,20 +1547,23 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
   // as a window total), where there used to be two full passes. Only the columns the grouping reads are picked, and
   // the outcomes shown under each question are read afterwards for the fifty questions on the page alone, rather
   // than being built as JSON for every outcome of every stored question and then thrown away.
+  //
+  // Kept off the temp disk (collector round 2026-12-08): the grouping used to carry every bet's title, category and
+  // link through its sort and the window total, about 19 MB a call spilled to disk past the role's 16 MB work_mem.
+  // Now (1) those three are read only for the questions on the page (`names`, same filters, same max() as before);
+  // (2) a bet that is its own question needs no grouping at all, so only the fields' outcomes are sorted and grouped,
+  // and each single bet goes straight through with the very figures its one-row group gave (count 1, its own price,
+  // bid, ask, volume and move; `field` as it is, so a null flag stays null as bool_or of one null did).
   const fieldsSql = await fieldsCte(sql);
   const scored = `
     with ${fieldsSql},
-    picked as (select b.venue, b.id, b.event_id, b.event, b.category, b.closes_at, b.url, b.volume_day, b.volume, b.price, b.bid, b.ask, b.change_day, f.field, f.n as event_n from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where ${cond}),
+    picked as not materialized (select b.venue, case when f.field then 'e:' || b.event_id else 'b:' || b.id end as key, b.id, b.closes_at, b.volume_day, b.volume, b.price, b.bid, b.ask, b.change_day, f.field, f.n as event_n from bets b join fields f on f.venue = b.venue and f.event_id = b.event_id where ${cond}),
     grouped as (
-      select venue,
-        case when field then 'e:' || event_id else 'b:' || id end as key,
+      select venue, key,
         bool_or(field) as exclusive,
         max(event_n) as event_n,
         count(*)::int as outcomes,
-        max(event) as event,
-        max(category) as category,
         min(closes_at) as closes_at,
-        max(url) as url,
         sum(volume_day) as volume_day,
         sum(volume) as volume_all,
         max(price) as best,
@@ -1570,7 +1573,10 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
         -- and the leader shown are always the same outcome. Before, a tie was broken however the database happened to.
         (array_agg(ask order by price desc nulls last, id collate "C"))[1] as top_ask,
         (array_agg(bid order by price desc nulls last, id collate "C"))[1] as top_bid
-      from picked group by venue, case when field then 'e:' || event_id else 'b:' || id end
+      from picked where field group by venue, key
+      union all
+      select venue, key, field, event_n, 1, closes_at, volume_day, volume, price, abs(change_day), bid is not null and ask is not null, ask, bid
+      from picked where field is not true
     ),
     scored as (
       select *, case when exclusive and outcomes > 1 then best else greatest(best, 1 - best) end as sure,
@@ -1578,11 +1584,22 @@ export async function searchQuestions(sql: Sql, query: BetQuery, opts: { pageSiz
         case when (exclusive and outcomes > 1) or best >= 0.5 then top_ask else 1 - top_bid end as cost
       from grouped
     ),
-    kept as (select * from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""})`;
+    -- Only what the page shows and sorts by goes on to the sort and the window total (each byte here is held per question).
+    kept as (select venue, key, exclusive, outcomes, closes_at, volume_day, volume_all, sure, move, cost from scored${having.length ? ` where ${having.map((c) => `(${c})`).join(" and ")}` : ""})`;
+  // The title, category and link of each question on the page, as max() over its outcomes under the page's own
+  // filters (as the grouping took them before), read on the bets' indexes for these rows alone. The page's filters
+  // read the grouping only through f.field, which is the same for every outcome of one question: the question's own
+  // `exclusive` (true for a field's key; the single bet's flag as it was for a "b:" key).
+  const names = `left join lateral (
+      select max(b.event) as event, max(b.category) as category, max(b.url) as url
+      from bets b cross join (select page.exclusive as field) f
+      where b.venue = page.venue and ((page.key like 'e:%' and b.event_id = substr(page.key, 3)) or (page.key like 'b:%' and b.id = substr(page.key, 3))) and ${cond}
+    ) n on true`;
   const facetsAsked = listFacets(sql);
   // If the page fails first, the standing figures' own failure must not go unhandled.
   facetsAsked.catch(() => undefined);
-  const rows = (await sql.query(`${scored} select *, (count(*) over ())::int as total from kept order by ${order}, key limit ${pageSize} offset ${offset}`, params)) as unknown as Array<Record<string, unknown>>;
+  const rows = (await sql.query(`${scored}, page as (select *, (count(*) over ())::int as total from kept order by ${order}, key limit ${pageSize} offset ${offset})
+    select page.*, n.event, n.category, n.url from page ${names} order by ${order}, key`, params)) as unknown as Array<Record<string, unknown>>;
   // A page past the end has no row to carry the total, so only then is it counted on its own.
   const total = rows.length ? Number(rows[0].total) : offset === 0 ? 0 : Number(((await sql.query(`${scored} select count(*)::int as n from kept`, params)) as unknown as Array<{ n: number }>)[0]?.n ?? 0);
   const tops = opts.outcomes === false ? new Map<string, Array<Record<string, unknown>>>() : await pageOutcomes(sql, rows, query.category ? query.category.slice(0, 40) : null);

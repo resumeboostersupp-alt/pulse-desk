@@ -20,6 +20,15 @@ export const CHANGELOG: Release[] = [
     ],
   },
   {
+    date: "2026-12-07",
+    title: "The collector grades on time, and the bets list and health check read the database more lightly",
+    changes: [
+      { kind: "fix", text: "The background collector no longer skips its grading for want of time. In the week to Dec 8, 5.7% of its runs (30 of 529) skipped a step, most often the monthly ranking and its grading, which had nothing to do that run but were skipped before they could say so, and on 7 runs every grading step at once. Steps with nothing due now say so in no time; on every run the grading comes before the slow reads that fill whatever time is left, with time kept back for it. What each grade works out is unchanged." },
+      { kind: "data", text: "The Kalshi and Polymarket question lists ask the database for less: the title, category and link are read only for the questions on the page, and a bet that is its own question is not sorted with the rest. The same questions, in the same order, with the same figures; the database no longer writes about 19 MB to its temporary disk for each list." },
+      { kind: "data", text: "The site's health check counts the stored bets from a summary the collector keeps after each refresh of the lists, instead of reading every stored bet on each check. The counts are exactly those of a full count at the time they were made, and the two that depend on the clock (bets read in the last day, bets closed over a day ago but still listed) say when they were counted." },
+    ],
+  },
+  {
     date: "2026-12-08",
     title: "Steadier outside feeds: FINRA read ahead of visitors, the hog and cattle basis against the right month",
     changes: [
