@@ -174,6 +174,7 @@ export type UsagePlayer = {
 };
 
 import { propsUsage, type PropsUsage } from "./nflverse-props.ts";
+import { historyOf, type OtherSnap, type UsageHistory } from "./nflverse-history.ts";
 
 export type UsageSummary = {
   season: number;
@@ -187,6 +188,8 @@ export type UsageSummary = {
   leftOut: string[];
   /** Week-by-week usage and defense against position for the props page; split off and stored under its own key. */
   props?: PropsUsage;
+  /** Every team's usage game by game, for the injury section (nflverse-history.ts); split off and stored under its own key. */
+  history?: UsageHistory;
 };
 
 export type SnapRow = { pfr: string; name: string; pos: string; team: string; week: number; snaps: number; pct: number };
@@ -381,6 +384,69 @@ export function seasonFor(now: number): number {
   return d.getUTCMonth() >= 8 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
 }
 
+/** The weekly statistics file's row handler (QB, RB, WR and TE rows of the regular season and playoffs). */
+function statsRows(stats: StatRow[]): (col: (name: string) => number) => (row: string[]) => void {
+  return (col) => {
+    const c = {
+      id: col("player_id"), name: col("player_display_name"), pos: col("position"), team: col("team"), opp: col("opponent_team"), week: col("week"),
+      targets: col("targets"), share: col("target_share"), carries: col("carries"), air: col("receiving_air_yards"), rec: col("receptions"),
+      recYds: col("receiving_yards"), rushYds: col("rushing_yards"), rushTd: col("rushing_tds"), recTd: col("receiving_tds"),
+      att: col("attempts"), passYds: col("passing_yards"), passTd: col("passing_tds"),
+    };
+    return (r) => {
+      if (!skillPos(r[c.pos] ?? "")) return;
+      const week = Number(r[c.week]);
+      if (!Number.isInteger(week) || week < 1 || !r[c.id]) return;
+      stats.push({
+        id: r[c.id], name: r[c.name] ?? "", pos: r[c.pos], team: r[c.team] ?? "", opp: r[c.opp] ?? "", week,
+        targets: num(r[c.targets]), targetShare: numOrNull(r[c.share]), carries: num(r[c.carries]), airYards: num(r[c.air]), receptions: num(r[c.rec]),
+        recYards: num(r[c.recYds]), rushYards: num(r[c.rushYds]), tds: num(r[c.rushTd]) + num(r[c.recTd]),
+        passAtt: num(r[c.att]), passYards: num(r[c.passYds]), passTds: num(r[c.passTd]),
+      });
+    };
+  };
+}
+
+/**
+ * The snap file's row handler: skill players into `snaps`; linemen and defenders into `others` with the larger of their
+ * offense and defense share (the injury section's context lines tell a starting cornerback or tackle by it).
+ */
+function snapRows(snaps: SnapRow[], others: OtherSnap[] | null): (col: (name: string) => number) => (row: string[]) => void {
+  return (col) => {
+    const c = { pfr: col("pfr_player_id"), name: col("player"), pos: col("position"), team: col("team"), week: col("week"), snaps: col("offense_snaps"), pct: col("offense_pct"), dpct: col("defense_pct") };
+    return (r) => {
+      const week = Number(r[c.week]);
+      if (!Number.isInteger(week) || week < 1) return;
+      if (!skillPos(r[c.pos] ?? "")) {
+        if (others && c.dpct >= 0) others.push({ name: r[c.name] ?? "", pos: r[c.pos] ?? "", team: r[c.team] ?? "", week, pct: Math.max(num(r[c.pct]), num(r[c.dpct])) });
+        return;
+      }
+      snaps.push({ pfr: r[c.pfr] ?? "", name: r[c.name] ?? "", pos: r[c.pos], team: r[c.team] ?? "", week, snaps: num(r[c.snaps]), pct: num(r[c.pct]) });
+    };
+  };
+}
+
+/**
+ * Only the game-by-game table (nflverse-history.ts) for one season: the statistics and snap files, both required. Used
+ * once for last season's table, which no longer changes. Throws NflverseRefused on a 403 or 429.
+ */
+export async function readUsageHistory(season: number, opts: { fetch?: FetchLike; budgetMs?: number } = {}): Promise<UsageHistory | null> {
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), opts.budgetMs ?? 20000);
+  const io = { fetch: opts.fetch, signal: stop.signal };
+  const snaps: SnapRow[] = [];
+  const stats: StatRow[] = [];
+  const others: OtherSnap[] = [];
+  try {
+    // One file at a time: last season's table is never urgent.
+    if ((await readCsv(statsUrl(season), statsRows(stats), io)) === "missing") return null;
+    if ((await readCsv(snapsUrl(season), snapRows(snaps, others), io)) === "missing") return null;
+    return historyOf(season, snaps, stats, others);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Reads the season's files and returns the summary, or null when the season has no statistics file yet. The weekly
  * statistics are required. Snap counts and the three Next Gen files are optional: whichever has not finished when
@@ -408,36 +474,14 @@ export async function readNflverseUsage(season: number, opts: { fetch?: FetchLik
       leftOut.push(`${words}: could not be read in time`);
     }
   };
+  const others: OtherSnap[] = [];
   try {
-    const statsJob = readCsv(statsUrl(season), (col) => {
-      const c = {
-        id: col("player_id"), name: col("player_display_name"), pos: col("position"), team: col("team"), opp: col("opponent_team"), week: col("week"),
-        targets: col("targets"), share: col("target_share"), carries: col("carries"), air: col("receiving_air_yards"), rec: col("receptions"),
-        recYds: col("receiving_yards"), rushYds: col("rushing_yards"), rushTd: col("rushing_tds"), recTd: col("receiving_tds"),
-        att: col("attempts"), passYds: col("passing_yards"), passTd: col("passing_tds"),
-      };
-      return (r) => {
-        if (!skillPos(r[c.pos] ?? "")) return;
-        const week = Number(r[c.week]);
-        if (!Number.isInteger(week) || week < 1 || !r[c.id]) return;
-        stats.push({
-          id: r[c.id], name: r[c.name] ?? "", pos: r[c.pos], team: r[c.team] ?? "", opp: r[c.opp] ?? "", week,
-          targets: num(r[c.targets]), targetShare: numOrNull(r[c.share]), carries: num(r[c.carries]), airYards: num(r[c.air]), receptions: num(r[c.rec]),
-          recYards: num(r[c.recYds]), rushYards: num(r[c.rushYds]), tds: num(r[c.rushTd]) + num(r[c.recTd]),
-          passAtt: num(r[c.att]), passYards: num(r[c.passYds]), passTds: num(r[c.passTd]),
-        });
-      };
-    }, io);
-    const others = [
-      optional("Snap counts", readCsv(snapsUrl(season), (col) => {
-        const c = { pfr: col("pfr_player_id"), name: col("player"), pos: col("position"), team: col("team"), week: col("week"), snaps: col("offense_snaps"), pct: col("offense_pct") };
-        return (r) => {
-          if (!skillPos(r[c.pos] ?? "")) return;
-          const week = Number(r[c.week]);
-          if (!Number.isInteger(week) || week < 1) return;
-          snaps.push({ pfr: r[c.pfr] ?? "", name: r[c.name] ?? "", pos: r[c.pos], team: r[c.team] ?? "", week, snaps: num(r[c.snaps]), pct: num(r[c.pct]) });
-        };
-      }, io), () => (snaps.length = 0)),
+    const statsJob = readCsv(statsUrl(season), statsRows(stats), io);
+    const otherJobs = [
+      optional("Snap counts", readCsv(snapsUrl(season), snapRows(snaps, others), io), () => {
+        snaps.length = 0;
+        others.length = 0;
+      }),
       ...(Object.keys(NGS_COLUMN) as NgsKind[]).map((kind) => {
         const kept: NgsRow[] = [];
         ngs[kind] = kept;
@@ -459,13 +503,16 @@ export async function readNflverseUsage(season: number, opts: { fetch?: FetchLik
       found = await statsJob;
     } catch (e) {
       stop.abort();
-      await Promise.all(others);
+      await Promise.all(otherJobs);
       throw e;
     }
-    await Promise.all(others);
+    await Promise.all(otherJobs);
     if (refused) throw refused;
     if (found === "missing") return null;
-    return summarize(season, snaps, stats, ngs, leftOut);
+    const summary = summarize(season, snaps, stats, ngs, leftOut);
+    // The injury section's table needs the snap file: without it the games a starter missed cannot be told apart.
+    const history = snaps.length ? historyOf(season, snaps, stats, others) : null;
+    return summary && history ? { ...summary, history } : summary;
   } finally {
     clearTimeout(timer);
   }

@@ -88,6 +88,8 @@ export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly st
   "props agree": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.the-odds-api.com"] },
   "nfl role news": { lane: "bets", hosts: ["github.com", "news.google.com", "www.cbssports.com"] },
   "grade nfl role news": { lane: "bets", hosts: [] },
+  "nfl injury": { lane: "bets", hosts: ["github.com"] },
+  "grade nfl injury": { lane: "bets", hosts: [] },
   "grade props agree": { lane: "bets", hosts: ["api.elections.kalshi.com"] },
   "scan": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
   "listings": { lane: "stocks", hosts: ["www.nasdaqtrader.com"] },
@@ -324,7 +326,7 @@ export function backoffWindows(failures: number): number {
  */
 export const GRADE_MAX_MS: Readonly<Record<string, number>> = {
   "grade crowd": 40_000, "grade exams": 15_000, "settle weather forward": 15_000, "grade props book": 15_000,
-  "grade btc": 15_000, "grade nfl": 5_000, "grade entries": 30_000, "grade dfs": 20_000, "grade nfl role news": 5_000,
+  "grade btc": 15_000, "grade nfl": 5_000, "grade entries": 30_000, "grade dfs": 20_000, "grade nfl role news": 5_000, "grade nfl injury": 5_000,
   "grade props agree": 15_000, "grade after hours": 15_000, "grade news events": 5_000, "grade supply shock": 5_000,
   "grade cheap": 15_000, "grade exploder forward": 15_000, "grade explosive direction": 5_000,
   "grade explosive board": 20_000, "grade squeeze watch": 15_000, "grade squeeze v2": 10_000, "grade swing setups": 5_000, "grade squeeze v3": 10_000,

@@ -1107,6 +1107,13 @@ export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { step
     // bet-media's reader; a refusal pauses the host for good. Writes the forward record 2026-12-07-nfl-role-news-forward.
     "nfl role news": async (until) => (await import("@/lib/nfl-role-news.server")).collectRoleNews(sql, { budgetMs: Math.max(0, Math.min(30_000, until - Date.now() - 3_000)) }),
     "grade nfl role news": async () => (await import("@/lib/nfl-role-news.server")).gradeRoleNews(sql),
+    // NFL injury news and who gains (2026-12-08, nfl-injury.server.ts): at most once every 55 minutes (its own kv turn).
+    // The injury report comes from the NFL desk's stored read and the usage table from the player-usage loader; of its
+    // own it reads nflverse's weekly roster file (reserve list) at most every 20 hours and last season's two usage
+    // files once, through politeFetch, sharing github.com's day pause. Writes forward record
+    // 2026-12-08-nfl-injury-benefit-forward (estimates kind nfl-injury-benefit) for games 1 hour to 7 days away.
+    "nfl injury": async (until) => (await import("@/lib/nfl-injury.server")).collectNflInjury(sql, { until }),
+    "grade nfl injury": async () => (await import("@/lib/nfl-injury.server")).gradeNflInjury(sql),
     "grade props agree": async () => (await import("@/lib/props-agree.server")).gradePropsAgree(sql),
     scan: (until) => collectScreen(sql, options.forceScan === true, until),
     // Every US listing (symbol-master.server.ts): Nasdaq Trader's two symbol files once a day into kv, on the halts

@@ -150,11 +150,15 @@ async function rawText(fetchImpl: FetchLike, url: string, signal: AbortSignal): 
 
 export type KeptView<T> = { data: T | null; readAt: string | null; note: string | null };
 
-/** Whether github.com is paused by this loader or by the player-usage loader. */
+/** Whether github.com is paused by this loader, the player-usage loader or the injury section's reads. */
 async function githubPaused(sql: Sql, store: Kept<unknown>, now: number): Promise<boolean> {
   if (store.pausedAt != null && now - store.pausedAt < PAUSE_MS) return true;
-  const usage = await readKv<{ pausedAt?: number }>(sql, "nflverse-usage");
-  return usage?.pausedAt != null && now - usage.pausedAt < PAUSE_MS;
+  // The player-usage loader's pause, and the injury section's (nfl-injury.server.ts: reserve list, last season).
+  for (const key of ["nflverse-usage", "nfl-injury-reserve"]) {
+    const other = await readKv<{ pausedAt?: number }>(sql, key);
+    if (other?.pausedAt != null && now - other.pausedAt < PAUSE_MS) return true;
+  }
+  return false;
 }
 
 export const CORE_KEY = "nfl-desk-core";

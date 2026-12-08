@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { ReadAt } from "@/components/ui/read-at";
 import { NflTeamPage } from "@/components/nfl-team";
+import { InjuryNews } from "@/components/nfl-injury";
 import { loadNflDeskView, type Anchored, type Chip, type ExchangePrice, type Matchup, type NflDeskView, type Side, type Weather } from "@/lib/nfl-desk.functions";
 import { ANCHOR, ANCHORED_ID } from "@/lib/nfl-anchored";
 import { nflGameResults } from "@/lib/nfl-game-results";
@@ -757,6 +758,7 @@ export function NflDesk() {
         <>
           <WeekView core={core} onGame={openGame} />
           <RoleNewsWeek />
+          <InjuryNews />
           <TrustCard view={view} />
           {!core.matchups.length && <p className="text-sm text-muted">No games are on this week's schedule.</p>}
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

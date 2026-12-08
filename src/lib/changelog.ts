@@ -9,6 +9,16 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "NFL tab: injury news and who gains from each injury",
+    changes: [
+      { kind: "feature", text: "NFL tab, new section \"Injury news and who gains\" under the role news: everyone on this week's official injury report, team by team, with his status (out, doubtful, questionable, injured reserve, PUP), the practice word on each day the site read the report (did not practise, limited, full), the injury, and any CBS Sports headline the site already stores about him, sorted by how much of the offense he had so far (his share of snaps and of targets plus carries)." },
+      { kind: "feature", text: "For each starter listed out, doubtful or on reserve (and, separately, \"if he sits\" for questionable ones), the teammates who stand to gain: the next names on the depth chart and the players who usually take that kind of work, each with his share of snaps, targets and carries now and the estimate with the starter out, ranked by the expected gain, and the basis in words (\"from 3 games without him this season\", \"last season\" or \"depth chart only\"). A starting cornerback or lineman out is shown as context for the other side, with no estimate." },
+      { kind: "model", text: "These are opportunity estimates (snaps, targets, carries), not points or betting forecasts, and nothing else on the site uses them. A test was written down before any estimate was made (2026-12-08-nfl-injury-benefit-forward): from week 14 each case is recorded before kickoff and graded on the game, asking whether the teammate ranked first gains more than the depth chart's next man and whether the estimate is closer to what happens than \"no change\". Judged at 60 graded cases or after 2027-02-15. Games without a given starter are few, so most estimates lean on the stated depth-chart rule; depth charts can lag a team's moves by a day or two." },
+      { kind: "data", text: "New reads from nflverse on GitHub (the host the NFL tab already reads): the weekly roster file once a day for the injured-reserve list, and last season's snap counts and player statistics once, for players who missed games last year. Every request is paced and a refusal stops all of the NFL tab's GitHub reads for a day." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Crypto dev ranking: coding activity read twice a day",
     changes: [
       { kind: "data", text: "Crypto dev ranking: each coin's commits, weekly coding activity and the people behind them are now read again every 12 hours instead of daily, and stars and forks daily instead of every 2 days, so a growing developer community shows up sooner. It stays within GitHub's limit for readers without a key (about 580 of 960 requests a day)." },

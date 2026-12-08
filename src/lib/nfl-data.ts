@@ -246,6 +246,13 @@ export type NflCore = {
   leftOut: string[];
   /** First spread seen per game id this season (kept across reads). */
   firstSpread: Record<string, number>;
+  /**
+   * Every row of each team's latest injury-report week, all positions, practice-only rows included (the injury
+   * section, nfl-injury.ts). Absent from figures stored before 2026-12-08.
+   */
+  report?: Injury[];
+  /** The newest depth chart's QB, RB, WR and TE order per team (up to 6 names each, with the league id), for the injury section. */
+  chart?: Record<string, Partial<Record<"QB" | "RB" | "WR" | "TE", Array<{ id: string; name: string }>>>>;
 };
 
 const rankOf = (values: Array<{ team: string; v: number | null }>, higherBetter: boolean): Map<string, number> => {
@@ -437,6 +444,8 @@ export function buildCore(args: { games: Game[]; stats: TeamGame[]; injuries: In
     injuryWeek: injuryWeeks.length ? Math.max(...injuryWeeks) : null,
     leftOut: args.leftOut ?? [],
     firstSpread,
+    report: injuries,
+    chart: depth ? Object.fromEntries(teamsNow.map((t) => [t, Object.fromEntries((["QB", "RB", "WR", "TE"] as const).map((pos) => [pos, depthOrder(depth, t, pos).slice(0, 6)]))])) : undefined,
   };
 }
 

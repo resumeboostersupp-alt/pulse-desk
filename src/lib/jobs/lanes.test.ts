@@ -91,7 +91,7 @@ test("steps that read another step's output in the same run stay in its lane, af
     ["explosive board", "drivers record"], ["explosive board", "drivers views"], ["explosive board", "drivers readings record"],
     ["explosive board", "board"], ["board", "buying windows"], ["news sources", "news events record"],
     ["options flow", "grade options cards"], ["weather forward", "settle weather forward"], ["crowd", "grade crowd"],
-    ["exams", "grade exams"], ["props book", "grade props book"], ["props agree", "grade props agree"], ["dfs", "grade dfs"],
+    ["exams", "grade exams"], ["props book", "grade props book"], ["props agree", "grade props agree"], ["dfs", "grade dfs"], ["nfl desk", "nfl injury"],
   ];
   for (const [first, second] of after) {
     assert.equal(STEP_PLAN[first].lane, STEP_PLAN[second].lane, `${first} and ${second} share a lane`);
