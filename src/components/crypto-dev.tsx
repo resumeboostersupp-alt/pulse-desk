@@ -5,6 +5,7 @@ import { Fold } from "@/components/ui/fold";
 import { loadCoinDevView, loadCryptoDevView, loadCryptoGlanceView, type CoinDevRow, type CoinDevView, type CryptoDevView, type CryptoGlance } from "@/lib/crypto-dev.functions";
 import { CRYPTO_PROJECTS, SECTORS, sectorHeat, type HeatInput, type Sector } from "@/lib/crypto-repos";
 import type { PlainVerdict } from "@/lib/crypto-dev";
+import { DevAdoptionBlocks } from "@/components/sources3-panels";
 
 // Developer and community activity per coin, the whole-market glance and the sector heatmap (crypto round 2,
 // 2026-12-07). Every card leads with the plain answer to "is the price going up or down?" and how far to trust it,
@@ -392,6 +393,7 @@ export function CryptoDevTable() {
               <p>Sources: GitHub's public API (each coin's repositories, reviewed by hand on 7 Dec 2026, read a few at a time without a key: commit counts daily, stars, pull requests, issues and releases every 2 days; every repository was read in full on 7 Dec 2026 to fill the table, and the rotation refreshes it from there). Commits and people are counted from GitHub's commit list, because GitHub's weekly counter read 0 for some large repositories (Solana's Agave: 0 against 1,151 that day, npm download counts, and the site's own news feeds. A coin's sector and repositories come from the site's reviewed table; "no public code" is said where true. CoinGecko's community figures were empty without a key, so GitHub stars stand in for community size.</p>
             </div>
           </Fold>
+          <DevAdoptionBlocks />
         </>
       )}
     </section>

@@ -402,6 +402,9 @@ export const FEED_MAX_AGE_HOURS: Record<string, number> = {
   "feed:sweep-dts-taxes": D4, "feed:sweep3-fdic": D4, "feed:sweep-eia930": D4, "feed:sweep-regsho": D4, "feed:sweep-treasury-fx": D4,
   "feed:sweep2-interest": D4, "feed:sweep2-snow": D4, "feed:sweep2-trials": D4, "feed:sweep2-usaspending": D4,
   "feed:sweep2-tele": D4, "feed:sweep-bls-extras": D4, "feed:census-currentdata": D4,
+  // Sources round 3 (2026-12-08): read every 6-24 h by the collector; CDC NHSN is weekly.
+  "feed:deribit-oi-days": H48, "feed:bitfinex-oi-days": H48, "feed:nbm-text": H48, "feed:bls-dates-fred": H72,
+  "feed:atlanta-mpt": H72, "feed:crates-io-days": H72, "feed:coingecko-community": H72, "feed:cdc-nhsn-resp": D10,
   "feed:econ-calendar": D4, "feed:listed-directory": D4, "feed:votehub-polls": H72, "feed:cfbd": D4, "feed:tmdb-films": D4, "feed:nass-crops": D10,
   "feed:macro-tsy-curve": D4, "feed:macro-rate-usd": D4, "feed:macro-rate-chf": D4, "feed:macro-rate-nok": D4, "feed:macro-rate-sek": D4, "feed:macro-rate-aud": D4,
   // weekly releases

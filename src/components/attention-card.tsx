@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { loadAttentionView, type AttentionView } from "@/lib/attention.functions";
+import { leanWord } from "@/lib/house-news";
 
 const ok = (x: number | null | undefined): x is number => typeof x === "number" && Number.isFinite(x);
 const whole = (x: number | null | undefined) => (ok(x) ? Math.round(x).toLocaleString("en-US") : "–");
 const times = (x: number | null | undefined) => (ok(x) ? `${x >= 10 ? x.toFixed(0) : x.toFixed(1)} times` : "–");
-const tone = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : ""}${x.toFixed(1)}` : "–");
+const tone = (x: number | null | undefined) => (ok(x) ? `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x).toFixed(1)}` : "–");
 const day = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso.length === 10 ? `${iso}T12:00:00Z` : iso) : NaN;
   return Number.isFinite(t) ? new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–";
@@ -15,7 +16,6 @@ const when = (iso: string | null | undefined) => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isFinite(t) ? new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "–";
 };
-const toneWord = (x: number | null | undefined) => (!ok(x) ? "" : x > 1 ? "leaning positive" : x < -1 ? "leaning negative" : "close to neutral");
 
 /** Daily views as a small line, oldest on the left. Drawn only from finite numbers. */
 function Sparkline({ values, label }: { values: number[]; label: string }) {
@@ -44,7 +44,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   );
 }
 
-/** How many people read the company's Wikipedia article, and how much news GDELT counted and how it was worded. Display only. */
+/** How many people read the company's Wikipedia article, and how much news the site's own pipeline kept and how it was worded. Display only. */
 export function AttentionCard({ symbol, name }: { symbol: string; name: string }) {
   const fetchView = useServerFn(loadAttentionView);
   const [view, setView] = useState<AttentionView | null | undefined>(undefined);
@@ -73,7 +73,7 @@ export function AttentionCard({ symbol, name }: { symbol: string; name: string }
     };
   }, [fetchView, symbol, name]);
   const v = view?.views ?? null;
-  const n = view?.news ?? null;
+  const h = view?.house ?? null;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <h2 className="text-lg font-semibold">Attention and news tone</h2>
@@ -107,38 +107,32 @@ export function AttentionCard({ symbol, name }: { symbol: string; name: string }
             )}
           </div>
           <div className="mt-4 border-t border-border pt-3">
-            <h3 className="text-sm font-medium">News count and tone</h3>
-            {view.newsNote && <p className="mt-1 text-xs text-muted">{view.newsNote}{view.newsPausedUntil ? ` It will try again after ${when(view.newsPausedUntil)}.` : ""}</p>}
-            {n && (
+            <h3 className="text-sm font-medium">News count and lean (the site's own count)</h3>
+            {view.newsNote && <p className="mt-1 text-xs text-muted">{view.newsNote}</p>}
+            {h && (
               <>
                 <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-                  <Stat label="Articles a day, last 7 days" value={whole(n.perDay7)} sub={`against ${whole(n.perDay30)} a day over the last 30`} />
-                  <Stat label="Average tone, last 7 days" value={tone(n.tone7)} sub={toneWord(n.tone7)} />
-                  <Stat label="Average tone, last 30 days" value={tone(n.tone30)} sub={toneWord(n.tone30)} />
+                  <Stat label="Headlines a day, last 7 days" value={ok(h.perDay7) ? h.perDay7.toFixed(1) : "–"} sub={`against ${ok(h.perDay30) ? h.perDay30.toFixed(1) : "–"} a day over the last 30`} />
+                  <Stat label="Lean, last 7 days" value={tone(h.lean7)} sub={h.lean7 == null ? `${h.headlines7} headlines, too few to say` : leanWord(h.lean7)} />
+                  <Stat label="Lean, last 30 days" value={tone(h.lean30)} sub={leanWord(h.lean30)} />
                 </dl>
+                <Sparkline values={h.days.filter((d) => d.n != null).map((d) => d.n as number)} label={`Headlines a day, ${day(h.days[0]?.day)} to ${day(h.through)}`} />
                 <p className="mt-2 text-xs text-muted">
-                  Tone is GDELT's automated score of how positive or negative the wording is; around zero is neutral. Counted over {n.days} full {n.days === 1 ? "day" : "days"} to {day(n.through)}, for articles that use the exact name "{view.name}".
+                  Counted by this site from the headlines its news pipeline keeps for {view.symbol} (press releases, regulators, markets news and other feeds), syndicated copies counted once, by UTC day to {day(h.through)}. Days when the pipeline kept nothing for any company are left out rather than counted as zero. Lean is the mean score from the site's own word list, −3 to +3 per headline; around zero is mixed. Untested as a signal. GDELT, which gave a count and tone before, refused this site and is no longer asked; Google Trends has no official feed and is not read by any route.
                 </p>
+                {h.latest.length > 0 && (
+                  <Fold summary="Newest headlines counted" hint={`${h.latest.length}`} className="mt-3" inset>
+                    <ul className="space-y-2">
+                      {h.latest.map((x) => (
+                        <li key={x.url}>
+                          <a href={x.url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">{x.title}</a>
+                          <span className="text-xs text-muted"> · {x.source || "–"} · {day(x.at)} · {tone(x.score)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Fold>
+                )}
               </>
-            )}
-            {view.headlinesPending && <p className="mt-2 text-xs text-muted">The newest headlines are read a few seconds after the count, one request at a time.</p>}
-            {view.headlines.length > 0 && (
-              <Fold summary="Newest headlines" hint={`${view.headlines.length} most recent GDELT found`} className="mt-3" inset>
-                <ul className="space-y-2">
-                  {view.headlines.map((h) => (
-                    <li key={h.url}>
-                      <a href={h.url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
-                        {h.title}
-                      </a>
-                      <span className="text-xs text-muted">
-                        {" "}
-                        · {h.source ?? "–"} · {day(h.seen)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-xs text-muted">A match on the name, not a judgement that the article is about this company or matters to it.</p>
-              </Fold>
             )}
           </div>
           {view.readAt && <p className="mt-3 text-xs text-muted">Newest read {when(view.readAt)}; each part is kept six hours.</p>}
@@ -147,7 +141,7 @@ export function AttentionCard({ symbol, name }: { symbol: string; name: string }
       <div className="mt-3 space-y-1 text-xs text-muted">
         <p>Attention and tone are facts about the recent past. Published research mostly finds that news tone tells little about later prices, and no test on this site has shown that page views or tone predict the price. Not advice.</p>
         <p>Why it can mislead: the article match and the news match are made on the company's name, so a common name picks up unrelated pages and stories; a spike in readers can follow a price move as easily as come before one.</p>
-        <p>Sources: Wikimedia page views and GDELT. Google Trends is not included because it has no official feed.</p>
+        <p>Sources: Wikimedia page views and the site's own news pipeline (GDELT refused this site and is no longer asked). Google Trends is not included because it has no official feed.</p>
       </div>
     </section>
   );

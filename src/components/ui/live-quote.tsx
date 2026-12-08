@@ -4,7 +4,7 @@ import { isLive, pickPrice, sessionLabel, streamStatusText, type ExtraLive, type
 import { streamSourceOf, useStreamPrice, useStreamStats } from "@/lib/use-stream-price";
 import { PriceAt } from "@/components/ui/price-at";
 
-const SOURCE_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stream", coinbase: "Coinbase stream", pyth: "Pyth Pro stream" };
+const SOURCE_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stream", coinbase: "Coinbase stream", pyth: "Pyth Pro stream", kraken: "Kraken stream" };
 
 /**
  * A price that follows the shared stream while it is on screen. It shows "Live" with a pulse while the feed's own

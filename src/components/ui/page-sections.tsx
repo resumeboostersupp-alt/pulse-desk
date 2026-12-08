@@ -115,7 +115,16 @@ export function JumpBar({ tab, onSeen }: { tab: string; onSeen?: (tab: string, h
     };
   }, [sections]);
   useEffect(() => {
-    if (active) document.querySelector(`[data-jump-bar] [data-for="${CSS.escape(active)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Keep the active chip in view by scrolling the chip row sideways only. scrollIntoView here would also act on the
+    // page and cancel the smooth scroll a click on a chip has just started (the page then never moved: 2026-12-08).
+    if (!active) return;
+    const strip = row.current;
+    const chip = strip?.querySelector<HTMLElement>(`[data-for="${CSS.escape(active)}"]`);
+    if (!strip || !chip) return;
+    const left = chip.offsetLeft - strip.offsetLeft;
+    const right = left + chip.offsetWidth;
+    if (left < strip.scrollLeft) strip.scrollTo({ left: Math.max(0, left - 16) });
+    else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollTo({ left: right - strip.clientWidth + 16 });
   }, [active]);
   // Round 4: a section's address survives reload and sharing. An address that names a section scrolls to it once the
   // page has drawn it; after that, the address follows the section in view (replaceState: no history entry per scroll).

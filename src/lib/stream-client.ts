@@ -16,12 +16,13 @@ import { PYTH_STREAM_URL, pythCoinIdFor, pythIdFor, pythSubscriptionFrames, read
 
 /** How a Coinbase coin is written in the Pyth book (a Yahoo id is written as is). */
 const COIN_ENTRY = "c:";
-import { countLive, diffSubscriptions, FEED_LIMITS, feedStateOf, newerQuote, planLanes, subscriptionFrames, SubscriptionBook, type FeedState, type StreamQuote, type StreamSource, type StreamStats } from "./stream-hub.ts";
+import { countLive, diffSubscriptions, readKrakenFrame, FEED_LIMITS, feedStateOf, newerQuote, planLanes, subscriptionFrames, SubscriptionBook, type FeedState, type StreamQuote, type StreamSource, type StreamStats } from "./stream-hub.ts";
 
 export const STREAM_URLS: Record<StreamSource, string> = {
   yahoo: "wss://streamer.finance.yahoo.com/?version=2",
   coinbase: "wss://ws-feed.exchange.coinbase.com",
   pyth: PYTH_STREAM_URL,
+  kraken: "wss://ws.kraken.com/v2",
 };
 
 /** The part of a WebSocket the client uses. */
@@ -95,7 +96,7 @@ export class StreamClient {
   constructor(deps: ClientDeps) {
     this.deps = deps;
     const feed = (source: StreamSource): Feed => ({ source, lanes: [], overflow: [], flush: null, idle: null });
-    this.feeds = { yahoo: feed("yahoo"), coinbase: feed("coinbase"), pyth: feed("pyth") };
+    this.feeds = { yahoo: feed("yahoo"), coinbase: feed("coinbase"), pyth: feed("pyth"), kraken: feed("kraken") };
   }
 
   /** The previous-close base last sent by Yahoo for a symbol, so a Pyth tick can carry a day change too. */
@@ -119,18 +120,18 @@ export class StreamClient {
 
   /** Starts watching one symbol; returns the stop function. The listener gets every newer tick for it. */
   watch(source: StreamSource, id: string, listener: Listener): () => void {
-    // A coin read from Kraken has no Coinbase product: asking Coinbase's socket for it would be refused, so it is not
-    // asked for at all (the page's 15-second poll prices it).
-    if (source === "coinbase" && isKrakenCoin(id)) return () => {};
+    // A coin read from Kraken has no Coinbase product: it rides Kraken's own public socket instead, and its ticks are
+    // delivered under the coin's usual key so every row and page reads it the same way.
+    const via: StreamSource = source === "coinbase" && isKrakenCoin(id) ? "kraken" : source;
     const k = this.qkey(source, id);
     let set = this.listeners.get(k);
     if (!set) this.listeners.set(k, (set = new Set()));
     set.add(listener);
-    this.book.add(source, id);
-    this.schedule(source);
+    this.book.add(via, id);
+    this.schedule(via);
     // A Yahoo symbol or Coinbase coin Pyth carries (the same instrument) is asked of Pyth too, when Pyth can sign in.
     const entry = source === "coinbase" ? COIN_ENTRY + id : id;
-    const backed = this.deps.auth != null && (source === "yahoo" ? pythIdFor(id) != null : source === "coinbase" && pythCoinIdFor(id) != null);
+    const backed = via !== "kraken" && this.deps.auth != null && (source === "yahoo" ? pythIdFor(id) != null : source === "coinbase" && pythCoinIdFor(id) != null);
     if (backed) {
       this.book.add("pyth", entry);
       this.schedule("pyth");
@@ -141,8 +142,8 @@ export class StreamClient {
       done = true;
       set!.delete(listener);
       if (!set!.size && this.listeners.get(k) === set) this.listeners.delete(k);
-      this.book.remove(source, id);
-      this.schedule(source);
+      this.book.remove(via, id);
+      this.schedule(via);
       if (backed) {
         this.book.remove("pyth", entry);
         this.schedule("pyth");
@@ -203,7 +204,7 @@ export class StreamClient {
     this.schedule(source);
   }
 
-  private priority: Record<StreamSource, Map<string, number>> = { yahoo: new Map(), coinbase: new Map(), pyth: new Map() };
+  private priority: Record<StreamSource, Map<string, number>> = { yahoo: new Map(), coinbase: new Map(), pyth: new Map(), kraken: new Map() };
 
   /** The wanted symbols in the order they claim socket room: unlisted first (as asked), then by setPriority's order. */
   private ordered(source: StreamSource): string[] {
@@ -216,13 +217,16 @@ export class StreamClient {
   /** Every symbol that rides a socket open or still trying (not overflow, not a socket given up on). */
   streamingSet(source: StreamSource): Set<string> {
     const out = new Set<string>();
-    for (const lane of this.feeds[source].lanes) if (lane.state !== "gave up") for (const id of lane.ids) out.add(id);
+    // Kraken-only coins are asked for as coins, so they count on the coin side.
+    const feeds = source === "coinbase" ? [this.feeds.coinbase, this.feeds.kraken] : [this.feeds[source]];
+    for (const feed of feeds) for (const lane of feed.lanes) if (lane.state !== "gave up") for (const id of lane.ids) out.add(id);
     return out;
   }
 
   /** True when the symbol rides a socket that is open or still trying (not overflow, not a socket given up on). */
   streams(source: StreamSource, id: string): boolean {
-    const lane = this.feeds[source].lanes.find((l) => l.ids.includes(id));
+    const via: StreamSource = source === "coinbase" && isKrakenCoin(id) ? "kraken" : source;
+    const lane = this.feeds[via].lanes.find((l) => l.ids.includes(id));
     return lane != null && lane.state !== "gave up";
   }
 
@@ -235,7 +239,7 @@ export class StreamClient {
   }
 
   stats(): StreamStats {
-    const wanted = { yahoo: new Set(this.book.wanted("yahoo")), coinbase: new Set(this.book.wanted("coinbase")) };
+    const wanted = { yahoo: new Set(this.book.wanted("yahoo")), coinbase: new Set([...this.book.wanted("coinbase"), ...this.book.wanted("kraken")]) };
     // A Pyth tick counts on the side of the symbol it backs: held under "coinbase|" it is a coin.
     const held = [...this.quotes].map(([k, q]) => (q.source === "pyth" && k.startsWith("coinbase|") ? { ...q, source: "coinbase" as const } : q));
     const live = countLive(held, wanted, this.deps.now());
@@ -243,9 +247,9 @@ export class StreamClient {
       ...live,
       wantedStocks: wanted.yahoo.size,
       wantedCoins: wanted.coinbase.size,
-      feeds: { yahoo: this.feedState("yahoo"), coinbase: this.feedState("coinbase"), pyth: this.feedState("pyth") },
-      sockets: { yahoo: this.socketStates("yahoo"), coinbase: this.socketStates("coinbase"), pyth: this.socketStates("pyth") },
-      overflow: { yahoo: this.feeds.yahoo.overflow.length, coinbase: this.feeds.coinbase.overflow.length, pyth: 0 },
+      feeds: { yahoo: this.feedState("yahoo"), coinbase: this.feedState("coinbase"), pyth: this.feedState("pyth"), kraken: this.feedState("kraken") },
+      sockets: { yahoo: this.socketStates("yahoo"), coinbase: this.socketStates("coinbase"), pyth: this.socketStates("pyth"), kraken: this.socketStates("kraken") },
+      overflow: { yahoo: this.feeds.yahoo.overflow.length, coinbase: this.feeds.coinbase.overflow.length, pyth: 0, kraken: this.feeds.kraken.overflow.length },
     };
   }
 
@@ -276,7 +280,7 @@ export class StreamClient {
     if (!this.paused) return;
     this.paused = false;
     // Sockets given up on get a fresh start when the tab comes back (pause dropped them).
-    for (const source of ["yahoo", "coinbase", "pyth"] as const) this.schedule(source);
+    for (const source of ["yahoo", "coinbase", "pyth", "kraken"] as const) this.schedule(source);
   }
 
   private schedule(source: StreamSource) {
@@ -467,6 +471,11 @@ export class StreamClient {
   take(source: StreamSource, data: string): boolean {
     const now = this.deps.now();
     if (source === "pyth") return this.takePyth(data, now);
+    if (source === "kraken") {
+      const ticks = readKrakenFrame(data);
+      for (const t of ticks) this.deliver(this.qkey("coinbase", t.id), { id: t.id, source: "kraken", price: t.price, asOf: t.time, receivedAt: now, session: null, change: t.change });
+      return ticks.length > 0;
+    }
     let quote: StreamQuote | null = null;
     if (source === "yahoo") {
       const t = readFrame(data);

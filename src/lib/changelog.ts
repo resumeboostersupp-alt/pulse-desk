@@ -9,6 +9,28 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Every coin streams live: the coins only Kraken lists now ride Kraken's own live feed",
+    changes: [
+      { kind: "feature", text: "Crypto: the 16 coins only Kraken lists (AKE, BLESS, CC, CSPR, DGAI, EVAA, FHE and others) were priced by a 15-second poll because Coinbase's stream does not carry them. They now stream from Kraken's public live feed, one tick per trade with its own trade time, and show \"Live\" like every other coin. If Kraken's feed drops, those rows fall back to the poll and say so." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "More data: the not-yet-read sources on the Model tab are brought in, or replaced where their host refused this site",
+    changes: [
+      { kind: "data", text: "Crypto: open interest at Deribit for Bitcoin and Ether futures and the perpetual (Bitcoin's was about $1.73B on Dec 8, $815M of it in the perpetual), and Bitfinex's perpetual open interest at each day's close (10,154 BTC at Dec 7's close), back to 90 days. These stand in for Bybit, which refuses this site's country and is not asked by any route." },
+      { kind: "data", text: "Health: CDC's weekly US hospital admissions with confirmed flu, COVID-19 and RSV, with the share of hospitals that had reported (flu 18,732 in the week to Nov 28, with 78% reporting). Replaces Delphi FluView, which stopped publishing; flu, COVID-19 and RSV hospitalisation questions show it too." },
+      { kind: "data", text: "Macro: the next CPI, jobs report, PPI, JOLTS and employment cost release dates from FRED's copy of the Bureau of Labor Statistics schedule, at BLS's standing release time. The BLS's own pages refused this site, so they are not asked. CPI, payroll, jobless-rate, PPI and JOLTS questions show the next release time." },
+      { kind: "data", text: "Economy: the Atlanta Fed's Market Probability Tracker beside the fed funds futures path: the chance of a 25 bp cut or hike over each of the next four quarters, the likeliest target ranges, and the expected three-month average SOFR with its middle half. Fed decision questions show the nearest quarter's figures, labelled as a quarter, not one meeting." },
+      { kind: "data", text: "Weather: the National Blend of Models' own forecast high and low for each settlement station with its spread (Central Park: 47°F ± 1 for Dec 8, from the 12:00 UTC run), read from NOAA's open-data copy; temperature questions show it beside the other forecasts." },
+      { kind: "data", text: "Stock pages: the attention card's news count and lean now come from the headlines this site's own news pipeline keeps (syndicated copies counted once, scored with the site's word list). GDELT refused this site and is no longer asked; Google Trends has no official feed and is not read by any route." },
+      { kind: "data", text: "Crypto developer activity: Rust kit downloads from crates.io (Solana's SDK 2.06M in the last 90 days; Ethereum's alloy 3.75M), and CoinGecko's community and developer figures with the site's Demo key, which stops itself and says so if CoinGecko keeps returning them empty." },
+      { kind: "data", text: "Films (TMDB) and college football (CollegeFootballData) are read on the collector's schedule now that the owner's keys are on the host; their panels read the kept copy, so opening a page asks neither site." },
+      { kind: "feature", text: "Sources and Model tabs: these move to the sources in use, each naming any host that refused this site and what replaced it. Token unlock calendars stay listed as not read: no free source exists." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Data feeds: every connection checked, refusals respected; market-wide stress, money funds, world policy rates and USDA farm figures added",
     changes: [
       { kind: "data", text: "Macro tab: a new market-wide card. The Office of Financial Research's daily Financial Stress Index with its five parts (credit, stock valuations, safe assets, funding, volatility), US money market funds' total holdings and their Treasury share (monthly, from the funds' SEC filings), and about 40 central banks' policy rates from the Bank for International Settlements with each one's 12-month change and last move. Read by the collector every 12 to 24 hours; context only, in no score." },

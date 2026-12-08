@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Fold } from "@/components/ui/fold";
 import { shownChange, wholeShares } from "@/lib/desk-figures";
 import { loadMacroExtraFn, type Auction, type MacroExtra, type SectionMeta } from "@/lib/macro-extra.functions";
+import { BlsDatesLines } from "@/components/sources3-panels";
 
 // Published figures the site already reads for its prediction-market cards, shown in one place on the Macro tab.
 // Each is a fact from the body that publishes it, or another market's price. None is this site's forecast, and
@@ -218,7 +219,7 @@ export function MacroExtraSection() {
                 </li>
               ))}
               {!data.releases && <li className="py-1.5 text-xs text-muted">The Bureau of Economic Analysis's schedule has not been read, so its next release times are not shown.</li>}
-              <li className="py-1.5 text-xs text-muted">{data.blsScheduleNote}</li>
+              <BlsDatesLines fallback={data.blsScheduleNote} />
             </ul>
             <p className="mt-2 text-xs text-muted">BEA's list gives dates without saying which month or quarter each covers, so the period is matched by the usual gap between a period's end and its release. Schedules can move, for example during a government shutdown. When, not what.</p>
           </Card>

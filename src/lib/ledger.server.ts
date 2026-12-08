@@ -1302,6 +1302,9 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     // herd counts with the owner's key, each read only when due (24 or 72 hours), about 9 requests a day; no key, no
     // request. A page view reads the kept copies only. Skipped when under 22 s are left.
     "nass quick stats": async (until) => (until - Date.now() < 22_000 ? "nass quick stats skipped: out of time" : (await import("@/lib/nass-quickstats.server")).collectNassQuickStats(Date.now(), { budgetMs: Math.min(25_000, until - Date.now() - 2_000) })),
+    // Sources round 3 (sources3.server.ts, 2026-12-08): Deribit and Bitfinex open interest, CDC NHSN, BLS dates from FRED,
+    // the Atlanta Fed tracker, NBM station text, crates.io, CoinGecko community, and TMDB/CFBD warm-ups, each when due.
+    "more keyless feeds": async (until) => (await import("@/lib/sources3.server")).warmSources3(until),
   };
   // Idle checks for the heavy steps (collector-budget.ts, round 2026-12-08): each returns the step's own note when it
   // has no work due this run, else null. With less than a heavy floor left, a step whose check says idle is written

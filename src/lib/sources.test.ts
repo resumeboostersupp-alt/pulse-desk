@@ -12,14 +12,6 @@ import { CONNECTIONS } from "./connections.ts";
  * built and switched off, or a part of a host the site does not read yet.
  */
 const PARTLY_READ: Record<string, string> = {
-  "TMDB (The Movie Database)": "built; reads nothing until TMDB_API_KEY is set",
-  CollegeFootballData: "built; reads nothing until CFBD_API_KEY is set",
-  Bybit: "built and switched off: Bybit refuses this server's country unless PULSE_BYBIT_ON=1",
-  GDELT: "the attention card asks it, but it refuses this host and no answer has been seen; the tone test is not done",
-  "Google Trends": "Google News RSS is read; Trends is a different product with no official feed",
-  "BLS release calendar (.ics)": "BLS figures are read; its release schedule is not",
-  "Atlanta Fed Market Probability Tracker": "GDPNow is read from the same site; the probability tracker is not",
-  "CoinGecko community and developer figures (/coins/{id})": "CoinGecko market values are read with the Demo key; the per-coin community and developer figures are not (empty without a key)",
 };
 
 const firstWord = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").trim().split(/\s+/)[0];

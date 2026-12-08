@@ -12,7 +12,7 @@ import { SPAN_SPEC, applyTick, reconcile, type IntradayBar, type IntradaySpan, t
 import { loadDaySparks, loadIntraday, type DaySparks, type IntradaySeries } from "./intraday.functions.ts";
 
 export const REPAINT_MS = 250;
-const SOURCE_WORD: Record<StreamSource, string> = { yahoo: "Yahoo", coinbase: "Coinbase", pyth: "Pyth" };
+const SOURCE_WORD: Record<StreamSource, string> = { yahoo: "Yahoo", coinbase: "Coinbase", pyth: "Pyth", kraken: "Kraken" };
 
 const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
 

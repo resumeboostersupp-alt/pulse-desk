@@ -1,4 +1,6 @@
 // Fixtures here are written by hand from the documented response shapes: no live answer was seen on this machine.
+// Since 2026-12-08 GDELT is never asked (it refused this site); its parsers are still checked below for the record,
+// and the card's news count comes from the site's own headlines (sources3.test.ts checks that part).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ATTENTION_PAUSE_KEY, loadAttention } from "./attention.server.ts";
@@ -94,60 +96,29 @@ function world(answers: Partial<Record<"search" | "views" | "timelinetone" | "ti
   return { fetchImpl, calls, clock: () => t, sleep: async (ms: number) => void (t += ms), gate: { last: 0 }, of: (what: string) => calls.filter((c) => c.what === what) };
 }
 
-test("the loader: tone and count first, headlines on the next view, five seconds between GDELT requests, kept six hours", async () => {
+test("the loader: Wikipedia once per host and kept six hours; GDELT is never asked (it refused this site, 2026-12-08)", async () => {
   const { sql } = await memory();
   const w = world();
   const deps = { sql, fetchImpl: w.fetchImpl, clock: w.clock, sleep: w.sleep, gate: w.gate };
   const v = await loadAttention("acme", "Acme Rockets", NOW, deps);
   assert.deepEqual(v.article, { title: "Acme Rockets", url: "https://en.wikipedia.org/wiki/Acme_Rockets" });
   assert.equal(v.views?.times, 3);
-  assert.deepEqual([v.news?.perDay7, v.news?.tone7], [40, -2]);
-  assert.deepEqual([v.headlines.length, v.headlinesPending], [0, true], "the headlines did not fit in the budget");
-  assert.deepEqual(w.calls.map((c) => c.what).sort(), ["search", "timelinetone", "timelinevolraw", "views"]);
+  assert.deepEqual([v.news, v.headlines.length, v.headlinesPending], [null, 0, false]);
+  assert.deepEqual(w.calls.map((c) => c.what).sort(), ["search", "views"], "no GDELT request");
   assert.ok(w.calls.every((c) => c.ua === ATTENTION_UA));
-  assert.ok(w.of("timelinevolraw")[0].at - w.of("timelinetone")[0].at >= 5000, "five seconds between GDELT requests");
-  assert.ok(w.clock() - 1_000_000 <= 12_000, "inside the server budget");
+  // This store has no news table, so the site's own count says it could not be read rather than showing zeros.
+  assert.equal(v.house, null);
+  assert.match(v.newsNote ?? "", /own news count could not be read/);
 
-  // The next view, a few seconds on, reads only the headlines, after the gap.
-  await w.sleep(2000);
-  const lastGdelt = w.calls[w.calls.length - 1].at;
-  const v2 = await loadAttention("ACME", "Acme Rockets", NOW + 8000, deps);
-  assert.equal(w.calls.length, 5);
-  assert.equal(w.calls[4].what, "artlist");
-  assert.ok(w.calls[4].at - lastGdelt >= 5000);
-  assert.deepEqual([v2.headlines.length, v2.headlinesPending, v2.headlines[0].url], [2, false, "https://news.example.com/a"]);
-  assert.equal(v2.views?.latest.n, 300);
-
-  // Kept six hours: nothing is asked. Then the three data parts are read again; the title is kept 90 days.
   await loadAttention("ACME", "Acme Rockets", NOW + 3600_000, deps);
-  assert.equal(w.calls.length, 5);
-  await w.sleep(60_000);
+  assert.equal(w.calls.length, 2, "kept six hours: nothing is asked");
   await loadAttention("ACME", "Acme Rockets", NOW + 7 * 3600_000, deps);
-  assert.equal(w.of("search").length, 1);
+  assert.equal(w.of("search").length, 1, "the title is kept 90 days");
   assert.equal(w.of("views").length, 2);
-  assert.ok(w.calls.filter((c) => c.what !== "search" && c.what !== "views").length <= 3 + 3, "at most three GDELT requests a view");
+  assert.equal(w.calls.filter((c) => c.what !== "search" && c.what !== "views").length, 0);
 });
 
-test("a refusal pauses that host for a day and the other source still shows", async () => {
-  const { sql, get } = await memory();
-  const w = world({ timelinetone: { status: 429, body: "slow down" } });
-  const deps = { sql, fetchImpl: w.fetchImpl, clock: w.clock, sleep: w.sleep, gate: w.gate };
-  const v = await loadAttention("ACME", "Acme Rockets", NOW, deps);
-  assert.equal(v.views?.times, 3, "Wikipedia is still shown");
-  assert.equal(v.news, null);
-  assert.match(v.newsNote ?? "", /GDELT turned a request down/);
-  assert.equal(v.newsPausedUntil, new Date(NOW + DAY).toISOString());
-  assert.deepEqual(w.calls.filter((c) => c.what.startsWith("timeline") || c.what === "artlist").length, 1, "nothing more asked of GDELT after the refusal");
-  assert.deepEqual(Object.keys((await get(ATTENTION_PAUSE_KEY)) as object), ["api.gdeltproject.org"]);
-  const before = w.calls.length;
-  const again = await loadAttention("OTHR", "Other Company", NOW + 3600_000, deps);
-  assert.equal(w.calls.slice(before).filter((c) => c.what !== "search" && c.what !== "views").length, 0, "paused for every stock");
-  assert.ok(again.newsPausedUntil);
-  await w.sleep(60_000);
-  await loadAttention("ACME", "Acme Rockets", NOW + 25 * 3600_000, deps);
-  assert.ok(w.of("timelinetone").length === 2, "asked again after a day");
-
-  // Wikipedia refusing: a web page where data was asked for counts as a refusal; GDELT still shows.
+test("a Wikipedia refusal pauses that host for a day", async () => {
   const m2 = await memory();
   const w2 = world({ views: { status: 200, body: "<!DOCTYPE html><html>blocked</html>" } });
   const r = await loadAttention("ACME", "Acme Rockets", NOW, { sql: m2.sql, fetchImpl: w2.fetchImpl, clock: w2.clock, sleep: w2.sleep, gate: w2.gate });
@@ -155,29 +126,27 @@ test("a refusal pauses that host for a day and the other source still shows", as
   assert.match(r.wikiNote ?? "", /Wikipedia turned a request down/);
   assert.ok(r.wikiPausedUntil);
   assert.equal(r.article?.title, "Acme Rockets", "the matched article is still named");
-  assert.equal(r.news?.perDay7, 40);
+  assert.deepEqual(Object.keys((await m2.get(ATTENTION_PAUSE_KEY)) as object), ["wikimedia.org"]);
+  const before = w2.calls.length;
+  await loadAttention("ACME", "Acme Rockets", NOW + 7 * 3600_000, { sql: m2.sql, fetchImpl: w2.fetchImpl, clock: w2.clock, sleep: w2.sleep, gate: w2.gate });
+  assert.equal(w2.calls.length, before, "paused for a day");
 });
 
 test("no article found shows nothing rather than a guess; odd answers and bad input never throw", async () => {
   const m = await memory();
-  const w = world({ search: { body: { query: { search: [] } } }, timelinetone: { body: "The specified phrase is too short." }, timelinevolraw: { body: { timeline: [] } }, artlist: { body: {} } });
+  const w = world({ search: { body: { query: { search: [] } } } });
   const deps = { sql: m.sql, fetchImpl: w.fetchImpl, clock: w.clock, sleep: w.sleep, gate: w.gate, budgetMs: 60_000 };
   const v = await loadAttention("ACME", "Acme Rockets", NOW, deps);
   assert.deepEqual([v.article, v.views, v.news, v.headlines.length], [null, null, null, 0]);
   assert.match(v.wikiNote ?? "", /found no article/);
   assert.equal(w.of("views").length, 0, "no page views asked for without a title");
-  assert.equal(w.calls.filter((c) => c.what !== "search").length, 3, "with room in the budget all three GDELT reads run, five seconds apart");
-  assert.ok(w.of("artlist")[0].at - w.of("timelinevolraw")[0].at >= 5000);
-  assert.ok(v.newsNote);
   await loadAttention("ACME", "Acme Rockets", NOW + 60_000, deps);
   assert.equal(w.of("search").length, 1, "the empty search is remembered");
-  assert.equal(w.calls.filter((c) => c.what !== "search").length, 3, "parts that did not answer wait 15 minutes");
+  assert.equal(w.calls.length, 1);
 
   const bad = await loadAttention("not a symbol!", "x", NOW, deps);
   assert.equal(bad.views, null);
-  const short = await loadAttention("AMD", "AMD", NOW, { ...deps, sql: (await memory()).sql });
-  assert.match(short.newsNote ?? "", /too short/);
   const noStore = await loadAttention("ACME", "Acme Rockets", NOW, { ...deps, sql: null });
   assert.match(noStore.wikiNote ?? "", /nothing was asked/);
-  assert.doesNotMatch(JSON.stringify([v, bad, short, noStore]), /NaN|undefined|Invalid Date/);
+  assert.doesNotMatch(JSON.stringify([v, bad, noStore]), /NaN|undefined|Invalid Date/);
 });

@@ -3,6 +3,7 @@ import { Fold } from "@/components/ui/fold";
 import { Block, Empty, FeedCard, SourceLine, day, deg, fixed, ok, signed, tone, useFeed, when } from "@/components/feed-bits";
 import { loadWeatherLiveView, type WeatherLiveStation, type WeatherLiveView } from "@/lib/weather-live.functions";
 import type { Amount } from "@/lib/outside/nws-climate";
+import { NbmBlock } from "@/components/sources3-panels";
 
 const inches = (x: Amount | undefined) => (x === "T" ? "trace" : ok(x) ? `${x.toFixed(2)} in` : "–");
 const snowIn = (x: Amount | undefined) => (x === "T" ? "trace" : ok(x) ? `${x.toFixed(1)} in` : "–");
@@ -155,6 +156,7 @@ export function WeatherLiveSources() {
           <SourceLine source="NOAA NCEI daily summaries (GHCN-Daily)" href="https://www.ncei.noaa.gov/" readAt={view.meta.ncei.readAt} note={view.meta.ncei.note} />
         </Block>
       )}
+      <NbmBlock />
     </FeedCard>
   );
 }

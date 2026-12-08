@@ -70,6 +70,7 @@ import beaReleasesReader from "./bea-releases.ts";
 import congressBillsReader from "./congress-bills.ts";
 import fecTotalsReader from "./fec-totals.ts";
 import govinfoReader from "../govinfo.server.ts";
+import { blsDatesReader, mptReader, nbmTextReader, nhsnReader } from "./sources3-readers.ts";
 
 /** Every outside reader, in the order their reads are shown: market-implied figures, other forecasters, official forecasts and models, then background. */
 export const READERS: OutsideReader[] = [
@@ -77,6 +78,7 @@ export const READERS: OutsideReader[] = [
   readDeribitOptions,
   readDeribit,
   readFedFutures,
+  mptReader,
   espnReader,
   theOddsApiReader,
   readOtherVenues,
@@ -94,6 +96,7 @@ export const READERS: OutsideReader[] = [
   readNyNowcast,
   collegeHoopsReader,
   readBls,
+  blsDatesReader,
   readCentralBanks,
   readTreasuryYields,
   eiaEnergyReader,
@@ -102,6 +105,7 @@ export const READERS: OutsideReader[] = [
   nwsReader,
   weatherCorrectedReader,
   weatherModelsReader,
+  nbmTextReader,
   climatologyReader,
   usgsQuakesReader,
   hurricanesReader,
@@ -140,6 +144,7 @@ export const READERS: OutsideReader[] = [
   gasPricesReader,
   netflixTop10Reader,
   cdcCountsReader,
+  nhsnReader,
   joblessClaimsReader,
   steamChartsReader,
   readPolls,

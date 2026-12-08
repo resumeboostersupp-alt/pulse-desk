@@ -7,9 +7,11 @@
 //   yahoo     wss://streamer.finance.yahoo.com (stocks, funds, futures, currencies, indexes). Unofficial; protobuf ticks
 //             decoded by live-feed.ts. Each tick carries the trade time and a session field (pre, regular, after hours).
 //   coinbase  wss://ws-feed.exchange.coinbase.com, ticker channel (coins). Each tick carries the trade time.
+//   kraken    wss://ws.kraken.com/v2, ticker channel (coins Coinbase does not list). Public, keyless; each update is
+//             a trade (the default "trades" trigger) and carries its time.
 
 /** "pyth" is the second source behind Yahoo symbols (pyth-feeds.ts); its ticks are delivered under the Yahoo id. */
-export type StreamSource = "yahoo" | "coinbase" | "pyth";
+export type StreamSource = "yahoo" | "coinbase" | "pyth" | "kraken";
 
 /** A price is shown as "Live" only while its own trade time is this recent. */
 export const STREAM_LIVE_MS = 60_000;
@@ -85,6 +87,8 @@ export const FEED_LIMITS: Record<StreamSource, { perSocket: number; maxSockets: 
   coinbase: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
   // One Pyth socket per tab carries every mapped symbol in one subscription.
   pyth: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
+  // One Kraken socket carries every Kraken-only coin.
+  kraken: { perSocket: Number.POSITIVE_INFINITY, maxSockets: 1 },
 };
 
 /**
@@ -162,8 +166,49 @@ export function subscriptionFrames(source: StreamSource, change: { add: readonly
     for (let i = 0; i < list.length; i += step) chunks.push(list.slice(i, i + step));
     return chunks;
   };
+  if (source === "kraken") {
+    for (const part of parts(change.drop)) out.push(JSON.stringify({ method: "unsubscribe", params: { channel: "ticker", symbol: part.map(krakenWsSymbol) } }));
+    for (const part of parts(change.add)) out.push(JSON.stringify({ method: "subscribe", params: { channel: "ticker", symbol: part.map(krakenWsSymbol) } }));
+    return out;
+  }
   for (const part of parts(change.drop)) out.push(source === "yahoo" ? JSON.stringify({ unsubscribe: part }) : JSON.stringify({ type: "unsubscribe", product_ids: part, channels: ["ticker"] }));
   for (const part of parts(change.add)) out.push(source === "yahoo" ? JSON.stringify({ subscribe: part }) : JSON.stringify({ type: "subscribe", product_ids: part, channels: ["ticker"] }));
+  return out;
+}
+
+/** A Kraken coin id ("CSPR-USD") as Kraken's v2 socket names it ("CSPR/USD"). */
+export function krakenWsSymbol(id: string): string {
+  return id.replace(/-USD$/, "/USD");
+}
+
+/** The coin id for a Kraken v2 socket symbol ("CSPR/USD" -> "CSPR-USD"). */
+export function krakenIdOf(symbol: string): string {
+  return symbol.replace(/\/USD$/, "-USD");
+}
+
+/**
+ * Reads one Kraken v2 ticker frame. Each "update" is sent on a trade (the default trigger) and carries its time; a
+ * snapshot or a frame without a time is not used, since it could never be shown as live honestly. Heartbeats, status
+ * and subscribe acknowledgements return no ticks.
+ */
+export function readKrakenFrame(data: string): { id: string; price: number; time: number; change: number | null }[] {
+  let msg: unknown;
+  try {
+    msg = JSON.parse(data);
+  } catch {
+    return [];
+  }
+  const m = msg as { channel?: unknown; type?: unknown; data?: unknown };
+  if (m?.channel !== "ticker" || m.type !== "update" || !Array.isArray(m.data)) return [];
+  const out: { id: string; price: number; time: number; change: number | null }[] = [];
+  for (const row of m.data as Record<string, unknown>[]) {
+    const symbol = typeof row?.symbol === "string" ? row.symbol : null;
+    const price = typeof row?.last === "number" ? row.last : Number.NaN;
+    const time = typeof row?.timestamp === "string" ? Date.parse(row.timestamp) : Number.NaN;
+    if (!symbol || !Number.isFinite(price) || price <= 0 || !Number.isFinite(time)) continue;
+    const pct = typeof row.change_pct === "number" && Number.isFinite(row.change_pct) ? row.change_pct / 100 : null;
+    out.push({ id: krakenIdOf(symbol), price, time, change: pct });
+  }
   return out;
 }
 
@@ -221,13 +266,13 @@ export type StreamStats = {
   wantedStocks: number;
   wantedCoins: number;
   newestTickAt: number | null;
-  feeds: Record<StreamSource, FeedState>;
+  feeds: Record<Exclude<StreamSource, "kraken">, FeedState> & { kraken?: FeedState };
   /** The live symbols themselves, so the header can merge them with the board's own sockets without counting twice. */
   liveIds: { yahoo: string[]; coinbase: string[] };
   /** Each feed's sockets and their states (a feed opens another socket only when the first is full). */
-  sockets?: Record<StreamSource, FeedState[]>;
+  sockets?: Record<Exclude<StreamSource, "kraken">, FeedState[]> & { kraken?: FeedState[] };
   /** Symbols asked for past what the sockets carry; the page's own poll prices them. */
-  overflow?: Record<StreamSource, number>;
+  overflow?: Record<Exclude<StreamSource, "kraken">, number> & { kraken?: number };
 };
 
 /** Counts the live symbols per feed from the held quotes. */
@@ -237,7 +282,7 @@ export function countLive(quotes: Iterable<StreamQuote>, wanted: { yahoo: Readon
   let newest: number | null = null;
   for (const q of quotes) {
     // A Pyth tick stands for the Yahoo symbol it backs.
-    const side = q.source === "coinbase" ? "coinbase" : "yahoo";
+    const side = q.source === "coinbase" || q.source === "kraken" ? "coinbase" : "yahoo";
     if (!wanted[side].has(q.id)) continue;
     if (newest == null || q.receivedAt > newest) newest = q.receivedAt;
     if (!isLive(q, now)) continue;
@@ -246,7 +291,7 @@ export function countLive(quotes: Iterable<StreamQuote>, wanted: { yahoo: Readon
   return { stocks: yahoo.length, coins: coinbase.length, newestTickAt: newest, liveIds: { yahoo: yahoo.sort(), coinbase: coinbase.sort() } };
 }
 
-const FEED_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stock stream", coinbase: "Coinbase coin stream", pyth: "Pyth stream" };
+const FEED_NAME: Record<StreamSource, string> = { yahoo: "Yahoo stock stream", coinbase: "Coinbase coin stream", pyth: "Pyth stream", kraken: "Kraken coin stream" };
 
 function agoText(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -269,8 +314,9 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
   const coins = new Set([...stats.liveIds.coinbase, ...(extra?.coins ?? [])]).size;
   const newest = Math.max(stats.newestTickAt ?? 0, extra?.newestTickAt ?? 0) || null;
   const problems: string[] = [];
-  for (const source of ["yahoo", "coinbase"] as const) {
+  for (const source of ["yahoo", "coinbase", "kraken"] as const) {
     const state = stats.feeds[source];
+    if (state == null) continue;
     const asked = source === "yahoo" ? stats.wantedStocks : stats.wantedCoins;
     if (!asked) continue;
     if (state === "down") problems.push(`${FEED_NAME[source]} down, reconnecting — ${source === "yahoo" ? "stock" : "coin"} prices fall back to a 15-second poll`);
@@ -288,7 +334,7 @@ export function streamStatusText(stats: StreamStats, now: number, extra?: ExtraL
 
 /** How many wanted symbols ride a socket and how many are past the sockets' room, from the client's stats. */
 export function streamSplit(stats: Pick<StreamStats, "wantedStocks" | "wantedCoins" | "overflow">): { streaming: number; polled: number } {
-  const polled = (stats.overflow?.yahoo ?? 0) + (stats.overflow?.coinbase ?? 0);
+  const polled = (stats.overflow?.yahoo ?? 0) + (stats.overflow?.coinbase ?? 0) + (stats.overflow?.kraken ?? 0);
   return { streaming: Math.max(0, stats.wantedStocks + stats.wantedCoins - polled), polled };
 }
 

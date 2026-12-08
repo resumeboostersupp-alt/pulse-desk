@@ -28,7 +28,7 @@ export const RETRY_FLOOR_MS = 1500;
 export type Validators = { etag?: string | null; lastModified?: string | null };
 
 export type PoliteOutcome<T> =
-  | { kind: "ok"; status: 200; value: T; validators: Validators; tries: number }
+  | { kind: "ok"; status: 200 | 206; value: T; validators: Validators; tries: number }
   | { kind: "not-modified"; status: 304; tries: number }
   | { kind: "refused"; status: number; host: string; challenge: boolean; tries: number }
   | { kind: "failed"; status: number | null; reason: string; tries: number };
@@ -43,6 +43,8 @@ export type PoliteInit = {
   deadline: number;
   /** Validators kept from an earlier 200 for this same URL: sends a conditional request. */
   validators?: Validators | null;
+  /** A byte-range request (a Range header is in `headers`): a 206 answer is a success too (sources round 3, NBM text). */
+  partial?: boolean;
 };
 
 export type PoliteDeps = {
@@ -179,7 +181,8 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
         drop(res);
         return { kind: "not-modified", status: 304, tries };
       }
-      if (res.status !== 200) {
+      const partOk = init.partial === true && res.status === 206;
+      if (res.status !== 200 && !partOk) {
         drop(res);
         last = { kind: "failed", status: res.status, reason: `answered ${res.status}`, tries };
         if (RETRY_STATUSES.has(res.status)) continue;
@@ -187,7 +190,7 @@ export async function politeRequest<T>(fetchFn: FetchFn, url: string, init: Poli
       }
       const validators: Validators = { etag: res.headers.get("etag"), lastModified: res.headers.get("last-modified") };
       try {
-        return { kind: "ok", status: 200, value: await consume(res), validators, tries };
+        return { kind: "ok", status: partOk ? 206 : 200, value: await consume(res), validators, tries };
       } catch (e) {
         return { kind: "failed", status: 200, reason: isTimeout(e) ? "timed out" : "unreadable", tries };
       }

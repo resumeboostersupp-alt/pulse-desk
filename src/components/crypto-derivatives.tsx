@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { FeedBlock, Panel, Table, num, pct, tone, usd, useFeed } from "@/components/feed-panel";
 import { loadCryptoDerivativesView, type CryptoDerivatives as CryptoDerivativesData } from "@/lib/crypto-derivatives.functions";
+import { OpenInterestBlocks } from "@/components/sources3-panels";
 
 const vol = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : `${x.toFixed(1)}%`);
 /** Funding on an 8-hour footing, shown in hundredths of a percent with a plain sign. */
@@ -95,6 +96,7 @@ export function CryptoDerivatives() {
           />
         )}
       </FeedBlock>
+      <OpenInterestBlocks />
     </Panel>
   );
 }

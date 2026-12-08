@@ -10,6 +10,7 @@ import { ReadAt } from "@/components/ui/read-at";
 import { Fold } from "@/components/ui/fold";
 import { VerdictLines } from "@/components/verdict-line";
 import { shownGapPts } from "@/lib/desk-figures";
+import { MptBlock } from "@/components/sources3-panels";
 
 /** A signed whole count with separators and a true minus: +12,000 / −3,500 / 0. */
 const signedCount = (n: number) => (n === 0 ? "0" : `${n > 0 ? "+" : "−"}${Math.abs(n).toLocaleString("en-US")}`);
@@ -201,6 +202,7 @@ export function EconCalendar({ events }: { events: EconEvent[] | null }) {
           </>
         )}
       </div>
+      <div className="border-t border-border px-4 py-3"><MptBlock /></div>
       <div className="border-t border-border px-4 py-3">
         <Fold summary="Tested status of the picks on this tab" hint="as the register says" inset>
           <VerdictLines

@@ -2,6 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { FeedBlock, Panel, Table, day, num, pct, useFeed } from "@/components/feed-panel";
 import { Fold } from "@/components/ui/fold";
 import { loadHealthSignalsView } from "@/lib/health-signals.functions";
+import { RespHospitalBlock } from "@/components/sources3-panels";
 
 const level = (x: number | null | undefined) => (x == null || !Number.isFinite(x) ? "–" : x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${(x / 1e3).toFixed(0)}K` : x.toFixed(0));
 
@@ -49,6 +50,7 @@ export function HealthSignals() {
           </>
         )}
       </FeedBlock>
+      <RespHospitalBlock />
     </Panel>
   );
 }
