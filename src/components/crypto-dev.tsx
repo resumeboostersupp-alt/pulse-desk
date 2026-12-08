@@ -182,7 +182,7 @@ function SectorRanking({ rows }: { rows: CoinDevRow[] }) {
         <li key={x.sector} className="grid grid-cols-[2.25rem_8.5rem_1fr] items-center gap-2 text-sm sm:grid-cols-[2.25rem_11rem_1fr_18rem]">
           <span className="text-right font-mono text-muted">#{i + 1}</span>
           <span className="truncate">{x.sector} <span className="text-xs text-muted">({x.rs.length} {x.rs.length === 1 ? "coin" : "coins"})</span></span>
-          <span className="h-2.5 rounded bg-border" aria-hidden><span className="block h-2.5 rounded bg-accent" style={{ width: `${Math.max(2, (x.commits / max) * 100)}%` }} /></span>
+          <span className="h-2.5 rounded bg-border" aria-hidden><span className="block h-2.5 rounded bg-primary" style={{ width: `${Math.max(2, (x.commits / max) * 100)}%` }} /></span>
           <span className="col-span-3 pl-[2.75rem] font-mono text-xs text-muted sm:col-span-1 sm:pl-0 sm:text-sm sm:text-fg">{int(x.commits)} commits · {int(x.people)} people<span className="block text-xs text-muted">busiest: {x.top.coin} ({int(x.top.commits12)})</span></span>
         </li>
       ))}
@@ -194,6 +194,9 @@ function SectorRanking({ rows }: { rows: CoinDevRow[] }) {
 function DevRanking({ rows }: { rows: CoinDevRow[] }) {
   const [by, setBy] = useState<RankBy>("score");
   const [all, setAll] = useState(false);
+  // Bars grow from zero once on mount and again when the measure changes.
+  const [grown, setGrown] = useState(false);
+  useEffect(() => { setGrown(false); const t = setTimeout(() => setGrown(true), 30); return () => clearTimeout(t); }, [by]);
   const m = RANK_BY.find((x) => x.id === by) ?? RANK_BY[0];
   const ranked = rows.filter((r) => r.kind !== "none" && ok(m.get(r))).sort((a, b) => m.get(b)! - m.get(a)! || a.coin.localeCompare(b.coin));
   if (ranked.length < 3) return null;
@@ -206,7 +209,7 @@ function DevRanking({ rows }: { rows: CoinDevRow[] }) {
         <h3 className="text-base font-semibold">Ranking: who is building the most</h3>
         <div className="flex flex-wrap gap-1" role="tablist" aria-label="Rank by">
           {[...RANK_BY, { id: "sector" as const, label: "By sector" }].map((x) => (
-            <button key={x.id} type="button" role="tab" aria-selected={by === x.id} onClick={() => setBy(x.id)} className={`min-h-9 rounded-full border px-3 text-xs ${by === x.id ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`}>
+            <button key={x.id} type="button" role="tab" aria-selected={by === x.id} onClick={() => setBy(x.id)} className={`min-h-9 rounded-full border px-3 text-xs ${by === x.id ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>
               {x.label}
             </button>
           ))}
@@ -222,22 +225,45 @@ function DevRanking({ rows }: { rows: CoinDevRow[] }) {
       <p className="mt-1 text-sm">
         <span className="font-semibold">{top.name}</span> ranks first of {ranked.length} by {m.what}: {m.show(top)}.
       </p>
-      <ol className="mt-2 space-y-1">
+      <ol className="mt-3 space-y-1.5">
         {shown.map((r, i) => {
           const v = m.get(r)!;
+          const share = Math.max(0.02, Math.abs(v) / max);
+          const podium = i < 3;
+          const neg = by === "growth" && v < 0;
+          const tint = neg ? "var(--color-down)" : by === "growth" ? "var(--color-up)" : "var(--color-primary)";
+          const fill = { background: `linear-gradient(90deg, color-mix(in srgb, ${tint} 25%, transparent), ${tint})`, boxShadow: podium ? `0 0 14px color-mix(in srgb, ${tint} 55%, transparent)` : undefined };
           return (
-            <li key={r.coin} className="grid grid-cols-[2.25rem_8.5rem_1fr] items-center gap-2 text-sm sm:grid-cols-[2.25rem_11rem_1fr_16rem]">
-              <span className="text-right font-mono text-muted">#{i + 1}</span>
+            <li key={r.coin} className={`grid grid-cols-[2.25rem_1fr_auto] items-center gap-x-3 gap-y-1 rounded-lg border px-2.5 py-2 text-sm transition-colors hover:border-border-strong sm:grid-cols-[2.25rem_11rem_1fr_4.75rem_15rem] ${podium ? "border-border-strong bg-surface" : "border-transparent"}`}>
+              <span className={`grid h-7 w-7 place-items-center justify-self-end rounded-full font-mono text-xs ${podium ? "bg-primary font-semibold text-primary-ink" : "border border-border text-muted"}`}>{i + 1}</span>
               <span className="truncate">
                 <span className="font-mono font-semibold">{r.coin}</span> <span className="text-xs text-muted">{r.name}</span>
                 {by === "score" && ok(r.rankWas) && r.rankWas !== r.rank ? <span className={`ml-1 font-mono text-xs ${r.rankWas > r.rank! ? "text-up" : "text-down"}`} title={`#${r.rankWas} on ${dayOnly(r.rankWasDay)}`}>{r.rankWas > r.rank! ? `▲${r.rankWas - r.rank!}` : `▼${r.rank! - r.rankWas}`}</span> : null}
               </span>
-              <span className="h-2.5 rounded bg-border" aria-hidden>
-                <span className={`block h-2.5 rounded ${by === "growth" && v < 0 ? "bg-down" : "bg-accent"}`} style={{ width: `${Math.max(2, (Math.abs(v) / max) * 100)}%` }} />
-              </span>
-              <span className="col-span-3 pl-[2.75rem] font-mono text-xs text-muted sm:col-span-1 sm:pl-0 sm:text-sm sm:text-fg">
-                {m.show(r)}
-                {by === "score" ? <span className="block text-xs text-muted">{int(r.commits12)} commits · {int(r.contributors12)} people · {int((r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0))} work done{ok(r.releases90) && r.releases90 > 0 ? ` · ${r.releases90} releases` : ""}</span> : null}
+              <span className="justify-self-end font-mono text-sm font-semibold tabular-nums sm:order-last sm:hidden">{m.show(r)}</span>
+              {by === "growth" ? (
+                <span className="relative col-span-3 h-3 rounded-full bg-border/60 sm:col-span-1" aria-hidden>
+                  <span className="absolute inset-y-0 left-1/2 w-px bg-border-strong" />
+                  <span className="absolute inset-y-0 rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ ...fill, background: neg ? `linear-gradient(270deg, color-mix(in srgb, ${tint} 25%, transparent), ${tint})` : fill.background, width: grown ? `${share * 50}%` : "0%", ...(neg ? { right: "50%" } : { left: "50%" }) }} />
+                </span>
+              ) : (
+                <span className="relative col-span-3 h-3 rounded-full bg-border/60 sm:col-span-1" aria-hidden>
+                  <span className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ ...fill, width: grown ? `${share * 100}%` : "0%", transitionDelay: `${Math.min(i, 12) * 35}ms` }}>
+                    <span className="absolute right-0 top-1/2 h-2 w-2 -translate-y-1/2 translate-x-1/2 rounded-full bg-fg/90" />
+                  </span>
+                </span>
+              )}
+              <span className={`hidden sm:block ${neg ? "text-down" : r.rising ? "text-up" : "text-muted"}`} title="Commits per week, last 12 weeks"><Spark xs={r.weekly} /></span>
+              <span className="col-span-3 sm:col-span-1">
+                <span className="hidden font-mono text-sm font-semibold tabular-nums sm:block">{m.show(r)}</span>
+                {by === "score" ? (
+                  <span className="mt-0.5 flex flex-wrap gap-1 font-mono text-[11px] text-muted">
+                    <span className="rounded border border-border px-1">{int(r.commits12)} commits</span>
+                    <span className="rounded border border-border px-1">{int(r.contributors12)} people</span>
+                    <span className="rounded border border-border px-1">{int((r.prsMerged30 ?? 0) + (r.issuesClosed30 ?? 0))} work done</span>
+                    {ok(r.releases90) && r.releases90 > 0 ? <span className="rounded border border-border px-1">{r.releases90} releases</span> : null}
+                  </span>
+                ) : null}
               </span>
             </li>
           );
@@ -310,7 +336,7 @@ export function CryptoDevTable() {
           <Fold summary="Filter" hint="by group, or include coins with no public code" className="mt-2 rounded-lg border border-border">
             <div className="flex flex-wrap gap-2">
               {(["all", ...SECTORS] as Array<Sector | "all">).map((s) => (
-                <button key={s} type="button" onClick={() => setSector(s)} className={`rounded-full border px-2.5 py-0.5 text-xs ${sector === s ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`}>
+                <button key={s} type="button" onClick={() => setSector(s)} className={`rounded-full border px-2.5 py-0.5 text-xs ${sector === s ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`}>
                   {s === "all" ? "Every group" : s}
                 </button>
               ))}

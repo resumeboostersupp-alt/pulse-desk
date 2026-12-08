@@ -9,6 +9,14 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Crypto dev ranking: a clearer, livelier chart",
+    changes: [
+      { kind: "feature", text: "Crypto dev ranking: each coin's bar is now filled in the site's lime and grows from zero when the page opens or the measure changes; the top three get a numbered badge, a raised row and a soft glow; every row shows a small chart of commits per week over 12 weeks and its commits, people, work done and releases as chips. \"Fastest growing\" draws bars out from a centre line: right and green for coding that sped up, left and red for coding that slowed." },
+      { kind: "fix", text: "The ranking's bars and the selected tab on the crypto board and news lists used a colour name the site does not define, so the bars showed as empty grey tracks and the selected tab was not highlighted. They now use the site's lime." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Most likely to move big: a tested chance of a 25% move for stocks, a ranking for coins and futures",
     changes: [
       { kind: "model", text: "New on Explosive (and Under $10, Crypto, Futures, Currencies, Commodities): \"Most likely to move big\", one list per kind of market, ranked by the chance of a big move either way within 10 sessions. Each row gives the next dated catalyst where there is one, the three biggest reasons in plain words, and the options market's price for the same move where we read one. It says \"either way\": no direction test was run, so it never says up or down." },

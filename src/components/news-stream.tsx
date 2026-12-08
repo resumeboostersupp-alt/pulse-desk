@@ -26,7 +26,7 @@ export function since(iso: string, now = Date.now()): string {
   return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} d ago`;
 }
 
-const chip = (on: boolean) => `min-h-9 rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`;
+const chip = (on: boolean) => `min-h-9 rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`;
 
 function KindChips({ item }: { item: StreamItem }) {
   return (

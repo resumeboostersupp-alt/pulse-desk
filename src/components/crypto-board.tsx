@@ -67,7 +67,7 @@ export function CryptoBoard() {
   const heat = useMemo(() => (board?.rows ?? []).map((r) => ({ coin: r.coin, change: move(r), traded: r.traded ?? null })), [board]);
   const hasBinance = (board?.rows ?? []).some((r) => r.binance);
   const hasCoinbase = (board?.rows ?? []).some((r) => r.coinbase);
-  const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-accent text-accent" : "border-border text-muted hover:text-fg"}`;
+  const chip = (on: boolean) => `rounded-full border px-2.5 py-0.5 text-xs ${on ? "border-primary text-primary" : "border-border text-muted hover:text-fg"}`;
   return (
     <section className="rounded-xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
