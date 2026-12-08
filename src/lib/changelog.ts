@@ -9,6 +9,13 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Stock pages no longer ask Wikipedia for page views",
+    changes: [
+      { kind: "fix", text: "Stock pages: the attention card still asked Wikimedia for Wikipedia page views although Wikimedia had refused this site. It no longer asks Wikimedia or Wikipedia at all; the card shows the site's own news count and coverage line, and says why page views are missing." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "Feeds kept warm by the collector, a live check on Sources, and news coverage spikes",
     changes: [
       { kind: "fix", text: "Sources and health: every feed now has a class. About 110 feeds (weather, storm and space-weather alerts, tides, rates, Treasury and fiscal figures, commodities, crypto open interest and others) are read by the collector every half hour when due, so they no longer go stale between page views. Feeds read only when a page asks (coin tapes and history) are judged when viewed, and the header counts the warmed feeds only." },

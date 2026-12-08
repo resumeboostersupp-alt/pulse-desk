@@ -37,6 +37,9 @@ import {
 
 type Sql = Awaited<ReturnType<typeof import("@/lib/db").getSql>>;
 
+/** Wikimedia (wikimedia.org and wikipedia.org) refused this site; see ingest/refused-hosts.ts. */
+export const WIKIMEDIA_REFUSED = true;
+
 export type AttentionView = {
   symbol: string;
   name: string;
@@ -143,6 +146,12 @@ export async function loadAttention(symbolIn: string, nameIn: string, now: numbe
 
   // ---------------------------------------------------------------- Wikipedia: at most one request to each host
   const wiki = async () => {
+    // Wikimedia is on the refused-host list (2026-12-08): a refused host is never asked again by any route, so neither
+    // Wikipedia's search nor the page-view feed is read. The card keeps the site's own news count.
+    if (WIKIMEDIA_REFUSED) {
+      view.wikiNote = "Wikipedia page views are not read: Wikimedia refused this site.";
+      return;
+    }
     const titleFresh = title != null && title.name === name && now - title.at < (title.title ? TITLE_KEEP_MS : NO_TITLE_KEEP_MS);
     if (!titleFresh) {
       if (pausedUntil(WIKI_SEARCH_HOST)) return;

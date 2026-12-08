@@ -96,57 +96,20 @@ function world(answers: Partial<Record<"search" | "views" | "timelinetone" | "ti
   return { fetchImpl, calls, clock: () => t, sleep: async (ms: number) => void (t += ms), gate: { last: 0 }, of: (what: string) => calls.filter((c) => c.what === what) };
 }
 
-test("the loader: Wikipedia once per host and kept six hours; GDELT is never asked (it refused this site, 2026-12-08)", async () => {
+test("the loader never asks Wikimedia or Wikipedia (Wikimedia refused this site, 2026-12-08) nor GDELT", async () => {
   const { sql } = await memory();
   const w = world();
   const deps = { sql, fetchImpl: w.fetchImpl, clock: w.clock, sleep: w.sleep, gate: w.gate };
   const v = await loadAttention("acme", "Acme Rockets", NOW, deps);
-  assert.deepEqual(v.article, { title: "Acme Rockets", url: "https://en.wikipedia.org/wiki/Acme_Rockets" });
-  assert.equal(v.views?.times, 3);
-  assert.deepEqual([v.news, v.headlines.length, v.headlinesPending], [null, 0, false]);
-  assert.deepEqual(w.calls.map((c) => c.what).sort(), ["search", "views"], "no GDELT request");
-  assert.ok(w.calls.every((c) => c.ua === ATTENTION_UA));
+  assert.equal(w.calls.length, 0, "no outside request at all");
+  assert.deepEqual([v.article, v.views, v.news, v.headlines.length], [null, null, null, 0]);
+  assert.match(v.wikiNote ?? "", /Wikimedia refused this site/);
   // This store has no news table, so the site's own count says it could not be read rather than showing zeros.
   assert.equal(v.house, null);
   assert.match(v.newsNote ?? "", /own news count could not be read/);
-
-  await loadAttention("ACME", "Acme Rockets", NOW + 3600_000, deps);
-  assert.equal(w.calls.length, 2, "kept six hours: nothing is asked");
   await loadAttention("ACME", "Acme Rockets", NOW + 7 * 3600_000, deps);
-  assert.equal(w.of("search").length, 1, "the title is kept 90 days");
-  assert.equal(w.of("views").length, 2);
-  assert.equal(w.calls.filter((c) => c.what !== "search" && c.what !== "views").length, 0);
-});
-
-test("a Wikipedia refusal pauses that host for a day", async () => {
-  const m2 = await memory();
-  const w2 = world({ views: { status: 200, body: "<!DOCTYPE html><html>blocked</html>" } });
-  const r = await loadAttention("ACME", "Acme Rockets", NOW, { sql: m2.sql, fetchImpl: w2.fetchImpl, clock: w2.clock, sleep: w2.sleep, gate: w2.gate });
-  assert.equal(r.views, null);
-  assert.match(r.wikiNote ?? "", /Wikipedia turned a request down/);
-  assert.ok(r.wikiPausedUntil);
-  assert.equal(r.article?.title, "Acme Rockets", "the matched article is still named");
-  assert.deepEqual(Object.keys((await m2.get(ATTENTION_PAUSE_KEY)) as object), ["wikimedia.org"]);
-  const before = w2.calls.length;
-  await loadAttention("ACME", "Acme Rockets", NOW + 7 * 3600_000, { sql: m2.sql, fetchImpl: w2.fetchImpl, clock: w2.clock, sleep: w2.sleep, gate: w2.gate });
-  assert.equal(w2.calls.length, before, "paused for a day");
-});
-
-test("no article found shows nothing rather than a guess; odd answers and bad input never throw", async () => {
-  const m = await memory();
-  const w = world({ search: { body: { query: { search: [] } } } });
-  const deps = { sql: m.sql, fetchImpl: w.fetchImpl, clock: w.clock, sleep: w.sleep, gate: w.gate, budgetMs: 60_000 };
-  const v = await loadAttention("ACME", "Acme Rockets", NOW, deps);
-  assert.deepEqual([v.article, v.views, v.news, v.headlines.length], [null, null, null, 0]);
-  assert.match(v.wikiNote ?? "", /found no article/);
-  assert.equal(w.of("views").length, 0, "no page views asked for without a title");
-  await loadAttention("ACME", "Acme Rockets", NOW + 60_000, deps);
-  assert.equal(w.of("search").length, 1, "the empty search is remembered");
-  assert.equal(w.calls.length, 1);
-
+  assert.equal(w.calls.length, 0);
   const bad = await loadAttention("not a symbol!", "x", NOW, deps);
   assert.equal(bad.views, null);
-  const noStore = await loadAttention("ACME", "Acme Rockets", NOW, { ...deps, sql: null });
-  assert.match(noStore.wikiNote ?? "", /nothing was asked/);
-  assert.doesNotMatch(JSON.stringify([v, bad, noStore]), /NaN|undefined|Invalid Date/);
+  assert.doesNotMatch(JSON.stringify([v, bad]), /NaN|undefined|Invalid Date/);
 });
