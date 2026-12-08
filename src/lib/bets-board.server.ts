@@ -50,6 +50,7 @@ import {
   type SumCheck,
 } from "@/lib/bets-board";
 import { getJson, hostOf, isRefusal, refusedSince, timeLeft } from "@/lib/bets-guard";
+import { parseKalshiTrades, parsePolyBook, parseSeriesMeta, type SeriesMeta, type Trade } from "@/lib/kalshi-sources";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const GAMMA = "https://gamma-api.polymarket.com";
@@ -186,7 +187,7 @@ export type MarketBoard = {
   capped: boolean;
   rule: typeof BOARD_RULE;
 };
-export type BoardQuery = { venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing or gap. */ sort?: string };
+export type BoardQuery = { venue?: string; subject?: string; filter?: string; offset?: number; /** Search words, all of which must appear. */ q?: string; /** Closes within this many hours (0 = any). */ within?: number; /** At least this many dollars traded in a day (0 = any). */ minDollars?: number; /** volume (default), closing, spread, chance or gap. */ sort?: string };
 
 const matchIndex = new WeakMap<Stored, Map<string, BoardBet>>();
 /** The same bet on the other exchange, by the strict match key, or null. */
@@ -280,7 +281,7 @@ export async function marketBoard(sql: Sql, q: BoardQuery, now = Date.now()): Pr
   const s = await storedBoard(sql, now);
   const mine = both ? s.rows.filter((r) => r.venue === "kalshi" && !!r.matchKey && s.matched.has(r.matchKey)) : s.rows.filter((r) => r.venue === venue);
   const lead = leadLists(mine, now);
-  const query = { q: String(q.q ?? "").slice(0, 200), within: Math.max(0, Number(q.within) || 0), minDollars: Math.max(0, Number(q.minDollars) || 0), sort: ["closing", "gap"].includes(String(q.sort)) ? String(q.sort) : both ? "gap" : "volume" };
+  const query = { q: String(q.q ?? "").slice(0, 200), within: Math.max(0, Number(q.within) || 0), minDollars: Math.max(0, Number(q.minDollars) || 0), sort: ["closing", "spread", "chance", "gap"].includes(String(q.sort)) ? String(q.sort) : both ? "gap" : "volume" };
   const gapOf = (r: BoardBet) => {
     const side = otherSide(r, s);
     return side ? crossGap(r, side).afterFees : null;
@@ -362,13 +363,18 @@ export type MarketExtras = {
   rules: string;
   sources: Array<{ name: string; url: string }>;
   cal: CalView | null;
-  /** Kalshi only. */
+  /** The order book (Kalshi's; Polymarket's Yes-token book since 2026-12-07). The fee table and the series below: Kalshi only. */
   depth: Depth | null;
   feeCents: Array<{ contracts: number; cents: number }> | null;
   series: SeriesPast[];
   /** Polymarket only: the share of Yes shares held by the ten largest holders, and the largest trades of the day. */
   holders: { top10Share: number; holders: number; basis: string } | null;
   trades: BigTrade[];
+  /** Kalshi only (2026-12-07): the market's most recent trades, and the series' frequency, contract and fee type. Absent from an older server. */
+  recent?: Trade[];
+  seriesMeta?: SeriesMeta | null;
+  /** When the event is expected to be decided (Kalshi expected_expiration_time), where it differs from the close. */
+  eventTime?: string | null;
   note: string;
 };
 
@@ -409,6 +415,9 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     refused ||= isRefusal(m.status) || isRefusal(book.status);
     const market = (m.body as { market?: Record<string, unknown> } | null)?.market;
     if (market) {
+      const due = typeof market.expected_expiration_time === "string" ? Date.parse(market.expected_expiration_time) : NaN;
+      const close = typeof market.close_time === "string" ? Date.parse(market.close_time) : NaN;
+      out.eventTime = Number.isFinite(due) && (!Number.isFinite(close) || Math.abs(close - due) >= 3600000) ? new Date(due).toISOString() : null;
       out.rules = [market.rules_primary, market.rules_secondary].filter((x) => typeof x === "string" && x).join(" ").replace(/\s+/g, " ").slice(0, 1500);
       const oi = num(market.open_interest_fp) ?? num(market.open_interest);
       if (oi != null) {
@@ -419,13 +428,17 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     out.depth = parseKalshiBook(book.body);
     if (!refused && timeLeft(deadline) > 1500) {
       const nowS = Math.floor(Date.now() / 1000);
-      const [s, hist, candles] = await Promise.all([
+      // Each of these takes its turn in the paced queue (400 ms apart); the trades read was added 2026-12-07.
+      const [s, hist, candles, trades] = await Promise.all([
         get(`${KALSHI}/series/${encodeURIComponent(series)}`),
         get(`${KALSHI}/markets?series_ticker=${encodeURIComponent(series)}&status=settled&limit=20`),
         get(`${KALSHI}/series/${encodeURIComponent(series)}/markets/${encodeURIComponent(id)}/candlesticks?start_ts=${nowS - 7 * 86400}&end_ts=${nowS}&period_interval=60`),
+        get(`${KALSHI}/markets/trades?ticker=${encodeURIComponent(id)}&limit=20`),
       ]);
-      refused ||= isRefusal(s.status) || isRefusal(hist.status) || isRefusal(candles.status);
+      refused ||= isRefusal(s.status) || isRefusal(hist.status) || isRefusal(candles.status) || isRefusal(trades.status);
       out.sources = parseSettlementSources(s.body);
+      out.seriesMeta = parseSeriesMeta(s.body);
+      out.recent = parseKalshiTrades(trades.body);
       out.series = parseSeriesHistory(hist.body);
       out.history = parseKalshiCandles(candles.body).filter((_, i, a) => i % 2 === 0 || i === a.length - 1);
       out.historyNote = out.history.length ? "Kalshi hourly candles, the middle of the closing bid and ask (else the last trade), every second hour" : "";
@@ -447,8 +460,10 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
       const no = Array.isArray(tokens) ? String(tokens[1] ?? "") : "";
       const condition = typeof market.conditionId === "string" && /^0x[0-9a-fA-F]{64}$/.test(market.conditionId) ? market.conditionId : "";
       if (!refused && yes && timeLeft(deadline) > 1500) {
-        const [h, oi] = await Promise.all([get(`${CLOB}/prices-history?market=${encodeURIComponent(yes)}&interval=1w&fidelity=60`), condition ? get(`${DATA}/oi?condition=${condition}`) : Promise.resolve({ status: 0, body: null })]);
-        refused ||= isRefusal(h.status) || isRefusal(oi.status);
+        // The Yes token's book (added 2026-12-07) is drawn as depth, as Kalshi's is.
+        const [h, oi, book] = await Promise.all([get(`${CLOB}/prices-history?market=${encodeURIComponent(yes)}&interval=1w&fidelity=60`), condition ? get(`${DATA}/oi?condition=${condition}`) : Promise.resolve({ status: 0, body: null }), get(`${CLOB}/book?token_id=${encodeURIComponent(yes)}`)]);
+        refused ||= isRefusal(h.status) || isRefusal(oi.status) || isRefusal(book.status);
+        out.depth = parsePolyBook(book.body);
         out.history = historyPrices(h.body);
         out.historyNote = out.history.length ? "Polymarket's hourly Yes price, every second hour" : "";
         const { parsePmOi } = await import("./outside/polymarket-history.ts");

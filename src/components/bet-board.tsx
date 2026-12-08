@@ -7,7 +7,8 @@
 import { AnswerLine } from "@/components/ui/answer-line";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { loadBigTrades, loadEventView, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
+import { loadBigTrades, loadEventView, loadKalshiExchange, loadMarketBoard, loadMarketExtras, loadResolvedRecent, type Failed } from "@/lib/bets-board.functions";
+import { exchangeLine, tradeSummary, type ExchangeState } from "@/lib/kalshi-sources";
 import type { BoardRowOut, EventView, MarketBoard as Board, MarketExtras, ResolvedView } from "@/lib/bets-board.server";
 import { FILTERS, FILTER_NAMES, MIN_DOLLARS, SORTS, SORT_NAMES, SUBJECTS, WITHIN_HOURS, type BoardFilter, type Depth } from "@/lib/bets-board";
 import { loadSeries } from "@/lib/market.functions";
@@ -49,8 +50,8 @@ function Fact({ name, value, note }: { name: string; value: ReactNode; note?: Re
   );
 }
 
-/** Cumulative depth of Kalshi's book: Yes bids to the left of the price, Yes offers (No bids turned round) to the right. */
-function DepthChart({ depth }: { depth: Depth }) {
+/** Cumulative depth of the book: Yes bids to the left of the price, Yes offers (Kalshi: No bids turned round) to the right. */
+function DepthChart({ depth, unit = "contracts" }: { depth: Depth; unit?: string }) {
   const all = [...depth.bids, ...depth.asks];
   if (!all.length) return <p className="text-xs text-muted">– no resting orders listed</p>;
   const w = 300;
@@ -62,7 +63,7 @@ function DepthChart({ depth }: { depth: Depth }) {
   const x = (p: number) => 4 + ((p - lo) / span) * (w - 8);
   const y = (q: number) => h - 2 - (q / top) * (h - 6);
   const steps = (levels: Depth["bids"]) => levels.map((l) => `${x(l.price).toFixed(1)},${y(l.total).toFixed(1)}`).join(" ");
-  const text = `Order book depth: ${depth.bids.length} bid levels from ${cents(depth.bids[0]?.price)} down, ${count(depth.bids.at(-1)?.total)} contracts in all; ${depth.asks.length} offer levels from ${cents(depth.asks[0]?.price)} up, ${count(depth.asks.at(-1)?.total)} contracts in all`;
+  const text = `Order book depth: ${depth.bids.length} bid levels from ${cents(depth.bids[0]?.price)} down, ${count(depth.bids.at(-1)?.total)} ${unit} in all; ${depth.asks.length} offer levels from ${cents(depth.asks[0]?.price)} up, ${count(depth.asks.at(-1)?.total)} ${unit} in all`;
   return (
     <svg width="100%" height={h} viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={text} className="block max-w-sm">
       <title>{text}</title>
@@ -157,7 +158,7 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
         <Fact name="Depth at best" value={row.bidSize == null && row.askSize == null ? "–" : `${count(row.bidSize)} / ${count(row.askSize)}`} note={row.venue === "polymarket" ? "Polymarket's list gives no sizes" : "contracts at the bid / ask"} />
         <Fact name="Traded, 24h" value={volText(row)} />
         <Fact name="Open interest" value={oiText} />
-        <Fact name="Closes" value={<span suppressHydrationWarning>{closesText(row.closesAt)}</span>} note={et(row.closesAt)} />
+        <Fact name="Closes" value={<span suppressHydrationWarning>{closesText(row.closesAt)}</span>} note={x?.eventTime ? <>{et(row.closesAt)}; the event itself is due {et(x.eventTime)} (the market stays listed until it settles)</> : et(row.closesAt)} />
         <Fact name="Settles by" value={row.settles || "–"} note={<>{x?.sources.map((s) => (s.url ? <a key={s.url} href={s.url} target="_blank" rel="noreferrer" className="mr-2 text-primary underline">{s.name || "source"} ↗</a> : <span key={s.name} className="mr-2">{s.name}</span>))}{row.url ? <a href={row.url} target="_blank" rel="noreferrer" className="text-primary underline">rules on {venue} ↗</a> : null}</>} />
       </dl>
       <div>
@@ -189,6 +190,21 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
             <p className="text-xs text-muted">Order book depth (green: Yes bids; red: Yes offers, from No bids turned round)</p>
             {extras === undefined ? <p className="text-sm text-muted">Loading…</p> : x?.depth ? <DepthChart depth={x.depth} /> : <p className="text-sm text-muted">–</p>}
           </div>
+          {x?.recent && (
+            <p className="text-sm">
+              Recent trades: {x.recent.length ? (() => {
+                const t = tradeSummary(x.recent!);
+                return <>{t.n} trades, {count(t.contracts)} contracts, Yes {cents(t.low)}–{cents(t.high)}{t.yesShare != null ? `, ${Math.round(t.yesShare * 100)}% of contracts bought by Yes takers` : ""}; the newest {et(x.recent[0].at)} at {cents(x.recent[0].yes)}.</>;
+              })() : "none listed."}
+              <span className="block text-xs text-muted">Kalshi's public trade list, the last 20. Facts only: who took which side has not been tested here as a signal.</span>
+            </p>
+          )}
+          {x?.seriesMeta && (
+            <p className="text-xs text-muted">
+              Series {x.seriesMeta.ticker}{x.seriesMeta.frequency ? `, listed ${x.seriesMeta.frequency}` : ""}{x.seriesMeta.feeType ? `, fee type ${x.seriesMeta.feeType}${x.seriesMeta.feeMultiplier != null && x.seriesMeta.feeMultiplier !== 1 ? ` × ${x.seriesMeta.feeMultiplier}` : ""}` : ""}.
+              {x.seriesMeta.contractUrl ? <a href={x.seriesMeta.contractUrl} target="_blank" rel="noreferrer" className="ml-1 text-primary underline">Contract terms ↗</a> : null}
+            </p>
+          )}
           {x && x.series.length > 0 && (
             <Fold inset summary="This series' settled markets" hint={`${x.series.length} most recent`}>
               <ul className="space-y-1 text-xs">
@@ -201,6 +217,12 @@ function MarketDetail({ row }: { row: BoardRowOut }) {
               </ul>
             </Fold>
           )}
+        </div>
+      )}
+      {row.venue === "polymarket" && x?.depth && (
+        <div>
+          <p className="text-xs text-muted">Order book depth for Yes (green: bids; red: offers), from Polymarket's order book</p>
+          <DepthChart depth={x.depth} unit="shares" />
         </div>
       )}
       {row.venue === "polymarket" && x && (
@@ -269,7 +291,7 @@ function MarketLine({ row, open, onToggle, extra }: { row: BoardRowOut; open: bo
           <span className="block text-sm leading-snug">{label(row)}</span>
           <span className="mt-0.5 block text-xs text-muted">
             {extra ? <>{extra} · </> : null}
-            {volText(row)} 24h · spread {cents(row.spread, 1)} · <span suppressHydrationWarning>{closesText(row.closesAt)}</span>
+            {cents(row.bid)}/{cents(row.ask)} · spread {cents(row.spread, 1)} · {volText(row)} 24h{row.openInterest != null && row.venue === "kalshi" ? ` · ${count(row.openInterest)} open` : ""}{row.changeDay != null && Math.abs(row.changeDay) >= 0.005 ? ` · ${row.changeDay > 0 ? "+" : "−"}${Math.abs(row.changeDay * 100).toFixed(0)} pts in a day` : ""} · <span suppressHydrationWarning>{closesText(row.closesAt)}</span>
             {row.other ? <> · gap after fees <span className="font-mono">{row.other.afterFees == null ? "–" : `${row.other.afterFees > 0 ? "+" : "−"}${Math.abs(row.other.afterFees * 100).toFixed(1)}¢`}</span></> : null}
           </span>
           <FairLine row={row} />
@@ -375,6 +397,38 @@ function BigTradesFold() {
 }
 
 /** The board at the top of one exchange's tab. Reads the stored list (shared five minutes on the server); never polls. */
+/** Kalshi's own word on the exchange: shown only when it is closed, paused or under maintenance, or has announced something. */
+function ExchangeNotice() {
+  const read = useServerFn(loadKalshiExchange);
+  const [state, setState] = useState<(ExchangeState & { readAt: string }) | null>(null);
+  useEffect(() => {
+    let live = true;
+    read().then((s) => live && setState(s)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [read]);
+  if (!state) return null;
+  const line = exchangeLine(state, Date.now());
+  if (!line && !state.announcements.length) return null;
+  return (
+    <div className="border-b border-border px-4 py-2 text-sm sm:px-5" suppressHydrationWarning>
+      {line ? <p>{line.charAt(0).toUpperCase() + line.slice(1)}.</p> : null}
+      {state.announcements.length > 0 && (
+        <Fold inset summary="Kalshi's announcements" hint={`${state.announcements.length} active`}>
+          <ul className="space-y-1 text-xs">
+            {state.announcements.map((a, i) => (
+              <li key={i}>
+                <span className="text-muted">{a.at ? et(a.at) : ""} {a.kind}:</span> {a.message}
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      )}
+    </div>
+  );
+}
+
 export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both" }) {
   const read = useServerFn(loadMarketBoard);
   const readSeries = useServerFn(loadSeries);
@@ -463,6 +517,7 @@ export function MarketBoard({ venue }: { venue: "kalshi" | "polymarket" | "both"
           ? "Every question stored on Kalshi and Polymarket whose question and outcome match word for word, widest gap after fees first. The two exchanges' rules are not compared here: open a market and read both before treating them as one bet."
           : <>What moved, what is new, what closes today and what trades most, read from {name}'s own list. Press a market for its quote, costs, chart and the same bet elsewhere.</>}
       </PanelHeader>
+      {venue === "kalshi" && <ExchangeNotice />}
       {failed && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pr-4">
           <Status kind="error">{failed}</Status>

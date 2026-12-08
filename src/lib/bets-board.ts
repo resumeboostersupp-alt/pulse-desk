@@ -217,9 +217,9 @@ export function subjectRows(rows: BoardBet[], q: { subject?: string | null; filt
 /** "Closes within" choices, in hours (0 = any), and "traded at least" choices, in dollars a day (0 = any). */
 export const WITHIN_HOURS = [0, 6, 24, 168, 720] as const;
 export const MIN_DOLLARS = [0, 1000, 10000, 100000] as const;
-export const SORTS = ["volume", "closing", "gap"] as const;
+export const SORTS = ["volume", "closing", "spread", "chance", "gap"] as const;
 export type BoardSort = (typeof SORTS)[number];
-export const SORT_NAMES: Record<BoardSort, string> = { volume: "Most traded", closing: "Closing soonest", gap: "Widest gap to the other exchange" };
+export const SORT_NAMES: Record<BoardSort, string> = { volume: "Most traded", closing: "Closing soonest", spread: "Tightest spread", chance: "Clearest favourite", gap: "Widest gap to the other exchange" };
 export type Narrow = { q?: string | null; within?: number | null; minDollars?: number | null };
 
 /** The words of a search, lower-cased; at most 8, each at most 40 characters. */
@@ -251,9 +251,16 @@ export function narrowRows<T extends BoardBet>(rows: T[], n: Narrow, now: number
   });
 }
 
-/** Rows in the chosen order: most traded (the default), closing soonest, or widest after-fee gap (rows with no gap last). */
+/** Rows in the chosen order: most traded (the default), closing soonest, tightest spread, clearest favourite, or widest after-fee gap (rows with no gap last). */
 export function sortRows<T extends BoardBet>(rows: T[], sort: string | null | undefined, gapOf: (r: T) => number | null): T[] {
   if (sort === "closing") return [...rows].sort((a, b) => (Date.parse(a.closesAt ?? "") || Infinity) - (Date.parse(b.closesAt ?? "") || Infinity) || dollarsDay(b) - dollarsDay(a));
+  // Tightest spread first; a market without a two-sided quote goes last (tabs upgrade 2026-12-07).
+  if (sort === "spread") return [...rows].sort((a, b) => (spreadOf(a.bid, a.ask) ?? Infinity) - (spreadOf(b.bid, b.ask) ?? Infinity) || dollarsDay(b) - dollarsDay(a));
+  // The clearest favourite first: the likelier side's price, max(p, 1 − p); no price last.
+  if (sort === "chance") {
+    const fav = (r: T) => (r.price == null ? -Infinity : Math.max(r.price, 1 - r.price));
+    return [...rows].sort((a, b) => fav(b) - fav(a) || dollarsDay(b) - dollarsDay(a));
+  }
   if (sort === "gap") {
     const g = new Map(rows.map((r) => [r, gapOf(r)]));
     return [...rows].sort((a, b) => (g.get(b) ?? -Infinity) - (g.get(a) ?? -Infinity) || dollarsDay(b) - dollarsDay(a));

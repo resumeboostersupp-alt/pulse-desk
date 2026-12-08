@@ -9,6 +9,18 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-07",
+    title: "Kalshi and Polymarket: the spread and the break-even on every likely winner",
+    changes: [
+      { kind: "feature", text: "Each of \"The likeliest winners\" now shows the Yes and No bid and ask in cents, the spread, how much is on offer at the asking price, what buying the favourite at the ask returns if right after the exchange's fee, and the break-even chance. A plain line says the true chance it needs to make money, and whether the price's own chance (the middle of the bid and ask) is below what you'd pay, which means it loses on average at that price. It is arithmetic on the price, not advice." },
+      { kind: "fix", text: "\"Thin or stale quote\" sat on every likely winner because Kalshi's stored list takes about two and a half hours to go round, longer than the hour a quote counts as current. The favourites shown are now asked of the exchanges when the board is built, and the chip says what makes a quote thin: a spread over 4 cents, under 100 on offer at the ask, or a quote over an hour old. Stale quotes are hidden by default (a switch shows them), and another switch hides spreads over 4 cents." },
+      { kind: "fix", text: "A game whose market stays open after the game no longer reads only \"closes in 14 days\": where the exchange gives the event's time, the row shows when the event is due and when trading closes, separately." },
+      { kind: "fix", text: "The headline return on a Kalshi favourite is now at the asking price after the fee on a 100-contract order, with the single-contract figure beside it: Kalshi rounds its fee up to the cent per order, so one contract at 95 cents pays a whole cent. Polymarket's fee is each market's own listed rate (it was always the highest rate)." },
+      { kind: "feature", text: "Kalshi and Polymarket market boards: sort by tightest spread or clearest favourite; each row shows bid and ask, open interest and the day's move. An opened Kalshi market shows its last 20 trades and its series' terms (how often it is listed, the contract, the fee type) and, for games, when the event is due; an opened Polymarket market shows its order book depth." },
+      { kind: "data", text: "New reads: Kalshi's recent trades, series terms, exchange status, maintenance schedule and announcements (a notice appears on the Kalshi tab only when something is not normal), and Polymarket's order books. Kalshi is read only through the site's paced queue. The Sources page lists Kalshi's candlesticks, settled markets and trades as built." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "GovInfo: the Federal Register and public laws",
     changes: [
       { kind: "data", text: "New source: GovInfo, the Government Publishing Office's official copy of the Federal Register and the public laws, read with the api.data.gov key the site already uses for Congress.gov and openFEC. The site reads it at most every 2 hours on weekdays and keeps presidential documents and a short list of market-relevant rules and notices (tariffs and Section 232, critical minerals, the Defense Production Act, energy, sanctions, SEC and CFTC rules, FDA approvals)." },

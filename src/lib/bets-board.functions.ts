@@ -71,3 +71,13 @@ export const loadBigTrades = createServerFn({ method: "POST" }).handler(async ()
     return failedWith(error, "Polymarket's largest trades");
   }
 });
+
+/** Kalshi's exchange status, maintenance windows and announcements, kept thirty minutes. null when Kalshi did not answer. */
+export const loadKalshiExchange = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const { kalshiExchange } = await import("@/lib/kalshi-exchange.server");
+    return await kalshiExchange();
+  } catch {
+    return null;
+  }
+});

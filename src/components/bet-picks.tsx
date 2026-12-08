@@ -14,6 +14,9 @@ import { Fold } from "@/components/ui/fold";
 import { Status } from "@/components/ui/status";
 import { closesText } from "@/components/ui/bet-format";
 import { BetWrong } from "@/components/bet-wrong";
+import { SegmentedControl } from "@/components/ui/segmented";
+import { FavouriteQuote, lineNow } from "@/components/favourite-quote";
+import { hiddenRow, WIDE_SPREAD } from "@/lib/favourite-quote";
 
 const VENUE: Record<string, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
 const pts = (x: number) => (x * 100).toFixed(x < 0.1 || x > 0.9 ? 1 : 0);
@@ -30,6 +33,26 @@ const stamp = (iso: string | null | undefined) => {
   const t = Date.parse(iso);
   return Number.isFinite(t) ? new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : iso.trim().slice(0, 40);
 };
+/**
+ * When the question is decided and when it stops trading, apart where the exchange says they differ (a Kalshi game
+ * market closes up to two weeks after the game; "closes in 14 days" on game day read as wrong).
+ */
+function whenText(w: PicksBoard["winners"][number], now: number): string {
+  const close = w.quote?.close?.closeTime ?? w.closesAt;
+  const event = w.quote?.close?.eventTime ?? null;
+  if (!event) return closes(close);
+  const t = Date.parse(event);
+  const head = t <= now ? "the event's time has passed, waiting to settle" : closesText(event, now).replace(/^Closes in/, "event due in");
+  return `${head} · trading ${closes(close)}`;
+}
+/** The headline return: at the ask after the fee on a 100-contract order (the money line), else the stored figure. */
+function rowReturn(w: PicksBoard["winners"][number], stored: number | null, now: number): string {
+  if (w.quote && w.quote.quote) {
+    const line = lineNow(w.venue, w.quote, now);
+    return line.returns != null ? `${line.returns >= 0 ? "+" : "−"}${Math.abs(line.returns * 100).toFixed(1)}% if right, at the ask` : "no ask";
+  }
+  return stored != null ? `+${(stored * 100).toFixed(0)}% if right` : "no ask";
+}
 /** The confidence tier, as the prediction box on each question shows it: both come from src/lib/predict.ts. */
 const TIER: Record<Tier, { label: string; tone: PillTone }> = TIER_BADGE;
 
@@ -42,6 +65,9 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
   const fetchPicks = useServerFn(loadPicks);
   const [board, setBoard] = useState<PicksBoard | null | undefined>(undefined);
   const [open, setOpen] = useState<string | null>(null);
+  // Stale quotes are left out of the top list unless asked for; wide spreads only when asked to hide them (owner 2026-12-07).
+  const [showThin, setShowThin] = useState<"hide" | "show">("hide");
+  const [spreadCut, setSpreadCut] = useState<"any" | "tight">("any");
   useEffect(() => {
     let live = true;
     setBoard(undefined);
@@ -68,7 +94,11 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
       </section>
     );
   // A row without a prediction (an answer from a server older than this page) is left out rather than breaking the list.
-  const winners = (Array.isArray(board.winners) ? board.winners : []).filter((w) => w && w.prediction && Array.isArray(w.prediction.evidence));
+  const listed = (Array.isArray(board.winners) ? board.winners : []).filter((w) => w && w.prediction && Array.isArray(w.prediction.evidence));
+  const now = Date.now();
+  const hiddenOf = (w: (typeof listed)[number]) => (w.quote && w.quote.line && w.quote.quote ? hiddenRow(lineNow(w.venue, w.quote, now), { showThin: showThin === "show", hideWide: spreadCut === "tight" }) : false);
+  const winners = listed.filter((w) => !hiddenOf(w));
+  const hiddenCount = listed.length - winners.length;
   const wrong = (Array.isArray(board.wrong) ? board.wrong : []).filter((g) => g && typeof g.chance === "number" && typeof g.price === "number");
   const usable = Array.isArray(board.usable) ? board.usable : [];
   const marks = typeof board.marks === "number" && Number.isFinite(board.marks) ? board.marks : null;
@@ -78,8 +108,18 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
         <PanelHeader tone="accent" eyebrow="The crowd's favourites" title="The likeliest winners by the price, closing within a month">
           The most traded questions with a clear favourite (60 to 95 in 100), surest first. The favourite is the exchange's price, not a pick by this site: no test of picking favourites has passed here.
         </PanelHeader>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2 sm:px-5">
+          <SegmentedControl size="sm" label="Spread" value={spreadCut} onChange={setSpreadCut} options={[{ value: "any", label: "Any spread" }, { value: "tight", label: `Spread ${Math.round(WIDE_SPREAD * 100)}¢ or less` }]} />
+          <SegmentedControl size="sm" label="Thin quotes" value={showThin} onChange={setShowThin} options={[{ value: "hide", label: "Hide stale quotes" }, { value: "show", label: "Show thin quotes" }]} />
+          {hiddenCount > 0 && (
+            <span className="text-[13px] text-muted" suppressHydrationWarning>
+              {hiddenCount} hidden by these switches{showThin === "hide" ? " (stale quotes, or nobody selling the favourite, are hidden by default)" : ""}
+            </span>
+          )}
+          {board.quotesRefused && <span className="text-[13px] text-muted">An exchange refused the live read: stored quotes are shown with their age.</span>}
+        </div>
         {winners.length === 0 ? (
-          <Status kind="empty">No heavily traded question closing within a month has a clear favourite right now.</Status>
+          <Status kind="empty">{listed.length ? "Every favourite is hidden by the switches above." : "No heavily traded question closing within a month has a clear favourite right now."}</Status>
         ) : (
           <ul className="divide-y divide-border">
             {winners.map((w) => {
@@ -100,10 +140,10 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                         <span className="block text-sm text-muted">{w.title}</span>
                         <span className="mt-0.5 block text-lg font-semibold leading-snug group-hover:text-primary">Favourite: {p.pick.label}</span>
                         <span className="mt-0.5 block text-[13px] text-muted" suppressHydrationWarning>
-                          {only ? "" : `${VENUE[w.venue]} · `}{closes(w.closesAt)}
+                          {only ? "" : `${VENUE[w.venue]} · `}{whenText(w, now)}
                         </span>
                       </span>
-                      <Chance value={`${pts(p.chance)}%`} note={p.returns != null ? `+${(p.returns * 100).toFixed(0)}% if right` : "no ask"} />
+                      <Chance value={`${pts(p.chance)}%`} note={rowReturn(w, p.returns, now)} />
                     </span>
                     <span className="mt-2 flex flex-wrap items-center gap-1.5 text-[13px] text-muted">
                       <Pill tone={tier.tone} dot title={`${TIER_MEANING[p.tier]} Here: ${p.why.join("; ")}.`}>
@@ -119,6 +159,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
                       ))}
                       {p.modelDisagrees && <span>a model disagrees</span>}
                     </span>
+                    {w.quote && w.quote.quote && <FavouriteQuote venue={w.venue} rq={w.quote} now={now} />}
                     {audit && audit.kind === "audit" && <span className="mt-1 block text-[13px] text-muted">Picks priced like this came true {(audit.came * 100).toFixed(0)} times in 100 ({audit.band.n.toLocaleString()} settled {VENUE[w.venue]} bets).</span>}
                     {record && record.kind === "atlas" && <span className="mt-1 block text-[13px] text-muted" suppressHydrationWarning>Kalshi's record: {record.sentence}.</span>}
                   </button>
@@ -133,7 +174,7 @@ export function BetPicks({ only }: { only?: "kalshi" | "polymarket" }) {
           </ul>
         )}
         <p className="border-t border-border px-4 py-3 text-sm text-muted sm:px-5">
-          The return is what a dollar earns, after {only === "kalshi" ? "Kalshi's taker fee" : only === "polymarket" ? "Polymarket's fee at its highest listed rate" : "each exchange's taker fee (Polymarket's at its highest listed rate)"}, if the favourite wins; it is not what to expect.
+          The return is what a dollar earns buying the favourite at the asking price, after {only === "kalshi" ? "Kalshi's taker fee (on a 100-contract order: the fee rounds up per order)" : only === "polymarket" ? "the market's own listed fee (the highest listed rate where it could not be read)" : "each exchange's taker fee"}, if the favourite wins; it is not what to expect. The break-even is the ask plus the fee: the favourite makes money on average only if its true chance is higher, and the only estimate of that chance here is the price itself.
           {betsBacktest.paid.length === 0 ? ` Buying the likelier side a day before the close did not pay in a test here (${(betsBacktest.kalshi.markets + betsBacktest.polymarket.markets).toLocaleString()} bets, ${betsBacktest.polymarket.from ?? betsBacktest.kalshi.from} to ${betsBacktest.kalshi.to ?? betsBacktest.polymarket.to}): a likely winner is not a bet that pays.` : ""}
         </p>
         <Fold summary="The outside figures behind this board" hint={marks == null ? "the forward record" : `${marks.toLocaleString()} readings since ${board.since ?? "the first"}`} className="border-t border-border">

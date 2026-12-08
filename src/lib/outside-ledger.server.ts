@@ -5,7 +5,8 @@ import type { OutsideQuestion, OutsideRead } from "@/lib/outside/types";
 import { admitMark } from "@/lib/outside-ledger";
 import { missId, orderOutside, pipeline, seenKey, SKIP } from "@/lib/outside-collect";
 import { family, NAMES, recordBuilder, type Mark, type OutsideGap, type OutsideRecord } from "@/lib/outside-record";
-import type { Prediction } from "@/lib/predict";
+import type { Prediction, PredictInput } from "@/lib/predict";
+import type { RowQuote } from "@/lib/favourite-quote";
 
 /** The most questions one run may take on; the time budget usually ends a run first. */
 const PER_RUN = 150;
@@ -182,9 +183,25 @@ export type Pick = {
    * evidence (forward-record sources from the last two days, the audited band) and the confidence tier.
    */
   prediction: Prediction;
+  /**
+   * The money line for buying the favourite at the ask (src/lib/favourite-quote.ts): both sides' bid and ask, the
+   * spread, the depth at the ask, the fee, the break-even and the named thin/stale reasons. Read live for the rows
+   * shown (favourite-quotes.server.ts), else from the stored list. Absent from boards built before 2026-12-07.
+   */
+  quote?: RowQuote | null;
 };
 export type Upside = OutsideGap & { /** What a dollar staked returns if the source is right, after the fee. */ returns: number; /** The return to expect per dollar if the source's chance is the true one. */ expected: number };
-export type PicksBoard = { winners: Pick[]; wrong: Upside[]; marks: number; since: string | null; /** Sources the forward record has found usable so far. */ usable: string[] };
+export type PicksBoard = {
+  winners: Pick[];
+  wrong: Upside[];
+  marks: number;
+  since: string | null;
+  /** Sources the forward record has found usable so far. */
+  usable: string[];
+  /** When the shown rows' quotes were asked of the exchanges, and whether one refused (then the stored quotes stand). */
+  quotesAt?: string | null;
+  quotesRefused?: boolean;
+};
 
 /** Above this a favourite is all but settled and pays almost nothing; below the floor there is no clear favourite. */
 const PICK_FLOOR = 0.6;
@@ -234,16 +251,21 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
   // exchange (and, with both exchanges, the older of the two), so a row the last refresh skipped, or one exchange
   // falling behind, would otherwise pass for current: the prediction box on the question reads its own row's time.
   const seenAt = new Map<string, string>();
+  const sizes = new Map<string, { bidSize: number | null; askSize: number | null; feeRate: number | null }>();
   const ids = [...new Set(due.flatMap((q) => (Array.isArray(q.top) ? q.top : []).map((t) => t.id)))];
   if (ids.length) {
-    const seen = (await sql.query(`select venue, id, to_char(seen_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as seen from bets where id = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; seen: string | null }>;
-    for (const r of seen) if (r.seen) seenAt.set(`${r.venue}|${r.id}`, r.seen);
+    const seen = (await sql.query(`select venue, id, to_char(seen_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as seen, bid_size, ask_size, fee_rate from bets where id = any($1::text[])`, [ids])) as unknown as Array<{ venue: string; id: string; seen: string | null; bid_size: number | null; ask_size: number | null; fee_rate: number | null }>;
+    for (const r of seen) {
+      if (r.seen) seenAt.set(`${r.venue}|${r.id}`, r.seen);
+      sizes.set(`${r.venue}|${r.id}`, { bidSize: r.bid_size == null ? null : Number(r.bid_size), askSize: r.ask_size == null ? null : Number(r.ask_size), feeRate: r.fee_rate == null ? null : Number(r.fee_rate) });
+    }
   }
   const winners: Pick[] = [];
+  const inputs = new Map<Pick, PredictInput>();
   for (const q of due) {
     if (winners.length >= 30) break;
     const top = Array.isArray(q.top) ? q.top : [];
-    const prediction = predict({
+    const input: PredictInput = {
       venue: q.venue,
       title: q.title,
       category: q.category,
@@ -254,16 +276,49 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
       // A mark is filed under the outcome it was written for, so its chance is for that outcome's "yes".
       outside: top.flatMap((t) => (byBet.get(`${q.venue}|${t.id}`) ?? []).map((x) => ({ id: x.id, source: x.name, chance: x.chance, chanceFor: t.outcome, asOf: x.sourceAsOf || x.at, method: x.method, comparable: true }))),
       now,
-    });
+    };
+    const prediction = predict(input);
     if (!prediction || prediction.price < PICK_FLOOR || prediction.price > PICK_CEILING) continue;
     const stem = `${q.venue}|${q.title.split(":")[0].replace(/\d[\d,.]*/g, "#").trim().toLowerCase()}`;
     if (families.has(stem)) continue;
     if (prediction.cost == null || Math.abs(prediction.cost - prediction.price) > COST_DRIFT) continue;
     families.add(stem);
     winners.push({ venue: q.venue, key: q.key, title: q.title, url: q.url, closesAt: q.closesAt, prediction });
+    inputs.set(winners[winners.length - 1], input);
   }
   winners.sort((a, b) => b.prediction.chance - a.prediction.chance);
   winners.splice(14);
+  // The fourteen shown are asked of the exchanges now (one Kalshi request through the paced queue, one gamma and one
+  // CLOB request for Polymarket): the stored Kalshi quotes are up to two and a half hours old, which made every row
+  // "thin or stale". A row the exchange did not answer for keeps its stored quote, stated with its age.
+  const live = await liveFor(winners).catch(() => null);
+  if (live?.refused) {
+    const { saveRefusals } = await import("@/lib/bets.server");
+    await saveRefusals(sql).catch(() => undefined);
+  }
+  const { favouriteLine, storedQuote, closeInfo } = await import("@/lib/favourite-quote");
+  const { stampMs } = await import("@/lib/predict");
+  const stampIso = (at: string | number | null | undefined) => {
+    const ms = stampMs(at ?? null);
+    return ms == null ? null : new Date(ms).toISOString();
+  };
+  for (let i = 0; i < winners.length; i++) {
+    let w = winners[i];
+    const id = w.prediction.pick.outcomeId;
+    if (!id) continue;
+    const k = `${w.venue}|${id}`;
+    const fresh = live?.quotes.get(k) ?? null;
+    const input = inputs.get(w);
+    // The tier is worked out again on the live quote, so a quote read just now is never called stale.
+    if (fresh && input) {
+      const redone = predict({ ...input, now, outcomes: input.outcomes.map((o) => (o.id === id ? { ...o, bid: fresh.yesBid, ask: fresh.yesAsk, readAt: fresh.readAt } : o)) });
+      if (redone) w = { ...w, prediction: redone };
+    }
+    const top = input?.outcomes.find((o) => o.id === id);
+    const s = sizes.get(k);
+    const quote = fresh ?? storedQuote({ bid: top?.bid ?? null, ask: top?.ask ?? null, bidSize: s?.bidSize, askSize: s?.askSize, closesAt: w.closesAt, readAt: stampIso(top?.readAt ?? null), feeRate: w.venue === "polymarket" ? s?.feeRate ?? null : undefined });
+    winners[i] = { ...w, quote: { line: favouriteLine(w.venue, w.prediction.pick.yesSide ? "yes" : "no", quote, now), quote, close: closeInfo(quote.closeTime ?? w.closesAt, quote.eventTime), source: fresh ? "live" : "stored" } };
+  }
   const record = await outsideRecord(sql);
   const wrong = record.gaps
     .filter((g) => !venue || g.venue === venue)
@@ -274,5 +329,18 @@ export async function picksBoard(sql: Sql, venueIn?: string): Promise<PicksBoard
     })
     .sort((a, b) => b.expected - a.expected)
     .slice(0, 12);
-  return { winners, wrong, marks: record.marks, since: record.since, usable: record.sources.filter((s) => s.verdict === "usable").map((s) => s.name) };
+  return { winners, wrong, marks: record.marks, since: record.since, usable: record.sources.filter((s) => s.verdict === "usable").map((s) => s.name), quotesAt: live?.at ?? null, quotesRefused: live?.refused ?? false };
+}
+
+/** The live quotes for the rows shown; null when nothing could be asked. */
+async function liveFor(winners: Pick[]): Promise<{ quotes: Map<string, import("@/lib/favourite-quote").TwoSidedQuote>; refused: boolean; at: string } | null> {
+  const ids = { kalshi: [] as string[], polymarket: [] as string[] };
+  for (const w of winners) {
+    const id = w.prediction.pick.outcomeId;
+    if (id && (w.venue === "kalshi" || w.venue === "polymarket")) ids[w.venue].push(id);
+  }
+  if (!ids.kalshi.length && !ids.polymarket.length) return null;
+  const { winnerQuotes } = await import("@/lib/favourite-quotes.server");
+  const got = await winnerQuotes(ids);
+  return { quotes: got.quotes, refused: got.refused, at: new Date().toISOString() };
 }
