@@ -765,21 +765,21 @@ async function gradeEntries(sql: Sql): Promise<string> {
 
 // ----------------------------------------------------------------- the run
 
-export type RunReport = { ok: boolean; ms: number; notes: string[]; persistent: boolean };
+export type RunReport = { ok: boolean; ms: number; notes: string[]; persistent: boolean; /** Each step's start, time and note (absent on reports from before the lanes). */ steps?: StepTiming[] };
 
 /**
  * Runs the collector only if it has not run in the last `minutes`. Safe to
  * call from anywhere, any number of times: the most a caller can do is make
  * the scheduled work happen on time.
  */
-export async function runIfDue(source: string, minutes = 14, started = Date.now()): Promise<{ ran: boolean; report?: RunReport }> {
+export async function runIfDue(source: string, minutes = 14, started = Date.now(), opts: { only?: (name: string) => boolean; reserveMs?: number } = {}): Promise<{ ran: boolean; report?: RunReport }> {
   const sql = await getSql();
   // Check-then-insert let two callers both pass. One statement claims the run: only one caller gets the lease, and
   // only when the last run started at least `minutes` ago and has finished (or was killed long ago) (audit H5, M25).
   const holder = holderName(source);
   if (!(await claimRun(sql, { holder, dueMinutes: minutes }))) return { ran: false };
   try {
-    return { ran: true, report: await runCollector({ source, deadline: collectorDeadline(started) }) };
+    return { ran: true, report: await runCollector({ source, deadline: collectorDeadline(started, opts.reserveMs), only: opts.only }) };
   } finally {
     await finishRun(sql, holder).catch(() => undefined);
   }
@@ -1041,26 +1041,16 @@ async function storeStats(sql: Sql): Promise<string> {
   return `store stats ${Number(prices?.points ?? 0)} prices`;
 }
 
+export type CollectorOptions = { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean };
+export type CollectorStep = (until: number) => Promise<string>;
+
 /**
- * One pass: store, write down, grade. Each step fails alone.
- *
- * The run keeps to a deadline (audit C1): a nudge's share of the host's limit (collector-budget.ts). A step that
- * would start with too little time left is skipped and named in the notes; the heavy downloads get a ceiling of their
- * own. Collecting and grading steps take turns going first (stepOrder), so a run cut short still grades every other
- * time. A step's note that says it did not do its work fails the run, as a thrown error does (H3). Each note carries
- * the step's time. The run row is written in `finally`, so a step that throws past its own catch still leaves one.
+ * Every collector step by name, and the idle checks of the heavy ones (collector-budget.ts). One table for the single
+ * collector (runCollector) and the five lanes (jobs/run-lane.server.ts, backend plan phase 1): a step's code, inputs and
+ * rules are the same whichever runs it. The order of the keys is the collector's own order.
  */
-export async function runCollector(options: { forceEntries?: boolean; forceScan?: boolean; forcePlays?: boolean; source?: string; deadline?: number } = {}): Promise<RunReport> {
-  const started = Date.now();
-  const sql = await getSql();
-  const deadline = options.deadline ?? collectorDeadline(started);
-  // Marks the start, so a run the host kills shows as started and never finished (the daily health check counts them).
-  await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`.catch(() => undefined);
-  // What set this run off, so the Record tab can show whether the schedule is doing its job.
-  const notes: string[] = [`via ${options.source ?? "schedule"}`];
-  const stepNotes: string[] = [];
-  let threw = false;
-  const steps: Record<string, (until: number) => Promise<string>> = {
+export function collectorSteps(sql: Sql, options: CollectorOptions = {}): { steps: Record<string, CollectorStep>; idle: Record<string, () => Promise<string | null>> } {
+  const steps: Record<string, CollectorStep> = {
     prices: () => collectPrices(sql),
     btc: () => collectBtc(sql),
     nfl: () => collectNfl(sql),
@@ -1315,16 +1305,46 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     "grade plays": async () => ((await playsReady(sql)).ready.length ? null : "plays graded 0"),
     spikes: () => spikesIdle(sql),
   };
-  const order = stepOrder(Object.keys(steps), quarterHour(started));
+  return { steps, idle };
+}
+
+/** One step as a run took it: when it started (ms after the run began), how long it took and its note. */
+export type StepTiming = { name: string; startMs: number; ms: number; note: string };
+
+/**
+ * One pass: store, write down, grade. Each step fails alone.
+ *
+ * The run keeps to a deadline (audit C1): a nudge's share of the host's limit (collector-budget.ts). A step that
+ * would start with too little time left is skipped and named in the notes; the heavy downloads get a ceiling of their
+ * own. Collecting and grading steps take turns going first (stepOrder), so a run cut short still grades every other
+ * time. A step's note that says it did not do its work fails the run, as a thrown error does (H3). Each note carries
+ * the step's time. The run row is written in `finally`, so a step that throws past its own catch still leaves one.
+ */
+export async function runCollector(options: CollectorOptions & { source?: string; deadline?: number; /** Only the steps this accepts (the lanes' shadow week runs the grading steps alone). */ only?: (name: string) => boolean } = {}): Promise<RunReport> {
+  const started = Date.now();
+  const sql = await getSql();
+  const deadline = options.deadline ?? collectorDeadline(started);
+  // Marks the start, so a run the host kills shows as started and never finished (the daily health check counts them).
+  await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`.catch(() => undefined);
+  // What set this run off, so the Record tab can show whether the schedule is doing its job.
+  const notes: string[] = [`via ${options.source ?? "schedule"}`];
+  const stepNotes: string[] = [];
+  const timings: StepTiming[] = [];
+  let threw = false;
+  const { steps, idle } = collectorSteps(sql, options);
+  const names = Object.keys(steps).filter((name) => (options.only ? options.only(name) : true));
+  const order = stepOrder(names, quarterHour(started));
   const step = async (name: string, work: (until: number) => Promise<string>) => {
     const until = stepDeadline(name, order, deadline);
     const t0 = Date.now();
+    const timed = (note: string) => timings.push({ name, startMs: t0 - started, ms: Date.now() - t0, note });
     let plan = planStep(name, t0, until);
     if (!plan.run && idle[name] && planStep(name, t0, until, { idle: true }).run) {
       const quiet = await idle[name]().catch(() => null);
       if (quiet != null) {
         stepNotes.push(quiet);
         notes.push(timedNote(quiet, Date.now() - t0));
+        timed(quiet);
         return;
       }
       plan = planStep(name, Date.now(), until);
@@ -1332,6 +1352,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     if (!plan.run) {
       stepNotes.push(plan.note);
       notes.push(plan.note);
+      timed(plan.note);
       return;
     }
     try {
@@ -1339,11 +1360,13 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
       // The note's own words decide too: "scan stored 0 of 2488" is a failure even though nothing threw (audit H3).
       stepNotes.push(note);
       notes.push(timedNote(note, Date.now() - t0));
+      timed(note);
     } catch (error) {
       threw = true;
       const note = `${name} failed: ${error instanceof Error ? error.message : "unknown"}`;
       stepNotes.push(note);
       notes.push(timedNote(note, Date.now() - t0));
+      timed(note);
     }
   };
   let ok = true;
@@ -1354,7 +1377,7 @@ export async function runCollector(options: { forceEntries?: boolean; forceScan?
     const ms = Date.now() - started;
     await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`;
   }
-  return { ok, ms: Date.now() - started, notes, persistent: dbSource === "neon" };
+  return { ok, ms: Date.now() - started, notes, persistent: dbSource === "neon", steps: timings };
 }
 
 // --------------------------------------------------------------- the record

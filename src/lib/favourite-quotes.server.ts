@@ -28,7 +28,7 @@ export async function winnerQuotes(ids: { kalshi: string[]; polymarket: string[]
   const kalshiRead = async () => {
     if (!kalshi.length || timeLeft(deadline) < 1500) return;
     requests++;
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.map(encodeURIComponent).join(",")}`, { timeoutMs: Math.min(6000, timeLeft(deadline)) });
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.map(encodeURIComponent).join(",")}`, { timeoutMs: Math.min(6000, timeLeft(deadline)), share: "live" });
     if (status === 429 || status === 403) refused = true;
     const readAt = at();
     for (const m of (body as { markets?: unknown[] } | null)?.markets ?? []) {
@@ -40,7 +40,7 @@ export async function winnerQuotes(ids: { kalshi: string[]; polymarket: string[]
   const polyRead = async () => {
     if (!poly.length || timeLeft(deadline) < 1500) return;
     requests++;
-    const g = await getJson(`${GAMMA}/markets?limit=100&${poly.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, { timeoutMs: Math.min(5000, timeLeft(deadline)) });
+    const g = await getJson(`${GAMMA}/markets?limit=100&${poly.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, { timeoutMs: Math.min(5000, timeLeft(deadline)), share: "live" });
     if (g.status === 429 || g.status === 403) refused = true;
     const markets = (Array.isArray(g.body) ? g.body : []) as Array<Record<string, unknown>>;
     const tokens = markets.flatMap((m) => {
@@ -49,7 +49,7 @@ export async function winnerQuotes(ids: { kalshi: string[]; polymarket: string[]
     });
     if (!tokens.length || timeLeft(deadline) < 1200) return;
     requests++;
-    const b = await getJson(`${CLOB}/books`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tokens.map((token_id) => ({ token_id }))), timeoutMs: Math.min(5000, timeLeft(deadline)) });
+    const b = await getJson(`${CLOB}/books`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tokens.map((token_id) => ({ token_id }))), timeoutMs: Math.min(5000, timeLeft(deadline)), share: "live" });
     if (b.status === 429 || b.status === 403) refused = true;
     const books = readBooks(b.body);
     const readAt = at();

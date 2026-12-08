@@ -202,7 +202,7 @@ export function WorksLead({ now }: { now: PortfolioNow | null | undefined }) {
     <AnswerLine
       trust={robust ? "passed" : "no edge"}
       sentence={now ? fundsLeadSentence(funds, trend?.cash ?? null, funds[0]?.checkOn ?? null) : "The fund prices did not load."}
-      extra={`What passed is smaller falls, not higher returns: from ${fundTrendResults.from} to ${fundTrendResults.to} the rule fell ${fall(rule?.all.worstFall)} at its worst against ${fall(always?.all.worstFall)} for always holding all nine, and earned less. It says which funds to hold, not which way any price goes.`}
+      extra={`What passed is smaller falls, not higher returns: from ${fundTrendResults.from} to ${fundTrendResults.to} the rule fell ${fall(rule?.all.worstFall)} at its worst against ${fall(always?.all.worstFall)} for always holding all nine, and earned less. In its registered test (2026-12-01-derisking-matched-risk) the smaller falls could not be told apart from simply holding less stock, so it is a way to swing less, not an edge. It says which funds to hold, not which way any price goes.`}
       source="Yahoo Finance daily closes (dividend-adjusted)"
       asOf={now ? `the ${dayWords(now.asOf)} close` : null}
     />

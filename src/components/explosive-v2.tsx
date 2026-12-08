@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { WideTable } from "@/components/ui/wide-table";
 import { useServerFn } from "@tanstack/react-start";
+import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
 import { loadExplosiveV2View, type ExplosiveV2Load, type V2Card, type V2StripRow } from "@/lib/explosive-v2.functions";
 import { explosiveV2Results as R } from "@/lib/explosive-v2-results";
 import { ingredientTable, tableCounts, type IngredientRow } from "@/lib/explosive-ingredients-table";
@@ -34,17 +35,9 @@ const verdictTone = (v: string) => (v === "PASSED" ? "up" : v === "VOID" ? "down
 
 function useV2() {
   const fetchV2 = useServerFn(loadExplosiveV2View);
-  const [state, setState] = useState<{ load: ExplosiveV2Load | null; loading: boolean }>({ load: null, loading: true });
-  useEffect(() => {
-    let live = true;
-    fetchV2()
-      .catch(() => ({ view: null, unavailable: "The database did not answer." }) as ExplosiveV2Load)
-      .then((load) => live && setState({ load, loading: false }));
-    return () => {
-      live = false;
-    };
-  }, [fetchV2]);
-  return state;
+  // Stocks round 5: this browser's last copy shows at once (marked with its time) until the fresh read lands.
+  const r = useStoredRead<ExplosiveV2Load>("explosive-v2", () => fetchV2().catch(() => ({ view: null, unavailable: "The database did not answer." }) as ExplosiveV2Load), (load) => !!load.view && !load.unavailable);
+  return { load: r.value, loading: r.loading && !r.value, copyAt: r.copyAt, failed: r.failed };
 }
 
 const STAGE6_TONE: Record<Stage6, "up" | "down" | "accent" | "muted"> = { 1: "muted", 2: "accent", 3: "accent", 4: "up", 5: "muted", 6: "down" };
@@ -253,7 +246,7 @@ function plainly(): string {
 }
 
 export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
-  const { load, loading } = useV2();
+  const { load, loading, copyAt, failed } = useV2();
   const squeeze = useSqueezeMap();
   const view = load?.view ?? null;
   const [kind, setKind] = useState<"stocks" | "coins">("stocks");
@@ -287,8 +280,9 @@ export function ExplosiveV2({ onOpen }: { onOpen?: Open }) {
               <option value="all">Any sector</option>
               {sectors.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <span className="text-muted">{view?.day ? `List of the close of ${view.day}: ${view.covered.toLocaleString("en-US")} of ${view.eligible.toLocaleString("en-US")} eligible stocks read; prices live.` : loading ? "Loading…" : load?.unavailable ?? "No weekly v2 list written yet: the first is written with the exploder forward test's next weekly read."}</span>
+            <span className="text-muted">{view?.day ? `List of the close of ${view.day}: ${view.covered.toLocaleString("en-US")} of ${view.eligible.toLocaleString("en-US")} eligible stocks read; prices live.` : loading ? "Loading this week's list…" : load?.unavailable ?? "No weekly v2 list written yet: the first is written with the exploder forward test's next weekly read."}</span>
           </div>
+          <CopyNote at={copyAt} failed={failed} />
           {kind === "coins" ? (
             <div className="mt-2 text-xs">
               <p>No v2 chance for coins. Coiling on {R.coins.coins} coins' daily closes ({R.coins.coinDays.toLocaleString("en-US")} coin-days, history, descriptive only):</p>

@@ -1,0 +1,225 @@
+// Runs one collector lane (backend plan phase 1; the plan of each lane is jobs/lanes.ts). Called by /api/jobs?lane=…
+// (the GitHub Watch calls all five at once inside the database window) and by /api/tick for the grade lane.
+//
+// A lane run:
+//  1. claims its slot ("lane:<name>", the half-hour window) in job_runs, so a lane runs once per window;
+//  2. takes its steps in laneSteps order: grading first, then collecting; each step claims its own slot too, so no two
+//     callers ever run the same step in the same window;
+//  3. runs each step exactly as the single collector does (collectorSteps, planStep, the heavy steps' idle checks,
+//     timedNote), against laneStepDeadline: the lane's 270 s, less the exchanges' reserve for the bets lane's
+//     collecting steps;
+//  4. after each step writes its row: status from the note's own words (noteState), time, the hosts it was seen to reach
+//     (this instance's request meter, before and after; a host jobs/lanes.ts does not list for it is marked
+//     undeclared), and the refusals into host_state;
+//  5. writes one collector_runs row like the single collector's ("via lane <name> …"), so the Record tab, the daily
+//     health check, db-audit and /api/health read lane runs with no change.
+//
+// Mode (kv "jobs-mode", setJobsMode below, /api/jobs?mode=…): { lanes, grading }. lanes=false turns the lanes off and
+// the single collector runs every step again from /api/tick, as before phase 1 (the fallback). grading="collector" (the
+// default, owner D9's shadow week) leaves every grading step on the single collector, run alone by /api/tick before the
+// lanes, and replays those runs through the lane plan (shadow:grading rows); grading="lanes" moves them into the lanes.
+import { getSql, type Sql } from "../db.ts";
+import { noteState, isGradingStep, planStep, runState, timedNote } from "../collector-budget.ts";
+import { netMeter, flushNetMeter } from "../net-meter.ts";
+import { BETS_STEP, hostOwner, hostsOf, laneStepDeadline, laneSteps, laneWindowOpen, LANE_MS, shadowGradeCompare, windowSlot, type Lane } from "./lanes.ts";
+import { claimJob, finishJob, inBackoff, LANE_LEASE_MS, noteRefusals, pausedHosts, recentFailures, skipJob, type HostUse, type JobStatus } from "./job-runs.ts";
+
+export type JobsMode = { lanes: boolean; grading: "collector" | "lanes"; at?: string; by?: string };
+// Off until the shared quotes job (backend plan phase 3) lands: five lanes at once would call Yahoo from up to five
+// places together, against the one-reader-per-host rule. Switch on with /api/jobs?mode=lanes-on (coordinator, 2026-12-08).
+export const DEFAULT_MODE: JobsMode = { lanes: false, grading: "collector" };
+const MODE_KEY = "jobs-mode";
+
+export async function readJobsMode(sql: Sql): Promise<JobsMode> {
+  try {
+    const [row] = await sql<{ value: unknown }>`select value from kv where key = ${MODE_KEY}`;
+    const v = (typeof row?.value === "string" ? JSON.parse(row.value) : row?.value) as Partial<JobsMode> | undefined;
+    if (!v || typeof v !== "object") return DEFAULT_MODE;
+    return { lanes: typeof v.lanes === "boolean" ? v.lanes : DEFAULT_MODE.lanes, grading: v.grading === "lanes" ? "lanes" : "collector", at: v.at, by: v.by };
+  } catch {
+    return DEFAULT_MODE;
+  }
+}
+
+export async function setJobsMode(sql: Sql, next: Partial<JobsMode>, by: string): Promise<JobsMode> {
+  const now = await readJobsMode(sql);
+  const mode: JobsMode = { lanes: next.lanes ?? now.lanes, grading: next.grading ?? now.grading, at: new Date().toISOString(), by };
+  await sql`insert into kv (key, value, at) values (${MODE_KEY}, ${JSON.stringify(mode)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
+  return mode;
+}
+
+/** Whether any lane has claimed a run in the last 65 minutes (two windows and a margin): the lanes are alive. */
+export async function lanesAlive(sql: Sql): Promise<boolean> {
+  const [row] = await sql<{ n: number }>`select count(*)::int as n from job_runs where job like 'lane:%' and started_at > now() - interval '65 minutes'`;
+  return Number(row?.n) > 0;
+}
+
+/** Waits while a single-collector run holds its lease (run-lock.ts), polling every 5 s until `until`. Returns a note. */
+async function waitForCollector(sql: Sql, until: number): Promise<string> {
+  const t0 = Date.now();
+  const { RUN_LOCK_KEY, STALE_MINUTES } = await import("../run-lock.ts");
+  for (let polls = 0; ; polls++) {
+    const [row] = await sql.query<{ held: boolean }>(`select not (value ? 'doneAt') and at > now() - make_interval(mins => $2::int) as held from kv where key = $1`, [RUN_LOCK_KEY, STALE_MINUTES]).catch(() => [] as Array<{ held: boolean }>);
+    const waited = Math.round((Date.now() - t0) / 1000);
+    if (!row?.held) return polls ? `waited ${waited} s for the grading run` : "no grading run to wait for";
+    if (Date.now() + 5_000 > until) return `waited ${waited} s for the grading run (the most it waits)`;
+    await new Promise((r) => setTimeout(r, 5_000));
+  }
+}
+
+export type LaneReport = { lane: Lane; ran: boolean; ok: boolean | null; ms: number; slot: string; notes: string[]; skipped: string[]; note?: string };
+
+const hostHolder = (lane: string, source: string) => `lane ${lane} ${source.replace(/[^a-z0-9 -]/gi, "").slice(0, 30)}@${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+
+/** Requests and refusals per host on this instance's meter (net-meter.ts). */
+function meterSnapshot(): Map<string, HostUse> {
+  const out = new Map<string, HostUse>();
+  for (const [host, t] of netMeter().instance) out.set(host, { requests: t.requests, refusals: t.refusals });
+  return out;
+}
+
+function meterDiff(before: Map<string, HostUse>, step: string): Record<string, HostUse> {
+  const declared = new Set(hostsOf(step));
+  const out: Record<string, HostUse> = {};
+  for (const [host, t] of netMeter().instance) {
+    const b = before.get(host) ?? { requests: 0, refusals: 0 };
+    const requests = t.requests - b.requests;
+    const refusals = t.refusals - b.refusals;
+    if (requests <= 0 && refusals <= 0) continue;
+    out[host] = declared.has(host) ? { requests, refusals } : { requests, refusals, undeclared: true };
+  }
+  return out;
+}
+
+export async function runLane(lane: Lane, opts: { source: string; force?: boolean; started?: number }): Promise<LaneReport> {
+  const started = opts.started ?? Date.now();
+  const slot = windowSlot(started);
+  const base: LaneReport = { lane, ran: false, ok: null, ms: 0, slot, notes: [], skipped: [] };
+  if (!opts.force && !laneWindowOpen(new Date(started))) return { ...base, note: "outside the lanes' window" };
+  const sql = await getSql();
+  const mode = await readJobsMode(sql);
+  if (!mode.lanes) return { ...base, note: "the lanes are off (jobs-mode); the single collector runs every step" };
+  const holder = hostHolder(lane, opts.source);
+  if (!(await claimJob(sql, { job: `lane:${lane}`, slot, lane, holder, leaseMs: LANE_LEASE_MS }))) return { ...base, note: "this lane already ran in this window" };
+  await sql`insert into collector_runs (ok, ms, note) values (true, 0, 'started')`.catch(() => undefined);
+  const deadline = started + LANE_MS;
+  const { collectorSteps, runBets, BETS_RUN_MS } = await import("../ledger.server.ts");
+  const { steps, idle } = collectorSteps(sql, {});
+  const order = laneSteps(lane, Object.keys(steps));
+  const notes: string[] = [`via lane ${lane} (${opts.source})`];
+  const stepNotes: string[] = [];
+  const skipped: string[] = [];
+  let threw = false;
+  let shadowed = 0;
+  const onCollector = mode.grading === "collector";
+  // Shadow week: the grading steps run on the single collector (/api/tick), and four of them ask Kalshi. The exchanges
+  // belong to this lane alone, so the bets lane waits (at most 150 s) while that run holds the collector's lease.
+  if (lane === "bets" && onCollector) notes.push(await waitForCollector(sql, Math.min(started + 150_000, deadline - 90_000)));
+  const failures = await recentFailures(sql, order.filter((s) => !isGradingStep(s)), slot).catch(() => new Map());
+  const paused = await pausedHosts(sql).catch(() => new Map<string, string>());
+
+  const runOne = async (name: string) => {
+    if (onCollector && isGradingStep(name)) {
+      shadowed++;
+      return;
+    }
+    const until = laneStepDeadline(lane, name, deadline);
+    const t0 = Date.now();
+    const last = failures.get(name);
+    if (!isGradingStep(name) && inBackoff(last, slot)) {
+      const note = `${name} skipped: waiting after ${last!.attempt} failed run${last!.attempt > 1 ? "s" : ""} in a row (retried in a later window)`;
+      skipped.push(name);
+      stepNotes.push(note);
+      notes.push(note);
+      await skipJob(sql, { job: name, slot, lane, note, attempt: last!.attempt }).catch(() => undefined);
+      return;
+    }
+    const stepHolder = `${holder}/${name}`.slice(0, 120);
+    if (!(await claimJob(sql, { job: name, slot, lane, holder: stepHolder, leaseMs: Math.max(30_000, deadline - t0 + 60_000) }).catch(() => false))) {
+      const note = `${name} skipped: already run in this window`;
+      skipped.push(name);
+      stepNotes.push(note);
+      notes.push(note);
+      return;
+    }
+    const before = meterSnapshot();
+    let note: string;
+    let thrown = false;
+    let plan = planStep(name, t0, until);
+    if (!plan.run && idle[name] && planStep(name, t0, until, { idle: true }).run) {
+      const quiet = await idle[name]().catch(() => null);
+      if (quiet != null) plan = { run: false, note: quiet };
+      else plan = planStep(name, Date.now(), until);
+    }
+    if (!plan.run) {
+      note = plan.note;
+    } else {
+      try {
+        note = name === BETS_STEP ? (await runBets(false, Math.min(Date.now() + BETS_RUN_MS, deadline))).note : await steps[name](plan.until);
+      } catch (error) {
+        thrown = true;
+        threw = true;
+        note = `${name} failed: ${error instanceof Error ? error.message : "unknown"}`;
+      }
+    }
+    const ms = Date.now() - t0;
+    if (/out of time/.test(note)) skipped.push(name);
+    stepNotes.push(note);
+    notes.push(plan.run ? timedNote(note, ms) : note);
+    const hosts = meterDiff(before, name);
+    // host_state (migration 0048): refusals seen in this step, one row per host. Read only beside the old rules this week.
+    const refused = Object.entries(hosts).filter(([, u]) => u.refusals > 0);
+    if (refused.length) {
+      const seen = netMeter().lastRefusal;
+      await noteRefusals(sql, refused.map(([host, u]) => ({ host, owner: hostOwner(host), status: seen.get(host)?.status ?? null, challenge: seen.get(host)?.challenge ?? false, count: u.refusals }))).catch(() => undefined);
+    }
+    const wouldPause = hostsOf(name).filter((h) => paused.has(h));
+    const status: JobStatus = thrown ? "failed" : noteState(note);
+    await finishJob(sql, {
+      job: name,
+      slot,
+      holder: stepHolder,
+      status,
+      ms,
+      note: wouldPause.length ? `${note} [host_state would have paused it: ${wouldPause.map((h) => `${h} until ${paused.get(h)}`).join(", ")}]` : note,
+      attempt: thrown ? (last?.attempt ?? 0) + 1 : 0,
+      hosts,
+    }).catch(() => undefined);
+  };
+
+  let ok = false;
+  try {
+    for (const name of order) await runOne(name);
+  } finally {
+    ok = runState(stepNotes, threw) !== "failed";
+    const ms = Date.now() - started;
+    if (shadowed) notes.push(`${shadowed} grading step${shadowed > 1 ? "s" : ""} on the single collector this week (shadow comparison)`);
+    await sql`insert into collector_runs (ok, ms, note) values (${ok}, ${ms}, ${notes.join(" · ")})`.catch(() => undefined);
+    const summary = `${order.length - shadowed} steps${skipped.length ? `; skipped: ${skipped.join(", ")}` : "; none skipped"}${shadowed ? `; ${shadowed} grading steps on the single collector (shadow week)` : ""}`;
+    await finishJob(sql, { job: `lane:${lane}`, slot, holder, status: runState(stepNotes, threw), ms, note: summary }).catch(() => undefined);
+    // The request tally (apiaudit) is written while the database is awake anyway.
+    await flushNetMeter(sql).catch(() => 0);
+  }
+  return { lane, ran: true, ok, ms: Date.now() - started, slot, notes, skipped };
+}
+
+/**
+ * The shadow week (owner D9): after /api/tick's grading-only run of the single collector, replays its graders through
+ * the lane plan with the times they took and keeps the step-by-step result as a "shadow:grading" row. Never throws.
+ */
+export async function recordShadowGrading(sql: Sql, timings: ReadonlyArray<{ name: string; startMs: number; ms: number; note: string }>, at = Date.now()): Promise<string> {
+  try {
+    const { collectorSteps } = await import("../ledger.server.ts");
+    const compare = shadowGradeCompare(timings, Object.keys(collectorSteps(sql, {}).steps));
+    const starved = compare.filter((s) => s.starved).map((s) => s.name);
+    const collectorSkipped = compare.filter((s) => s.collectorStartMs == null).map((s) => s.name);
+    const slot = windowSlot(at);
+    const holder = `shadow@${at}`;
+    if (!(await claimJob(sql, { job: "shadow:grading", slot, lane: "grade", holder, leaseMs: 60_000 }))) return "shadow comparison already kept for this window";
+    const note = `lane plan: ${compare.length - starved.length} of ${compare.length} grading steps would run${starved.length ? `; would skip ${starved.join(", ")}` : ""}; the collector skipped ${collectorSkipped.length}${collectorSkipped.length ? ` (${collectorSkipped.join(", ")})` : ""}`;
+    await finishJob(sql, { job: "shadow:grading", slot, holder, status: starved.length ? "degraded" : "ok", ms: 0, note, detail: compare });
+    return note;
+  } catch (error) {
+    return `shadow comparison failed: ${error instanceof Error ? error.message : "unknown"}`;
+  }
+}

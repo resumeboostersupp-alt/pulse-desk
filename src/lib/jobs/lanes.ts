@@ -1,0 +1,372 @@
+// The collector's five lanes (backend plan 2026-12-08, phase 1). Pure: which lane runs each collector step, which outside
+// hosts each step reaches, the order a lane takes its steps in, and the replay that checks no grading step is starved.
+//
+// Why lanes. The single collector (ledger.server.ts runCollector) ran 117 steps in one function with ~195 s; 5.7% of
+// 529 runs skipped a step for want of time (db-audit 2026-12-08). Each lane is its own Vercel call with its own 270 s
+// (function-limits.ts TICK_MS), started together inside the same ten-minute database window (tickWindowOpen), so the
+// database is awake no longer than before (owner D8) and each window gets about five times the time.
+//
+// What does not change. Every step keeps its code, inputs and rules: a lane calls the same function from
+// collectorSteps() with a deadline, as the collector did. Only when it runs within the window moves (owner D9), and the
+// registered grading steps stay on the single collector until a week of shadow comparison (shadowGradeCompare) says
+// the lane plan would have graded every one of them.
+//
+// Order inside a lane. The grading steps ("grade …", "settle …") go first, in the collector's own order, then the
+// collecting steps in the collector's own order. A grading step therefore waits only for other grading steps, never for
+// a download: that is why laneSteps needs no alternating order and no grading reserve. Steps that read another step's
+// output in the same run stay in that step's lane, after it (spikes and scan wide after scan, the squeeze watch after its
+// evidence and the explosive board, the drivers records and the board after the boards they read).
+//
+// Hosts. Every host a step can reach is listed (traced call by call, 2026-12-08; "@readers" stands for the question
+// readers of outside/readers.ts, which the crowd, exams, page answers and the exchanges' outside marks run). Each host
+// has exactly one owner lane: the one lane that reaches it, or, for the hosts in SHARED_HOSTS, the lane named there.
+// The exchanges (EXCHANGE_HOSTS) are never shared: only the bets lane may reach them, so betsconn's in-process pacer
+// stays the only caller. A host reached by two lanes that is not in SHARED_HOSTS fails lanes.test.ts. The runner also
+// records the hosts each step actually reached (net-meter.ts), so a host missing from this map shows on the health page.
+import { COLLECTOR_BETS_RESERVE_MS, isGradingStep, planStep, STEP_FLOOR_MS } from "../collector-budget.ts";
+import { TICK_MS } from "../function-limits.ts";
+
+export type Lane = "grade" | "stocks" | "feeds" | "bets" | "house";
+export const LANES: readonly Lane[] = ["grade", "stocks", "feeds", "bets", "house"];
+/** What each lane is for, in plain words (health page, /api/jobs). */
+export const LANE_ROLE: Readonly<Record<Lane, string>> = {
+  grade: "forward records and their grading that read Yahoo closes or the store",
+  stocks: "stock scans and listings on Yahoo, Nasdaq, Cboe/OCC, FINRA and SEC, with their own records' grading first",
+  feeds: "macro, crypto, news and government feeds",
+  bets: "Kalshi and Polymarket (lists, grading, gaps, outside marks), the crowd and sports desks and the stored page answers",
+  house: "database upkeep and the daily cross-checks",
+};
+
+/** The exchanges' run (ledger.server.ts runBets) as a step of the bets lane. It runs last, with the reserve kept for it. */
+export const BETS_STEP = "bets";
+
+/** The question readers (outside/readers.ts, prefiltered per question) an economy or politics question can reach. */
+export const READER_HOSTS: readonly string[] = [
+  "api.alternative.me", "api.bls.gov", "api.coingecko.com", "api.congress.gov", "api.eia.gov",
+  "api.exchange.coinbase.com", "api.govinfo.gov", "api.hyperliquid.xyz", "api.jolpi.ca", "api.manifold.markets",
+  "api.nasdaq.com", "api.open-meteo.com", "api.open.fec.gov", "api.smarkets.com", "api.steampowered.com",
+  "api.stlouisfed.org", "api.votehub.com", "api.weather.gov", "api.worldbank.org", "apps.bea.gov", "barttorvik.com",
+  "bitbo.io", "cdn.cboe.com", "clob.polymarket.com", "data-api.binance.vision", "data-api.ecb.europa.eu",
+  "data-api.polymarket.com", "data.cdc.gov", "data.rcc-acis.org", "datasets-server.huggingface.co", "docs.grok.com",
+  "earthquake.usgs.gov", "ec.europa.eu", "efts.sec.gov", "en.wikipedia.org", "ensemble-api.open-meteo.com",
+  "football-data.co.uk", "gamma-api.polymarket.com", "gasprices.aaa.com", "home.treasury.gov", "huggingface.co",
+  "kworb.net", "ll.thespacedevs.com", "markets.newyorkfed.org", "openrouter.ai", "oui.doleta.gov",
+  "platform.claude.com", "query1.finance.yahoo.com", "raw.githubusercontent.com", "rss.marketingtools.apple.com",
+  "store.steampowered.com", "tennisabstract.com", "www.alphavantage.co", "www.atlantafed.org", "www.bankofcanada.ca",
+  "www.bankofengland.co.uk", "www.billboard.com", "www.bovada.lv", "www.boxofficemojo.com", "www.census.gov",
+  "www.clevelandfed.org", "www.deribit.com", "www.dratings.com", "www.eia.gov", "www.freddiemac.com",
+  "www.netflix.com", "www.newyorkfed.org", "www.nhc.noaa.gov", "www.okx.com", "www.ons.gov.uk", "www.predictit.org",
+  "www.rottentomatoes.com", "www.tsa.gov", "www150.statcan.gc.ca", "xtracker.polymarket.com",
+];
+/** Readers that answer sports questions only (page answers' props and the exchanges' outside marks reach them). */
+export const SPORT_READER_HOSTS: readonly string[] = ["api-web.nhle.com", "api.the-odds-api.com", "clubelo.com", "hn.algolia.com", "moneypuck.com"];
+
+/** Every collector step (and the exchanges' run): its lane and the hosts it can reach. "@readers" = READER_HOSTS and
+ *  SPORT_READER_HOSTS; "@readers-economy" = READER_HOSTS less Polymarket's (the economy questions ask Kalshi only). */
+export const STEP_PLAN: Readonly<Record<string, { lane: Lane; hosts: readonly string[] }>> = {
+  "prices": { lane: "grade", hosts: ["api.exchange.coinbase.com", "query1.finance.yahoo.com"] },
+  "btc": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "nfl": { lane: "bets", hosts: ["api.the-odds-api.com"] },
+  "entries": { lane: "grade", hosts: ["api.exchange.coinbase.com", "query1.finance.yahoo.com"] },
+  "crowd": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "mesonet.agron.iastate.edu", "previous-runs-api.open-meteo.com"] },
+  "grade crowd": { lane: "bets", hosts: ["api.elections.kalshi.com"] },
+  "grade exams": { lane: "bets", hosts: ["api.elections.kalshi.com"] },
+  "settle weather forward": { lane: "bets", hosts: ["api.weather.gov"] },
+  "grade props book": { lane: "bets", hosts: ["api.elections.kalshi.com"] },
+  "grade btc": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "grade nfl": { lane: "bets", hosts: [] },
+  "grade entries": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "exams": { lane: "bets", hosts: ["@readers-economy", "api.elections.kalshi.com"] },
+  "weather forward": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.open-meteo.com", "api.weather.gov", "mesonet.agron.iastate.edu", "previous-runs-api.open-meteo.com"] },
+  "props book": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.the-odds-api.com", "www.bovada.lv"] },
+  "nfl desk": { lane: "bets", hosts: ["api.open-meteo.com", "github.com"] },
+  "sports slate": { lane: "bets", hosts: ["api-web.nhle.com"] },
+  "dfs": { lane: "bets", hosts: ["www.dailyfantasyfuel.com"] },
+  "grade dfs": { lane: "bets", hosts: ["api-web.nhle.com", "github.com"] },
+  "props gate": { lane: "bets", hosts: ["api.elections.kalshi.com"] },
+  "nflverse props": { lane: "bets", hosts: ["github.com"] },
+  "props agree": { lane: "bets", hosts: ["api.elections.kalshi.com", "api.the-odds-api.com"] },
+  "nfl role news": { lane: "bets", hosts: ["github.com", "news.google.com", "www.cbssports.com"] },
+  "grade nfl role news": { lane: "bets", hosts: [] },
+  "grade props agree": { lane: "bets", hosts: ["api.elections.kalshi.com"] },
+  "scan": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "listings": { lane: "stocks", hosts: ["www.nasdaqtrader.com"] },
+  "scan wide": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "premarket": { lane: "stocks", hosts: ["data.alpaca.markets"] },
+  "after hours": { lane: "stocks", hosts: ["data.alpaca.markets", "query1.finance.yahoo.com"] },
+  "grade after hours": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "halts": { lane: "stocks", hosts: ["www.nasdaqtrader.com"] },
+  "crypto dev": { lane: "feeds", hosts: ["api.exchange.coinbase.com", "api.github.com", "api.npmjs.org"] },
+  "news sources": { lane: "feeds", hosts: ["decrypt.co", "search.cnbc.com", "www.benzinga.com", "www.coindesk.com", "www.ecb.europa.eu", "www.fda.gov", "www.federalregister.gov", "www.globenewswire.com", "www.justice.gov", "www.nasa.gov", "www.nasdaq.com", "www.prnewswire.com", "www.theblock.co", "www.war.gov"] },
+  "news events record": { lane: "feeds", hosts: [] },
+  "grade news events": { lane: "feeds", hosts: [] },
+  "supply shock": { lane: "bets", hosts: ["news.google.com"] },
+  "grade supply shock": { lane: "bets", hosts: [] },
+  "fed money": { lane: "feeds", hosts: ["markets.newyorkfed.org", "www.federalreserve.gov"] },
+  "french factors": { lane: "feeds", hosts: ["mba.tuck.dartmouth.edu"] },
+  "global macro": { lane: "feeds", hosts: ["sdmx.oecd.org", "services9.arcgis.com", "www.jodidata.org"] },
+  "model sources": { lane: "feeds", hosts: ["api.worldbank.org", "ourworldindata.org"] },
+  "sec history facts": { lane: "stocks", hosts: ["data.sec.gov", "www.sec.gov"] },
+  "sec history prices": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "score sec history": { lane: "grade", hosts: [] },
+  "cheap": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "grade cheap": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "exploder forward": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "grade exploder forward": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "breakout forward": { lane: "stocks", hosts: ["data.sec.gov", "query1.finance.yahoo.com", "www.sec.gov"] },
+  "explosive direction record": { lane: "grade", hosts: ["home.treasury.gov", "publicreporting.cftc.gov", "query1.finance.yahoo.com"] },
+  "grade explosive direction": { lane: "grade", hosts: [] },
+  "explosive forward": { lane: "stocks", hosts: ["api.nasdaq.com", "data.alpaca.markets", "futures.kraken.com", "query1.finance.yahoo.com", "www.deribit.com"] },
+  "cheap growth": { lane: "stocks", hosts: ["api.nasdaq.com", "data.sec.gov", "feeds.finance.yahoo.com", "www.sec.gov"] },
+  "growth any": { lane: "stocks", hosts: ["api.nasdaq.com"] },
+  "explosive board": { lane: "stocks", hosts: ["api.nasdaq.com", "feeds.finance.yahoo.com", "query1.finance.yahoo.com"] },
+  "grade explosive board": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "squeeze evidence": { lane: "stocks", hosts: ["cdn.finra.org", "www.nasdaqtrader.com", "www.nyse.com"] },
+  "squeeze watch": { lane: "stocks", hosts: [] },
+  "grade squeeze watch": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "grade squeeze v2": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "drivers record": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "drivers views": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "grade drivers record": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "drivers readings record": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "grade drivers readings": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "grade cheap growth": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "cheap context": { lane: "stocks", hosts: ["cdn.finra.org", "data.sec.gov", "efts.sec.gov", "query1.finance.yahoo.com", "www.sec.gov"] },
+  "analyst insider": { lane: "stocks", hosts: ["api.nasdaq.com"] },
+  "congress trades": { lane: "stocks", hosts: ["disclosures-clerk.house.gov", "query1.finance.yahoo.com", "raw.githubusercontent.com"] },
+  "catalysts": { lane: "stocks", hosts: ["api.fiscaldata.treasury.gov", "api.nasdaq.com", "apps.bea.gov", "finnhub.io", "www.census.gov", "www.fda.gov"] },
+  "data quality": { lane: "house", hosts: ["api.exchange.coinbase.com", "data-api.ecb.europa.eu", "data.alpaca.markets", "query1.finance.yahoo.com"] },
+  "sweep 3": { lane: "feeds", hosts: ["api.fdic.gov"] },
+  "catalyst forward": { lane: "grade", hosts: [] },
+  "grade catalyst forward": { lane: "grade", hosts: [] },
+  "catalyst size": { lane: "grade", hosts: [] },
+  "grade catalyst size": { lane: "grade", hosts: [] },
+  "options": { lane: "stocks", hosts: ["cdn.cboe.com", "data.alpaca.markets", "marketdata.theocc.com"] },
+  "grade options": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "options flow": { lane: "stocks", hosts: ["api.nasdaq.com"] },
+  "grade options flow": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "grade options cards": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "sentiment": { lane: "stocks", hosts: ["feeds.finance.yahoo.com"] },
+  "grade sentiment": { lane: "grade", hosts: [] },
+  "sentiment v2": { lane: "grade", hosts: [] },
+  "grade sentiment v2": { lane: "grade", hosts: [] },
+  "sentiment gauges": { lane: "feeds", hosts: ["api.alternative.me", "mastodon.social", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "stablecoins.llama.fi", "www.deribit.com", "www.newyorkfed.org", "www.sca.isr.umich.edu"] },
+  "short interest": { lane: "stocks", hosts: ["api.finra.org"] },
+  "commodities": { lane: "feeds", hosts: ["home.treasury.gov", "ir.eia.gov", "mpr.datamart.ams.usda.gov", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "thedocs.worldbank.org", "usda.library.cornell.edu", "www.eia.gov", "www.fao.org", "www.worldbank.org"] },
+  "strategic materials": { lane: "feeds", hosts: ["api.usaspending.gov", "query1.finance.yahoo.com"] },
+  "govinfo": { lane: "feeds", hosts: ["api.govinfo.gov"] },
+  "macro markets": { lane: "feeds", hosts: ["api.riksbank.se", "data.norges-bank.no", "data.snb.ch", "home.treasury.gov", "markets.newyorkfed.org", "publicreporting.cftc.gov", "query1.finance.yahoo.com", "www.rba.gov.au"] },
+  "spikes": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "plays": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "model portfolio": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "grade model portfolio": { lane: "grade", hosts: [] },
+  "picks": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "grade picks": { lane: "grade", hosts: [] },
+  "grade earnings beat": { lane: "stocks", hosts: ["api.nasdaq.com"] },
+  "grade plays": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "challenge": { lane: "grade", hosts: ["query1.finance.yahoo.com"] },
+  "board": { lane: "stocks", hosts: ["api.resend.com"] },
+  "buying windows": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "coin flow hour": { lane: "feeds", hosts: ["api.exchange.coinbase.com", "www.okx.com"] },
+  "grade coin flow": { lane: "feeds", hosts: ["api.exchange.coinbase.com"] },
+  "coin drivers day": { lane: "feeds", hosts: ["api.alternative.me", "api.exchange.coinbase.com", "api.llama.fi", "query1.finance.yahoo.com", "stablecoins.llama.fi", "www.deribit.com"] },
+  "grade coin drivers": { lane: "feeds", hosts: ["api.exchange.coinbase.com"] },
+  "factor tilts": { lane: "stocks", hosts: ["query1.finance.yahoo.com"] },
+  "store stats": { lane: "grade", hosts: [] },
+  "db upkeep": { lane: "house", hosts: [] },
+  "price audit": { lane: "house", hosts: ["api.exchange.coinbase.com", "data-api.ecb.europa.eu", "pyth-lazer-0.dourolabs.app", "query1.finance.yahoo.com"] },
+  "metal base": { lane: "house", hosts: ["pyth-lazer-0.dourolabs.app"] },
+  "page answers": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "finance.yahoo.com", "mesonet.agron.iastate.edu", "previous-runs-api.open-meteo.com", "www.federalreserve.gov"] },
+  "keyless feeds": { lane: "stocks", hosts: ["api.finra.org", "esmis.nal.usda.gov", "www.census.gov"] },
+  "market wide feeds": { lane: "feeds", hosts: ["data.financialresearch.gov", "stats.bis.org", "www.financialresearch.gov"] },
+  "nass quick stats": { lane: "feeds", hosts: ["quickstats.nass.usda.gov"] },
+  "more keyless feeds": { lane: "feeds", hosts: ["api-pub.bitfinex.com", "api.coingecko.com", "api.collegefootballdata.com", "api.stlouisfed.org", "api.themoviedb.org", "crates.io", "data.cdc.gov", "noaa-nbm-grib2-pds.s3.amazonaws.com", "www.atlantafed.org", "www.deribit.com"] },
+  "bets": { lane: "bets", hosts: ["@readers", "api.elections.kalshi.com", "api.fiscaldata.treasury.gov"] },
+};
+
+/** The exchanges' own hosts: owned by the bets lane alone, never shared. */
+export const EXCHANGE_HOSTS: readonly string[] = ["api.elections.kalshi.com", "gamma-api.polymarket.com", "clob.polymarket.com", "data-api.polymarket.com", "xtracker.polymarket.com"];
+
+/**
+ * Hosts more than one lane reaches, each with its owner (the lane with the most direct readers) and why. 18 of the 27
+ * are reached by a second lane only through the bets lane's question answers, which read a host only when a question
+ * names its subject. Making every host single-lane needs those readers to read stored copies (backend plan phase 3),
+ * which would change the steps' inputs, so it is an owner decision (D11 in the phase-1 report), not done here.
+ */
+export const SHARED_HOSTS: Readonly<Record<string, { owner: Lane; lanes: readonly Lane[]; why: string }>> = {
+  "api.alternative.me": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.coingecko.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.exchange.coinbase.com": { owner: "feeds", lanes: ["bets", "feeds", "grade", "house"], why: "read directly by grade (2 steps), house (2 steps); reached by the bets lane's question answers" },
+  "api.fiscaldata.treasury.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "read directly by bets (1 step)" },
+  "api.govinfo.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.nasdaq.com": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "api.stlouisfed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "api.worldbank.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "apps.bea.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "cdn.cboe.com": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "data-api.ecb.europa.eu": { owner: "house", lanes: ["bets", "house"], why: "reached by the bets lane's question answers" },
+  "data.alpaca.markets": { owner: "stocks", lanes: ["house", "stocks"], why: "read directly by house (1 step)" },
+  "data.cdc.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "efts.sec.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "home.treasury.gov": { owner: "feeds", lanes: ["bets", "feeds", "grade"], why: "read directly by grade (1 step); reached by the bets lane's question answers" },
+  "markets.newyorkfed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "publicreporting.cftc.gov": { owner: "feeds", lanes: ["feeds", "grade"], why: "read directly by grade (1 step)" },
+  "query1.finance.yahoo.com": { owner: "stocks", lanes: ["bets", "feeds", "grade", "house", "stocks"], why: "read directly by feeds (5 steps), grade (18 steps), house (2 steps); reached by the bets lane's question answers" },
+  "raw.githubusercontent.com": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "www.atlantafed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "www.census.gov": { owner: "stocks", lanes: ["bets", "stocks"], why: "reached by the bets lane's question answers" },
+  "www.deribit.com": { owner: "feeds", lanes: ["bets", "feeds", "stocks"], why: "read directly by stocks (1 step); reached by the bets lane's question answers" },
+  "www.eia.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "www.fda.gov": { owner: "feeds", lanes: ["feeds", "stocks"], why: "read directly by stocks (1 step)" },
+  "www.federalreserve.gov": { owner: "feeds", lanes: ["bets", "feeds"], why: "read directly by bets (1 step)" },
+  "www.newyorkfed.org": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+  "www.okx.com": { owner: "feeds", lanes: ["bets", "feeds"], why: "reached by the bets lane's question answers" },
+};
+
+/** The hosts a step can reach, with the reader tokens expanded. */
+export function hostsOf(step: string): string[] {
+  const plan = STEP_PLAN[step];
+  if (!plan) return [];
+  const out = new Set<string>();
+  for (const h of plan.hosts) {
+    if (h === "@readers") [...READER_HOSTS, ...SPORT_READER_HOSTS].forEach((x) => out.add(x));
+    else if (h === "@readers-economy") READER_HOSTS.filter((x) => !/polymarket\.com$/.test(x)).forEach((x) => out.add(x));
+    else out.add(h);
+  }
+  return [...out];
+}
+
+/** Every host and the lanes whose steps can reach it. */
+export function laneReach(): Map<string, Set<Lane>> {
+  const reach = new Map<string, Set<Lane>>();
+  for (const [step, plan] of Object.entries(STEP_PLAN)) {
+    for (const h of hostsOf(step)) {
+      let s = reach.get(h);
+      if (!s) reach.set(h, (s = new Set()));
+      s.add(plan.lane);
+    }
+  }
+  return reach;
+}
+
+/** The one lane that owns a host (null for a host no step is known to reach). */
+export function hostOwner(host: string): Lane | null {
+  const h = host.toLowerCase();
+  if (SHARED_HOSTS[h]) return SHARED_HOSTS[h].owner;
+  const lanes = laneReach().get(h);
+  return lanes && lanes.size === 1 ? [...lanes][0] : null;
+}
+
+/** The steps of one lane in the order it takes them: grading first, then collecting, each in the collector's order. */
+export function laneSteps(lane: Lane, collectorOrder: readonly string[]): string[] {
+  const mine = collectorOrder.filter((s) => STEP_PLAN[s]?.lane === lane && s !== BETS_STEP);
+  const out = [...mine.filter(isGradingStep), ...mine.filter((s) => !isGradingStep(s))];
+  if (lane === "bets") out.push(BETS_STEP);
+  return out;
+}
+
+/**
+ * The deadline a step of a lane plans against. In the bets lane the collecting steps keep COLLECTOR_BETS_RESERVE_MS
+ * back for the exchanges' run after them, the share it had after the single collector; grading steps go first and
+ * plan against the whole lane.
+ */
+export function laneStepDeadline(lane: Lane, step: string, deadline: number): number {
+  if (lane !== "bets" || step === BETS_STEP || isGradingStep(step)) return deadline;
+  return deadline - COLLECTOR_BETS_RESERVE_MS;
+}
+
+/** A lane's own time: the host's limit less the safety margin (TICK_MS, 270 s), counted from when the lane started. */
+export const LANE_MS = TICK_MS;
+
+/**
+ * Lanes start only in the first thirteen minutes of each half hour. The database window is the first ten (tickWindowOpen);
+ * the Watch runs at :07 and :37 and, in the shadow week, first runs the grading collector, so the lanes may start up to
+ * three minutes later. Outside this a lane returns at once without touching the database.
+ */
+export function laneWindowOpen(at: Date): boolean {
+  return at.getUTCMinutes() % 30 < 13;
+}
+
+/** The window a time belongs to: the start of its half hour, as an ISO string. Lane and step runs are keyed by it. */
+export function windowSlot(at: number): string {
+  return new Date(Math.floor(at / 1_800_000) * 1_800_000).toISOString();
+}
+
+/** Windows a step sits out after `failures` thrown runs in a row: retried next window, then after 2 and 4 (capped). */
+export function backoffWindows(failures: number): number {
+  if (!(failures > 0)) return 0;
+  return Math.min(4, 2 ** (Math.min(failures, 3) - 1)) - 1;
+}
+
+/**
+ * Declared worst-case time of every grading step, for the starvation replay and the health page's overrun check. Taken
+ * from each step's own budget or ceiling where it has one (collector-budget.ts HEAVY_STEPS, the budgetMs a step is
+ * given in collectorSteps); otherwise a bound for a step of one or a few outside reads (15 s, one getJson timeout) or of
+ * store reads only (5 s). The job runs keep each step's real time, and health names any grading step over its bound.
+ */
+export const GRADE_MAX_MS: Readonly<Record<string, number>> = {
+  "grade crowd": 40_000, "grade exams": 15_000, "settle weather forward": 15_000, "grade props book": 15_000,
+  "grade btc": 15_000, "grade nfl": 5_000, "grade entries": 30_000, "grade dfs": 20_000, "grade nfl role news": 5_000,
+  "grade props agree": 15_000, "grade after hours": 15_000, "grade news events": 5_000, "grade supply shock": 5_000,
+  "grade cheap": 15_000, "grade exploder forward": 15_000, "grade explosive direction": 5_000,
+  "grade explosive board": 20_000, "grade squeeze watch": 15_000, "grade squeeze v2": 10_000,
+  "grade drivers record": 15_000, "grade drivers readings": 10_000, "grade cheap growth": 15_000,
+  "grade catalyst forward": 5_000, "grade catalyst size": 5_000, "grade options": 15_000, "grade options flow": 15_000,
+  "grade options cards": 15_000, "grade sentiment": 5_000, "grade sentiment v2": 5_000, "grade model portfolio": 5_000,
+  "grade picks": 5_000, "grade earnings beat": 15_000, "grade plays": 60_000, "grade coin flow": 20_000,
+  "grade coin drivers": 15_000,
+};
+
+export type ReplayStep = { name: string; startMs: number; ms: number; ran: boolean; note?: string };
+
+/**
+ * Replays a lane's plan with given step times: which steps would start, when, and which would be skipped for want of
+ * time (planStep, the collector's own rule, against laneStepDeadline). `idle` names heavy steps whose idle check would
+ * say there is nothing to do. Pure; the tests and the shadow comparison use it.
+ */
+export function replayLane(lane: Lane, order: readonly string[], timeOf: (step: string) => number, budgetMs: number = LANE_MS, idle: ReadonlySet<string> = new Set()): ReplayStep[] {
+  let t = 0;
+  const out: ReplayStep[] = [];
+  for (const name of order) {
+    const until = laneStepDeadline(lane, name, budgetMs);
+    let plan = planStep(name, t, until);
+    if (!plan.run && idle.has(name) && planStep(name, t, until, { idle: true }).run) plan = { run: true, until };
+    if (!plan.run) {
+      out.push({ name, startMs: t, ms: 0, ran: false, note: plan.note });
+      continue;
+    }
+    const ms = Math.max(0, Math.min(timeOf(name), plan.until - t));
+    out.push({ name, startMs: t, ms, ran: true });
+    t += ms;
+  }
+  return out;
+}
+
+export type ShadowStep = { name: string; lane: Lane; collectorStartMs: number | null; laneStartMs: number | null; ran: boolean; starved: boolean };
+
+/**
+ * The shadow week's comparison (owner D9). The grading steps still run on the single collector; for each such run this
+ * replays them through the lane plan with the times they really took, and says, step by step, when the collector
+ * started each one and when its lane would have (null: it did not run), and whether the lane plan would have skipped it
+ * for want of time. A step the collector itself skipped is replayed with its declared bound.
+ */
+export function shadowGradeCompare(timings: ReadonlyArray<{ name: string; startMs: number; ms: number; note: string }>, collectorOrder: readonly string[], budgetMs: number = LANE_MS): ShadowStep[] {
+  const seen = new Map(timings.map((t) => [t.name, t]));
+  const out: ShadowStep[] = [];
+  for (const lane of LANES) {
+    const graders = laneSteps(lane, collectorOrder).filter(isGradingStep);
+    const timeOf = (name: string) => {
+      const t = seen.get(name);
+      return t && !/out of time/.test(t.note) ? t.ms : (GRADE_MAX_MS[name] ?? 15_000);
+    };
+    for (const r of replayLane(lane, graders, timeOf, budgetMs)) {
+      const t = seen.get(r.name);
+      const collectorRan = !!t && !/out of time/.test(t.note);
+      out.push({ name: r.name, lane, collectorStartMs: collectorRan ? t!.startMs : null, laneStartMs: r.ran ? r.startMs : null, ran: r.ran, starved: !r.ran });
+    }
+  }
+  return out;
+}
+
+/** The least time a lane step is started with (collector-budget.ts), re-exported for the runner. */
+export { STEP_FLOOR_MS };

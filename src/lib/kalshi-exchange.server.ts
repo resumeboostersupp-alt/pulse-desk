@@ -12,9 +12,9 @@ export function kalshiExchange(now = Date.now()): Promise<(ExchangeState & { rea
   if (kept && now - kept.at < EXCHANGE_KEPT_MS) return kept.p;
   const p = (async () => {
     const [status, schedule, news] = await Promise.all([
-      getJson(`${KALSHI}/exchange/status`, { timeoutMs: 5000 }),
-      getJson(`${KALSHI}/exchange/schedule`, { timeoutMs: 5000 }),
-      getJson(`${KALSHI}/exchange/announcements`, { timeoutMs: 5000 }),
+      getJson(`${KALSHI}/exchange/status`, { timeoutMs: 5000, share: "live" }),
+      getJson(`${KALSHI}/exchange/schedule`, { timeoutMs: 5000, share: "live" }),
+      getJson(`${KALSHI}/exchange/announcements`, { timeoutMs: 5000, share: "live" }),
     ]);
     if ([status, schedule, news].some((g) => isRefusal(g.status)) || status.status !== 200) return null;
     return { ...parseExchangeStatus(status.body), maintenance: parseMaintenance(schedule.body, Date.now()), announcements: parseAnnouncements(news.body), readAt: new Date().toISOString() };

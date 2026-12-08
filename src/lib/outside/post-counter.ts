@@ -11,6 +11,7 @@
 // That is a base rate from the account's own history, not a forecast: it assumes the coming days look like the last
 // four weeks. It is shown beside the price and is not written to the forward record (admitMark leaves it out).
 
+import { getJson as pacedJson } from "../bets-guard.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const BASE = "https://xtracker.polymarket.com";
@@ -294,16 +295,10 @@ export function buildPostReads(input: PostInput, now: number): OutsideRead[] {
   return reads;
 }
 
+/** Through the site's shared pacer (one a second to xtracker, paused after a refusal, counted). null unless a JSON object. */
 async function getJson(url: string): Promise<unknown | null> {
-  try {
-    const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(8000) });
-    if (res.status !== 200) return null;
-    const text = await res.text();
-    if (!text.trim().startsWith("{")) return null;
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
+  const got = await pacedJson(url, { headers: HEADERS, timeoutMs: 8000 });
+  return got.status === 200 && got.body != null && typeof got.body === "object" && !Array.isArray(got.body) ? got.body : null;
 }
 
 // Every post question reads the same account list, and one account's history serves all its windows: both are kept

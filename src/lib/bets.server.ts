@@ -6,7 +6,8 @@ import type { Sql } from "@/lib/db";
 import { GAP_PAIRS_SQL } from "@/lib/bet-gap-sql";
 import { cashEarned, ruleFlags, rulesDiffer, walkPair, type Leg, type Level, type Step } from "@/lib/gap-math";
 import { fieldComplete, fieldLocked, findDeadlinePairs, findFieldYes, findThresholdPairs, pairLocked, type LockedRow, type StoredBet } from "@/lib/mispriced";
-import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, mayPrunePass, noteRefusal, openOnExchange, parseKept, pastCeiling, readKalshiMarkets, readPolymarketMarkets, refusalsNow, timeLeft } from "@/lib/bets-guard";
+import { asOfFor, BET_FIELDS_STATE_KEY, cleanBets, emptyRead, FIELD_RULE_SQL, eventsRead, fieldsDue, fieldsFresh, isBetFieldsState, type BetFieldsState, EXCHANGE_HOST, exchangeRefusals, getJson as fetchJson, gradeRows, isCover, isRefusal, kalshiStep, keptPause, keyHost, mayPrunePass, notePause, openOnExchange, parseKept, pastCeiling, pausesNow, polymarketGradeUrl, readKalshiMarkets, readPolymarketMarkets, staleListedIds, timeLeft } from "@/lib/bets-guard";
+import { flushCounts, type Share } from "@/lib/exchange-pacer";
 
 const KALSHI = "https://api.elections.kalshi.com/trade-api/v2";
 const POLYMARKET = "https://gamma-api.polymarket.com";
@@ -18,18 +19,22 @@ export const BETS_EVERY_HOURS = 0.5;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Never throws; a refused host is not asked again while it cools off (see bets-guard). */
-const getJson = (url: string, timeoutMs = 15000) => fetchJson(url, { timeoutMs });
+/** Never throws; a refused host is not asked again while it cools off (see bets-guard). `share` names the pacer share (exchange-pacer.ts). */
+const getJson = (url: string, timeoutMs = 15000, share: Share = "other") => fetchJson(url, { timeoutMs, share });
 
 /** Reads the refusals other server instances wrote down, so this one keeps away from that exchange too. */
 export async function loadRefusals(sql: Sql): Promise<void> {
   const [row] = await sql<{ value: unknown }>`select value from kv where key = 'exchange-refusals'`.catch(() => [] as Array<{ value: unknown }>);
   const kept = parseKept(row?.value, (x): x is Record<string, unknown> => x != null && typeof x === "object" && !Array.isArray(x));
-  for (const [host, at] of Object.entries(kept ?? {})) if (typeof at === "number" && EXCHANGE_HOST.test(host)) noteRefusal(host, at);
+  for (const [key, value] of Object.entries(kept ?? {})) {
+    const pause = keptPause(value);
+    if (pause && EXCHANGE_HOST.test(keyHost(key))) notePause(key, pause);
+  }
 }
-/** Writes down the refusals this instance has seen from the exchanges, for the others. */
+/** Writes down the refusals this instance has seen from the exchanges (when, and until when), for the others. */
 export async function saveRefusals(sql: Sql): Promise<void> {
-  const now = exchangeRefusals(refusalsNow());
+  await flushCounts(sql);
+  const now = exchangeRefusals(pausesNow());
   if (!Object.keys(now).length) return;
   await sql`insert into kv (key, value, at) values ('exchange-refusals', ${JSON.stringify(now)}::jsonb, now()) on conflict (key) do update set value = case when jsonb_typeof(kv.value) = 'object' then kv.value || excluded.value else excluded.value end, at = excluded.at`.catch(() => undefined);
 }
@@ -56,7 +61,7 @@ async function kalshiBets(deadline: number, from: string): Promise<{ bets: Bet[]
   let cursor = from;
   let pages = 0;
   for (; pages < 120 && timeLeft(deadline) > 1000; pages++) {
-    const { status, body } = await getJson(`${KALSHI}/events?status=open&limit=200&with_nested_markets=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, timeLeft(deadline));
+    const { status, body } = await getJson(`${KALSHI}/events?status=open&limit=200&with_nested_markets=true${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, timeLeft(deadline), "lists");
     const step = kalshiStep(status, body);
     // Told to slow down or go away: stop, and keep what was read and the place. Never retry around a refusal.
     if (step.kind === "refused") return { bets, pages, whole: false, refused: true, next: cursor, failed: false, ended: false };
@@ -78,13 +83,44 @@ async function polymarketBets(deadline: number): Promise<{ bets: Bet[]; pages: n
   let pages = 0;
   // The feed is very large, so it is read most-traded first, fifty events at a time, until the time runs out.
   for (; pages < 12 && timeLeft(deadline) > 1000; pages++) {
-    const { status, body } = await getJson(`${POLYMARKET}/events?closed=false&active=true&limit=50&offset=${pages * 50}&order=volume24hr&ascending=false`, timeLeft(deadline));
+    const { status, body } = await getJson(`${POLYMARKET}/events?closed=false&active=true&limit=50&offset=${pages * 50}&order=volume24hr&ascending=false`, timeLeft(deadline), "lists");
     if (isRefusal(status)) return { bets, pages, refused: true };
     if (!Array.isArray(body) || !body.length) break;
     for (const event of body) bets.push(...fromPolymarket(event as Parameters<typeof fromPolymarket>[0]));
     await sleep(250);
   }
   return { bets, pages, refused: false };
+}
+
+/** Stored Polymarket bets asked about per refresh by sweepClosedListed, a hundred to a request. */
+export const SWEEP_PER_REFRESH = 500;
+
+/**
+ * Takes off stored Polymarket bets whose closing time passed over a day ago, that the refresh starting at `since` did
+ * not read, and that Polymarket now says no longer trade. A bet left out of the reply, or still open (Polymarket
+ * often trades past the listed end date), stays. Returns how many were taken off. Never throws.
+ */
+async function sweepClosedListed(sql: Sql, since: string | null, deadline: number): Promise<number> {
+  const rows = (await sql
+    .query(
+      `select id from bets where venue = 'polymarket' and closes_at < now() - interval '1 day' and ($1::timestamptz is null or seen_at < $1::timestamptz)
+       order by random() limit ${SWEEP_PER_REFRESH}`,
+      [since],
+    )
+    .catch(() => [])) as Array<{ id: string }>;
+  const ids = rows.map((r) => String(r.id)).filter((id) => /^\d{1,20}$/.test(id));
+  let gone = 0;
+  for (let i = 0; i < ids.length && timeLeft(deadline) > 3000; i += 100) {
+    const batch = ids.slice(i, i + 100);
+    const { status, body } = await getJson(polymarketGradeUrl(batch), Math.min(8000, timeLeft(deadline)), "lists");
+    if (isRefusal(status) || status !== 200) break;
+    const said = staleListedIds(batch, body);
+    if (said.gone.length) {
+      const out = (await sql.query(`delete from bets where venue = 'polymarket' and id = any($1::text[]) returning id`, [said.gone]).catch(() => [])) as unknown[];
+      gone += out.length;
+    }
+  }
+  return gone;
 }
 
 /** Refreshes the stored bets when the last refresh is old enough. Returns a line for the collector's log. */
@@ -163,6 +199,11 @@ export async function refreshBets(sql: Sql, force = false, deadline = Date.now()
   const marked = await markBets(sql);
   // A bet that has not been seen for two days has closed or been delisted.
   await sql`delete from bets where seen_at < now() - interval '2 days'`;
+  // Polymarket bets past their closing time by over a day that this refresh did not read (their event is no longer
+  // among the 600 most traded): asked about by id, a hundred to a request, and taken off when Polymarket says they
+  // no longer trade. Five requests at most a refresh (2026-12-08: 14,466 such bets were still listed).
+  const swept = await sweepClosedListed(sql, startedAt?.at ?? null, deadline);
+  closed += swept;
   const note = `${kalshi.bets.length} Kalshi (${kalshi.pages} pages${kalshi.whole ? ", all" : ", partial"}) and ${poly.bets.length} Polymarket (${poly.pages * 50} most traded events)`;
   return `bets stored ${note}${kalshi.refused || poly.refused ? "; an exchange refused a request" : ""}${closed ? `; ${closed} closed bets taken off` : ""} in ${Math.round((Date.now() - started) / 1000)}s; ${marked}`;
 }
@@ -397,7 +438,7 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       continue;
     }
     if (venue === "kalshi") {
-      const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, timeLeft(deadline));
+      const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, timeLeft(deadline), "grading");
       if (isRefusal(status)) {
         refused.kalshi = true;
         continue;
@@ -410,8 +451,9 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
       // Only markets present in the reply get a verdict; a ticker left out of it says nothing.
       readKalshiMarkets(batch, markets, read);
     } else {
-      // Asked without closed=true: a market still trading comes back as open rather than being left out.
-      const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${batch.map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
+      // Asked with closed=any (polymarketGradeUrl): Gamma's /markets leaves closed markets out unless asked, so the
+      // old request (no closed parameter) only ever answered about markets still trading and graded none (0 a day).
+      const { status, body } = await getJson(polymarketGradeUrl(batch), timeLeft(deadline), "grading");
       if (isRefusal(status)) {
         refused.polymarket = true;
         continue;
@@ -428,7 +470,8 @@ export async function gradeBets(sql: Sql, deadline = Date.now() + 25000): Promis
   await saveRefusals(sql);
   const now = Date.now();
   const rows = gradeRows(
-    due.map((d) => ({ venue: d.venue, id: d.id, old: d.old === true, ceiling: asked.has(`${d.venue}|${d.id}`) && pastCeiling(read.closes.get(`${d.venue}|${d.id}`) ?? d.closes_at, now) })),
+    // Past the ceiling only for a market the exchange actually returned (audit C1): one left out of the reply says nothing.
+    due.map((d) => ({ venue: d.venue, id: d.id, old: d.old === true, ceiling: asked.has(`${d.venue}|${d.id}`) && read.said.has(`${d.venue}|${d.id}`) && pastCeiling(read.closes.get(`${d.venue}|${d.id}`) ?? d.closes_at, now) })),
     read.found,
     read.said,
   );
@@ -685,8 +728,25 @@ export type LiveQuote = { price: number | null; bid: number | null; ask: number 
  * what order; this replaces the prices beside them with the exchange's own at this moment. A refusal returns
  * what was read and says so, and the stored prices stay.
  */
+/** How long a live quote read for one visitor answers every other visitor on this server (no exchange request). */
+export const LIVE_KEPT_MS = 60_000;
+const liveKept = new Map<string, { at: number; quote: LiveQuote | null }>();
+/** For tests: forget the kept live quotes. */
+export const forgetLiveQuotes = () => liveKept.clear();
+
 export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }, deadline = Date.now() + 12000): Promise<{ at: string; quotes: Record<string, LiveQuote>; refused: boolean }> {
   const quotes: Record<string, LiveQuote> = {};
+  // A quote read in the last minute (for any visitor) is served as it is; only the rest are asked. A market the
+  // exchange said is closed is kept as "no quote" for the same minute, so it is not asked again either.
+  const started = Date.now();
+  for (const [k, v] of liveKept) if (started - v.at >= LIVE_KEPT_MS) liveKept.delete(k);
+  const fromKept = (venue: string, list: string[]) =>
+    list.filter((id) => {
+      const kept = liveKept.get(`${venue}|${id}`);
+      if (!kept) return true;
+      if (kept.quote) quotes[`${venue}|${id}`] = kept.quote;
+      return false;
+    });
   // Each exchange on its own: Kalshi refusing must not leave the Polymarket prices unasked.
   const refused = { kalshi: false, polymarket: false };
   const unit = (x: unknown) => {
@@ -701,29 +761,38 @@ export async function liveQuotes(ids: { kalshi: string[]; polymarket: string[] }
     return { price: quoteOf(bid, ask, last), bid, ask };
   };
   const clean = (list: string[]) => [...new Set(list.filter((id) => typeof id === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(id)))].slice(0, 200);
-  const kalshi = clean(ids.kalshi);
+  const kalshi = fromKept("kalshi", clean(ids.kalshi));
   for (let i = 0; i < kalshi.length && timeLeft(deadline) > 1500; i += 100) {
-    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${kalshi.slice(i, i + 100).map(encodeURIComponent).join(",")}`, timeLeft(deadline));
+    const batch = kalshi.slice(i, i + 100);
+    const { status, body } = await getJson(`${KALSHI}/markets?limit=100&tickers=${batch.map(encodeURIComponent).join(",")}`, timeLeft(deadline), "live");
     if (isRefusal(status)) {
       refused.kalshi = true;
       break;
     }
+    if (status !== 200) continue;
+    const now = Date.now();
     for (const m of (body as { markets?: Array<Record<string, unknown>> } | null)?.markets ?? []) {
-      if (!m || !openOnExchange("kalshi", m)) continue;
-      quotes[`kalshi|${String(m.ticker)}`] = quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars));
+      if (!m || typeof m.ticker !== "string") continue;
+      const q = openOnExchange("kalshi", m) ? quote(unit(m.yes_bid_dollars), unit(m.yes_ask_dollars), unit(m.last_price_dollars)) : null;
+      liveKept.set(`kalshi|${m.ticker}`, { at: now, quote: q });
+      if (q) quotes[`kalshi|${m.ticker}`] = q;
     }
     if (i + 100 < kalshi.length) await sleep(300);
   }
-  const poly = clean(ids.polymarket);
+  const poly = fromKept("polymarket", clean(ids.polymarket));
   for (let i = 0; i < poly.length && timeLeft(deadline) > 1500; i += 100) {
-    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${poly.slice(i, i + 100).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline));
+    const { status, body } = await getJson(`${POLYMARKET}/markets?limit=100&${poly.slice(i, i + 100).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`, timeLeft(deadline), "live");
     if (isRefusal(status)) {
       refused.polymarket = true;
       break;
     }
+    if (status !== 200) continue;
+    const now = Date.now();
     for (const m of Array.isArray(body) ? (body as Array<Record<string, unknown>>) : []) {
-      if (!m || !openOnExchange("polymarket", m)) continue;
-      quotes[`polymarket|${String(m.id)}`] = quote(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice));
+      if (!m || m.id == null) continue;
+      const q = openOnExchange("polymarket", m) ? quote(unit(m.bestBid), unit(m.bestAsk), unit(m.lastTradePrice)) : null;
+      liveKept.set(`polymarket|${String(m.id)}`, { at: now, quote: q });
+      if (q) quotes[`polymarket|${String(m.id)}`] = q;
     }
     if (i + 100 < poly.length) await sleep(250);
   }
@@ -1116,7 +1185,41 @@ export async function watchGaps(sql: Sql, deadline = Date.now() + 40000): Promis
   // Two nudges arriving together must not both ask the exchanges.
   if (!(await claim(sql, "gaps-watch", 10))) return "gaps check already running";
   const gaps = await betGaps(sql, deadline);
+  await keepValue(sql, "bet-gaps-last", gaps);
   return gaps.liveChecked ? `gaps: ${gaps.log?.rows.length ?? 0} open` : `gaps not checked: ${gaps.liveNote || "no pairs"}`;
+}
+
+/** How long the gaps the regular check worked out answer a visitor who opens the gaps fold. */
+export const GAPS_KEPT_MS = 15 * 60_000;
+
+/**
+ * The gaps for the page: the regular check's own result (watchGaps, every twelve minutes or so) while it is under
+ * fifteen minutes old; past that one visitor's request (claimed) works it out live and the others get the kept copy.
+ * Opening the fold used to ask the exchanges up to about forty times for every visitor.
+ */
+export async function pageBetGaps(sql: Sql): Promise<BetGaps> {
+  return keptOrRun(sql, "bet-gaps-last", GAPS_KEPT_MS, (x): x is BetGaps => x != null && typeof x === "object" && Array.isArray((x as BetGaps).cross), () => betGaps(sql));
+}
+
+async function keepValue(sql: Sql, key: string, value: unknown): Promise<void> {
+  await sql.query(`insert into kv (key, value, at) values ($1, $2::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`, [key, JSON.stringify(value)]).catch(() => undefined);
+}
+
+/**
+ * A value kept in kv under `key` while it is younger than `maxAgeMs`; otherwise worked out by one caller (a claim on
+ * `key:run`) and kept, while any other caller is given the older copy. Only with no copy at all does a second caller
+ * work it out too. Never throws on the kv side.
+ */
+export async function keptOrRun<T>(sql: Sql, key: string, maxAgeMs: number, ok: (x: unknown) => x is T, run: () => Promise<T>): Promise<T> {
+  const [row] = (await sql.query(`select value, extract(epoch from (now() - at)) * 1000 as age from kv where key = $1`, [key]).catch(() => [])) as Array<{ value: unknown; age: unknown }>;
+  const kept = row ? parseKept(row.value, ok) : null;
+  const age = Number(row?.age);
+  if (kept && Number.isFinite(age) && age < maxAgeMs) return kept;
+  const mine = await claim(sql, `${key}:run`, Math.max(1, maxAgeMs / 60_000 / 2)).catch(() => true);
+  if (!mine && kept) return kept;
+  const value = await run();
+  await keepValue(sql, key, value);
+  return value;
 }
 
 export type RelatedGaps = {
@@ -1146,7 +1249,19 @@ const RELATED_FIELDS = 8;
  * (pure functions in mispriced.ts), then asked of the exchange again; only what still locks in money at the live
  * prices, after that exchange's own fee, is returned. Never throws: a refusal or a timeout returns the note.
  */
+/**
+ * Contradictions between related bets (see relatedGapsLive), served from the copy kept in kv for up to ten minutes so
+ * every visitor to the Bets tabs does not ask the exchanges again; past that, one caller (claimed) works it out live
+ * and the others are given the kept copy meanwhile.
+ */
 export async function relatedGaps(sql: Sql, venueIn?: string, deadline = Date.now() + 15000): Promise<RelatedGaps> {
+  const venue = venueIn === "kalshi" || venueIn === "polymarket" ? venueIn : "all";
+  return keptOrRun(sql, `related-gaps:${venue}`, RELATED_KEPT_MS, (x): x is RelatedGaps => x != null && typeof x === "object" && Array.isArray((x as RelatedGaps).rows), () => relatedGapsLive(sql, venueIn, deadline));
+}
+/** How long a worked-out set of related contradictions answers every visitor. */
+export const RELATED_KEPT_MS = 10 * 60_000;
+
+async function relatedGapsLive(sql: Sql, venueIn?: string, deadline = Date.now() + 15000): Promise<RelatedGaps> {
   const venue = venueIn === "kalshi" || venueIn === "polymarket" ? venueIn : null;
   const out: RelatedGaps = { rows: [], looked: { deadlineGroups: 0, thresholdGroups: 0, fields: 0 }, stored: 0, asked: 0, setAside: 0, incomplete: 0, liveAt: null, note: "" };
   try {

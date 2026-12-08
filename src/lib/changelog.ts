@@ -9,10 +9,52 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "Behind the scenes: the collector can now run in five lanes at once (built, switched off for now)",
+    changes: [
+      { kind: "feature", text: "The collector's 117 steps are split into five lanes (grading, stocks, feeds, bets and housekeeping), each its own server call with its own four and a half minutes, started together inside the same ten-minute database window. Grading goes first in every lane, so no grading step waits behind a download. No step's sources or rules changed. The lanes ship switched off: five lanes together would ask Yahoo from five places at once, so they wait for the shared quotes job, and the single collector runs as before." },
+      { kind: "feature", text: "For the first week every grading step stays on the single collector, and each run is replayed through the lane plan to check none would have been skipped. The single collector stays as the fallback: it runs everything again by itself if the lanes stop." },
+      { kind: "feature", text: "Health page (detail view): a jobs block shows each lane's last run, its time, the steps it skipped, whether a run is still under way or was stopped by the host, the shadow week's comparison and the outside hosts paused after a refusal." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Kalshi and Polymarket: gentler, steadier connections, and Polymarket results graded again",
+    changes: [
+      { kind: "fix", text: "Polymarket results: no settled Polymarket bet had been graded for days (3,918 waiting). The lookup asked Polymarket in a way that only ever returns markets still trading, so closed ones never came back. It now asks for both, and grading resumes." },
+      { kind: "fix", text: "Polymarket list: bets whose event dropped out of the 600 most traded stayed listed for up to two days after closing. Each refresh now asks Polymarket about up to 500 of them, a hundred per request, and takes off the ones it says have stopped trading." },
+      { kind: "data", text: "Every request to Kalshi and Polymarket now waits its turn in one shared queue per exchange, with a ceiling for each kind of request (list, grading, quotes for an open page, and the rest), far under each exchange's published limit. If an exchange turns a request away, only that host (for Polymarket, only that endpoint) is paused, for as long as the exchange asks, and the stored prices are shown with their age meanwhile." },
+      { kind: "fix", text: "Bets tabs: live quotes read for one visitor serve everyone for a minute, and the price-gaps fold and the related-bets check are served from the copy the regular check keeps (up to 15 and 10 minutes old), so opening a page no longer sends the exchanges dozens of requests." },
+      { kind: "data", text: "Health: the Kalshi and Polymarket section now counts the requests the site sent to each exchange in the last hour and day, by kind, with any refusals and the wait the exchange asked for." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Stock tabs: no blank page while loading, your last copy at once, CSV downloads, earnings dates and turnover",
+    changes: [
+      { kind: "fix", text: "Every page now paints at once with its title, the question it answers, the sections that are coming and what is being read, instead of a blank body while it loads (Explosive stocks & assets showed only the menu and breadcrumb for up to a second, longer on a slow phone). A link to a page (?tab=exploder) no longer draws Today first and then swaps." },
+      { kind: "fix", text: "Explosive stocks & assets: each part (coins and other assets, this week's list, the board, drivers, squeeze watch, breakout rules) loads under its own name, so the parts that are ready show at once instead of the whole page waiting for the slowest. Under $10, Options and Screener's lazy parts do the same." },
+      { kind: "feature", text: "Buying windows, Volume spikes, Model picks score, Explosive stocks & assets (this week's list and the board), Screener, Chart patterns and Top-ranked stocks show the copy this browser drew last time at once, marked \"Showing this browser's copy from … while the fresh read loads\", and swap in the fresh read when it lands. The copy stays in this browser, is dropped after a day, and nothing new is fetched for it." },
+      { kind: "feature", text: "Stock prices: a sector filter kept in the address (?sector=Technology), a Next earnings column from the site's catalyst store, a column header that stays on screen while you scroll, and a CSV download of the rows shown." },
+      { kind: "feature", text: "CSV downloads of what is shown on Volume spikes, the Explosive board, Model picks score and Top-ranked stocks. Volume spikes' filters (side, close, size, order) and the Explosive board's price band and sort are kept in the address, so a filtered list can be shared or reloaded." },
+      { kind: "feature", text: "Model picks score and Top-ranked stocks say this month's turnover: how many names are new on the list, and how many left." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "The Kraken coins tick on the Crypto board too, and college football reads again",
     changes: [
       { kind: "fix", text: "Crypto: the 16 coins only Kraken lists still showed \"Last print\" on the board after the last update, because the board left them out of the list it streams. The board now watches them, and a row says it is streaming only while Kraken's own feed is up." },
       { kind: "fix", text: "College football: the key was set but read as missing, because our key check refused the + and / characters such keys contain. It accepts them now, and a pasted \"Bearer \" in front is dropped." },
+    ],
+  },
+  {
+    date: "2026-12-08",
+    title: "Edge audit: what actually works after trading costs, and what to ignore",
+    changes: [
+      { kind: "model", text: "What works: a new \"What actually works after costs\" section. Every place the site suggests an advantage (board signals, Under $10, Explosive and squeeze scores, chart patterns, options flow, politicians' trades, likeliest winners on Kalshi and Polymarket, sports, weather, catalysts, the fund rule) is listed with its test's own verdict and what it showed after realistic trading costs, against the obvious comparison, in recent years and after allowing for the hundreds of checks the site has run. None has yet shown a real edge after costs; the ones that failed are listed so you know what to ignore." },
+      { kind: "model", text: "Today's board: a signal that passed its test but showed no edge after costs is no longer shown as a pick. Each one now says in one line what it showed after costs, and they sit in a folded \"Context, not picks\" section. They no longer raise \"on today's board\" alerts. Their registered verdicts are unchanged." },
+      { kind: "fix", text: "What works headline: the fund uptrend rule now says that its registered test could not tell its smaller falls apart from simply holding less stock, as well as that it earned less than always holding." },
+      { kind: "model", text: "Four new tests written down before any of their figures exist: whether the earnings-size score beats what options already charge for a report move; whether the four monthly buy rules and an Under $10 signal still hold once failed companies are included; whether resting buys at 91-99¢ on Kalshi pay when filled only by a trade through the price; and whether the squeeze score's stocks move more than options implied." },
     ],
   },
   {

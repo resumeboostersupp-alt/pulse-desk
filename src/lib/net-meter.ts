@@ -37,6 +37,8 @@ export class NetMeter {
   /** Everything this instance has counted since it started (never cleared by a flush), for the instance view. */
   readonly instance = new Map<string, Tally>();
   readonly quotas = new Map<string, ProviderQuota>();
+  /** The last refusal seen per host (status, challenge page or not, when): the lanes' host_state reads it (jobs/host-state.server.ts). */
+  readonly lastRefusal = new Map<string, { status: number | null; challenge: boolean; at: number }>();
   readonly startedAt: number;
   private readonly clock: () => number;
   constructor(clock: () => number = Date.now) {
@@ -58,6 +60,7 @@ export class NetMeter {
 
   /** A request that left the instance, with its answer's status (null: no answer, a timeout or network error). */
   noteRequest(host: string, status: number | null, challenge = false): void {
+    if (host && (challenge || (status != null && REFUSAL_STATUSES.has(status)))) this.lastRefusal.set(host, { status, challenge, at: this.clock() });
     this.bump(host, (t) => {
       t.requests++;
       if (challenge || (status != null && REFUSAL_STATUSES.has(status))) t.refusals++;

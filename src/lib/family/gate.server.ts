@@ -16,6 +16,7 @@ export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 /** Paths that skip the cookie because they authenticate themselves or serve nothing private. Listed in docs/family-access.md. */
 export const MACHINE_ROUTES = new Set([
   "/api/collect", // CRON_SECRET bearer, checked in the route (Vercel cron, GitHub "Watch" job)
+  "/api/jobs", // CRON_SECRET bearer, checked in the route (GitHub "Watch" job: the collector's five lanes)
   "/api/health/daily", // CRON_SECRET bearer, checked in the route (GitHub "Daily health" job)
   "/api/tick", // cron-job.org pinger: a nudge that runs the collector when due; answers only ran/ok
   "/api/mcp", // OAuth bearer tokens, checked in the route

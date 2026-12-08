@@ -67,12 +67,13 @@ const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function kalshi(path: string): Promise<unknown> {
   // Every request to Kalshi from this site takes its turn in one queue, and a refusal is not retried: the exchange
   // is left alone until the cooling-off time has passed.
-  const { hostTurn, noteRefusal, refusedSince, hostOf } = await import("@/lib/bets-guard");
+  // The pause after a refusal is what Kalshi asks for in Retry-After, else the cooling-off time (bets-guard).
+  const { hostTurn, noteRefused, pausedFor } = await import("@/lib/bets-guard");
   const url = `${KALSHI}${path}`;
-  if (refusedSince(hostOf(url)) != null) throw new Error("Kalshi is cooling off after a refusal");
+  if (pausedFor(url)) throw new Error("Kalshi is cooling off after a refusal");
   if (!(await hostTurn(url, 8000))) throw new Error("Kalshi queue is full");
   const res = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" }, signal: AbortSignal.timeout(15000) });
-  if (res.status === 429 || res.status === 403) noteRefusal(hostOf(url));
+  noteRefused(url, res.status, res.headers.get("retry-after"));
   if (!res.ok) throw new Error(`Kalshi ${res.status}`);
   return res.json();
 }
@@ -262,13 +263,12 @@ type PolyMarket = { groupItemTitle?: string; question?: string; outcomePrices?: 
 type PolyEvent = { id?: string; slug?: string; title?: string; volume24hr?: number; endDate?: string; markets?: PolyMarket[] };
 
 async function polyPolitics(): Promise<Field[]> {
-  const res = await fetch("https://gamma-api.polymarket.com/events?closed=false&tag_slug=politics&order=volume24hr&ascending=false&limit=40", {
-    headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; PulseDesk/1.0)" },
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!res.ok) throw new Error(`Polymarket ${res.status}`);
+  // Through the shared pacer: paced, paused after a refusal for as long as Polymarket asks, and counted.
+  const { getJson } = await import("@/lib/bets-guard");
+  const got = await getJson("https://gamma-api.polymarket.com/events?closed=false&tag_slug=politics&order=volume24hr&ascending=false&limit=40", { timeoutMs: 15000 });
+  if (got.status !== 200 || !Array.isArray(got.body)) throw new Error(`Polymarket ${got.status}`);
   const fields: Field[] = [];
-  for (const event of (await res.json()) as PolyEvent[]) {
+  for (const event of got.body as PolyEvent[]) {
     const outcomes: Outcome[] = [];
     for (const m of event.markets ?? []) {
       if (m.closed) continue;

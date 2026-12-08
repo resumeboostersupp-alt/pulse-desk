@@ -7,11 +7,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { migratedDb } from "./test-pglite.ts";
 import type { Sql } from "./db.ts";
-import { ALERTS_KEY, BOARD_KEY, STORE_KEYS, collectBoard, combinedStatus, loadAlertsFor, loadBoardToday, scoreCounts, type AlertStore, type BoardDeps, type BoardStore } from "./board.server.ts";
+import { ALERTS_KEY, BOARD_KEY, STORE_KEYS, collectBoard, computeBoard, combinedStatus, loadAlertsFor, loadBoardToday, scoreCounts, type AlertStore, type BoardDeps, type BoardStore } from "./board.server.ts";
 import { notifyAlerts, SENT_KEY } from "./alerts-notify.server.ts";
 import { noteState } from "./collector-budget.ts";
 import type { RegisterEntry } from "./test-ledger.ts";
 import type { VerdictRead } from "./board.ts";
+import type { EdgeRow, EdgeVerdict } from "./edge-ledger.ts";
 import * as breakoutServer from "./breakout-forward.server.ts";
 import * as sentimentServer from "./sentiment.server.ts";
 
@@ -44,7 +45,11 @@ const VERDICTS: Record<string, VerdictRead> = {
 
 const LISTED = Array.from({ length: 30 }, (_, i) => ({ s: `S${String(i).padStart(2, "0")}`, n: `Stock ${i}` })).concat([{ s: "BRK-B", n: "Berkshire B" }]);
 
-const deps: BoardDeps = { register: async () => REGISTER, verdict: async (id) => VERDICTS[id] ?? { registerId: id, verdict: "not yet run", said: null, parts: null }, listed: async () => LISTED };
+// Edge audit 2026-12-08: only a signal the edge ledger calls a real edge after costs raises a board alert. Here the
+// options, breakout, cheap and rule-sweep signals are made picks so their alerts can be checked; Kalshi is context.
+const edgeRow = (id: string, verdict: EdgeVerdict) => ({ id, boardIds: [id], verdict }) as unknown as EdgeRow;
+const EDGE_ROWS = [edgeRow("options-calls-top-fifth", "real edge after costs"), edgeRow("breakout-htf-stocks", "real edge after costs"), edgeRow("cheap-arm-a", "real edge after costs"), edgeRow("rule-sweep-buy", "real edge after costs"), edgeRow("kalshi-maker-dear", "no edge")];
+const deps: BoardDeps = { register: async () => REGISTER, verdict: async (id) => VERDICTS[id] ?? { registerId: id, verdict: "not yet run", said: null, parts: null }, listed: async () => LISTED, edge: async () => ({ rows: EDGE_ROWS }) };
 
 async function kvPut(sql: Sql, key: string, value: unknown): Promise<void> {
   await sql`insert into kv (key, value, at) values (${key}, ${JSON.stringify(value)}::jsonb, now()) on conflict (key) do update set value = excluded.value, at = excluded.at`;
@@ -147,6 +152,11 @@ test("the board step keeps only passed signals with today's lists, drops a forwa
   assert.deepEqual(syms("sentiment"), ["S20", "S21"]);
   assert.equal(alerts.sentimentBefore?.day, "2026-12-07");
   assert.ok(alerts.events.find((e) => e.symbol === "S01")!.id.startsWith("2026-11|board|"), "a monthly list's event is dated by its month, so it alerts once");
+
+  // A signal the edge ledger does not call a pick stays on the page but raises no alert.
+  const onlyContext = await computeBoard(sql, { now: NOW, deps: { ...deps, edge: async () => ({ rows: EDGE_ROWS.map((r) => ({ ...r, verdict: r.id === "breakout-htf-stocks" ? "real edge after costs" : "edge before costs only" }) as EdgeRow) }) } });
+  assert.equal(onlyContext.board.signals.length, 5, "context signals stay on the page");
+  assert.deepEqual([...new Set(onlyContext.alerts.events.filter((e) => e.kind === "board").map((e) => e.signalId))], ["breakout-htf-stocks"]);
 
   // The browser's read: only the watched symbols, plus the first of the rest.
   const view = await loadAlertsFor(sql, ["s13", "S05", "nope!"], 2);

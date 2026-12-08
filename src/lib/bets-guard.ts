@@ -2,6 +2,7 @@
 // and the kv cache. Kept apart from the database and the server so each rule can be tested on made-up answers:
 // a refusal, a timeout, an HTML error page, a changed shape, a price outside 0 to 1, a bid above the ask.
 import type { Bet } from "./bets.ts";
+import { count, countRefusal, forgetPacer, pauseKey, planOf, PLANS, retryAfterSec, takeTurn, type Share } from "./exchange-pacer.ts";
 
 // ------------------------------------------------------------------ requests
 
@@ -13,10 +14,11 @@ import type { Bet } from "./bets.ts";
 export const COOL_MS = 15 * 60000;
 
 /**
- * The least time between two requests to a host from this server, in milliseconds. Kalshi refuses bursts; every
- * request to it, from any part of the site, takes its turn in one queue. A host not named here is not paced.
+ * The least time between two requests to Kalshi from this server, in milliseconds: the shared pacer's spacing for the
+ * host (exchange-pacer.ts PLANS, 2.5 a second). Every request to an exchange, from any part of the site, takes its
+ * turn there; this figure and turnFor are kept for the older tests and callers.
  */
-export const PACE_MS: Record<string, number> = { "api.elections.kalshi.com": 400 };
+export const PACE_MS: Record<string, number> = { "api.elections.kalshi.com": 1000 / PLANS["api.elections.kalshi.com"].ratePerSec };
 /** An identical request to a paced host within this time is answered from the first one's answer, not sent again. */
 export const SAME_MS = 15000;
 const nextTurn = new Map<string, number>();
@@ -31,27 +33,22 @@ export function turnFor(host: string, now: number, turns: Map<string, number> = 
 }
 
 /**
- * Waits for this request's turn at its host. Returns false, without waiting, when the turn is further off than
- * `maxWaitMs`: the caller then carries on with what it has stored, and the queue is not lengthened.
+ * Waits for this request's turn at its host, in the shared per-exchange pacer (exchange-pacer.ts) under `share`.
+ * Returns false, without waiting, when the turn is further off than `maxWaitMs`: the caller then carries on with what
+ * it has stored, and the queue is not lengthened. Hosts with no plan go at once.
  */
-export async function hostTurn(url: string, maxWaitMs = 6000): Promise<boolean> {
-  const host = hostOf(url);
-  const gap = PACE_MS[host];
-  if (!gap) return true;
-  const now = Date.now();
-  const due = Math.max(now, nextTurn.get(host) ?? 0);
-  if (due - now > maxWaitMs) return false;
-  nextTurn.set(host, due + gap);
-  if (due > now) await new Promise((resolve) => setTimeout(resolve, due - now));
-  return true;
+export async function hostTurn(url: string, maxWaitMs = 6000, share: Share = "other"): Promise<boolean> {
+  return takeTurn(url, share, maxWaitMs);
 }
 /** For tests: forget the queue. */
 export function forgetTurns(): void {
   nextTurn.clear();
   sameAnswers.clear();
+  forgetPacer();
 }
 const sameAnswers = new Map<string, { at: number; got: Promise<Got> }>();
-const refusedAt = new Map<string, number>();
+/** Refusals by where they apply (a host, or for Polymarket one endpoint: see pauseKey): when, and until when. */
+const refusedAt = new Map<string, { at: number; until: number }>();
 
 export const hostOf = (url: string): string => {
   try {
@@ -60,29 +57,68 @@ export const hostOf = (url: string): string => {
     return "";
   }
 };
-/** Writes down that a host refused, so nothing here asks it again until the cooling-off time has passed. */
-export function noteRefusal(host: string, at = Date.now()): void {
-  if (host) refusedAt.set(host, Math.max(refusedAt.get(host) ?? 0, at));
+
+/** The least pause after a refusal that carried a Retry-After, whatever it asked. */
+export const MIN_PAUSE_MS = 30_000;
+/** How long a refusal pauses its host or endpoint: what the exchange asked (Retry-After, at least 30 s), else COOL_MS. Pure. */
+export const pauseFor = (retrySec: number | null | undefined): number => (typeof retrySec === "number" && retrySec > 0 ? Math.max(MIN_PAUSE_MS, retrySec * 1000) : COOL_MS);
+
+/**
+ * Writes down that a host (or a Polymarket endpoint, "gamma-api.polymarket.com/markets") refused, so nothing here
+ * asks it again until the pause has passed: what the exchange asked for in Retry-After, else the cooling-off time.
+ */
+export function noteRefusal(key: string, at = Date.now(), retrySec: number | null = null): void {
+  if (!key) return;
+  const until = at + pauseFor(retrySec);
+  const was = refusedAt.get(key);
+  // The newest refusal says how long to keep away; an older one is not let to stretch it.
+  if (!was || at >= was.at) refusedAt.set(key, { at, until });
 }
-/** When the host last refused, if that was within the cooling-off time; otherwise null. */
-export function refusedSince(host: string, now = Date.now()): number | null {
-  const at = refusedAt.get(host);
-  return at != null && now - at < COOL_MS && now >= at ? at : null;
+/** When the host (or endpoint) last refused, if it is still paused; otherwise null. */
+export function refusedSince(key: string, now = Date.now()): number | null {
+  const r = refusedAt.get(key);
+  return r != null && now < r.until && now >= r.at ? r.at : null;
 }
-/** Every refusal still cooling off, for writing to the database so other server instances keep away too. */
+/** Whether a request to this URL must wait: its host, or its own endpoint, refused and is still paused. */
+export function pausedFor(url: string, now = Date.now()): boolean {
+  const host = hostOf(url);
+  const key = pauseKey(url);
+  return refusedSince(host, now) != null || (key !== host && refusedSince(key, now) != null);
+}
+/** Every refusal still pausing, for writing to the database so other server instances keep away too. */
 export function refusalsNow(now = Date.now()): Record<string, number> {
-  return Object.fromEntries([...refusedAt.entries()].filter(([host]) => refusedSince(host, now) != null));
+  return Object.fromEntries([...refusedAt.entries()].filter(([key]) => refusedSince(key, now) != null).map(([key, r]) => [key, r.at]));
+}
+/** The same, with when each pause ends. */
+export function pausesNow(now = Date.now()): Record<string, { at: number; until: number }> {
+  return Object.fromEntries([...refusedAt.entries()].filter(([key]) => refusedSince(key, now) != null));
 }
 /** The exchanges' hosts (Kalshi and Polymarket, any subdomain). */
 export const EXCHANGE_HOST = /(^|\.)(kalshi|polymarket)\.com$/i;
+/** The host part of a pause key ("gamma-api.polymarket.com/markets" -> "gamma-api.polymarket.com"). */
+export const keyHost = (key: string): string => key.split("/")[0];
 /**
  * The refusals worth writing to "exchange-refusals": the exchanges' own hosts only. The in-memory list (bets-guard) also
  * holds every other host a reader on this server was refused by (the connection check's probes, sportsbook lines);
  * writing those here made the source watch read, say, AAA's daily 403 as the Kalshi and Polymarket readers stopping
  * themselves (the recurring alarm of 2026-12-06 to 12-08; Kalshi itself last refused on 2026-12-02). Pure.
  */
-export function exchangeRefusals(all: Record<string, number>): Record<string, number> {
-  return Object.fromEntries(Object.entries(all).filter(([host]) => EXCHANGE_HOST.test(host)));
+export function exchangeRefusals<T>(all: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(all).filter(([key]) => EXCHANGE_HOST.test(keyHost(key))));
+}
+/** A kept refusal: a time (the old form, paused COOL_MS) or { at, until }. null when it is neither. Pure. */
+export function keptPause(value: unknown): { at: number; until: number } | null {
+  if (typeof value === "number" && Number.isFinite(value)) return { at: value, until: value + COOL_MS };
+  if (value && typeof value === "object" && typeof (value as { at?: unknown }).at === "number" && typeof (value as { until?: unknown }).until === "number") {
+    const { at, until } = value as { at: number; until: number };
+    return Number.isFinite(at) && Number.isFinite(until) && until >= at ? { at, until: Math.min(until, at + 6 * 3600_000) } : null;
+  }
+  return null;
+}
+/** Takes in a refusal another server instance wrote down. */
+export function notePause(key: string, pause: { at: number; until: number }): void {
+  const was = refusedAt.get(key);
+  if (!was || pause.until > was.until) refusedAt.set(key, pause);
 }
 
 /** For tests: forget every refusal. */
@@ -92,17 +128,19 @@ export function forgetRefusals(): void {
 
 export type Got = { status: number; body: unknown; /** True when the request was not sent because the host refused recently. */ skipped?: boolean };
 
+type Init = { timeoutMs?: number; method?: string; headers?: Record<string, string>; body?: string; /** Which share of the exchange's pace this request draws on (exchange-pacer.ts). */ share?: Share };
+
 /**
  * One JSON request that never throws. A refusal is written down and answered as a refusal without asking again
- * while it cools off; a timeout or dropped connection comes back as status 0; an answer that is not JSON (an HTML
+ * while it is paused; a timeout or dropped connection comes back as status 0; an answer that is not JSON (an HTML
  * error page, an empty body) comes back with its status and no body. An unread error body is cancelled so the
- * connection is not left open.
+ * connection is not left open. Requests to the exchanges take their turn in the shared pacer.
  */
-export async function getJson(url: string, init: { timeoutMs?: number; method?: string; headers?: Record<string, string>; body?: string } = {}): Promise<Got> {
-  const host = hostOf(url);
-  if (refusedSince(host) != null) return { status: 429, body: null, skipped: true };
+export async function getJson(url: string, init: Init = {}): Promise<Got> {
+  if (pausedFor(url)) return { status: 429, body: null, skipped: true };
   const ms = Math.max(500, Math.min(15000, Math.floor(init.timeoutMs ?? 15000)));
-  if (PACE_MS[host] && (init.method ?? "GET") === "GET") {
+  const paced = planOf(hostOf(url)) != null;
+  if (PACE_MS[hostOf(url)] && (init.method ?? "GET") === "GET") {
     // The same question asked twice within a few seconds (two visitors opening one page) is sent once.
     const kept = sameAnswers.get(url);
     if (kept && Date.now() - kept.at < SAME_MS) return kept.got;
@@ -111,21 +149,35 @@ export async function getJson(url: string, init: { timeoutMs?: number; method?: 
     if (sameAnswers.size > 400) for (const [k, v] of sameAnswers) if (Date.now() - v.at >= SAME_MS) sameAnswers.delete(k);
     return got;
   }
+  if (paced) return sendPaced(url, init, ms);
   return send(url, init, ms);
 }
 
-async function sendPaced(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }, ms: number): Promise<Got> {
+async function sendPaced(url: string, init: Init, ms: number): Promise<Got> {
   // A request whose turn is further off than half its own time limit is not sent: the caller uses stored figures.
-  if (!(await hostTurn(url, Math.max(1000, ms / 2)))) return { status: 0, body: null, skipped: true };
-  if (refusedSince(hostOf(url)) != null) return { status: 429, body: null, skipped: true };
+  if (!(await hostTurn(url, Math.max(1000, ms / 2), init.share ?? "other"))) return { status: 0, body: null, skipped: true };
+  if (pausedFor(url)) return { status: 429, body: null, skipped: true };
   return send(url, init, ms);
 }
 
-async function send(url: string, init: { method?: string; headers?: Record<string, string>; body?: string }, ms: number): Promise<Got> {
+/** Writes down a refusal from a response: where it applies, the wait asked for, and the count. */
+export function noteRefused(url: string, status: number, retryAfter: string | null, share: Share = "other", now = Date.now()): void {
+  if (!isRefusal(status)) return;
+  const key = pauseKey(url) || hostOf(url);
+  const sec = retryAfterSec(retryAfter, now);
+  noteRefusal(key, now, sec);
+  count(hostOf(url), share, "refused", now);
+  countRefusal(key, sec, now);
+}
+
+async function send(url: string, init: Init, ms: number): Promise<Got> {
   const host = hostOf(url);
   try {
     const res = await fetch(url, { method: init.method, body: init.body, headers: { Accept: "application/json", "User-Agent": "PulseDesk/1.0", ...(init.headers ?? {}) }, signal: AbortSignal.timeout(ms) });
-    if (res.status === 429 || res.status === 403) noteRefusal(host);
+    if (isRefusal(res.status)) {
+      if (planOf(host)) noteRefused(url, res.status, res.headers.get("retry-after"), init.share ?? "other");
+      else noteRefusal(host);
+    }
     if (!res.ok) {
       await res.body?.cancel().catch(() => undefined);
       return { status: res.status, body: null };
@@ -403,8 +455,8 @@ export function readKalshiMarkets(asked: string[], markets: unknown, into: Marke
 }
 
 /**
- * Reads one Polymarket `/markets?id=…` reply into `into`. Ask WITHOUT `closed=true`: a market still trading must come
- * back as "open", not be left out (audit C1). Only returned markets whose id was asked are read.
+ * Reads one Polymarket `/markets?id=…` reply into `into`. Ask with `closed=any` (polymarketGradeUrl), never `closed=true`
+ * or no `closed` at all: a market still trading must come back as "open" and a closed one must come back too (audit C1). Only returned markets whose id was asked are read.
  */
 export function readPolymarketMarkets(asked: string[], body: unknown, into: MarketsRead = emptyRead()): MarketsRead {
   const wanted = new Set(asked.map(String));
@@ -421,6 +473,38 @@ export function readPolymarketMarkets(asked: string[], body: unknown, into: Mark
     if (close) into.closes.set(key, close);
   }
   return into;
+}
+
+/**
+ * The Gamma request that grades Polymarket markets by id. `closed=any` is required: Gamma's /markets returns only open
+ * markets when `closed` is omitted ("Omitted or false returns open markets"; `any` includes both states when an id
+ * filter is given, at most 100 ids: https://docs.polymarket.com/api-reference/markets/list-markets). Without it every
+ * closed market was left out of the reply, so none was graded (Polymarket: 0 graded a day, 3,918 waiting, 2026-12-08).
+ * Open markets still come back, as "open" (audit C1).
+ */
+export function polymarketGradeUrl(ids: string[]): string {
+  return `https://gamma-api.polymarket.com/markets?closed=any&limit=100&${ids.slice(0, 100).map((id) => `id=${encodeURIComponent(id)}`).join("&")}`;
+}
+
+/**
+ * Of the stored Polymarket bets asked about, which the exchange says are no longer trading (closed, or not active)
+ * and so may be taken off the list, and which it says are still open. A bet left out of the reply is neither: it
+ * stays until the two-day rule takes it off. Pure.
+ */
+export function staleListedIds(asked: string[], body: unknown): { gone: string[]; open: string[] } {
+  const wanted = new Set(asked.map(String));
+  const gone: string[] = [];
+  const open: string[] = [];
+  for (const m of Array.isArray(body) ? body : []) {
+    if (!m || typeof m !== "object") continue;
+    const raw = (m as { id?: unknown }).id;
+    const id = raw == null ? "" : String(raw);
+    if (!id || !wanted.has(id)) continue;
+    wanted.delete(id);
+    if (openOnExchange("polymarket", m as Record<string, unknown>)) open.push(id);
+    else gone.push(id);
+  }
+  return { gone, open };
 }
 
 /** Whether a bet whose real closing time is `closesAt` is past the void ceiling at `now`. An unknown time never is. */

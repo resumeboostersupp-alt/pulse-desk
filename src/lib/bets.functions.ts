@@ -54,8 +54,9 @@ export const loadBetRecord = createServerFn({ method: "POST" })
 export const loadBetGaps = createServerFn({ method: "POST" }).handler(async (): Promise<BetGaps | null> => {
   try {
     const { getSql } = await import("@/lib/db");
-    const { betGaps } = await import("@/lib/bets.server");
-    return await betGaps(await getSql());
+    // The regular check's kept result when it is recent: opening the fold no longer asks the exchanges per visitor.
+    const { pageBetGaps } = await import("@/lib/bets.server");
+    return await pageBetGaps(await getSql());
   } catch {
     return null;
   }
@@ -80,7 +81,10 @@ export const loadLiveQuotes = createServerFn({ method: "POST" })
       const { liveQuotes, loadRefusals } = await import("@/lib/bets.server");
       // Refusals other server instances saw, so an exchange that refused is not asked again from here either.
       await import("@/lib/db").then(async ({ getSql }) => loadRefusals(await getSql())).catch(() => undefined);
-      return await liveQuotes({ kalshi: Array.isArray(data.kalshi) ? data.kalshi : [], polymarket: Array.isArray(data.polymarket) ? data.polymarket : [] });
+      const got = await liveQuotes({ kalshi: Array.isArray(data.kalshi) ? data.kalshi : [], polymarket: Array.isArray(data.polymarket) ? data.polymarket : [] });
+      // This server's request counts, for the health page (at most once a minute).
+      await Promise.all([import("@/lib/db"), import("@/lib/exchange-pacer")]).then(async ([{ getSql }, { flushCounts }]) => flushCounts(await getSql())).catch(() => undefined);
+      return got;
     } catch {
       return null;
     }

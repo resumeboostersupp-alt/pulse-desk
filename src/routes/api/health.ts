@@ -95,7 +95,11 @@ export const Route = createFileRoute("/api/health")({
           // The request tally per outside host and a quota line per keyed source (net-tally.server.ts, apiaudit
           // 2026-12-08), detail only, never part of "ok": a key past 80% of its limit is a watch.
           const network = detail ? await (await import("@/lib/net-tally.server")).networkBlock(sql).catch(() => null) : undefined;
-          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}) };
+          // The collector's lanes (backend plan phase 1, jobs/jobs-health.ts): each lane's last run, its week, skipped
+          // steps, lease state, the shadow week's grading comparison and host_state's paused hosts. Detail only, amber at
+          // worst, never part of "ok".
+          const jobs = detail ? await (await import("@/lib/jobs/jobs-health.server")).jobsBlock(sql).catch(() => null) : undefined;
+          const body = { ok, checks: health.checks, bets: { level: worst(findings), exchanges, findings, ...(detail ? { picture } : {}) }, quality, ...(database ? { database } : {}), ...(feeds ? { feeds } : {}), ...(network ? { network } : {}), ...(jobs ? { jobs } : {}) };
           return Response.json(body, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
         } catch {
           return Response.json({ ok: false, checks: [{ id: "database", ok: false, text: "The database did not answer." }] }, { status: 503, headers: { "cache-control": "no-store" } });

@@ -7,6 +7,10 @@ import { CoinRowExtras } from "@/components/coin-desk";
 import { CoinDriverStrip } from "@/components/coin-drivers";
 import { CatalystChip, EarningsWindowChip } from "@/components/catalysts";
 import { useServerFn } from "@tanstack/react-start";
+import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
+import { useUrlState } from "@/components/ui/use-url-state";
+import { CsvButton } from "@/components/ui/csv-button";
+import { Skeleton } from "@/components/ui/states";
 import { loadExplosiveBoardView, type ExplosiveBoardLoad } from "@/lib/explosive-board.functions";
 import type { BoardLoad, ExplosiveBoard as Board } from "@/lib/explosive-board.server";
 import { readSavedExplosive } from "@/lib/saved-explosive";
@@ -55,11 +59,12 @@ const SORTS: Array<[SortKey, string, string]> = [
   ["growth", "Revenue growth", "Latest quarter's revenue against the same quarter a year before, highest first."],
 ];
 
-function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: string | null; loading: boolean } {
+function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: string | null; loading: boolean; copyAt: number | null } {
   const fetchBoard = useServerFn(loadExplosiveBoardView);
-  const [state, setState] = useState<{ load: BoardLoad | null; savedAt: string | null; problem: string | null; loading: boolean }>({ load: null, savedAt: null, problem: null, loading: true });
-  useEffect(() => {
-    let live = true;
+  type Got = { load: BoardLoad | null; savedAt: string | null; problem: string | null };
+  // Stocks round 5: this browser's last copy of the board shows at once (marked with its time) while the fresh read
+  // is out; the site's saved snapshot stays the fallback when the database does not answer.
+  const r = useStoredRead<Got>("explosive-board", (): Promise<Got> =>
     fetchBoard()
       .then(async (r: ExplosiveBoardLoad) => {
         if (r.load?.board?.rows?.length) return { load: r.load, savedAt: null, problem: null };
@@ -70,23 +75,19 @@ function useBoard(): { load: BoardLoad | null; savedAt: string | null; problem: 
       .catch(async () => {
         const saved = await readSavedExplosive();
         return saved ? { load: { board: saved.board, tally: saved.tally, at: saved.at }, savedAt: saved.savedAt, problem: "The database did not answer." } : { load: null, savedAt: null, problem: "The database did not answer." };
-      })
-      .then((s) => live && setState({ ...s, loading: false }));
-    return () => {
-      live = false;
-    };
-  }, [fetchBoard]);
-  return state;
+      }), (got) => !!got.load?.board?.rows?.length && !got.savedAt && !got.problem);
+  return { load: r.value?.load ?? null, savedAt: r.value?.savedAt ?? null, problem: r.value?.problem ?? null, loading: r.loading && !r.value, copyAt: r.copyAt };
 }
 
 /** Rows drawn at first, and added per "show more". */
 export const PAGE = 150;
 
 export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
-  const { load, savedAt, problem, loading } = useBoard();
-  const [band, setBand] = useState<Band | "all">("all");
+  const { load, savedAt, problem, loading, copyAt } = useBoard();
+  // Stocks round 5: band and sort kept in the address (?band=under10&sort=move), so a filtered board can be shared.
+  const [band, setBand] = useUrlState<Band | "all">("band", ["all", ...BANDS], "all");
   const [sector, setSector] = useState<string>("all");
-  const [sort, setSort] = useState<SortKey>("lined");
+  const [sort, setSort] = useUrlState<SortKey>("sort", ["lined", "tested", "move", "growth"], "lined");
   const [onlyLined, setOnlyLined] = useState(false);
   // The board can hold thousands of rows; drawing them all at once made the tab take 10 s or more to appear.
   // The table shows the first PAGE rows of the current sort and filters, with buttons for more.
@@ -107,13 +108,15 @@ export function ExplosiveBoard({ onOpen }: { onOpen?: Open }) {
         </PanelHeader>
         <div className="px-4 py-3 sm:px-5">
           {loading ? (
-            <p className="text-sm text-muted">Loading the board…</p>
+            <Skeleton rows={8} label="Loading the board" />
           ) : !board ? (
             <p className="text-sm text-muted">No board has been built yet{problem ? ` (${problem})` : ""}. It is built after each session's close.</p>
           ) : (
             <>
               {savedAt && <p className="mb-2 text-xs text-muted">{savedLabel(savedAt)}: the database did not answer.</p>}
+              <div className="mb-2"><CopyNote at={copyAt} /></div>
               <Filters board={board} band={band} setBand={setBand} sector={sector} setSector={setSector} sort={sort} setSort={setSort} onlyLined={onlyLined} setOnlyLined={setOnlyLined} />
+              <div className="mt-2"><CsvButton name={`explosive-board-${board.day ?? "session"}`} header={["symbol", "name", "sector", "market_value_usd", "price", "day_move", "gap", "relative_volume", "from_52w_high", "move_20d", "days_to_cover", "earnings", "parts_lined_up", "tested_signals"]} rows={rows.map((r) => [r.s, r.n, r.sec, r.cap, r.price, r.chg, r.gap, r.rvol, r.fromHigh, r.ret20, r.dtc, r.earnings ? `${r.earnings.date} ${r.earnings.when}` : "", r.parts, r.tested.join(" ")])} /></div>
               <p className="mt-2 text-xs text-muted">
                 {rows.length.toLocaleString("en-US")} of {board.rows.length.toLocaleString("en-US")} rows · {board.universe.eligible.toLocaleString("en-US")} eligible stocks ({BANDS.map((b) => `${BAND_WORDS[b]} ${board.universe.byBand[b].toLocaleString("en-US")}`).join(", ")}) · {board.universe.charted} of {board.universe.shortlist} shortlisted charts read · built {short(board.builtAt)} New York time
               </p>

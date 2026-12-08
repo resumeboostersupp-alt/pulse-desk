@@ -27,15 +27,47 @@ async function flushTally(): Promise<void> {
   }
 }
 
+/**
+ * With the collector's lanes on (backend plan phase 1, src/lib/jobs/run-lane.server.ts), a nudge runs the grade lane's
+ * share only; the GitHub Watch calls the five lanes itself (/api/jobs?lane=…) right after its own nudge, which it sends
+ * as /api/tick?then=lanes.
+ *  - Shadow week (jobs-mode grading = "collector", the default): the nudge runs the single collector's grading steps
+ *    alone, every grading step, in the collector's own order, and replays them through the lane plan (shadow:grading).
+ *  - grading = "lanes": a nudge runs the grade lane (once a window); the Watch's own nudge does nothing, the lanes run.
+ *  - Lanes off, or no lane has run in the last 65 minutes (the Watch has stopped): the single collector and the
+ *    exchanges' run take the whole nudge, exactly as before phase 1. That is the fallback.
+ */
+async function laneNudge(request: Request, started: number, source: string): Promise<Response | null> {
+  const thenLanes = new URL(request.url).searchParams.get("then") === "lanes";
+  const [{ getSql }, jobs] = await Promise.all([import("@/lib/db"), import("@/lib/jobs/run-lane.server")]);
+  const sql = await getSql();
+  const mode = await jobs.readJobsMode(sql);
+  if (!mode.lanes) return null;
+  if (!thenLanes && !(await jobs.lanesAlive(sql).catch(() => false))) return null;
+  if (mode.grading === "collector") {
+    const [{ runIfDue }, { isGradingStep }] = await Promise.all([import("@/lib/ledger.server"), import("@/lib/collector-budget")]);
+    // The grading steps alone keep the whole nudge (no exchanges' reserve: the bets lane runs the exchanges).
+    const result = await runIfDue(`${source}, grading only (lanes run the rest)`, 25, started, { only: isGradingStep, reserveMs: 0 });
+    const shadow = result.report?.steps ? await jobs.recordShadowGrading(sql, result.report.steps, started) : null;
+    await flushTally();
+    return Response.json({ ran: result.ran, ok: result.report?.ok ?? null, lanes: true, grading: "collector", shadow });
+  }
+  if (thenLanes) return Response.json({ ran: false, ok: null, lanes: true, note: "the Watch runs the lanes next" });
+  const lane = await jobs.runLane("grade", { source, started });
+  return Response.json({ ran: lane.ran, ok: lane.ok, lanes: true, note: lane.note ?? null });
+}
+
 async function nudge(request: Request) {
   const started = Date.now();
   if (!tickWindowOpen(new Date(started))) return Response.json({ ran: false, ok: null, waiting: "outside the tick window" });
   try {
-    const { runIfDue, runBets, BETS_RUN_MS } = await import("@/lib/ledger.server");
-    const { TICK_MS } = await import("@/lib/function-limits");
     // A browser sends its own name; a timed pinger sends its service's.
     const agent = request.headers.get("user-agent") ?? "";
-    const source = /cron-job/i.test(agent) ? "pinger" : /Mozilla/i.test(agent) ? "open page" : "other caller";
+    const source = /cron-job/i.test(agent) ? "pinger" : /Mozilla/i.test(agent) ? "open page" : /github-actions/i.test(agent) ? "watch" : "other caller";
+    const laned = await laneNudge(request, started, source).catch(() => null);
+    if (laned) return laned;
+    const { runIfDue, runBets, BETS_RUN_MS } = await import("@/lib/ledger.server");
+    const { TICK_MS } = await import("@/lib/function-limits");
     // The collector keeps to its share of this nudge, counted from when the nudge began (audit C1).
     const result = await runIfDue(source, 25, started);
     // The exchange lists ride on the same nudge. They refresh themselves only when half an hour old, and used to

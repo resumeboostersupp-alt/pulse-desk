@@ -5,6 +5,8 @@
 // Nothing here asks an exchange or the database: every rule can be tested on a made-up picture.
 import { BETS_LIMIT_MIN } from "./health.ts";
 
+import type { ExchangeRequests } from "./exchange-pacer.ts";
+
 export type Venue = "kalshi" | "polymarket";
 export const VENUES: readonly Venue[] = ["kalshi", "polymarket"];
 export const VENUE_NAME: Record<Venue, string> = { kalshi: "Kalshi", polymarket: "Polymarket" };
@@ -87,6 +89,12 @@ export type BetsPicture = {
   /** The bets step's own notes, newest first, when the collector keeps them (kv 'bets-notes'); notesKept is false when it does not. */
   notes: CollectorNote[];
   notesKept: boolean;
+  /**
+   * Requests this site sent to each exchange in the last hour and day, by pacer share (lists, grading, live, trades,
+   * other), refusals and the last Retry-After, added up from every server process's counts (exchange-pacer.ts).
+   * Absent when no process has written counts yet.
+   */
+  requests?: Record<Venue, ExchangeRequests> | null;
 };
 
 export type Level = "ok" | "watch" | "broken";

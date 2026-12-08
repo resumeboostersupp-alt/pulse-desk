@@ -1,14 +1,17 @@
 name: Watch
 
-# Asks the live site whether it is collecting as it should. An outside pinger
-# now nudges the collector every fifteen minutes, so this job no longer does
-# the collecting: it is the alarm. It also asks the site to refresh its list of
-# prediction-market bets, which is too slow for the quarter-hourly pass. If the site says it is unhealthy, the job
-# first runs the collector itself, then asks again, and fails if that did not
-# cure it. GitHub emails the repository's owner when a scheduled job fails.
+# Asks the live site whether it is collecting as it should, and drives the collector's five lanes (backend plan
+# 2026-12-08, phase 1: src/lib/jobs/). Each run: one nudge (/api/tick?then=lanes; in the shadow week it runs the
+# grading steps on the single collector, otherwise it returns at once), then the five lanes at once
+# (/api/jobs?lane=grade|stocks|feeds|bets|house), each its own server call with its own 270 s, all inside the
+# database's ten-minute window. The bets lane runs the exchanges' lists, grading and gap check, which this job used to
+# ask for separately. If the site says it is unhealthy, the job runs the single collector itself (/api/collect, the
+# fallback), asks again, and fails if that did not cure it. GitHub emails the repository's owner when a scheduled job
+# fails. With the lanes switched off (/api/jobs?mode=lanes-off) the nudge runs the single collector as before and the
+# lane calls return at once.
 #
-# Twice an hour is the budget: a private repo gets 2,000 free minutes a month
-# and each run is billed as one.
+# Twice an hour is the budget: a private repo gets 2,000 free minutes a month. The lanes run in parallel, so a run
+# lasts about as long as its slowest lane (up to five minutes) rather than five times that (owner decision D10).
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -21,21 +24,25 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 16
     steps:
-      - name: Refresh the prediction-market list if it is four hours old
+      - name: Nudge the collector inside its tick window
+        # /api/tick touches the database only in the first ten minutes of each half hour (2026-12-05); this job runs
+        # at :07 and :37. In the shadow week it runs every grading step on the single collector before the lanes start.
+        run: |
+          curl -sS --max-time 280 -A "github-actions-watch" "https://pulse-desk-kappa-two.vercel.app/api/tick?then=lanes" || true
+          echo
+      - name: Run the five collector lanes at once
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -sS --max-time 120 -H "Authorization: Bearer $CRON_SECRET" \
-            "https://pulse-desk-kappa-two.vercel.app/api/collect?only=bets" || true
-          echo
-      - name: Nudge the collector inside its tick window
-        # /api/tick touches the database only in the first ten minutes of each half hour (2026-12-05); this job runs
-        # at :07 and :37, so the collector stays on time whatever the outside pinger's schedule.
-        run: |
-          curl -sS --max-time 120 -A "github-actions-watch" https://pulse-desk-kappa-two.vercel.app/api/tick || true
-          echo
+          for lane in grade stocks feeds bets house; do
+            ( curl -sS -o "lane-$lane.json" -w "$lane %{http_code}\n" --max-time 300 -A "github-actions-watch" \
+                -H "Authorization: Bearer $CRON_SECRET" \
+                "https://pulse-desk-kappa-two.vercel.app/api/jobs?lane=$lane" || echo "$lane no answer" ) &
+          done
+          wait
+          for lane in grade stocks feeds bets house; do head -c 600 "lane-$lane.json" 2>/dev/null; echo; done
       - name: Keep the record of which data sources are answering current
         run: |
           curl -sS -o /dev/null --max-time 150 "https://pulse-desk-kappa-two.vercel.app/api/sources?quiet=1" || true

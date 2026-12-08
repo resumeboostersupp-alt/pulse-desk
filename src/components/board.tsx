@@ -10,6 +10,8 @@ import { AfterHoursChip, useAfterHoursMap } from "@/components/after-hours";
 import { useServerFn } from "@tanstack/react-start";
 import { loadAlertsView, loadBoardView, type AlertsView, type BoardLoad, type BoardSignal, type ForwardRecord, type ScoreRow } from "@/lib/board.functions";
 import { BOARD_LINE, MISSING, watchedFirst } from "@/lib/board";
+import { edgeLedger } from "@/lib/edge-ledger-results";
+import { EDGE_WORD, edgeForSignal, splitByEdge, type EdgeRow } from "@/lib/edge-ledger";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { PageHeader } from "@/components/ui/page-header";
 import { Fold } from "@/components/ui/fold";
@@ -25,6 +27,22 @@ const when = (iso: string | null | undefined) => {
 };
 const STATUS_TONE: Record<string, PillTone> = { running: "accent", passed: "up", failed: "down", void: "muted", "too few to tell": "muted", "not started": "muted" };
 const KIND_OF: Record<string, WatchKind> = { stock: "equity", future: "futures", coin: "crypto" };
+const EDGE_TONE: Record<string, PillTone> = { "real edge after costs": "up", "edge before costs only": "muted", "no edge": "down", "not yet testable": "muted" };
+
+/** Edge audit 2026-12-08: the signal's tested status and its after-cost result in one plain line. */
+function EdgeLine({ edge }: { edge: EdgeRow | null }) {
+  if (!edge) return null;
+  return (
+    <p className="mt-1 text-xs text-muted">
+      <span className="mr-2">
+        <Pill tone={EDGE_TONE[edge.verdict] ?? "muted"} dot>
+          After costs: {EDGE_WORD[edge.verdict]}
+        </Pill>
+      </span>
+      {edge.line}
+    </p>
+  );
+}
 
 export function useBoard(): BoardLoad | null | undefined {
   const fetchBoard = useServerFn(loadBoardView);
@@ -98,6 +116,7 @@ function SignalCard({ s, onOpen }: { s: BoardSignal; onOpen?: (symbol: string, n
     <Panel>
       <PanelHeader eyebrow={s.lists} title={s.name} aside={<Pill tone="up" dot>{s.verdictWord}</Pill>}>
         {s.passedLine}
+        <EdgeLine edge={edgeForSignal(edgeLedger, s.id)} />
       </PanelHeader>
       <div className="px-4 py-3 sm:px-5">
         <p className="text-xs uppercase tracking-wider text-muted">
@@ -290,9 +309,32 @@ export function BoardTab({ onOpen }: { onOpen?: (symbol: string, name: string | 
         <p className="mt-1 text-xs">{board ? `Worked out ${when(board.at)}.` : load === undefined ? "Loading…" : load?.unavailable ? `Not available: ${load.unavailable}` : "The board has not been worked out yet."}</p>
       </PageHeader>
       {board && !board.signals.length && <p className="text-sm text-muted">No signal is on the board today.</p>}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {board?.signals.map((s) => <SignalCard key={s.id} s={s} onOpen={onOpen} />)}
-      </div>
+      {board && board.signals.length > 0 && (() => {
+        // Edge audit 2026-12-08: only a signal with a real edge after realistic costs is shown as a pick; the others
+        // passed their registered test but showed no after-cost edge, so they sit below as context, folded.
+        const { picks, context } = splitByEdge(board.signals, edgeLedger);
+        return (
+          <>
+            {picks.length ? (
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                {picks.map((s) => <SignalCard key={s.id} s={s} onOpen={onOpen} />)}
+              </div>
+            ) : (
+              <p className="text-sm text-muted">No signal on the board has shown an edge after realistic trading costs yet, so none is shown as a pick. The {context.length} that passed a test are below as context, each with what it showed after costs.</p>
+            )}
+            {context.length > 0 && (
+              <Panel>
+                <Fold summary={`Context, not picks: ${context.length} signal${context.length === 1 ? "" : "s"} that passed a test but showed no edge after costs`} hint="what each names today and why it is not a pick">
+                  <p className="text-xs text-muted">Each passed its registered test, and that verdict stands. The edge ledger (research/edge-ledger-2026-12-08.md) then asked what a trader would: does the gap survive realistic costs, the whole register's multiple testing, the obvious baseline and recent years? These did not, or cannot yet be told.</p>
+                  <div className="mt-3 grid grid-cols-1 gap-4 xl:grid-cols-2">
+                    {context.map((s) => <SignalCard key={s.id} s={s} onOpen={onOpen} />)}
+                  </div>
+                </Fold>
+              </Panel>
+            )}
+          </>
+        );
+      })()}
       {board && board.dropped.length > 0 && (
         <Panel>
           <Fold summary={`${board.dropped.length} signal${board.dropped.length === 1 ? "" : "s"} taken off the board`}>

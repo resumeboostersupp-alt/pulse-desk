@@ -1,6 +1,9 @@
 import { Fold } from "@/components/ui/fold";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { useEffect, useRef, useState } from "react";
+import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
+import { useUrlState } from "@/components/ui/use-url-state";
+import { CsvButton } from "@/components/ui/csv-button";
 import { useServerFn } from "@tanstack/react-start";
 import { loadCompanyNews, type CompanyNews } from "@/lib/market.functions";
 import { SPIKE_KINDS, SPIKE_MOVE, SPIKE_VOLUME } from "@/lib/volume";
@@ -124,24 +127,18 @@ function SpikeCard({ item, onOpen, studyFloor, follow }: { item: SpikeItem; onOp
 
 export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name: string }) => void }) {
   const fetchSpikes = useServerFn(loadSpikes);
-  const [result, setResult] = useState<SpikesResult | null>(null);
+  // Stocks round 5: the last list drawn in this browser shows at once, marked with its time, until the fresh one lands.
+  const stored = useStoredRead<SpikesResult>("spikes", () => fetchSpikes().catch((): SpikesResult => ({ day: null, checked: 0, rows: [], unavailable: "The list did not load." })), (got) => !!got.day && !got.unavailable);
+  const result = stored.value;
   const [more, setMore] = useState(false);
   const [allPrevious, setAllPrevious] = useState(false);
   const follow = useSpikeFollow();
-  useEffect(() => {
-    let alive = true;
-    fetchSpikes()
-      .then((got) => alive && setResult(got))
-      .catch(() => alive && setResult({ day: null, checked: 0, rows: [], unavailable: "The list did not load." }));
-    return () => {
-      alive = false;
-    };
-  }, [fetchSpikes]);
   // Filters and sort for the list (display only; the stored list is not changed).
-  const [side, setSide] = useState<"all" | "up" | "down">("all");
-  const [close, setClose] = useState<"all" | "strong" | "faded">("all");
-  const [band, setBand] = useState<"all" | "large" | "mid" | "small">("all");
-  const [order, setOrder] = useState<"volume" | "move" | "size">("volume");
+  // Kept in the address (stocks round 5): ?side=up&close=strong&band=large&order=move reopens the same list.
+  const [side, setSide] = useUrlState("side", ["all", "up", "down"] as const, "all");
+  const [close, setClose] = useUrlState("close", ["all", "strong", "faded"] as const, "all");
+  const [band, setBand] = useUrlState("band", ["all", "large", "mid", "small"] as const, "all");
+  const [order, setOrder] = useUrlState("order", ["volume", "move", "size"] as const, "volume");
   const allRows = result?.rows ?? [];
   const rows = allRows
     .filter((r) => side === "all" || (side === "up" ? r.ret1 >= 0 : r.ret1 < 0))
@@ -161,6 +158,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
   const biggest = [...allRows].sort((a, b) => b.volumeRatio - a.volumeRatio)[0];
   return (
     <div className="space-y-4">
+      <CopyNote at={stored.copyAt} failed={stored.failed} />
       {result?.day && (
         <AnswerLine
           trust={carries ? "passed" : "no edge"}
@@ -199,6 +197,7 @@ export function SpikesPanel({ onOpen }: { onOpen: (pick: { symbol: string; name:
               <option value="move">Biggest move</option>
               <option value="size">Largest company</option>
             </select>
+            <CsvButton name={`volume-spikes-${result?.day ?? "list"}`} header={["symbol", "name", "sector", "market_value_musd", "close", "day_move", "times_usual_move", "times_usual_volume", "close_in_day_range", "kinds", "next_session_move"]} rows={rows.map((r) => [r.symbol, r.name, r.sector, r.cap, r.close, Number(r.ret1.toFixed(4)), Number(r.z.toFixed(2)), Number.isFinite(r.volumeRatio) ? Number(r.volumeRatio.toFixed(2)) : null, Number(r.closeAt.toFixed(2)), r.kinds.join(" "), r.next ? Number(r.next.ret1.toFixed(4)) : null])} />
           </div>
         )}
         {allRows.length > 0 && !rows.length && <p className="px-4 py-6 text-sm text-muted">None of the {allRows.length} matches those filters.</p>}

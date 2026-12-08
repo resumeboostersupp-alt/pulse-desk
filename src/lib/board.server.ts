@@ -8,6 +8,7 @@
 // alerts-notify.server.ts and is off unless the owner sets its keys.
 //
 // Which signal qualifies is board.ts's job (from the ledger's verdicts); this file only reads the lists and records.
+import { edgeForSignal, isPick, type EdgeLedger } from "./edge-ledger.ts";
 import type { Sql } from "./db.ts";
 import {
   BOARD_LINE,
@@ -120,6 +121,8 @@ export type BoardDeps = {
   verdict?: (id: string, entries: RegisterEntry[]) => Promise<VerdictRead & { name?: string | null }>;
   /** The listed US stocks worth $100 million or more, with names (default: cheap-universe-data.ts). */
   listed?: () => Promise<Array<{ s: string; n: string }>>;
+  /** The edge ledger's rows (default: src/lib/edge-ledger-results.ts); only its picks raise "on today's board" alerts. */
+  edge?: () => Promise<Pick<EdgeLedger, "rows">>;
 };
 
 const asJson = <T,>(v: unknown): T => (typeof v === "string" ? (JSON.parse(v) as T) : (v as T));
@@ -142,6 +145,7 @@ const defaultDeps: Required<BoardDeps> = {
   },
   verdict: async (id, entries) => (await import("./test-ledger.ts")).verdictFor(id, entries),
   listed: async () => (await import("./cheap-universe-data.ts")).cheapUniverse.markets.map((m) => ({ s: m.s, n: m.n })),
+  edge: async () => (await import("./edge-ledger-results.ts")).edgeLedger,
 };
 
 // ------------------------------------------------------------------ what passed, in one line, from the results files
@@ -524,8 +528,11 @@ export async function computeBoard(sql: Sql, opts: { now?: Date; until?: number;
   const scoreboard = scoreRows(entries, verdicts, scoreCounts(kv), day, [...new Set(SIGNALS.filter((d) => d.forwardDecides && d.forwardRegisterId).map((d) => d.forwardRegisterId!))]);
   const board: BoardStore = { at: now.toISOString(), day, line: BOARD_LINE, signals, dropped: dropped.map((d) => ({ id: d.def.id, name: d.def.name, registerId: d.def.registerId, why: d.why })), scoreboard, notes };
 
-  // Alerts: every symbol a board signal named (all of it, not only the page's share), big day moves, flips.
-  const firings: Array<BoardFiring & { asOf: string }> = signals.map((s) => ({
+  // Alerts: every symbol a board signal named (all of it, not only the page's share), big day moves, flips. Edge audit
+  // 2026-12-08: only a signal with a real edge after costs (src/lib/edge-ledger-results.ts) raises an "on today's
+  // board" alert; the others are context on the page and do not notify.
+  const edgeLedger = await deps.edge();
+  const firings: Array<BoardFiring & { asOf: string }> = signals.filter((s) => isPick(edgeForSignal(edgeLedger, s.id)?.verdict)).map((s) => ({
     signalId: s.id,
     signalName: s.name,
     asOf: s.asOf?.slice(0, 10) ?? day,

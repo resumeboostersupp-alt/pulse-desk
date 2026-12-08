@@ -401,7 +401,7 @@ async function readExtras(sql: Sql, venue: "kalshi" | "polymarket", id: string, 
     out.note = "This market is no longer in the stored list.";
     return out;
   }
-  const get = (url: string) => getJson(url, { timeoutMs: Math.min(8000, Math.max(500, timeLeft(deadline))) });
+  const get = (url: string) => getJson(url, { timeoutMs: Math.min(8000, Math.max(500, timeLeft(deadline))), share: "live" });
   const host = hostOf(venue === "kalshi" ? KALSHI : GAMMA);
   if (refusedSince(host) != null) {
     out.note = `${venue === "kalshi" ? "Kalshi" : "Polymarket"} refused a request from this site a short while ago, so it is not asked again yet.`;

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { OptionsLeanBadge, useOptionsLeanBadges } from "@/components/options-lean";
 import { useServerFn } from "@tanstack/react-start";
+import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
+import { CsvButton } from "@/components/ui/csv-button";
 import { Fold } from "@/components/ui/fold";
 import { Pill } from "@/components/ui/pill";
 import { PicksHistory } from "@/components/picks-history";
@@ -267,6 +269,15 @@ function NotLiveLists({ r, onOpen }: { r: PicksResults; onOpen?: (pick: { symbol
       </div>
       <p className="mt-1 text-sm text-muted">
         These are the lists the rule held at the {monthName(r.lastLists.asOf)} month-end, the last month of its history test. They are not live picks: no stop, size or pretend money is attached to them. The first live lists are written at the {monthName(r.statsUsedAt ? nextMonthLabel(r.statsUsedAt) : null)} month-end, before the next month's first trading session opens. Prices shown are the month-end closes as printed then, the prices the under ${PICKS_RULE.minPrice} rule uses.
+      </p>
+      <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
+        {/* Stocks round 5: turnover from the lists themselves (on the list since the month-end: new), and a CSV. */}
+        {(() => {
+          const all = [...r.lastLists.buy, ...r.lastLists.avoid];
+          const fresh = all.filter((e) => e.bought === r.lastLists.asOf).length;
+          return all.length && r.lastLists.asOf ? <span>Turnover at the {monthName(r.lastLists.asOf)} month-end: {fresh} of {all.length} names were new to the lists.</span> : null;
+        })()}
+        <CsvButton name={`model-picks-history-${r.lastLists.asOf ?? "lists"}`} header={["list", "symbol", "sector", "place", "score", "month_end_close", "on_list_since"]} rows={[...r.lastLists.buy.map((e) => ["highest", e.symbol, e.sector, e.place, e.score, e.price, e.bought]), ...r.lastLists.avoid.map((e) => ["lowest", e.symbol, e.sector, e.place, e.score, e.price, e.bought])]} />
       </p>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
         <div>
@@ -611,17 +622,15 @@ function MonthDetail({ state, part }: { state: NonNullable<PicksBoard["state"]>;
  */
 export function Picks({ onOpen }: { onOpen?: (pick: { symbol: string; name: string }) => void } = {}) {
   const fetchBoard = useServerFn(loadPicksBoard);
-  const [load, setLoad] = useState<PicksLoad | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    fetchBoard()
-      .then((l) => alive && setLoad(l))
-      .catch(() => alive && setLoad(null));
-    return () => {
-      alive = false;
-    };
-  }, [fetchBoard]);
-  return <PicksView load={load} onOpen={onOpen} />;
+  // Stocks round 5: this browser's last copy shows at once, marked with its time, until the fresh read lands.
+  const r = useStoredRead<PicksLoad>("picks", () => fetchBoard(), (l) => !!l?.board?.state);
+  const load = r.value ?? (r.loading ? undefined : null);
+  return (
+    <>
+      <CopyNote at={r.copyAt} failed={r.failed} />
+      <PicksView load={load} onOpen={onOpen} />
+    </>
+  );
 }
 
 /** The page itself, from a loaded board: undefined while loading, null when the load failed. */
@@ -707,7 +716,15 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
                 {monthName(state.asOf)} month-end
               </Pill>
             </div>
-            <p className="mt-1 text-sm text-muted">{state.buy.length} stocks from {state.ranked.toLocaleString("en-US")} scored.</p>
+            <p className="mt-1 text-sm text-muted">
+              {state.buy.length} stocks from {state.ranked.toLocaleString("en-US")} scored.{" "}
+              {/* Stocks round 5: turnover, from the list itself (descriptive; nothing re-scored). */}
+              {(() => {
+                const fresh = state.buy.filter((p) => p.monthsHeld === 0).length;
+                const left = state.buySells.length;
+                return state.buy.length ? `Turnover this month: ${fresh} new, ${left} left (${Math.round((fresh / state.buy.length) * 100)}% of the list is new).` : "";
+              })()}
+            </p>
             <Fold summary="How this list works" hint="sectors, stops and prices" className="mt-2" inset>
             <p className="text-sm text-muted">
               {state.buy.length} stocks, at most {PICKS_RULE.maxPerSector} from one sector, none under ${PICKS_RULE.minPrice}, from {state.ranked.toLocaleString("en-US")} scored. A stock stays while its score is in the top fifth, the best {state.fifth.toLocaleString("en-US")}. The stop is where the stock would be down 2.5 times its usual 20-session move from its entry price, checked on daily closes.
@@ -747,6 +764,7 @@ export function PicksView({ load, onOpen }: { load: PicksLoad | null | undefined
                     ))}
                   </select>
                 </label>
+                <CsvButton name={`model-picks-${state.asOf}`} header={["symbol", "name", "sector", "model_place", "of_scored", "month_end_close", "on_list_since", "months_on_list", "weight", "entry_close"]} rows={shownBuy.map(({ p }) => [p.symbol, p.name, p.sector, p.place, state.ranked, p.close, p.bought, p.monthsHeld, p.weight, p.entry])} />
               </div>
             </Fold>
             {view === "table" ? (

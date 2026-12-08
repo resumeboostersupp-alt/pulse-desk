@@ -1,0 +1,71 @@
+// The health page's "jobs" block (backend plan phase 1): each lane's last run (time, skipped steps, lease state), its
+// week (runs, p50/p90 time, failures, killed runs), grading steps starved or over their declared time, the shadow
+// week's comparison, hosts a step reached that jobs/lanes.ts does not list for it, and host_state's paused hosts.
+// Pure: jobs-health.server.ts reads the rows, jobs-health.test.ts pins the rules. Amber at worst, never part of "ok"
+// (turning a late job into a 503 is phase 8 of the plan).
+import { GRADE_MAX_MS, LANES, type Lane } from "./lanes.ts";
+
+export type LaneLastRow = { lane: string; status: string; slot: string; ms: number | null; note: string | null; running: boolean; killed: boolean; ageMin: number | null };
+export type LaneWeekRow = { lane: string; runs: number; p50: number | null; p90: number | null; failed: number; killed: number; withSkips: number };
+export type StepTimeRow = { job: string; runs: number; starved: number; p90: number | null; max: number | null };
+export type ShadowRow = { windows: number; wouldSkip: number; firstSlot: string | null };
+export type UndeclaredRow = { job: string; host: string; requests: number };
+export type PausedRow = { host: string; until: string; lastStatus: number | null };
+export type JobsMode = { lanes: boolean; grading: "collector" | "lanes"; at?: string };
+
+export type JobsInput = { mode: JobsMode; last: LaneLastRow[]; week: LaneWeekRow[]; grading: StepTimeRow[]; shadow: ShadowRow; undeclared: UndeclaredRow[]; paused: PausedRow[] };
+
+export type JobsBlock = {
+  level: "green" | "amber";
+  text: string;
+  mode: JobsMode;
+  lanes: Array<{ lane: Lane; last: { slot: string; status: string; seconds: number | null; ageMin: number | null; lease: "running" | "stopped by the host" | "finished"; skipped: string[] } | null; week: { runs: number; p50S: number | null; p90S: number | null; failed: number; killed: number; withSkips: number } }>;
+  grading: { starved: Array<{ step: string; runs: number }>; overBound: Array<{ step: string; maxS: number; boundS: number }> };
+  shadow: { windows: number; wouldSkip: number; since: string | null; readyToSwitch: boolean };
+  undeclaredHosts: UndeclaredRow[];
+  pausedHosts: PausedRow[];
+};
+
+/** Step names a lane's summary note lists as skipped ("…; skipped: scan, plays; …"). */
+export function skippedFrom(note: string | null): string[] {
+  const m = /skipped: ([^;]+)/.exec(note ?? "");
+  return m ? m[1].split(",").map((s) => s.trim()).filter(Boolean) : [];
+}
+
+const secs = (ms: number | null) => (ms == null || !Number.isFinite(Number(ms)) ? null : Math.round(Number(ms) / 100) / 10);
+
+/** A lane is late when lanes are on and its last run started more than 65 minutes ago (two windows and a margin). */
+export const LANE_LATE_MIN = 65;
+/** The shadow week: seven days of comparisons with no grading step the lane plan would have skipped. */
+export const SHADOW_DAYS = 7;
+
+export function judgeJobs(input: JobsInput, now: number): JobsBlock {
+  const problems: string[] = [];
+  const lanes = LANES.map((lane) => {
+    const l = input.last.find((r) => r.lane === lane);
+    const w = input.week.find((r) => r.lane === lane);
+    const last = l
+      ? { slot: l.slot, status: l.status, seconds: secs(l.ms), ageMin: l.ageMin == null ? null : Math.round(l.ageMin), lease: l.running ? ("running" as const) : l.killed ? ("stopped by the host" as const) : ("finished" as const), skipped: skippedFrom(l.note) }
+      : null;
+    if (input.mode.lanes) {
+      if (!last || (last.ageMin != null && last.ageMin > LANE_LATE_MIN)) problems.push(`lane ${lane} has not run for over ${LANE_LATE_MIN} minutes (the single collector is the fallback)`);
+      else if (last.lease === "stopped by the host") problems.push(`lane ${lane}'s last run was stopped by the host`);
+      else if (last.status === "failed") problems.push(`lane ${lane}'s last run failed`);
+    }
+    return { lane, last, week: { runs: Number(w?.runs ?? 0), p50S: secs(w?.p50 ?? null), p90S: secs(w?.p90 ?? null), failed: Number(w?.failed ?? 0), killed: Number(w?.killed ?? 0), withSkips: Number(w?.withSkips ?? 0) } };
+  });
+  const starved = input.grading.filter((g) => g.starved > 0).map((g) => ({ step: g.job, runs: Number(g.starved) }));
+  if (starved.length) problems.push(`${starved.length} grading step${starved.length > 1 ? "s were" : " was"} skipped for want of time in a lane this week`);
+  const overBound = input.grading
+    .filter((g) => GRADE_MAX_MS[g.job] != null && g.max != null && Number(g.max) > GRADE_MAX_MS[g.job])
+    .map((g) => ({ step: g.job, maxS: secs(g.max)!, boundS: GRADE_MAX_MS[g.job] / 1000 }));
+  if (overBound.length) problems.push(`${overBound.length} grading step${overBound.length > 1 ? "s" : ""} took longer than the bound the lane plan assumes`);
+  const since = input.shadow.firstSlot;
+  const days = since ? (now - Date.parse(since)) / 86_400_000 : 0;
+  const readyToSwitch = input.mode.grading === "collector" && days >= SHADOW_DAYS && input.shadow.wouldSkip === 0 && input.shadow.windows > 0;
+  if (input.shadow.wouldSkip > 0) problems.push(`the lane plan would have skipped a grading step in ${input.shadow.wouldSkip} of ${input.shadow.windows} shadow windows`);
+  if (input.undeclared.length) problems.push(`${new Set(input.undeclared.map((u) => u.host)).size} host(s) reached by a step that the lane map does not list for it`);
+  const level = problems.length ? "amber" : "green";
+  const modeText = !input.mode.lanes ? "Lanes are off: the single collector runs every step." : input.mode.grading === "collector" ? `Five lanes run the collecting steps; grading stays on the single collector for the shadow week (${input.shadow.windows} windows compared${readyToSwitch ? ", ready to switch" : ""}).` : "Five lanes run every step, grading first in each.";
+  return { level, text: problems.length ? `${modeText} Watch: ${problems.join("; ")}.` : modeText, mode: input.mode, lanes, grading: { starved, overBound }, shadow: { windows: input.shadow.windows, wouldSkip: input.shadow.wouldSkip, since, readyToSwitch }, undeclaredHosts: input.undeclared, pausedHosts: input.paused };
+}

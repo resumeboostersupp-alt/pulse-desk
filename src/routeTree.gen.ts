@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiCollectRouteImport } from './routes/api/collect'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiJobsRouteImport } from './routes/api/jobs'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiPythTokenRouteImport } from './routes/api/pyth-token'
 import { Route as ApiSnapshotRouteImport } from './routes/api/snapshot'
@@ -34,6 +35,11 @@ const ApiCollectRoute = ApiCollectRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiJobsRoute = ApiJobsRouteImport.update({
+  id: '/api/jobs',
+  path: '/api/jobs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMcpRoute = ApiMcpRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
+  '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/snapshot': typeof ApiSnapshotRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
+  '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/snapshot': typeof ApiSnapshotRoute
@@ -108,6 +116,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/collect': typeof ApiCollectRoute
   '/api/health': typeof ApiHealthRouteWithChildren
+  '/api/jobs': typeof ApiJobsRoute
   '/api/mcp': typeof ApiMcpRoute
   '/api/pyth-token': typeof ApiPythTokenRoute
   '/api/snapshot': typeof ApiSnapshotRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/collect'
     | '/api/health'
+    | '/api/jobs'
     | '/api/mcp'
     | '/api/pyth-token'
     | '/api/snapshot'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/collect'
     | '/api/health'
+    | '/api/jobs'
     | '/api/mcp'
     | '/api/pyth-token'
     | '/api/snapshot'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/collect'
     | '/api/health'
+    | '/api/jobs'
     | '/api/mcp'
     | '/api/pyth-token'
     | '/api/snapshot'
@@ -163,6 +175,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiCollectRoute: typeof ApiCollectRoute
   ApiHealthRoute: typeof ApiHealthRouteWithChildren
+  ApiJobsRoute: typeof ApiJobsRoute
   ApiMcpRoute: typeof ApiMcpRoute
   ApiPythTokenRoute: typeof ApiPythTokenRoute
   ApiSnapshotRoute: typeof ApiSnapshotRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs': {
+      id: '/api/jobs'
+      path: '/api/jobs'
+      fullPath: '/api/jobs'
+      preLoaderRoute: typeof ApiJobsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mcp': {
@@ -270,6 +290,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiCollectRoute: ApiCollectRoute,
   ApiHealthRoute: ApiHealthRouteWithChildren,
+  ApiJobsRoute: ApiJobsRoute,
   ApiMcpRoute: ApiMcpRoute,
   ApiPythTokenRoute: ApiPythTokenRoute,
   ApiSnapshotRoute: ApiSnapshotRoute,

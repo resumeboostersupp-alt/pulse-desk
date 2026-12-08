@@ -104,7 +104,7 @@ Routes that skip the cookie, and why:
 | `/robots.txt`, `/assets/…`, `/favicon.svg`, `/__grok/…` | Static files; no data. |
 | `/.well-known/oauth-…`, `/oauth/register`, `/oauth/authorize`, `/oauth/token` | The connector's sign-in; the form asks for an access code. |
 | `/api/mcp` | Checks its own OAuth token on every call. |
-| `/api/collect`, `/api/health/daily` | Check `CRON_SECRET` themselves (Vercel cron, GitHub jobs). |
+| `/api/collect`, `/api/jobs`, `/api/health/daily` | Check `CRON_SECRET` themselves (Vercel cron, GitHub jobs). |
 | `/api/tick` | The cron-job.org pinger. It only nudges the collector when it is due and answers ran/ok. |
 | `/api/health`, `/api/sources` | GitHub jobs read these yes/no answers without a secret. Their `?detail=1` view needs a cookie or the `CRON_SECRET` bearer. |
 

@@ -9,6 +9,7 @@
 // rebuilds each Polymarket market's title and outcome label the way this site's list does (src/lib/bets.ts
 // fromPolymarket and bet-detail.server.ts) and accepts a market only when both agree exactly.
 
+import { getJson as pacedJson } from "../bets-guard.ts";
 import type { OutsideQuestion, OutsideRead, OutsideReader } from "./types.ts";
 
 const GAMMA = "https://gamma-api.polymarket.com";
@@ -194,17 +195,13 @@ export function searchQuery(question: OutsideQuestion): string {
   return clean(question.title, 120).replace(/[?]+$/, "");
 }
 
+/**
+ * One Polymarket request through the site's shared pacer (bets-guard getJson, exchange-pacer.ts): paced per host,
+ * not sent while that endpoint is paused after a refusal, and counted for the health page. null unless a 200 with JSON.
+ */
 export async function getJson(url: string, init: { method?: string; body?: string } = {}): Promise<unknown> {
-  try {
-    const headers: Record<string, string> = { "User-Agent": "PulseDesk/1.0", Accept: "application/json" };
-    if (init.body) headers["Content-Type"] = "application/json";
-    const res = await fetch(url, { method: init.method ?? "GET", headers, body: init.body, signal: AbortSignal.timeout(8000) });
-    if (res.status !== 200) return null;
-    if (!/json/i.test(res.headers.get("content-type") ?? "")) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
+  const got = await pacedJson(url, { method: init.method ?? "GET", body: init.body, headers: init.body ? { "Content-Type": "application/json" } : undefined, timeoutMs: 8000 });
+  return got.status === 200 && got.body != null ? got.body : null;
 }
 
 // Both Polymarket readers run on the same question at the same moment, so one search answer serves both for a minute.

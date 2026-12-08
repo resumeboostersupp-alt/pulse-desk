@@ -9,6 +9,8 @@ import { allBlank } from "@/lib/table-columns";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { CopyNote, useStoredRead } from "@/components/ui/stored-copy";
+import { Skeleton } from "@/components/ui/states";
 import { loadBuyingWindowsView, type WindowFacts, type WindowsLoad, type WindowsStore } from "@/lib/buying-windows.functions";
 import {
   CLOSE_WORDS,
@@ -81,18 +83,14 @@ const money = (x: number | null | undefined) => {
 };
 
 export function useBuyingWindows(): WindowsLoad | null | undefined {
+  return useBuyingWindowsRead().load;
+}
+
+/** The windows with this browser's last copy shown first (stocks round 5): undefined while nothing is in hand. */
+function useBuyingWindowsRead(): { load: WindowsLoad | null | undefined; copyAt: number | null } {
   const fetchIt = useServerFn(loadBuyingWindowsView);
-  const [load, setLoad] = useState<WindowsLoad | null | undefined>(undefined);
-  useEffect(() => {
-    let alive = true;
-    fetchIt()
-      .then((l) => alive && setLoad(l))
-      .catch(() => alive && setLoad(null));
-    return () => {
-      alive = false;
-    };
-  }, [fetchIt]);
-  return load;
+  const r = useStoredRead<WindowsLoad>("buying-windows", () => fetchIt(), (l) => !!l?.store && !l.unavailable);
+  return { load: r.value ?? (r.loading ? undefined : null), copyAt: r.copyAt };
 }
 
 /** Live prices for the cards on screen, from the shared stream (with the server poll behind it). */
@@ -655,7 +653,7 @@ function Headline({ all, store }: { all: readonly Card[]; store: WindowsStore })
 type View = "cards" | "list" | "timeline";
 
 export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
-  const load = useBuyingWindows();
+  const { load, copyAt } = useBuyingWindowsRead();
   const store = load?.store ?? null;
   const [f, setF] = useState<Filters>(NO_FILTERS);
   const [shown, setShown] = useState(PAGE);
@@ -680,8 +678,9 @@ export function BuyingWindowsTab({ onOpen }: { onOpen?: OpenWindow }) {
           A window opens when a signal that passed a registered test names a stock, fund, future or coin, and stays open for as long as that test held its cases. Each one says plainly what the test supports and how far to trust it.
         </PanelHeader>
         <div className="space-y-2 px-4 py-3 sm:px-5">
+          <CopyNote at={copyAt} />
           {load === undefined ? (
-            <p className="text-sm text-muted">Loading…</p>
+            <Skeleton variant="cards" rows={3} label="Loading the open buying windows" />
           ) : !store ? (
             <p className="text-sm text-muted">{load?.unavailable ?? "No windows are stored yet."}</p>
           ) : (

@@ -138,7 +138,7 @@ test("wrong codes are rate-limited per address (10 per 15 minutes), even for the
 });
 
 test("machine routes still pass with their own auth; status detail needs the cron bearer or a cookie", async () => {
-  for (const path of ["/api/collect", "/api/collect?only=bets", "/api/health/daily", "/api/tick", "/api/mcp", "/api/health", "/api/sources?quiet=1"]) {
+  for (const path of ["/api/collect", "/api/collect?only=bets", "/api/jobs?lane=grade", "/api/health/daily", "/api/tick", "/api/mcp", "/api/health", "/api/sources?quiet=1"]) {
     assert.deepEqual(await gate(req(path, { headers: { authorization: "Bearer cron-secret-1" } })), { pass: true, gated: false }, path);
   }
   const detail = await gate(req("/api/health?detail=1"));

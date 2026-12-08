@@ -3,7 +3,8 @@
 // one fails alone: a query that errors leaves its part of the picture empty rather than throwing. The rules that
 // judge the picture are in src/lib/bets-health.ts.
 import type { Sql } from "@/lib/db";
-import { parseKept, isCover, COOL_MS, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
+import { COUNTS_KEY_PREFIX, isKeptCounts, sumCounts } from "@/lib/exchange-pacer";
+import { parseKept, isCover, keptPause, keyHost, FIELD_RULE_SQL, BET_FIELDS_STATE_KEY, fieldsFresh, isBetFieldsState } from "@/lib/bets-guard";
 import { VENUES, venueOfHost, type BetsPicture, type CollectorNote, type ObservationRow, type SourceRow, type Venue, type VenuePicture } from "@/lib/bets-health";
 
 /** How far back the grading queue is counted: past the two-week void rule and the broken line of fifteen days. */
@@ -298,16 +299,23 @@ export async function betsPicture(sql: Sql): Promise<BetsPicture> {
     p.refresh.kalshiMidPass = !!cursor;
     p.refresh.kalshiPassStartedAt = parseKept(K.get("bets-pass")?.value, (x): x is string => typeof x === "string") || null;
     const refusals = parseKept(K.get("exchange-refusals")?.value, (x): x is Record<string, unknown> => x != null && typeof x === "object" && !Array.isArray(x)) ?? {};
-    for (const [host, at] of Object.entries(refusals)) {
-      const venue = venueOfHost(host);
-      if (!venue || typeof at !== "number" || !Number.isFinite(at)) continue;
+    for (const [key, value] of Object.entries(refusals)) {
+      // Written by host, or for Polymarket by endpoint ("gamma-api.polymarket.com/markets"); a time, or { at, until }.
+      const venue = venueOfHost(keyHost(key));
+      const pause = keptPause(value);
+      if (!venue || !pause) continue;
+      const { at, until } = pause;
       const v = p.venues[venue];
       // The latest refusal from any of the exchange's hosts.
       if (v.refusedAt && Date.parse(v.refusedAt) >= at) continue;
       v.refusedAt = new Date(at).toISOString();
       v.refusedAgeMin = Math.max(0, (nowMs - at) / 60000);
-      v.coolingUntil = nowMs - at < COOL_MS && nowMs >= at ? new Date(at + COOL_MS).toISOString() : null;
+      v.coolingUntil = nowMs < until && nowMs >= at ? new Date(until).toISOString() : null;
     }
+    // Requests sent to the exchanges, from every server process's kept counts (one kv row each).
+    const counted = await rows<{ value: unknown }>(sql, `select value from kv where key like '${COUNTS_KEY_PREFIX}%' and at > now() - interval '25 hours'`);
+    const kept = counted.map((r) => parseKept(r.value, isKeptCounts)).filter((x): x is NonNullable<typeof x> => x != null);
+    p.requests = kept.length ? sumCounts(kept, nowMs) : null;
     const notes = parseKept(K.get("bets-notes")?.value, (x): x is unknown[] => Array.isArray(x));
     p.notesKept = notes != null;
     p.notes = (notes ?? [])

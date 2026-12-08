@@ -1,4 +1,11 @@
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { PartLoading, TabShell } from "@/components/tab-shell";
+import { CopyNote } from "@/components/ui/stored-copy";
+import { useUrlText } from "@/components/ui/use-url-state";
+import { CsvButton } from "@/components/ui/csv-button";
+import { useCatalystIndex } from "@/components/catalysts";
+import { recordOfLite } from "@/lib/catalysts";
+import { browserStore, readCopy, writeCopy } from "@/lib/stored-copy";
 import { arrowOf } from "@/components/ui/answer-line-text";
 import { AnswerLine } from "@/components/ui/answer-line";
 import { bookLead } from "@/lib/markets-lead";
@@ -240,7 +247,7 @@ const TAB_FEEDS: Partial<Record<Tab, readonly FeedKey[]>> = {
   report: ["nfl", "screener", "record"],
 };
 
-export function Desk() {
+export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   const fetchBoard = useServerFn(listBoard);
   const fetchSeries = useServerFn(loadSeries);
   const fetchEvents = useServerFn(loadEvents);
@@ -275,7 +282,37 @@ export function Desk() {
   const [macro, setMacro] = useState<MacroReading[] | null>(null);
   const [catalysts, setCatalysts] = useState<Catalyst[] | null>(null);
 
-  const [tab, setTab] = useState<Tab>("today");
+  // The page in the address is the first page drawn, on the server too (stocks round 5): a deep link no longer paints
+  // Today and then swaps to its own page.
+  const [tab, setTab] = useState<Tab>(initialTab);
+  // A page switch paints the page's shell first (title, question, sections coming, what is loading) and draws the
+  // heavy body on the next task, after that paint, so the body is never blank while a big page builds. Before the
+  // first client paint, pages other than Today show their shell too (the server's HTML included). A plain timer, not a
+  // React transition: the price stream's frequent updates would keep restarting a transition render.
+  const [bodyTab, setBodyTab] = useState<Tab>(initialTab);
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setPainted(true), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  useEffect(() => {
+    if (bodyTab === tab) return;
+    let timer = 0;
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setBodyTab(tab), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [tab, bodyTab]);
+  const shell = (!painted && tab !== "today") || bodyTab !== tab;
   const [liveSeen, setLiveSeen] = useState(false);
   useEffect(() => {
     if (tab === "live") setLiveSeen(true);
@@ -406,6 +443,24 @@ export function Desk() {
     return () => window.removeEventListener("keydown", key);
   }, []);
   const [setups, setSetups] = useState<Setup[] | null>(null);
+  // Stocks round 5: the Screener, Chart patterns and Top-ranked pages show this browser's last copy at once (marked
+  // with its time) while their fresh reads are out; a fresh answer replaces it.
+  const [copies, setCopies] = useState<{ screener?: number; plays?: number; setups?: number }>({});
+  useEffect(() => {
+    const store = browserStore();
+    const now = Date.now();
+    const sc = readCopy<ScreenerResult>(store, "screener", now);
+    const pl = readCopy<PlaysResult>(store, "plays", now);
+    const se = readCopy<Setup[]>(store, "setups", now);
+    if (sc) setScreener((cur) => cur ?? sc.value);
+    if (pl) setPlays((cur) => cur ?? pl.value);
+    if (se) setSetups((cur) => cur ?? se.value);
+    setCopies({ screener: sc?.at, plays: pl?.at, setups: se?.at });
+  }, []);
+  const keepCopy = (key: "screener" | "plays" | "setups", value: unknown) => {
+    writeCopy(browserStore(), key, value, Date.now());
+    setCopies((c) => ({ ...c, [key]: undefined }));
+  };
   const [setupError, setSetupError] = useState<string | null>(null);
   const [board, setBoard] = useState<Quote[] | null>(null);
   const boardRef = useRef<Quote[] | null>(null);
@@ -543,6 +598,7 @@ export function Desk() {
       }),
       screener: () => fetchScreener().then((found) => {
         setScreener(found);
+        if (found.board) keepCopy("screener", found);
         note(found.board ? `Screener ${found.board.scanned}` : "Screener: no database");
       }).catch(() => note("Screener failed")),
       nfl: () => (async () => {
@@ -610,6 +666,7 @@ export function Desk() {
       }),
       plays: () => fetchPlays().then((result) => {
         setPlays(result);
+        if (result.plays) keepCopy("plays", result);
         note(result.plays ? `Plays ${result.plays.stocks}` : "Plays: none yet");
       }).catch(() => note("Plays failed")),
       portfolio: () => fetchPortfolio().then((now) => {
@@ -640,6 +697,7 @@ export function Desk() {
           setSetupError(null);
           const scanned = await fetchSetups();
           setSetups(scanned);
+          if (scanned.length) keepCopy("setups", scanned);
           note(`Scan ${scanned.length}`);
         } catch (err) {
           setSetupError(err instanceof Error ? err.message : "Scan failed");
@@ -1449,6 +1507,7 @@ export function Desk() {
         {/* Long pages get a row of their sections to jump between (round 2: findability first). */}
         <JumpBar tab={tab} onSeen={onSeenSections} />
         {/* Pages whose own content starts with a card get the shared page header (round 2): name, one line, group. */}
+        {shell ? <TabShell tab={tab} label={tabLabel} /> : (<>
         {DESK_HEADED[tab] && (
           <PageHeader title={NAV.flatMap((group) => group.items).find((item) => item.id === tab)?.label ?? ""} what={DESK_HEADED[tab]} />
         )}
@@ -1603,10 +1662,13 @@ export function Desk() {
             </Fold>
           </>
         ) : tab === "plays" ? (
+          <>
+          <div className="mb-2"><CopyNote at={copies.plays ?? null} /></div>
           <PlaysPage
             result={plays}
             onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })}
           />
+          </>
         ) : tab === "portfolio" ? (
           <PortfolioPage now={portfolio} onOpen={(symbol, name) => openMarket({ id: symbol, symbol, name, kind: "equity", price: 0, change: 0 })} />
         ) : tab === "weather" ? (
@@ -1638,32 +1700,36 @@ export function Desk() {
             <Picks onOpen={(pick) => openMarket({ id: pick.symbol, symbol: pick.symbol, name: pick.name, kind: "equity", price: 0, change: 0 })} />
           </>
         ) : tab === "exploder" ? (
-          <Suspense fallback={<p className="text-sm text-muted">Loading the board…</p>}>
+          // Stocks round 5 (owner screenshot: the body blank while it loaded): each part waits for its own code under its
+          // own name, so the parts that are ready paint at once and none holds the page empty.
+          <>
             <BackdropStrip />
-            <div className="mb-4"><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></div>
-            <div className="mb-4"><ExplosiveV2 onOpen={openBreakout} /></div>
-            <div className="mb-4"><ExplosiveBoard onOpen={openBreakout} /></div>
-            <div className="mb-4"><DriversBoard list="explosive" onOpen={openBreakout} /></div>
-            <div className="mb-4"><SqueezeWatch list="explosive" onOpen={openBreakout} /></div>
-            <div className="mb-4"><ExplosionRadar onOpen={openBreakout} /></div>
+            <div className="mb-4"><Suspense fallback={<PartLoading name="Coins and other assets: going up or down?" />}><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></Suspense></div>
+            <div className="mb-4"><Suspense fallback={<PartLoading name="This week's stock list" rows={8} />}><ExplosiveV2 onOpen={openBreakout} /></Suspense></div>
+            <div className="mb-4"><Suspense fallback={<PartLoading name="Explosive stocks & assets" rows={8} />}><ExplosiveBoard onOpen={openBreakout} /></Suspense></div>
+            <div className="mb-4"><Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="explosive" onOpen={openBreakout} /></Suspense></div>
+            <div className="mb-4"><Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="explosive" onOpen={openBreakout} /></Suspense></div>
+            <div className="mb-4"><Suspense fallback={<PartLoading name="What trips the breakout rules today" />}><ExplosionRadar onOpen={openBreakout} /></Suspense></div>
             {/* Owner 2026-12-07 ("hide anything similar"): the research panels sit in one closed fold at the bottom. */}
             <Fold summary="Research behind this tab" hint="the signals tested, the exploder study and the research map" className="mb-4 rounded-xl border border-border bg-surface">
-              <div className="space-y-4">
-                <ExplosiveV3 />
-                <ExploderStudy />
-                <ExplosiveResearch />
-              </div>
+              <Suspense fallback={<PartLoading name="Research behind this tab" />}>
+                <div className="space-y-4">
+                  <ExplosiveV3 />
+                  <ExploderStudy />
+                  <ExplosiveResearch />
+                </div>
+              </Suspense>
             </Fold>
             <div className="mt-4"><TrialsSweep2Card /></div>
-          </Suspense>
+          </>
         ) : tab === "cheap" ? (
-          <><CheapStocks afterGrowth={<BackdropStrip />} /><div className="mt-4"><Suspense fallback={null}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={null}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
+          <><CheapStocks afterGrowth={<BackdropStrip />} /><div className="mt-4"><Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
         ) : tab === "options" ? (
           <>
-            <Suspense fallback={null}><UnusualOptions /></Suspense>
-            <Suspense fallback={null}><OptionsExplorer /></Suspense>
+            <Suspense fallback={<PartLoading name="Unusual options" rows={8} />}><UnusualOptions /></Suspense>
+            <Suspense fallback={<PartLoading name="Chain explorer" />}><OptionsExplorer /></Suspense>
             <BigCallsToday />
-            <Suspense fallback={null}><OptionsChain pickable /></Suspense>
+            <Suspense fallback={<PartLoading name="Option chain" />}><OptionsChain pickable /></Suspense>
             <OptionsActivity />
             <Fold summary="Research behind this tab" hint="how the options lean was tested" className="rounded-xl border border-border bg-surface">
               <OptionsLeanTabEvidence />
@@ -1676,7 +1742,8 @@ export function Desk() {
         ) : tab === "live" ? null : tab === "screener" ? (
           <>
           <BackdropStrip />
-          <div className="mb-4"><Suspense fallback={null}><BreakoutWatchlist onOpen={openBreakout} /></Suspense></div>
+          <div className="mb-2"><CopyNote at={copies.screener ?? null} /></div>
+          <div className="mb-4"><Suspense fallback={<PartLoading name="Breakout watchlist" />}><BreakoutWatchlist onOpen={openBreakout} /></Suspense></div>
           <Screener
             result={screener}
             onOpen={(market, price, change) => {
@@ -1735,6 +1802,7 @@ export function Desk() {
         ) : tab === "setups" ? (
           <>
           <BackdropStrip />
+          <div className="mb-2"><CopyNote at={copies.setups ?? null} /></div>
           <Setups
             setups={setups}
             error={setupError}
@@ -2037,9 +2105,10 @@ export function Desk() {
             </section>
           </div>
         )}
+        </>)}
         {/* Live stays mounted once opened, hidden on other tabs, so its connections survive a tab switch (audit M23). */}
         {liveSeen && (
-          <div hidden={tab !== "live"}>
+          <div hidden={tab !== "live" || shell}>
             <LiveMonitorPage onOpen={openFromLive} />
             <div className="mt-4"><LiveSweep2Card /></div>
           </div>
@@ -3037,6 +3106,17 @@ function PriceBook({
   }, [stockSymbols]);
   const extra = trends?.rows ?? {};
   const showTrend = kind === "equity";
+  // Stocks round 5: a sector filter kept in the address (?sector=Technology), the next stored earnings date for each
+  // stock (the site's catalyst store, no outside read), and a CSV of what is shown.
+  const [sectorPick, setSectorPick] = useUrlText("sector");
+  const catalystIdx = useCatalystIndex()?.index ?? null;
+  const nextEarnings = (symbol: string): string | null => {
+    if (!showTrend || !catalystIdx) return null;
+    const d = recordOfLite(symbol.toUpperCase(), catalystIdx.recs[symbol.toUpperCase()]).earnings?.date ?? null;
+    return d && d >= catalystIdx.day ? d : null;
+  };
+  const sectorList = showTrend ? [...new Set(Object.values(extra).map((t) => t.sec).filter((x): x is string => !!x))].sort() : [];
+  const sector = sectorList.includes(sectorPick) ? sectorPick : "";
   // The sort is kept in this browser per page (tabs upgrade 2026-12-07), so Stocks, Futures and Currencies open the way they were left.
   const viewKey = `pulse-desk-view:book:${kind}`;
   useEffect(() => {
@@ -3057,7 +3137,9 @@ function PriceBook({
       }
       return next;
     });
-  const sorted = groups.map(([label, rows]) => [label, sortQuotes(rows, sort.key, sort.desc, extra)] as [string, Quote[]]);
+  const inSector = (rows: Quote[]) => (sector ? rows.filter((quote) => extra[quote.symbol]?.sec === sector) : rows);
+  const sorted = groups.map(([label, rows]) => [label, sortQuotes(inSector(rows), sort.key, sort.desc, extra)] as [string, Quote[]]);
+  const csvRows = sorted.flatMap(([, rows]) => rows).map((quote) => [quote.symbol, quote.name, extra[quote.symbol]?.sec ?? "", quote.price > 0 ? quote.price : null, quote.price > 0 ? Number(quote.change.toFixed(4)) : null, extra[quote.symbol]?.ret5 ?? null, extra[quote.symbol]?.ret20 ?? null, nextEarnings(quote.symbol) ?? "", quote.asOf ? new Date(quote.asOf).toISOString() : ""]);
   const ordered: Array<[string, Quote[], number | null]> = showTrend && bySector
     ? sorted.flatMap(([, rows]) => groupAverages(rows, (quote) => quote.group?.replace(/^US stocks: /, "") ?? extra[quote.symbol]?.sec ?? "Funds and others").map((g) => [g.label, g.rows, g.avg] as [string, Quote[], number | null]))
     : sorted.map(([label, rows]) => [label, rows, null]);
@@ -3117,6 +3199,13 @@ function PriceBook({
               <button type="button" onClick={() => setBySector((on) => !on)} aria-pressed={bySector} className="seg-item">By sector</button>
             </div>
           )}
+          {showTrend && sectorList.length > 0 && (
+            <select aria-label="Only one sector" value={sector} onChange={(e) => setSectorPick(e.target.value)} className="min-h-9 rounded-md border border-border bg-surface px-2 text-sm">
+              <option value="">Every sector</option>
+              {sectorList.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          )}
+          {!loading && <CsvButton name={`${kind === "equity" ? "stock" : kind}-prices`} header={["symbol", "name", "sector", "price", "change_vs_prior_close", "move_5d", "move_20d", "next_earnings", "print_time_utc"]} rows={csvRows} />}
         </div>
       </div>
       <Fold summary="How these prices update" hint="live feeds and timing" className="mt-3" inset>
@@ -3159,9 +3248,10 @@ function PriceBook({
             {label} · {rows.length}
             {bySector && showTrend ? <span className={`num ml-2 text-xs font-normal normal-case ${avg == null ? "" : avg >= 0 ? "text-up" : "text-down"}`}>average {avg == null ? "–" : pct(avg)} today</span> : null}
           </h2>
-          <div className="overflow-x-auto">
+          {/* Stocks round 5: a long list scrolls inside its card with the column header kept on screen. */}
+          <div className="overflow-x-auto md:max-h-[80vh] md:overflow-y-auto">
             <table className="w-full text-sm">
-              <thead>
+              <thead className="md:sticky md:top-0 md:z-[1] md:bg-surface">
                 <tr className="border-b border-border-strong text-left text-xs text-muted">
                   {head("symbol", "Symbol")}
                   <th className="hidden px-3 py-2 font-medium sm:table-cell">Name</th>
@@ -3170,6 +3260,7 @@ function PriceBook({
                   {head("change", kind === "crypto" ? "Since 00:00 UTC (Coinbase-only coins: 24 hours)" : "Vs prior close", "text-right")}
                   {showTrend && head("ret5", "5 days", "hidden text-right md:table-cell")}
                   {showTrend && head("ret20", "20 days", "hidden text-right md:table-cell")}
+                  {showTrend && <th className="hidden px-3 py-2 text-right font-medium xl:table-cell" title="The next earnings date in the site's catalyst store (estimated or confirmed by the company)">Next earnings</th>}
                 </tr>
               </thead>
               <tbody>
@@ -3188,7 +3279,7 @@ function PriceBook({
                           </span>
                         </button>
                       </td>
-                      <td className="hidden max-w-[22rem] px-3 py-1.5 text-muted sm:table-cell" title={quote.name}>
+                      <td className="hidden max-w-[22rem] px-3 py-1.5 text-muted sm:table-cell xl:max-w-[16rem]" title={quote.name}>
                         <span className="block truncate">{fundLabel(quote.symbol, quote.name)}</span>
                         {/* Coins: the ten-driver strip from the last daily snapshot (coin-drivers.tsx), display only. */}
                         {kind === "crypto" && <CoinDriverStrip coin={quote.symbol} className="mt-1" />}
@@ -3209,6 +3300,7 @@ function PriceBook({
                       <td className={`px-4 py-2 text-right font-mono ${quote.price > 0 && pct(quote.change) !== "0.00%" ? (quote.change > 0 ? "text-up" : "text-down") : "text-muted"}`}>{quote.price > 0 ? pct(quote.change) : "–"}</td>
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret5 == null ? "text-muted" : t.ret5 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret5)}</td>}
                       {showTrend && <td className={`hidden px-4 py-2 text-right font-mono md:table-cell ${t?.ret20 == null ? "text-muted" : t.ret20 >= 0 ? "text-up" : "text-down"}`}>{signedPct(t?.ret20)}{t?.from === "yahoo" ? <span className="ml-0.5 text-muted" title="From Yahoo Finance's daily closes: the scan does not cover this row">·</span> : null}</td>}
+                      {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–"; })()}</td>}
                     </tr>
                   );
                 })}
@@ -4081,6 +4173,8 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
             <p className="text-xs text-muted">
               {result?.plays ? `Ranked at the end of ${result.plays.asOf} across ${result.plays.stocks.toLocaleString("en-US")} stocks.` : "The ranking is refreshed once a day after the close."}
               {dropped > 0 ? ` ${dropped} of the top tenth were left out for falling below their level of a year ago.` : ""}
+              {/* Stocks round 5: turnover, from the stored list itself (months on the list; names that left). */}
+              {all.length ? ` Turnover: ${freshCount} of ${all.length} are new this month (${Math.round((freshCount / all.length) * 100)}%), ${left.length} left.` : ""}
               {result?.updatedAt ? ` The stored lists were last written ${result.updatedAt} UTC.` : ""}
               {since?.day ? ` "Since ranked" runs from the ${rankedAt} close to the ${since.day} close, from the daily scan; it describes, it does not grade.` : ""}
             </p>
@@ -4119,6 +4213,7 @@ function PlaysPage({ result, onOpen }: { result: PlaysResult | null; onOpen: (pi
               <option value="up">Up last month</option>
               <option value="down">Down last month</option>
             </select>
+            <CsvButton name={`top-ranked-${rankedAt || "month"}`} header={["symbol", "name", "sector", "market_value_musd", "rank", "score", "months_on_list", "last_month_move", "six_month_top_tenth_too", "since_ranked"]} rows={list.map((pick) => [pick.symbol, pick.name, pick.sector, pick.cap, pick.rank ?? null, pick.score, pick.months ?? null, pick.month1 ?? null, pick.six ? "yes" : "no", since?.rows[pick.symbol]?.change ?? null])} className="min-h-11 sm:min-h-0" />
             <button type="button" onClick={copyList} disabled={!list.length} className="min-h-11 rounded-md border border-border px-3 text-sm text-muted hover:text-fg disabled:opacity-50 sm:min-h-0 sm:py-1.5">{copied ?? `Copy ${list.length} symbols`}</button>
             <select aria-label="Order" value={order} onChange={(event) => setOrder(event.target.value === "size" ? "size" : "strength")} className={select}>
               <option value="size">Largest first</option>
