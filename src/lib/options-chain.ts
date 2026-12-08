@@ -56,7 +56,10 @@ export function atmIv(row: LadderRow | null): number | null {
 
 /**
  * The move the market prices to expiry: the at-the-money straddle's mid (call mid + put mid), in dollars and as a
- * fraction of the spot. Null without two-sided quotes on both legs.
+ * fraction of the spot. Null without two-sided quotes on both legs. Why a straddle: at the money it pays the size of
+ * the move either way, so its price estimates the expected ABSOLUTE move, about sqrt(2/pi) = 0.8 of one standard
+ * deviation (ivMove) for a normal move; it is not a one-standard-deviation band. When the strike is off the spot the
+ * in-the-money leg adds about |spot - strike|, so it reads slightly high.
  */
 export function expectedMove(row: LadderRow | null, spot: number): { dollars: number; fraction: number; strike: number } | null {
   if (!row || !(spot > 0)) return null;
@@ -67,7 +70,9 @@ export function expectedMove(row: LadderRow | null, spot: number): { dollars: nu
   return { dollars, fraction: dollars / spot, strike: row.strike };
 }
 
-/** The expected move implied by an IV over `dte` calendar days (spot x IV x sqrt(days/365)), for comparison. */
+/** The one-standard-deviation move implied by an IV over `dte` calendar days (spot x IV x sqrt(days/365)): IV is a
+ * yearly standard deviation of log returns, and variance grows with time, so it scales by the square root of the
+ * fraction of a year. For comparison with the straddle, which prices about 0.8 of this. */
 export function ivMove(iv: number | null, dte: number, spot: number): number | null {
   if (iv == null || !(iv > 0) || !(spot > 0) || dte < 0) return null;
   return spot * iv * Math.sqrt(Math.max(dte, 1) / 365);

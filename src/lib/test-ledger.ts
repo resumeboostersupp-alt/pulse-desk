@@ -691,7 +691,25 @@ export const LEDGER: Record<string, LedgerSource> = {
       return fromUnits(r.registerId, r.verdict !== "no edge", units, r.headline);
     },
   },
-  "2026-12-07-drivers-readings-history": { file: null, exportName: null, fields: [], name: "Whether each price-based Drivers reading (near or far from the 52-week high, up 10% in 5 sessions, thin trading, sector fund leading or lagging, a recent reverse split) is followed by a better return than the same-day average, after cost", read: async () => ({ registerId: "2026-12-07-drivers-readings-history", verdict: "did not pass", said: "Scored once on 2022-2026 (234 sample dates, today's listings only): none of the seven readings beat the same-day average after a 0.5% cost at 5 or 20 sessions. Six are no edge; thin trading (under $1 million a day) pointed the other way before cost (thin stocks did better, t -4.7 at 5 sessions), which survivorship may explain. The card's leans are unchanged; each reading now shows its own verdict and numbers." }) },
+  // Read from its results file (math audit 2026-12-07: the verdict was typed in here, so a re-run could not reach it).
+  "2026-12-07-drivers-readings-history": {
+    file: "src/lib/drivers-readings-results.ts",
+    exportName: "readingsHistory",
+    name: "Whether each price-based Drivers reading (near or far from the 52-week high, up 10% in 5 sessions, thin trading, sector fund leading or lagging, a recent reverse split) is followed by a better return than the same-day average, after cost",
+    fields: ["registerId", "status", "coverage.datesUsed", "rules.*.label", "rules.*.verdict"],
+    read: async () => {
+      const r = (await import("./drivers-readings-results.ts")).readingsHistory;
+      if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: null };
+      const RULE = ["passed", "passed in part", "points the other way", "no edge", "too few to tell"];
+      for (const x of r.rules) if (!RULE.includes(x.verdict)) throw new Error(`drivers readings verdict "${String(x.verdict)}" is not one of the script's words`);
+      if (r.rules.every((x) => x.verdict === "too few to tell")) return { registerId: r.registerId, verdict: "too few to tell", said: null };
+      // A rule "passes" only after cost; "passed in part" in this file means a lean too small to trade, so not a pass.
+      const units = r.rules.map((x) => ({ label: x.label, ok: x.verdict === "passed", verdict: x.verdict }));
+      const other = r.rules.filter((x) => x.verdict === "points the other way").map((x) => x.label.toLowerCase());
+      const said = `Scored once on ${r.coverage.from.slice(0, 4)}-${r.coverage.to.slice(0, 4)} (${r.coverage.datesUsed} sample dates, today's listings only): ${units.filter((u) => u.ok).length} of ${units.length} readings beat the same-day average after a ${Math.round(r.cost * 1000) / 10}% cost at 5 or 20 sessions.${other.length ? ` Pointed the other way before cost: ${other.join("; ")} (survivorship may explain it).` : ""}`;
+      return fromUnits(r.registerId, units.some((u) => u.ok), units, said);
+    },
+  },
   "2026-12-07-sources-worldbank-fx": yearlySources("2026-12-07-sources-worldbank-fx", "worldBankFxResults", "Whether World Bank yearly growth or inflation gaps against the US point the way a currency moves over the next year, after cost"),
   "2026-12-07-sources-owid-commodities": yearlySources("2026-12-07-sources-owid-commodities", "owidCommoditiesResults", "Whether slower world oil or gas production growth (Our World in Data) is followed by a higher oil or gas price over the next year, after cost"),
   "2026-12-07-sec-fundamentals-history": { file: null, exportName: null, fields: [], name: "Whether the Drivers readings revenue growth, no cash burn, short runway and share growth, from the companies' own SEC filings as filed at the time, are followed by a better return than the same-date average, after cost", read: async () => ({ registerId: "2026-12-07-sec-fundamentals-history", verdict: "running", said: "Runs on the server, where the SEC filings can be read: collector steps gather each company's filed quarters and closes, and the test is judged once when 1,000 companies are covered (or on 2027-03-31 with at least 300). Nothing judged yet." }) },
@@ -706,7 +724,13 @@ export const LEDGER: Record<string, LedgerSource> = {
       const r = (await import("./catalyst-size-results.ts")).catalystSizeResults;
       const v: string = r.verdict;
       if (!["passed", "passed in part", "did not pass"].includes(v)) throw new Error(`catalyst size verdict "${v}" is not one of the script's words`);
-      return fromUnits(r.registerId, v !== "did not pass", r.parts.map((p) => ({ label: p.label, ok: p.ok as boolean, verdict: p.verdict as string })), r.headline);
+      // Math audit 2026-12-07: the reported (not judged) placebo window with no report in it. When the score beats the
+      // past report move by at least as much there, part B's edge is ordinary swing, not the report. Said beside it.
+      const pl = r.placebo?.vsM8;
+      const bNote = r.main.partB && pl?.mean != null && r.main.vsM8.mean != null && pl.mean >= r.main.vsM8.mean
+        ? ` In a two-session window ten sessions later, with no report in it, the score beat the median past report move by more (gain ${pl.mean.toFixed(3)}, t ${pl.t}, against ${r.main.vsM8.mean.toFixed(3)} in report weeks), so the edge over past report moves reflects how much the stock swings in general, not the report.`
+        : "";
+      return fromUnits(r.registerId, v !== "did not pass", r.parts.map((p) => ({ label: p.label, ok: p.ok as boolean, verdict: p.verdict as string })), `${r.headline}${bNote}`);
     },
   },
   "2026-12-07-news-press-events-forward": { file: null, exportName: null, fields: [], name: "Whether press-release and regulator news of three kinds (contract or award, FDA, offering) is followed by different 1, 5 and 20-session returns than the stock's usual", read: async () => ({ registerId: "2026-12-07-news-press-events-forward", verdict: "running", said: "A forward record that fills over time in the database: from the 2026-12-08 session every high-confidence ticker on a press-release or regulator item of those kinds is written down after the close of the session it appeared in, before any later price exists, and graded 1, 5 and 20 sessions later from the site's stored closes against the stock's own average move; judged per kind at 100 graded rows or on 2027-12-31, and nothing has been judged yet, so the News tab's event chips are labels only." }) },
@@ -911,7 +935,10 @@ export const LEDGER: Record<string, LedgerSource> = {
       const r = (await import("./squeeze-rebuilt-results.ts")).squeezeRebuiltHistory;
       if (r.status !== "scored") return { registerId: r.registerId, verdict: "not yet run", said: r.headline };
       if (!["passed", "did not pass", "too few to tell", "void"].includes(r.verdict)) throw new Error(`squeeze rebuilt verdict "${String(r.verdict)}" is not one of the script's words`);
-      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: `${r.headline} ${r.answer}` };
+      // Math audit 2026-12-07: with the parts shuffled no stock reached twice the base rate, so the placebo had no
+      // "likely" group to score; it could not void the result, and it did not test the measure either. Said, not hidden.
+      const emptyPlacebo = r.placebo.early.meanE == null && r.placebo.late.meanE == null;
+      return { registerId: r.registerId, verdict: r.verdict as Verdict, said: `${r.headline} ${r.answer}${emptyPlacebo ? " Its placebo (parts shuffled within each date) formed no 'likely' group at all, so it could not void the result but did not check the measure either." : ""}` };
     },
   },
   "2026-12-07-drivers-weighted-history": {

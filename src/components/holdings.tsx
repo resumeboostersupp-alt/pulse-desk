@@ -24,6 +24,7 @@ import { showingLine, sortBy } from "@/lib/tabs-upgrade";
 import { fundCardLine } from "@/lib/together";
 import { changeSince, exportHoldings, holdingValues, importHoldingsText, signedPct } from "@/lib/desk-figures";
 import { MAX_HOLDINGS, parseHoldings } from "@/lib/holdings";
+import { listingCurrency } from "@/lib/world-exchanges";
 
 type Candidate = { id: string; symbol: string; name: string; kind: Quote["kind"] };
 
@@ -55,7 +56,7 @@ function HoldingCard({
   /** The S&P 500 fund's daily bars, for "the S&P over the same days". null while loading or when they failed. */
   spy: Series | null;
   /** Its dollar value and share of the priced total, when a quantity is set. */
-  value: { value: number | null; weight: number | null; gain: number | null };
+  value: { value: number | null; weight: number | null; gain: number | null; currency?: string | null };
   onQty: (qty: number | null) => void;
   holding: Holding;
   series: Series | undefined;
@@ -186,13 +187,13 @@ function HoldingCard({
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Worth</p>
-          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums">{value.value != null ? `$${value.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : "–"}</p>
-          <p className="truncate text-[11px] text-muted">{value.weight != null ? `${(value.weight * 100).toFixed(1)}% of what is priced` : "set a quantity"}</p>
+          <p className="mt-1 flex min-h-11 items-center truncate font-mono text-base tabular-nums">{value.value != null ? (value.currency ? `${value.value.toLocaleString(undefined, { maximumFractionDigits: 0 })} ${value.currency}` : `$${value.value.toLocaleString(undefined, { maximumFractionDigits: 0 })}`) : "–"}</p>
+          <p className="truncate text-[11px] text-muted">{value.weight != null ? `${(value.weight * 100).toFixed(1)}% of what is priced` : value.currency && value.value != null ? `in ${value.currency}, not added to the dollar total` : "set a quantity"}</p>
         </div>
         <div className="min-w-0 bg-surface px-3 py-3 sm:px-4">
           <p className="text-xs text-muted">Today</p>
           <p className={`mt-1 flex min-h-11 items-center font-mono text-base tabular-nums ${live?.change == null ? "text-muted" : live.change >= 0 ? "text-up" : "text-down"}`}>{signedPct(live?.change, 2)}</p>
-          <p className="truncate text-[11px] text-muted">{value.gain != null ? `${value.gain >= 0 ? "+" : "−"}$${Math.abs(value.gain).toLocaleString(undefined, { maximumFractionDigits: 0 })} since you bought` : "from the board"}</p>
+          <p className="truncate text-[11px] text-muted">{value.gain != null ? `${value.gain >= 0 ? "+" : "−"}${value.currency ? "" : "$"}${Math.abs(value.gain).toLocaleString(undefined, { maximumFractionDigits: 0 })}${value.currency ? ` ${value.currency}` : ""} since you bought` : "from the board"}</p>
         </div>
       </div>
 
@@ -329,8 +330,8 @@ export function HoldingsPage({
     const last = bars.length ? bars[bars.length - 1].c : null;
     return last != null && Number.isFinite(last) && last > 0 ? last : null;
   };
-  const values = holdingValues(holdings, priceOf);
-  const valueOf = (id: string) => values.rows.find((r) => r.id === id) ?? { value: null, weight: null, gain: null };
+  const values = holdingValues(holdings, priceOf, listingCurrency);
+  const valueOf = (id: string) => values.rows.find((r) => r.id === id) ?? { value: null, weight: null, gain: null, currency: null };
   const [fileNote, setFileNote] = useState<string | null>(null);
   const download = () => {
     const blob = new Blob([exportHoldings(holdings)], { type: "application/json" });
@@ -434,7 +435,7 @@ export function HoldingsPage({
               ))}
             </ul>
             <p className="mt-2 text-[11px] text-muted">
-              {values.priced} of {holdings.length} have a quantity and a price. Priced at the board's latest print, else the last daily close. Arithmetic on what you typed; it is not advice.
+              {values.priced} of {holdings.length} have a quantity and a price in US dollars.{values.otherCurrency ? ` ${values.otherCurrency} priced in another currency ${values.otherCurrency === 1 ? "is" : "are"} left out of this total.` : ""} Priced at the board's latest print, else the last daily close. Arithmetic on what you typed; it is not advice.
             </p>
           </div>
         )}

@@ -191,29 +191,35 @@ export function groupAverages<Q extends { change: number; price: number }>(rows:
 
 // ---- Holdings ----
 
-export type HoldingValue = { id: string; value: number | null; cost: number | null; gain: number | null; weight: number | null };
+/** `currency` is null for a holding priced in US dollars, else the listing's own currency ("JPY", "GBp", "CAD" ...). */
+export type HoldingValue = { id: string; value: number | null; cost: number | null; gain: number | null; weight: number | null; currency: string | null };
 
 /**
- * Dollar value, cost and gain for each holding that has a quantity and a price, and its weight in the priced total.
- * A holding with no quantity or no price is listed with nulls and left out of the total.
+ * Value, cost and gain for each holding that has a quantity and a price, and its weight in the priced total.
+ * A holding with no quantity or no price is listed with nulls and left out of the total. A holding priced in another
+ * currency (a Tokyo or London listing: `currencyOf` names it) keeps its value in that currency and is left out of the
+ * dollar total and the weights: yen and pence are not dollars, and adding them as dollars made a ¥3,000 share count
+ * as $3,000 (audit 2026-12-07). `cost` is the cost of exactly the holdings in `total`, or null when one of them has no
+ * usable price paid, so total / cost compares like with like.
  */
-export function holdingValues(rows: ReadonlyArray<{ id: string; paid: number; qty?: number | null }>, price: (id: string) => number | null): { rows: HoldingValue[]; total: number | null; cost: number | null; priced: number } {
+export function holdingValues(rows: ReadonlyArray<{ id: string; paid: number; qty?: number | null }>, price: (id: string) => number | null, currencyOf: (id: string) => string | null = () => null): { rows: HoldingValue[]; total: number | null; cost: number | null; priced: number; otherCurrency: number } {
   const base = rows.map((h) => {
     const p = price(h.id);
     const qty = ok(h.qty) && h.qty > 0 ? h.qty : null;
     const value = qty != null && p != null && ok(p) && p > 0 ? qty * p : null;
     const cost = qty != null && ok(h.paid) && h.paid > 0 ? qty * h.paid : null;
-    return { id: h.id, value, cost, gain: value != null && cost != null ? value - cost : null };
+    const cur = currencyOf(h.id);
+    return { id: h.id, value, cost, gain: value != null && cost != null ? value - cost : null, currency: cur && cur.toUpperCase() !== "USD" ? cur : null };
   });
-  const valued = base.filter((r) => r.value != null);
+  const valued = base.filter((r) => r.value != null && r.currency == null);
   const total = valued.length ? valued.reduce((s, r) => s + (r.value as number), 0) : null;
-  const costed = valued.filter((r) => r.cost != null);
-  const cost = costed.length ? costed.reduce((s, r) => s + (r.cost as number), 0) : null;
+  const cost = valued.length && valued.every((r) => r.cost != null) ? valued.reduce((s, r) => s + (r.cost as number), 0) : null;
   return {
-    rows: base.map((r) => ({ ...r, weight: r.value != null && total ? r.value / total : null })),
+    rows: base.map((r) => ({ ...r, weight: r.value != null && r.currency == null && total ? r.value / total : null })),
     total,
     cost,
     priced: valued.length,
+    otherCurrency: base.filter((r) => r.value != null && r.currency != null).length,
   };
 }
 

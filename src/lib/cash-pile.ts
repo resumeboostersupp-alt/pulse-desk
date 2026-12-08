@@ -74,6 +74,8 @@ export function cashPile(flows: readonly FlowQuarter[] | null | undefined, day: 
   const netNow = finite(last.debt) ? now - last.debt : null;
   const priorPile = priorQ ? pileOf(priorQ) : null;
   const netPrior = priorQ && finite(priorQ.debt) && priorPile != null ? priorPile - priorQ.debt : null;
+  // Runway on the average of up to four quarters' operating cash flow, so one lumpy quarter does not set it (the Under
+  // $10 rule's runway, frozen in its register entry, uses the latest quarter alone; the page names which is which).
   const ocfs = rows.slice(-4).map((q) => q.ocf).filter(finite);
   const avgOcf = ocfs.length ? ocfs.reduce((a, b) => a + b, 0) / ocfs.length : null;
   const burning = avgOcf == null ? null : avgOcf < 0;

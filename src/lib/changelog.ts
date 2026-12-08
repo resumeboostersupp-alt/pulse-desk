@@ -19,6 +19,29 @@ export const CHANGELOG: Release[] = [
   },
   {
     date: "2026-12-07",
+    title: "Stocks and markets: a check of the figures and their arithmetic",
+    changes: [
+      { kind: "fix", text: "Holdings: a holding priced in another currency (a Tokyo, London, Toronto or other world listing) was added to \"What the quantities add up to\" as if its price were in dollars, so 100 shares at 3,000 yen counted as $300,000 and swamped the weights. It now shows its value in its own currency and is left out of the dollar total and the weights, and the total says how many were left out." },
+      { kind: "fix", text: "Holdings: the \"+X% on $Y paid\" beside the total now compares the same holdings on both sides; a holding with no usable price paid used to count in the total but not in the cost." },
+      { kind: "fix", text: "Stocks page: the 5- and 20-day changes filled in from Yahoo for funds and Toronto listings ran to the latest trade during the session while every other row ran to the last close, and the note called that trade \"the close\". They now stop at the last finished session, like the rest of the column." },
+      { kind: "fix", text: "Under $10 and the company notes on the Explosive board: when a quarter's revenue is a rounded figure (\"$56 million\" can be $56 to $57 million), the note now gives the change on a year ago as a range (\"up 28% to 30%\") instead of the most generous end, and says \"rising in 3 to 4 of the last 4 quarters\" when the rounding leaves one step undecided. No list, rule or grade changed." },
+      { kind: "fix", text: "Option chain: the comparison under the IV term structure now says what each number is. The straddle prices the average size of the move, about 0.8 of the one-standard-deviation move the IV implies, so a straddle near 80% of it is normal, not cheap." },
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "The Model tab's scorecard and test notes say only what the tests checked",
+    changes: [
+      { kind: "fix", text: "The Model scorecard's \"Earnings beat\" row said \"stocks after a beat against the average\" and showed \"passed 1 of 2 tests\" in green, but the test that passed checked whether a company beats analysts' profit forecast again, not how its stock does. It is now two rows: \"Earnings beat chance\" (passed) and \"After an earnings beat\" (stocks after a big beat against a big miss), whose one test did not pass." },
+      { kind: "fix", text: "The Picks list and Earnings beat chance rows said no forward record was kept, but the site has been writing both down before the outcome since they were registered (and the buying-window rules' monthly flags too). The scorecard now counts them as filling in, nothing decided." },
+      { kind: "fix", text: "A test that was void or had too few cases was counted on the scorecard as \"no edge\". It now reads \"undecided\": such a test decided nothing either way." },
+      { kind: "fix", text: "The Buying windows row now says what its test measured: the rules' picks beat the average stock the next month, on today's listings (which flatters them), not \"beat holding\"." },
+      { kind: "fix", text: "Tests tab: the rebuilt short-squeeze test now says its check on shuffled inputs found no \"likely\" stocks at all, so that check could not catch a faulty measure. The catalyst size test now says that, in a window with no earnings report, its score beat the past report moves by even more, so that half of its result reflects how much a stock swings in general. Neither verdict changed." },
+      { kind: "fix", text: "The Drivers readings test is now read from its results file, like every other scored test, instead of a sentence typed in; the verdict (did not pass) is unchanged." },
+    ],
+  },
+  {
+    date: "2026-12-07",
     title: "Under $10 opens with \"is the business growing?\"",
     changes: [
       { kind: "feature", text: "The Under $10 page now starts with the \"is the business growing?\" lists (revenue over eight quarters, cash runway, headlines), then the backdrop and the lists of stocks that tend to jump. Nothing in either list changed, only the order." },

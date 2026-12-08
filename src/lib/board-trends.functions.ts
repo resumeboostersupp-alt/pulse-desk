@@ -25,6 +25,8 @@ let otherPausedDay: string | null = null;
 
 async function otherTrends(symbols: string[], now: number): Promise<{ trends: Map<string, import("@/lib/fund-trends").FundTrend>; paused: string | null }> {
   const { sparkDaily, fundTrend } = await import("@/lib/fund-trends");
+  const { lastClosedSession } = await import("@/lib/nyse-calendar");
+  const through = lastClosedSession(now);
   const today = new Date(now).toISOString().slice(0, 10);
   const trends = new Map<string, import("@/lib/fund-trends").FundTrend>();
   const want: string[] = [];
@@ -54,7 +56,7 @@ async function otherTrends(symbols: string[], now: number): Promise<{ trends: Ma
         }
         if (!res.ok) return;
         for (const [sym, closes] of sparkDaily(await res.json())) {
-          const trend = fundTrend(closes);
+          const trend = fundTrend(closes, through);
           trends.set(sym, trend);
           otherKept.set(sym, { at: now, trend });
         }

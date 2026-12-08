@@ -598,7 +598,10 @@ export function growthSummary(f: Facts | null, lean: Lean | null): string {
       }
     } else if (f.yearAgo === 0) rev = "Revenue up from nil a year ago";
     else rev = "No year-ago quarter to compare";
-    if (f.rises != null && f.steps > 0) rev += `, rising in ${f.rises} of the last ${f.steps} quarter${f.steps === 1 ? "" : "s"}`;
+    // With rounded ("$3(m)") quarters a step can be a rise or a fall within the rounding: say the sure count and the
+    // possible count (risesLo to risesHi) rather than the low-end count alone, which could claim a rise the figures do not show.
+    const risesWords = f.risesLo != null && f.risesHi != null && f.risesLo !== f.risesHi ? `${f.risesLo} to ${f.risesHi}` : `${f.rises}`;
+    if (f.rises != null && f.steps > 0) rev += `, rising in ${risesWords} of the last ${f.steps} quarter${f.steps === 1 ? "" : "s"}`;
     parts.push(rev);
     if (f.cash == null || f.burn == null) parts.push("cash figures missing");
     else if (f.noBurn) parts.push("no cash burn in the latest quarter");

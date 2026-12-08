@@ -230,7 +230,7 @@ export function OptionsChain({ symbol: fixed, pickable = false }: { symbol?: str
                 <p className="mt-2 text-sm text-muted">–</p>
               )}
               {view.expiry && dte != null && iv != null && (
-                <p className="mt-1 text-xs text-muted">For comparison, ATM IV over {dte} days implies about ±{usd(ivMove(iv, dte, view.spot))} (one standard deviation); the straddle prices ±{usd(move?.dollars)}.</p>
+                <p className="mt-1 text-xs text-muted">For comparison, ATM IV over {dte} days implies about ±{usd(ivMove(iv, dte, view.spot))} (one standard deviation); the straddle costs {usd(move?.dollars)}, which prices the average size of the move either way. With a bell-shaped move the average size is about 0.8 of one standard deviation, so a straddle near 80% of the first figure is normal, not cheap.</p>
               )}
             </div>
             <div>

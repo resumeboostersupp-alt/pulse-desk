@@ -120,10 +120,21 @@ function revenueLine(figs: NoteFigures, day: string): { text: string; status: No
   const about = f.exact ? "" : "about ";
   let text = f.revenue <= 0 ? `No revenue in the quarter to ${f.latestEnd}` : `Revenue of ${about}${dollars(f.revenue)} in the quarter to ${f.latestEnd}`;
   if (f.firstRevenue) text += ", the first revenue the company has reported in the last four quarters";
-  else if (f.yoy != null && f.yearAgo != null && f.yearAgo > 0) text += Math.abs(f.yoy) < 0.005 ? ", level with a year earlier" : `, ${f.yoy > 0 ? "up" : "down"} ${about}${pct(f.yoy)} on a year earlier (${dollars(f.yearAgo)})`;
+  else if (f.yoy != null && f.yearAgo != null && f.yearAgo > 0) {
+    // A rounded ("$3(m)") quarter makes the change a range; f.yoy alone is the low-over-low end, the most generous one
+    // when the year-ago figure was rounded down. Say both ends when they differ, as the Under $10 summary does.
+    const lo = f.yoyLo, hi = f.yoyHi;
+    const ranged = !f.exact && lo != null && hi != null && Number.isFinite(lo) && Number.isFinite(hi) && pct(lo) !== pct(hi);
+    const ago = `on a year earlier (${about}${dollars(f.yearAgo)})`;
+    if (ranged && lo >= 0.005) text += `, up ${pct(lo)} to ${pct(hi)} ${ago}`;
+    else if (ranged && hi <= -0.005) text += `, down ${pct(hi)} to ${pct(lo)} ${ago}`;
+    else if (ranged) text += `, between down ${pct(lo)} and up ${pct(hi)} ${ago}`;
+    else text += Math.abs(f.yoy) < 0.005 ? ", level with a year earlier" : `, ${f.yoy > 0 ? "up" : "down"} ${about}${pct(f.yoy)} on a year earlier (${dollars(f.yearAgo)})`;
+  }
   else if (f.yearAgo === 0) text += ", up from nothing a year earlier";
   else text += "; the source has no year-earlier quarter to compare";
-  if (f.rises != null && f.steps > 0) text += `. It rose in ${f.rises} of the last ${f.steps} quarter${f.steps === 1 ? "" : "s"}`;
+  const rose = f.risesLo != null && f.risesHi != null && f.risesLo !== f.risesHi ? `${f.risesLo} to ${f.risesHi}` : `${f.rises}`;
+  if (f.rises != null && f.steps > 0) text += `. It rose in ${rose} of the last ${f.steps} quarter${f.steps === 1 ? "" : "s"}`;
   return { text: `${text}.`, status: "ok", age };
 }
 

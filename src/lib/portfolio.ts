@@ -38,7 +38,8 @@ export function weightsFor(rule: RuleId, assets: AssetState[]): Record<string, n
   return out;
 }
 
-/** Standard deviation of the last `n` daily returns ending at `end`. */
+/** Standard deviation of the last `n` daily returns ending at `end`. It sizes the equal-risk weights (1 / swing), so only
+ * the ratio between funds matters; the divide-by-n (population) form differs from n - 1 by under 1% at n = 60. */
 export function dailySwing(closes: number[], end: number, n = 60): number | null {
   if (end < n) return null;
   let sum = 0;

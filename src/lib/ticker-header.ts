@@ -158,6 +158,8 @@ export function headerFigures(bars: readonly HeaderBar[], live: number | null = 
     yearLow: yr?.low ?? null,
     yearRange: yr?.pos ?? null,
     yearBars: yN,
+    // During the session the newest bar's volume is the day so far, so volVsAvg reads low until the close; the registered
+    // test used full-day volumes (the page says the figures are "so far" while the market is open).
     volume: vols[n - 1],
     avgVolume30: avg,
     volVsAvg: vva,

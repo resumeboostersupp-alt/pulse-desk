@@ -279,6 +279,8 @@ export type SqueezeChart = {
   v2?: [boolean | null, boolean | null, boolean | null];
 };
 
+/** A volume-weighted average of daily CLOSES over the last `w` sessions: the price the window's shares traded at, on
+ * average, as daily bars allow (true VWAP needs every trade; the close stands in for each day's trades). */
 function vwapOf(bars: BreakoutBars, t: number, w: number): number | null {
   if (!bars.volume || t - w + 1 < 0) return null;
   let pv = 0;

@@ -37,7 +37,15 @@ export function sparkDaily(json: unknown): Map<string, DatedCloses> {
  * The change over the last 5 and 20 sessions, close to close, the way the scan's ret5 and ret20 are measured: the
  * newest close against the close 5 (or 20) sessions before it. A window the history does not reach is null.
  */
-export function fundTrend(d: DatedCloses | null | undefined): FundTrend {
+export function fundTrend(d: DatedCloses | null | undefined, through: string | null = null): FundTrend {
+  // `through` (YYYY-MM-DD, the newest closed session): bars dated after it are left out. Yahoo's daily answer carries
+  // the running session as its last bar, so without the cut a fund's "5-day change" ran to the latest trade while the
+  // scan's stocks beside it ran to the last close, and the page called that trade "the <today> close" (audit 2026-12-07).
+  if (d && through && d.t.length === d.c.length) {
+    let n = d.c.length;
+    while (n > 0 && new Date(d.t[n - 1]).toISOString().slice(0, 10) > through) n--;
+    if (n < d.c.length) d = { t: d.t.slice(0, n), c: d.c.slice(0, n) };
+  }
   if (!d || d.c.length < 2) return { ret5: null, ret20: null, day: null };
   const n = d.c.length;
   const last = d.c[n - 1];
