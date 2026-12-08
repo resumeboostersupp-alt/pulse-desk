@@ -3061,6 +3061,18 @@ export const SITE_MAP: Readonly<Record<string, readonly SiteSection[]>> = {
    "level": 0
   }
  ],
+ "desk": [
+  {
+   "text": "Watchlists",
+   "level": 2,
+   "shows": "Your named watchlists with live prices, kept in this browser."
+  },
+  {
+   "text": "Pinned cards",
+   "level": 2,
+   "shows": "The cards you pinned from any page, live, with their sources and times."
+  }
+ ],
  "holdings": [
   {
    "text": "Backdrop today",

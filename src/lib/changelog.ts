@@ -9,6 +9,21 @@ export type Release = { date: string; title: string; changes: Change[] };
 export const CHANGELOG: Release[] = [
   {
     date: "2026-12-08",
+    title: "A dashboard layout: figures at a glance, cards you can arrange, My desk and a tabbed market page",
+    changes: [
+      { kind: "feature", text: "Stock prices, Crypto, Futures and Currencies open with a row of figures at a glance: two or three yardsticks with today's sparkline, how many names are up and down, the middle move and the biggest move each way, with the time they were read. Worked out from the prices the page already shows; nothing new is read and nothing is a forecast." },
+      { kind: "feature", text: "On a wide screen (1280 px and up) the cards on Today, the price pages, Explosive, Under $10 and Options sit on a grid. Each card has small buttons at its top right to make it a third, half, two thirds or the full width, to fold it, and to pin it to My desk. The page remembers your choices in this browser; \"Reset this page's layout\" puts it back." },
+      { kind: "feature", text: "New page, My desk (under Yours): named watchlists with live prices (made, renamed and deleted here, kept in this browser, downloadable as CSV) beside your starred markets, and every card you pinned from any page, live, with a link back to where it came from." },
+      { kind: "feature", text: "Every card on the grid carries the same time label: Live, Delayed N min, Updated N min ago, or Stale since a time (in red) once a card is three of its own cycles late." },
+      { kind: "feature", text: "Market pages (/s/AAPL): the price, chart and key figures stay on top; the rest is in tabs (Signals and tests, Company and events, Flows, options and politicians, Context and news, or Everything). Every tab stays loaded, the open tab is kept in the address, and a search that lands on a section in another tab opens that tab." },
+      { kind: "feature", text: "Tables: with a row in focus, j and k (or the arrow keys) move between rows and Enter opens the row's market page, on every table on the site. A column that is empty on every row is hidden from two rows up (it was four). The 1,400-row stock list draws only the rows on screen, so it scrolls smoothly and the phone page is no longer 140,000 pixels tall; every row is still in the list, the sort and the CSV." },
+      { kind: "feature", text: "Very long cards (Explosive's board and squeeze watch, the breakout radar, options lists) scroll inside their card past about a screen, with \"Show the whole card\" to let them run full length. Nothing is removed. The Under $10 lists are never boxed in." },
+      { kind: "feature", text: "A density button in the header switches between compact and comfortable rows, kept in this browser; one focus ring for every control." },
+      { kind: "fix", text: "A market whose name is not known yet is called by its symbol once in the breadcrumb and browser tab (\"AAPL\", not \"AAPL · AAPL\")." },
+    ],
+  },
+  {
+    date: "2026-12-08",
     title: "NFL tab: injury news and who gains from each injury",
     changes: [
       { kind: "feature", text: "NFL tab, new section \"Injury news and who gains\" under the role news: everyone on this week's official injury report, team by team, with his status (out, doubtful, questionable, injured reserve, PUP), the practice word on each day the site read the report (did not practise, limited, full), the injury, and any CBS Sports headline the site already stores about him, sorted by how much of the offense he had so far (his share of snaps and of targets plus carries)." },

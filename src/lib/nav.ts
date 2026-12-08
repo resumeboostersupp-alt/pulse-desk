@@ -10,7 +10,7 @@
  */
 
 export type Tab =
-  | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing";
+  | "picks" | "today" | "board" | "windows" | "equity" | "futures" | "crypto" | "fx" | "setups" | "screener" | "plays" | "portfolio" | "macro" | "econ" | "politics" | "weather" | "props" | "nfl" | "record" | "report" | "markets" | "events" | "holdings" | "changelog" | "challenge" | "sources" | "spikes" | "works" | "bets" | "kalshi" | "polymarket" | "model" | "cheap" | "live" | "options" | "exploder" | "commodities" | "congress" | "sports" | "cryptodev" | "strategic" | "swing" | "desk";
 
 export type NavItem = {
   id: Tab;
@@ -87,6 +87,7 @@ export const NAV: NavGroup[] = [
   {
     label: "Yours",
     items: [
+      { id: "desk", label: "My desk", hint: "Your watchlists and the cards you pinned from any page", was: ["Watchlists", "Dashboard"] },
       { id: "holdings", label: "My holdings", hint: "What you own, kept in this browser", was: ["Holdings"] },
       { id: "portfolio", label: "Model portfolio", hint: "What the model stock rule holds", was: ["Portfolio"] },
       { id: "challenge", label: "$1K challenge", hint: "$1,000 run only on scored rules" },
@@ -148,6 +149,7 @@ export const TAB_ALIASES: Readonly<Record<string, Tab>> = {
   "other-sports": "sports", nba: "sports", nhl: "sports", soccer: "sports",
   economy: "econ", calendar: "econ", "economic-calendar": "econ", fed: "econ",
   "macro-tests": "macro", rates: "macro", inflation: "macro",
+  "my-desk": "desk", mydesk: "desk", watchlists: "desk", "my-watchlists": "desk", pinned: "desk", pins: "desk", layout: "desk", "my-dashboard": "desk",
   holding: "holdings", "my-holdings": "holdings", mine: "holdings", watchlist: "holdings",
   "model-portfolio": "portfolio",
   "1k": "challenge", "1k-challenge": "challenge",

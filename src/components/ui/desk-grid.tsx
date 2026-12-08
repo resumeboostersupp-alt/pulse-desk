@@ -1,0 +1,282 @@
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, ChevronUp, Columns3, Pin, PinOff, RotateCcw } from "lucide-react";
+import {
+  DENSITY_KEY,
+  LAYOUT_KEY,
+  MY_DESK_KEY,
+  freshnessChip,
+  isPinned,
+  movePin,
+  nextSpan,
+  readDensity,
+  readLayout,
+  readPinned,
+  resetTab,
+  setCardPref,
+  spanLabel,
+  spanOf,
+  togglePin,
+  type Density,
+  type Layout,
+  type PinnedCard,
+  type Span,
+} from "@/lib/desk-layout";
+import { cycleMs } from "@/components/ui/read-at-text";
+
+/**
+ * The dashboard grid (UI round 5, 2026-12-08). From 1280 px a tab's cards sit on 12 columns; each card can be widened,
+ * narrowed, folded and pinned to My desk, and the choice is kept in this browser per tab. Below 1280 px cards stack.
+ *
+ *   <DeskLayoutProvider>            (once, around the app)
+ *     <DeskGrid tab="crypto">
+ *       <DeskCard tab="crypto" id="mood" title="Crypto mood" span={6} at={iso} every="5 min">…</DeskCard>
+ *     </DeskGrid>
+ *
+ * Every card gets the same freshness chip (live / delayed N min / updated N min ago / stale since) when its time is
+ * known. Very tall cards (`cap`) scroll inside the card past about a screen, with "Show all" to let them run full
+ * length; no row is dropped.
+ */
+
+type Ctx = {
+  layout: Layout;
+  setPref: (tab: string, card: string, change: { span?: Span; collapsed?: boolean }) => void;
+  reset: (tab: string) => void;
+  pins: PinnedCard[];
+  pin: (tab: string, card: string) => void;
+  move: (tab: string, card: string, by: -1 | 1) => void;
+  density: Density;
+  setDensity: (d: Density) => void;
+};
+
+const DeskCtx = createContext<Ctx | null>(null);
+
+const store = {
+  get(key: string): string | null {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key: string, value: string) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      /* private mode: the choice lasts this visit */
+    }
+  },
+};
+
+export function DeskLayoutProvider({ children }: { children: ReactNode }) {
+  const [layout, setLayout] = useState<Layout>({});
+  const [pins, setPins] = useState<PinnedCard[]>([]);
+  const [density, setDensityState] = useState<Density>("compact");
+  // Read after the first paint, so the server's HTML and the first client render agree.
+  useEffect(() => {
+    setLayout(readLayout(store.get(LAYOUT_KEY)));
+    setPins(readPinned(store.get(MY_DESK_KEY)));
+    setDensityState(readDensity(store.get(DENSITY_KEY)));
+  }, []);
+  useEffect(() => {
+    document.documentElement.dataset.density = density;
+  }, [density]);
+  const setPref = useCallback<Ctx["setPref"]>((tab, card, change) => {
+    setLayout((was) => {
+      const next = setCardPref(was, tab, card, change);
+      store.set(LAYOUT_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const reset = useCallback((tab: string) => {
+    setLayout((was) => {
+      const next = resetTab(was, tab);
+      store.set(LAYOUT_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const pin = useCallback((tab: string, card: string) => {
+    setPins((was) => {
+      const next = togglePin(was, tab, card);
+      store.set(MY_DESK_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const move = useCallback((tab: string, card: string, by: -1 | 1) => {
+    setPins((was) => {
+      const next = movePin(was, tab, card, by);
+      store.set(MY_DESK_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const setDensity = useCallback((d: Density) => {
+    setDensityState(d);
+    store.set(DENSITY_KEY, d);
+  }, []);
+  const value = useMemo(() => ({ layout, setPref, reset, pins, pin, move, density, setDensity }), [layout, setPref, reset, pins, pin, move, density, setDensity]);
+  return <DeskCtx.Provider value={value}>{children}</DeskCtx.Provider>;
+}
+
+/** The layout state; outside a provider the cards still draw, with nothing remembered. */
+export function useDeskLayout(): Ctx {
+  const ctx = useContext(DeskCtx);
+  return (
+    ctx ?? {
+      layout: {},
+      setPref: () => {},
+      reset: () => {},
+      pins: [],
+      pin: () => {},
+      move: () => {},
+      density: "compact",
+      setDensity: () => {},
+    }
+  );
+}
+
+/** The 12-column grid for one tab, with "Reset layout" when the reader has changed anything on it. */
+export function DeskGrid({ tab, children, className = "", label }: { tab: string; children: ReactNode; className?: string; label?: string }) {
+  const { layout, reset } = useDeskLayout();
+  const changed = !!layout[tab] && Object.keys(layout[tab]).length > 0;
+  return (
+    <div className={className}>
+      <div className="desk-grid" role="region" aria-label={label ?? "Cards on this page"}>
+        {children}
+      </div>
+      {changed && (
+        <div className="mt-2 flex justify-end">
+          <button type="button" onClick={() => reset(tab)} className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-muted hover:bg-surface-2 hover:text-fg">
+            <RotateCcw size={12} aria-hidden="true" /> Reset this page&apos;s layout
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The freshness chip on its own (cards, KPI tiles). */
+export function FreshChip({ at, every, live, delayMin, className = "" }: { at?: number | string | null; every?: string; live?: boolean; delayMin?: number | null; className?: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  const s = freshnessChip({ at, everyMs: every ? cycleMs(every) : null, live, delayMin, now });
+  if (!s) return null;
+  const dot = { live: "bg-up motion-safe:animate-pulse", ok: "bg-up", delayed: "bg-warn", stale: "bg-down" }[s.tone];
+  return (
+    <span className={`fresh-chip ${s.tone === "stale" ? "text-down" : s.tone === "delayed" ? "text-warn" : "text-muted"} ${className}`} title={s.title} suppressHydrationWarning>
+      <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${dot}`} />
+      {s.text}
+    </span>
+  );
+}
+
+const CAP_PX = 880;
+
+/**
+ * One card on the grid. `id` is unique within its tab; `span` is its default width (the reader's choice wins).
+ * `title` names the card when it is folded and on My desk. `pinnable` cards can be pinned to My desk (they must be in
+ * the desk's card list to draw there). `origin` labels a card shown away from its own tab (My desk).
+ */
+export function DeskCard({
+  tab,
+  id,
+  title,
+  span = 12,
+  at,
+  every,
+  live,
+  delayMin,
+  cap = false,
+  pinnable = true,
+  origin,
+  onOrigin,
+  children,
+}: {
+  tab: string;
+  id: string;
+  title: string;
+  span?: Span;
+  at?: number | string | null;
+  every?: string;
+  live?: boolean;
+  delayMin?: number | null;
+  cap?: boolean;
+  pinnable?: boolean;
+  origin?: string;
+  onOrigin?: () => void;
+  children: ReactNode;
+}) {
+  const { layout, setPref, pins, pin, move } = useDeskLayout();
+  const width = spanOf(layout, tab, id, span);
+  const folded = !!layout[tab]?.[id]?.collapsed;
+  // My desk's cards are keyed "fromTab:card"; pinning there unpins the original.
+  const [pinTab, pinCard] = tab === "desk" && id.includes(":") ? (id.split(":", 2) as [string, string]) : [tab, id];
+  const pinned = isPinned(pins, pinTab, pinCard);
+  const body = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false);
+  const [all, setAll] = useState(false);
+  useLayoutEffect(() => {
+    if (!cap || folded) return;
+    const el = body.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => setTall(el.scrollHeight > CAP_PX + 40);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    for (const child of Array.from(el.children)) ro.observe(child);
+    return () => ro.disconnect();
+  }, [cap, folded]);
+  const capped = cap && tall && !all;
+  return (
+    <div className="desk-card" style={{ ["--span" as string]: width }} data-card={`${tab}:${id}`}>
+      <div className="desk-rail">
+        <div className="flex min-w-0 items-center gap-2">
+          {(folded || origin) && <span className="truncate text-xs font-medium text-fg">{title}</span>}
+          {origin && (
+            <button type="button" onClick={onOrigin} className="shrink-0 text-xs text-muted underline-offset-2 hover:text-primary hover:underline">
+              from {origin}
+            </button>
+          )}
+          {!folded && <FreshChip at={at} every={every} live={live} delayMin={delayMin} />}
+        </div>
+        <div className="desk-tools" role="group" aria-label={`${title}: card controls`}>
+          {tab === "desk" && (
+            <>
+              <button type="button" className="desk-btn" onClick={() => move(pinTab, pinCard, -1)} aria-label={`Move ${title} up`} title="Move up">
+                <ChevronUp size={14} aria-hidden="true" />
+              </button>
+              <button type="button" className="desk-btn" onClick={() => move(pinTab, pinCard, 1)} aria-label={`Move ${title} down`} title="Move down">
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+            </>
+          )}
+          <button type="button" className="desk-btn desk-wide-only" onClick={() => setPref(tab, id, { span: nextSpan(width) })} aria-label={`${title}: width ${spanLabel(width)}, press for ${spanLabel(nextSpan(width))}`} title={`${spanLabel(width)} (press to change)`}>
+            <Columns3 size={14} aria-hidden="true" />
+            <span className="text-[11px]">{({ 4: "⅓", 6: "½", 8: "⅔", 12: "Full" } as const)[width]}</span>
+          </button>
+          {pinnable && (
+            <button type="button" className={`desk-btn ${pinned ? "text-primary" : ""}`} onClick={() => pin(pinTab, pinCard)} aria-pressed={pinned} aria-label={pinned ? `Unpin ${title} from My desk` : `Pin ${title} to My desk`} title={pinned ? "Unpin from My desk" : "Pin to My desk"}>
+              {pinned ? <PinOff size={14} aria-hidden="true" /> : <Pin size={14} aria-hidden="true" />}
+            </button>
+          )}
+          <button type="button" className="desk-btn" onClick={() => setPref(tab, id, { collapsed: !folded })} aria-expanded={!folded} aria-label={folded ? `Show ${title}` : `Fold ${title}`} title={folded ? "Show" : "Fold"}>
+            {folded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+      {!folded && (
+        <>
+          <div ref={body} className={`desk-body ${capped ? "desk-capped" : ""}`} style={capped ? { maxHeight: CAP_PX } : undefined} tabIndex={capped ? 0 : undefined} aria-label={capped ? `${title}, scrolls` : undefined}>
+            {children}
+          </div>
+          {cap && tall && (
+            <button type="button" onClick={() => setAll((on) => !on)} aria-expanded={all} className="desk-more">
+              {all ? "Scroll inside the card again" : "Show the whole card"}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

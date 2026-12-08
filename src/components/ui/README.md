@@ -49,3 +49,15 @@ Formatting never changes a figure, only how it is written; a missing figure is "
 Sidebar (label-only items, group icons, folds to an icon rail, kept in `pulse-desk-rail`), header (breadcrumb, search,
 market / freshness / feed-health chips, daily check, refresh), the "On this page" tab bar, page width capped at
 `--page-max`, footer with sources and "not advice", and `Pulse Desk · <page>` as the browser tab title.
+
+## Dashboard layer (UI round 5, 2026-12-08)
+
+| Piece | File | Use |
+| --- | --- | --- |
+| `DeskLayoutProvider`, `DeskGrid`, `DeskCard`, `FreshChip` | desk-grid.tsx | The 12-column grid from 1280 px. Each card: width (⅓ ½ ⅔ full), fold, pin to My desk, kept per tab in localStorage (`pulse-desk-layout-v1`); one freshness chip (Live / Delayed N min / Updated N min ago / Stale since); `cap` boxes a very tall card with "Show the whole card". Rules in src/lib/desk-layout.ts (tested). |
+| Card catalog | ../desk.tsx `deskCards` | Every grid card by `tab:id`; the same entry draws it on its tab and on My desk (../my-desk.tsx). |
+| `KpiRow` | kpi-row.tsx | 4–6 tiles: figure, day change, day sparkline (DaySpark), as-of. Price pages fill it from the board (../board-kpis.tsx, src/lib/kpi.ts). |
+| `WindowedTable`, `useRowWindow` | windowed-table.tsx, use-row-window.ts | Past 300 rows only the rows in view are drawn; every row stays in the data. |
+| `useTableKeys` | table-keys.ts | One listener on `<main>`: j/k/↑/↓ between rows of any table, Home/End, Enter opens the row's first link or button. |
+| `PageTabs` | page-tabs.tsx | Tabs inside a page (the market page); panels stay mounted; open tab in the address; a jump to a heading in a closed tab opens it. |
+| Density | `DensityToggle` in ../my-desk.tsx | `html[data-density]` compact / comfortable (row padding and grid gap). |

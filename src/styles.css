@@ -727,3 +727,125 @@ main summary {
   border-radius: 4px;
   transition: outline-color 1.2s;
 }
+
+/*
+ * The dashboard grid (UI round 5, 2026-12-08; ui/desk-grid.tsx). Cards stack below 1280 px; from 1280 px they sit on
+ * 12 columns at the width each card (or the reader) picks. The rail over each card holds its freshness chip and its
+ * controls (width, pin to My desk, fold) in the muted text colour (AA contrast; a faded control failed it).
+ */
+.desk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--desk-gap, 1rem);
+  align-items: start;
+}
+.desk-card {
+  min-width: 0;
+}
+/* A card whose part drew nothing (no open window, an empty slot) takes no room, rail included. */
+.desk-card:has(> .desk-body:empty) {
+  display: none;
+}
+.desk-full {
+  grid-column: 1 / -1;
+}
+.desk-wide-only {
+  display: none !important;
+}
+@media (min-width: 1280px) {
+  .desk-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .desk-card {
+    grid-column: span var(--span, 12) / span var(--span, 12);
+  }
+  .desk-wide-only {
+    display: inline-flex !important;
+  }
+}
+.desk-rail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.25rem;
+  margin-bottom: 0.125rem;
+  padding: 0 0.125rem;
+}
+.desk-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-left: auto;
+}
+.desk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 1.375rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: 4px;
+  color: var(--color-muted);
+}
+.desk-btn:hover {
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+}
+@media (pointer: coarse) {
+  .desk-btn {
+    min-width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+.desk-capped {
+  overflow: auto;
+  /* No overscroll lock: at the box's end the page carries on scrolling, so a phone never gets stuck in a card. */
+  max-height: min(880px, 75vh) !important;
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 -12px 12px -12px rgb(0 0 0 / 0.35);
+}
+.desk-more {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  min-height: 2rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+.desk-more:hover {
+  color: var(--color-fg);
+  border-color: var(--color-border-strong);
+}
+.fresh-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  white-space: nowrap;
+}
+/* Density (the header's rows button): compact is the default; comfortable opens rows and gaps. */
+:root[data-density="comfortable"] {
+  --row-y: 0.625rem;
+  --cell-x: 1rem;
+  --desk-gap: 1.5rem;
+}
+:root[data-density="comfortable"] main td {
+  padding-top: max(var(--row-y), 0.5rem);
+  padding-bottom: max(var(--row-y), 0.5rem);
+}
+/* Keyboard rows (ui/table-keys.ts): the row with focus is outlined and tinted. */
+main tbody > tr:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+  background: var(--color-surface-2);
+}
+/* One focus ring everywhere a control takes the keyboard. */
+:where(main, header, aside, nav) :where(button, a[href], [tabindex]):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}

@@ -47,6 +47,10 @@ export function WideTable({ children, className = "", ariaLabel, full = false, k
         });
       }
       setTall(bodyRows.length > 25);
+      // UI round 5: a table whose rows hold no link or button can still be entered from the keyboard (then j/k move,
+      // see table-keys.ts): its first row takes one tab stop.
+      const first = bodyRows[0];
+      if (first && !first.hasAttribute("tabindex") && !table.querySelector("tbody a[href], tbody button, tbody input, tbody select")) first.setAttribute("tabindex", "0");
       const found = keepSame ? [] : sameColumns(heads, bodyRows.map((tr) => [...tr.children].map((cell) => cell.textContent ?? "")));
       const folded = new Set(found.map((c) => c.index));
       for (const tr of table.querySelectorAll("tr")) {

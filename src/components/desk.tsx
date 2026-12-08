@@ -3,6 +3,13 @@ import { PartLoading, TabShell } from "@/components/tab-shell";
 import { CopyNote } from "@/components/ui/stored-copy";
 import { useUrlText } from "@/components/ui/use-url-state";
 import { CsvButton } from "@/components/ui/csv-button";
+import { WindowedTable } from "@/components/ui/windowed-table";
+import { DeskCard, DeskGrid, DeskLayoutProvider } from "@/components/ui/desk-grid";
+import { DensityToggle, MyDesk, renderDeskCard, type DeskCardDef } from "@/components/my-desk";
+import { KpiRow } from "@/components/ui/kpi-row";
+import { boardKpis } from "@/components/board-kpis";
+import { useTableKeys } from "@/components/ui/table-keys";
+import { PageTabs } from "@/components/ui/page-tabs";
 import { useCatalystIndex } from "@/components/catalysts";
 import { recordOfLite } from "@/lib/catalysts";
 import { browserStore, readCopy, writeCopy } from "@/lib/stored-copy";
@@ -391,6 +398,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     }
   }, []);
   const mainRef = useRef<HTMLElement>(null);
+  // UI round 5: j/k and the arrows move between the rows of any table on the page; Enter opens the row.
+  useTableKeys(mainRef);
   const navReady = useRef(false);
   useEffect(() => {
     const valid = new Set<string>(TAB_IDS);
@@ -1224,7 +1233,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
   // Each page names itself in the browser tab and history ("Pulse Desk · Crypto"; the Chart page carries its symbol).
   useEffect(() => {
     const item = navItem(tab);
-    const name = tab === "markets" && selected ? `${selected.symbol} · ${selected.name}` : item?.label;
+    const name = tab === "markets" && selected ? marketTitle(selected) : item?.label;
     document.title = name && tab !== "today" ? `Pulse Desk · ${name}` : "Pulse Desk · Today";
   }, [tab, selected]);
   // A page fades in when it opens (styles.css .page-in; none for readers who ask for less motion).
@@ -1329,9 +1338,92 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
     </>
   );
 
-  const tabLabel = tab === "markets" && selected ? `${selected.symbol} · ${selected.name}` : navItem(tab)?.label ?? "Today";
+  // UI round 5 (2026-12-08): every card a tab draws on the dashboard grid, by "tab:id". The same entry draws the card
+  // on its own tab and on My desk when pinned, so a pinned card is the same card with the same sources and times.
+  const deskCards: Record<string, DeskCardDef> = Object.fromEntries(
+    ([
+      { tab: "today", id: "action", title: "What the tested rule says now", node: <ActionBoard portfolio={portfolio} onGo={go} /> },
+      { tab: "today", id: "windows", title: "Open buying windows", node: <BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} /> },
+      { tab: "today", id: "digest", title: "Since the last close", node: <TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} /> },
+      { tab: "today", id: "readings", title: "Where things stand", node: <TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} /> },
+      { tab: "equity", id: "catalysts", title: "Upcoming catalysts", span: 6, node: <>{failedNote([["catalysts", "earnings and events calendar"]])}<CatalystList rows={catalysts} /></> },
+      { tab: "equity", id: "sweep2", title: "More stock readings", span: 6, node: <StocksSweep2Card /> },
+      { tab: "equity", id: "directory", title: "Every US-listed stock, ADR and fund", cap: true, node: <ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} /> },
+      { tab: "equity", id: "finra", title: "Dark-pool volume by stock (FINRA)", cap: true, node: <FinraOtcWeekly /> },
+      { tab: "crypto", id: "mood", title: "Crypto mood and fund flows", span: 6, node: <CryptoMood /> },
+      { tab: "crypto", id: "btc", title: "Bitcoin, this 15 minutes", span: 6, node: <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} /> },
+      { tab: "crypto", id: "glance", title: "Crypto developer activity at a glance", node: (<>
+        <button type="button" onClick={() => go("cryptodev")} className="mb-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-left hover:bg-primary/10">
+          <span>
+            <span className="block text-sm font-semibold">Crypto dev ranking: which coins have the most coding work</span>
+            <span className="block text-xs text-muted">Commits, developers, work done and releases for every coin, ranked, with each repository on its own</span>
+          </span>
+          <span aria-hidden className="text-primary">→</span>
+        </button>
+        <CryptoGlanceCard />
+      </>) },
+      { tab: "crypto", id: "coins", title: "Every coin on Coinbase and Binance", cap: true, node: <CryptoBoard /> },
+      { tab: "crypto", id: "sweep2", title: "More crypto readings", node: <CryptoSweep2Card /> },
+      { tab: "crypto", id: "more", title: "More data: network, derivatives, the whole market", pinnable: false, node: (
+        <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">
+          <div className="space-y-4"><BitcoinNetwork /><CryptoDerivatives /><CryptoSweepCard /></div>
+        </Fold>
+      ) },
+      { tab: "futures", id: "context", title: "Futures in context", node: <FuturesExtra board={board} onOpen={openBoardId} /> },
+      { tab: "futures", id: "macro", title: "Futures and the economy", node: <FuturesMacro board={board} /> },
+      { tab: "futures", id: "sweep2", title: "More futures readings", node: <FuturesSweep2Card /> },
+      { tab: "futures", id: "more", title: "More data: crops and positioning", pinnable: false, node: (
+        <Fold summary="More data" hint="crop progress and fund positioning" className="rounded-xl border border-border bg-surface">
+          <div className="space-y-4"><CropProgress /><FuturesSweepCard /></div>
+        </Fold>
+      ) },
+      { tab: "fx", id: "context", title: "Currencies in context", node: <FxExtra board={board} onOpen={openBoardId} /> },
+      { tab: "fx", id: "sweep2", title: "More currency readings", span: 6, node: <FxSweep2Card /> },
+      { tab: "fx", id: "sweep", title: "Central banks and carry", span: 6, node: <FxSweepCard /> },
+      { tab: "exploder", id: "assets", title: "Coins and other assets: going up or down?", cap: true, node: <Suspense fallback={<PartLoading name="Coins and other assets: going up or down?" />}><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></Suspense> },
+      { tab: "exploder", id: "week", title: "This week's stock list", cap: true, node: <Suspense fallback={<PartLoading name="This week's stock list" rows={8} />}><ExplosiveV2 onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "board", title: "Explosive stocks & assets", cap: true, node: <Suspense fallback={<PartLoading name="Explosive stocks & assets" rows={8} />}><ExplosiveBoard onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="explosive" onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "squeeze", title: "Short squeeze watch", cap: true, node: <Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="explosive" onOpen={openBreakout} /></Suspense> },
+      { tab: "exploder", id: "radar", title: "What trips the breakout rules today", cap: true, node: <Suspense fallback={<PartLoading name="What trips the breakout rules today" />}><ExplosionRadar onOpen={openBreakout} /></Suspense> },
+      // Owner 2026-12-07 ("hide anything similar"): the research panels sit in one closed fold at the bottom.
+      { tab: "exploder", id: "research", title: "Research behind this tab", pinnable: false, node: (
+        <Fold summary="Research behind this tab" hint="the signals tested, the exploder study and the research map" className="rounded-xl border border-border bg-surface">
+          <Suspense fallback={<PartLoading name="Research behind this tab" />}>
+            <div className="space-y-4"><ExplosiveV3 /><ExploderStudy /><ExplosiveResearch /></div>
+          </Suspense>
+        </Fold>
+      ) },
+      { tab: "exploder", id: "trials", title: "Late-stage drug trials finishing soon", cap: true, node: <TrialsSweep2Card /> },
+      // Under $10: the lists themselves are never capped or shortened (owner); the cards under them can be.
+      { tab: "cheap", id: "lists", title: "Under $10 lists", node: <CheapStocks afterGrowth={<BackdropStrip />} /> },
+      { tab: "cheap", id: "drivers", title: "What's pushing these stocks", cap: true, node: <Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense> },
+      { tab: "cheap", id: "squeeze", title: "Short squeeze watch", cap: true, node: <Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense> },
+      { tab: "cheap", id: "sweep", title: "More readings on cheap stocks", span: 6, node: <CheapSweepCard /> },
+      { tab: "cheap", id: "trials", title: "Late-stage drug trials finishing soon", span: 6, cap: true, node: <TrialsSweep2Card /> },
+      { tab: "options", id: "unusual", title: "Unusual options", cap: true, node: <Suspense fallback={<PartLoading name="Unusual options" rows={8} />}><UnusualOptions /></Suspense> },
+      { tab: "options", id: "explorer", title: "Chain explorer", node: <Suspense fallback={<PartLoading name="Chain explorer" />}><OptionsExplorer /></Suspense> },
+      { tab: "options", id: "bigcalls", title: "Big and unusual calls today", cap: true, node: <BigCallsToday /> },
+      { tab: "options", id: "chain", title: "Option chain", cap: true, node: <Suspense fallback={<PartLoading name="Option chain" />}><OptionsChain pickable /></Suspense> },
+      { tab: "options", id: "activity", title: "Options activity", cap: true, node: <OptionsActivity /> },
+      { tab: "options", id: "research", title: "Research behind this tab", pinnable: false, node: (
+        <Fold summary="Research behind this tab" hint="how the options lean was tested" className="rounded-xl border border-border bg-surface">
+          <OptionsLeanTabEvidence />
+        </Fold>
+      ) },
+      { tab: "options", id: "sentiment", title: "Market sentiment today", span: 6, node: <SentimentToday /> },
+      { tab: "options", id: "gauges", title: "Market sentiment gauges", span: 6, node: <SentimentGauges /> },
+      { tab: "options", id: "sweep", title: "More options readings", span: 6, node: <OptionsSweepCard /> },
+      { tab: "options", id: "sweep2", title: "Options: other sources", span: 6, node: <OptionsSweep2Card /> },
+    ] as DeskCardDef[]).map((def) => [`${def.tab}:${def.id}`, def]),
+  );
+  const cardsOf = (t: Tab) => Object.values(deskCards).filter((def) => def.tab === t).map((def) => renderDeskCard(def));
+  const boardAt = checkedAt;
+
+  const tabLabel = tab === "markets" && selected ? marketTitle(selected) : navItem(tab)?.label ?? "Today";
   const groupLabel = groupOf(tab);
   return (
+    <DeskLayoutProvider>
     <div className="shell min-h-screen bg-bg text-fg" data-rail={rail ? "true" : "false"}>
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-primary-ink">
         Skip to the page
@@ -1482,6 +1574,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             </div>
             <HeaderStatus checkedAt={checkedAt} streaming={liveIds.length} connecting={!liveIds.length && stocksOpen && tape !== "down"} health={health} feedTotal={feedTotal} />
             <span className="hidden sm:block"><HealthDot onOpen={() => pickEntry({ tab: "report", anchor: "daily-check" })} /></span>
+            <DensityToggle />
             <button type="button" onClick={() => void refresh()} aria-label="Refresh every feed" title="Refresh every feed" className="hidden h-9 w-9 shrink-0 place-items-center rounded-md border border-border bg-surface text-muted hover:border-border-strong hover:text-fg sm:grid">
               <RefreshCw size={15} className={busy ? "animate-spin" : ""} />
             </button>
@@ -1539,12 +1632,9 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
             plays={plays}
             onGo={go}
             onOpen={openMarket}
-            board0={<ActionBoard portfolio={portfolio} onGo={go} />}
             spyBars={spyBars}
             btcBars={btcBars}
-            readings={<TodayReadings portfolio={portfolio} holdings={holdings} watch={watch} board={board} plays={plays} onGo={go} onOpen={openMarket} />}
-            windows={<BuyingWindowsToday onGo={() => go("windows")} onOpen={openWindow} />}
-            digest={<TodayDigest onGo={(t) => go(t as Tab)} onOpenSymbol={(symbol) => openMarket({ id: symbol, symbol, name: symbol, kind: "equity", price: 0, change: 0 })} />}
+            top={cardsOf("today")}
             more={[
               { title: "Catalysts this week", line: "Every dated event for the names on this desk, sized by its expected move", tab: "live", body: <CatalystCalendar /> },
               { title: "Politicians' newest disclosed buys", line: "The latest House disclosures", tab: "congress", body: <CongressToday onGo={() => go("congress")} /> },
@@ -1558,6 +1648,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
 
         {tab === "equity" || tab === "futures" || tab === "crypto" || tab === "fx" ? (
           <>
+            {/* UI round 5: the page's figures at a glance, from the board this page already loads. */}
+            <KpiRow className="mb-4" label={`${assetPage[tab].title} at a glance`} items={boardKpis(tab, board, openMarket)} at={boardAt} every="1 min" live={tab === "crypto" && socket === "live"} />
             <PriceBook
               title={assetPage[tab].title}
               blurb={assetPage[tab].blurb}
@@ -1583,58 +1675,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                 setTab("markets");
               }}
             />
-            {tab === "crypto" && (
-              <div className="space-y-4">
-                <CryptoMood />
-                <BtcCard price={board?.find((quote) => quote.id === "BTC-USD")?.price ?? null} pulse={pulse} />
-                <button
-                  type="button"
-                  onClick={() => go("cryptodev")}
-                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-primary/40 bg-primary/5 px-4 py-3 text-left hover:bg-primary/10"
-                >
-                  <span>
-                    <span className="block text-sm font-semibold">Crypto dev ranking: which coins have the most coding work</span>
-                    <span className="block text-xs text-muted">Commits, developers, work done and releases for every coin, ranked, with each repository on its own</span>
-                  </span>
-                  <span aria-hidden className="text-primary">→</span>
-                </button>
-                <CryptoGlanceCard />
-                <CryptoBoard />
-                <CryptoSweep2Card />
-                <Fold summary="More data" hint="network, derivatives and the whole crypto market" className="rounded-xl border border-border bg-surface">
-                  <div className="space-y-4">
-                    <BitcoinNetwork />
-                    <CryptoDerivatives />
-                    <CryptoSweepCard />
-                  </div>
-                </Fold>
-              </div>
-            )}
-            {tab === "futures" && (
-              <div className="space-y-4">
-                <FuturesExtra board={board} onOpen={openBoardId} />
-                <FuturesMacro board={board} />
-                <FuturesSweep2Card />
-                <Fold summary="More data" hint="crop progress and fund positioning" className="rounded-xl border border-border bg-surface">
-                  <div className="space-y-4">
-                    <CropProgress />
-                    <FuturesSweepCard />
-                  </div>
-                </Fold>
-              </div>
-            )}
-            {tab === "fx" && (<div className="space-y-4"><FxExtra board={board} onOpen={openBoardId} /><FxSweep2Card /><FxSweepCard /></div>)}
-            {tab === "equity" && (
-              <>
-                {failedNote([["catalysts", "earnings and events calendar"]])}
-                <CatalystList rows={catalysts} />
-                <div className="mt-4"><StocksSweep2Card /></div>
-                <ListedDirectory onOpen={(row) => openMarket({ id: row.id, symbol: row.symbol, name: row.name, kind: "equity", price: 0, change: 0 })} />
-                <div className="mt-4">
-                  <FinraOtcWeekly />
-                </div>
-              </>
-            )}
+            {/* UI round 5: the page's other cards on the dashboard grid (widen, fold or pin each). */}
+            <DeskGrid tab={tab}>{cardsOf(tab)}</DeskGrid>
           </>
         ) : tab === "cryptodev" ? (
           <section className="mt-4 space-y-4">
@@ -1715,44 +1757,19 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           </>
         ) : tab === "exploder" ? (
           // Stocks round 5 (owner screenshot: the body blank while it loaded): each part waits for its own code under its
-          // own name, so the parts that are ready paint at once and none holds the page empty.
+          // own name, so the parts that are ready paint at once and none holds the page empty. UI round 5: the parts sit
+          // on the dashboard grid; the very long ones scroll inside their card (every row kept), "Show the whole card"
+          // lets them run full length.
           <>
             <BackdropStrip />
-            <div className="mb-4"><Suspense fallback={<PartLoading name="Coins and other assets: going up or down?" />}><ExplosiveAssets board={board} onOpenCoin={openBreakout} onOpenBoard={openBoardId} /></Suspense></div>
-            <div className="mb-4"><Suspense fallback={<PartLoading name="This week's stock list" rows={8} />}><ExplosiveV2 onOpen={openBreakout} /></Suspense></div>
-            <div className="mb-4"><Suspense fallback={<PartLoading name="Explosive stocks & assets" rows={8} />}><ExplosiveBoard onOpen={openBreakout} /></Suspense></div>
-            <div className="mb-4"><Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="explosive" onOpen={openBreakout} /></Suspense></div>
-            <div className="mb-4"><Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="explosive" onOpen={openBreakout} /></Suspense></div>
-            <div className="mb-4"><Suspense fallback={<PartLoading name="What trips the breakout rules today" />}><ExplosionRadar onOpen={openBreakout} /></Suspense></div>
-            {/* Owner 2026-12-07 ("hide anything similar"): the research panels sit in one closed fold at the bottom. */}
-            <Fold summary="Research behind this tab" hint="the signals tested, the exploder study and the research map" className="mb-4 rounded-xl border border-border bg-surface">
-              <Suspense fallback={<PartLoading name="Research behind this tab" />}>
-                <div className="space-y-4">
-                  <ExplosiveV3 />
-                  <ExploderStudy />
-                  <ExplosiveResearch />
-                </div>
-              </Suspense>
-            </Fold>
-            <div className="mt-4"><TrialsSweep2Card /></div>
+            <DeskGrid tab="exploder">
+              {cardsOf("exploder")}
+            </DeskGrid>
           </>
         ) : tab === "cheap" ? (
-          <><CheapStocks afterGrowth={<BackdropStrip />} /><div className="mt-4"><Suspense fallback={<PartLoading name="What's pushing these stocks" />}><DriversBoard list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><Suspense fallback={<PartLoading name="Short squeeze watch" />}><SqueezeWatch list="under10" onOpen={openBreakout} /></Suspense></div><div className="mt-4"><CheapSweepCard /></div><div className="mt-4"><TrialsSweep2Card /></div></>
+          <DeskGrid tab="cheap">{cardsOf("cheap")}</DeskGrid>
         ) : tab === "options" ? (
-          <>
-            <Suspense fallback={<PartLoading name="Unusual options" rows={8} />}><UnusualOptions /></Suspense>
-            <Suspense fallback={<PartLoading name="Chain explorer" />}><OptionsExplorer /></Suspense>
-            <BigCallsToday />
-            <Suspense fallback={<PartLoading name="Option chain" />}><OptionsChain pickable /></Suspense>
-            <OptionsActivity />
-            <Fold summary="Research behind this tab" hint="how the options lean was tested" className="rounded-xl border border-border bg-surface">
-              <OptionsLeanTabEvidence />
-            </Fold>
-            <SentimentToday />
-            <SentimentGauges />
-            <div className="mt-4"><OptionsSweepCard /></div>
-            <div className="mt-4"><OptionsSweep2Card /></div>
-          </>
+          <DeskGrid tab="options">{cardsOf("options")}</DeskGrid>
         ) : tab === "live" ? null : tab === "screener" ? (
           <>
           <BackdropStrip />
@@ -1788,6 +1805,8 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
           />
           <HoldingsExtra holdings={holdings} board={board ?? []} />
           </>
+        ) : tab === "desk" ? (
+          <MyDesk cards={deskCards} board={board ?? []} starred={watch} onOpen={(q) => openMarket(q as Quote)} onGo={go} />
         ) : tab === "changelog" ? (
           <ChangelogPage />
         ) : tab === "model" ? (
@@ -1904,7 +1923,7 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                       <p className="text-xs uppercase tracking-wider text-muted">{selected.kind}</p>
                       <h1 className="text-2xl font-semibold tracking-tight">
                         {selected.symbol}
-                        <span className="ml-2 text-base font-normal text-muted">{fundLabel(selected.symbol, selected.name)}</span>
+                        {fundLabel(selected.symbol, selected.name).toUpperCase() !== selected.symbol.toUpperCase() && <span className="ml-2 text-base font-normal text-muted">{fundLabel(selected.symbol, selected.name)}</span>}
                         <button
                           type="button"
                           onClick={() => toggleWatch(selected)}
@@ -2006,110 +2025,144 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
                       <RelatedTickers profile={tickerProfile} onOpen={(m) => openMarket({ ...m, price: 0, change: 0 })} />
                     </div>
                   )}
-                  <div className="mb-4">
-                    <MarketCard
-                      market={{ id: selected.id, symbol: selected.symbol, name: selected.name, kind: selected.kind }}
-                      variant="full"
-                      as="h2"
-                      held={holdings.some((h) => h.id === selected.id)}
-                      portfolio={portfolio}
-                      asOf={series && series.id === selected.id && series.bars.length ? new Date(series.bars[series.bars.length - 1].t).toISOString().slice(0, 10) : null}
-                      onGo={(to) => setTab(to)}
-                    />
-                  </div>
-                  {/* A fund (Yahoo calls it an ETF) has no earnings, filings, insiders, analysts' targets or company
-                      dates: those cards only said "–" for it (tabs upgrade 2026-12-07), so a fund's page skips them. */}
-                  {fundHere && (
-                    <p className="mb-4 rounded-lg border border-border bg-bg px-3 py-2 text-sm text-muted">
-                      {selected.symbol} is a fund, so this page leaves out the company cards (earnings, analysts&apos; price targets, filings, insiders and company dates); its options, after-hours trading and backdrop are below. Fund type from Yahoo&apos;s chart answer.
-                    </p>
-                  )}
-                  {selected.kind === "equity" && !fundHere && (
-                    <div className="mb-4">
-                      <StockCatalystsCard symbol={selected.symbol} />
-                    </div>
-                  )}
-                  {selected.kind === "equity" && !fundHere && (
-                    <div className="mb-4">
-                      <PriceTarget symbol={selected.symbol} price={headPrice} />
-                    </div>
-                  )}
-                  {/* A coin has no earnings: its page leads with order flow, supply and demand, tech catalysts and the network (coin-desk.tsx). */}
-                  {selected.kind === "crypto" ? (
-                    <>
-                      <div className="mb-4"><CoinDrivers id={selected.id} name={selected.name} /></div>
-                      <div className="mb-4"><CoinDesk id={selected.id} name={selected.name} /></div>
-                      <div className="mb-4"><CoinDevCard id={selected.id} name={selected.name} /></div>
-                    </>
-                  ) : (
-                    fundHere ? null : <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
-                  )}
-                  {selected.kind === "equity" && !fundHere && (
-                    <div className="mb-4">
-                      <StockFactsCard symbol={selected.symbol} />
-                    </div>
-                  )}
-                  {selected.kind === "equity" && (
-                    <div className="mb-4">
-                      <Suspense fallback={null}><StockSqueezeCard symbol={selected.symbol} /></Suspense>
-                    </div>
-                  )}
-                  {selected.kind === "equity" && (
-                    <div className="mb-4">
-                      <Suspense fallback={null}><StockAfterHoursCard symbol={selected.symbol} /></Suspense>
-                      <Suspense fallback={null}><StockDriversCard symbol={selected.symbol} bars={series && series.id === selected.id ? series.bars : null} /></Suspense>
-                    </div>
-                  )}
-                  {selected.kind === "equity" && (
-                    <>
-                      <div className="mb-4">
-                        <ImpliedMove symbol={selected.symbol} price={headPrice} />
-                      </div>
-                      <Suspense fallback={null}><OptionsChain symbol={selected.symbol} /></Suspense>
-                      <OptionsFlowCard symbol={selected.symbol} />
-                      <Suspense fallback={null}><OptionsCardPanel symbol={selected.symbol} /></Suspense>
-                      <OptionsLeanCard symbol={selected.symbol} />
-                      <SentimentCard symbol={selected.symbol} />
-                      {!fundHere && (
+                  {/* UI round 5: the market page's facts in tabs (each with its source and time on its card); every panel
+                      stays loaded, "Everything" shows them all in order. */}
+                  <PageTabs
+                    param="mt"
+                    label={`${selected.symbol}: parts of this page`}
+                    fallback="signals"
+                    tabs={[
+                      { key: "signals", label: "Signals and tests" },
+                      { key: "company", label: selected.kind === "crypto" ? "The coin" : selected.kind === "equity" ? (fundHere ? "The fund" : "Company and events") : "What moves it" },
+                      ...(selected.kind === "equity" ? [{ key: "flows" as const, label: "Flows, options, politicians" }] : []),
+                      { key: "context", label: "Context and news" },
+                    ]}
+                    panels={{
+                      signals: (
                         <>
                           <div className="mb-4">
-                            <CompanyFundamentals symbol={selected.symbol} price={headPrice} />
+                            <MarketCard
+                              market={{ id: selected.id, symbol: selected.symbol, name: selected.name, kind: selected.kind }}
+                              variant="full"
+                              as="h2"
+                              held={holdings.some((h) => h.id === selected.id)}
+                              portfolio={portfolio}
+                              asOf={series && series.id === selected.id && series.bars.length ? new Date(series.bars[series.bars.length - 1].t).toISOString().slice(0, 10) : null}
+                              onGo={(to) => setTab(to)}
+                            />
                           </div>
-                          <div className="mb-4">
-                            <InsiderFilings symbol={selected.symbol} />
-                          </div>
+                          {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
+                          {status && (
+                            <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
+                              <StatusStrip status={{ ...status, checks: status.checks.filter((check) => check.id !== "entry") }} price={livePrice ?? series?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />
+                            </Fold>
+                          )}
+                          {series && (
+                            <Fold inset summary="Trend readings (descriptions; none told direction)" className="mt-3">
+                              <TrendNote bars={series.bars} kind={series.kind} />
+                            </Fold>
+                          )}
                         </>
-                      )}
-                      <div className="mb-4">
-                        <CongressLine symbol={selected.symbol} />
-                      </div>
-                      <div className="mb-4">
-                        <AttentionCard symbol={selected.symbol} name={selected.name} />
-                      </div>
-                    </>
-                  )}
-                  <div className="mb-4">
-                    <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} id={selected.id} streamId={selected.kind === "crypto" ? selected.id : (selected.feed ?? selected.id)} closes={chartCloses} volumes={chartVolumes} splitDays={chartSplitDays} />
-                  </div>
-                  {(selected.kind === "futures" || selected.kind === "fx") && (
-                    <div className="mb-4">
-                      <WhatMoves id={selected.id} kind={selected.kind} feed={selected.feed ?? null} />
-                    </div>
-                  )}
-                  {selected.kind !== "fx" && (<div className="mb-4"><Suspense fallback={null}><BreakoutChecklist id={selected.id} kind={selected.kind} name={selected.name} /></Suspense></div>)}
-
-                  {status && (
-                    <Fold inset summary="Where it stands against its trend line (a description, not a tested rule)" className="mt-4">
-                      <StatusStrip status={{ ...status, checks: status.checks.filter((check) => check.id !== "entry") }} price={livePrice ?? series?.price ?? null} format={(n) => fmt(n, n < 20 ? 4 : 2)} />
-                    </Fold>
-                  )}
-                  {series && (
-                    <Fold inset summary="Trend readings (descriptions; none told direction)" className="mt-3">
-                      <TrendNote bars={series.bars} kind={series.kind} />
-                    </Fold>
-                  )}
-                  {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
-                  <AssetNews symbol={selected.symbol} kind={selected.kind} onFlags={setNewsFlags} />
+                      ),
+                      company: (
+                        <>
+                          {/* A fund (Yahoo calls it an ETF) has no earnings, filings, insiders, analysts' targets or company
+                              dates: those cards only said "–" for it (tabs upgrade 2026-12-07), so a fund's page skips them. */}
+                          {fundHere && (
+                            <p className="mb-4 rounded-lg border border-border bg-bg px-3 py-2 text-sm text-muted">
+                              {selected.symbol} is a fund, so this page leaves out the company cards (earnings, analysts&apos; price targets, filings, insiders and company dates); its options and after-hours trading are under Flows, its backdrop under Context and news. Fund type from Yahoo&apos;s chart answer.
+                            </p>
+                          )}
+                          {selected.kind === "equity" && !fundHere && (
+                            <div className="mb-4">
+                              <StockCatalystsCard symbol={selected.symbol} />
+                            </div>
+                          )}
+                          {selected.kind === "equity" && !fundHere && (
+                            <div className="mb-4">
+                              <PriceTarget symbol={selected.symbol} price={headPrice} />
+                            </div>
+                          )}
+                          {/* A coin has no earnings: its page leads with order flow, supply and demand, tech catalysts and the network (coin-desk.tsx). */}
+                          {selected.kind === "crypto" ? (
+                            <>
+                              <div className="mb-4"><CoinDrivers id={selected.id} name={selected.name} /></div>
+                              <div className="mb-4"><CoinDesk id={selected.id} name={selected.name} /></div>
+                              <div className="mb-4"><CoinDevCard id={selected.id} name={selected.name} /></div>
+                            </>
+                          ) : (
+                            fundHere ? null : <div className="mb-4">{selected.kind === "equity" ? <EarningsOutlook symbol={selected.symbol} /> : <NoEarnings kind={selected.kind} />}</div>
+                          )}
+                          {selected.kind === "equity" && !fundHere && (
+                            <div className="mb-4">
+                              <StockFactsCard symbol={selected.symbol} />
+                            </div>
+                          )}
+                          {selected.kind === "equity" && (
+                            <>
+                              {!fundHere && (
+                                <>
+                                  <div className="mb-4">
+                                    <CompanyFundamentals symbol={selected.symbol} price={headPrice} />
+                                  </div>
+                                  <div className="mb-4">
+                                    <InsiderFilings symbol={selected.symbol} />
+                                  </div>
+                                </>
+                              )}
+                              <div className="mb-4">
+                                <AttentionCard symbol={selected.symbol} name={selected.name} />
+                              </div>
+                            </>
+                          )}
+                          {(selected.kind === "futures" || selected.kind === "fx") && (
+                            <div className="mb-4">
+                              <WhatMoves id={selected.id} kind={selected.kind} feed={selected.feed ?? null} />
+                            </div>
+                          )}
+                        </>
+                      ),
+                      flows: (
+                        <>
+                          {selected.kind === "equity" && (
+                            <div className="mb-4">
+                              <Suspense fallback={null}><StockSqueezeCard symbol={selected.symbol} /></Suspense>
+                            </div>
+                          )}
+                          {selected.kind === "equity" && (
+                            <div className="mb-4">
+                              <Suspense fallback={null}><StockAfterHoursCard symbol={selected.symbol} /></Suspense>
+                              <Suspense fallback={null}><StockDriversCard symbol={selected.symbol} bars={series && series.id === selected.id ? series.bars : null} /></Suspense>
+                            </div>
+                          )}
+                          {selected.kind === "equity" && (
+                            <>
+                              <div className="mb-4">
+                                <ImpliedMove symbol={selected.symbol} price={headPrice} />
+                              </div>
+                              <Suspense fallback={null}><OptionsChain symbol={selected.symbol} /></Suspense>
+                              <OptionsFlowCard symbol={selected.symbol} />
+                              <Suspense fallback={null}><OptionsCardPanel symbol={selected.symbol} /></Suspense>
+                              <OptionsLeanCard symbol={selected.symbol} />
+                              <SentimentCard symbol={selected.symbol} />
+                              <div className="mb-4">
+                                <CongressLine symbol={selected.symbol} />
+                              </div>
+                            </>
+                          )}
+                        </>
+                      ),
+                      context: (
+                        <>
+                          <div className="mb-4">
+                            <AssetContext symbol={selected.symbol} kind={selected.kind} name={selected.name} price={headPrice} id={selected.id} streamId={selected.kind === "crypto" ? selected.id : (selected.feed ?? selected.id)} closes={chartCloses} volumes={chartVolumes} splitDays={chartSplitDays} />
+                          </div>
+                          {news && <NewsLean news={news} change20={signal?.change20 ?? null} />}
+                          <AssetNews symbol={selected.symbol} kind={selected.kind} onFlags={setNewsFlags} />
+                        </>
+                      ),
+                    }}
+                  />
                   {selected.kind === "fx" && (
                     <p className="mt-3 text-xs text-muted">FX quotes are spot levels. Change may be session-only.</p>
                   )}
@@ -2216,7 +2269,14 @@ export function Desk({ initialTab = "today" }: { initialTab?: Tab } = {}) {
         </div>
       )}
     </div>
+    </DeskLayoutProvider>
   );
+}
+
+/** A market's name for the breadcrumb and browser tab: "AAPL · Apple Inc.", or just "AAPL" when no name is known. */
+function marketTitle(m: { symbol: string; name: string }): string {
+  const name = fundLabel(m.symbol, m.name).trim();
+  return name && name.toUpperCase() !== m.symbol.toUpperCase() ? `${m.symbol} · ${name}` : m.symbol;
 }
 
 type WatchItem = { id: string; symbol: string; name: string; kind: Quote["kind"] };
@@ -2338,26 +2398,21 @@ function Today({
   plays,
   onGo,
   onOpen,
-  readings,
-  board0,
   spyBars,
   btcBars,
-  windows,
-  digest,
+  top,
   more,
 }: {
-  /** Open buying windows (round 4: second on the page, under what the tested rule holds). */
-  windows: ReactNode;
-  /** What changed since the last close, and the day's moves, by desk. */
-  digest: ReactNode;
+  /**
+   * The page's main cards on the dashboard grid (UI round 5), in order: what the tested rule holds, open buying windows
+   * (round 4: second), what changed since the close, then where your holdings and watchlist stand.
+   */
+  top: ReactNode;
   /** Everything else Today used to stack in full: each a folded row with a link to the page that carries it. */
   more: Array<{ title: string; line: string; tab: Tab; body: ReactNode }>;
   /** Daily closes already loaded for the market strip's 50-day state. */
   spyBars: Series["bars"] | null;
   btcBars: Series["bars"] | null;
-  readings: ReactNode;
-  /** The "what to do now" board, first on the page. */
-  board0: ReactNode;
   plays: PlaysResult | null;
   board: Quote[] | null;
   record: RecordResult | null;
@@ -2453,19 +2508,14 @@ function Today({
         })}
       </ul>
 
-      {board0}
+      <DeskGrid tab="today">
+      {top}
 
-      {windows}
-
-      {digest}
-
-      {readings}
-
-      <div className="pt-2">
+      <div className="desk-full pt-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">Around the desk</h2>
         <p className="mt-0.5 text-sm text-muted">A green badge means a figure was scored on history it was not built on; grey means it was scored and showed nothing.</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <DeskCard tab="today" id="record" title="Track record" span={4} pinnable={false}>
         <Card title="Track record" badge={<Badge tone={graded ? "scored" : "pending"}>{graded ? "Graded live" : "Filling in"}</Badge>} action="See the full record" onAction={() => onGo("record")}>
           {!record && <p className="text-sm text-muted">Loading…</p>}
           {record && !rec && <p className="text-sm text-down">No database is attached, so nothing is being recorded.</p>}
@@ -2482,6 +2532,9 @@ function Today({
           )}
         </Card>
 
+        </DeskCard>
+
+        <DeskCard tab="today" id="btc15" title="Bitcoin, this 15 minutes" span={4} pinnable={false}>
         <Card title="Bitcoin, this 15 minutes" badge={<Badge tone="scored">Range scored</Badge>} action="Open crypto" onAction={() => onGo("crypto")}>
           {!est && <p className="text-sm text-muted">{btcLive ? "Waiting for the next window." : "Waiting for the live print."}</p>}
           {est && left != null && (
@@ -2498,6 +2551,9 @@ function Today({
           )}
         </Card>
 
+        </DeskCard>
+
+        <DeskCard tab="today" id="watchlist" title="Your watchlist" span={4} pinnable={false}>
         <Card title="Your watchlist" action={watch.length ? undefined : "Find a market"} onAction={() => onGo("screener")}>
           {!watch.length && <p className="text-sm text-muted">Nothing starred yet. Open any market's chart and press the star to keep it here.</p>}
           <ul className="divide-y divide-border">
@@ -2508,6 +2564,9 @@ function Today({
           </ul>
         </Card>
 
+        </DeskCard>
+
+        <DeskCard tab="today" id="movers" title="Biggest moves on the board" span={4} pinnable={false}>
         <Card title="Biggest moves on the board" action="All stocks" onAction={() => onGo("equity")}>
           {!board && <p className="text-sm text-muted">Loading prices…</p>}
           <div role="tablist" aria-label="Kind of market" className="-mt-1 mb-1 flex gap-1.5 overflow-x-auto">
@@ -2523,6 +2582,9 @@ function Today({
           </ul>
         </Card>
 
+        </DeskCard>
+
+        <DeskCard tab="today" id="unusual" title="Unusual days" span={4} pinnable={false}>
         <Card
           title={scan?.day ? `Unusual days, ${scan.day}` : "Unusual days"}
           badge={<Badge tone="none">No edge on history</Badge>}
@@ -2552,6 +2614,9 @@ function Today({
           </ul>
         </Card>
 
+        </DeskCard>
+
+        <DeskCard tab="today" id="games" title="Next games" span={4} pinnable={false}>
         <Card title="Next games" badge={<Badge tone="scored">Picks scored</Badge>} action="All games" onAction={() => onGo("nfl")}>
           {!nfl && <p className="text-sm text-muted">Loading games…</p>}
           {nfl && !games.length && <p className="text-sm text-muted">No games left to kick off this week.</p>}
@@ -2572,6 +2637,9 @@ function Today({
           </ul>
         </Card>
 
+        </DeskCard>
+
+        <DeskCard tab="today" id="macro" title="Macro states on now" span={4} pinnable={false}>
         <Card title="Macro states on now" badge={<Badge tone="none">No edge on history</Badge>} action="Open macro" onAction={() => onGo("macro")}>
           {!macro && <p className="text-sm text-muted">Loading readings…</p>}
           {macro && !statesOn.length && <p className="text-sm text-muted">None of the thirteen states is on.</p>}
@@ -2582,6 +2650,9 @@ function Today({
           </ul>
         </Card>
 
+        </DeskCard>
+
+        <DeskCard tab="today" id="coming" title="Coming up" span={4} pinnable={false}>
         <Card title="Coming up" action="Earnings and the Fed" onAction={() => onGo("equity")}>
           {!catalysts && <p className="text-sm text-muted">Loading the calendar…</p>}
           {catalysts && !soon.length && <p className="text-sm text-muted">Nothing scheduled for the names on this desk in the next eight sessions.</p>}
@@ -2594,7 +2665,8 @@ function Today({
             ))}
           </ul>
         </Card>
-      </div>
+        </DeskCard>
+      </DeskGrid>
 
       <TodayMore rows={more} onGo={onGo} />
     </div>
@@ -3265,10 +3337,14 @@ function PriceBook({
             {label} · {rows.length}
             {bySector && showTrend ? <span className={`num ml-2 text-xs font-normal normal-case ${avg == null ? "" : avg >= 0 ? "text-up" : "text-down"}`}>average {avg == null ? "–" : pct(avg)} today</span> : null}
           </h2>
-          {/* Stocks round 5: a long list scrolls inside its card with the column header kept on screen. */}
-          <div className="overflow-x-auto md:max-h-[80vh] md:overflow-y-auto">
-            <table className="w-full text-sm">
-              <thead className="md:sticky md:top-0 md:z-[1] md:bg-surface">
+          {/* Stocks round 5: a long list scrolls inside its card with the column header kept on screen. UI round 5: past
+              300 rows only the rows in view are drawn (every row stays in the list, the sort and the CSV). */}
+          <WindowedTable
+            rows={rows}
+            label={label}
+            colSpan={showTrend ? 8 : 5}
+            head={
+              <thead className="sticky top-0 z-[2] bg-surface">
                 <tr className="border-b border-border-strong text-left text-xs text-muted">
                   {head("symbol", "Symbol")}
                   <th className="hidden px-3 py-2 font-medium sm:table-cell">Name</th>
@@ -3280,8 +3356,8 @@ function PriceBook({
                   {showTrend && <th className="hidden px-3 py-2 text-right font-medium xl:table-cell" title="The next earnings date in the site's catalyst store (estimated or confirmed by the company)">Next earnings</th>}
                 </tr>
               </thead>
-              <tbody>
-                {rows.map((quote) => {
+            }
+            renderRow={(quote) => {
                   const live = !!quote.asOf && liveIds.includes(quote.id);
                   const t = extra[quote.symbol];
                   return (
@@ -3320,10 +3396,8 @@ function PriceBook({
                       {showTrend && <td className="hidden whitespace-nowrap px-3 py-2 text-right font-mono text-xs text-muted xl:table-cell">{(() => { const d = nextEarnings(quote.symbol); return d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "–"; })()}</td>}
                     </tr>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
+            }}
+          />
           {!rows.length && (
             <p className="px-4 py-3 text-sm text-muted">
               {query.trim() ? <>Nothing on this list matches “{query.trim()}”. </> : "Nothing on this list yet. "}

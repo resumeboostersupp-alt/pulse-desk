@@ -8,9 +8,17 @@ const IDS_BEFORE = "today board equity windows live markets screener setups chea
 test("every page id from before round 4 still opens its page, once", () => {
   for (const id of IDS_BEFORE) assert.ok(isTab(id), id);
   assert.equal(new Set(TAB_IDS).size, TAB_IDS.length, "no id twice");
-  // Pages added since round 4: Swing setups (2026-12-08).
-  const ADDED = ["swing"];
+  // Pages added since round 4: Swing setups (2026-12-08), My desk (UI round 5, 2026-12-08).
+  const ADDED = ["swing", "desk"];
   assert.equal(TAB_IDS.length, IDS_BEFORE.length + ADDED.length, "no page added or dropped");
+});
+
+test("UI round 5: 'my desk' and 'watchlists' open My desk, in the Yours group; 'watchlist' still opens holdings", () => {
+  assert.deepEqual(resolveTab("desk"), { kind: "page", tab: "desk", aliased: false });
+  assert.deepEqual(resolveTab("my desk"), { kind: "page", tab: "desk", aliased: true });
+  assert.deepEqual(resolveTab("watchlists"), { kind: "page", tab: "desk", aliased: true });
+  assert.deepEqual(resolveTab("watchlist"), { kind: "page", tab: "holdings", aliased: true });
+  assert.ok(NAV.find((g) => g.label === "Yours")?.items.some((i) => i.id === "desk"));
 });
 
 test("the deep links seen breaking live now open the real page", () => {

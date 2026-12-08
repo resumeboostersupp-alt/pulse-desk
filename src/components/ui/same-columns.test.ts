@@ -26,7 +26,10 @@ test("a failed test is never folded off its rows", () => {
 test("an empty column reads 'none yet'; the name column and short tables are left alone", () => {
   const rows = [row("A", "–"), row("A", "–"), row("A", "–"), row("A", "–")].map((r, i) => [r[0], r[1], `x${i}`, `y${i}`]);
   assert.deepEqual(sameColumns(heads, rows), [{ index: 1, head: "Price", value: "none yet" }]);
-  assert.deepEqual(sameColumns(heads, rows.slice(0, 3)), []);
+  // UI round 5: an empty column is hidden from two rows up; a short table's other same-valued columns stay.
+  assert.deepEqual(sameColumns(heads, rows.slice(0, 3)), [{ index: 1, head: "Price", value: "none yet" }]);
+  assert.deepEqual(sameColumns(heads, [row("A", "1"), row("B", "2"), row("C", "3")]), [], "a short table's same answers stay on the rows");
+  assert.deepEqual(sameColumns(heads, rows.slice(0, 1)), []);
 });
 
 test("rows that span the table are skipped, and at least one figure column always stays", () => {

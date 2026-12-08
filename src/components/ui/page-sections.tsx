@@ -230,6 +230,9 @@ export function findHeading(root: ParentNode, text: string): HTMLElement | null 
 /** Open every fold an element sits in (a section can sit inside "Research behind this"), and the element's own if it is one. */
 function unfold(el: HTMLElement) {
   if (el instanceof HTMLDetailsElement && !el.open) el.open = true;
+  // UI round 5: a heading inside a closed in-page tab (page-tabs.tsx) opens that tab first.
+  const panel = el.closest<HTMLElement>("[data-panel][hidden]");
+  if (panel) window.dispatchEvent(new CustomEvent("pulse-desk:open-panel", { detail: panel.dataset.panel }));
   for (let fold = el.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) if (!fold.open) fold.open = true;
 }
 
